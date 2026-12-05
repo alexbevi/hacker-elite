@@ -1429,8 +1429,8 @@ It reads the first unencrypted file for each numbered fragment and recognizes
 the unencrypted reader separately. A bank with no readable fragment gets a
 retry. The reader alone gets its own retry. The rule uses the runtime's
 extended arithmetic for the two Linux x86 truncations. The
-[macOS award](../evidence/ordinary-missions.md#directory-payout-rounding-across-builds)
-uses a binary32 quotient and pays 100 credits less at some totals.
+[macOS and Linux x86-64 awards](../evidence/ordinary-missions.md#directory-payout-rounding-across-builds)
+use a binary32 quotient and pay 100 credits less at some totals.
 The `plot.directory.delivery-summary` receipt reports coverage rounded down to tens,
 reader inclusion and the credited amount. An unrounded 100 percent and a
 50,000-credit payment each have their own wording. Coverage and payment can

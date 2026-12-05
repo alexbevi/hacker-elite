@@ -8496,21 +8496,26 @@ receipt and follow-up through the selected mail update.
 
 The pinned Linux x86 award at `0x0812fbef` keeps the percentage and credit
 calculations on the x87 stack until each truncation to an integer. The
-macOS 1.6.9 award at `0x100111f6a` divides the integer percentage by 100
-in binary32 and widens that quotient to binary64 before multiplying by
-37,500. Both truncate credits before the optional 12,500 reader bonus
-and round the final payment down to a multiple of 100.
+macOS 1.6.9 award at `0x100111f6a` and the [pinned Linux x86-64 award](session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes)
+at `0x004ccc5a` calculate coverage in binary32. They divide the resulting
+integer percentage by 100 in binary32 and widen the quotient to binary64
+before multiplying by 37,500. All three truncate credits before the
+optional 12,500 reader bonus and round the payment down to a multiple of 100.
 
-Replaying the instructions for totals from 1 through the assigned bank's
-100 Gq capacity found 23 totals where macOS pays 100 credits less. At
-2 Gq, both calculate 4 percent before rounding the receipt down to 0.
-Linux x86 pays 1,500, or 14,000 with the reader. macOS pays 1,400, or
-13,900 with the reader. The existing 45, 50 and 55 Gq examples yield
-the same payments in both builds.
+A compiled macOS probe replayed the arithmetic for totals from 1 through
+the default delivery bank's 100 Gq capacity, with and without the reader.
+The coverage percentages agree across all three builds. Linux x86-64 and
+macOS pay 100 credits less than Linux x86 at 23 totals. At 2 Gq, all three
+calculate 4 percent before rounding the receipt down to 0. Linux x86 pays
+1,500, or 14,000 with the reader. Linux x86-64 and macOS pay 1,400, or
+13,900 with the reader. The 45, 50 and 55 Gq examples agree across all three.
 
-The standalone fixture stages 2 Gq and the reader, then checks the
-Linux x86 payment and the receipt through the selected mail update.
-The macOS result at 2 Gq comes from instruction and arithmetic replay.
+The Linux x86-64 checker uses the zero-total retry at `0x004ccef6`,
+including reader-only delivery. On success it sends the receipt
+(`0x004ccded`), credits the award (`0x004cce22`) and queues the type-13
+follow-up seven days later. These are static reads and arithmetic replay.
+The standalone fixture stages 2 Gq with the reader and checks the Linux
+x86 payment through the selected mail update.
 
 ##### Directory follow-up with one eligible Agent
 
