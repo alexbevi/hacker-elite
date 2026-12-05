@@ -6708,8 +6708,29 @@ the same 29 companies. For Datalink Computers, native order gives 29
 credits, standalone order with native size gives 31, and standalone
 order and size give 32.
 
-The March replay takes sizes from the saves. The constructor and February
-inputs and the time of the first size or growth divergence remain open.
+The March-only replay takes sizes from the saves. A two-month replay
+then worked backward from the saved sizes and growth, reversing each
+integer truncation as a range of possible inputs. The February
+quote and retained backfill slots constrain those ranges. The native
+draw trace identifies its per-company backfills directly. For standalone,
+searching the possible splits between quote and growth draws leaves one
+complete 127-company split between the logged callback boundaries.
+
+Using the zero constructor size and growth for the 82 type-zero companies,
+the two inversions have a shared pre-February size and growth for each
+company. The shared pair is unique for 125 companies. Two companies have
+multiple candidates, and some pre-February quote slots are missing because
+the callbacks overwrote them. One compatible shared starting table
+reproduces every size, growth value, quote month and quote in the two
+first saves after both callbacks finish. Each replay consumes the same
+number of draws as its capture and matches its per-company backfill groups.
+
+Company traversal alone reproduces the numeric differences in these saved
+records. Swapping the arithmetic with traversal fixed has no effect on
+either callback's outputs on this table. After February the two replays
+differ on 30 growth fields and 39 quote slots, with equal sizes. March
+produces the one saved size difference. A native pre-February checkpoint
+is still needed to verify the reconstructed starting values.
 
 ###### Seed 7 inquiry deadline at the menu boundary
 
