@@ -849,6 +849,23 @@ registration. Neither run changes the financial records. Both schedule
 the next interest check for midnight on 24 March. The matched first
 sweep ends at draw 58,015, state 253,462,364, with 20 offers remaining.
 
+###### Linux second warm-up entry and computer activity
+
+The compiled calendar loop in `Game::NewGame` takes the verified
+first-sweep RNG state and consumes four draws. The hour and minute
+draws advance the date to 25 February 2010 at 00:27:01. Neither starter
+gate calls its mission factory. At the start of the second sweep, both
+runs have 20 offers and the RNG is at draw 58,019, state 708,713,157.
+
+The native replay continues with the retained world and uses the calendar
+result as the next activity input. Both computer passes cover 394 hosts
+and consume 528 draws. The additional location draws select
+`96.589.867.558` for `92.311.674.669` and `436.906.259.895` for
+`267.371.151.189`. The compiled file-access log branch of
+`Computer::Update` at `0x08109fd0` sets type 1 and appends
+“Accessed File” at each recipient. Standalone adds the same log pairs.
+Both end at draw 58,547, state 1,520,133,813, before scheduled events.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
