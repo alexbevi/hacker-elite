@@ -1603,7 +1603,19 @@ writes 385 bytes from the live queue. A fresh emulator process loads those
 bytes with `EventScheduler::Load` at `0x08169d90` and writes them back
 unchanged. All 11 events match the standalone first save in order, with
 the same deadlines, NPC recipient and plot payload. This includes all
-three pairs of events with equal deadlines. The complete seed-7 native
+three pairs of events with equal deadlines.
+
+The live Player's bank reference resolves to account 800933 at
+`799.533.197.440`, and the bank's allocation cursor is 800933. Both
+match the standalone first save. Native `BankAccount::Save` at
+`0x08107af0` writes 64 bytes from that account. A fresh emulator
+process loads them with `BankAccount::Load` at `0x08107bf0` and
+resaves them byte for byte. The reopened record retains its owner,
+security level 3, 3,000-credit balance, 3,000-credit loan and empty
+transaction history. The owner, balance, loan and history match the
+standalone save. After the probe installs the reopened account in a
+bank and location fixture, `BankAccount::GetAccount` at `0x08108230`
+resolves the captured reference to it. The complete seed-7 native
 profile publication and cold reopen remain open.
 
 #### Generated world addresses
