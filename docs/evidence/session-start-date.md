@@ -866,6 +866,32 @@ and consume 528 draws. The additional location draws select
 “Accessed File” at each recipient. Standalone adds the same log pairs.
 Both end at draw 58,547, state 1,520,133,813, before scheduled events.
 
+###### Linux second warm-up notification batch
+
+The compiled scheduler at `0x08169ce0` runs types 3, 6, 2 and 4 in
+the first pass at 00:27:01 on 25 February. Types 3, 6 and 2 follow in
+the second pass. The queue replay supplies the previously recovered
+recurrences for types 3, 4 and 6 and runs the native type-2 handler
+with an empty mission factory. It leaves the next two midnight
+callbacks queued for the following sweep.
+
+A separate replay runs each compiled handler in that order on the
+retained world. Both resets leave the RNG unchanged. Each NPC
+dispatch consumes one draw and assigns no mission. The first selects
+Ada Surname137 at rank 8 and the second selects Ada Surname32 at rank
+6. The Player due check finds no assignments and queues the next
+check for midnight on 26 February.
+
+Both runs publish two offers dated 25 February at 00:27:01. The first
+is a transfer trace from Prefix2 Systems for account 4076800 at
+`752.479.89.711`, with Robin Surname27 as the completion answer.
+It requires rank 5 and offers 5,700 credits with a 6,270 maximum.
+The second is an ALL customer-data deletion from Prefix31 Systems
+at `668.648.675.777`, with viewing rank 6, acceptance rank 7,
+and payment of 7,200 with a 7,920 maximum. Both runs end at draw
+58,826, state 1,545,002,831, with 22 offers and the next mission
+generation due at noon on 25 February.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at

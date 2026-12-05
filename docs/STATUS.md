@@ -241,8 +241,10 @@ and [test-selection policy](TESTING.md).
   [first security and mission due checks](evidence/session-start-date.md#linux-first-security-and-mission-due-checks)
   match on the resulting world. The [first NPC, housekeeping and loan-interest checks](evidence/session-start-date.md#linux-first-npc-dispatch-housekeeping-and-loan-interest)
   match their effects and successors. The [second sweep entry and computer pass](evidence/session-start-date.md#linux-second-warm-up-entry-and-computer-activity)
-  match the date, RNG and log pairs. The second notification batch and
-  later Linux warm-up through first save and reopen remain open.
+  match the date, RNG and log pairs. The [second notification batch](evidence/session-start-date.md#linux-second-warm-up-notification-batch)
+  matches both passes, both NPC selections and both offers. The first
+  starter offer and later Linux warm-up through first save and reopen
+  remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
