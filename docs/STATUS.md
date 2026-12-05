@@ -222,9 +222,11 @@ and [test-selection policy](TESTING.md).
   for named services. The [Linux bank replay](evidence/session-start-date.md#linux-opening-through-the-bank-companies)
   checks all seven banks before warm-up. The [population replay](evidence/session-start-date.md#linux-opening-through-the-population)
   matches all 80 births and four records per person. The
-  [first employer replay](evidence/session-start-date.md#first-linux-opening-employer)
-  checks the employer and first theft target. The offer constructor,
-  remaining attempts and early world sweeps still need comparison.
+  [opening offer replay](evidence/session-start-date.md#first-two-linux-opening-offers)
+  matches five file offers through publication and one same-owner rejection.
+  The [seventh attempt](evidence/session-start-date.md#linux-opening-through-the-sixth-attempt)
+  starts on the same draw. The rest of the batch and early world sweeps
+  still need comparison.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

@@ -783,14 +783,46 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     verifyOpeningBankCompanies(prepared.state, root / "opening_bank_companies.txt");
     verifyOpeningPopulation(prepared.state, root / "opening_population.txt");
     require(prepared.state.randomSeed == 3869200301U, "Opening population consumed different draws");
-    stage = "opening employer";
+    stage = "initial mission offers";
     const auto board = prepareMissionBoard(content, prepared.state);
     const auto initialOffers = prepareInitialMissionOffers(content, board, {}, &openingSource);
-    const auto firstMission = std::ranges::find(initialOffers.missionBoard->offers, board.missionBoard->nextMissionId,
-        [](const SessionMissionOffer &offer) { return std::uint64_t(offer.mission.id); });
-    require(firstMission != initialOffers.missionBoard->offers.end() && firstMission->mission.type == 1 &&
-                firstMission->mission.contact == "internal@Prefix43 Systems.net",
-            "First opening mission used a different type or employer");
+    struct ExpectedOffer {
+        std::uint32_t type;
+        const char *contact, *target, *title, *description;
+        std::int32_t payment, maximumPayment, size;
+        GameDateFields date;
+    };
+    const std::array expectedOffers{
+        ExpectedOffer{1, "internal@Prefix43 Systems.net", "299.201.327.357", "Pre-data-10679",
+                      "org.hackerelite.base:missions.theft.description.research", 2000, 2200, 3,
+                      {2010, 2, 23, 22, 53, 0}},
+        ExpectedOffer{2, "internal@Prefix5 Systems.net", "181.429.610.216", "Pre-data-45388",
+                      "org.hackerelite.base:missions.deletion.description.mainframe", 1700, 1870, 2,
+                      {2010, 2, 22, 20, 2, 0}},
+    };
+    const auto &offers = initialOffers.missionBoard->offers;
+    for (std::size_t i = 0; i < expectedOffers.size(); ++i) {
+        const auto &expected = expectedOffers[i];
+        stage = "initial mission offer " + std::to_string(i + 1);
+        const auto offer = std::ranges::find(offers, board.missionBoard->nextMissionId + i,
+            [](const SessionMissionOffer &entry) { return std::uint64_t(entry.mission.id); });
+        require(offer != offers.end(), "Opening offer is missing");
+        const auto &mission = offer->mission;
+        require(mission.type == expected.type && mission.contact == expected.contact && mission.target == expected.target &&
+                    mission.links == std::vector<std::string>{expected.target} && mission.data == expected.title &&
+                    mission.description.key == expected.description,
+                "Opening offer has a different employer, objective or description");
+        require(mission.difficulty == 2 && offer->minimumRating == 2 && offer->acceptRating == 2 &&
+                    mission.payment == expected.payment && mission.contactTerms &&
+                    mission.contactTerms->maximumPayment == expected.maximumPayment &&
+                    GameDate(offer->date).fields() == expected.date,
+                "Opening offer has different terms or creation date");
+        const auto *host = initialOffers.findHost(mission.target);
+        const FileData objective{expected.title, 1, expected.size};
+        require(host && host->files && std::ranges::any_of(host->files->entries(), [&](const auto &file) {
+                    return file && file->data == objective;
+                }), "Opening offer lost its generated file");
+    }
     stage = previousStage;
 
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {

@@ -330,8 +330,12 @@ and [financial missions](evidence/financial-missions.md).
   boundary. The [population replay](evidence/session-start-date.md#linux-opening-through-the-population)
   matches 50 ordinary people and 30 Agents through their four records and
   bank accounts. The [first employer replay](evidence/session-start-date.md#first-linux-opening-employer)
-  compares the company index, rank draw and first theft target. Continue
-  from the first offer constructor through the rest of the batch and warm-up.
+  compares the company index, rank draw and first theft target. The
+  [first two offers](evidence/session-start-date.md#first-two-linux-opening-offers)
+  match through publication and file placement. Two [ALL-deletion offers](evidence/session-start-date.md#linux-opening-all-deletion-offers)
+  and the [next theft and same-owner rejection](evidence/session-start-date.md#linux-opening-through-the-sixth-attempt)
+  match through the sixth attempt. Continue with the first record-change
+  offer through the rest of the batch and warm-up.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

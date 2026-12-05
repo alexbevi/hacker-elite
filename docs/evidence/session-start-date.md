@@ -641,8 +641,60 @@ trace actions and enabled security from the constructors.
 accepts Prefix18 Research Internal Services at `299.201.327.357`. The
 target draw is 47,485, with RNG state 1,159,722,010. The corrected
 standalone opening publishes the first offer for that same address.
-The native comparison stops after the distinct-owner check, before the
-offer constructor at `0x0813cfb0`.
+The distinct-owner check passes and calls the single-file theft constructor
+at `0x0813cfb0`.
+
+###### First two Linux opening offers
+
+The replay continues through single-file theft (`0x0813cfb0`) and deletion
+(`0x0813c520`) to the publication calls to `CompanyUplink::CreateMission`
+(`0x08103920`). The scratch model supplies sparse arrays backed by the
+files and capacities captured during world construction.
+`DataBank::InsertData` and `DataBank::RandomizeDataPlacement` execute the
+native placement and shuffle operations.
+
+| Attempt | Employer | Target and file | Payment and maximum | Creation date | RNG after publication |
+| --- | --- | --- | --- | --- | --- |
+| 1, single-file theft | Prefix43 Systems | `299.201.327.357`, `Pre-data-10679` | 2,000 and 2,200 | 23 Feb 2010 22:53 | draw 47,547, state 563,099,750 |
+| 2, single-file deletion | Prefix5 Systems | `181.429.610.216`, `Pre-data-45388` | 1,700 and 1,870 | 22 Feb 2010 20:02 | draw 47,633, state 4,235,527,018 |
+
+Both offers have difficulty, viewing rank and acceptance rank 2. Their
+titles resolve to the research-theft and mainframe-deletion variants.
+The two new files are unencrypted and uncompressed, with sizes 3 and 2.
+The standalone snapshots match all ten file entries and their starting
+slots in the first bank and all fourteen in the second bank. Capacities
+remain 89 and 91. The financial-opening regression checks the resulting
+offers and their generated files after the initial batch.
+
+###### Linux opening ALL-deletion offers
+
+The next two attempts call `Generate_DestroyAllFiles` at `0x0813b820`.
+Standalone matches the captured category, description choice, payment,
+ranks, date and file changes.
+
+| Attempt | Employer and target | Category and new files | Payment | Viewing and acceptance ranks | Creation date | RNG after publication |
+| --- | --- | --- | ---: | --- | --- | --- |
+| 3 | Prefix25 Systems, `718.900.799.33` | SOFTWARE, seven files | 9,700 | 7 and 8 | 21 Feb 2010 20:21 | draw 47,807, state 3,378,308,249 |
+| 4 | Prefix15 Research, `685.752.107.522` | CORPORATE, ten files | 7,700 | 5 and 6 | 21 Feb 2010 00:56 | draw 48,019, state 2,687,561,517 |
+
+The bank snapshots agree on all 17 and 18 entries respectively, including
+physical placement, metadata and capacities of 127 and 141.
+
+###### Linux opening through the sixth attempt
+
+The fifth attempt returns to `Generate_StealSingleFile`. Prefix12 Systems
+offers 2,500 credits for the 4-unit file `Pre-data-37285` at
+`181.429.610.216`. The difficulty, viewing rank and acceptance rank are 3.
+The offer is dated 23 February 2010 at 05:42. Standalone matches the offer
+and the 15 files in that bank, including the file from attempt two and the
+new objective's encryption level 2. Both streams publish at draw 48,108,
+RNG state 550,557,408.
+
+The sixth attempt picks Prefix18 Research as employer and selects its own
+Internal Services System at `299.201.327.357`. The theft dispatcher
+rejects the pair at its same-owner check (`0x0813edba`) without offering
+another job. Both streams begin attempt seven at draw 48,115, RNG state
+3,011,288,374, with five published offers.
 
 #### Generated world addresses
 
