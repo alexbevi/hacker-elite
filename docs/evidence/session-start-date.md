@@ -1682,8 +1682,25 @@ standalone save. All ten news rows match their dates, types and data
 fields. The native tree also retains 19 hardware and 73 software
 entries. Resaving it produces identical bytes.
 
-The seed-7 Computer and Person payloads and complete native world
-profile publication and cold reopen remain open.
+The Person capture matches the insertion order of all 128 actors,
+including 80 generated people, 47 company mailboxes and the Player.
+The 80 generated records match their identities, home and remote
+locations, phones, demographics, ratings, status, connection routes
+and bank references. The replay runs the credit setter at
+`0x081665f0` and supplies the four observed mission code grants to
+`Agent::GiveMission` at `0x08101cf0`. Its link lookup follows
+`Agent::HasLink` at `0x080ffa40` for native lists. The corrected
+capture matches all 56 ordered NPC links, 34 remembered grant values
+and the retained NPC assignment.
+
+The probe rebuilds the Person tree with the verified Location and
+Company trees and the 2,143-byte Player record. The native writer
+and loader at `0x08058a70` and `0x08059460` cold-reopen the
+36,398-byte tree with the same actors and owned state. Re-saving
+produces identical bytes, including the embedded Player record.
+
+The seed-7 Computer payloads and complete native world profile
+publication and cold reopen remain open.
 
 #### Generated world addresses
 
