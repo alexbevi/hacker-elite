@@ -257,8 +257,10 @@ and [test-selection policy](TESTING.md).
   the last sweep. The [pre-registration check](evidence/session-start-date.md#linux-pre-registration-update-and-account-allocation)
   matches the next update, pending schedule and account draw. The
   [registration callback replay](evidence/session-start-date.md#linux-registration-records-and-welcome-handoff)
-  matches the records, opening handoff and gateway move. Native first
-  save and reopen remain open.
+  matches the records, opening handoff and gateway move. The
+  [native scheduler round trip](evidence/session-start-date.md#linux-first-save-scheduler-round-trip)
+  preserves all 11 pending events. Full native profile publication and
+  reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

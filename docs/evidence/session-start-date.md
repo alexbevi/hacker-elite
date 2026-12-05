@@ -1104,8 +1104,20 @@ Registration ends at the same account draw, 85,547, with RNG state
 955,241,459. The replay then runs the compiled DEFCON map click,
 `NearestGatewayScreenInterface::ClickLocation` at `0x080a61c0`, for
 New York. It moves the Player's local host to (175, 94), matching the
-standalone first save, with the same RNG state. Native first-save
-publication and reopen remain open for these inputs.
+standalone first save, with the same RNG state.
+
+###### Linux first-save scheduler round trip
+
+A separate Ghidra probe reconstructs the 11 matched pending events
+in insertion order with the compiled event constructors and
+`EventScheduler::ScheduleEvent` at `0x08169de0`. The native
+`EventScheduler::Save` at `0x08169d40` writes 386 bytes. The
+native loader at `0x08169d90` restores the event kinds and deadlines
+in the same order, including both pairs that share a deadline.
+It retains Ada Surname126 as the pending attempt recipient and act 1,
+scene 2 as the plot event. Saving the restored scheduler produces the
+same bytes. The probe covers the scheduler payload of this opening.
+Full native profile publication and reopen remain open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
