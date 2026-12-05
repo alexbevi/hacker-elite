@@ -7015,6 +7015,29 @@ under the two traversals. The original bounce record agrees. This
 replay covers the recovered HUD seed and uses the
 [native source and relay rules](#carrying-routes-and-paired-logs-through-the-first-save).
 
+###### Saved computer records from the recovered HUD opening
+
+The native RecordBank writer at `0x1000eeb80` calls the list serializer
+at `0x10000c600`. It writes the record count and each class-25 record in
+list order. The recovered comparison pairs all 148 populated computer
+record banks with the adapted standalone first save. All 473 rows and
+1,748 field positions agree in record order and key. Each of the three
+record databases has 81 person rows and three login rows. All Academic
+Database fields agree.
+
+| Saved field difference | Changed rows | Replay |
+| --- | ---: | --- |
+| Social Security identifier | 60 | The two bounded conversions reproduce all 80 NPC identifiers from their unique bound-99,999,999 draws. The registered Player's identifier agrees. |
+| Temporary login name | 8 | Four bound-26 draws reproduce each suffix in macOS draw order and Linux x86 reverse order. Seven are on File Servers, with draws returning to `0x100106eb0` through `0x100106ed9`. The Internal Services login uses `0x10010ed58` through `0x10010ed81`. |
+| Bank login Name and Account Number | 8 | The [account numbering replay](#account-numbering-in-the-recovered-hud-opening) changes four rows each at WebPower and Interware. Both fields store the same decimal number within each save. |
+| Criminal and Social Security login passwords | 6 | The two complex Criminal selections follow the [build-specific password rules](password-administration.md#record-database-password-draws). The extra draws also shift the Criminal readonly word and the three Social Security login words. |
+
+The four differences account for all 90 changed fields across 82 rows.
+The [placement replay](#saved-computers-and-locations-from-the-recovered-hud-opening)
+shows where the Criminal password paths separate and where the map
+draws rejoin before Academic Database login creation. The retained word
+list and each build's draw order reproduce the six changed passwords.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05

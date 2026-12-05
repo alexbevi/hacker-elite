@@ -323,6 +323,9 @@ and [financial missions](evidence/financial-missions.md).
   The [saved computer logs](evidence/session-start-date.md#saved-computer-logs-from-the-recovered-hud-opening)
   match 588 occupied slots and explain every source difference through
   location traversal, dial-up address order or a relay cleanup donor.
+  The [saved computer records](evidence/session-start-date.md#saved-computer-records-from-the-recovered-hud-opening)
+  pair all 473 rows and reproduce the changed identifiers, temporary names,
+  bank login numbers and database passwords.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)
