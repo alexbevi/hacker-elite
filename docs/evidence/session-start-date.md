@@ -726,7 +726,30 @@ terminal notes also match. All 17 links agree on endpoints, visibility,
 discovery thresholds and difficulty, and both anchors. The native run
 reaches the `LoadDynamics` epilogue at `0x0815576a` on draw 50,854,
 state 2,871,208,869. Standalone leaves the authored loader at the same
-state. Plot-company construction and warm-up remain open.
+state.
+
+###### Linux opening plot-company construction
+
+`Game::NewGame` calls `PlotGenerator::Initialise` at `0x081514f0`
+after `LoadDynamics` returns. The replay follows the compiled company
+and terminal constructors with the same resource and world inputs.
+The bundled [company rule](../../packs/org.hackerelite.base/scripts/company_world.lua)
+uses the same order through `preparePlotCompanies`.
+
+| Phase | Native entry | Draw at return | Portable RNG state |
+| --- | --- | ---: | ---: |
+| ARC | `0x08150dc0` | 51,700 | 1,332,716,777 |
+| Andromeda Access Terminal | `0x08151140` | 51,706 | 4,269,375,067 |
+| Arunmor | `0x08150a30` | 52,504 | 1,349,672,678 |
+| Darwin Research Associates | `0x08150750` | 53,292 | 3,406,742,419 |
+
+All 32 generated site addresses and positions match in construction order,
+including the Andromeda terminal at `860.736.466.184` (171, 162). Both
+runs assign the same directors and administrators to ARC, Arunmor and
+Darwin. The standalone stock-initialization cursors match the three
+company returns. Native reaches `0x0815151a` with the same RNG state
+as standalone after world construction. The replay ends before
+`Run_Act1Scene1` schedules scene 2.
 
 #### Generated world addresses
 

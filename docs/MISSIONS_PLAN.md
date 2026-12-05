@@ -337,8 +337,10 @@ and [financial missions](evidence/financial-missions.md).
   match all 20 attempts, 19 published offers and 242 official selections.
   The [Sample Company handoff](evidence/session-start-date.md#linux-authored-sample-company-handoff)
   also matches the generated facilities, both officials, and the authored
-  LAN's 16 nodes and 17 links for the mounted Linux definition. Continue
-  with plot-company construction and warm-up through first save and reopen.
+  LAN's 16 nodes and 17 links for the mounted Linux definition. The
+  [plot-company comparison](evidence/session-start-date.md#linux-opening-plot-company-construction)
+  matches all 32 site placements and six official selections. Continue with
+  the scene 2 deadline and warm-up through first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
