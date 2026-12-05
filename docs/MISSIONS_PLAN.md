@@ -633,8 +633,12 @@ and [financial missions](evidence/financial-missions.md).
   deadlines, including the scene 4 successor. The
   [April inquiry replay](evidence/session-start-date.md#running-the-april-notifications-before-act-1-scene-4)
   matches all fourteen dispatches, the three scene 4 log sources, the final
-  RNG cursor and the scene 5 successor. Login restore starts with a
-  fresh update cursor. The first unpaused sweep can run at the saved date. The
+  RNG cursor and the scene 5 successor. The
+  [scene 5 handoff](evidence/session-start-date.md#preserving-live-offer-order-through-act-1-scene-5)
+  corrects the native replay's live offer dates and matches the pending NPC
+  assignment, the lead's route, home deposit, mail and scene 7 deadline.
+  Login restore starts with a fresh update cursor. The first unpaused
+  sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
   callback after reopening. The [resumed computer sweep](evidence/session-start-date.md#file-and-log-effects-of-the-first-resumed-update)

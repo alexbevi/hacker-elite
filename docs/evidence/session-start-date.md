@@ -4845,6 +4845,42 @@ eleven pending deadlines. The pinned Linux x86 run used the mounted
 mask, shared draw stream and synthetic password words from the previous
 replay.
 
+###### Preserving live offer order through Act 1 scene 5
+
+The 8 April replay first diverged at the opening NPC attempt. Both
+checkpoints had the same Agent and deadline. Native held an ALL-files
+theft that consumed five draws. Standalone held a type-3 financial
+assignment that the NPC dispatcher consumed without drawing. The April
+readback showed that the native fixture had backdated newly generated
+offers. It had loaded the World stream with the game speed still zero.
+`Game::IsRunning` at `0x0805a590` tests whether `Game+0x10` is positive.
+The mission constructors retain the backdated result when that test is
+false, changing the order used by NPC uptake.
+
+The corrected fixture called `Game::SetGameSpeed(1)` at `0x0805a570` and
+held the clock at each of the same four sweep dates from 25 March to
+8 April. It retained the prior RNG endpoints through scene 4. Both
+worlds then gave the same Agent the type-3 assignment with the same
+target and 6,000-credit payment. The first attempt at the 8 April
+sweep consumed no draws in either world.
+
+`Run_Act1Scene5` at `0x0814bfd0` ran after draw 633. It used the same
+three relays and produced six route logs and the separate ARC copy
+log. The native save retained all seven dated records with the same
+suspicion values as the standalone originals. Both grew the lead's
+home bank from zero to five units and accepted the size-three type-1
+file with encryption five, compression zero and binary32 version 0.7.
+The native scene installed both mail
+rows and their View and Cancel controls. Standalone retained both
+pending rows across a session record round trip. Both set the lead's
+status to 2 and queued scene 7 for 17:00:04 on 13 April.
+
+All thirteen callback entries matched by kind, deadline and RNG cursor.
+The sweep finished after 712 draws at cursor 277,376,632 with 30 offers,
+eleven news rows and eleven matching pending deadlines. This was a
+controlled Linux x86 replay with the mounted mask, shared draw stream
+and synthetic password words.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each
