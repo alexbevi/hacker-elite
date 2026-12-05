@@ -990,8 +990,14 @@ At the first relay, `997.760.242.982`, both runs keep the route entry in
 the original bank and replace visible slot 9 with an Accessed File log
 from `843.134.794.506`. Both mark the visible and original target connect
 at slot 2 suspicious and leave the disconnect at slot 3 clear. The
-native connection returns at draw 67,279, state 778,050,607, before the
-theft consequence.
+native connection returns at draw 67,279, state 778,050,607.
+
+The compiled theft consequence at `0x081226f0` publishes a type-4 report
+for `133.72.758.363` on 1 March at 15:41:01. Both runs create the same
+investigation offer from Prefix10 Research against Ada Surname32. It
+targets the same computer, requires rank 7 to view and accept, and pays
+11,000 credits. Both runs leave 30 offers at draw 67,310, state
+3,339,248,473. The next event is security reset.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
