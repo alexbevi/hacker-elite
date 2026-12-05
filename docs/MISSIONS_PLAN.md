@@ -451,6 +451,9 @@ and [financial missions](evidence/financial-missions.md).
   notes. The [full native profile check](evidence/session-start-date.md#linux-full-opening-profile-publication-and-cold-reopen)
   publishes all four trees and reopens them together in a fresh process.
   It verifies their saved bytes, pending events and linked owners.
+  The [Linux seed-7 comparison](evidence/session-start-date.md#linux-seed-7-through-the-first-warm-up-sweep)
+  matches all 20 initial offers, the authored LAN boundary and the first
+  warm-up sweep. Native comparison of the later sweeps and registration remains open.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

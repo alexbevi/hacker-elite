@@ -1525,6 +1525,42 @@ pending schedule, paired opening-route logs, selected gateway location,
 company world and actor identities. This endpoint supplies the
 standalone reference for the remaining native replay.
 
+###### Linux seed 7 through the first warm-up sweep
+
+A second read-only Ghidra replay of the pinned Linux x86 executable uses
+seed 7, the same portable draw source and synthetic inputs as the seed-34872
+replay above, and the same mounted Sample Company LAN. The probe verifies
+`/Linux/uplink.bin.x86` at image base `0x08048000` and SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+
+The scratch harness captures the generated rows as they are inserted. It
+executes the retail record filter at
+`0x0811cfe0` against those rows, preserving the insertion order and the
+lexical order for sorted fields. Financial offers use the bank, account
+number, owner, balance and loan captured at `0x08152aee`.
+
+| Matched checkpoint | Draws | RNG state |
+| --- | ---: | ---: |
+| Population before the initial board | 48,505 | 1,231,958,921 |
+| Twentieth initial offer | 51,079 | 3,502,798,951 |
+| Authored LAN loader return | 52,288 | 3,848,610,931 |
+| Plot companies before the opening deadline draw | 54,936 | 235,601,330 |
+| First warm-up sweep entry | 54,937 | 2,998,720,692 |
+| First warm-up sweep return | 59,492 | 3,835,318,413 |
+
+The standalone opening includes the financial world preparation used by the
+seventh offer, a transfer inquiry. It matches the publication order, type,
+contact, target, difficulty, acceptance rating, payment, maximum payment and
+date of all 20 offers. It also matches the captured file objectives. The first
+sweep reaches 21 offers on both paths.
+
+The native replay stops after the first sweep at a calendar adapter tied to
+seed 34872.
+The standalone path continues through registration, saves on 24 March 2010
+at 11:19:01 with 41 offers and 11 pending events, and reopens at the same
+RNG state on draw 87,379. That later endpoint still needs a seed-7 native
+comparison.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
