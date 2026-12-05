@@ -7074,6 +7074,33 @@ and settlement are available to selected scenes and replies. The
 from ordinary NPC uptake.
 [Host and save contract](../content/sessions.md#special-assignments)
 
+##### Campaign mail fallthrough and compound claims
+
+The pinned Linux x86 ARC and Arunmor handlers at `0x08151e90` and
+`0x08151950` return zero in Acts 1, 5 and 6. ARC also returns zero in
+Act 3. The macOS 1.6.9 handlers at `0x1001233e0` and `0x100124ca0`
+have the same act gates and zero returns. The recipient update at
+`0x08163a20` or `0x10013d690` uses that result to enter the ordinary
+mission scan for the same message. In Act 3, Arunmor consumes the head
+even when the attachment does not qualify.
+
+In Act 4 the Linux Arunmor handler searches for Tracer, Leader
+and Infiltration in that order. The aligned ARC handler checks Darwin,
+Jury and ShinyHammer in order. The first match reaches its resolution
+guard. A recorded resolution consumes the message without trying a
+later match. ARC also consumes Act 4 mail before looking at the body
+when the Player is outside its faction.
+
+Twenty local Lua checks exercised the bundled reply rule with synthetic
+host calls. They covered the inactive-act and late Act 2 returns, the
+Act 3 attachment gate, and the six Act 4 descriptions. Both compound
+claims put the earlier objective's description last in the message,
+with its resolution already set and a later objective open. Only the
+first objective in handler order was checked for settlement. The
+cases assert the handler return and host call sequence. The
+[recipient update](#last-purchase-before-act-4) supplies the separate
+world and save ordering evidence.
+
 ##### Act 4 settlement with completion already recorded
 
 Linux x86 `PlayerContactsARUNMOR` (`0x08151950`) and
