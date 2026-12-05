@@ -311,6 +311,9 @@ and [financial missions](evidence/financial-missions.md).
   The [saved mission board](evidence/session-start-date.md#saved-mission-board-from-the-recovered-hud-opening)
   matches 31 offer positions and terms. Account traversal explains all
   five financial source selections and both transfer receivers.
+  The [board text comparison](evidence/session-start-date.md#saved-mission-board-text-from-the-recovered-hud-opening)
+  matches all public briefings and Contact answers, and accounts for the
+  assigned briefing differences.
   The [saved bank ledgers](evidence/session-start-date.md#saved-bank-ledgers-from-the-recovered-hud-opening)
   pair all 368 transfers. Five TraceTransfer missions explain the changed
   receipt endpoints and six final balance differences. The [account numbering replay](evidence/session-start-date.md#account-numbering-in-the-recovered-hud-opening)

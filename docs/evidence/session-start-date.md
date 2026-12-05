@@ -7123,6 +7123,33 @@ no kind-7 node. This extends the [earlier page inventory](ordinary-missions.md#r
 to the recovered HUD seed. A live entry and return through a stock
 kind-7 node still need an unstaged source.
 
+###### Saved mission board text from the recovered HUD opening
+
+The retail Mission records at `0x1000d5f10` preserve the board
+description, public and assigned briefings, and the three Contact
+answers. Resolving the paired standalone catalog entries, including
+the referenced rank labels and investigation date, matches all 31
+descriptions and public briefings. The 22 money answers, 22 target
+answers and three security answers all match. The other 46 answer
+fields are absent in both saves.
+
+Nineteen assigned briefings match as rendered. Six bulk-theft
+briefings differ only in the temporary login suffix. The investigation
+briefing has the same suffix reversal and one spelling difference.
+All seven suffixes match their corresponding saved grants after
+applying each build's letter order.
+
+The five financial briefings use the account number and holder obtained
+by each build's [account selector](#saved-mission-board-from-the-recovered-hud-opening).
+Resolving the native holder through its saved BankAccount record
+reproduces the three Balance briefings and both TraceTransfer briefings
+after applying the macOS spelling to the latter two. The Linux x86
+investigation formatter references `0x081b8049` from `0x081347a0` and
+uses “occured”. The financial formatter references `0x081b6cb0` from
+`0x0813b64b` and uses “transfered”. The macOS save uses “occurred” and
+“transferred”. These substitutions account for every difference in this
+saved list. This comparison covers saved text before Contact negotiation.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
