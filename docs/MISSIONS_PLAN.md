@@ -327,8 +327,9 @@ and [financial missions](evidence/financial-missions.md).
   seven initial account cursors and the handoff RNG. The
   [first-person replay](evidence/session-start-date.md#linux-first-person-before-record-creation)
   also matches the first name, home, phone and RNG state at the record
-  boundary. Continue with record creation, the remaining population and
-  the first warm-up sweep.
+  boundary. The [population replay](evidence/session-start-date.md#linux-opening-through-the-population)
+  matches 50 ordinary people and 30 Agents through their four records and
+  bank accounts. Continue from the first initial mission through warm-up.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

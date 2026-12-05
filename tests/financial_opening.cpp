@@ -15,6 +15,7 @@
 #include <charconv>
 #include <fstream>
 #include <iomanip>
+#include <initializer_list>
 #include <iostream>
 
 namespace {
@@ -683,6 +684,84 @@ void verifyOpeningBankCompanies(const SessionState &state, const fs::path &fixtu
     require(bool(expected >> std::ws) && expected.eof(), "Unread native bank records");
 }
 
+void verifyOpeningPerson(const SessionState &state, const SessionPerson &person,
+                                 const SessionPersonFinancial &owner, std::istream &expected) {
+    std::string name, homeAddress, phoneNumber;
+    int age = 0, photo = 0, voice = 0;
+    WorldPoint homePoint{}, phonePoint{};
+    require(bool(expected >> std::quoted(name) >> age >> photo >> voice
+                          >> std::quoted(homeAddress) >> homePoint.x >> homePoint.y
+                          >> std::quoted(phoneNumber) >> phonePoint.x >> phonePoint.y),
+            "Missing native person details");
+    const auto *home = state.findHost(homeAddress);
+    const auto *phone = state.findHost(phoneNumber);
+    require(person.name == name && person.age == age && person.photo == photo && person.voice == voice &&
+                person.localHost == homeAddress && person.remoteHost == homeAddress && person.phone == phoneNumber &&
+                home && home->location == homePoint && phone && phone->location == phonePoint,
+            "Opening generated a different person");
+
+    const auto checkRecord = [&](const std::optional<std::string> &address,
+                                 std::initializer_list<const char *> fields, const char *message) {
+        require(address.has_value(), "Opening omitted a population record database");
+        RecordFields values{{"Name", name}};
+        for (const auto *key : fields) {
+            std::string value;
+            require(bool(expected >> std::quoted(value)), "Missing native person record field");
+            values.emplace(key, std::move(value));
+        }
+        const auto *computer = state.findComputer(*address);
+        const auto *record = computer ? computer->records.first("Name", name) : nullptr;
+        require(record && record->fields == values, message);
+    };
+    checkRecord(state.socialSecurity->host, {"Social Security", "D.O.B", "Marital Status", "Personal Status"},
+                "Opening generated a different Social Security record");
+    checkRecord(state.criminal->host, {"Convictions"}, "Opening generated a different criminal record");
+    checkRecord(state.population->academicHost, {"IQ", "College", "University", "Other"},
+                "Opening generated a different academic record");
+
+    std::string bankAddress, password;
+    int number = 0, security = 0, balance = 0, loan = 0, credit = 0;
+    require(bool(expected >> bankAddress >> number >> std::quoted(password) >> security >> balance >> loan >> credit),
+            "Missing native person bank account");
+    require(owner.person == person.id && owner.accounts == std::vector<FinancialAccountReference>{{bankAddress, number}},
+            "Opening assigned a different bank account");
+    const auto *bank = state.findFinancialBank(bankAddress);
+    const auto *account = bank ? bank->find(number) : nullptr;
+    const auto *owned = account ? std::get_if<OwnedFinancialAccount>(&account->value) : nullptr;
+    require(owned && owned->person == person.id && owned->balance == balance && owned->loan == loan &&
+                person.ratings.credit == credit, "Opening generated different finances");
+    const auto *computer = state.findComputer(bankAddress);
+    const auto accountName = std::to_string(number);
+    const auto *login = computer ? computer->records.first("Name", accountName) : nullptr;
+    const RecordFields fields{{"Name", accountName}, {"Account Number", accountName},
+                              {"Password", password}, {"Security", std::to_string(security)}};
+    require(login && login->fields == fields, "Opening generated a different bank login");
+}
+
+void verifyOpeningPopulation(const SessionState &state, const fs::path &fixture) {
+    constexpr std::size_t ordinaryCount = 50, total = 80;
+    require(state.population && state.population->people.size() == total &&
+                state.socialSecurity && state.criminal && state.financial &&
+                state.financial->people.size() == total,
+            "Opening omitted people, Agents or their record databases");
+    std::ifstream expected(fixture);
+    for (std::size_t i = 0; i < total; ++i) {
+        stage = "opening person " + std::to_string(i + 1);
+        const auto &person = state.population->people[i];
+        if (i < ordinaryCount) {
+            require(!person.agent, "Opening introduced an Agent before the ordinary people");
+        } else {
+            std::string alias;
+            int uplink = 0;
+            require(bool(expected >> std::quoted(alias) >> uplink) && person.agent &&
+                        person.agent->handle == alias && person.ratings.uplink == uplink,
+                    "Opening generated a different Agent alias or Uplink rating");
+        }
+        verifyOpeningPerson(state, person, state.financial->people[i], expected);
+    }
+    require(bool(expected >> std::ws) && expected.eof(), "Unread native population records");
+}
+
 void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingProfile &profile,
                                    const CompanyWorldSource &source, const fs::path &root) {
     const auto home = root / "opening-gateway";
@@ -700,6 +779,7 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     const auto previousStage = stage;
     verifyOpeningOrdinaryCompanies(prepared.state, root / "opening_ordinary_companies.txt");
     verifyOpeningBankCompanies(prepared.state, root / "opening_bank_companies.txt");
+    verifyOpeningPopulation(prepared.state, root / "opening_population.txt");
     stage = previousStage;
 
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {

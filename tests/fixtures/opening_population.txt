@@ -1,0 +1,840 @@
+"Robin Surname3" 35 11 3
+"53.158.905.80" 247 87
+"(03204)513204" 183 53
+"13687788" "19 - 5 - 1975" "Single" "Employed"
+"Armed Robbery
+Disturbing the peace
+"
+"87" "Media studies      F
+Computing      F
+" "None" "None"
+609.898.259.596 1508568 "alpha" 3 7289 0 12
+
+"Ada Surname63" 38 8 4
+"35.653.602.611" 362 160
+"(00954)842673" 145 291
+"91184788" "3 - 12 - 1972" "Single" "Employed"
+"None"
+"111" "Sociology      D
+" "Media studies, Class 2" "IEEE Accreditation"
+752.479.89.711 1286665 "bravo" 3 2910 5600 4
+
+"Ada Surname44" 31 5 2
+"175.270.856.171" 529 259
+"(06488)061744" 160 31
+"38209495" "21 - 9 - 1979" "Married" "Employed"
+"None"
+"127" "Media studies      D
+" "Computing, Class 1" "Btec in IT"
+264.73.92.224 975358 "bravo" 3 5518 0 13
+
+"Robin Surname27" 38 1 3
+"810.902.314.795" 21 107
+"(03468)256976" 256 149
+"57458899" "17 - 12 - 1972" "Divorced" "Un-Employed"
+"None"
+"97" "None" "None" "None"
+39.420.917.27 1406976 "alpha" 3 5993 5000 7
+
+"Robin Surname41" 28 17 3
+"854.669.829.462" 4 207
+"(02835)677572" 213 149
+"90386824" "1 - 3 - 1982" "Single" "Student"
+"None"
+"108" "None" "Systems Engineering, Class 2" "Certified systems engineer"
+752.479.89.711 1513031 "alpha" 3 3479 1700 8
+
+"Ada Surname136" 24 15 4
+"271.569.31.919" 548 82
+"(01105)528076" 94 226
+"23439131" "16 - 4 - 1986" "Seperated" "Employed"
+"None"
+"112" "None" "Physics, Class 2" "Btec in IT"
+752.479.89.711 2460989 "bravo" 3 6458 0 12
+
+"Ada Surname0" 33 9 1
+"460.227.702.152" 172 236
+"(08231)527947" 572 194
+"27728230" "16 - 1 - 1977" "Single" "Self-Employed"
+"Robbery
+Disturbing the peace
+"
+"112" "None" "Software Engineering, Class 2" "Certified systems engineer"
+264.73.92.224 1408960 "charlie" 3 4657 2200 8
+
+"Ada Surname30" 29 13 1
+"388.449.947.546" 207 18
+"(08364)872781" 536 15
+"103526702" "22 - 11 - 1981" "Widowed" "Un-Employed"
+"None"
+"127" "Biology      E
+History       A
+" "Mechanical Engineering, Class 1" "Btec in IT"
+39.420.917.27 2382159 "charlie" 3 3679 4700 5
+
+"Robin Surname13" 29 11 2
+"256.5.215.970" 372 6
+"(04292)082653" 307 135
+"61929755" "12 - 12 - 1981" "Single" "Self-Employed"
+"None"
+"91" "Art      G
+Sociology      D
+" "None" "None"
+101.601.614.536 1055350 "bravo" 3 5030 4200 7
+
+"Ada Surname149" 32 11 2
+"925.922.585.344" 311 24
+"(02650)143527" 12 278
+"78616559" "22 - 5 - 1978" "Divorced" "Employed"
+"None"
+"105" "Electronics      E
+" "Media studies, Class 2" "Systems Engineering diploma"
+855.572.706.571 710087 "charlie" 3 5667 0 11
+
+"Ada Surname76" 20 3 2
+"747.525.464.27" 384 212
+"(07743)241350" 361 288
+"22308584" "19 - 5 - 1990" "Divorced" "Student"
+"None"
+"121" "Psychology      E
+" "None" "Certified systems engineer"
+609.898.259.596 1675920 "alpha" 3 4460 0 11
+
+"Ada Surname115" 29 17 2
+"555.902.453.857" 159 312
+"(02479)814777" 540 69
+"36331735" "15 - 10 - 1981" "Widowed" "Employed"
+"None"
+"109" "Electronics      E
+" "Systems Engineering, Class 2" "IEEE Accreditation"
+39.420.917.27 2448859 "alpha" 3 3048 600 8
+
+"Robin Surname100" 28 0 3
+"587.524.4.983" 211 100
+"(06022)789376" 410 275
+"11446714" "15 - 3 - 1982" "Married" "Deceased"
+"None"
+"90" "Physics      E
+Art      G
+" "None" "None"
+752.479.89.711 3379392 "bravo" 3 3883 0 11
+
+"Ada Surname148" 33 14 1
+"743.862.584.386" 345 140
+"(01439)328807" 468 33
+"63961346" "3 - 6 - 1977" "Married" "Un-Employed"
+"None"
+"122" "Science      D
+Physics      B
+Computing      C
+" "Physics, Class 2" "Diploma in Computing"
+158.172.187.733 1308744 "alpha" 3 2670 1700 7
+
+"Robin Surname157" 25 6 2
+"16.656.672.918" 387 124
+"(04920)096656" 326 190
+"29108831" "28 - 3 - 1985" "Single" "Self-Employed"
+"Petty theft
+"
+"90" "Sociology      E
+Psychology      E
+" "None" "None"
+158.172.187.733 1677788 "bravo" 3 10206 0 14
+
+"Ada Surname78" 32 2 1
+"423.484.689.386" 592 312
+"(06497)487790" 64 177
+"49874351" "15 - 10 - 1978" "Single" "Employed"
+"None"
+"109" "Psychology      E
+Science      E
+Media studies      D
+History       D
+" "Media studies, Class 2" "Btec in IT"
+158.172.187.733 2044195 "charlie" 3 5669 6600 5
+
+"Robin Surname118" 28 12 3
+"43.607.10.685" 21 122
+"(02230)090090" 61 295
+"73674455" "14 - 6 - 1982" "Single" "Self-Employed"
+"None"
+"78" "Art      F
+" "None" "None"
+609.898.259.596 2307894 "charlie" 3 3120 0 9
+
+"Ada Surname92" 24 20 4
+"46.754.897.130" 137 168
+"(06787)063174" 255 22
+"58564855" "11 - 5 - 1986" "Divorced" "Student"
+"None"
+"120" "Computing      B
+History       C
+Art      D
+" "Management, Class 2" "Diploma in Computing"
+752.479.89.711 3521356 "alpha" 3 4113 0 10
+
+"Robin Surname54" 11 8 2
+"153.866.346.338" 557 211
+"(03038)398266" 395 48
+"103597023" "3 - 7 - 1999" "Married" "Un-Employed"
+"Disturbing the peace
+Petty theft
+"
+"109" "None" "None" "None"
+158.172.187.733 2290153 "bravo" 3 8121 0 16
+
+"Ada Surname77" 26 11 1
+"163.166.797.588" 61 174
+"(08511)186276" 297 159
+"93945638" "13 - 3 - 1984" "Divorced" "Student"
+"None"
+"122" "Art      E
+History       D
+Electronics      C
+Maths      D
+Psychology      C
+Computing      C
+" "Systems Engineering, Class 2" "Btec in IT"
+855.572.706.571 1505518 "alpha" 3 2294 1500 7
+
+"Ada Surname40" 24 0 3
+"158.916.875.28" 545 99
+"(04866)863814" 10 93
+"83485619" "21 - 12 - 1986" "Married" "Employed"
+"None"
+"107" "Biology      E
+Electronics      C
+Science      E
+Art      E
+" "Media studies, Class 2" "Diploma in Computing"
+752.479.89.711 4076800 "charlie" 3 9239 0 15
+
+"Ada Surname48" 30 16 1
+"99.990.910.216" 174 114
+"(09973)389650" 445 57
+"75872306" "5 - 2 - 1980" "Widowed" "Self-Employed"
+"None"
+"111" "None" "Management, Class 2" "Diploma in Computing"
+264.73.92.224 1689008 "alpha" 3 4831 3200 8
+
+"Ada Surname142" 28 15 2
+"982.815.269.789" 399 26
+"(01246)034269" 314 148
+"49620917" "25 - 5 - 1982" "Seperated" "Student"
+"None"
+"102" "None" "Systems Engineering, Class 2" "Certified systems engineer"
+752.479.89.711 4686626 "bravo" 3 2471 0 10
+
+"Ada Surname61" 27 8 3
+"962.310.255.102" 217 121
+"(05269)499109" 248 228
+"20788134" "19 - 5 - 1983" "Widowed" "Self-Employed"
+"None"
+"105" "Science      E
+Maths      F
+History       D
+Physics      F
+" "Computing, Class 2" "Diploma in Computing"
+101.601.614.536 1290862 "bravo" 3 9437 0 13
+
+"Robin Surname70" 26 20 1
+"286.726.751.308" 491 122
+"(08439)290377" 501 15
+"11168781" "19 - 3 - 1984" "Widowed" "Un-Employed"
+"None"
+"101" "Art      E
+Biology      F
+History       D
+Computing      C
+" "Philosophy, Class 2" "IEEE Accreditation"
+101.601.614.536 2064227 "charlie" 3 6071 5100 7
+
+"Robin Surname52" 26 8 4
+"992.292.27.642" 260 68
+"(08791)626461" 535 33
+"104527640" "5 - 8 - 1984" "Widowed" "Student"
+"None"
+"105" "History       D
+" "Media studies, Class 2" "Diploma in Computing"
+855.572.706.571 2435439 "bravo" 3 5728 0 11
+
+"Ada Surname121" 41 15 2
+"916.109.895.911" 576 86
+"(04090)014985" 377 239
+"82831545" "7 - 12 - 1969" "Widowed" "Self-Employed"
+"None"
+"137" "Physics      C
+Electronics      A
+Art      C
+Biology      C
+Psychology      C
+Maths      B
+History       C
+" "Media studies, Class 1" "Diploma in Computing"
+609.898.259.596 3272591 "bravo" 3 3547 4600 5
+
+"Robin Surname97" 30 6 2
+"317.185.342.799" 87 32
+"(00246)345659" 12 70
+"73289278" "28 - 2 - 1980" "Single" "Un-Employed"
+"None"
+"99" "Sociology      F
+Media studies      G
+" "None" "None"
+158.172.187.733 3284566 "bravo" 3 15656 0 20
+
+"Ada Surname93" 37 9 2
+"861.138.756.196" 126 44
+"(03745)967698" 354 279
+"16361665" "4 - 12 - 1973" "Divorced" "Student"
+"None"
+"86" "None" "None" "None"
+752.479.89.711 5478844 "charlie" 3 10671 0 16
+
+"Robin Surname87" 30 18 3
+"574.850.222.526" 211 233
+"(05922)377813" 314 206
+"38262113" "28 - 12 - 1980" "Seperated" "Un-Employed"
+"None"
+"125" "Psychology      B
+Physics      B
+Sociology      B
+History       C
+Science      D
+Maths      B
+" "Physics, Class 2" "Systems Engineering diploma"
+264.73.92.224 2394104 "charlie" 3 7094 5000 8
+
+"Robin Surname22" 28 10 1
+"17.876.105.681" 186 244
+"(09800)599215" 21 178
+"75927962" "2 - 8 - 1982" "Divorced" "Employed"
+"None"
+"78" "None" "None" "None"
+609.898.259.596 3430702 "charlie" 3 3377 2700 7
+
+"Robin Surname158" 33 4 4
+"573.945.980.6" 43 79
+"(04538)919078" 281 61
+"63536868" "13 - 9 - 1977" "Seperated" "Student"
+"None"
+"111" "Biology      D
+Art      E
+" "Electrical Engineering, Class 2" "IEEE Accreditation"
+39.420.917.27 3218423 "charlie" 3 5607 0 11
+
+"Ada Surname110" 21 4 2
+"304.497.121.440" 188 70
+"(06171)059726" 457 287
+"97897697" "28 - 2 - 1989" "Seperated" "Deceased"
+"None"
+"100" "None" "None" "None"
+855.572.706.571 3115545 "bravo" 3 3187 0 10
+
+"Ada Surname147" 32 20 1
+"146.458.449.114" 247 51
+"(00539)171527" 349 39
+"72853181" "13 - 2 - 1978" "Single" "Self-Employed"
+"None"
+"123" "None" "Philosophy, Class 2" "Btec in IT"
+158.172.187.733 3690486 "bravo" 3 5251 3400 8
+
+"Ada Surname79" 35 5 1
+"450.341.632.599" 130 243
+"(04448)236492" 49 107
+"72254449" "27 - 12 - 1975" "Divorced" "Self-Employed"
+"None"
+"113" "Psychology      C
+Maths      D
+" "Systems Engineering, Class 2" "Certified systems engineer"
+609.898.259.596 4205331 "bravo" 3 6092 9600 2
+
+"Robin Surname83" 36 12 2
+"271.195.349.280" 112 213
+"(04013)211103" 447 290
+"34222555" "4 - 1 - 1974" "Single" "Employed"
+"None"
+"127" "Maths      E
+Media studies      B
+Science      E
+" "Management, Class 1" "Diploma in Computing"
+101.601.614.536 2150986 "bravo" 3 4033 0 10
+
+"Ada Surname66" 28 9 4
+"140.725.210.431" 336 276
+"(03083)436983" 329 180
+"98470414" "18 - 11 - 1982" "Single" "Self-Employed"
+"None"
+"102" "Science      F
+" "Systems Engineering, Class 2" "Btec in IT"
+264.73.92.224 3338648 "bravo" 3 5717 0 11
+
+"Robin Surname86" 30 17 2
+"664.571.316.482" 62 202
+"(02577)646113" 588 104
+"14726377" "24 - 8 - 1980" "Single" "Deceased"
+"None"
+"91" "None" "None" "None"
+752.479.89.711 6456245 "alpha" 3 2634 3500 5
+
+"Robin Surname17" 26 9 4
+"512.492.386.994" 195 151
+"(05403)830042" 576 285
+"32588501" "3 - 3 - 1984" "Single" "Deceased"
+"None"
+"84" "Physics      F
+Art      D
+" "None" "None"
+158.172.187.733 3947532 "alpha" 3 5394 0 11
+
+"Ada Surname151" 34 20 2
+"284.889.42.857" 188 106
+"(06419)580586" 434 10
+"35885768" "9 - 7 - 1976" "Divorced" "Student"
+"Petty theft
+Petty theft
+"
+"132" "Biology      B
+" "Systems Engineering, Class 1" "Btec in IT"
+101.601.614.536 2273879 "bravo" 3 6899 0 13
+
+"Robin Surname94" 30 19 4
+"15.958.696.227" 558 253
+"(03976)100258" 543 85
+"64360135" "19 - 3 - 1980" "Single" "Self-Employed"
+"Disturbing the peace
+Petty theft
+"
+"141" "History       B
+Physics      B
+Biology      B
+Electronics      B
+Art      A
+Science      B
+Media studies      C
+" "Systems Engineering, Class 1" "Btec in IT"
+752.479.89.711 6468836 "bravo" 3 4710 1600 9
+
+"Ada Surname139" 23 8 2
+"487.995.956.19" 8 136
+"(05752)666367" 564 196
+"88823150" "3 - 1 - 1987" "Divorced" "Employed"
+"None"
+"74" "None" "None" "None"
+158.172.187.733 4520705 "charlie" 3 10401 0 16
+
+"Robin Surname46" 26 11 2
+"511.49.885.674" 97 53
+"(06985)453711" 379 120
+"51630172" "11 - 3 - 1984" "Widowed" "Employed"
+"None"
+"84" "Science      E
+" "None" "None"
+264.73.92.224 4215730 "alpha" 3 3935 0 10
+
+"Robin Surname155" 22 8 2
+"974.580.975.576" 510 218
+"(05586)888104" 374 109
+"95865954" "17 - 6 - 1988" "Divorced" "Self-Employed"
+"None"
+"99" "Biology      D
+Electronics      E
+Science      D
+" "None" "None"
+39.420.917.27 3259560 "bravo" 3 7250 0 12
+
+"Ada Surname103" 34 3 1
+"417.444.728.893" 401 260
+"(03097)917628" 243 82
+"71489212" "13 - 11 - 1976" "Married" "Employed"
+"None"
+"80" "None" "None" "None"
+264.73.92.224 4397226 "charlie" 3 3286 4300 5
+
+"Ada Surname108" 29 20 3
+"249.326.204.284" 116 86
+"(09622)236682" 164 10
+"63815701" "26 - 3 - 1981" "Seperated" "Deceased"
+"None"
+"115" "History       B
+Art      E
+Electronics      D
+Maths      D
+Sociology      C
+" "Artificial Intelligence, Class 2" "Btec in IT"
+39.420.917.27 3914659 "alpha" 3 5872 0 13
+
+"Ada Surname58" 33 19 1
+"575.194.789.624" 529 133
+"(05870)431151" 260 286
+"32787049" "22 - 6 - 1977" "Married" "Student"
+"None"
+"82" "Media studies      F
+Physics      E
+" "None" "None"
+609.898.259.596 5095389 "alpha" 3 9705 0 13
+
+"Robin Surname117" 15 10 1
+"476.832.599.442" 284 257
+"(02901)363771" 533 211
+"107684581" "17 - 7 - 1995" "Married" "Un-Employed"
+"None"
+"85" "None" "None" "None"
+264.73.92.224 5291658 "charlie" 3 4117 0 11
+
+"Ada Surname159" 24 8 1
+"155.126.401.266" 332 287
+"(09981)795212" 47 131
+"11801751" "12 - 7 - 1986" "Single" "Employed"
+"None"
+"110" "None" "Electrical Engineering, Class 2" "Btec in IT"
+609.898.259.596 5636954 "alpha" 3 2198 4800 4
+
+"Robin Surname85" 37 12 1
+"785.679.174.568" 414 209
+"(01460)938820" 49 285
+"105306909" "13 - 9 - 1973" "Seperated" "Self-Employed"
+"None"
+"91" "None" "None" "None"
+855.572.706.571 3864047 "charlie" 3 4075 1500 8
+
+"Alias3" 11
+"Ada Surname29" 31 11 1
+"326.852.871.715" 74 199
+"(08636)767894" 223 286
+"49489507" "25 - 8 - 1979" "Married" "Student"
+"Unlawful access of classified data
+Theft of sensitive data
+Falsifying academic results
+Falsifying academic results
+Falsifying academic results
+"
+"87" "None" "None" "None"
+264.73.92.224 6093427 "bravo" 3 8444 0 14
+
+"Alias79" 8
+"Robin Surname141" 24 0 2
+"312.677.650.56" 358 71
+"(01718)146899" 519 210
+"62374057" "7 - 5 - 1986" "Widowed" "Un-Employed"
+"None"
+"110" "Art      E
+History       D
+Psychology      C
+Electronics      D
+" "Computing, Class 2" "IEEE Accreditation"
+752.479.89.711 7124739 "charlie" 3 3115 700 9
+
+"Alias55" 3
+"Ada Surname64" 24 17 4
+"881.431.337.910" 511 203
+"(09164)082945" 507 257
+"18979090" "22 - 7 - 1986" "Single" "Self-Employed"
+"Falsifying academic results
+"
+"87" "History       D
+" "None" "None"
+39.420.917.27 4148816 "charlie" 3 3700 3700 6
+
+"Alias74" 12
+"Ada Surname69" 27 7 3
+"828.481.914.195" 584 20
+"(03548)178152" 483 256
+"107842059" "15 - 3 - 1983" "Divorced" "Deceased"
+"None"
+"87" "Biology      F
+Sociology      E
+" "None" "None"
+855.572.706.571 3872185 "charlie" 3 6499 0 12
+
+"Alias36" 8
+"Ada Surname137" 27 0 2
+"610.918.377.394" 518 114
+"(06282)759800" 365 99
+"75178848" "21 - 1 - 1983" "Widowed" "Self-Employed"
+"None"
+"99" "Media studies      E
+Maths      E
+" "None" "None"
+609.898.259.596 6015038 "bravo" 3 4782 0 11
+
+"Alias30" 7
+"Robin Surname2" 29 4 2
+"284.321.894.186" 474 290
+"(02425)423843" 467 238
+"81127992" "28 - 1 - 1981" "Single" "Un-Employed"
+"None"
+"132" "Science      D
+Media studies      C
+Biology      B
+Maths      A
+Art      C
+Computing      D
+" "Media studies, Class 1" "Diploma in Computing"
+158.172.187.733 5422627 "bravo" 3 4657 0 11
+
+"Alias20" 7
+"Ada Surname12" 27 19 3
+"969.723.389.100" 72 67
+"(00813)299200" 414 162
+"90790699" "20 - 12 - 1983" "Seperated" "Deceased"
+"Unlawful access of classified data
+Falsifying academic results
+Falsifying academic results
+Falsifying academic results
+"
+"55" "None" "None" "None"
+752.479.89.711 7606652 "bravo" 3 4468 0 10
+
+"Alias13" 6
+"Ada Surname114" 29 12 3
+"554.347.898.506" 491 70
+"(07132)177288" 570 179
+"89660844" "13 - 9 - 1981" "Divorced" "Deceased"
+"None"
+"77" "None" "None" "None"
+609.898.259.596 6260407 "alpha" 3 4434 0 10
+
+"Alias77" 5
+"Ada Surname134" 28 9 4
+"576.831.797.879" 449 140
+"(01869)150520" 316 161
+"86230066" "15 - 11 - 1982" "Married" "Deceased"
+"None"
+"100" "None" "None" "None"
+752.479.89.711 7860452 "bravo" 3 5561 0 11
+
+"Alias25" 7
+"Ada Surname49" 33 15 3
+"120.25.313.460" 335 304
+"(04893)693465" 276 298
+"77829708" "4 - 3 - 1977" "Widowed" "Student"
+"Theft of sensitive data
+Credit card fraud
+"
+"125" "Computing      C
+History       B
+Physics      B
+Art      B
+Electronics      C
+" "Media studies, Class 2" "Certified systems engineer"
+855.572.706.571 4391424 "charlie" 3 4837 0 11
+
+"Alias48" 9
+"Ada Surname81" 30 2 4
+"554.396.388.293" 323 88
+"(03518)272081" 47 120
+"107785736" "21 - 5 - 1980" "Seperated" "Deceased"
+"None"
+"107" "None" "Philosophy, Class 2" "Diploma in Computing"
+264.73.92.224 6661583 "bravo" 3 2000 2000 6
+
+"Alias11" 6
+"Ada Surname42" 23 10 2
+"24.66.282.752" 37 9
+"(06995)471500" 480 71
+"46104623" "19 - 6 - 1987" "Divorced" "Employed"
+"None"
+"119" "Art      C
+Media studies      C
+Sociology      C
+" "Computing, Class 2" "Btec in IT"
+855.572.706.571 4485407 "bravo" 3 10411 0 16
+
+"Alias69" 6
+"Ada Surname32" 24 8 1
+"229.619.816.957" 256 188
+"(04525)672578" 28 126
+"28592834" "3 - 1 - 1986" "Widowed" "Deceased"
+"None"
+"71" "Media studies      E
+" "None" "None"
+609.898.259.596 7037154 "bravo" 3 5360 10800 1
+
+"Alias26" 3
+"Robin Surname84" 24 0 4
+"742.94.491.642" 408 190
+"(07319)092798" 0 2
+"83541536" "1 - 11 - 1986" "Single" "Employed"
+"None"
+"105" "Electronics      E
+" "Artificial Intelligence, Class 2" "Certified systems engineer"
+39.420.917.27 4276247 "charlie" 3 6035 0 13
+
+"Alias52" 3
+"Ada Surname15" 28 14 4
+"92.311.674.669" 66 88
+"(09344)469404" 402 35
+"69731217" "14 - 3 - 1982" "Married" "Employed"
+"None"
+"110" "Maths      D
+Art      D
+Sociology      E
+" "Physics, Class 2" "Btec in IT"
+101.601.614.536 2756165 "bravo" 3 4226 1800 9
+
+"Alias7" 5
+"Ada Surname60" 28 10 3
+"820.604.159.233" 294 286
+"(07869)549115" 123 277
+"12129136" "25 - 11 - 1982" "Married" "Employed"
+"None"
+"98" "Media studies      D
+Art      F
+" "None" "None"
+39.420.917.27 4421256 "charlie" 3 5739 0 12
+
+"Alias44" 10
+"Ada Surname51" 30 19 2
+"742.736.562.913" 85 121
+"(09109)460981" 387 49
+"10994722" "19 - 9 - 1980" "Married" "Un-Employed"
+"None"
+"62" "None" "None" "None"
+609.898.259.596 7455377 "charlie" 3 6209 0 11
+
+"Alias6" 7
+"Robin Surname26" 28 16 3
+"15.326.680.517" 75 30
+"(02774)146597" 315 250
+"82462912" "3 - 11 - 1982" "Widowed" "Student"
+"Unlawful access of classified data
+"
+"108" "Media studies      E
+Science      E
+Maths      D
+" "Physics, Class 2" "IEEE Accreditation"
+855.572.706.571 5284650 "bravo" 3 4064 500 9
+
+"Alias78" 7
+"Robin Surname55" 34 14 4
+"36.51.385.823" 472 220
+"(00363)691929" 61 32
+"18422634" "14 - 6 - 1976" "Divorced" "Employed"
+"None"
+"68" "None" "None" "None"
+609.898.259.596 7799649 "charlie" 3 2100 2100 6
+
+"Alias33" 9
+"Ada Surname25" 29 9 2
+"138.393.989.412" 84 157
+"(09597)978779" 367 237
+"93068052" "18 - 7 - 1981" "Widowed" "Employed"
+"None"
+"84" "Media studies      D
+" "None" "None"
+101.601.614.536 3527882 "alpha" 3 4811 0 12
+
+"Alias21" 5
+"Ada Surname130" 33 1 2
+"827.623.979.264" 100 257
+"(02310)524413" 188 301
+"70363314" "11 - 2 - 1977" "Divorced" "Deceased"
+"None"
+"53" "None" "None" "None"
+101.601.614.536 3640968 "charlie" 3 4695 0 11
+
+"Alias60" 6
+"Robin Surname6" 30 19 4
+"73.212.409.214" 544 295
+"(09073)940315" 27 211
+"25075390" "27 - 4 - 1980" "Single" "Deceased"
+"None"
+"96" "Media studies      F
+Biology      E
+" "None" "None"
+39.420.917.27 4786748 "alpha" 3 6766 0 13
+
+"Alias18" 5
+"Ada Surname101" 31 15 3
+"611.298.296.232" 393 153
+"(07085)923793" 109 150
+"99877610" "27 - 1 - 1979" "Single" "Deceased"
+"Falsifying academic results
+Falsifying academic results
+"
+"141" "Electronics      B
+" "Electrical Engineering, Class 1" "IEEE Accreditation"
+101.601.614.536 4363700 "charlie" 3 2403 0 9
+
+"Alias43" 2
+"Ada Surname126" 29 14 4
+"45.235.440.696" 231 292
+"(04771)992893" 22 176
+"75737307" "21 - 3 - 1981" "Married" "Self-Employed"
+"Unlawful access of classified data
+"
+"84" "Sociology      E
+Biology      E
+" "None" "None"
+101.601.614.536 5314406 "charlie" 3 4771 6700 4
+
+"Alias49" 7
+"Ada Surname21" 30 9 1
+"806.88.23.464" 52 302
+"(07673)268934" 114 23
+"40585373" "25 - 8 - 1980" "Divorced" "Self-Employed"
+"None"
+"97" "Maths      D
+Electronics      E
+Computing      D
+" "None" "None"
+752.479.89.711 8158759 "charlie" 3 8317 0 14
+
+"Alias8" 5
+"Robin Surname11" 34 3 4
+"179.822.822.371" 215 182
+"(08416)266571" 234 192
+"106025358" "12 - 10 - 1976" "Divorced" "Un-Employed"
+"High tech fraud
+"
+"94" "History       F
+Maths      F
+" "None" "None"
+101.601.614.536 5473508 "charlie" 3 4068 1300 9
+
+"Alias10" 1
+"Robin Surname111" 23 0 2
+"898.904.5.429" 255 34
+"(09569)101726" 332 170
+"109607478" "16 - 9 - 1987" "Widowed" "Un-Employed"
+"None"
+"107" "Media studies      D
+Sociology      D
+" "Computing, Class 2" "IEEE Accreditation"
+855.572.706.571 5631117 "bravo" 3 4081 0 10
+
+"Alias28" 7
+"Ada Surname90" 25 18 3
+"468.145.891.562" 334 35
+"(08450)762015" 429 168
+"64113242" "28 - 11 - 1985" "Single" "Un-Employed"
+"None"
+"113" "Science      D
+" "Artificial Intelligence, Class 2" "Btec in IT"
+752.479.89.711 9053997 "alpha" 3 6500 5800 7
+
+"Alias2" 8
+"Ada Surname96" 36 15 4
+"658.253.521.540" 124 78
+"(08753)631013" 346 135
+"53120572" "7 - 6 - 1974" "Single" "Un-Employed"
+"Theft of sensitive data
+Unlawful access of classified data
+"
+"92" "None" "None" "None"
+264.73.92.224 6864876 "alpha" 3 2991 0 10
+
+"Alias71" 4
+"Robin Surname113" 31 9 2
+"832.928.135.101" 276 239
+"(00737)390055" 272 7
+"56524081" "14 - 8 - 1979" "Divorced" "Self-Employed"
+"None"
+"113" "Media studies      C
+Biology      E
+Science      D
+Maths      D
+Physics      B
+" "Physics, Class 2" "Diploma in Computing"
+855.572.706.571 5814855 "alpha" 3 4158 7000 3

@@ -573,6 +573,49 @@ are `53.158.905.80` and the phone is `(03204)513204`. The native replay
 calls the record generator at draw 31,125. Both streams reach RNG state
 155,982,744 at the record boundary.
 
+###### Linux opening through the population
+
+`RecordGenerator::GenerateRecords` (`0x081549f0`) runs Social Security
+(`0x08153260`), Criminal (`0x08154470`), Academic (`0x08153a00`) and
+Financial (`0x08152980`) in that order. The replay executes those
+constructors for all 50 ordinary people and 30 Agents and records their
+field writes.
+The scratch model supplies the computer-name tree index and standard
+library string streams. `GenerateCompanyUplink` calls
+`Computer::SetIsTargetable` (`0x08109a10`) at `0x0816232c`, so Uplink
+International Bank is absent from the seven eligible banks.
+
+| Record completed | Draw | Portable RNG state |
+| --- | ---: | ---: |
+| Social Security | 31,130 | 1,986,480,482 |
+| Criminal | 31,192 | 3,768,264,983 |
+| Academic | 31,231 | 502,467,210 |
+| Financial | 31,283 | 1,827,399,271 |
+
+Social Security inserts by the identifier field. Criminal and Academic
+insert by Name. `GetRandomComputer` (`0x0815a0d0`) selects
+`609.898.259.596` at draw 31,232. `Person::CreateNewAccount`
+(`0x08164460`) creates account 1508568 with balance 7,289 and loan zero.
+The separate bank login has security 3. The person's credit rating is 12.
+The first account's history pass makes no log entries.
+
+The standalone snapshots match the birth and four record cursors for every
+ordinary person, plus the fields, account balances, loans and transaction
+counts at account birth. The last financial record finishes at draw 40,601
+with portable RNG state 2,348,421,542. The native replay then reaches
+`GenerateAgent` (`0x08156780`). That constructor draws both the person's
+name and alias twice for its length checks. It sets the Uplink rating before
+record generation. The standalone snapshots match all 30 Agent births,
+aliases, Uplink ratings, record fields, account results, transaction counts
+and record cursors. The last financial record ends at draw 47,467, with
+portable RNG state 3,869,200,301. The replay stops at the first initial
+`MissionGenerator::GenerateMission` call (`0x0813ef70`).
+
+The [population fixture](../../tests/fixtures/opening_population.txt) checks
+all 80 births, database records, accounts and bank logins before warm-up.
+It also checks each Agent's alias and Uplink rating. The fixture retains the
+trailing line breaks in convictions and college fields.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at

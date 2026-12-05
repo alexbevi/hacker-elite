@@ -18,7 +18,7 @@ def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     for name in ('ordered_fixed_locations.txt', 'opening_government_services.txt',
                  'opening_protovision.txt', 'opening_late_fixed_sites.txt',
-                 'opening_ordinary_companies.txt', 'opening_bank_companies.txt'):
+                 'opening_ordinary_companies.txt', 'opening_bank_companies.txt', 'opening_population.txt'):
         shutil.copyfile(Path(__file__).with_name('fixtures') / name, root / name)
     ordered = root / 'ordered'
     manifest = gameplay_pack(ordered)

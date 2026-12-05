@@ -220,9 +220,9 @@ and [test-selection policy](TESTING.md).
   unused ordinary-company prefixes and reusable suffixes into bank creation.
   Repeated bank names keep distinct saved companies, with first-match sizing
   for named services. The [Linux bank replay](evidence/session-start-date.md#linux-opening-through-the-bank-companies)
-  checks all seven banks before warm-up. The [first-person replay](evidence/session-start-date.md#linux-first-person-before-record-creation)
-  reaches the same first person and record boundary. The remaining population
-  and early world sweeps still need comparison.
+  checks all seven banks before warm-up. The [population replay](evidence/session-start-date.md#linux-opening-through-the-population)
+  matches all 80 births and four records per person. Initial mission
+  generation and early world sweeps still need comparison.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)
