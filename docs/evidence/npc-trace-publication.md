@@ -62,6 +62,47 @@ The [canonical contract](../content/npc.md#saved-trace-attempt-execution) owns
 this API and publication scope. Attempt execution adds no stored fields; current
 saves use body 56.
 
+### Attempt dispatch across retail builds
+
+Static disassembly of the unchanged Linux x86-64 and Windows x86 retail
+executables checks the queue switch and action entry points from the Linux x86
+recovery above. The Linux x86-64 SHA-256 is
+`528ad882edf20519c6b8243512eca0c5aab81a5528ac2506558899fcd157b3db`. The
+Windows x86 SHA-256 is
+`806bf0015e88bb61ecd390f9f51b8590adae08024852cb6e17d5a87328a3d1da`.
+
+| Function | Linux x86-64 | Windows x86 |
+| --- | --- | --- |
+| AttemptMissionEvent::Run | `0x004ff4a0` | `0x0040c680` |
+| Agent::AttemptMission | `0x004a2860` | `0x00407da0` |
+| Agent::AttemptMission_StealFile | `0x004a1f40` | `0x004078c0` |
+| Agent::AttemptMission_DeleteFile | `0x004a2740` | `0x004079f0` |
+| Agent::AttemptMission_TraceUser | `0x004a2050` | `0x004067d0` |
+| Agent::AttemptMission_ChangeAccount | `0x004a2600` | `0x00407b30` |
+| Agent::AttemptMission_RemoveComputer | `0x004a1e20` | `0x00407c90` |
+| ConsequenceGenerator::MissionCompleted | `0x004c29d0` | `0x0041c6f0` |
+
+When `EVT_AME` runs, it resolves its saved agent name and attempts the current
+queue head. An empty queue returns immediately. The switches at `0x004a28c7`
+and `0x00407e19` invoke handlers for kinds 1, 2, 6, 7 and 8. Other kinds
+go straight to head removal at `0x004a289f` and `0x00407e4b`. The handlers
+also converge there, so each event consumes at most one queued mission.
+
+File kinds 1 and 2 require the complete, case-sensitive `ALL` marker, including
+its terminator at Linux `0x0054fdf0` and Windows `0x0056d164`. Other data
+returns from the handler before connecting. For valid targets, both kinds
+establish a connection and call the consequence dispatcher. Deletion also
+formats the file bank before calling consequences. Kind 7 calls the consequence
+dispatcher after transfer without testing the transfer return value. Kind 8
+sets the computer running flag to false. Its call to the consequence dispatcher
+has no kind-8 branch in either executable.
+
+The shipped `missions.npc-attempt` Lua rule matched 25 synthetic dispatch cases
+with a recording host. These exercised the action order, unsupported kinds,
+nonmatching file markers, and a false transfer return. The check covers the
+commands requested by the rule. Queue mutation and world effects are covered
+by the separate attempt and save checks below.
+
 ### Investigations linked to a dial-up modem
 
 In Linux `/Linux/uplink.bin.x86` revision `1792877132011:0c9fe5fc:3`,

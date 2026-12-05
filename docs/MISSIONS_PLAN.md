@@ -751,6 +751,9 @@ and [financial missions](evidence/financial-missions.md).
   conversion for [investigator slots and attempt delays](evidence/access-log-tracing.md#checked-uptake-and-assignment-order).
   The [attempt comparison](evidence/session-start-date.md#comparing-npc-attempts-during-warm-up)
   checks the resulting queue heads, ALL-file effects and the first-save carryover.
+  The [retail attempt switches](evidence/npc-trace-publication.md#attempt-dispatch-across-retail-builds)
+  verify queue-head removal, the exact ALL marker and the five active handlers
+  in the Windows x86 and Linux x86-64 executables.
   The [grant and queue replay](evidence/session-start-date.md#matching-retail-npc-grants-and-queue-carryover)
   runs all 31 dispatches and 26 attempts on one session state with
   captured cohorts, ordinary boards, relay pool and bank inputs.
