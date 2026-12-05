@@ -353,8 +353,9 @@ and [financial missions](evidence/financial-missions.md).
   match the four calendar draws, both starter gates and the new log
   pairs. The [second notification batch](evidence/session-start-date.md#linux-second-warm-up-notification-batch)
   matches the two scheduler passes, both NPC selections and both offers.
-  Continue with the first starter offer and later sweeps through first
-  save and reopen.
+  The [first starter offer](evidence/session-start-date.md#linux-first-warm-up-starter-offer)
+  matches the theft, both gates and the entry to the third sweep.
+  Continue through the remaining warm-up, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

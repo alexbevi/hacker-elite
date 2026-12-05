@@ -892,6 +892,21 @@ and payment of 7,200 with a 7,920 maximum. Both runs end at draw
 58,826, state 1,545,002,831, with 22 offers and the next mission
 generation due at noon on 25 February.
 
+###### Linux first warm-up starter offer
+
+The compiled calendar loop continues from draw 58,826. It advances
+the date to 26 February 2010 at 00:42:01. The theft gate scales its
+draw to zero and calls `GenerateSimpleStartingMissionA` at
+`0x0815a520` on draw 58,829, state 2,263,183,332.
+
+Both runs publish a single-file theft from Prefix46 Systems for
+`Pre-data-35576` at `821.435.295.334`. The offer requires rank 2
+to view and accept and pays 1,900 credits with a 2,090 maximum. The
+native helper sets the viewing rank after publication. The offer
+consumes 90 draws and brings the board to 23. The following gate
+skips the deletion factory. Both enter the third sweep at draw
+58,920, state 831,462,499.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
