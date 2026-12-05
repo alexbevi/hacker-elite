@@ -4516,6 +4516,25 @@ The two installers contain no profile. Each ships nine archives with the
 same single `data/lans/sample.txt` hash as the GOG mount and no `.usr`
 or `.sav` members. [Publisher's 1.55 demo announcement](https://forums.introversion.co.uk/viewtopic.php?t=37053)
 
+The FreeBSD Ports archive preserves the Linux x86 1.55 demo, whose
+executable identifies itself as `1.55DEMO`. Its SHA-256 is
+`988138155b700b7930564454dbe651a930891a27d051fbd259277007a13bda1b`.
+The package checksums match the extracted executable and all nine data
+archives. The only LAN definition is the same `data/lans/sample.txt`
+as the GOG mount. There are no bundled `.usr` or `.sav` profiles.
+[FreeBSD package archive](https://archive.freebsd.org/old-releases/i386/6.4-RELEASE/packages/linux/)
+
+Read-only ELF disassembly traces `LanGenerator::LoadLAN` at `0x08126e86`
+through 13 node tags. Its typed cluster insertion at `0x0811eed8` has
+13 direct callers, passing kinds 1, 2, 4, 5 and 8 through 16. The factory
+at `0x0811fefa` adds the File Server menu option and passes kind 5.
+The typed computer insertion at `0x08112a26` has no direct callers or
+jumps. The node constructor at `0x08112654` is called by both typed
+insertions and the saved-object factory at `0x08056e16`. The four
+factory callers dispatch to virtual Load, which reads the kind and
+the entry and note pages at `+0x04`, `+0x1c` and `+0x20` for this
+node type (`0x08111c02`).
+
 The Linux x86, macOS and Windows profile entry points
 (`0x0804de90`, `0x100002020` and `0x00409870`) open the selected
 Player profile from its `.usr` path. An inventory of the inspected GOG
