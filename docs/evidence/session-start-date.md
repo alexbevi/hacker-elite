@@ -6459,10 +6459,10 @@ multiplication gives the only two possible states after that draw.
 | 743,525,032 | 286,103,413 |
 | 2,891,008,680 | 2,075,203,829 |
 
-The next retail raw sample is 620,995,429. An independent Lua replay
-of the current unsigned transitions reproduces both candidate values.
-The adapted comparison supplies the captured stream at the opening draw
-boundary.
+The next retail raw sample is 620,995,429. A compiled check of the
+production generator and an independent Lua replay both reproduce the
+candidate values. The adapted comparison supplies the captured stream
+at the opening draw boundary.
 
 ###### Carrying the recovered stream through construction
 
