@@ -4680,44 +4680,44 @@ the recorded cursor. Standalone retains its saved RNG.
 
 The pinned Linux x86 replay cold-loaded the same decoded seed-7 profile
 used above. It enabled all four object callbacks in `World::Update`
-(`0x081702f0`) before running both native scheduler passes. The resumed
-standalone probe ran `GameSession::prepareWorldUpdate` on its paired
-checkpoint. Both started at 11:19:01 on 24 March 2010 with portable RNG
-cursor 2,245,686,709. The native harness supplied the shared raw stream
-and synthetic short password words. The standalone probe used the shipped
-pack and mounted resources.
+(`0x081702f0`) and ran both scheduler passes. The standalone probe ran
+`GameSession::prepareWorldUpdate` on the paired checkpoint. Both
+started at 11:19:01 on 24 March 2010 with portable RNG cursor 2,245,686,709.
+The native harness supplied the shared raw stream and synthetic short
+password words. The standalone probe used the shipped pack and mounted
+resources.
 
-A separate call to the standalone computer-activity stage and the complete
-native object sweep both used 534 draws before scheduler dispatch. Their
-cursor at that boundary was 4,190,830,952. Native visited 423 locations,
-128 companies, 407 computers and 128 people. The added activity shifted
-the second-pass attempt due on 14 March from 09:00 in the scheduler-only
-replay to 11:00 in the complete replay.
+A separate standalone computer-activity call and the complete native
+object sweep both used 534 draws before scheduler dispatch. Both reached
+cursor 4,190,830,952. Native visited 423 locations, 128 companies,
+407 computers and 128 people. Ambient activity moved the second-pass
+attempt due on 14 March from 09:00 in the scheduler-only replay to
+11:00 in the complete replay.
 
-The first handoff accounts for the difference in attempted objectives.
-At `Agent::GiveMission` (`0x08101cf0`), native selected row 34 of 41,
-a type-1 ALL-files theft. Standalone selected row 32, a type-4 record
-objective. Both queued their attempt at 11:00. Standalone consumed its
-assignment as ignored. Native reached
-`ConsequenceGenerator::MissionCompleted_StealFile` at `0x081226f0`,
-used six draws in the attempt and another three during the following
-security reset.
+The first dispatch selected the same rank-8 investigator in both
+builds. All 41 board rows matched by type, minimum rating, difficulty,
+creation date and priority. The 21 eligible rows matched in order, as did
+the 12 raw draws used for selection. The x87 calculation with mean 5 and
+variation 10 produced about 7.70686555.
 
-| Tick result | Linux x86 | Standalone |
-| --- | ---: | ---: |
-| Total raw draws | 605 | 596 |
-| Final RNG cursor | 720,101,653 | 2,228,201,641 |
-| Board offers | 40 | 40 |
-| News rows | 11 | 10 |
-| Pending events | 11 | 11 |
-| Next NPC attempt on 14 March | 19:00 | 17:00 |
+At `0x0816bee0`, the native dispatcher saves the x87 control word.
+It loads rounding control `0x0c00` before `FISTP` at `0x0816befc`
+and restores the original word afterward. Ghidra's p-code for that
+`FISTP` applies `ROUND` followed by `TRUNC` without consulting the
+control word. This gave the earlier replay index 8 and board row 34.
+A local x87 hardware probe confirmed that the game's control word
+produces index 7, while round-to-nearest produces 8.
+[Intel x87 rounding modes](https://cdrdv2-public.intel.com/812382/253665-sdm-vol-1.pdf#page=104)
 
-The other ten pending event kinds and deadlines matched in queue order.
-The native probe wrote the updated World stream. The standalone probe
-verified its result through a session record round trip. These comparisons
-cover the ordered queue and aggregate board and news counts. Matching
-individual news rows and the reason for the different offer selection
-remain open.
+The corrected harness applied hardware truncation at that conversion
+in both dispatches. The first handoff then selected board row 32, a
+type-4 record objective, in both builds. Both ran the second-pass
+attempt at 11:00 and ended with 596 draws, cursor 2,228,201,641,
+40 board offers and 10 news rows. All 11 pending event kinds and deadlines
+matched in order, including the next NPC attempt at 17:00 on 14 March.
+The native probe serialized the resulting World. The standalone result
+survived a session record round trip. This comparison covers the shared
+stream, queue, and aggregate board and news counts.
 
 ###### File and log effects of the first resumed update
 
