@@ -1430,7 +1430,8 @@ the unencrypted reader separately. A bank with no readable fragment gets a
 retry. The reader alone gets its own retry. The rule uses the runtime's
 extended arithmetic for the two Linux x86 truncations. The
 [macOS and Linux x86-64 awards](../evidence/ordinary-missions.md#directory-payout-rounding-across-builds)
-use a binary32 quotient and pay 100 credits less at some totals.
+use a binary32 quotient and pay 100 credits less at some totals. The same
+evidence records the Windows 53-bit x87 rounding differences.
 The `plot.directory.delivery-summary` receipt reports coverage rounded down to tens,
 reader inclusion and the credited amount. An unrounded 100 percent and a
 50,000-credit payment each have their own wording. Coverage and payment can

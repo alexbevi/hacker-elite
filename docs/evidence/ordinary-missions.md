@@ -8514,6 +8514,25 @@ The Linux x86-64 checker uses the zero-total retry at `0x004ccef6`,
 including reader-only delivery. On success it sends the receipt
 (`0x004ccded`), credits the award (`0x004cce22`) and queues the type-13
 follow-up seven days later. These are static reads and arithmetic replay.
+
+The [pinned Windows checker](#stock-creation-and-profile-loading) at
+`0x0047e040` keeps its payout arithmetic on the x87 stack
+(`0x0047e37e`). The CRT startup call at `0x0054566b` reaches the
+initializer at `0x00541196`, which sets the x87 precision field to
+`0x0200` for a 53-bit significand. The conversion helper
+(`0x005411c0`) either stores binary64 for SSE2 truncation or truncates
+through its x87 fallback. A macOS x87 replay with that precision gave
+the same payouts in both conversion paths across 1–100 Gq. Windows
+differs from Linux x86 at nine totals. At 29 Gq with the reader it
+credits 33,800, while the other three builds credit 34,200.
+All four agree on the 45 Gq constructor total.
+
+On success, the Windows checker credits the award, subtracts 200
+Neuromancer points and sets completion bit `0x400`. It then schedules
+type 13 seven days from completion. The recipient calls the checker at
+`0x004963bd`, removes the assignment on a true return and advances
+the index. The next assignment in the original list is skipped.
+
 The standalone fixture stages 2 Gq with the reader and checks the Linux
 x86 payment through the selected mail update.
 
