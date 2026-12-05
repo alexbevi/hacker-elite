@@ -597,9 +597,11 @@ and [financial missions](evidence/financial-missions.md).
   pending. The overdue NPC dispatch matches the Agent, board handoff,
   link and both scheduled deadlines. The first pass ends with the same
   ALL-files theft offer, File Server placement, RNG cursor and next
-  generation deadline. The second-pass NPC attempt and redispatch still
-  need paired replays. Login restore starts with a fresh update cursor. The
-  first unpaused sweep can run at the saved date. The [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
+  generation deadline. The second pass matches the NPC deletion, the
+  reset's news report, the next assignment and the three overdue
+  successors left at the two-pass cap. Login restore starts with a fresh
+  update cursor. The first unpaused sweep can run at the saved date. The
+  [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
   callback after reopening. The [resumed computer sweep](evidence/session-start-date.md#file-and-log-effects-of-the-first-resumed-update)
   matches seven paired log appends and three file-bank outcomes on

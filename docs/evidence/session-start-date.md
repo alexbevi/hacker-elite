@@ -4610,8 +4610,36 @@ File Server at `821.499.221.871` and map position (275, 17).
 The callback consumes the same 228 raw draws from cursor `392685357`
 and ends at `4266280180` on the controlled stream. Its next deadline
 is 12:00 on 24 March 2010, twelve hours after the fired deadline.
-The standalone result survives a session record round trip. The
-second-pass NPC attempt and redispatch still need paired replays.
+The standalone result survives a session record round trip.
+
+The full scheduler probe starts from the same decoded save and lets
+the native update return after both passes. It retains the controlled
+clock and random stream and intercepts the Location, Company, Computer
+and Person callback bodies. The standalone comparison loads the checked
+generation result, detaches the same second batch and applies its three
+callbacks.
+
+The attempt due at 09:00 on 14 March consumes Robin Surname43's
+assignment. Native `Agent::AttemptMission_DeleteFile` at `0x081009e0`
+connects to `837.147.541.825` and calls `DataBank::Format` at
+`0x08112ca0`. Both runs clear all 19 file entries, set the
+pending deletion flag, and leave 41 offers. The callback consumes
+five draws and ends at `389816034`.
+
+The reset due at 16:00 checks 408 native computers, including the
+new File Server. Both runs clear the deletion flag and publish one
+type-3 report at the held world date, using the target address and a
+single space as its second field. Native `News::SetData` at
+`0x08106620` derives the space from a null argument. The reset
+consumes ten draws and leaves cursor `2418854714`.
+
+The tied redispatch runs after the reset. Both runs give Robin
+Surname139 the existing theft of `Pre-data-74883` at
+`355.7.1.218` and leave 40 board offers. Redispatch consumes
+14 draws and leaves cursor `3648402780`. The two-pass limit leaves
+the new attempt overdue at 17:00 on 14 March, followed by the next
+reset and dispatch at midnight on 15 March in that order. The final
+standalone candidate survives a session record round trip.
 
 A windowed macOS 1.6.9 probe reopened copies of both first saves.
 It read the cursor at `World+8` and called stock `World::Update` at
