@@ -6795,6 +6795,37 @@ matches all six native fields and the adapted standalone profile.
 Together the three cases account for all 254 saved officer fields in
 each profile.
 
+###### Saved mission board from the recovered HUD opening
+
+The native Uplink company writer at `0x1000d5110` saves its offer list
+before the hardware, software and news lists. The Mission writer at
+`0x1000d5f10` saves object ID 56's payload, including all five objective
+fields, the date, offer terms and grants. The decoder walked all 31
+offers in list order and reached the next list's 19 hardware entries.
+
+All 31 offers match by slot in type, date, employer, contact, payment,
+payment ceiling, difficulty, viewing and acceptance ranks, advance
+status, deadline presence, Contact answer presence and ordered links.
+The 26 nonfinancial offers match all objective fields. Eight access
+codes use the same endpoints and passwords. Seven temporary login
+suffixes differ by reversal. The eighth is unchanged under reversal.
+
+The five financial offers use the same source banks and subtypes, with
+three Balance and two TraceTransfer queries. All five select different
+source holders. The BankComputer and BankAccount writers at
+`0x1000d9120` and `0x1000d8580` store the account tree and owner names.
+The save contains 81 accounts paired by bank and owner. Of these,
+73 retain the same account number.
+
+Matching the saved dates and subtypes to the recorded subtype draw at
+`0x10010978e` identifies the five source draws immediately before it.
+Those draws select the saved accounts when replayed in each build's own
+order. The macOS selector at `0x1000d8de0` visits decimal account keys in
+order. Standalone uses its saved Linux preorder. Replaying the two
+receiver draws through the same pools also produces both saved receiver
+names in each build. The two replays use the same raw draws and source
+banks.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
