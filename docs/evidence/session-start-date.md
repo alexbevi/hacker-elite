@@ -783,6 +783,22 @@ creates a file or log in this sweep. Both traces leave computer activity
 at draw 53,818, RNG state 2,292,741,858. Person and scheduled-event
 dispatch begin after this boundary.
 
+###### Linux first scheduled company growth
+
+The standalone first scheduled callback enters company growth at the
+post-computer RNG state, 2,292,741,858. From that state the native replay
+runs `NotificationEvent::ApplyMonthlyGrowth` at `0x0816d050` against the
+128 constructed company records. It executes the native company preorder
+loop, `Grow(30)` and `VaryGrowth`, and captures the successor passed to
+the scheduler. The replay evaluates the size conversion at `0x08102d84`
+with the binary's truncation rule.
+
+Both runs reach draw 57,796, state 4,144,220,411. The ending size, growth,
+stock month and all 12 quotes agree for every company, including the
+type-zero personal owners and both repeated bank names. Both schedule
+the next growth event at midnight on 1 March. The remaining first-sweep
+callbacks and the full warm-up remain open.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at

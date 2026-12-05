@@ -342,9 +342,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all 32 site placements and six official selections. The
   [scene 2 deadline](evidence/session-start-date.md#linux-scene-2-deadline-after-plot-company-construction)
   also matches. The [first warm-up activity pass](evidence/session-start-date.md#linux-first-warm-up-computer-activity)
-  matches the 393 running computers and the draw cursor before recipient
-  and scheduler dispatch. Continue through those callbacks, the rest of
-  warm-up, first save and reopen.
+  matches the 393 running computers before scheduler dispatch. The
+  [first company-growth callback](evidence/session-start-date.md#linux-first-scheduled-company-growth)
+  matches all 128 company histories and its March successor. Continue
+  through the remaining callbacks, warm-up, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
