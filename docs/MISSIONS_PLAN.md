@@ -359,6 +359,8 @@ and [financial missions](evidence/financial-missions.md).
   recurrence across both native scheduler passes.
   The [Windows calendar replay](evidence/session-start-date.md#windows-warm-up-calendar-replay)
   checks eight synthetic warm-ups and the 15-bit scaling boundary.
+  The [Windows first live sweep](evidence/session-start-date.md#windows-new-game-and-the-first-live-sweep)
+  checks the post-warm-up handoff and the ordering of the clock and sweep gates.
   [World placement](evidence/session-start-date.md#scaled-world-placement)
   scales the map-coordinate draws in the fixed service, record, device
   and bank constructors. A [Linux opening replay](evidence/session-start-date.md#linux-opening-through-government-services)

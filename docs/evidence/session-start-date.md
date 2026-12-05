@@ -6251,6 +6251,38 @@ cutover before registering the Player. The frontend publishes the first
 save after the connected checkpoint.
 [Interactive opening contract](../content/sessions.md#session-starting-date-and-world-warm-up)
 
+###### Windows New Game and the first live sweep
+
+Static disassembly of the [pinned Windows x86 build](#windows-opening-rng-and-scheduler)
+locates New Game at `0x00437830`. It selects speed 1 at `0x00437a33`
+before warm-up. When the current date reaches or passes the 24 March
+cutoff, the final comparison at `0x00437b88` falls through to local Date
+cleanup and returns without a further world update. The interactive
+callback at `0x004b0e70` plays the pickup sound and removes the opening
+controls after that return.
+
+The event loop polls SDL at `0x004ee84b` and calls its registered idle
+callback after input and timer processing. Idle `0x0048e360` dispatches the
+app frame at `0x0040a570`, which calls `Game::Update` at `0x004375a0`
+while the game is running. Its world call reaches the same update at
+`0x004d3170` used during warm-up. That update calls the current Date
+update before testing whether the world sweep is due.
+
+At speed 1, `Date::Update` at `0x00424390` advances by one game second
+only when the elapsed sample exceeds 1,000 ms. After advancing it stores
+a fresh timer sample. `World::Update` compares the resulting date with
+the sweep cursor at `0x004d3188`. A strict greater-than admits the sweep
+and replaces the cursor with the current date plus two seconds. An
+already overdue cursor can therefore admit a live sweep at the existing
+date, even when the first frame does not advance the clock.
+
+Six synthetic cases compared the shipped `session.clock` and
+`world.security` rules with those conditions. The cases cover 1,000 and
+1,001 ms, an elapsed interval large enough for multiple seconds, and
+overdue, equal and future sweep cursors. They check only the clock and
+sweep decision. This static comparison leaves the actual Windows first
+frame sample and saved registration output unmeasured.
+
 ##### World changes on both sides of registration
 
 A separate windowed macOS 1.6.9 probe used `/macOS/Uplink` revision
