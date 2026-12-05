@@ -4661,6 +4661,40 @@ All 1,794 entry and note references resolved, and none pointed to the
 present without a node binding. A retail kind-7 entry, its permissions
 and its return page still require an unstaged source.
 
+##### LAN entry and Files return on Windows and Linux x86-64
+
+The pinned Windows x86 build registers Connect at `0x00450c30`
+at the LAN View callback registration call `0x00451de2`. Linux x86-64 registers
+`LanInterface::ConnectClick` at `0x0042b9c0`. Both require a selected
+node different from the active one and present in the staged path.
+They set the active node, reset the remote principal to Guest at
+level 10, and trim the staged path before reading the saved entry.
+
+Windows reads the entry at node offset `+0x1c` and Linux x86-64
+reads it at `+0x20`. Neither Connect callback consults the node
+kind when deciding which page to open. Entry −1 returns before both
+the remote and local screen dispatchers, leaving the previous page
+and LAN View open. An assigned slot is passed with the physical LAN
+computer to the remote dispatcher. When that returns, the local
+dispatcher removes LAN View.
+
+| Operation | Windows x86 | Linux x86-64 |
+| --- | --- | --- |
+| Active node and Guest reset | `0x0045b170` | `0x004b9a80` |
+| Remote screen dispatch | `0x004ad2b0` | `0x0045b340` |
+| Sparse screen lookup | `0x00419070` | `0x004abe60` |
+| Missing screen branch | `0x004adca2` | `0x0045b515` |
+| Files Close callback | `0x004336e0` | `0x0044b6e0` |
+
+The remote dispatcher removes the prior screen before looking up the
+slot. A missing assigned slot reaches the fatal diagnostic. Files
+Close reads the return ID registered with the widget and resolves
+the computer by its address. Return ID −1 skips screen dispatch.
+Otherwise Close dispatches the saved return slot on that computer
+and leaves the active LAN node in place. These static checks establish
+how an assigned page runs on both builds. The stock kind-7 slot and
+its permissions still require an unstaged record.
+
 ##### macOS File Server dispatch on a staged kind-7 node
 
 On the same windowed macOS build, a private registration checkpoint

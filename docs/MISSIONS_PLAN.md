@@ -291,8 +291,10 @@ and [financial missions](evidence/financial-missions.md).
   resolves another 981 references and verifies all 42 Files return slots.
   No node is bound to those Files pages. The [borrowed Files page](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
   closes to its main-server menu, whose three services are disabled at
-  Guest level. An unstaged capture is still needed to identify the entry
-  and return pages on a stock kind-7 node.
+  Guest level. The [Windows and Linux x86-64 dispatch comparison](evidence/ordinary-missions.md#lan-entry-and-files-return-on-windows-and-linux-x86-64)
+  verifies that Connect and Close use the saved slots on the physical LAN.
+  An unstaged capture is still needed to identify the entry and return pages
+  on a stock kind-7 node.
 - Compare standalone opening draws with the [recorded macOS
   opening](evidence/session-start-date.md#recorded-macos-opening-draws) through
   world construction and the warm-up callbacks, accounting for the GOG Linux
