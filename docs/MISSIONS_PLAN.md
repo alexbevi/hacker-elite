@@ -457,8 +457,10 @@ and [financial missions](evidence/financial-missions.md).
   matches the starter target, remaining warm-up sweeps, live update and
   registration account. Cold reopens verify the 11 pending events,
   the live bank account and the assembled Player record with its
-  Gateway, welcome mail and starter assignment. Compare the complete
-  seed-7 native world profile publication and cold reopen.
+  Gateway, welcome mail and starter assignment. The four world rosters
+  match after Gateway city selection. The native location tree cold
+  reopen verifies all 423 locations and 16 modem aliases. Compare the
+  other three saved World trees and the complete native profile.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

@@ -1642,8 +1642,28 @@ at memory slots 14, 15 and 17 and match the saved metadata.
 record. In a fresh emulator process, `Player::Load` at `0x08165ba0`
 restores the Gateway definition, hardware and files. The reopened
 Agent retains its original 1,442 bytes. Resaving the whole Player
-record produces identical bytes. Complete seed-7 native world profile
-publication and cold reopen remain open.
+record produces identical bytes.
+
+After registration, the replay calls the native Gateway choice handler at
+`0x080a61c0` with saved DEFCON city index 3. The Gateway moves to
+(175, 94) at the same draw cursor. At that boundary, all 423 location
+addresses and coordinates, 407 computer addresses, names and owners,
+and 128 actor names match the standalone first save. The 128 company
+names also match when the comparison uses the saved native name for
+the bank that shares the Prefix16 Systems name.
+
+The replay captures 147 listed locations with all 423 displayed and
+the colour flag clear. All 16 modem aliases match the standalone LAN
+owners and node indices. The native tree fixture applies five fixed
+computer bindings recorded through the adapted constructor, following
+`World::CreateComputer` at `0x08170c80`. The native location-tree writer
+and loader at `0x08058a70` and `0x08059460` save and cold-reopen all
+39,310 bytes. Each location retains its flags and binding, including
+the native page and node of each modem alias. Saving the reopened
+tree produces identical bytes.
+
+The seed-7 Company, Computer and Person payloads and complete native
+world profile publication and cold reopen remain open.
 
 #### Generated world addresses
 
