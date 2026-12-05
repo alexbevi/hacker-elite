@@ -633,9 +633,16 @@ The standalone save holds another 81 ownership records for the gateway and
 personal devices. Those records have no native company-tree entries. At
 draw 47,469, the 43-entry index selects zero-based slot 28, Prefix43 Systems.
 Drawing across all 124 saved owners instead selected Prefix49 Systems. The
-next native draw selects the single-file branch at `0x0813ed97`. The
-comparison ends at the branch and leaves the target, offer details and
-remaining attempts for a later replay.
+next native draw selects the single-file branch at `0x0813ed97`.
+
+The replay supplies the registered computer keys and captures targetability,
+trace actions and enabled security from the constructors.
+`GetRandomLowSecurityComputer` at `0x0815a400` rejects 14 trials, then
+accepts Prefix18 Research Internal Services at `299.201.327.357`. The
+target draw is 47,485, with RNG state 1,159,722,010. The corrected
+standalone opening publishes the first offer for that same address.
+The native comparison stops after the distinct-owner check, before the
+offer constructor at `0x0813cfb0`.
 
 #### Generated world addresses
 
