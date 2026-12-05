@@ -5001,6 +5001,25 @@ also agreed. Both saves retained all nine fragments and the program
 versions. The final RNG cursor was 1,081,354,102, with launch due
 at 10:00:19 on 4 June 2010.
 
+###### Completing the unaligned route through Act 6
+
+Both runs continued from the paired launch-warning saves. Scene 5/2
+called native `PlayerFailsSpecialMission` at `0x08146510` for
+objectives 1, 2, 3, 6, 7 and 8 in order. It queued the unaligned
+damage report for the same game time, 10:00:20 on 4 June 2010. The
+next world sweep ran at 10:00:23. Both worlds published the damage
+report and the three Act 6 reports in order.
+
+All 57 callbacks and 52 pending entries matched across the five
+sweeps. The final RNG cursor was 2,242,175,183. Both saves ended at
+Act 6 scene 3 with Revelation 3.0, Faith 2.2, one recorded launch
+attempt and an empty infection list. Ten ordinary deadlines remained
+after the last campaign report.
+
+Reopening both terminal saves preserved the final campaign phase.
+The ordinary sweep at 20:00:29 on 17 June matched all ten callbacks,
+the RNG cursor and all nine remaining deadlines.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each

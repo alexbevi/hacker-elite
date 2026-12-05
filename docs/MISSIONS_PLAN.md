@@ -650,6 +650,9 @@ and [financial missions](evidence/financial-missions.md).
   The [Jury through launch-warning replay](evidence/session-start-date.md#carrying-the-board-route-through-the-launch-warning)
   matches 118 callbacks across ten sweeps, the nine research fragments
   and the saved launch deadline.
+  The [unaligned ending replay](evidence/session-start-date.md#completing-the-unaligned-route-through-act-6)
+  matches the launch, all four reports and the ordinary sweep after
+  reopening the final Act 6 saves.
   Login restore starts with a fresh update cursor. The first unpaused
   sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
