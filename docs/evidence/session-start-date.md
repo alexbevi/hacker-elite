@@ -1717,9 +1717,28 @@ route hop, matching the standalone first save.
 A fresh emulator process reopens the 314,490-byte Computer tree and
 the 36,408-byte Person tree through the native tree loader. It checks
 the files, all 630 log pairs and the closed route. Saving both trees
-again reproduces their bytes. The seed-7 bank and record payloads,
-security and LAN graphs, screen payloads and complete native profile
-publication and cold reopen remain open.
+again reproduces their bytes.
+
+The seed-7 record capture matches all fields and row order for 485
+records across 156 banks. The probe captures numeric fields through
+`Record::AddField` at `0x0811ca80`, including academic IQ and the bank
+login's account number and security fields. It passes the original
+sort field and insertion order to `RecordBank::AddRecordSorted` at
+`0x0811c820`.
+
+All eight bank cursors, 81 account balances and loans, and both copies
+of all 750 transaction receipts match the standalone save. The eight
+warm-up transfer receipts are captured from the accounts used by the
+transfer calls. The debit probe runs `NotificationEvent::PayUplinkMonthlyFee`
+at `0x0816ba40` with the observed 1 March 2010 dispatch time of
+09:06:01 and the Player's pre-registration fee eligibility. It verifies
+30 debits of 300 credits and their receipts, with the native receipt
+caption mapped to the standalone label.
+
+The native loader restores the records, accounts and receipts from the
+470,493-byte Computer tree. Saving the restored tree produces identical
+bytes. Security and LAN graphs, screen payloads and complete native
+profile publication and cold reopen remain open.
 
 #### Generated world addresses
 
