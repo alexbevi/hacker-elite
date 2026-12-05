@@ -1330,8 +1330,35 @@ The save probe adds the captured record and account state to the
 previous Computer file and log tree. The native loader restores all
 81 accounts, both copies of their 726 receipts and every field in the
 478 records. Re-saving the reconstructed tree writes the same
-458,963 bytes. Screen payloads, security state and LAN graphs still
-need verification before the full native profile reopen.
+458,963 bytes. The [Computer graph check](#linux-generated-computer-security-devices-and-lan-graphs)
+extends that tree with security devices and LAN graphs.
+
+###### Linux generated Computer security devices and LAN graphs
+
+At gateway selection the seed-34872 Linux replay contains 360 devices
+on the 398 Computers. Device order, type and level match the standalone
+first save. `Security::AddSystem` at `0x0811e540` sets the type and
+level and enables the constructed device. `SecuritySystem::Save` at
+`0x0811f760` keeps type, level, enabled flag and bypass flag. The save
+probe verifies the enabled and clear bypass flags on the reconstructed
+devices.
+
+All 44 stored LAN graphs match the standalone opening on their 545
+node slots and 511 ordered links. The comparison covers node kind,
+coordinates, visibility and scan values, and link endpoints, visibility,
+probe values and attachment offsets. It also checks subnet lists,
+authentication and bridge lock slots, main-server guards, the primary
+lock flags and receiver frequencies. All 545 entry references and 411
+return references resolve in the captured native Computer screen roster.
+
+`LanComputer::Save` at `0x08118930` owns the two sparse arrays.
+`LanComputerSystem::Save` at `0x08118410` writes the node fields and
+subnet array. `LanComputerLink::Save` at `0x08117dc0` writes the
+link fields. The save probe adds those native objects and the security
+devices to the Computer tree with its files, logs, records and bank
+accounts. The native loader restores all slots and saved fields.
+Re-saving the reconstructed Computer tree writes the same 518,783
+bytes. Screen contents and the full profile reopen remain open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
