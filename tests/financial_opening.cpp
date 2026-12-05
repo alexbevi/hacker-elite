@@ -7,6 +7,8 @@
 #include "game/game_session.h"
 #include "scripts/program.h"
 #include "game/initialized_computers.h"
+#include "game/mission_board.h"
+#include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
@@ -780,6 +782,15 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     verifyOpeningOrdinaryCompanies(prepared.state, root / "opening_ordinary_companies.txt");
     verifyOpeningBankCompanies(prepared.state, root / "opening_bank_companies.txt");
     verifyOpeningPopulation(prepared.state, root / "opening_population.txt");
+    require(prepared.state.randomSeed == 3869200301U, "Opening population consumed different draws");
+    stage = "opening employer";
+    const auto board = prepareMissionBoard(content, prepared.state);
+    const auto initialOffers = prepareInitialMissionOffers(content, board, {}, &openingSource);
+    const auto firstMission = std::ranges::find(initialOffers.missionBoard->offers, board.missionBoard->nextMissionId,
+        [](const SessionMissionOffer &offer) { return std::uint64_t(offer.mission.id); });
+    require(firstMission != initialOffers.missionBoard->offers.end() && firstMission->mission.type == 1 &&
+                firstMission->mission.contact == "internal@Prefix43 Systems.net",
+            "First opening mission used a different type or employer");
     stage = previousStage;
 
     auto opening = prepareSession(storage, content, profile, [&](auto stop) {

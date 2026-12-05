@@ -82,7 +82,8 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : missionGenerationTarget;
     const auto selected = content.behavior(targetBehavior);
     const auto operation = selected.declaration.exports.find("initialize");
-    const bool liveSecurity = selected.requirements.contains("mission-generation-v24");
+    const bool nativeCompanyIndex = selected.requirements.contains("mission-generation-v25");
+    const bool liveSecurity = nativeCompanyIndex || selected.requirements.contains("mission-generation-v24");
     const auto connectedAddress = candidate.connected && !request.connectedSystems.empty()
         ? std::string(candidate.computerAddressAt(candidate.route.back())) : std::string{};
     const bool indexedCompanies = liveSecurity || selected.requirements.contains("mission-generation-v23");
@@ -106,7 +107,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v15 through v23 and stateless commands");
+            "Mission generation requires mission-generation-v15 through v25 and stateless commands");
     TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -957,18 +958,50 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 return std::int64_t(id);
             }});
     }
+    std::optional<std::size_t> indexedCompanyCount;
+    const auto refreshCompanyIndex = [&] {
+        active();
+        require(candidate.companyWorld.has_value(), "Unknown company world");
+        const auto &companies = candidate.companyWorld->companies;
+        if (indexedCompanyCount == companies.size()) return;
+
+        std::vector<std::size_t> registrations;
+        std::map<std::string_view, std::size_t> firstByName;
+        for (std::size_t i = 0; i < companies.size(); ++i) {
+            const auto &entry = companies[i];
+            if (nativeCompanyIndex && entry.type == 0 && entry.mailbox.empty() && entry.publicHost.empty()) {
+                // The gateway and personal devices need owners in the saved world.
+                const bool residence = candidate.population &&
+                    std::ranges::find(candidate.population->people, entry.name, &SessionPerson::name) !=
+                        candidate.population->people.end();
+                if (entry.name == "Player" || residence) continue;
+            }
+            registrations.push_back(i);
+            if (nativeCompanyIndex) firstByName.try_emplace(entry.nativeName(), i);
+        }
+        companyOrder = namePreorder(registrations.size(), [&](std::size_t position) {
+            return companies[registrations[position]].nativeName();
+        });
+        for (auto &position : companyOrder) {
+            position = registrations[position];
+            if (nativeCompanyIndex) position = firstByName.at(companies[position].nativeName());
+        }
+        indexedCompanyCount = companies.size();
+    };
     if (!incident && indexedCompanies)
         domain.push_back({"company_index", {ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
-                active();
-                require(candidate.companyWorld.has_value(), "Unknown company index");
-                const auto &companies = candidate.companyWorld->companies;
-                if (companyOrder.size() != companies.size())
-                    companyOrder = namePreorder(companies.size(), [&](std::size_t index) -> std::string_view {
-                        return companies[index].nativeName();
-                    });
+                refreshCompanyIndex();
                 const auto position = integer(a[0], 1, static_cast<std::int32_t>(companyOrder.size()));
                 return std::int64_t(companyOrder[position - 1] + 1);
+            }});
+    if (!incident && nativeCompanyIndex)
+        domain.push_back({"company_index_count", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue {
+                active();
+                if (!candidate.companyWorld) return std::int64_t(0);
+                refreshCompanyIndex();
+                return std::int64_t(companyOrder.size());
             }});
     if (!incident && financialTargets)
         domain.push_back({"financial_world_known", {}, ScriptKind::Boolean,
@@ -1174,7 +1207,7 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
     };
     const auto supported = {"mission-generation-v15", "mission-generation-v16", "mission-generation-v17",
         "mission-generation-v18", "mission-generation-v19", "mission-generation-v20", "mission-generation-v21",
-        "mission-generation-v22", "mission-generation-v23", "mission-generation-v24"};
+        "mission-generation-v22", "mission-generation-v23", "mission-generation-v24", "mission-generation-v25"};
     require(std::ranges::any_of(supported, [&](const char *feature) { return selected.requirements.contains(feature); }) &&
             !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&

@@ -616,6 +616,27 @@ all 80 births, database records, accounts and bank logins before warm-up.
 It also checks each Agent's alias and Uplink rating. The fixture retains the
 trailing line breaks in convictions and college fields.
 
+###### First Linux opening employer
+
+`WorldGenerator::GenerateRandomWorld` calls `MissionGenerator::GenerateMission`
+at `0x0815ac03` 20 times. Standalone enters the batch at the matched population
+RNG state. The Linux replay continues through the rank-zero probability object,
+the employer selector and the theft dispatch. It reads the weights from
+`0x081b8580 + type * 0x60` and runs the compiled `Probability::GetValue` at
+`0x08055f30` with the recorded RNG stream. The rank draw selects type 1 at
+draw 47,468. The scratch model records the calls to `World::CreateCompany`
+and supplies their keys in the native preorder for `GetRandomCompany`
+(`0x08154c80`). The name lookup resolves repeated keys to their first company.
+
+The index has 43 entries, including Protovision and both repeated bank names.
+The standalone save holds another 81 ownership records for the gateway and
+personal devices. Those records have no native company-tree entries. At
+draw 47,469, the 43-entry index selects zero-based slot 28, Prefix43 Systems.
+Drawing across all 124 saved owners instead selected Prefix49 Systems. The
+next native draw selects the single-file branch at `0x0813ed97`. The
+comparison ends at the branch and leaves the target, offer details and
+remaining attempts for a later replay.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at

@@ -485,6 +485,10 @@ local function low_security(target)
         and host.computer_integer(target, "trace-action") <= 7
 end
 
+local function company_index_count()
+    return host.company_index_count and host.company_index_count() or host.company_count()
+end
+
 local function company_pool(count)
     local companies = {}
     local employer_count, last_employer = 0, nil
@@ -508,7 +512,7 @@ local function draw_company(companies)
 end
 
 local function starter(date, deletion)
-    local companies, employer_count, last_employer = company_pool(host.company_count())
+    local companies, employer_count, last_employer = company_pool(company_index_count())
     if employer_count == 0 then return nil end
     local targets = computer_pool(2, host.computer_index)
     local function can_pair()
@@ -582,7 +586,7 @@ local function attempts(date, rank, count, initial, connected)
     local companies, targets, eligible, banks = {}, {}, {}, {}
     local employer_count, any_target = 0, false
     local function refresh_companies()
-        local count = host.company_count()
+        local count = company_index_count()
         if count ~= #companies then companies, employer_count = company_pool(count) end
     end
     local observed_computers

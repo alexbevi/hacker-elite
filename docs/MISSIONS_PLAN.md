@@ -329,7 +329,9 @@ and [financial missions](evidence/financial-missions.md).
   also matches the first name, home, phone and RNG state at the record
   boundary. The [population replay](evidence/session-start-date.md#linux-opening-through-the-population)
   matches 50 ordinary people and 30 Agents through their four records and
-  bank accounts. Continue from the first initial mission through warm-up.
+  bank accounts. The [first employer replay](evidence/session-start-date.md#first-linux-opening-employer)
+  compares the company index, rank draw and theft branch. Continue from the
+  first target draw through the rest of the batch and warm-up.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

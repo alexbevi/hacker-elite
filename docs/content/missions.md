@@ -11,7 +11,7 @@ rule. [Campaign board offers](sessions.md#campaign-board-offers)
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v24,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v25,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -33,7 +33,15 @@ company index used by company queries and factories. The name tree is rebuilt
 from saved insertion order. The default draws from the full index and repeats
 after hitting a zero-type company, Player, Government, Uplink, Sample Company,
 ARC, Arunmor or Darwin Research Associates. Employers and fallback owners use
-the same draw. Earlier feature versions keep their existing host surface.
+the same draw.
+
+Version 25 adds `company_index_count() -> integer` for the extent of the
+registered company tree and uses that extent for `company_index` positions.
+Gateway and residence owners in the saved world have no tree entry. Each
+registered occurrence of a repeated bank name has its own position, and both
+positions resolve to the first company with that name. `company_count` still
+enumerates all saved owners. Earlier feature versions retain their original
+index and bindings.
 [Native selection path](../evidence/ordinary-missions.md#ms3-initial-supported-offers).
 
 Type-20 fines are not admitted by these exports. The
