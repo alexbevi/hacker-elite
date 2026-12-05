@@ -1215,8 +1215,53 @@ from the captured values. The compiled `Company::Save` and
 `CompanyUplink::Save` at `0x08102960` and `0x08103540` produce
 a 53,404-byte tree. Its native load restores all 128 company records
 and the four Uplink list counts. Re-saving produces identical
-bytes. The generated Computer and Person payloads and integration
-of all four trees into one native profile remain open.
+bytes. The [generated Person check](#linux-generated-person-tree-and-retained-assignments)
+verifies the Person tree independently.
+
+###### Linux generated Person tree and retained assignments
+
+At gateway selection in the seed-34872 opening, the pinned Linux replay retains
+50 generated `Person` records, 30 `Agent` records, 47 company mailboxes
+and one `Player`. The 80 generated people match the standalone save on
+name, age, portrait, voice, phone, local and remote host, targetability,
+status, account reference and credit rating. The 30 agents also match
+their starting handle and Uplink rating. All 80 retained connection
+routes, cursors and trace values match. The agents' 52 remembered links
+match in order, and all 34 remembered codes match by site and value.
+Two bank mailboxes share names with ordinary company mailboxes. The
+comparison uses both name and host to distinguish all four records.
+
+The only NPC with an assignment at first save is Ada Surname126. Its
+file theft matches the standalone type, target, file, recipient,
+difficulty, link, payment and cap. The Player also retains the opening
+test assignment and one welcome message.
+
+`World::Save` and `World::Load` at `0x08170470` and `0x08170530`
+delegate to the typed tree writer and reader at `0x08058a70` and
+`0x08059460`. The Person tree sits at World offset `0x390`. Native
+`Person::Save` and `Person::Load` at `0x08163d60` and `0x08163f10`
+persist the mailbox, account references, connection and rating. The
+`Agent` layer at `0x080ff870` and `0x081012b0` adds its handle,
+remembered links, code tree and assigned missions. `Player` adds its
+gateway and player-specific state at `0x08165ad0` and `0x08165ba0`.
+
+The save probe reconstructs the 128 actors with the captured locations
+and companies available for native lookups. It uses the boot-close
+state where the Player's local and remote hosts are both localhost and
+the route contains only localhost. That follows `ScriptLibrary::Script36`
+at `0x08060500`, which disconnects and resets the opening route.
+`Connection::Disconnect` passes the owner's local host to
+`Person::SetRemoteHost` at `0x0812012e`.
+
+The Player carries five remembered links, two codes, both hosts, the
+account reference, the welcome message and the test assignment. The
+probe uses the stock ALPHA definition from Linux `data/gatewaydefs.txt`
+and verifies the installed CPU, modem, 24 Gq memory and all three
+starting files. The native loader restores all 128 records, including
+both pairs of same-name mailboxes. Re-saving writes the same 36,199
+bytes. This check covers the Person tree with reference locations
+and companies. The generated Computer payloads and a cold reopen of
+the full native profile remain open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

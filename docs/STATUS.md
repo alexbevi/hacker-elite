@@ -267,7 +267,10 @@ and [test-selection policy](TESTING.md).
   matches all four rosters and round-trips 412 locations and their
   modem bindings. The [generated Company round trip](evidence/session-start-date.md#linux-generated-company-tree-and-uplink-lists)
   preserves all 128 company records and Uplink's saved lists. The
-  generated Computer and Person payloads and full profile reopen remain open.
+  [generated Person round trip](evidence/session-start-date.md#linux-generated-person-tree-and-retained-assignments)
+  preserves all 128 actors, remembered grants, retained assignments and the
+  starter Gateway. Generated Computer payloads and full profile reopen
+  remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

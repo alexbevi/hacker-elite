@@ -380,8 +380,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all four rosters and round-trips the full location tree. The
   [generated Company round trip](evidence/session-start-date.md#linux-generated-company-tree-and-uplink-lists)
   preserves company histories and Uplink's board, market and news.
-  Verify the generated Computer and Person payloads and reopen all
-  four trees together through the native profile path.
+  The [generated Person round trip](evidence/session-start-date.md#linux-generated-person-tree-and-retained-assignments)
+  preserves all 128 actors, remembered grants, retained assignments and
+  the Player's starter Gateway. Verify the generated Computer payloads and
+  reopen all four trees together through the native profile path.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
