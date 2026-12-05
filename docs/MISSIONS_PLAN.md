@@ -375,8 +375,9 @@ and [financial missions](evidence/financial-missions.md).
   and the gateway move. The [native scheduler round trip](evidence/session-start-date.md#linux-first-save-scheduler-round-trip)
   preserves all 11 pending events in order. The [Player and bank round trips](evidence/session-start-date.md#linux-first-save-player-and-bank-round-trips)
   preserve the bank account and reference, remembered grants, welcome
-  message and test assignment. Verify publication and reopen of the
-  full native profile.
+  message and test assignment. The [combined native profile](evidence/session-start-date.md#linux-native-profile-publication-and-cold-reopen)
+  publishes and cold-reopens those owners together. Repeat that
+  comparison on the full generated opening.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

@@ -1142,8 +1142,32 @@ writes 353 bytes. The loader at `0x08108ff0` replaces a different
 temporary constructor cursor with the saved account cursor, 685,964.
 The reopened account retains its owner, number, balance, loan, security
 level and credential. Re-saving the reconstructed bank yields
-identical bytes. Full generated-world persistence, native profile
-publication and reopen remain open.
+identical bytes.
+
+###### Linux native profile publication and cold reopen
+
+A combined opening fixture includes the matched Player and bank,
+Gateway location, linked sites, and the full pending scheduler.
+Compiled `World::Save` and `World::Load` at `0x08170470` and
+`0x08170530` reopen these owners together. The Player's saved
+account reference resolves to the reloaded Bank Account through
+the native world and location lookups.
+
+With the stock Gateway screens installed by the native local
+machine factory, `App::SaveGame` at `0x0804d880` publishes
+a 6,408-byte REDSHRT2 profile through a scratch filesystem adapter.
+Its decoded SAV62 payload is 6,379 bytes. The probe writes the
+published bytes to disk and starts a fresh emulator. Native
+`App::LoadGame` at `0x0804de90` opens the profile, loads the
+game and closes the stream before desktop startup. It restores
+the New York gateway, DEFCON selection, world date, bank account,
+five known links, welcome message, test assignment and all 11
+pending events, including equal-deadline order. The published
+profile bytes survive reopening unchanged.
+
+This fixture supplies the opening owners needed by the save path
+and runs the display setup headlessly. Publication and cold reopen
+on the full generated opening remain open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
