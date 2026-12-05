@@ -6981,6 +6981,40 @@ The [bounded conversion difference](#bounded-draw-arithmetic-across-builds)
 reproduces all three names. The file type, size, slot and memory
 placement remain the same for each of the three files.
 
+###### Saved computer logs from the recovered HUD opening
+
+The macOS 1.6.9 LogBank writer at `0x1000eb8d0` stores its extent,
+the occupied physical slots and a flag for a separate original. The
+AccessLog writer at `0x1000ec610` stores the date, source, owner,
+type, suspicion and three nullable data strings. The recovered
+comparison pairs all 129 populated computer log banks in the adapted
+standalone save. All 588 occupied slots and 1,176 visible and original
+records pair. Extents, dates, owners, types, suspicion and payloads
+agree. Source addresses account for the 524 differing slots after
+normalizing the phone and modem digit order.
+
+The 557 constructor source draws return to `0x100139ad5`. The replay
+takes the address prefix at each recorded bound from the saved
+insertion order. Sorting the projected retail keys in order and
+walking the standalone keys in Linux x86 preorder reproduces both
+saved sources for every constructor row, in destination and slot
+order. These traversals select different sources for 519 rows.
+
+The same return site supplies 18 saved ambient appends and one relay
+cleanup fallback. The replay sorts the standalone address keys for
+these later draws. The appends match their dates and sources after
+applying each build's sort to its address spelling. Four select a
+different dial-up endpoint because the generated digits are reversed
+before sorting. Draw 84,512 produces the same fallback source in
+both saves.
+
+The other edited pair is slot 8 on the Optical Solutions Central
+Mainframe. Its visible replacement uses the source already stored in
+slot 0, where constructor draw 9,827 selected different addresses
+under the two traversals. The original bounce record agrees. This
+replay covers the recovered HUD seed and uses the
+[native source and relay rules](#carrying-routes-and-paired-logs-through-the-first-save).
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05

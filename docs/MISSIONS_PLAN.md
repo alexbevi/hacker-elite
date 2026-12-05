@@ -320,6 +320,9 @@ and [financial missions](evidence/financial-missions.md).
   The [saved file banks](evidence/session-start-date.md#saved-file-banks-from-the-recovered-hud-opening)
   match the 1,425 occupied file slots and their allocations. Constructor
   draw order and bound conversion account for all 244 metadata differences.
+  The [saved computer logs](evidence/session-start-date.md#saved-computer-logs-from-the-recovered-hud-opening)
+  match 588 occupied slots and explain every source difference through
+  location traversal, dial-up address order or a relay cleanup donor.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)
