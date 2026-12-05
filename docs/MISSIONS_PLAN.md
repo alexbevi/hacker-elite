@@ -630,7 +630,10 @@ and [financial missions](evidence/financial-missions.md).
   [scene 3 continuation](evidence/session-start-date.md#reopening-through-act-1-scene-3)
   uses the mounted mask for delivery-server placement and matches all twelve
   callback entries, both offer types and payments, and the eleven pending
-  deadlines, including the scene 4 successor. Login restore starts with a
+  deadlines, including the scene 4 successor. The
+  [April inquiry replay](evidence/session-start-date.md#running-the-april-notifications-before-act-1-scene-4)
+  matches all fourteen dispatches, the three scene 4 log sources, the final
+  RNG cursor and the scene 5 successor. Login restore starts with a
   fresh update cursor. The first unpaused sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry

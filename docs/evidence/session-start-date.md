@@ -4820,6 +4820,31 @@ used the pinned Linux x86 program, a held clock, the shared draw stream,
 synthetic password words and the mounted mask. Standalone used its
 normal session update and saved the resulting queue.
 
+###### Running the April notifications before Act 1 scene 4
+
+The native replay continued the matched scene 3 sweep. Standalone opened
+its saved result. Both started the next sweep at RNG cursor 3,050,207,750
+and held the clock at 12:00:03 on 1 April 2010. All fourteen dispatches
+matched by kind, deadline and entry RNG cursor. Type 1 company growth
+used 3,072 draws. The tied type 7 membership and type 5 recent-hack
+callbacks ran in that order and consumed no draws. The replay used the
+native account lookup for the membership debit. This comparison covered
+its dispatch and successor deadline.
+
+`Run_Act1Scene4` at `0x0814c7c0` entered at draw 3,702. The three ARC
+mainframe log writes matched in source order, including the dial-up
+location in the second entry. All three used type 1, a single-space
+owner and zero suspicion. The native World save contains all three
+entries in that order with the exact dispatch date. Standalone preserved
+the visible and original pairs through a session record round trip. The
+scene added one news row and scheduled scene 5 for 15:00:03 on 8 April.
+
+Both completed the two scheduler passes after 3,934 draws with
+RNG cursor 234,265,868, 36 offers, thirteen news rows and the same
+eleven pending deadlines. The pinned Linux x86 run used the mounted
+mask, shared draw stream and synthetic password words from the previous
+replay.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each
