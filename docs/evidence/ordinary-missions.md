@@ -7994,6 +7994,33 @@ The console fixture checks the ARC branch with and without tracked targets,
 probability draws, a skipped tick, an unaligned tick, and a replacement
 Faith provider.
 
+#### Recurring outbreak intervals near a whole minute
+
+The macOS repeat handler at `0x1001221d0` subtracts the active version
+from the opposing version in binary32, then adds 3.0 in binary32. The
+conversions at `0x100122256` and `0x1001224a9` truncate the Arunmor and
+ARC intervals respectively. Both enforce a one-minute minimum.
+The Linux x86 conversions at `0x0814e32b` and `0x0814e20f` keep both
+arithmetic operations in extended precision until truncation.
+
+| Faction | Stored Revelation | Stored Faith | Linux x86 repeat | macOS repeat |
+| --- | --- | --- | ---: | ---: |
+| ARC | `2.1f` | `0.1f` | 4 min | 5 min |
+| Arunmor | `1.5f` | `0x3effffff`, the binary32 predecessor of 0.5 | 1 min | 2 min |
+
+For ARC the first pair is the same one used in the launch comparison.
+For Arunmor the unrounded interval is just below two minutes. The
+macOS subtraction rounds the version difference to minus one before
+the addition. The same dispatch time therefore yields different
+repeat deadlines.
+
+Eight local Lua checks drove the bundled scene with test hosts. Both
+version pairs schedule the Linux x86 interval and use the correct
+faction action. The checks also cover the one-minute clamp for zero
+and negative intervals, an unaligned tick that exits, the ARC defeat,
+and the raid's stop flag taking effect once on the next pending tick.
+The checks cover scene scheduling and host call order.
+
 #### macOS ARC outbreak with tracked infections
 
 A windowed macOS 1.6.9 probe reopened the Act 5 warning checkpoint on
