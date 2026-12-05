@@ -1628,8 +1628,22 @@ sites match the standalone first save. The welcome sender, recipient,
 date and link also match. The starter assignment retains its kind,
 target, contact, difficulty, payment, unpaid status and link.
 
-The Player's Gateway and the complete seed-7 native profile publication
-and cold reopen remain open.
+A separate probe loads that Agent record into a native Player. It reads
+the starter definition from `data/gatewaydefs.txt` in retail `data.dat`
+through `GatewayDef::LoadGatewayDefinition` at `0x081174f0`. The
+stream adapter passes the text with LF line endings. The compiled
+`Gateway::GiveStartingHardware` and `GiveStartingSoftware` factories
+at `0x08114c00` and `0x08113b20` install the Gateway. The definition
+identifier, 60 GHz CPU, bandwidth 1, 24 Gq bank and all three initial
+files match the seed-7 standalone save. File entries 0, 1 and 2 begin
+at memory slots 14, 15 and 17 and match the saved metadata.
+
+`Player::Save` at `0x08165ad0` writes the 2,143-byte assembled Player
+record. In a fresh emulator process, `Player::Load` at `0x08165ba0`
+restores the Gateway definition, hardware and files. The reopened
+Agent retains its original 1,442 bytes. Resaving the whole Player
+record produces identical bytes. Complete seed-7 native world profile
+publication and cold reopen remain open.
 
 #### Generated world addresses
 

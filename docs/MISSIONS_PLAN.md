@@ -456,9 +456,9 @@ and [financial missions](evidence/financial-missions.md).
   [registration continuation](evidence/session-start-date.md#linux-seed-7-through-the-registration-handoff)
   matches the starter target, remaining warm-up sweeps, live update and
   registration account. Cold reopens verify the 11 pending events,
-  the live bank account and the Player's Agent base, including its
-  welcome mail and starter assignment. Compare the Gateway and the
-  complete seed-7 native profile publication and cold reopen.
+  the live bank account and the assembled Player record with its
+  Gateway, welcome mail and starter assignment. Compare the complete
+  seed-7 native world profile publication and cold reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
