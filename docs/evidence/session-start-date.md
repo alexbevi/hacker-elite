@@ -960,6 +960,27 @@ runs consume the transfer from the Agent's queue without opening a
 connection or changing the file bank. Both leave 27 available
 offers and the RNG at draw 60,987.
 
+###### Linux warm-up through the first NPC connection
+
+The continuous native scheduler and standalone match 57 callback
+entries from the third sweep onward. The traces agree on callback
+order, scheduled dates and RNG at each entry. They also match the
+RNG and offer count at every completed batch through the eighth sweep.
+The replay includes recurring uptake and attempts that consume
+single-file assignments without connecting.
+
+The ninth sweep begins on 1 March 2010 at 15:41:01. Its first pass
+includes company growth, offer expiry, the Player due check, mission
+generation, the recent-hack check and the membership fee. Both runs
+retain the same draw cursor through the batch's first pass. The
+compiled monthly growth callback schedules April 1 at midnight.
+
+In the second pass, both runs reach Ada Surname32's ALL-files theft
+at `133.72.758.363` on draw 67,275, state 2,256,201,252. The native
+replay stops at `Agent::EstablishConnection` at `0x080ffab0`. The
+standalone trace captures the four-hop route and the later file and log
+effects for the next comparison.
+
 ###### Standalone first-save endpoint for the Linux replay inputs
 
 The seed-34872 standalone run with the mounted Linux Sample LAN
