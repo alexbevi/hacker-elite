@@ -34,7 +34,9 @@ and [financial missions](evidence/financial-missions.md).
   follows that same save through the raid, Console cleanup, the playable
   victory and all three Act 6 reports.
   The [Act 4 reply deadlines](evidence/ordinary-missions.md#act-4-reply-deadline-draws)
-  scale the six completion offsets. [Act 4 board deadlines](evidence/ordinary-missions.md#act-4-board-deadline-draws)
+  verify the six completion bounds and successor scenes in Linux x86 and
+  macOS. Near integer boundaries, the macOS scaler can schedule the same
+  bulletin one hour later on the same raw draw. [Act 4 board deadlines](evidence/ordinary-missions.md#act-4-board-deadline-draws)
   scale offer expiry and successor timers through both board and direct issuance.
   [Act 4 follow-ups](evidence/ordinary-missions.md#act-4-follow-up-draws) scale later
   bulletin and successor deadlines, the Jury target and the ShinyHammer file fields.

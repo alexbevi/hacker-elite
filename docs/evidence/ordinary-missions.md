@@ -6885,6 +6885,35 @@ hours to the result. ShinyHammer adds two hours to scaled `RandomNumber(3)`
 at `0x0814ec21`. The existing reply state guards decide whether a callback
 reaches the draw.
 
+The pinned macOS 1.6.9 binary has the same draw bounds, two-hour
+addition and successor scenes. Its ARC and Arunmor contact routines at
+`0x1001233e0` and `0x100124ca0` consume the reply at the first matching
+description. A resolved match returns without calling its checker or
+testing a lower-priority description.
+
+| Reply | macOS checker | Bounded draw call | Act 4 successor |
+| --- | --- | --- | ---: |
+| Tracer | `0x100125120` | `0x1001252b9` | 4 |
+| Leader | `0x100125380` | `0x1001254b4` | 5 |
+| Infiltration | `0x100125570` | `0x100125a18` | 6 |
+| Darwin | `0x100123bf0` | `0x100124080` | 10 |
+| Jury | `0x1001241e0` | `0x1001247f0` | 11 |
+| ShinyHammer | `0x1001249e0` | `0x100124b0a` | 12 |
+
+All six call the macOS scaler at `0x10011ac10`. Comparing the transitions
+between adjacent results across the entire nonnegative 31-bit input range
+finds 174 raw values at bound 6 and 31 at bound 3 where macOS schedules
+the bulletin one hour later than Linux x86 on the same draw. For example,
+raw value 357,913,937 produces a two-hour Tracer delay in Linux x86 and
+a three-hour delay on macOS. Raw value 715,827,873 gives the same two
+delays for ShinyHammer. Both scalers still cap the maximum delays at
+seven and four hours, respectively.
+
+The base reply rule uses the Linux x86 integer-scaled result for these
+bounds. This check compares callback instructions and replays the
+[bounded arithmetic](session-start-date.md#bounded-draw-arithmetic-across-builds).
+It does not execute the six retail replies at the rounding boundaries.
+
 <a id="tracer-outcomes"></a>
 
 In Linux revision `1792877132011:57ded7a6:15`, the Act 4 branch in
