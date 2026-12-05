@@ -1699,7 +1699,26 @@ and loader at `0x08058a70` and `0x08059460` cold-reopen the
 36,398-byte tree with the same actors and owned state. Re-saving
 produces identical bytes, including the embedded Player record.
 
-The seed-7 Computer payloads and complete native world profile
+The Computer capture at Gateway selection matches all 407 names,
+owners, types, trace settings and access flags against the standalone
+first save. It also matches the 1,486 file entries, all 15,676 memory
+cells in 144 DataBanks and 629 visible/original log pairs before the
+bootstrap disconnect. The zero-length file keeps its list entry and
+occupies no memory cells, as in `DataBank::PutData` at `0x081124a0`.
+
+The saved Player had an empty route in the probe. To exercise the
+bootstrap transition, the probe restores the localhost and public-site
+hops through `Connection::GiveLink` at `0x08120950`, then runs
+`Connection::Disconnect` at `0x0811fff0` and `Connection::Reset` at
+`0x08120a40`. The public site gains one type-3 log pair from localhost
+at 11:19:01 on 24 March 2010. The Player returns to localhost with one
+route hop, matching the standalone first save.
+
+A fresh emulator process reopens the 314,490-byte Computer tree and
+the 36,408-byte Person tree through the native tree loader. It checks
+the files, all 630 log pairs and the closed route. Saving both trees
+again reproduces their bytes. The seed-7 bank and record payloads,
+security and LAN graphs, screen payloads and complete native profile
 publication and cold reopen remain open.
 
 #### Generated world addresses

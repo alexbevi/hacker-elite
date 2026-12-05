@@ -462,8 +462,10 @@ and [financial missions](evidence/financial-missions.md).
   reopen verifies all 423 locations and 16 modem aliases. The native
   Company tree cold reopen verifies all 128 companies, 41 offers and
   ten news rows. The Person tree cold reopen verifies all 128 actors
-  and their retained assignments, grants and Player state. Compare
-  the Computer tree and the complete native profile.
+  and their retained assignments, grants and Player state. The Computer
+  file and log tree cold reopen verifies all 407 Computers and the
+  bootstrap disconnect. Compare the remaining Computer payloads and
+  the complete native profile.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
