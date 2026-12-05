@@ -139,8 +139,9 @@ and [financial missions](evidence/financial-missions.md).
   matches every coordinate, anchor and guard in 42 saved retail LANs at
   matching layout selections. A [recovered shared stream](evidence/session-start-date.md#replaying-lan-layouts-on-the-saved-retail-stream)
   reproduces all 42 layout selections, node and wire thresholds and receiver
-  frequencies. The continuous opening still needs to verify how the whole
-  world reaches those draw positions.
+  frequencies. The [recovered-seed first-save comparison](evidence/session-start-date.md#saved-lan-graphs-from-the-recovered-hud-opening)
+  matches all 42 stored graphs after the adapted opening carries the same
+  stream through construction, warm-up and registration.
   The [viewport comparison](evidence/session-start-date.md#lan-viewport-scaling-and-overlap)
   measures the effect of axis scaling in the overview. The [Full size
   view](content/authentication.md#external-lan-router) preserves saved

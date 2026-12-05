@@ -5198,8 +5198,9 @@ matched 25 graphs. Supplying the macOS password order and permitting
 every map point matched 35. The seven mismatches in the latter replay
 each had a modem. Using the mounted land mask reproduced their modem
 placement draw counts. The replay stops at the last wire of each LAN.
-The continuous opening comparison still needs to trace the draws from
-world construction through the scheduler and first save.
+The [recovered HUD opening](#saved-lan-graphs-from-the-recovered-hud-opening)
+carries the same stream through construction, warm-up, registration and
+first save, and compares the stored graphs.
 
 ###### Separating generated LAN placement from rotation
 
@@ -6631,6 +6632,34 @@ first-save cursor, and the standalone reopen consumed no draws. The
 readbacks used private 1024 × 768 windows and the pinned native
 instructions. The two actor traversal adapters were used only in the
 same-stream comparison.
+
+###### Saved LAN graphs from the recovered HUD opening
+
+The [windowed save readback](#recovered-hud-save-queue) retained a profile
+from the macOS 1.6.9 opening on recovered libc seed `1796059374`. The
+native instruction section matched the pinned binary. The standalone
+comparison used the first-save profile from the continuous replay with
+the private macOS adapters described above.
+
+The native Computer serializer at `0x1000dabc0` supplies the owner name
+and address. `LanComputer::Save` at `0x1000e7730` writes two sparse slot
+arrays using `0x10000e560`. The node writer at `0x1000e7b00` stores the node
+fields and subnet slots. The wire writer at `0x1000e7dc0` stores visibility,
+from and to slots, threshold, difficulty and four binary32 attachment
+offsets. The LAN, node and wire records have IDs 15, 16 and 17.
+
+All 42 native LANs matched standalone by computer name and address.
+Across 561 nodes, the slots, kinds, coordinates, visibility, discovery
+fields and subnet slots agreed. All 535 wires matched in slot order,
+including endpoints, attachment offsets, visibility and discovery fields.
+All 42 main-server guards, 68 authentication lock arrays, 20 isolation
+bridge lock arrays, 126 pairs of lock flags and 15 receiver frequencies
+also agreed. The standalone world matched on reopen after 96,554 draws
+from the replay start. Reopen consumed zero draws.
+
+The comparison covers stored topology and guard state for this adapted
+opening. Default portable draws, raw page IDs and live traversal are
+outside this comparison.
 
 ###### Seed 7 inquiry deadline at the menu boundary
 

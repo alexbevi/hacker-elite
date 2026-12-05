@@ -404,6 +404,8 @@ and [test-selection policy](TESTING.md).
   whether the world was prepared in the menus or at the connected checkpoint.
   Restoring a profile from Login starts a fresh world-update cadence. The first
   unpaused sweep can run at the saved date. Quickload keeps its saved cursor.
+  The [recovered macOS opening](evidence/session-start-date.md#saved-lan-graphs-from-the-recovered-hud-opening)
+  matches all 42 saved LANs after replay with private macOS adapters.
   Full retail draw parity remains open.
   The live world uses the same activity rule for sessions with a captured gateway.
   The [welcome message and test mission](content/sessions.md#opening-delivery)
