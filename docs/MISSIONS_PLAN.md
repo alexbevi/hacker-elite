@@ -615,7 +615,11 @@ and [financial missions](evidence/financial-missions.md).
   ALL-files theft offer, File Server placement, RNG cursor and next
   generation deadline. The second pass matches the NPC deletion, the
   reset's news report, the next assignment and the three overdue
-  successors left at the two-pass cap. Login restore starts with a fresh
+  successors left at the two-pass cap. The
+  [complete Linux resumed tick](evidence/session-start-date.md#running-the-complete-linux-seed-7-resumed-tick)
+  matches the ambient draw cursor and identifies different offers at the
+  first NPC handoff. The later news count and next attempt deadline differ.
+  Login restore starts with a fresh
   update cursor. The first unpaused sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
