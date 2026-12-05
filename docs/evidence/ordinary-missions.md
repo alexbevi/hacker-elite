@@ -7015,12 +7015,20 @@ returns null. `Run_Act4Scene1` at `0x0814aee0` sends a second notice at
 A Ghidra emulator fixture staged a native World with an existing Arunmor
 File Server and no ARC Internal Services computer. For ARC, Arunmor and
 unaligned Players, the queued scene stayed pending at its exact deadline
-and dispatched one second later. Each dispatch entered Act 4 scene 1, drew
-only the four login letters and reached `Message::Send` twice. The board,
-Player assignment list and scheduler queue were empty after dispatch and
-after a native World save and reload. Both the 3 Gq Tracer 1.0 executable
-and the account survived reopening. The fixture holds the raw draws fixed
-and intercepts outgoing mail, so the notice check covers send calls.
+and dispatched one second later. Each dispatch entered Act 4 scene 1 and
+drew only the four login letters. The board, Player assignment list and
+scheduler queue were empty after dispatch and after a native World save
+and reload. The 3 Gq Tracer 1.0 executable and account survived reopening.
+
+With the raw draws held fixed, the replay also ran the compiled mail path.
+`Message::Send` at `0x08163620` stamped the current World date and
+resolved the Player. `Player::GiveMessage` at `0x081661d0` passed the
+message through `Agent::GiveMessage` at `0x081019e0` to the Person inbox.
+The two rows have the same sender, recipient, subject and timestamp.
+Their bodies contain the two distinct diagnostic source lines, factory
+first and scene second. The full World reload preserves both bodies and
+their order for every faction. The standalone English catalog uses generic
+compatibility text for both sends.
 
 The shipped scene's missing-target branch is covered by
 `verifyTracerIssue` in `campaign-startup-contract`. The check covers
