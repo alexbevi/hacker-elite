@@ -6729,8 +6729,35 @@ Company traversal alone reproduces the numeric differences in these saved
 records. Swapping the arithmetic with traversal fixed has no effect on
 either callback's outputs on this table. After February the two replays
 differ on 30 growth fields and 39 quote slots, with equal sizes. March
-produces the one saved size difference. A native pre-February checkpoint
-is still needed to verify the reconstructed starting values.
+produces the one saved size difference.
+
+###### Recovering the company stock state at birth
+
+The same native trace contains 45 stock initializer groups before the first
+monthly callback. Each consists of twelve variance draws and eleven
+backfill draws at `0x1000d363c`. The eleven backfill bounds agree on the
+company's original size. The initial quote is written in February. The
+remaining 82 companies retain the constructor's zero stock state.
+
+The 37 ordinary and bank companies each have three 12-draw normal groups
+after the two name draws that return to `0x1001149c2` and `0x1001149cc`.
+The ordinary constructor at `0x10012db00` and bank path at `0x10012dba0`
+assign the results to size, growth and alignment in that order. Replaying
+the macOS instructions and the standalone constructor arithmetic gives the
+same values for all 111 fields. All 37 sizes also match their stock backfill
+bounds, and all 37 alignments match the first save. The remaining eight
+stock initializers use the fixed-service and plot constructor sizes and
+growth. The macOS growth setter at `0x1000d3540` writes the field saved
+at object offset `+0x184`.
+
+The constructor draws resolve the two ambiguous pre-February pairs.
+Electronica Corporation starts at size 18 and growth −1. Network
+Corporation starts at size 16 and growth 0. Replaying the 45 stock
+initializer groups fills the quote slots overwritten during warm-up.
+Both arithmetic paths produce the same birth table. Beginning with that
+table and using each build's traversal reproduces every saved size, growth
+value and historical quote in both first saves. The comparison replays the
+retained raw draws and inspected arithmetic.
 
 ###### Seed 7 inquiry deadline at the menu boundary
 
