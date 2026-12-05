@@ -357,8 +357,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the theft, both gates and the entry to the third sweep.
   The [third computer pass](evidence/session-start-date.md#linux-third-warm-up-computer-activity)
   also matches. The [standalone first-save endpoint](evidence/session-start-date.md#standalone-first-save-endpoint-for-the-linux-replay-inputs)
-  captures the rest of warm-up, registration and reopen. Continue
-  the native comparison from the third notification batch.
+  captures the rest of warm-up, registration and reopen. The [continued native replay](evidence/session-start-date.md#linux-third-and-fourth-warm-up-notifications)
+  matches the third and fourth notification batches and the fifth
+  computer pass. Continue from the first NPC assignment.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

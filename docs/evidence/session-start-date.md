@@ -914,6 +914,30 @@ hosts. There are 132 file checks and 394 log checks. All 526 checks
 leave the file and log banks unchanged. Both runs reach draw 59,446,
 state 2,529,962,608, before the third notification batch.
 
+###### Linux third and fourth warm-up notifications
+
+The compiled scheduler runs on the retained native world from the
+third sweep onward. At 26 February 2010 00:42:01, both runs dispatch
+types 3, 6, 2 and 4 in the first pass and types 3, 6 and 2 in the
+second. Both select Ada Surname51 and Ada Surname114 for uptake and
+assign neither an offer. Both generate an academic qualification job
+and a transfer trace for account 4215730 at `264.73.92.224` with
+Robin Surname2 as its answer. The batch ends with 25 offers at draw
+59,537, state 2,007,513,487.
+
+Both runs generate one more starter and enter the fourth sweep that
+day at 21:53:01. The callbacks run in order 3, 6 and 2, then 3 and 6.
+The mission offer is an ALL-files theft from Prefix27 Research.
+It creates the same running delivery server at `289.474.198.476`.
+Both NPC selections leave the board intact. The batch ends with
+27 offers at draw 60,371, state 340,180,642.
+
+The fifth sweep starts on 27 February at 19:54:01. Both runs
+start at draw 60,375 with 395 computers and finish computer
+activity at draw 60,902, state 1,888,215,536. Both run the first
+security reset and select Robin Surname113 in the following NPC
+dispatch. The native replay stops at the assignment call.
+
 ###### Standalone first-save endpoint for the Linux replay inputs
 
 The seed-34872 standalone run with the mounted Linux Sample LAN
