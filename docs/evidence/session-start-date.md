@@ -981,8 +981,17 @@ at `133.72.758.363` on draw 67,275, state 2,256,201,252. The compiled
 home, `229.619.816.957`, then selects `997.760.242.982` and
 `562.279.286.328` before appending the target. Standalone takes the
 same four-hop route. Native route construction reaches draw 67,278,
-state 1,019,492,020, at entry to `Connection::Connect`. The
-standalone trace records the later file and log effects for comparison.
+state 1,019,492,020, at entry to `Connection::Connect`.
+
+The native connection, cleanup and disconnect produce the same five
+log pairs as standalone. The home records the route start, both relays
+record the next hop, and the target records a connect and disconnect.
+At the first relay, `997.760.242.982`, both runs keep the route entry in
+the original bank and replace visible slot 9 with an Accessed File log
+from `843.134.794.506`. Both mark the visible and original target connect
+at slot 2 suspicious and leave the disconnect at slot 3 clear. The
+native connection returns at draw 67,279, state 778,050,607, before the
+theft consequence.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
