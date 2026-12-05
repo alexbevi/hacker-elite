@@ -620,8 +620,10 @@ and [financial missions](evidence/financial-missions.md).
   matches the first NPC offer, final draw cursor and all 11 pending
   deadlines after correcting the harness's x87 rounding. Reopening also
   matches the 40 offers, ten news metadata rows, and the pending NPC
-  assignment and links. Login restore starts with a fresh update cursor.
-  The first unpaused sweep can run at the saved date. The
+  assignment and links. The [next resumed tick](evidence/session-start-date.md#continuing-the-reopened-linux-seed-7-queue)
+  consumes that saved assignment and matches the RNG and all 11 deadlines
+  after both scheduler passes. Login restore starts with a fresh update
+  cursor. The first unpaused sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
   callback after reopening. The [resumed computer sweep](evidence/session-start-date.md#file-and-log-effects-of-the-first-resumed-update)

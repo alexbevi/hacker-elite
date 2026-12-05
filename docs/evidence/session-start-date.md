@@ -4736,6 +4736,30 @@ deadline. That Agent's single assignment matched by type, difficulty,
 payment, priority, target and data. All four remembered links matched in
 list order.
 
+###### Continuing the reopened Linux seed-7 queue
+
+Both probes reopened the result of the complete resumed tick. The native
+probe restored the preceding live cursor because the native World stream
+does not store it. At 11:19:03 on 24 March, exact cursor equality left
+the object sweep, queue and RNG untouched. At 11:19:04 both admitted the
+next sweep and moved the cursor to 11:19:06.
+
+The computer-activity stage again consumed 534 draws in both builds.
+The first scheduler pass took the retained named-file assignment due at
+17:00 on 14 March, then the tied midnight security reset and NPC dispatch.
+The second pass took the resulting 02:00 attempt and the tied 08:00 reset
+and dispatch. Native removed the retained Agent's assignment, and the
+standalone trace reported consumption without a connection or file change.
+The calibrated x87 harness applied truncation in both dispatches.
+
+Both finished at draw 562 of this tick, with RNG cursor 684,683,961,
+38 board offers and ten news rows. All eleven pending kinds and deadlines
+matched in order. The two-pass cap left three overdue entries queued:
+the 10:00 NPC attempt followed by the 16:00 reset and dispatch on 15 March.
+The native probe wrote the World stream, and the standalone result survived
+another session record round trip. The comparison used a held clock and
+shared RNG stream.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each
