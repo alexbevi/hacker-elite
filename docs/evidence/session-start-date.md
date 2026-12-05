@@ -1190,9 +1190,33 @@ The native World location tree serializers at `0x08058a70` and
 retains its address, computer binding, coordinates and flags.
 All 14 `VLocationSpecial` modem aliases retain the owning LAN, page
 and node recorded during generation. Re-saving the entire location
-tree produces identical bytes. The generated Computer, Company
-and Person payloads still need to pass through the full native
-profile publication and reopen.
+tree produces identical bytes.
+
+###### Linux generated Company tree and Uplink lists
+
+The same continuous opening captures all 128 Company records at
+the first-save boundary. Their officers, size, type, growth,
+alignment, active stock month and all 12 stock prices per company
+match the standalone save. The replay uses the live world date
+when `Company::Grow` at `0x08102d40` reads its month. The native
+default officer label comes from the Company constructor.
+
+Uplink retains 38 board offers in the same order as the standalone
+save. Each matches its date, type, difficulty, view and acceptance
+rank, contact, links, payment and payment cap. The capture also
+retains 19 hardware rows, 73 software rows and seven news reports.
+The native deletion and theft report constructors pass a null second
+data argument. `News::SetData` at `0x08106620` stores a single
+space in that field. All seven reopened reports match the standalone
+type, host, second data field and date.
+
+The save probe reconstructs the Company tree and Uplink-owned lists
+from the captured values. The compiled `Company::Save` and
+`CompanyUplink::Save` at `0x08102960` and `0x08103540` produce
+a 53,404-byte tree. Its native load restores all 128 company records
+and the four Uplink list counts. Re-saving produces identical
+bytes. The generated Computer and Person payloads and integration
+of all four trees into one native profile remain open.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 

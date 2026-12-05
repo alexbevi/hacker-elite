@@ -265,7 +265,9 @@ and [test-selection policy](TESTING.md).
   publishes and cold-reopens a fixture containing those owners. The
   [generated World registry check](evidence/session-start-date.md#linux-generated-world-registries-and-location-save)
   matches all four rosters and round-trips 412 locations and their
-  modem bindings. Full generated profile publication and reopen remain open.
+  modem bindings. The [generated Company round trip](evidence/session-start-date.md#linux-generated-company-tree-and-uplink-lists)
+  preserves all 128 company records and Uplink's saved lists. The
+  generated Computer and Person payloads and full profile reopen remain open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

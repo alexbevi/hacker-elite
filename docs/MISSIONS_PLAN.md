@@ -377,9 +377,11 @@ and [financial missions](evidence/financial-missions.md).
   preserve the bank account and reference, remembered grants, welcome
   message and test assignment. The [combined native profile](evidence/session-start-date.md#linux-native-profile-publication-and-cold-reopen)
   publishes and cold-reopens those owners together. The [generated World registry check](evidence/session-start-date.md#linux-generated-world-registries-and-location-save)
-  matches all four rosters and round-trips the full location tree.
-  Carry the generated Computer, Company and Person data through
-  native profile publication and reopen.
+  matches all four rosters and round-trips the full location tree. The
+  [generated Company round trip](evidence/session-start-date.md#linux-generated-company-tree-and-uplink-lists)
+  preserves company histories and Uplink's board, market and news.
+  Verify the generated Computer and Person payloads and reopen all
+  four trees together through the native profile path.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.
