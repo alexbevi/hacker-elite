@@ -954,6 +954,25 @@ scheduler. `Person::Update` (`0x08163a20`) processes only the recipient's
 head. In phase 2.4 the Arunmor handler declines even a valid attachment.
 The ordinary assignment scan still runs, then the head is removed.
 
+A headless Linux x86 replay runs the compiled person tree and scheduler
+against an ARC-paid campaign state. The fixture holds the world clock
+and supplies one controlled raw draw. It captures outgoing mail and
+credit calls. The queue begins with the counteroffer and the existing
+Act 3 deadline, and the mailbox holds two Revelation attachments.
+The scheduler keeps the counteroffer at exact deadline equality.
+
+On the first admitted sweep, the recipient consumes the first reply
+during phase (2, 4) before the scheduler dispatches scene (2, 3).
+The counteroffer is the only outgoing mail, no credits are requested,
+and the second reply remains queued. On the next admitted sweep,
+Arunmor buys that attachment and settles the ordinary deletion claim
+in the same message. The purchase requests 15,000 credits and the
+ordinary claim requests 101. The combined changes are +10 Uplink and
++15 Neuromancer points. Faith takes version 1.0, the completion
+mask holds both bits, and the phase returns to (2, 4) with faction +1.
+The supplied draw yields six hours at bound 12. The new Act 3 event is
+due at 17:19:05 on 24 March, ahead of the preserved ARC deadline.
+
 `campaign-startup-contract` queues two replies with the executable from
 the generated ARC branch at the counteroffer deadline. The following
 sweep consumes the first reply in phase 2.4 before sending the invitation.

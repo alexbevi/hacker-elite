@@ -25,7 +25,9 @@ and [financial missions](evidence/financial-missions.md).
   covers the scaled computer draw and fallback company rejection shared
   by CounterAttack and timed spread.
   The [counteroffer reply check](evidence/ordinary-missions.md#arunmor-counteroffer-after-arc-payment)
-  follows both queued replies across the invitation and a standalone reopen.
+  follows both queued replies across the invitation in native Linux and after
+  reopening in standalone. The native purchase leaves the earlier ARC
+  deadline queued and allows the ordinary claim in the same report.
   The [competing Act 2 replies check](evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep)
   verifies that the first mailbox in the saved actor tree settles its reply
   before the second mailbox reads the new phase. A launch due on that sweep
