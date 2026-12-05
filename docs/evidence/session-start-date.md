@@ -1615,8 +1615,21 @@ security level 3, 3,000-credit balance, 3,000-credit loan and empty
 transaction history. The owner, balance, loan and history match the
 standalone save. After the probe installs the reopened account in a
 bank and location fixture, `BankAccount::GetAccount` at `0x08108230`
-resolves the captured reference to it. The complete seed-7 native
-profile publication and cold reopen remain open.
+resolves the captured reference to it.
+
+The replay runs the compiled Player and starter assignment constructors.
+It populates the native lists and code trees with the entries recorded
+by the registration adapter. `Agent::Save` at `0x080ff870` writes
+1,442 bytes from the Player's Agent base. A fresh emulator process
+supplies the saved location references and opens those bytes through
+`Agent::Load` at `0x081012b0`. Saving again produces identical bytes.
+The reopened identity, rank, bank reference, ordered links and grant
+sites match the standalone first save. The welcome sender, recipient,
+date and link also match. The starter assignment retains its kind,
+target, contact, difficulty, payment, unpaid status and link.
+
+The Player's Gateway and the complete seed-7 native profile publication
+and cold reopen remain open.
 
 #### Generated world addresses
 
