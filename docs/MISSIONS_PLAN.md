@@ -348,8 +348,9 @@ and [financial missions](evidence/financial-missions.md).
   [first scheduled offer](evidence/session-start-date.md#linux-first-scheduled-offer-during-warm-up)
   matches the ALL-files theft, live date and noon recurrence. The
   [first security and mission due checks](evidence/session-start-date.md#linux-first-security-and-mission-due-checks)
-  match their effects, RNG and successors. Continue from NPC uptake
-  through the remaining warm-up, first save and reopen.
+  match their effects, RNG and successors. The [first NPC, housekeeping and loan-interest checks](evidence/session-start-date.md#linux-first-npc-dispatch-housekeeping-and-loan-interest)
+  close the first warm-up sweep. Continue with the subsequent sweeps
+  through first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

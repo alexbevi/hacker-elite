@@ -830,6 +830,25 @@ assignment list. Both runs retain the offers and Player assignments
 and schedule the next due check for midnight on 25 February. The two
 callbacks leave the RNG at draw 58,014, state 2,367,556,832.
 
+###### Linux first NPC dispatch, housekeeping and loan interest
+
+The first type-6 callback runs `NotificationEvent::GiveMissionToNPC`
+at `0x0816bcf0`. `WorldGenerator::GetRandomAgent` at `0x08156aa0`
+builds a pool of 29 eligible Agents from the native person-name tree.
+Both runs spend one draw selecting Robin Surname6 at rank 6. Neither
+assigns an offer from the opening board, and both schedule the next
+dispatch for 08:00 on 24 February.
+
+The type-8 callback at `0x0816ca70` runs `Computer::ManageOldLogs`
+on all 394 computers. The native run removes no log, news item or
+offer. The standalone run also leaves those records intact. Both
+schedule the next housekeeping check for midnight on 1 March.
+
+The type-9 callback at `0x0816c590` finds no Player bank accounts before
+registration. Neither run changes the financial records. Both schedule
+the next interest check for midnight on 24 March. The matched first
+sweep ends at draw 58,015, state 253,462,364, with 20 offers remaining.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
