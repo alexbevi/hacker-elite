@@ -346,8 +346,10 @@ and [financial missions](evidence/financial-missions.md).
   [first company-growth callback](evidence/session-start-date.md#linux-first-scheduled-company-growth)
   matches all 128 company histories and its March successor. The
   [first scheduled offer](evidence/session-start-date.md#linux-first-scheduled-offer-during-warm-up)
-  matches the ALL-files theft, live date and noon recurrence. Continue
-  from security reset through the remaining warm-up, first save and reopen.
+  matches the ALL-files theft, live date and noon recurrence. The
+  [first security and mission due checks](evidence/session-start-date.md#linux-first-security-and-mission-due-checks)
+  match their effects, RNG and successors. Continue from NPC uptake
+  through the remaining warm-up, first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

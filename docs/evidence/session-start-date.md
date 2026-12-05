@@ -813,7 +813,22 @@ The native mission constructor's year-1000 sentinel lets
 offer 20 before the 19 existing offers. Both runs consume 218 draws
 and leave the callback at draw 58,014, state 2,367,556,832. Its successor
 is due at noon on 24 February, twelve hours after the original deadline.
-Security reset and the later first-sweep callbacks remain open.
+
+###### Linux first security and mission due checks
+
+At draw 58,014, the type-3 callback at `0x0816cd70` traverses 394
+computers, including the new delivery server, and visits 583 visible
+log entries. The replay supplies captured constructor log records and
+initially enabled devices to `Computer::CheckForSecurityBreaches`.
+The native run makes no suspicion or credential writes. Standalone
+retains the same log count, devices and credentials. Both schedule
+the next check for 08:00 on 24 February.
+
+The following type-4 callback at `0x0816c4c0` calls
+`Agent::CheckMissionDueDates` once for the Player and finds an empty
+assignment list. Both runs retain the offers and Player assignments
+and schedule the next due check for midnight on 25 February. The two
+callbacks leave the RNG at draw 58,014, state 2,367,556,832.
 
 #### Generated world addresses
 
