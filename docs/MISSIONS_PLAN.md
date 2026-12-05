@@ -20,7 +20,8 @@ and [financial missions](evidence/financial-missions.md).
   covers scaled site selection, the inclusive cleanup cutoff and reloaded
   outbreak deadlines.
   The [repeat interval comparison](evidence/ordinary-missions.md#recurring-outbreak-intervals-near-a-whole-minute)
-  checks the rounding boundary on both factions and the raid stop flag. The [Revelation targeting check](evidence/ordinary-missions.md#scaled-revelation-target-draws)
+  checks both factions across four builds, and the [Windows launch comparison](evidence/ordinary-missions.md#windows-counterattack-handoff-and-outbreak-deadlines)
+  verifies the equipment handoff and one-shot raid stop flag. The [Revelation targeting check](evidence/ordinary-missions.md#scaled-revelation-target-draws)
   covers the scaled computer draw and fallback company rejection shared
   by CounterAttack and timed spread.
   The [counteroffer reply check](evidence/ordinary-missions.md#arunmor-counteroffer-after-arc-payment)

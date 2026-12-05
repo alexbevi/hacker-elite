@@ -7958,6 +7958,36 @@ The replacement console fixture exercises the version-41 speed and offline
 equipment operations. The [Revelation Tracker](#tracker-entries-after-inquiry-closure)
 opens the delivered executable through Software.
 
+#### Windows CounterAttack handoff and outbreak deadlines
+
+In the [pinned Windows x86 build](#stock-creation-and-profile-loading),
+the launch handler at `0x004a49c0` retires objectives 1, 2, 3, 6, 7
+and 8 before the faction check. The CounterAttack factory at
+`0x004a0d80` formats the existing delivery bank, then attempts to place
+Revelation Tracker and Faith. It continues after both placement calls.
+The four bound-26 calls at `0x004a0ee4..0x004a0f0e` push their letters
+onto the stack in draw order. The formatter therefore uses the fourth
+draw first, matching Linux x86. A missing server returns before the
+launch sets speed or schedules the outbreak. A successful launch gives
+the assignment, sets speed 1 and makes three attempts to infect a target.
+
+The Windows first interval uses x87 subtraction at `0x004a4c62` for
+ARC and `0x004a4eb9` for Arunmor, then passes the signed integer to
+`Date::AdvanceMinute`. Both branches take a fresh world date for the
+separate ending, at 15 or 10 minutes respectively. During recurrence,
+`0x0049cec0` enforces a one-minute minimum. Scene 6 sets the stop
+and recovery bytes at `0x00499547` and `0x0049954d`. The next repeat
+consumes the stop byte by clearing it and returning before it queues
+a successor.
+
+A host-side arithmetic replay found the same first intervals on the
+Windows 53-bit and Linux x86 extended paths for the cases below. With
+Revelation 1.0 and Faith 4.0 or 5.0 on the ARC path, the first interval
+is zero or minus one minute. Given the Windows two-pass scheduler,
+an equal deadline stays queued and an overdue deadline can run on
+pass two. This comparison uses static disassembly and a scheduling
+replay.
+
 #### Zero and overdue outbreak deadlines at launch
 
 In the pinned Linux x86 program, `Run_Act5Scene2` at `0x0814d700`
@@ -8025,10 +8055,14 @@ The macOS repeat handler at `0x1001221d0` subtracts the active version
 from the opposing version in binary32, then adds 3.0 in binary32. The
 conversions at `0x100122256` and `0x1001224a9` truncate the Arunmor and
 ARC intervals respectively. Both enforce a one-minute minimum.
-The Linux x86 conversions at `0x0814e32b` and `0x0814e20f` keep both
-arithmetic operations in extended precision until truncation.
+Linux x86 conversions at `0x0814e32b` and `0x0814e20f` use
+extended precision until truncation. Windows uses 53-bit x87
+arithmetic at `0x0049cf61` and `0x0049d092`. Linux x86-64 uses
+binary32 subtraction before the launch conversions at `0x004e7fd2`
+and `0x004e82cf` and the repeat conversions at `0x004e879c` and
+`0x004e888f`. The replay gives these repeat intervals.
 
-| Faction | Stored Revelation | Stored Faith | Linux x86 repeat | macOS repeat |
+| Faction | Stored Revelation | Stored Faith | Linux x86 and Windows | Linux x86-64 and macOS |
 | --- | --- | --- | ---: | ---: |
 | ARC | `2.1f` | `0.1f` | 4 min | 5 min |
 | Arunmor | `1.5f` | `0x3effffff`, the binary32 predecessor of 0.5 | 1 min | 2 min |
