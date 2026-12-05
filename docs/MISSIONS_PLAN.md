@@ -362,9 +362,9 @@ and [financial missions](evidence/financial-missions.md).
   computer pass. The [first NPC transfer](evidence/session-start-date.md#linux-first-npc-assignment-during-warm-up)
   matches the assignment, overdue attempt and consumed single-file
   objective. The [continued warm-up](evidence/session-start-date.md#linux-warm-up-through-the-first-npc-connection)
-  matches the scheduler through entry to the first connected NPC attempt
-  in the ninth sweep. Continue from the connection through the remaining
-  native opening, first save and reopen.
+  matches the scheduler and first NPC route in the ninth sweep.
+  Continue from the connection through the remaining native opening,
+  first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

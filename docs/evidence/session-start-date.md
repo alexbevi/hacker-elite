@@ -976,10 +976,13 @@ retain the same draw cursor through the batch's first pass. The
 compiled monthly growth callback schedules April 1 at midnight.
 
 In the second pass, both runs reach Ada Surname32's ALL-files theft
-at `133.72.758.363` on draw 67,275, state 2,256,201,252. The native
-replay stops at `Agent::EstablishConnection` at `0x080ffab0`. The
-standalone trace captures the four-hop route and the later file and log
-effects for the next comparison.
+at `133.72.758.363` on draw 67,275, state 2,256,201,252. The compiled
+`Agent::EstablishConnection` at `0x080ffab0` starts at the Agent's
+home, `229.619.816.957`, then selects `997.760.242.982` and
+`562.279.286.328` before appending the target. Standalone takes the
+same four-hop route. Native route construction reaches draw 67,278,
+state 1,019,492,020, at entry to `Connection::Connect`. The
+standalone trace records the later file and log effects for comparison.
 
 ###### Standalone first-save endpoint for the Linux replay inputs
 
