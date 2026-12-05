@@ -335,8 +335,11 @@ and [financial missions](evidence/financial-missions.md).
   match through publication and file placement. Two [ALL-deletion offers](evidence/session-start-date.md#linux-opening-all-deletion-offers)
   and the [next theft and same-owner rejection](evidence/session-start-date.md#linux-opening-through-the-sixth-attempt)
   match through the sixth attempt. The [two Social Security offers](evidence/session-start-date.md#linux-opening-social-security-offers)
-  match through the eighth attempt. Continue with the ninth attempt
-  through the rest of the batch and warm-up.
+  match through the eighth attempt. The [ALL-theft delivery replay](evidence/session-start-date.md#linux-opening-all-theft-delivery-and-subsequent-offers)
+  and [complete batch replay](evidence/session-start-date.md#linux-complete-initial-offer-batch)
+  match all 20 attempts, 19 offers in board order and the cursor before
+  company officials. Continue through official assignment, subsequent world
+  construction and warm-up to first save and reopen.
   [Generated addresses](evidence/session-start-date.md#generated-world-addresses)
   scale the four dotted fields and the ten voice-phone digits in native
   draw order.

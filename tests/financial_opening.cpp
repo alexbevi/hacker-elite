@@ -829,6 +829,16 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
         return createOpeningSession(content, profile, openingMask, SessionRandom(34872), std::move(stop));
     }, {}, &openingSource);
     const auto &state = *opening.state();
+    stage = "initial ALL theft delivery";
+    const auto *delivery = state.findComputer("656.610.452.146");
+    const auto *deliveryHost = state.findHost("656.610.452.146");
+    require(delivery && delivery->name == "Prefix31 Systems File Server" && deliveryHost &&
+                deliveryHost->location == WorldPoint{42, 293} && deliveryHost->files && deliveryHost->files->memory().size() == 100,
+            "Normal opening lost the native ALL theft delivery server");
+    const SessionComputerAccount initialLogin{"temprspe", "bravo", 3};
+    require(std::ranges::any_of(delivery->accounts(), [&](const auto &account) { return account == initialLogin; }),
+            "Normal opening lost the native ALL theft delivery login");
+    stage = previousStage;
     verifyOpeningLateFixedSites(prepared.state, state, root / "opening_late_fixed_sites.txt");
     const auto government = std::ranges::find(state.companyWorld->companies, "Government", &SessionCompany::name);
     require(government != state.companyWorld->companies.end(), "Opening omitted Government");

@@ -713,6 +713,69 @@ Personal Status to Deceased.
 Standalone matches both captured objectives and publication states. Both
 streams enter attempt nine with seven published offers.
 
+###### Linux opening ALL-theft delivery and subsequent offers
+
+Attempt nine calls `Generate_StealAllFiles` at `0x0813dc10`. Prefix31
+Systems offers 9,800 credits for ten customer records totaling 98 Gq
+at `373.149.841.599`. The offer has difficulty 7, viewing rank 7 and
+acceptance rank 8. Its creation date is 20 February 2010 at 09:39.
+
+`GenerateEmptyFileServer` at `0x081572e0` starts at draw 48,208 and
+registers `656.610.452.146` at (42, 293) by draw 48,214. Both runs create
+the 100-Gq Prefix31 Systems File Server. Draw 48,219 finishes the
+temporary level-3 login. The publication links the source and delivery
+addresses and supplies the same generated access code. The victim bank's
+19 files and physical layout match at capacity 153. Publication reaches
+draw 48,404, RNG state 3,057,297,045.
+
+Attempts ten through sixteen match their objectives, offer terms and draw
+boundaries. The model supplies the criminal record list in native Name
+order and executes the compiled record selector.
+
+| Attempt | Objective | Offer publication draw | Portable RNG state |
+| --- | --- | ---: | ---: |
+| 10 | Add High tech fraud to Ada Surname139's convictions | 48,436 | 1,215,771,369 |
+| 11 | Steal `Pre-data-24645` from `821.435.295.334` | 48,506 | 3,127,683,731 |
+| 12 | Steal `Pre-data-47755` from `579.340.778.38` | 48,574 | 1,752,924,711 |
+| 13 | Change Ada Surname149's Personal Status to Deceased | 48,606 | 3,211,867,983 |
+| 14 | Delete `Pre-data-4734` at `299.201.327.357` | 48,676 | 3,074,312,532 |
+| 15 | Delete all files at `669.476.674.485` | 48,896 | 1,232,695,554 |
+| 16 | Delete `Pre-data-41115` at `984.202.481.313` | 48,961 | 3,739,262,008 |
+
+The bank snapshots match the file names, metadata and occupied slots for
+the five file offers, including the source reused on attempt fourteen.
+
+###### Linux complete initial offer batch
+
+Attempt seventeen traces a transfer of 1,000,000 credits from
+`101.601.614.536/5314406` to `855.572.706.571/3864047`. The scratch
+replay rebuilds the account trees from the captured population and runs
+the compiled `BankComputer::GetRandomAccount` and
+`BankAccount::TransferMoney` at `0x08108360`. The objective, resulting
+balances of 4,771 and 1,004,075 credits, and both receipts match. The
+receipts carry types 6 and 7, the source bank and actor, the counterpart
+account and name, and the transferred amount.
+
+| Attempt | Objective | Offer publication draw | Portable RNG state |
+| --- | --- | ---: | ---: |
+| 17 | Trace the transfer to Robin Surname85 | 49,007 | 2,152,241,151 |
+| 18 | Delete all customer files at `506.206.781.705` | 49,203 | 2,515,819,039 |
+| 19 | Change Robin Surname141's Personal Status to Deceased | 49,235 | 2,610,523,304 |
+| 20 | Add Robbery to Robin Surname22's convictions | 49,267 | 64,402,895 |
+
+The last four offer dates, payments, viewing and acceptance ranks match.
+The ALL-deletion source matches all 16 files and their slots at capacity
+126. At `0x0815ac0d`, both runs have made all 20 attempts. Only attempt six
+rejects its target. Compiled `CompanyUplink::CreateMission` at
+`0x08103920` inserts the 19 published offers in the same order as
+standalone. Numbering offers by publication, the board reads
+1, 13, 19, 5, 11, 14, 18, 10, 15, 2, 16, 3, 6, 12, 4, 9, 8, 7, 17.
+
+This replay covers seed 34872 with the synthetic mixed-terrain opening.
+It stops before company officials are assigned. The standalone
+`financial-opening-contract` also checks that the ninth attempt's server
+and original login survive normal startup and warm-up.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
