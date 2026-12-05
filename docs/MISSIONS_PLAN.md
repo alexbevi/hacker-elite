@@ -266,7 +266,9 @@ and [financial missions](evidence/financial-missions.md).
   release on Linux and Windows, Humble i386 Mac, Linux patches 1.31,
   1.54 and 1.55, Linux demo 1.55, and Windows demos 1.54 and 1.55.
   Humble Windows duplicates the GOG LAN inputs. The Bonus Disk's sole
-  profile predates explorable LANs. The inspected retail factories create
+  profile predates explorable LANs. The two local 1.0 demos supply no LAN
+  definitions or profiles. The separate [world.dat payload](evidence/resource-mounts.md#separate-worlddat-payload)
+  decodes to a single audio stream. The inspected retail factories create
   no kind-7 node. The [authored parser check](evidence/ordinary-missions.md#unsupported-authored-node-rows)
   verifies that an unsupported File Server row leaves the other nodes and
   link slots usable through reopen. The save loaders read the kind and

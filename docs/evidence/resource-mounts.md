@@ -32,6 +32,19 @@ boundary: files at the root and under up to three nested directories. These
 are migration contracts, not fresh native macOS/Windows findings. Native Linux
 evidence establishes the nine-archive order and loose-first result only.
 
+### Separate world.dat payload
+
+The exact Linux x86 program has two references to the `world.dat` path
+format at `0x081ad118`. Both are in `VerifyLegitAndCodeCardCheck` at
+`0x080fe6a0`, which reads the file as part of startup verification.
+
+The local GOG and Humble Linux packages supply byte-identical files with
+SHA-256 `0666e5dafd6fdcf9cb37b40c6f0a91a188a8c029420e40d3d963752bf997b257`.
+After the nine-byte REDSHIRT header and XOR decoding, 34,455 consecutive
+MPEG-1 Layer III frames account for all 14,400,783 payload bytes. macOS
+`afinfo` independently identifies a single 44.1 kHz mono track at 128 kbps,
+lasting about 900 seconds, with audio starting at byte zero.
+
 ## Standalone contract
 
 [Resources](../../src/resources/resources.h) requires an explicit asset variant,

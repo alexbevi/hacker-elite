@@ -4672,8 +4672,8 @@ retail data found no `.usr` or `.sav` members across the nine Linux,
 nine Windows and six macOS archives. There were no loose files in their
 `data/lans` roots. The Linux and Windows archives contain the same
 `sample.txt` described above. The macOS archives supply no authored
-LANs. The separate Linux `world.dat` is referenced by the startup
-verification routine at `0x080fe6d0`. The Windows file is byte-identical.
+LANs. The separate [world.dat payload](resource-mounts.md#separate-worlddat-payload)
+is an audio file read by the startup check. The Windows file is byte-identical.
 
 The Humble Windows 1.6 NSIS installer
 (`uplink-windows-1.6-1344894496.exe`, SHA-256
@@ -4684,6 +4684,13 @@ found no loose LAN definitions or `.usr` or `.sav` profiles. The sole
 LAN member, `data/lans/sample.txt` in `patch.dat`, has the same hash
 as the GOG member. The separate `world.dat` is byte-identical to GOG
 Linux's. This was a static inspection on macOS.
+
+The local Linux demo and Strategy First Windows demo both identify as
+version 1.0 in the unpacked executables. Each supplies six archives with
+281 file members. None are LAN definitions or profiles. The Linux package
+contains only those archives, its executable and its readme. The Windows
+demo installation log lists no LAN or profile files. These demos predate
+explorable LANs. [Introversion's development history](https://www.introversion.co.uk/subversion/)
 
 The Bonus Disk archive contains one profile member,
 `beginning/v006/save/save1.sav`. Its `beginning/beginning.html` index
