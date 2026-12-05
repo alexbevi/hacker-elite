@@ -9443,12 +9443,24 @@ and then itself. `SvbRemoveTask` (`0x0817b860`) removes the row and
 redistributes CPU priority before returning. If the two removals shift a
 later task behind the current index, that task waits until the next cycle.
 
+A headless probe of the pinned Linux x86 build registers Revelation 2.5,
+Faith and a work counter, in that order, through `SvbRegisterTask` at
+`0x0817bd00`. The probe runs the compiled cycle, tick and removal
+routines with a fixed clock before Revelation's reset deadline. It records
+audio and dialog calls and keeps the interfaces hidden.
+
+With Faith 2.5, the first cycle retires both programs and requests one
+Faith cue and one purge notice. The surviving counter receives no
+work during that cycle and receives all 1,024 units on the next cycle.
+With Faith 1.0 and the same Revelation version, all three tasks remain
+registered and the counter receives work during the first cycle. With
+Revelation absent, Faith issues one notice and retires. The counter
+again waits until the next cycle.
+
 Desktop services Faith and Revelation work at the end of each task's turn,
-before the registry reads the next index. The hardware page check runs
-Revelation, Faith and an instrumented third task in that order. It verifies
-that the third task receives no work on the purge cycle and resumes on the
-next cycle, for the default and replacement Faith thresholds. Native
-verification for this case is static.
+before the registry reads the next index. The focused
+`hardware-market-page-contract` check verifies the skipped cycle and
+resumed work for both the default and replacement Faith rules.
 
 <a id="campaign-endings"></a>
 `PlotGenerator::Disinfected` at `0x0814e8a0` can complete an objective,

@@ -134,6 +134,8 @@ and [financial missions](evidence/financial-missions.md).
   The [research report and expiry check](evidence/ordinary-missions.md#research-report-and-board-expiry-in-one-sweep)
   compares same-sweep progression, payment and bulletin deadlines for
   the board offer and the accepted assignment.
+  The [local Faith cycle check](evidence/ordinary-missions.md#faith-purge-during-a-cpu-cycle)
+  verifies native task retirement and the next task's deferred work.
   Verify the remaining NPC actions, objectives, replies and program handoffs.
 - Recover the remaining LAN nodes and guarded access. The
   [saved graph comparison](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
