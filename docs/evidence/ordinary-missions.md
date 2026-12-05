@@ -6994,6 +6994,32 @@ placement host. The campaign startup check fills the bank for both a
 board offer and a direct assignment and checks the bank, account, grants
 and deadline order.
 
+#### Tracer when the ARC target is missing
+
+In the [pinned Linux x86 program](#linux-act-3-campaign-through-native-reloads),
+`PlotGenerator::GenerateMission_Tracer` at `0x08148b50` inserts Tracer
+1.0 in the Arunmor File Server at `0x08148c20`. It draws four login
+letters with bound 26, appends the account at `0x08148d0b`, and only then
+looks up ARC Internal Services at `0x08148d54`. When that lookup returns
+null, the compatibility check at `0x08148d7e` sends a notice and the factory
+returns null. `Run_Act4Scene1` at `0x0814aee0` sends a second notice at
+`0x0814af16` and returns before the faction branch.
+
+A Ghidra emulator fixture staged a native World with an existing Arunmor
+File Server and no ARC Internal Services computer. For ARC, Arunmor and
+unaligned Players, the queued scene stayed pending at its exact deadline
+and dispatched one second later. Each dispatch entered Act 4 scene 1, drew
+only the four login letters and reached `Message::Send` twice. The board,
+Player assignment list and scheduler queue were empty after dispatch and
+after a native World save and reload. Both the 3 Gq Tracer 1.0 executable
+and the account survived reopening. The fixture holds the raw draws fixed
+and intercepts outgoing mail, so the notice check covers send calls.
+
+The shipped scene's missing-target branch is covered by
+`verifyTracerIssue` in `campaign-startup-contract`. The check covers
+the retained program and account, two compatibility notices, and unchanged
+board, assignments and scheduler sequence.
+
 #### Tied Tracer offers and expiry
 
 Linux `Run_Act4Scene1` at `0x0814aee0` and macOS `0x100120330` call

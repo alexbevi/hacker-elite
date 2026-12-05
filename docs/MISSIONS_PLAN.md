@@ -1232,7 +1232,10 @@ when the claim reaches the head without a higher-priority description.
 delivers Tracer directly to Arunmor allies and through the board for other
 players. The [full File Server check](evidence/ordinary-missions.md#macos-tracer-on-a-full-file-server)
 verifies that a placement failure still issues the mission and deadlines.
-The [offline File Server check](evidence/ordinary-missions.md#offline-campaign-file-servers)
+The [missing-target check](evidence/ordinary-missions.md#tracer-when-the-arc-target-is-missing)
+verifies that the program and account survive without an offer, assignment
+or successor when ARC Internal Services is absent. The
+[offline File Server check](evidence/ordinary-missions.md#offline-campaign-file-servers)
 confirms that the campaign can place the program and issue the offer while
 the existing server is stopped. The [tied Tracer comparison](evidence/ordinary-missions.md#tied-tracer-offers-and-expiry)
 checks the separate offers, accounts, deadlines and both expiry outcomes.
