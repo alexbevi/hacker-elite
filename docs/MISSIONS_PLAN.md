@@ -309,6 +309,9 @@ and [financial missions](evidence/financial-missions.md).
   The [saved mission board](evidence/session-start-date.md#saved-mission-board-from-the-recovered-hud-opening)
   matches 31 offer positions and terms. Account traversal explains all
   five financial source selections and both transfer receivers.
+  The [saved bank ledgers](evidence/session-start-date.md#saved-bank-ledgers-from-the-recovered-hud-opening)
+  pair all 368 transfers. Five TraceTransfer missions explain the changed
+  receipt endpoints and six final balance differences.
   The [calendar draw check](evidence/session-start-date.md#scaled-opening-calendar)
   covers scaled hour, minute and starter-gate draws on the portable stream.
   A [matched Linux calendar replay](evidence/session-start-date.md#linux-warm-up-calendar-replay)

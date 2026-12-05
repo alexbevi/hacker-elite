@@ -6826,6 +6826,34 @@ receiver draws through the same pools also produces both saved receiver
 names in each build. The two replays use the same raw draws and source
 banks.
 
+###### Saved bank ledgers from the recovered HUD opening
+
+The native LogBank writer at `0x1000eb8d0` stores the physical ledger
+extent, occupied slot indices and a flag for a separate original. The
+receipt writer at `0x1000ec610` stores the date, source, owner, type,
+suspicion and three optional values. The retained first saves each
+have 766 occupied slots across the 81 accounts. The visible and original
+receipt values agree within each ledger.
+
+Pairing debits and credits by date, amount, and the bank and holder at
+each end gives 368 transfers in each save. Of these, 363 match across
+saves after resolving account numbers to their bank and holder. The
+30 monthly fee receipts also match after mapping their caption.
+
+The other five transfers correspond to the five TraceTransfer subtype
+draws in the recovered trace. Their amount draws start at positions
+52,353, 61,374, 72,629, 84,565 and 86,898. The native and standalone
+numeric replays recover the same five amounts and the saved dates pair
+each debit with its credit. Four transfers change source holder and
+three change destination holder. These changes explain all 14
+differences in per-account ledger extents.
+
+TraceTransfer credits its selected source before settling the transfer.
+The pre-credit and debit cancel in each successful branch. Applying
+the three changed destination credits explains all six final balance
+differences exactly. All 81 loan values match. The comparison uses the
+retained saves and draw capture.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
