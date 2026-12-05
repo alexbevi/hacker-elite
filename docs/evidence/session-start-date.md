@@ -4913,6 +4913,41 @@ deadline and RNG cursor. Each sweep finished with the same eleven
 pending deadlines. The final cursor was 4,235,697,899, with 29 offers
 and twelve news rows in both worlds.
 
+###### Carrying the unaligned launch through Act 3
+
+The paired saves after home closure continued through the unaligned Act 2
+launch and all four Act 3 scenes. The headless fixture used
+the compiled Linux x86 world scheduler, the same RNG stream as
+standalone, the mounted placement mask and a fixture wordlist. Each
+sweep ran one second past the next campaign deadline.
+
+`Run_Act2Scene2` at `0x0814ded0` sent Revelation 1.0 to the same
+Arunmor server in both runs. The native infection routine called
+`SetIsRunning(false)` before formatting the file bank. Standalone
+recorded a stopped server and an empty bank immediately after the
+launch. Both published the launch bulletin and queued Act 3 scene 1.
+
+The four Act 3 scenes published five campaign bulletins, including two
+in scene 2. That scene installed the version report with access level 10.
+The native trace records menu entry 5, report type `0x19` in slot 3
+and return to menu slot 1. The native World save retained the new menu
+and report strings, and the standalone session record retained one
+report entry after every subsequent round trip.
+
+The first replay exposed a Ghidra x87 conversion error in the last
+sweep's single-file theft callback. With the captured draws, Ghidra
+stored difficulty 3 at `0x0813d02d` in `Generate_StealSingleFile`.
+The control word requested truncation toward zero, which gives
+difficulty 2. The emulator entered the encryption sampler and used
+twelve extra draws. The rerun applied the requested truncation at the
+theft routine's integer stores.
+
+All 59 dispatches matched by kind, deadline and RNG cursor. Each sweep
+ended with the same eleven pending deadlines. After scene 4 both worlds
+held Revelation 1.0, Faith 0.2, eleven offers and fourteen news rows.
+The final RNG cursor was 1,861,254,036. Act 4 scene 1 was due at
+05:00:12 on 3 May 2010.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each

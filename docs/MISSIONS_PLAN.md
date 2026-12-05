@@ -640,6 +640,9 @@ and [financial missions](evidence/financial-missions.md).
   The [warning and closure replay](evidence/session-start-date.md#carrying-the-inquiry-warning-through-home-closure)
   matches the ARC grant, warning row retirement, bulletin and home
   closure across all 35 dispatches through the saved Act 2 launch deadline.
+  The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
+  matches the infection target, bulletins, version report and 59
+  dispatches through the saved Act 4 entry deadline.
   Login restore starts with a fresh update cursor. The first unpaused
   sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
