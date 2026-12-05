@@ -1008,8 +1008,22 @@ stays active only when Arunmor pays. It also puts Act 2 scene 2 in the same
 sweep. `Run_Scene` at `0x081503d0` writes the phase before calling the launch
 at `0x0814ded0`. The launch reads the faction set by the winning reply and
 skips the launch attempt, Faith reset and extra deadline. The saved phase is `(2, 2)`.
-The outcome and single successor survive save and reopen. Native evidence for
-the two mailbox orders and the due launch is static.
+The outcome and single successor survive save and reopen.
+
+A headless Linux x86 replay runs `World::Update` with both recipients
+inserted into the native person tree. Each run inserts a different
+mailbox first, queues the other reply first, and makes scene (2, 2)
+overdue. The fixture supplies the infected target, fixes the clock and
+raw draw, and captures outgoing mail and credit calls.
+
+ARC first requests 10,000 credits, changes the scores by +6 Uplink and
+−6 Neuromancer, records objective 5 and removes Maiden Flight. Arunmor
+first requests 15,000 credits, adds 10 to both scores, records objective
+0 and leaves Maiden Flight active. Both runs consume both inbox heads.
+The due launch sees the chosen faction, preserves the infection and
+Faith version, and leaves phase (2, 2). Each run uses one draw and
+queues one Act 3 scene 1 event. The supplied draw gives a five-hour
+delay for ARC and a six-hour delay for Arunmor.
 
 <a id="scaled-act-2-and-3-handoffs"></a>
 Linux x86 revision `1792877132011:0c9fe5fc:4` confirms the three ways to

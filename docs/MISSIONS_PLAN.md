@@ -29,9 +29,10 @@ and [financial missions](evidence/financial-missions.md).
   reopening in standalone. The native purchase leaves the earlier ARC
   deadline queued and allows the ordinary claim in the same report.
   The [competing Act 2 replies check](evidence/ordinary-missions.md#competing-act-2-replies-in-one-sweep)
-  verifies that the first mailbox in the saved actor tree settles its reply
-  before the second mailbox reads the new phase. A launch due on that sweep
-  sees the chosen faction and skips the infection. The [handoff draw check](evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
+  verifies both mailbox orders in native Linux and after standalone reload.
+  The first mailbox settles its reply before the second reads the new phase.
+  A launch due on that sweep sees the chosen faction and skips the infection.
+  The [handoff draw check](evidence/ordinary-missions.md#scaled-act-2-and-3-handoffs)
   covers the first Act 3 deadline and its successors through Act 4. The
   [direct Arunmor route](evidence/ordinary-missions.md#macos-infiltration-issue-and-settlement)
   follows the accepted counteroffer through the saved Act 3 reports,
