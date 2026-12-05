@@ -428,8 +428,11 @@ and [test-selection policy](TESTING.md).
   warning deadline. The
   [warning scene](content/sessions.md#personal-computer-mail) honors saved
   cancellation across homes or delivers the ARC link and code, consuming a
-  pending warning copy at the current lead's home when present. Scene 8 reads
-  the saved cancellation for its bulletin and saves the first Act 2 deadline.
+  pending warning copy at the current lead's home when present. The
+  [native compatibility check](evidence/ordinary-missions.md#inquiry-warning-compatibility-branches)
+  confirms that a missing home preserves delivery while skipping the
+  successor. Scene 8 reads the saved cancellation for its bulletin and
+  saves the first Act 2 deadline.
   A committed dial to ARC records the [campaign visit](content/sessions.md#campaign-site-visits)
   before authentication. The Lua rule stores it in [pack-owned campaign state](content/sessions.md#pack-owned-campaign-state). [Act 2 scene 1](content/sessions.md#closing-the-inquiry-home)
   locates the home by the lead's saved name, installs a public notice at

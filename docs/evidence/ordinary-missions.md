@@ -486,6 +486,31 @@ memory, the check follows the saved deadlines through the home closure and
 ARC's alternate reply. Separate comparisons check the single hour draw.
 [Standalone queue contract](../content/sessions.md#personal-computer-mail)
 
+##### Inquiry warning compatibility branches
+
+A headless execution of the pinned `/Linux/uplink.bin.x86` scheduled
+Act 1 scene 7 through `EventScheduler::ScheduleEvent` at `0x08169de0`.
+`EventScheduler::UpdateProcessEvents` at `0x08169b70` kept each event
+queued at equality and dispatched it one second later through
+`RunPlotSceneEvent::Run` at `0x0816dc00`.
+
+With the lead and ARC mainframe present and the lead's home Computer
+absent, the Player kept the warning, the attached link and lead-derived
+code, and the corresponding remembered grants. It then received the
+compatibility notice from `PlotGenerator::MessageIncompatibleSaveGame` at
+`0x08144f10`. A missing lead or mainframe sent only the compatibility
+notice. None of these three branches drew another random value or left
+a successor event.
+
+A present home with an empty Mail Settings dialog delivered the warning
+and queued scene 8. Cancellation set through `PlayerCancelsMail` skipped
+delivery and queued the same scene even without the lead or mainframe.
+Both consumed one raw draw of `0x40000000`, which the native scaler
+converted to six hours before the two-hour offset. `World::Save` and `World::Load` retained the phase,
+mail order, remembered grants and successor queue for all five fixtures
+in fresh emulators. These fixtures use synthetic actors and locations
+and cover scheduler, mail and save behavior.
+
 #### Repeated inquiry loss
 
 Linux `Run_Act1Scene5` at `0x0814bfd0` appends the eight Mail Settings

@@ -1031,8 +1031,11 @@ matches three replacements during the complete scene replay and confirms
 a replacement on the untouched retail company roster.
 [Scene 7](content/sessions.md#personal-computer-mail)
 honors saved cancellation or delivers the warning with an ARC link and code.
-Both paths schedule scene 8, which publishes the bulletin only for an
-uncancelled warning and saves the transition into Act 2. The
+Cancellation and successful delivery with the home in place schedule scene 8.
+The [native compatibility check](evidence/ordinary-missions.md#inquiry-warning-compatibility-branches)
+verifies a missing lead, mainframe or home and both successor paths through
+World reload. Scene 8 publishes the bulletin only for an uncancelled warning
+and saves the transition into Act 2. The
 [retail branch comparison](evidence/ordinary-missions.md#macos-warning-delivery-and-cancellation)
 checks the saved cancellation, warning grants, bulletin and the home closure.
 The [tied warning comparison](evidence/ordinary-missions.md#tied-inquiry-warning-deadlines)
