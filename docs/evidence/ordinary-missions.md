@@ -67,6 +67,44 @@ Each call used those two employer draws, returned null, and left the
 board and scheduler empty. The probe used samples away from rounding
 boundaries.
 
+#### Weighted no-offer endpoints across builds
+
+The Windows initializer at `0x00473670` and Linux x86-64 initializer
+at `0x004db580` load the same 187 values as the pinned Linux x86 and
+macOS tables. All 17 rank totals are 100. The sampler arithmetic
+determines whether an endpoint can fall outside those weights.
+
+Windows x86 `0x004a5540` divides the CRT sample by 32,767 in x87,
+multiplies by 100 and truncates. This path has no cap at 99. Sample
+32,767 therefore returns kind 0 on every rank. The caller at
+`0x00481233` still selects the employer at `0x0048123a`, then the
+switch at `0x00480cf0` returns no offer. Explicit kinds 6 and 9 also
+reach the empty switch branch. Linux x86-64 dispatch `0x004db3a0`
+returns null for 0 and 9 and routes 6 to the null factory
+`0x004cc230`.
+
+Linux x86-64 `0x0040ed20` converts the raw integer to binary32,
+multiplies by 2⁻³¹ and 100 in binary32, and truncates.
+Its constants and rounding steps match macOS `0x10000a510`. The top
+64 possible input values round to 100 in those conversions. The
+selector returns kind 0. The Linux x86-64 caller draws an employer at
+`0x004db4d3`, as does the macOS caller at `0x100104240`. The extended
+Linux x86 conversion keeps every 31-bit sample below bucket 100.
+
+| Rank | Raw sample | Native result | Comparison |
+| ---: | ---: | --- | --- |
+| 1 | 13,107 | Windows bucket 40, deletion | Using divisor 32,768 gives bucket 39, theft |
+| 0 | 32,767 | Windows bucket 100, no offer | Using divisor 32,768 gives bucket 99, records |
+| 0 | 644,245,094 | macOS and Linux x86-64 bucket 30, deletion | Linux x86 bucket 29, theft |
+| 0 | 2,147,483,584 | macOS and Linux x86-64 bucket 100, no offer | Linux x86 bucket 99, records |
+
+Static disassembly and a host replay measured all 14 distinct cumulative
+boundaries. The Windows replay checked all 32,768 raw inputs at each
+rank. A Lua probe checked 83 boundary samples across all 17 ranks against
+the bundled selector's Linux x86 arithmetic. These checks isolate the
+rank draw and dispatch. They leave the platform's world RNG and offer
+constructors outside the replay.
+
 ### Plot-company opening
 
 `WorldGenerator::GenerateAll` `0x08162650` generates the specific world and
