@@ -4948,6 +4948,31 @@ held Revelation 1.0, Faith 0.2, eleven offers and fourteen news rows.
 The final RNG cursor was 1,861,254,036. Act 4 scene 1 was due at
 05:00:12 on 3 May 2010.
 
+###### Carrying the board route through Tracer and Leader
+
+The paired Act 3 exit saves continued through six Act 4 sweeps with the
+same Linux x86 fixture and shared RNG stream. Both worlds ran Tracer,
+Darwin, the Darwin bulletin, Tracer expiry, the intrusion bulletin and
+Leader in that order.
+
+Tracer created the Arunmor File Server and posted a 10,000-credit offer
+with a ceiling of 11,000. Darwin raised Revelation to 3.0 on the
+unaligned route. Tracer expiry removed the board offer and raised
+Faith from 0.2 to 1.2. The Darwin and intrusion scenes each published
+one campaign bulletin.
+
+Leader reused the File Server and posted a 30,000-credit offer with a
+ceiling of 33,000. The native archive and reopened standalone profile
+held the same server address and both 3 Gq version 1.0 program copies.
+The saved Leader offer kept viewing rank 10 and auto-accept rank 99.
+Standalone retained both security-3 accounts and kept the Leader grant
+on the offer.
+
+All 70 dispatches matched by kind, deadline and RNG cursor, along with
+the 72 pending entries across the six sweeps. The final RNG cursor was
+2,386,200,233. The queue held Jury at 09:00:15 on 15 May 2010 and
+Leader expiry at 10:00:15 on 18 May 2010.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each

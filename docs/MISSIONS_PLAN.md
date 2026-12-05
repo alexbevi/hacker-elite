@@ -643,6 +643,10 @@ and [financial missions](evidence/financial-missions.md).
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.
+  The [Tracer and Leader board replay](evidence/session-start-date.md#carrying-the-board-route-through-tracer-and-leader)
+  matches 70 dispatches across the six sweeps through Leader. Both
+  worlds retain the File Server, the two program copies and the Jury
+  and Leader expiry deadlines.
   Login restore starts with a fresh update cursor. The first unpaused
   sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
