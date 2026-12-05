@@ -626,9 +626,12 @@ and [financial missions](evidence/financial-missions.md).
   [tied inquiry and mission-due check](evidence/session-start-date.md#running-the-linux-inquiry-and-mission-due-tie)
   verifies their order, selected roles and successor deadlines. Correcting
   the final generation callback's x87 conversion in the harness brings the
-  deletion offer, all 210 draws and the final RNG cursor into agreement. Login
-  restore starts with a fresh update cursor. The first unpaused sweep can
-  run at the saved date. The
+  deletion offer, all 210 draws and the final RNG cursor into agreement. The
+  [scene 3 continuation](evidence/session-start-date.md#reopening-through-act-1-scene-3)
+  uses the mounted mask for delivery-server placement and matches all twelve
+  callback entries, both offer types and payments, and the eleven pending
+  deadlines, including the scene 4 successor. Login restore starts with a
+  fresh update cursor. The first unpaused sweep can run at the saved date. The
   [active recipient check](evidence/fines.md#confirmation-and-expiry-on-the-same-reopened-tick)
   confirms paid and unpaid replies run before the same-tick fine expiry
   callback after reopening. The [resumed computer sweep](evidence/session-start-date.md#file-and-log-effects-of-the-first-resumed-update)

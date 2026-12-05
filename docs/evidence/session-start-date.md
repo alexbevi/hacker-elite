@@ -4792,6 +4792,34 @@ and a maximum of 9,790. Both runs finish at draw 1,037 with RNG cursor
 4,164,572,025, 38 offers, eleven news rows and the same eleven pending
 events.
 
+###### Reopening through Act 1 scene 3
+
+Both probes reopened the 25 March result at RNG cursor 4,164,572,025.
+They ran both passes of the world scheduler at 08:00:02 on 29 March.
+In the first pass, the mission-due and housekeeping callbacks ran
+before `Run_Act1Scene3` at `0x0814a050`. Scene 3 consumed draw 736.
+The bound-12 result was four hours, so both queued scene 4 for
+12:00:02 on 1 April and added one news row.
+
+The first mission generation entered at draw 550. With the mounted
+594 by 315 DEFCON mask supplied to the emulated red-channel sampler at
+`0x081751f0`, both rejected (324, 257) and (337, 294), then placed the
+[delivery server](file-servers.md#native-behavior) at (558, 44). The
+earlier fixed sampler had accepted the first point and skipped four
+draws. The corrected capture also applied x87 truncation at the
+[ALL-files theft integer stores](all-file-theft.md#selected-generation-candidates).
+It matched the two offers by type, difficulty and payment. The first
+was an ALL-files theft at difficulty 5 for 6,700 credits. The second
+was a social-record change at difficulty 4 for 5,200 credits.
+
+All twelve dispatches matched by kind, deadline and entry RNG cursor,
+including 218 matching raw draws across the two generation callbacks.
+Both finished after 783 draws with RNG cursor 3,050,207,750, 36 offers,
+twelve news rows and the same eleven pending events. The native run
+used the pinned Linux x86 program, a held clock, the shared draw stream,
+synthetic password words and the mounted mask. Standalone used its
+normal session update and saved the resulting queue.
+
 ###### File and log effects of the first resumed update
 
 A separate windowed macOS 1.6.9 run seeded libc with 7924 after each
