@@ -5878,6 +5878,27 @@ It compares both draws around the twelve trace-variance draws, checks the
 strict world gate and rejects the whole update on a late recipient error.
 Other built-in contact outcomes remain open.
 
+#### Linux 1.55 demo notification differences
+
+The [archived Linux x86 1.55 demo](ordinary-missions.md#stock-creation-and-profile-loading)
+has a different opening queue. `Game::NewGame` (`0x0805aba8`) calls
+`ScheduleStartingEvents` (`0x08158d1e`) before the first warm-up update.
+After scheduling types 1–9, the initializer adds a type-11 notification
+with the current world date. Its handler (`0x08158b36`) calls
+`DemoPlotGenerator::GenerateNewMission(false)` and queues another type 11
+240 minutes after the dispatched event's date.
+
+The demo's `World::Update` (`0x0815d8dc`) calls the scheduler at
+`0x0815764c`. It detaches events strictly before the world date, runs the
+detached batch and returns. A successor already due waits for a later
+world update. After the scheduler, the demo plot update (`0x0811d78c`)
+queues type 10 at the current world date if a Player connection trace
+is active and the Player field at `+0x210` is at least 15. Type 10
+dispatches the demo game-over path (`0x08158cfa` to `0x0805aa18`).
+
+These are static reads of the archived demo executable. The standalone
+default uses the pinned GOG retail startup queue and two-pass dispatch.
+
 ### Registration delivery
 
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,

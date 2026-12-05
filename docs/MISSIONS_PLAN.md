@@ -513,7 +513,8 @@ and [financial missions](evidence/financial-missions.md).
   keeps the shifted deadline in the queue and restores the same dispatch
   order on reopen.
   The [archived Linux variants](evidence/session-start-date.md#archived-linux-scheduler-variants)
-  use different dispatch loops.
+  use different dispatch loops. The [Linux 1.55 demo](evidence/session-start-date.md#linux-155-demo-notification-differences)
+  seeds a type-11 opening notification and uses a one-pass dispatch loop.
   The [pinned Windows executable](evidence/session-start-date.md#windows-opening-rng-and-scheduler)
   uses the GOG two-pass rule and the 15-bit Microsoft C runtime draw stream.
   The matched prefixes diverge during sweep 2 for both seeds. The diagnostic
