@@ -231,8 +231,10 @@ and [test-selection policy](TESTING.md).
   The [plot-company comparison](evidence/session-start-date.md#linux-opening-plot-company-construction)
   matches 32 site placements and six officials. The
   [scene 2 deadline](evidence/session-start-date.md#linux-scene-2-deadline-after-plot-company-construction)
-  matches the native first campaign date and RNG state. The Linux warm-up
-  through first save remains open.
+  matches the native first campaign date and RNG state. The
+  [first warm-up activity pass](evidence/session-start-date.md#linux-first-warm-up-computer-activity)
+  matches the computer traversal and cursor before the first scheduled
+  callbacks. The rest of the Linux warm-up through first save remains open.
   [Scaled account draws](evidence/financial-missions.md#scaled-account-number-draws)
   cover bank cursors, Player registration and public account creation.
   [Opening company name pools](content/financial-world.md#opening-company-name-pools)

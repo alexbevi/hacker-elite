@@ -762,6 +762,27 @@ The native replay captures the scheduler call and ends before the first
 world update. The standalone schedule enters warm-up with seven earlier
 midnight notifications and two monthly callbacks due on 1 March.
 
+###### Linux first warm-up computer activity
+
+The seed-34872 standalone sweep starts at 00:00:01 on 24 February 2010.
+At that date the native replay calls the compiled `Computer::Update` at
+`0x08109de0` for each computer in the constructed world. It rebuilds the
+native computer-name preorder from the recorded registrations. The
+location roster contains 407 entries, and all 393 computers run in the
+same order in both traces.
+
+Exactly 132 databanks admit a file-creation draw. Two of the recorded
+constructor lists include file insertions that exceed the bank's free
+space. Applying native first-free placement leaves 13 files at
+`159.397.614.237` (capacity 77) and 12 files at `943.833.893.757`
+(capacity 63), matching standalone. Both banks remain eligible for the
+file-creation check. The other computer file counts agree directly.
+
+The 132 file checks and 393 log checks consume 525 draws. No check
+creates a file or log in this sweep. Both traces leave computer activity
+at draw 53,818, RNG state 2,292,741,858. Person and scheduled-event
+dispatch begin after this boundary.
+
 #### Generated world addresses
 
 In the pinned Linux x86 program, `WorldGenerator::GenerateLocation` at
