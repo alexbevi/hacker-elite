@@ -279,7 +279,9 @@ and [financial missions](evidence/financial-missions.md).
   with the original row mask and write the native Files and Console entry logs.
   The [page reference inventory](evidence/ordinary-missions.md#resolution-of-saved-lan-page-ids)
   resolved all 1,794 saved entry and note references to page types other
-  than Files. The [borrowed Files page](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
+  than Files. The [recovered HUD page inventory](evidence/session-start-date.md#saved-security-devices-and-lan-pages-from-the-recovered-hud-opening)
+  resolves another 981 references and verifies all 42 Files return slots.
+  No node is bound to those Files pages. The [borrowed Files page](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
   closes to its main-server menu, whose three services are disabled at
   Guest level. An unstaged capture is still needed to identify the entry
   and return pages on a stock kind-7 node.

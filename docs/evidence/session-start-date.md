@@ -7099,6 +7099,30 @@ deadline is present. These checks extend the earlier
 [welcome and test mission handoff](#saved-welcome-and-test-mission-handoff)
 comparison to the recovered HUD seed.
 
+###### Saved security devices and LAN pages from the recovered HUD opening
+
+The native Security writer at `0x1000f0280` stores a sparse array.
+Each class-29 device at `0x1000f1420` stores its type, enabled flag,
+bypass flag and level. The recovered first saves match all 344 devices
+in order across the 139 computers with devices. They contain 129
+Monitors, 76 Proxies and 139 Firewalls. Every native device is enabled
+with bypass clear. The 139 native infection dates are at their defaults.
+
+The Computer writer at `0x1000dabc0` places the screen array before the
+file bank. Reading the native screen arrays resolves all 561 node
+entry references and 420 note references from the
+[saved LAN graphs](#saved-lan-graphs-from-the-recovered-hud-opening).
+All 42 arrays end at their owning computer's file-bank record.
+Of the entry pages, 521 are Message, 20 Dialog, nine Password,
+and 11 Generic subtype 37. All 420 note pages are Message.
+
+Each LAN owns one Generic subtype-6 Files page. Its saved return slot
+resolves to a Menu page in the same array. No node entry or note
+references any of those 42 Files pages, and the 42 graphs contain
+no kind-7 node. This extends the [earlier page inventory](ordinary-missions.md#resolution-of-saved-lan-page-ids)
+to the recovered HUD seed. A live entry and return through a stock
+kind-7 node still need an unstaged source.
+
 ###### Seed 7 inquiry deadline at the menu boundary
 
 The macOS seed-7 capture returned from warm-up on 25 March at 05:27:05
