@@ -4935,6 +4935,32 @@ All 31 callbacks matched by kind, date, scheduler pass and RNG cursor.
 The 35 pending entries also agreed. Both saves retained a balance of
 27,700. The paired runs ended at RNG cursor 3,797,129,416.
 
+###### Carrying the Arunmor purchase through Act 3
+
+The paired purchase saves resumed at Act 2 scene 4. The pinned Linux
+x86 `World::Load` at `0x08170530` restored the native world. The replay
+advanced to one second after each saved campaign deadline and ran
+`World::Update` at `0x081702f0` with both ordinary scheduler passes. The
+standalone replay reopened the paired profile, used the session world
+update and read each next deadline from the resulting queue.
+
+The five sweeps matched 58 callbacks by kind, scheduler pass, date and
+RNG draw position and 59 pending entries in queue order. Balances,
+board counts and news counts also matched. Scene 1 retired
+Maiden Flight in standalone. Native scene 2 added menu option 5 at
+access level 10 and installed report type `0x19` at slot 3 with a return
+to slot 1. Standalone published its corresponding version report.
+
+The delayed Act 2 launch ran on 24 April, after Act 3 scene 4.
+`PlotGenerator::Run_Scene` at `0x081503d0` records the dispatched phase
+before `Run_Act2Scene2` at `0x0814ded0` checks faction. Both worlds then
+recorded phase 2/2. The Arunmor faction skipped the infection and
+kept Revelation and Faith at 1.0. The Act 4 scene 1 deadline remained
+17:02:18 on 25 April 2010. The last sweep ended at RNG cursor
+2,077,132,219. Separate reopens retained the phase, 27,700-credit balance,
+version report and Act 4 deadline in both saves. Native retained zero
+infection attempts.
+
 ###### Carrying the unaligned launch through Act 3
 
 The paired saves after home closure continued through the unaligned Act 2
