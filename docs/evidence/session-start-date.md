@@ -5030,15 +5030,19 @@ The corrected replay from the Act 2 purchase regenerated the offer
 at difficulty 5 for 7,400 credits with a ceiling of 8,140. All 58
 callbacks and 59 pending entries matched across the five sweeps through
 the delayed Act 2 launch. The corrected 21 April offer survived a native
-reopen at Act 4 entry.
+reopen at Act 4 entry. Eight sweeps through Leader issuance matched 78
+callbacks, 89 queued entries and the RNG cursor at each boundary. The
+Darwin bulletin sweep matched, including the formerly divergent NPC
+attempt. Both worlds issued Leader and queued Jury for 23:02:21 on
+7 May 2010.
 
 Both recorded branches issued Leader directly with the same links and
 a usable File Server grant. The 300-credit membership fee left 37,400
 before the claim. Each paid 30,000, retired Leader and saved Faith 3.0
 and the Jury deadline after its bulletin. Both saves reopened with
-the paid state and Leader credential. The replayed native Jury deadline
-was 21:02:21 on 7 May 2010, two hours earlier than standalone's. The
-grant and paid outcome checks remain valid on their captured inputs.
+the paid state and Leader credential. The uncalibrated native replay
+put Jury at 21:02:21 on 7 May 2010, two hours earlier than standalone.
+The grant and paid outcome checks remain valid on their captured inputs.
 A continuous standalone run reproduced the ten prior Act 4 sweeps
 without intermediate reloads. Its reopened save retained the Leader
 award, its usable File Server grant and the Jury deadline. The later
@@ -5078,8 +5082,15 @@ the issued program and the same raid targets. It earned the same
 CounterAttack award. The ordinary scheduler published containment and
 all three investigation reports. Reopening after scene 6/3 retained
 the victory code, all five paid objectives, all four reports and 147,100
-credits after the next membership fee. The paired native comparison
-and the full Console route through the reports remain open.
+credits after the next membership fee.
+
+The Console rerun used InterNIC as its first relay. The fixture supplied
+the saved PasswordScreen value and installed Log Deleter 4.0. The live
+log task cleared fourteen relay entries before the next world update.
+The run cleared all fourteen infections, paid CounterAttack and reached
+all four reports. Its reopened scene 6/3 save retained 147,100 credits,
+all five paid objectives and the victory code. No obituary or Act 5 or 6
+callback remained. The paired native ending comparison remains open.
 
 ###### Carrying the unaligned launch through Act 3
 
