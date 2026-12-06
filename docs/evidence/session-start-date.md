@@ -5111,15 +5111,16 @@ heads use types 3 and 4, which the attempt dispatcher consumes without
 an action. The mismatch becomes observable after the award when the
 native head is an ALL theft and the standalone head is a record change.
 The warning boards differ by one retained offer that can affect NPC
-selection. The native board keeps a loan offer. Standalone keeps an
-academic-record offer.
+selection. The native board keeps a loan offer. Standalone keeps a
+Social Security record-change offer.
 
 The controlled replay restored that loan to the native board position
 with its observed difficulty and payment. All eleven sweeps then matched
 116 callbacks and 122 queued entries, including the ALL theft, each
-report deadline and the final RNG. Native disassembly shows x87
-truncation in academic generation at `0x08138f57` and financial
-generation at `0x0813a93d`. The corrected offer-generation replay
+report deadline and the final RNG. The issue sweep's draw callers locate
+the record-change offer in `Generate_ChangeData_SocialSecurity`.
+Native disassembly shows x87 truncation there at `0x08138127` and in
+financial generation at `0x0813a93d`. The corrected offer-generation replay
 still needs to reproduce the ending from its own warning save.
 
 ###### Carrying the unaligned launch through Act 3
