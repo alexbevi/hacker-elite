@@ -5089,7 +5089,23 @@ log task cleared fourteen relay entries before the next world update.
 The run cleared all fourteen infections, paid CounterAttack and reached
 all four reports. Its reopened scene 6/3 save retained 147,100 credits,
 all five paid objectives and the victory code. No obituary or Act 5 or 6
-callback remained. The paired native ending comparison remains open.
+callback remained.
+
+Linux x86 reopened the paired warning save and matched the standalone
+launch, four outbreaks and raid through 60 callbacks and 69 queued
+entries. The probes invoked the Faith handler directly. They cleared the
+same sixteen tracked hosts in order, paid 50,000 credits at the last
+cleanup, retired CounterAttack, recorded the Arunmor victory and queued
+containment three hours later. Both started the next sweep at the same
+RNG cursor.
+
+On that sweep the native NPC attempt used five draws before the
+security-reset notification. The corresponding standalone attempt
+used none, both with and without intermediate reopens. The later
+RNG cursors and Act 6 report dates differed. Both saves reopened at
+scene 6/3 with 147,100 credits, five completed objectives, no tracked
+infection and no pending campaign scene. The first divergent NPC
+attempt and the subsequent deadlines remain open.
 
 ###### Carrying the unaligned launch through Act 3
 

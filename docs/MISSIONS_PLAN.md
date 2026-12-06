@@ -660,10 +660,10 @@ and [financial missions](evidence/financial-missions.md).
   carries paid Leader through Jury, Infiltration and ShinyHammer to
   the same launch deadline. All eight sweeps match, including the
   Infiltration award, 90 callbacks and 90 queued entries.
-  The [standalone CounterAttack replay](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning)
-  verifies a Console run through the award, victory and all four reports
-  with the in-game relay cleanup. The paired native ending comparison
-  remains open.
+  The [CounterAttack replays](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning)
+  verify the standalone Console route and match the native launch, raid
+  and direct Faith recovery. Both saves reopen at scene 6/3. The first
+  NPC attempt after the award diverges, changing the Act 6 deadlines.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.
