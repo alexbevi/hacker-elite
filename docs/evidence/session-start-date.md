@@ -5030,23 +5030,20 @@ The corrected replay from the Act 2 purchase regenerated the offer
 at difficulty 5 for 7,400 credits with a ceiling of 8,140. All 58
 callbacks and 59 pending entries matched across the five sweeps through
 the delayed Act 2 launch. The corrected 21 April offer survived a native
-reopen at Act 4 entry. Eight sweeps through Leader issuance matched 78
-callbacks, 89 queued entries and the RNG cursor at each boundary. The
-Darwin bulletin sweep matched, including the formerly divergent NPC
-attempt. Both worlds issued Leader and queued Jury for 23:02:21 on
-7 May 2010.
+reopen at Act 4 entry. The corrected native and continuous standalone
+replays matched all ten sweeps from direct Tracer issuance through the
+Leader bulletin. The comparison covered 99 callbacks and 112 queued
+entries, with matching RNG, balances, board sizes and news counts at
+each sweep. The Darwin bulletin included the formerly divergent NPC
+attempt.
 
-Both recorded branches issued Leader directly with the same links and
-a usable File Server grant. The 300-credit membership fee left 37,400
-before the claim. Each paid 30,000, retired Leader and saved Faith 3.0
-and the Jury deadline after its bulletin. Both saves reopened with
-the paid state and Leader credential. The uncalibrated native replay
-put Jury at 21:02:21 on 7 May 2010, two hours earlier than standalone.
-The grant and paid outcome checks remain valid on their captured inputs.
-A continuous standalone run reproduced the ten prior Act 4 sweeps
-without intermediate reloads. Its reopened save retained the Leader
-award, its usable File Server grant and the Jury deadline. The later
-native campaign deadlines still need the corrected reference.
+Both worlds issued Leader with the same links and a usable File Server
+grant. The 300-credit membership fee left 37,400 before the claim. Both
+paid 30,000, retired Leader and dispatched the bulletin at 02:02:25 on
+4 May 2010. Independent reopen checks preserved 67,400 credits, Faith
+and Revelation 3.0, the usable Leader credential and Jury due at
+23:02:21 on 7 May 2010. The earlier uncalibrated run put Jury two hours
+earlier and exercised the same grant and settlement checks.
 
 ###### Reaching the Arunmor launch warning after Leader
 

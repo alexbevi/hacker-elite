@@ -653,9 +653,9 @@ and [financial missions](evidence/financial-missions.md).
   matches the retry, payment, duplicate and bulletin with the Darwin deadline
   intact. The Console route's intervening seizure still needs paired coverage.
   The [Darwin and Leader replay](evidence/session-start-date.md#calibrating-the-darwin-to-leader-replay)
-  matches the alternate Darwin sweep and checks both Leader settlements.
-  The corrected native sequence matches through Leader issuance and the
-  Jury deadline. Verify Leader settlement and the later deadlines.
+  matches all ten sweeps through the Leader bulletin, covering 99
+  callbacks and 112 queued entries. Both saves reopen with the paid
+  assignment retired, the File Server credential and the Jury deadline.
   The [standalone Arunmor warning replay](evidence/session-start-date.md#reaching-the-arunmor-launch-warning-after-leader)
   carries paid Leader through Jury and Infiltration to the saved launch
   deadline. The native comparison from the corrected board remains open.
