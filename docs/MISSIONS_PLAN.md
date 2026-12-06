@@ -640,6 +640,9 @@ and [financial missions](evidence/financial-missions.md).
   The [warning and closure replay](evidence/session-start-date.md#carrying-the-inquiry-warning-through-home-closure)
   matches the ARC grant, warning row retirement, bulletin and home
   closure across all 35 dispatches through the saved Act 2 launch deadline.
+  The [ARC recruitment and Arunmor purchase replay](evidence/session-start-date.md#routing-campaign-replies-from-the-saved-home-closure)
+  matches 31 callbacks and the earlier launch deadline across all three
+  sweeps. Repeated bank addresses appear once in the routing roster.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.

@@ -16,9 +16,11 @@ namespace HackerElite {
 namespace {
 std::vector<std::string> companyMailboxes(const SessionState &state) {
     std::vector<std::string> result;
+    std::set<std::string_view> seen;
     if (state.companyWorld)
         for (const auto &company : state.companyWorld->companies)
-            if (!company.mailbox.empty()) result.push_back(company.mailbox);
+            if (!company.mailbox.empty() && seen.emplace(company.mailbox).second)
+                result.push_back(company.mailbox);
     return result;
 }
 std::optional<std::uint32_t> incomingCursor(const SessionState &state, std::string_view recipient) {

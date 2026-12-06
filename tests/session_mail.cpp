@@ -1217,6 +1217,39 @@ void admission(const ContentSet &content, const fs::path &root, bool replacement
                 disk(f.home) == stored,
             "Restarted admitted-mail dispatch differs or writes storage without an explicit save");
 }
+void repeatedCompanyMailbox(const ContentSet &content, const fs::path &root) {
+    Fixture fixture(content, root / "repeated-company-mailbox", {}, true, [](SessionState &state) {
+        auto &world = *state.companyWorld;
+        auto &first = world.companies.front();
+        first.type = 3;
+        auto second = first;
+        auto publicComputer = world.computers.front();
+        auto publicHost = *state.findHost(publicComputer.address);
+        publicComputer.address = publicHost.address = "10.20.30.42";
+        publicComputer.name = "Fixture Second Public";
+        second.publicHost = publicComputer.address;
+        second.name = "bank:" + second.publicHost;
+        second.repeatedName = first.name;
+        publicComputer.company = second.name;
+        world.companies.push_back(std::move(second));
+        world.computers.push_back(std::move(publicComputer));
+        state.hosts.push_back(std::move(publicHost));
+    });
+    auto &session = fixture.session;
+    const auto world = *session.state()->companyWorld;
+    const auto &mailbox = world.companies.front().mailbox;
+    auto sent = session.prepareMailSend({mailbox, "Reply", "I received your message.", {}, {}}, "en");
+    require(sent.outcome() == MailAdmission::Queued && sent.state().mail->pending.size() == 1 &&
+                sent.state().mail->pending.front().mailbox == mailbox && sent.state().companyWorld == world,
+            "A repeated company mailbox did not admit one message or save both companies");
+    session.commitMailSend(sent);
+    session.save(SessionStorage(fixture.home), content);
+    GameSession reopened;
+    fixture.restore(reopened);
+    require(reopened.state()->companyWorld == world && reopened.state()->mail->pending.size() == 1 &&
+                reopened.state()->mail->pending.front().mailbox == mailbox,
+            "The repeated mailbox or its single queued message changed on reload");
+}
 void immediateMail(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "immediate-mail");
     auto &s = f.session;
@@ -1753,6 +1786,7 @@ int main(int argc, char *argv[]) {
         custom(content, selected, root);
         admission(content, root, false);
         admission(selected, root, true);
+        repeatedCompanyMailbox(content, root);
         immediateMail(content, root);
         admissionGuards(content, base, icu, root);
         documentMail(content, base, icu, root);

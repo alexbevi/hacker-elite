@@ -436,8 +436,10 @@ change no Player rating owner.
 world-mail-v3 adds `host.mailbox_count() -> integer` and
 `host.mailbox_name(index: integer) -> string` only during route. C++ captures a
 copy of the ordered raw company mailbox IDs for each Send, queued dispatch and
-document-mail query. At most 256 nonempty, distinct, UTF-8/NUL-free IDs of at
-most 127 bytes are allowed; PLAYER and the player handle are reserved. Unknown or
+document-mail query. Repeated banks keep their own saved company records and
+contribute their shared mailbox at its first occurrence. The routing list
+accepts up to 256 distinct UTF-8 IDs. Each must contain 1 to 127 bytes
+with no NUL bytes. PLAYER and the player handle are reserved. Unknown or
 known-empty company state supplies an empty list, leaving the initialized
 player/Uplink adapter available. The caller validates saved company references;
 no mission contact or displayed employer caption supplies a known recipient.

@@ -4913,6 +4913,28 @@ deadline and RNG cursor. Each sweep finished with the same eleven
 pending deadlines. The final cursor was 4,235,697,899, with 29 offers
 and twelve news rows in both worlds.
 
+###### Routing campaign replies from the saved home closure
+
+The seed-7 standalone save after home closure held 47 company
+mailbox rows and 46 distinct addresses. Two generated bank companies
+shared one address. Linux x86 `Message::Send` at `0x08163620` resolves
+the recipient through the person tree in `World::GetPerson` at
+`0x08170870`. The paired native save resolved the repeated mailbox
+and accepted the ARC reply. Standalone now supplies each raw mailbox
+once to mail routing and retains both company records.
+
+The paired worlds processed the ARC recruitment, Arunmor invitation
+and purchase through their ordinary scheduler sweeps. ARC credited
+10,000 and delivered Revelation 1.0 into gateway storage. Both runs
+copied that executable into the Arunmor reply. The purchase credited
+15,000, set Faith to 1.0 and saved Act 2 scene 4. The original Act 2
+launch stayed queued for 24 April. Act 3 scene 1 was due at 19:02:14
+on 17 April 2010.
+
+All 31 callbacks matched by kind, date, scheduler pass and RNG cursor.
+The 35 pending entries also agreed. Both saves retained a balance of
+27,700. The paired runs ended at RNG cursor 3,797,129,416.
+
 ###### Carrying the unaligned launch through Act 3
 
 The paired saves after home closure continued through the unaligned Act 2
