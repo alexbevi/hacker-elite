@@ -4981,6 +4981,32 @@ Both saves reopened with the assignment, program and Darwin deadline.
 Native `Agent::HasAccount` at `0x08101b70` validated the saved File Server
 grant at security level 3. Standalone authenticated with its saved grant.
 
+###### Settling Tracer from the earned Arunmor save
+
+The paired issuance saves processed three claims through outgoing mail and
+the ordinary world update. The initial claim sent a retry. The native
+`RunRevelationTracer` at `0x08146340` and standalone program rule then
+recorded the ARC Internal Services address from the issued assignment.
+`PlayerContactsARUNMOR` at `0x08151950` reached the Tracer checker at
+`0x08150110` for the first two claims and skipped it after settlement.
+The qualified claim paid 10,000, retired the assignment, raised Faith
+from 1.0 to 2.0 and scheduled scene 4 for 22:02:25 on 25 April 2010.
+
+The four sweeps matched all 32 callbacks by kind, date, scheduler pass
+and RNG draw position. Across those sweeps, 45 queued entries matched by
+kind, date and order.
+The duplicate retained the payment and deadlines. `Run_Act4Scene4` at `0x08145dd0`
+published the Tracer bulletin one second after its deadline. The paired
+runs ended at 37,700 credits and RNG cursor 3,653,261,048, with Darwin
+still due at 19:02:19 on 29 April 2010. Both saves reopened with the ARC
+address, retired assignment, payment and Darwin deadline.
+
+A separate standalone run used the saved File Server grant, File Copier
+and ARC Console. The fixture supplied ARC administrator credentials and
+bypass equipment. That run earned the same Tracer payment and queued a
+caught-player gateway seizure before the bulletin. Its paid checkpoint
+retains the seizure. Native parity for that security branch remains open.
+
 ###### Carrying the unaligned launch through Act 3
 
 The paired saves after home closure continued through the unaligned Act 2

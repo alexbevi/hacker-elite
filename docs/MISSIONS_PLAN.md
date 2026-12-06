@@ -649,6 +649,9 @@ and [financial missions](evidence/financial-missions.md).
   The [direct Tracer replay](evidence/session-start-date.md#issuing-tracer-from-the-earned-arunmor-save)
   matches the issued assignment, both mission links and the Darwin deadline
   from the paired Act 4 entry saves.
+  The [Tracer settlement replay](evidence/session-start-date.md#settling-tracer-from-the-earned-arunmor-save)
+  matches the retry, payment, duplicate and bulletin with the Darwin deadline
+  intact. The Console route's intervening seizure still needs paired coverage.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.
