@@ -5047,18 +5047,20 @@ earlier and exercised the same grant and settlement checks.
 
 ###### Reaching the Arunmor launch warning after Leader
 
-The continuous standalone Leader save advanced through Jury's alternate
-outcome and the direct Infiltration assignment. The ARC LAN held all nine
-encrypted research fragments. The fixture staged three readable copies
-in Arunmor's File Server. A queued reply paid 30,000 and retired the
-assignment. The scene 6 bulletin ran before ShinyHammer's alternate
-outcome and its report.
+The corrected Linux x86 and standalone Leader saves advanced through
+Jury's alternate outcome and the direct Infiltration assignment. Both
+issued nine encrypted research fragments on the ARC LAN and granted
+access to Arunmor's File Server. The probe staged three readable copies
+in the delivery bank. The ordinary queued reply paid 30,000, retired
+the assignment and raised Faith to 3.0. The scene 6 bulletin ran before
+ShinyHammer's alternate outcome and its report. Faith returned to 2.0.
 
-Eight sweeps reached the Revelation launch warning. The reopened save
-retained the bulletin, all four paid objectives, the three readable
-fragments, 97,400 credits, Faith 2.0, Revelation 3.0 and the launch
-deadline of 00:02:25 on 27 May 2010. The paired native comparison
-remains open.
+The eight sweeps through the launch warning matched 90 callbacks and
+90 queued entries, with matching RNG, balances, board sizes and news
+counts at each sweep. Both reached 97,400 credits and queued launch for
+00:02:25 on 27 May 2010. The standalone save reopened with the bulletin,
+all four paid objectives, the three readable fragments, Faith 2.0 and
+Revelation 3.0.
 
 ###### Continuing standalone CounterAttack from the launch warning
 

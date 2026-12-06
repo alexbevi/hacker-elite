@@ -656,9 +656,10 @@ and [financial missions](evidence/financial-missions.md).
   matches all ten sweeps through the Leader bulletin, covering 99
   callbacks and 112 queued entries. Both saves reopen with the paid
   assignment retired, the File Server credential and the Jury deadline.
-  The [standalone Arunmor warning replay](evidence/session-start-date.md#reaching-the-arunmor-launch-warning-after-leader)
-  carries paid Leader through Jury and Infiltration to the saved launch
-  deadline. The native comparison from the corrected board remains open.
+  The [paired Arunmor warning replay](evidence/session-start-date.md#reaching-the-arunmor-launch-warning-after-leader)
+  carries paid Leader through Jury, Infiltration and ShinyHammer to
+  the same launch deadline. All eight sweeps match, including the
+  Infiltration award, 90 callbacks and 90 queued entries.
   The [standalone CounterAttack replay](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning)
   verifies a Console run through the award, victory and all four reports
   with the in-game relay cleanup. The paired native ending comparison
