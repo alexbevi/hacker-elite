@@ -5007,6 +5007,37 @@ bypass equipment. That run earned the same Tracer payment and queued a
 caught-player gateway seizure before the bulletin. Its paid checkpoint
 retains the seizure. Native parity for that security branch remains open.
 
+###### Calibrating the Darwin to Leader replay
+
+From the paired Tracer settlement saves, Darwin's alternate outcome
+matched all eleven callbacks and eleven pending entries. Revelation
+rose from 1.0 to 3.0 and scene 10 stayed due at 00:02:20 on 30 April.
+The scene 10 sweep exposed a difference in the recorded NPC handoff.
+Both queues named Robin Surname84. The native replay assigned a type-4
+record change, while standalone assigned an all-files theft. The
+standalone attempt consumed five draws and published one extra news row.
+
+The ordered offer comparison traced the difference upstream to the
+reference board. Its 21 April criminal-record offer had difficulty 6
+and payment 8,900. Standalone retained difficulty 5 and payment 7,400
+for the same target and date. After the captured twelve draws,
+`Generate_ChangeData_CriminalRecord` at `0x08136de0` set x87 rounding
+to truncation before `FISTP` at `0x08136e27`. An isolated replay of
+those instructions reproduced the emulator's 6 and the x87 value's
+truncated result of 5. The calibration also covers the payment
+conversion at `0x08136f6c`, which uses the same control-word mode.
+A corrected continuous replay needs to regenerate the reference board
+from before this offer.
+
+Both recorded branches issued Leader directly with the same links and
+a usable File Server grant. The 300-credit membership fee left 37,400
+before the claim. Each paid 30,000, retired Leader and saved Faith 3.0
+and the Jury deadline after its bulletin. Both saves reopened with
+the paid state and Leader credential. The replayed native Jury deadline
+was 21:02:21 on 7 May 2010, two hours earlier than standalone's. The
+grant and paid outcome checks remain valid on their captured inputs.
+Continuous campaign parity past Darwin remains open.
+
 ###### Carrying the unaligned launch through Act 3
 
 The paired saves after home closure continued through the unaligned Act 2
