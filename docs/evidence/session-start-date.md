@@ -4961,6 +4961,26 @@ kept Revelation and Faith at 1.0. The Act 4 scene 1 deadline remained
 version report and Act 4 deadline in both saves. Native retained zero
 infection attempts.
 
+###### Issuing Tracer from the earned Arunmor save
+
+The paired Act 4 entry saves reached Tracer at 17:02:19 on 25 April 2010,
+one second after the saved scene 1 deadline. The pinned Linux x86
+`World::Update` at `0x081702f0` ran both ordinary scheduler passes.
+`Run_Act4Scene1` at `0x0814aee0` used the direct grant through
+`Agent::GiveMission` at `0x08101cf0`. Both worlds assigned Tracer with
+difficulty 10, payment 10,000 and a ceiling of 11,000. The first link led
+to ARC Internal Services and the second to Arunmor's File Server, which
+held RevelationTracer 1.0 in a 3 Gq file.
+
+All eleven callbacks matched by kind, scheduler pass, date and RNG draw
+position. The eleven pending entries also matched in queue order.
+Darwin was the sole campaign deadline, due at 19:02:19 on 29 April 2010.
+Both balances stayed at 27,700. The sweep ended at RNG cursor 940,677,271.
+
+Both saves reopened with the assignment, program and Darwin deadline.
+Native `Agent::HasAccount` at `0x08101b70` validated the saved File Server
+grant at security level 3. Standalone authenticated with its saved grant.
+
 ###### Carrying the unaligned launch through Act 3
 
 The paired saves after home closure continued through the unaligned Act 2

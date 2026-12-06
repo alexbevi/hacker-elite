@@ -646,6 +646,9 @@ and [financial missions](evidence/financial-missions.md).
   The [Arunmor Act 3 replay](evidence/session-start-date.md#carrying-the-arunmor-purchase-through-act-3)
   matches all four scenes and the delayed Act 2 launch. The launch records
   phase 2/2 while preserving the Act 4 deadline and both program versions.
+  The [direct Tracer replay](evidence/session-start-date.md#issuing-tracer-from-the-earned-arunmor-save)
+  matches the issued assignment, both mission links and the Darwin deadline
+  from the paired Act 4 entry saves.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.
