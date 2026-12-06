@@ -654,8 +654,8 @@ and [financial missions](evidence/financial-missions.md).
   intact. The Console route's intervening seizure still needs paired coverage.
   The [Darwin and Leader replay](evidence/session-start-date.md#calibrating-the-darwin-to-leader-replay)
   matches the alternate Darwin sweep and checks both Leader settlements.
-  Regenerate the native reference board from Act 2 with the calibrated
-  criminal-record conversions before comparing later campaign deadlines.
+  The recalibrated Act 3 replay regenerates the disputed offer. Verify it
+  survives native reopening and compare the later campaign deadlines.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.
