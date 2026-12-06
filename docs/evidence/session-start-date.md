@@ -5027,8 +5027,10 @@ those instructions reproduced the emulator's 6 and the x87 value's
 truncated result of 5. The calibration also covers the payment
 conversion at `0x08136f6c`, which uses the same control-word mode.
 The corrected replay from the Act 2 purchase regenerated the offer
-at difficulty 5 for 7,400 credits with a ceiling of 8,140. The first
-three Act 3 sweeps still matched 34 callbacks and 36 queued entries.
+at difficulty 5 for 7,400 credits with a ceiling of 8,140. All 58
+callbacks and 59 pending entries matched across the five sweeps through
+the delayed Act 2 launch. The corrected 21 April offer survived a native
+reopen at Act 4 entry.
 
 Both recorded branches issued Leader directly with the same links and
 a usable File Server grant. The 300-credit membership fee left 37,400
@@ -5041,6 +5043,21 @@ A continuous standalone run reproduced the ten prior Act 4 sweeps
 without intermediate reloads. Its reopened save retained the Leader
 award, its usable File Server grant and the Jury deadline. The later
 native campaign deadlines still need the corrected reference.
+
+###### Reaching the Arunmor launch warning after Leader
+
+The continuous standalone Leader save advanced through Jury's alternate
+outcome and the direct Infiltration assignment. The ARC LAN held all nine
+encrypted research fragments. The fixture staged three readable copies
+in Arunmor's File Server. A queued reply paid 30,000 and retired the
+assignment. The scene 6 bulletin ran before ShinyHammer's alternate
+outcome and its report.
+
+Eight sweeps reached the Revelation launch warning. The reopened save
+retained the bulletin, all four paid objectives, the three readable
+fragments, 97,400 credits, Faith 2.0, Revelation 3.0 and the launch
+deadline of 00:02:25 on 27 May 2010. The paired native comparison
+remains open.
 
 ###### Carrying the unaligned launch through Act 3
 
