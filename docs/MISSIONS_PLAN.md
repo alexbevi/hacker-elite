@@ -664,8 +664,9 @@ and [financial missions](evidence/financial-missions.md).
   verify the standalone Console route and match the native launch, raid
   and direct Faith recovery. Both saves reopen at scene 6/3. Restoring
   the retained loan offer in a controlled copy matches all eleven
-  sweeps and report deadlines. Verify generation of the matching
-  warning board and carry that save through the ending.
+  sweeps and report deadlines. Corrected native offer generation
+  reproduces the 16-row warning board. Carry that save through the
+  ending.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.

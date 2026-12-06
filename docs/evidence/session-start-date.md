@@ -5120,8 +5120,16 @@ with its observed difficulty and payment. All eleven sweeps then matched
 report deadline and the final RNG. The issue sweep's draw callers locate
 the record-change offer in `Generate_ChangeData_SocialSecurity`.
 Native disassembly shows x87 truncation there at `0x08138127` and in
-financial generation at `0x0813a93d`. The corrected offer-generation replay
-still needs to reproduce the ending from its own warning save.
+financial generation at `0x0813a93d`. The headless replay corrected
+the emulator's rounding at those conversions. The Social Security
+offer became difficulty 4 with payment 5,400. The loan became difficulty
+5 with payment 6,000. Both values matched standalone.
+
+The corrected pre-claim save reopened with all 23 offers matching in
+order, type, difficulty, minimum rating, priority, payment and date.
+All eight warning sweeps matched again. The reopened warning board
+matched all 16 ordered offers in those fields and in the native target
+and data fields. The direct ending replay from that save remains open.
 
 ###### Carrying the unaligned launch through Act 3
 
