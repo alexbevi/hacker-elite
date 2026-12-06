@@ -659,6 +659,10 @@ and [financial missions](evidence/financial-missions.md).
   The [standalone Arunmor warning replay](evidence/session-start-date.md#reaching-the-arunmor-launch-warning-after-leader)
   carries paid Leader through Jury and Infiltration to the saved launch
   deadline. The native comparison from the corrected board remains open.
+  The [standalone CounterAttack replay](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning)
+  verifies the Console award and saved victory. The direct Faith handler
+  replay reaches all four reports. The Console run's security consequences
+  and the paired native ending comparison remain open.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.

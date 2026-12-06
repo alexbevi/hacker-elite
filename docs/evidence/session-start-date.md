@@ -5059,6 +5059,28 @@ fragments, 97,400 credits, Faith 2.0, Revelation 3.0 and the launch
 deadline of 00:02:25 on 27 May 2010. The paired native comparison
 remains open.
 
+###### Continuing standalone CounterAttack from the launch warning
+
+The standalone warning save reached the CounterAttack raid after four
+recurring outbreak sweeps. The Console run used the saved File Server
+grant, downloaded the issued Faith and cleared all fourteen infected
+sites. The last cleanup retired CounterAttack, credited 50,000 and
+stored the victory code. The reopened paid save held 147,400 credits,
+zero infections and the pending containment report.
+
+The Console route queued caught-player gateway seizures. Continuing
+from the paid save reached containment, then reproduced a disavowal
+obituary on the sweep for the first investigation report. That branch
+retains the paid checkpoint before the seizure.
+
+A second replay used the selected Faith program handler directly with
+the issued program and the same raid targets. It earned the same
+CounterAttack award. The ordinary scheduler published containment and
+all three investigation reports. Reopening after scene 6/3 retained
+the victory code, all five paid objectives, all four reports and 147,100
+credits after the next membership fee. The paired native comparison
+and the full Console route through the reports remain open.
+
 ###### Carrying the unaligned launch through Act 3
 
 The paired saves after home closure continued through the unaligned Act 2
