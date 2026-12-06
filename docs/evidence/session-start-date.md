@@ -5129,7 +5129,15 @@ The corrected pre-claim save reopened with all 23 offers matching in
 order, type, difficulty, minimum rating, priority, payment and date.
 All eight warning sweeps matched again. The reopened warning board
 matched all 16 ordered offers in those fields and in the native target
-and data fields. The direct ending replay from that save remains open.
+and data fields.
+
+The native replay from the regenerated warning save matched the
+standalone Faith-handler route through all eleven ending sweeps,
+covering 116 callbacks and 122 queued entries. The last Faith cleanup
+paid 50,000, and the next NPC attempt used zero draws in both worlds.
+The four reports ran at matching deadlines. Both saves reopened at
+scene 6/3 with all five objectives, 147,100 credits, zero tracked
+infections and the same ten ordinary pending deadlines.
 
 ###### Carrying the unaligned launch through Act 3
 

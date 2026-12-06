@@ -661,12 +661,9 @@ and [financial missions](evidence/financial-missions.md).
   the same launch deadline. All eight sweeps match, including the
   Infiltration award, 90 callbacks and 90 queued entries.
   The [CounterAttack replays](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning)
-  verify the standalone Console route and match the native launch, raid
-  and direct Faith recovery. Both saves reopen at scene 6/3. Restoring
-  the retained loan offer in a controlled copy matches all eleven
-  sweeps and report deadlines. Corrected native offer generation
-  reproduces the 16-row warning board. Carry that save through the
-  ending.
+  verify the standalone Console route and match the direct Faith route
+  from the regenerated warning board. All eleven sweeps, the four
+  report deadlines and the reopened scene 6/3 state match.
   The [unaligned launch and Act 3 replay](evidence/session-start-date.md#carrying-the-unaligned-launch-through-act-3)
   matches the infection target, bulletins, version report and 59
   dispatches through the saved Act 4 entry deadline.
