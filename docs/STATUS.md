@@ -637,6 +637,9 @@ and [test-selection policy](TESTING.md).
   grants, fragment sets and deadlines. Other faction paths advance Revelation.
   The [Darwin delivery reply](content/mail.md#darwin-delivery-reply) settles
   the first saved assignment and queues the scene 10 bulletin.
+  The [paired Linux replay](evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
+  matches the zero-size retry, both paid claims and the 45 Gq version
+  boundary across reopening.
   Darwin and Infiltration use the first exact computer-name match for
   [delivery evidence](content/mail.md#delivery-bank-evidence), including an
   offline bank. [Same-name File Servers](content/sessions.md#saved-computer-layout)

@@ -19,6 +19,9 @@ changes. Put new native observations in the linked evidence record.
    The [Infiltration reply](evidence/ordinary-missions.md#linux-infiltration-reply-before-acceptance)
    matched the encrypted-only retry and the unpaid 30 Gq delivery in the
    pinned Linux build and in reopened standalone profiles.
+   The [Darwin reply replay](evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
+   matched the zero-size retry and the payout and version change at
+   44 and 45 Gq, with the plot state and bulletin verified after reopen.
    The [fragmented gateway launch](evidence/ordinary-missions.md#linux-grandtour-launch-with-fragmented-gateway-memory)
    matched ARC's delivery order, file placement, assignment and deadlines
    in the pinned Linux build and in reopened standalone profiles.

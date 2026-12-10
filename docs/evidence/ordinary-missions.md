@@ -7639,6 +7639,28 @@ The [standalone campaign check](../../tests/session_startup.cpp)
 round-trips the same delivery cases. The retail probe staged the
 assignment and files and called the mailbox update directly.
 
+###### Linux Darwin replies at the 45 Gq boundary
+
+The pinned Linux x86 replay called `PlayerContactsARC` at `0x08151e90`
+with objective 6 assigned, Revelation 1.5 and the three delivery
+rows above. The compiled scan at `0x0814f3c0` counted the first
+readable part 9 in file-array order. Standalone reopened the queued
+claim with the same bank layout and dispatched it through session mail.
+
+The zero-size part produced a retry, consumed no draw and kept the
+assignment. The 44 and 45 Gq cases each paid 15,000 credits and
+retired the assignment. The 44 Gq case kept Revelation at 1.5.
+The 45 Gq case raised it to 2.5. The emulated `FISTP` at `0x0814f705`
+initially rounded the 44 Gq result up to one. Applying the instruction's
+explicit x87 truncation mode restored the zero gain. Both paid cases
+used one draw and queued scene 10 at 02:00:20 on 1 May 2010.
+
+Fresh headless processes read the native plot and scheduler payloads
+through the compiled loaders and retained the resolution, version,
+objective mask and bulletin. The standalone profiles reopened with
+the same campaign results and unchanged delivery rows. The retry
+kept 2,400 credits. Both paid profiles reopened at 17,400 credits.
+
 <a id="arunmor-controlled-test"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene2`
 `0x0814ac80` calls `GenerateMission_TakeMeToYourLeader` `0x08148520`.

@@ -1153,6 +1153,7 @@ It stages a Player notice with `player` and positive unsigned 32-bit `units`
 arguments in the body. It returns an ordinary notice ID, including for use
 with `publish_notice`. Runtime v426 adds the host.
 [Native Darwin reply](../evidence/ordinary-missions.md#darwin-delivery-reply)
+[Paired Linux delivery boundary](../evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
 
 #### ARC's jury reply
 
