@@ -207,7 +207,10 @@ and [test-selection policy](TESTING.md).
   matches the first location and winning-code mask for two seeds on
   shared samples. The [seed-7 construction replay](evidence/session-start-date.md#seeded-linux-opening-through-government-and-the-fixed-sites)
   matches Government's services and the first fixed sites through
-  Protovision's location. Default whole-world RNG parity remains open.
+  Protovision's location. The [first Player connection replay](evidence/session-start-date.md#seeded-linux-opening-through-the-first-player-connection)
+  matches the later fixed sites, pending bank and paired opening logs
+  before ordinary-company generation. Default whole-world RNG parity
+  remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

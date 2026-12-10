@@ -29,8 +29,11 @@ changes. Put new native observations in the linked evidence record.
    first-launch or Login-click path.
    The [seeded Linux construction replay](evidence/session-start-date.md#seeded-linux-opening-through-government-and-the-fixed-sites)
    matched Government's services, the first five fixed sites and
-   Protovision's location. Carry the shared stream through the remaining
-   construction and initial mission board, then compare live callbacks.
+   Protovision's location. The [replay through the first Player connection](evidence/session-start-date.md#seeded-linux-opening-through-the-first-player-connection)
+   matched Protovision's company, the later fixed sites and both log
+   records at the start of ordinary-company generation. Carry the shared
+   stream through ordinary companies, population and the initial mission
+   board, then compare live callbacks.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

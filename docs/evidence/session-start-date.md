@@ -7788,6 +7788,40 @@ placement at `GenerateProtoVision` `0x0815bc91` was (535, 230) at native
 draw 864. This checkpoint precedes Protovision's company construction and
 the opening mission board.
 
+###### Seeded Linux opening through the first Player connection
+
+The seed-7 replay continues through Protovision and the [remaining fixed
+sites](#linux-opening-through-the-player-connection) with the same mounted
+mask, wordlist and glibc samples. Standalone records its state just after
+the opening connection and before ordinary-company generation. The retail
+probe stops at `GenerateRandomWorld` `0x0815abb0`.
+
+| Protovision service | Shared location | Native draw at placement |
+| --- | --- | ---: |
+| Public Access | `220.85.899.677` at (200, 201) | 870 |
+| Internal Services | `212.83.62.874` at (95, 109) | 896 |
+| Central Mainframe | `595.714.391.144` at (166, 151) | 1,151 |
+| LAN | `707.433.428.420` at (335, 199) | 1,440 |
+| Access terminal | `597.712.972.872` at (429, 62) | 1,710 |
+
+The level-two constructor took choice 2 at draw 1,441. Its 16 nodes and
+16 wires matched by location, visibility and discovery values, including
+the wire anchors and the authentication and main-server lock references.
+The LAN matched its file-bank capacity, ten file records, seven ordered
+log sources and administrator account. Protovision, OCP, Steve Jackson
+Games and Introversion matched their company and stock records. Their
+mailbox homes matched after standalone actor preparation.
+
+The eight fixed sites from OCP through the Player bank matched their
+locations, login settings, account records and security systems. Standalone's
+later preparation supplied the same Uplink Internal Services and Player-bank
+cypher difficulties. The pending bank at `680.836.443.276` had cursor 343,909.
+Both worlds recorded the opening route log at localhost and the connection
+log at Uplink Public Access. The standalone probe consumed 1,858 supplied
+samples through that connection. The retail trace reached the same count
+and the replay's portable cursor had the same value, 1,593,672,653.
+This is the end of fixed-site construction before ordinary companies.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
