@@ -559,6 +559,32 @@ briefs, Contact target/reason text and the source bank link. It sets no due date
 or account/password code grant. Publication and offer-date insertion use the
 existing common mission path.
 
+### Player-name and registered-account cutoffs
+
+A local Ghidra replay of the pinned GOG Linux x86 game entered
+`Generate_FindData_FinancialRecord` at `0x0813a8b0` with an employer and source
+bank already selected. It ran the compiled bank and account selectors at
+`0x0815a0d0` and `0x08109090` and the registered-account check at `0x08165d70`.
+The adapters supplied the computer, account and registered-reference indexes,
+libc samples and string operations. Draws are counted from factory entry.
+
+| Staged selection | Draws | Registered references checked | Result |
+| --- | ---: | --- | --- |
+| Source owner matches the Player handle | 26 | None | Null return before subtype |
+| TraceTransfer selects the same account twice | 29 | None | Null return after receiver selection |
+| TraceTransfer receiver is registered | 29 | Receiver | Null return |
+| TraceTransfer source is registered under a different holder name | 29 | Receiver, then source | Null return |
+| TraceTransfer receiver has the Player's name and an unregistered reference | 29 | Receiver, then source | Reached the amount generator |
+
+The last four cases selected the receiver bank and its account before the
+cutoff. Their account numbers were equal. The distinct bank addresses
+distinguished the references, and the positive control's registered list
+contained the same number at a third bank. The four declines preserved both
+balances and returned before any amount draw or offer construction. The
+positive control stopped before the amount draw. Standalone's
+`financial-mission-generation-contract` compares offers, balances, logs and
+final RNG against [independent vectors](../../tests/financial_mission_generation.py).
+
 ## TraceTransfer receiver storage
 
 Generate_FindData_FinancialRecord `0x0813a8b0` copies the selected receiver's
@@ -1240,8 +1266,9 @@ draws, amounts, terms, ordinary-refusal handling and catalog selection. The
 [pack contract](../content/missions.md#financial-generation-policy) defines these APIs.
 
 The default retains TYPE-8, running/targetable/Government filters and account
-preorder. Exact registered-owner rejection precedes R(3). TraceTransfer draws the
-receiver bank/account before rejecting same or Player references, without rerolling.
+preorder. It compares the source owner name to the Player handle before R(3).
+TraceTransfer draws the receiver bank/account before rejecting same or Player
+references, without rerolling.
 It uses extended normal/truncation and 100000 rounding, direct source credit and
 the canonical source person. The selected transfer's ordinary refusal leaves the
 credit and still creates the job. Missing/unsupported facts and provider failures
