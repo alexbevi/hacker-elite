@@ -14,10 +14,12 @@ changes. Put new native observations in the linked evidence record.
    The bundled dispatch rule matches the first eight retail choices on
    the captured roster, board, clock and samples. Retail also confirms
    the sixth TraceTransfer attempt consumes one queue head without
-   changing the target bank or RNG. Resume the seed-7 pending
-   [NPC attempt at first save](evidence/session-start-date.md#seed-7-mission-board-and-npc-assignment-after-reopening)
-   and compare its named Agent, queue and callback effects on the next
-   admitting sweep after reopen.
+   changing the target bank or RNG. The
+   [first cold-reopen sweep](evidence/session-start-date.md#seed-7-pending-npc-attempt-after-cold-reopen)
+   now verifies the pending scientific ALL deletion. Compare the three
+   notifications that follow it on that saved sweep, starting with the
+   type-3 security reset. Keep the stored deadlines, actor and computer
+   changes, and draw ranges aligned with the native trace.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Identify a remaining NPC action, objective, reply,

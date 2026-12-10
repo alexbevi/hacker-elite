@@ -3,6 +3,7 @@
 #include "app/file_server_page.h"
 #include "content/sha256.h"
 #include "debug/log.h"
+#include "game/game_date.h"
 #include "game/npc_mission_attempt.h"
 #include "game/mission_generation.h"
 #include "game/world_limits.h"
@@ -12,6 +13,7 @@
 #include <SDL3/SDL_main.h>
 #include <nlohmann/json.hpp>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <fstream>
 #include <iostream>
@@ -151,6 +153,68 @@ struct Fixture {
     }
 };
 struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false,modem=false;int skill=9;};
+
+void reopenPendingDeletion(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    auto initial = fixture(content);
+    initial.date = GameDate::fromFields({2010, 3, 25, 5, 27, 25})->seconds();
+    const auto due = GameDate::fromFields({2010, 3, 7, 4, 0, 0})->seconds();
+    quiet(initial);
+    initial.randomSeed = 764;
+    initial.findPerson(investigator)->ratings.uplink = 5;
+    queue(initial).status = 0;
+    queue(initial).missions.front().allDeletionCategory = "SCIENTIFIC";
+    const auto name = initial.findPerson(investigator)->name;
+    initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, due, name);
+    initial.worldNextUpdate = 0;
+
+    auto target = std::ranges::find(initial.hosts, Test::npcTraceTarget, &SessionHost::address);
+    target->files.emplace(150);
+    auto targetComputer = std::ranges::find(initial.companyWorld->computers, Test::npcTraceTarget, &SessionComputer::address);
+    targetComputer->security.action = 1;
+    for (int i = 0; i < 20; ++i)
+        require(target->files->insert({"Evidence " + std::to_string(i), 1, i < 15 ? 7 : 8}).has_value(),
+            "Could not populate the saved deletion target");
+
+    Fixture saved(content, reader, home, initial);
+    auto &reopened = *saved.game.state();
+    require(reopened.worldSchedule == initial.worldSchedule && queue(reopened).missions == queue(initial).missions &&
+                reopened.findHost(Test::npcTraceTarget)->files == target->files &&
+                reopened.randomSeed == initial.randomSeed,
+            "The saved attempt or its inputs changed at reopen");
+    ++reopened.date;
+    auto update = saved.game.prepareWorldUpdate();
+    saved.game.commitSecurity(update);
+
+    require(queue(reopened).missions.empty() && reopened.worldSchedule->events.size() + 1 == initial.worldSchedule->events.size(),
+            "The admitted sweep did not consume the saved attempt and its queue head");
+    const auto &files = *reopened.findHost(Test::npcTraceTarget)->files;
+    require(files.formatted() && files.entries().empty() && files.memory().size() == 150,
+            "The resumed deletion did not clear the target and retain its file capacity");
+    require(reopened.randomSeed == 362101007 && reopened.missionBoard == initial.missionBoard && reopened.news == initial.news,
+            "The resumed deletion consumed unexpected draws or opened an investigation");
+
+    std::array<unsigned, 6> originalRows{};
+    unsigned cleanedRelays = 0;
+    for (const auto &computer : reopened.companyWorld->computers) {
+        for (const auto &entry : computer.logs->entries()) {
+            require(entry.visible && entry.original && entry.original->date == reopened.date &&
+                        entry.original->owner == name && std::size_t(entry.original->type) < originalRows.size(),
+                    "The resumed deletion omitted a log copy or attributed it to a different attempt");
+            ++originalRows[entry.original->type];
+            if (entry.visible != entry.original) {
+                require(entry.original->type == 5 && entry.visible->type == 1 && entry.visible->owner == " ",
+                        "The resumed attempt changed evidence outside the cleanup relay");
+                ++cleanedRelays;
+            }
+            if (entry.original->type == 2)
+                require(entry.original->suspicious == 1 && entry.visible == entry.original,
+                        "The target connection lost its paired suspicion flag");
+        }
+    }
+    require(cleanedRelays == 1 && originalRows == std::array<unsigned, 6>{0, 0, 1, 1, 1, 2},
+            "The resumed deletion lost a log pair or cleaned a different number of relays");
+}
+
 void one(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,OneOptions options={}) {
     const auto kind=options.kind;const bool custom=options.skipFormat,retained=options.retain,named=options.named;
     auto initial=fixture(content,kind);if(named) {auto &mission=queue(initial).missions.front();mission.allDeletionCategory.reset();mission.data="named file";mission.displayFile="named file";mission.details.arguments["target_file"]=std::string("named file");}
@@ -406,6 +470,11 @@ int main(int argc,char **argv) {
         const auto content=ContentSet::load({base},&icu);Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto reader=assets.reader();
         const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
         const std::string mode=argv[4];
+        if (mode == "pending-reopen") {
+            phase = "pending-reopen";
+            reopenPendingDeletion(content, reader, root / "pending-reopen");
+            return 0;
+        }
         if (mode == "modem") {
             phase = "modem theft";
             one(content, reader, root / "modem-theft", {.kind = 1, .modem = true});

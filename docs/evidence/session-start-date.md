@@ -8752,6 +8752,54 @@ assigned scientific all-deletion mission with the same objective,
 terms and link. This comparison uses the captured macOS inputs and
 does not check rendered mission text or credentials.
 
+###### Seed 7 pending NPC attempt after cold reopen
+
+The macOS 1.6.9 replay registered after seven live menu sweeps, selected
+gateway marker 3 after sweep nine and saved at 05:27:25 on 25 March,
+after draw 96,830. The 11 pending entries survived both a same-process
+load and a fresh process opening a private copy. The first was Ed Nash's
+scientific ALL deletion, due at 04:00 on 7 March.
+
+Game load at `0x100011140` seeds libc from wall time before loading the
+world. The cold load consumed eight bank-constructor draws and six
+additional presentation draws. The raw samples reconstruct load seed
+1,796,899,599. A second cold reopen fixed the seed at that call and
+reproduced the draw stream and dispatch boundaries through the sweep.
+Cursor numbers count calls across load.
+
+The first admitted world sweep ran at 05:27:26 on 25 March. The
+scheduler called the named attempt first, then notification types 3
+and 6 with equal deadlines at 08:00 on 7 March, followed by type 2
+due on 14 March. The attempt entered at cursor 97,363 and returned
+at 97,369. It consumed Ed Nash's only queue head, cleared 20 files and
+145 occupied memory slots and retained the bank's 150-slot capacity.
+The format flag was set. The connection added one local log, two relay
+logs and the target's connection and disconnect logs. Each had both log
+copies. The first relay kept its original bounce row and replaced the
+visible row with file-access text. The target's connection had suspicion
+1 in both copies. The final draw scaled to 30, at the boundary of the
+strict less-than-30 investigation gate. The board and news counts
+stayed at 32 and six during the attempt.
+
+The standalone `npc-file-attempt-contract` saves and reopens a synthetic
+rank-5 scientific ALL deletion at the same dates and with the same
+target capacity and initial occupancy. Its seed supplies two relays,
+six attempt draws and a consequence ticket of 30. The first admitted
+sweep consumes the named event and queue head, formats the bank while
+retaining capacity and writes five original/visible pairs for the
+same log types, with the visible relay cleanup and paired target
+suspicion. It preserves the board and news. The synthetic case
+isolates the attempt and projects the branch inputs onto portable
+draws and synthetic relay hosts. The three following native
+notifications are separate comparisons.
+
+The next native callback, type 3 at `0x100143de0`, consumed the
+target's pending format flag. Its first draw chose the SOFTWARE
+category. It called the deletion-news routine at `0x1001192e0` and
+the target's security reset at `0x1000da430`. The callback appended
+one type-3 deletion story for the same computer and cleared the flag.
+The draw cursor advanced from 97,369 to 97,378.
+
 ###### Standalone inquiry on the first menu sweep
 
 A synthetic opening provider schedules the inquiry for midnight on 24 March.
