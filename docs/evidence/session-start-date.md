@@ -8671,6 +8671,45 @@ Revelation warning and used one draw to queue the launch for
 3 June at 03:00:19. The unaligned faction and versions, Faith
 2.2 and Revelation 3.0, survived the update and reopen.
 
+###### Independent Linux unaligned ending at seed 123456
+
+The pinned Linux replay reconstructed the thirty-nine accepted ticks.
+Standalone resumed from the Act 5 warning. The five subsequent
+two-pass updates matched callback entries, ordered boards and pending
+queues. Fresh standalone processes reopened each checkpoint.
+
+| Held game time in 2010 | Scene | Callbacks | Ending draw | Ending cursor | Offers | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 3 June 03:00:20 | 5/2 | 9 | 128,893 | 1,622,986,892 | 20 | 11 |
+| 3 June 03:00:23 | 5/4 | 9 | 129,739 | 3,771,855,257 | 21 | 10 |
+| 5 June 13:00:24 | 6/1 | 10 | 130,467 | 2,765,239,122 | 22 | 11 |
+| 12 June 23:00:25 | 6/2 | 13 | 131,369 | 4,100,140,514 | 22 | 11 |
+| 17 June 05:00:26 | 6/3 | 13 | 132,058 | 559,202,645 | 21 | 10 |
+
+`Run_Act5Scene2` at `0x0814d700` checked objectives 1, 2, 3,
+6, 7 and 8. The unaligned branch used one draw with bound two
+and queued the damage report at the held clock. Scene 4 at
+`0x08149440` ran on the next eligible update, published the dated
+type-0 report and used one draw with bound twelve to schedule
+the first investigation report.
+
+Act 6 scenes 1, 2 and 3 at `0x081492b0`, `0x08149120` and
+`0x08145950` published the statement, convictions and retrospective
+reports in that order. The first two each used one draw with
+bound twelve. The final report used no draws and left only ten
+ordinary events queued. The terminal save reopened with all four
+ending reports. Faith stayed at 2.2, Revelation at 3.0, and the
+world kept one recorded launch attempt, zero tracked infections
+and all nine Infiltration fragments in their original slots.
+
+Across the 44 ticks, 473 callback entries matched by kind, deadline,
+order, entry cursor and payload. The native harness ran the pinned
+Linux executable in Ghidra and modeled its scheduler and containers.
+It retained the offer description for the native removal lookup and
+used the truncating x87 operand result at the loan store. Standalone
+resumed from its saved production Linux RNG state at each new held
+clock.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
