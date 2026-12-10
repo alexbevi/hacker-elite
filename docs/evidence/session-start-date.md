@@ -8344,6 +8344,32 @@ probe read the replacement page from the in-memory computer index.
 A fresh standalone process reopened the closed home, warning,
 bulletin, grants, version, board and queue.
 
+###### Independent Linux Arunmor launch at seed 123456
+
+Standalone reopened the home-closure save at draw 97,698. The pinned
+Linux replay reconstructed the nine accepted ticks. Both held the game
+clock at 14:00:08 on 24 April 2010. Offer expiry retired 18 log pairs,
+five news items and twelve offers, leaving eleven ordered offers.
+
+`Run_Act2Scene2` at `0x0814ded0` entered at draw 98,285 and stopped
+Arunmor Internal Services at `683.855.176.541`. Both runs emptied and
+formatted the site's 110-unit, eleven-file bank, cleared its log bank
+and recorded Revelation 1.0 and the dispatch date. The scene tracked
+the site once, published a linked type-6 bulletin and set Faith to 0.2.
+One draw queued Act 3 scene 1 for 15:00:08.
+
+The next security reset restored the site's running state, cleared its
+Revelation version and format flag and removed the tracking entry. The
+launch timestamp, empty banks, bulletin, attempt count and Faith version
+persisted. Standalone sampled the site on both sides of the reset and
+the retail probe sampled the corresponding scene and tick boundaries.
+
+All 14 callbacks matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 98,494 and portable cursor
+1,160,433,521 with eleven ordered offers, nine news items and eleven
+pending events. A fresh standalone process reopened the recovered site,
+both bulletins, the closed home, warning grants, board and queue.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
