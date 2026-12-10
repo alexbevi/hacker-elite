@@ -9978,6 +9978,30 @@ executable through the plot program entry and checks the deadlines,
 persistent queue order, settlement and frozen ending. The manually queued
 check above covers the reverse insertion order.
 
+###### Linux continuation with tied ARC deadlines
+
+The pinned Linux x86 replay and standalone used the same split-33 launch.
+All 15 outbreak ticks and their successor dates matched. Both held
+the game clock at 16:15:10 on 4 June 2010 and tracked the same 20
+clean targets with the issued Revelation. The last append queued
+victory at 16:15:20, the original defeat deadline. The queue kept
+scene 6 before scene 7 and the next outbreak due at 16:15:34.
+
+The native fixture wrote the pending queue with
+`EventScheduler::Save` at `0x08169d40` and read it into an empty queue
+through `EventScheduler::Load` at `0x08169d90`. A separate headless
+process also read the same scheduler payload and verified the order.
+Standalone saved and reopened its pending world through its normal
+session path.
+
+Both schedulers kept the tied entries at exactly 16:15:20 and ran
+defeat then victory at 16:15:21. The native trace recorded both
+obituary reasons in that order. Both builds kept the recovery gate
+and the later outbreak, removed GrandTour, and recorded a single
+50,000-credit award with +20 Uplink, -20 Neuromancer and objective 9.
+Fresh processes reopened both terminal reports with the victory reason,
+52,100 credits and the ARC prefix.
+
 #### Paired ARC launches
 
 The Linux branch at `0x0814d700` and macOS branch at `0x1001217e0`

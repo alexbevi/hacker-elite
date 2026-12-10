@@ -27,6 +27,9 @@ changes. Put new native observations in the linked evidence record.
    The [ARC victory continuation](evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-victory)
    matched the twentieth tracked infection, release deadline and award.
    Fresh processes reopened both terminal outcomes.
+   The [tied ARC replay](evidence/ordinary-missions.md#linux-continuation-with-tied-arc-deadlines)
+   matched defeat followed by victory across queue reopen and retained
+   a single GrandTour award in the final report.
    [CounterAttack](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning),
    [unaligned ending](evidence/session-start-date.md#completing-the-unaligned-route-through-act-6).
 2. **LAN nodes and guarded access.** Stock kind-7 entry and return are blocked

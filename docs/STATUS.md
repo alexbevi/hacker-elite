@@ -695,6 +695,9 @@ and [test-selection policy](TESTING.md).
   The [paired Linux ARC victory replay](evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-victory)
   matches the twentieth tracked infection, ten-second deadline, award
   and reopened victory report.
+  The [tied Linux ARC replay](evidence/ordinary-missions.md#linux-continuation-with-tied-arc-deadlines)
+  matches defeat before victory after queue reopen and preserves the
+  single award and final report.
   [Status](content/sessions.md#completed-missions-in-status) lists completed
   campaign missions when opened.
   ARC defeat and GrandTour show distinct narratives on the
