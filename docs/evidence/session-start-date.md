@@ -8509,6 +8509,41 @@ reopened its world without replaying warm-up. The type selection accounts
 for the first board branch. Matching the offer's terms and the rest of the
 board requires the other constructor and draw inputs.
 
+The archived standalone revision `84477d41` reproduces the 5,600-credit
+offer with the original map and only the first type sample substituted.
+The first employer draw already differs. macOS consumes 139,294,745 at
+48,730, and the archived portable attempt uses the unsigned value
+2,757,730,262 at 49,107. On macOS, `0x100104200` chooses the employer
+through `0x10012f130` before dispatching type 3. The dispatcher
+`0x100104280` chooses the bank through `0x10013a140` before entering the
+financial constructor at `0x1001092d0`. The native span has nine employer
+draws and one bank draw before the first normal. The standalone trace
+has two employer draws and one bank draw there.
+
+| Seed-7 inputs | Difficulty draws | Payment draws | Payment before truncation | Offer |
+| --- | ---: | ---: | ---: | ---: |
+| macOS 1.6.9 | 48,740–48,751 | 48,752–48,763 | 5,512.584 | 5,500 |
+| Portable, `84477d41` | 49,110–49,121 | 49,122–49,133 | 5,612.027 | 5,600 |
+| Portable, `039eb323` | 50,038–50,049 | 50,050–50,061 | 6,562.398 | 6,500 |
+
+All three difficulty samples truncate to 4, so the paths use the
+difficulty-5 floor and payment inputs 6,000 and 1,800. Recomputing each
+payment from the same draws with the macOS single-precision operations
+at `0x10011ac70` and with the Linux x87 model yields the same rounded
+amount for that stream. The difference in payment comes from the RNG
+inputs. The native reconstruction backdates the offer by 60 hours and
+23 minutes. The archived run draws 17 hours and 9 minutes using modulo.
+The current portable opening on the same map reaches the first type
+draw at 50,030. Its ticket 72 already selects type 3. With the same
+type substitution, it publishes a 6,500-credit Balance inquiry, with
+a backdate of 77 hours and 41 minutes from scaled draws.
+
+The native reconstruction uses the retained attempt boundaries and
+reproduces the recorded transfer of 1,400,000.
+The read-only macOS program was `/macOS/Uplink` in `/Users/alex/Uplink.gpr`
+at revision `1792887617858:aebc3458:3`, SHA-256
+`05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+
 ##### Carrying the HUD-enabled retail stream through registration
 
 A windowed macOS 1.6.9 capture at seed 123456 recorded the dates and draw

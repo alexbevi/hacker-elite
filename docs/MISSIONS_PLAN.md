@@ -9,14 +9,14 @@ changes. Put new native observations in the linked evidence record.
 
 ## Open work
 
-1. **Opening world and live callbacks.** Start with the first rank-zero offer in
-   the seed-7 opening. The adapted macOS replay matches all 19 published offers.
-   On the portable stream, substituting only the retail type draw produces the
-   same mission type, with a payment of 5,600 against retail's 5,500 and a
-   different date. Compare the first differing constructor input after the type
-   draw. Record whether the difference follows from the input stream, the
-   platform's arithmetic, or the game rule before proposing a change.
-   [Seed-7 initial board and first TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer).
+1. **Opening world and live callbacks.** The seed-7 first-offer payment
+   divergence begins in the random inputs, before the terms calculation.
+   At the sixth NPC dispatch, compare the 29 eligible retail Agents with the
+   26 eligible portable Agents. Capture rank, status and targetability before
+   traversal, and trace the first eligibility difference to creation or a
+   world update. Keep the ordered board comparison on the same sweep.
+   [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
+   [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Identify a remaining NPC action, objective, reply,
    grant or program handoff and verify its trigger and saved effects in the
    relevant variant. The paired direct Arunmor ending and the unaligned ending
