@@ -4395,7 +4395,9 @@ password-gated modem entry. The startup check also places multiple authored
 modems on a constrained map and verifies that later aliases avoid the earlier
 positions. It checks that a subnet row with a valid node and a missing allowed
 slot causes the standalone to skip the member before creating its company or
-consuming RNG. Full startup RNG draw parity remains open.
+consuming RNG. The [seeded Linux opening](session-start-date.md#seeded-linux-authored-lan-and-opening-events)
+separately compares the stock Sample LAN and scheduled events in the
+complete opening.
 The standalone displays the router, hub, lock, receiver and modem status
 bodies immediately, including any note.
 

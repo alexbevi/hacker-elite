@@ -2515,8 +2515,9 @@ The production allocator matched the 80 account numbers, balances and
 loans at the end of population. Every account's paired receipt count
 matched the first-sweep snapshot, for 694 pairs in all. The probe finished
 opening and verified all 80 bank and number references after first-save
-publication and reopening. The banks and people used projected identities.
-Continuous whole-world seed parity remains open.
+publication and reopening. The banks and people used projected identities
+for this macOS capture. The later [Linux production replay](#resuming-the-production-linux-stream-from-the-game-save)
+generates and reopens its own bank and population records.
 
 Applying [Linux bounded arithmetic](#bounded-draw-arithmetic-across-builds)
 to the mapped banks keeps their initial cursors and changes three
@@ -9024,8 +9025,8 @@ malformed loose definition that startup skipped. For each seed, all
 recorded checkpoints, including the full pending scheduler order, then
 matched the macOS-resource run. Both first-save files matched byte for
 byte. This isolates the mounted LAN contribution for these seeds while
-keeping both sets of archives intact. The native comparison still needs
-matched inputs for the Linux world construction and warm-up.
+keeping both sets of archives intact. The [independent Linux replay](#independent-linux-opening-at-seed-123456)
+compares the mounted Linux construction and warm-up with matching inputs.
 
 ###### Starting the current opening on the recovered retail stream
 
@@ -9583,7 +9584,8 @@ Academic samples before draw 953, including the two samples tried by
 standalone. Both accept (421, 44) at draws 953–954, restoring the shared
 cursor before the Academic logins. The replay's Criminal Database
 password rule accounts for the Social Security coordinate difference
-on this seed. Default opening parity remains open.
+on this macOS seed. This comparison covers the recovered input stream
+and the adapted standalone replay.
 
 ###### Saved file banks from the recovered HUD opening
 
