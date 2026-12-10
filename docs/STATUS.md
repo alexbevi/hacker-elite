@@ -296,6 +296,9 @@ and [test-selection policy](TESTING.md).
   The [Leader expiry replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-14)
   matches eleven callbacks, the expired offer, Faith 1.2 and the follow-up
   deadline. Both campaign deadlines and the delivery setup survive reopening.
+  The [Leader arrest bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-5)
+  matches ten callbacks and the bulletin. The expiry outcome and Infiltration
+  deadline survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

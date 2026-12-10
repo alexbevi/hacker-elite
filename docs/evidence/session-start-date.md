@@ -8597,6 +8597,21 @@ twelve pending events. A fresh standalone process reopened with the
 Leader offer expired, the updated version report, both deadlines and the
 earlier Jury bulletin.
 
+###### Seeded Linux registered tick through Act 4 scene 5
+
+Both runs held the clock at 23:00:17 on 18 May 2010 after Leader
+expiry. `Run_Act4Scene5` at `0x08145d10` entered at draw 116,505 and
+published one type-0 bulletin about the arrest of ARC's chief. The
+scene used the dispatch date, drew nothing and scheduled no successor.
+The Leader offer stayed expired and the Act 4 scene 3 deadline remained
+queued for 20 May at 06:00:16.
+
+All ten callbacks matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 116,790 and portable cursor
+2,561,085,044 with twenty-three ordered offers, twenty-three news items
+and eleven pending events. A fresh standalone process reopened with the
+bulletin, the Leader expiry outcome and the next campaign deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
