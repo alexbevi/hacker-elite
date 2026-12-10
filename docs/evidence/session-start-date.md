@@ -8231,6 +8231,29 @@ portable cursor 2,103,511,912 with the same 21 ordered offers and
 eleven pending events. A fresh standalone process reopened the
 bulletin, earlier warning and grants, board and queue.
 
+###### Seeded Linux registered tick through Act 2 scene 1
+
+Both runs held the scene 8 world at 10:00:07 on 18 April 2010.
+`Run_Act2Scene1` at `0x0814b4e0` entered at draw 97,694. It
+replaced Tom Clark's home at the same address with a single notice
+page. The replacement was non-targetable, with computer type 16,
+trace speed 0 and trace action 1. The file, log and record banks
+were empty, and neither of the old home mail rows remained.
+
+The Player had no gateway manifest, had not visited ARC and had
+left the warning enabled. Closure sent no new mail and left the
+earlier warning, its grants and the bulletin in place. Standalone
+also verified the unchanged home name, map position and gateway
+files. The scene set Revelation to 1.0 and used one draw to
+schedule Act 2 scene 2 for 25 April at 18:00:07.
+
+All 12 callback entries matched by kind, deadline, entry cursor
+and recipient where applicable. The tick ended at draw 97,895 and
+portable cursor 3,152,284,829 with the same 21 ordered offers,
+14 news items and eleven pending events. A fresh standalone
+process reopened the closed home, warning, grants, version, board
+and queue. The retail probe checked the stored replacement page.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

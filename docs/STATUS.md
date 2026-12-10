@@ -239,6 +239,9 @@ and [test-selection policy](TESTING.md).
   second mail row and the scene 8 deadline. The [scene 8 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-8)
   matches eleven callbacks, the formal warning bulletin and the home closure
   deadline. The Player's original warning and grants survive reopening.
+  The [home closure replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-2-scene-1)
+  matches 12 callbacks, the closed home and the Revelation 1.0 update.
+  The standalone save retains the prior warning and grants and the Act 2 launch deadline.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
