@@ -8254,6 +8254,33 @@ portable cursor 3,152,284,829 with the same 21 ordered offers,
 process reopened the closed home, warning, grants, version, board
 and queue. The retail probe checked the stored replacement page.
 
+###### Seeded Linux registered tick through Act 2 scene 2
+
+Both runs advanced the reopened home-closure checkpoint from draw
+97,895 and held the game clock at 18:00:08 on 25 April 2010. The
+offer-expiry callback matched six retired log pairs, the dates of
+ten expired news items and the removal of thirteen offers.
+
+The unaligned launch at `Run_Act2Scene2` (`0x0814ded0`) entered at
+draw 98,543. It stopped Arunmor Internal Services at `340.580.37.960`,
+set its Revelation version to 1.0 and recorded the dispatch date.
+Both runs cleared the eleven files in its 97-unit bank, marked it
+formatted, emptied the logs and tracked the site once. The first
+attempt published one linked type-6 bulletin and set Faith to 0.2.
+One draw scheduled Act 3 scene 1 for 19:00:08 on the same day.
+
+The later security reset restored the site's running state, cleared
+its Revelation version and format flag and removed the tracking entry.
+Standalone sampled the site immediately before and after that callback.
+Both end-of-tick states kept the launch timestamp and the empty banks,
+along with the linked bulletin, attempt count and Faith version.
+
+All 14 callback entries matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 98,826 and portable
+cursor 809,567,127, with the same eight ordered offers, five news items
+and eleven pending events. Fresh standalone readback retained the
+recovered site, launch bulletin, closed home and earlier warning grants.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
