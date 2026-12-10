@@ -8086,6 +8086,30 @@ cursor was 2,442,538,485. Standalone saved the published state and reopened
 it in a fresh process with the same board, queue, campaign roles, home
 protection and RNG cursor.
 
+###### Seeded Linux registered ticks through Act 1 scene 3
+
+The mounted replay retained the scene 2 world and scheduler at draw
+89,301. Standalone reopened that checkpoint in a new process and ran
+two `GameSession::updateWorld` ticks. Retail ran the compiled computer
+pass and two scheduler passes at the same held times.
+
+| Held game time in 2010 | Starting draw | Ending draw | Ending board offers |
+| --- | ---: | ---: | ---: |
+| 25 March 08:00:04 | 89,301 | 89,850 | 27 |
+| 29 March 17:00:02 | 89,850 | 90,676 | 26 |
+
+All 17 callbacks matched by kind, deadline, entry cursor and recipient for
+NPC attempts. `Run_Act1Scene3` at `0x0814a050` entered at draw 90,615.
+Both runs used the saved runner-up Paul Pidgeon and his alias Fluf for
+the bulletin. One draw scheduled Act 1 scene 4 for 2 April at 02:00:02.
+The subsequent financial-offer callback used the mounted bank account
+index, which includes the account inserted at Player registration.
+
+Both ordered boards matched at the end of each tick. The final 11 queued
+events matched in order, including the scene 4 payload and deadline. Both
+ended at portable cursor 1,458,182,666. The standalone state reopened in a
+fresh process with the same queue, board, campaign roles and cursor.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

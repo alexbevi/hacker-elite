@@ -49,8 +49,9 @@ changes. Put new native observations in the linked evidence record.
    matched the first menu update, registration handoff and pending queue.
    The [registered inquiry replay](evidence/session-start-date.md#seeded-linux-registered-ticks-through-the-inquiry)
    matched three live ticks through Act 1 scene 2, including its successor
-   and the reopened standalone queue. Continue from that queue into
-   subsequent ordinary and campaign callbacks.
+   and the reopened standalone queue. The [scene 3 continuation](evidence/session-start-date.md#seeded-linux-registered-ticks-through-act-1-scene-3)
+   matched the runner-up bulletin and scene 4 deadline in that same world.
+   Continue from the matched queue into the April notifications and scene 4.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
