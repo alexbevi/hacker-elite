@@ -319,6 +319,9 @@ and [test-selection policy](TESTING.md).
   The [Infiltration expiry replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-15)
   matches the expired offer, Faith 2.2, the delivery data and both plot
   deadlines through a fresh standalone reopen.
+  The [Infiltration bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-6)
+  matches nine callbacks and publication after the world update gate.
+  The delivery data and the Act 5 deadline survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

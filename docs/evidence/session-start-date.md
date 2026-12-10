@@ -8737,6 +8737,21 @@ twelve pending events. A fresh standalone process reopened with
 the resolved objective, the delivery data and both remaining plot
 deadlines.
 
+###### Seeded Linux registered tick through Act 4 scene 6
+
+Both runs held the world clock at 07:00:21 on 27 May 2010, the first
+eligible update after Infiltration expiry. `Run_Act4Scene6` at
+`0x08145c50` entered at draw 123,290 and published one type-0 article
+about ARC's central mainframe. The dispatch supplied the article date.
+The callback used no draws and added no successor. Act 5 scene 1
+remained queued for 4 June at 15:00:18.
+
+All nine callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 123,535 and portable
+cursor 529,913,494 with twenty-five ordered offers and eleven pending
+events. A fresh standalone process reopened with the bulletin, both
+versions, the nine fragments and the Act 5 deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
