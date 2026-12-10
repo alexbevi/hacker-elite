@@ -8790,15 +8790,35 @@ retaining capacity and writes five original/visible pairs for the
 same log types, with the visible relay cleanup and paired target
 suspicion. It preserves the board and news. The synthetic case
 isolates the attempt and projects the branch inputs onto portable
-draws and synthetic relay hosts. The three following native
-notifications are separate comparisons.
+draws and synthetic relay hosts.
 
-The next native callback, type 3 at `0x100143de0`, consumed the
-target's pending format flag. Its first draw chose the SOFTWARE
-category. It called the deletion-news routine at `0x1001192e0` and
-the target's security reset at `0x1000da430`. The callback appended
-one type-3 deletion story for the same computer and cleared the flag.
-The draw cursor advanced from 97,369 to 97,378.
+The next native callback, type 3 at `0x100143de0`, entered with
+the target's format flag set and the reset due at 08:00 on 7 March.
+The computer scan at `0x1000d9f20` advanced suspicion from 1 to 2 in
+both copies of the type-2 connection at slot 3. Its first draw chose
+SOFTWARE for the deletion story at `0x1001192e0`. It appended one
+type-3 story for `608.884.930.14` stamped 05:27:26 on 25 March and
+cleared the format flag. The type-2 computer made one password record
+write via `0x1000da430`. The sweep scheduled the successor at 16:00 on
+7 March, eight hours after the previous deadline. The cursor advanced
+from 97,369 to 97,378.
+
+A standalone probe supplied the observed log pair, pending deletion,
+computer type, dates and macOS word-list resource to the bundled
+`SecurityResetRule`. The probe fed the nine captured samples to the
+rule's random host and repeated the accepted macOS word sample once
+for the Linux rule's discarded length check. The ten adapted draws
+produced the paired suspicion change, a SOFTWARE type-3 story for
+the same address and sweep date, one admin write and the 16:00
+successor. The company, recent-hack count and installed system in
+the probe were synthetic. The comparison checks the write count and
+scope without comparing credential values or the rest of the world.
+See the [macOS word-selection variant](password-administration.md#company-and-lan-password-draws).
+
+`security-reset-contract` covers candidate order, and
+`all-deletion-journey-contract` covers publication, including clearing
+the format flag after a saved ALL deletion. The type-6 handoff and
+type-2 board generation on the retail cold reopen remain to compare.
 
 ###### Standalone inquiry on the first menu sweep
 

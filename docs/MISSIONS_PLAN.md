@@ -16,10 +16,11 @@ changes. Put new native observations in the linked evidence record.
    the sixth TraceTransfer attempt consumes one queue head without
    changing the target bank or RNG. The
    [first cold-reopen sweep](evidence/session-start-date.md#seed-7-pending-npc-attempt-after-cold-reopen)
-   now verifies the pending scientific ALL deletion. Compare the three
-   notifications that follow it on that saved sweep, starting with the
-   type-3 security reset. Keep the stored deadlines, actor and computer
-   changes, and draw ranges aligned with the native trace.
+   now verifies the pending scientific ALL deletion and the following
+   type-3 security reset at its target. Compare the type-6 NPC handoff
+   and type-2 board generation that follow on the same saved sweep.
+   Keep the stored deadlines, actor and computer changes, and draw
+   ranges aligned with the native trace.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Identify a remaining NPC action, objective, reply,
