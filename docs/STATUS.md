@@ -220,6 +220,8 @@ and [test-selection policy](TESTING.md).
   The [first computer activity pass](evidence/session-start-date.md#seeded-linux-first-warm-up-computer-activity)
   matches 387 updates. The [first due-event replay](evidence/session-start-date.md#seeded-linux-first-warm-up-due-events)
   matches seven callbacks, their successor deadlines and the first scheduled offer.
+  The [warm-up calendar replay](evidence/session-start-date.md#seeded-linux-warm-up-calendar)
+  matches the remaining sweeps up to the return before registration.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

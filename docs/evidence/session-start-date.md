@@ -7994,6 +7994,32 @@ on one draw and left the board intact. Both ended the batch with 21 offers
 at draw 59,574, portable cursor 3,186,064,850, before advancing the
 warm-up calendar.
 
+###### Seeded Linux warm-up calendar
+
+The mounted seed-7 replay continued from draw 59,574 through the compiled
+`Game::NewGame` loop at `0x0805b8a7`. It retained the world and scheduler
+from the first sweep. The replay invoked `Computer::Update` in native
+name preorder and the compiled two-pass `EventScheduler::Update` for
+each later sweep. Standalone ran `runWorldWarmup` through the usual
+opening entry point on the same glibc samples. The four calendar draws
+after the first sweep led to 25 February 2010 at 05:38:01, draw 59,578,
+with 21 offers.
+
+The 30 later sweeps matched by game time, board count, and RNG at entry,
+after computer activity and after scheduled events. They matched the
+kind, deadline and entry cursor of 218 notifications and 54 NPC attempt
+callbacks. The theft and deletion starter paths entered on the same 14
+draw positions. Both runs returned on 24 March 2010 at 19:38:01 with 32
+offers at draw 86,697 and portable cursor 1,054,256,454.
+
+For the March growth pass, the `Company::Grow` month lookup returning to
+`0x08102da0` used the current world date. A stock quote at draw 66,867
+reached the integer boundary at 26. The replay evaluated the divide and
+multiply in the x87 instruction order at `0x08143e37` and `0x08143e43`
+before truncating. The following offer-expiry callback matched at draw
+67,671. This comparison ends at the warm-up return, before menu updates
+and Player registration.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
