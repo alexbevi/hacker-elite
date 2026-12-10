@@ -8430,6 +8430,30 @@ Retail retained its world in memory. The standalone readbacks kept
 the new report at each boundary alongside the earlier warning,
 closed home and recovered Arunmor site.
 
+###### Independent Linux Tracer offer at seed 123456
+
+The pinned Linux replay reconstructed the fourteen accepted ticks.
+Standalone reopened the federal bulletin save at draw 101,686. Both
+held the clock at 11:00:13 on 2 May 2010. The membership callback
+charged 300c and left the Player with 2,400c.
+
+`Run_Act4Scene1` at `0x0814aee0` entered at draw 105,337. The factory
+at `0x08148b50` added the unaligned Tracer offer with objective 1,
+difficulty 10, payment 10,000c, Contact ceiling 11,000c, visibility
+rank 10 and acceptance rank 99. Both runs linked ARC Internal Services
+first and the newly generated Arunmor File Server second. The delivery
+account used security level 3. Its code and type-2, 3 Gq
+RevelationTracer 1.0 file matched. Standalone also checked the Player's
+existing assignments and grants across the callback.
+
+The scene used twenty draws and inserted its 9 May 11:00:13 expiry
+before the 6 May 15:00:13 follow-up. Both queues sorted the follow-up
+ahead of the expiry. All thirteen callbacks matched by kind, deadline,
+entry cursor and recipient where applicable. The tick ended at draw
+105,451 and portable cursor 2,169,074,226 with seventeen ordered
+offers, fourteen news items and eleven pending events. A fresh
+standalone process reopened the offer, account, program and queue.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
