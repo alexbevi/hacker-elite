@@ -337,6 +337,9 @@ and [test-selection policy](TESTING.md).
   The [unaligned launch replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-2)
   matches nine callbacks and the unaligned launch's damage-report deadline.
   The versions and empty infection list survive reopening.
+  The [damage report replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-4)
+  matches nine callbacks, the damage report and the first investigation
+  deadline. The report and deadline survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

@@ -8829,6 +8829,20 @@ cursor 3,794,605,000 with twenty-four ordered offers and eleven pending
 events. A fresh standalone process reopened with the same damage-report
 deadline.
 
+###### Seeded Linux registered tick through Act 5 scene 4
+
+Both runs held the clock at 17:00:21 on 4 June 2010.
+`Run_Act5Scene4` at `0x08149440` entered at draw 131,903
+and published the type-0 damage report. It drew once with a
+bound of twelve and scheduled the first investigation report
+for 6 June at 17:00:21.
+
+All nine callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 132,075 and
+portable cursor 72,600,539 with twenty-five ordered offers and
+eleven pending events. The standalone save reopened with the
+damage report, the earlier warning and the Act 6 deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

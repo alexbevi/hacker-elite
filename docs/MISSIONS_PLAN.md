@@ -125,7 +125,9 @@ changes. Put new native observations in the linked evidence record.
    matched the dated warning, retained versions and launch deadline.
    The [unaligned launch replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-2)
    matched the assignment checks, unaligned branch and damage-report deadline.
-   Continue into the damage report.
+   The [damage report replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-4)
+   matched the dated report and the first investigation deadline.
+   Continue through the three Act 6 reports.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
