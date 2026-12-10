@@ -40,8 +40,10 @@ changes. Put new native observations in the linked evidence record.
    matched all 20 attempts, the published board and the officials for 121
    companies. The [authored LAN and opening-events replay](evidence/session-start-date.md#seeded-linux-authored-lan-and-opening-events)
    matched the Sample LAN, plot-company construction and starting deadlines.
-   Carry the mounted shared stream through warm-up and registration before
-   comparing live callbacks.
+   The [first computer activity pass](evidence/session-start-date.md#seeded-linux-first-warm-up-computer-activity)
+   matched all 387 computer updates. Continue at the first sweep's due events,
+   then through the remaining warm-up and registration before comparing live
+   callbacks.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

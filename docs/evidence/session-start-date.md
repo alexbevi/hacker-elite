@@ -7947,6 +7947,21 @@ bound 12. Both runs queued Act 1 scene 2 for 25 March 2010 at 08:00:00 as
 the tenth insertion. The retail replay stopped at the return from
 `PlotGenerator::Initialise`, at `0x0805b826`, before warm-up.
 
+###### Seeded Linux first warm-up computer activity
+
+The mounted seed-7 trace supplied 24 February 2010 at 00:00:01 for
+the first warm-up sweep. The Ghidra replay invoked the compiled
+`Computer::Update` at `0x08109de0` in native computer-name preorder.
+The standalone `SessionSecurity::sweepOpening` ran the bundled activity
+rule at the same game time. The 406 location entries and 387 computers
+matched in count. All 387 computer names, addresses, running flags and
+draw positions matched in traversal order.
+
+Starting at draw 55,033, the pass took 132 file-creation checks and
+387 log-creation checks. All 519 samples matched and none triggered an
+ambient file or log. Both runs reached draw 55,552, portable cursor
+3,515,345,016, before recipient mail and the first scheduled callbacks.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
