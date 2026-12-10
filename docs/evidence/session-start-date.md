@@ -8140,6 +8140,23 @@ standalone process reopened the published save with the same queue, the
 2,700-credit balance, the original fee receipt and all three matching
 visible/original ARC log pairs.
 
+###### Seeded Linux April offer expiry
+
+The mounted seed-7 replay continued from draw 94,445 at 07:00:04 on
+9 April 2010. The first eight callbacks matched by kind, deadline, entry
+cursor and recipient where applicable, through the entry to Act 1
+scene 5. The offer-expiry callback ran at draw 95,020 with the stored
+deadline of 6 April at midnight.
+
+The compiled type-8 callback at `0x0816ca70` used
+`Computer::ManageOldLogs` at `0x0810a9e0`. The retail replay observed
+570 visible rows more than 40 game days old and their 570 originals
+being removed. The standalone expiry probe matched all 1,140 removals
+by computer, bank, slot and log type. Both boards lost four expired
+offers and queued the next expiry for 13 April at midnight. Expiry used
+no draws. The following recent-hack check and scene 5 entered at the
+same portable cursor, 389,189,454.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

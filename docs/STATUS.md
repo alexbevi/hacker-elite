@@ -230,6 +230,8 @@ and [test-selection policy](TESTING.md).
   matches 17 more callbacks, the runner-up bulletin and the scene 4 deadline.
   The [April response replay](evidence/session-start-date.md#seeded-linux-april-notifications-and-act-1-scene-4)
   matches the monthly debit, the three ARC mainframe logs and the scene 5 deadline.
+  The [April expiry replay](evidence/session-start-date.md#seeded-linux-april-offer-expiry)
+  matches 570 aged log pairs and the callback order through scene 5 entry.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

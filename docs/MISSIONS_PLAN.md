@@ -52,8 +52,10 @@ changes. Put new native observations in the linked evidence record.
    and the reopened standalone queue. The [scene 3 continuation](evidence/session-start-date.md#seeded-linux-registered-ticks-through-act-1-scene-3)
    matched the runner-up bulletin and scene 4 deadline in that same world.
    The [April response replay](evidence/session-start-date.md#seeded-linux-april-notifications-and-act-1-scene-4)
-   matched the membership debit, ARC logs and scene 5 deadline. Continue
-   from that queue into the next ordinary and campaign callbacks.
+   matched the membership debit, ARC logs and scene 5 deadline.
+   The [April expiry replay](evidence/session-start-date.md#seeded-linux-april-offer-expiry)
+   matched the aged log removals and callback order through scene 5 entry.
+   Compare the effects of scene 5 and the rest of that tick.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
