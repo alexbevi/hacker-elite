@@ -36,8 +36,10 @@ changes. Put new native observations in the linked evidence record.
    matched all 30 ordinary and seven bank companies through the population
    handoff. The [population replay](evidence/session-start-date.md#seeded-linux-opening-through-population)
    matched 80 births and their records through the first mission-generation
-   call. Carry the shared stream through the initial mission board, then
-   compare live callbacks.
+   call. The [initial board and officials replay](evidence/session-start-date.md#seeded-linux-initial-mission-board-and-company-officials)
+   matched all 20 attempts, the published board and the officials for 121
+   companies. Carry the mounted shared stream through authored LAN loading,
+   starting events, warm-up and registration before comparing live callbacks.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

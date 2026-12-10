@@ -7871,6 +7871,43 @@ account banks also matched 702 ordered history logs by date, type, source,
 owner and data fields. The retail replay stopped at entry to the first
 `MissionGenerator::GenerateMission` call at `0x0813ef70`.
 
+###### Seeded Linux initial mission board and company officials
+
+The mounted seed-7 replay continued from the captured population with
+opening rank zero and the same glibc samples. The pinned GOG Linux x86
+program (SHA-256 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`)
+ran in Ghidra's p-code emulator on macOS. The retail selectors used the
+generated companies, records and bank accounts through the replay's
+collection and field adapters. The standalone probe observed the shipped
+rules through `prepareUnregisteredOpening` and supplied the shared samples
+at the RNG boundary.
+
+| Boundary | Paired draw count | Portable cursor |
+| --- | ---: | ---: |
+| First `MissionGenerator::GenerateMission` call (`0x0813ef70`) | 49,522 | 1,822,621,528 |
+| Initial board complete (`0x0815ac0d`) | 50,976 | 2,243,998,316 |
+| Company officials complete (`0x0815ad1d`) | 51,218 | 4,102,804,150 |
+
+All 20 attempts matched their starting draw and the chosen family at
+`0x0813efaa`. Each published an offer. The comparison covered dates,
+difficulties, view and acceptance ranks, employer contacts, payments and
+maximums, links, and file, record and account objectives. The compiled
+`RecordBank::GetRecords` at `0x0811cfe0` ran six queries over the generated
+records, including tests for deceased status, university and qualifications,
+and `Convictions = None`. The ALL-file theft delivery address and the
+financial query modes matched. The compiled insertion and standalone board
+produced the same order when numbering offers by publication:
+16, 4, 20, 13, 11, 19, 9, 6, 15, 18, 1, 8, 14, 3, 2, 10, 5, 7, 17, 12.
+
+The company pass matched the ordered director and administrator pairs for
+121 companies and the draw boundary after each pair. Retail
+`GetRandomPerson` at `0x08156ed0` selects both names before `Company::SetBoss`
+at `0x08102f00` and `Company::SetAdmin` at `0x08102e40` store them. The fixed
+`Unlisted` values for Government, Uplink and Player consume no draws. The
+paired comparison ends before authored LAN loading. The
+[full-index batch](#linux-complete-initial-batch-and-company-officials)
+retains a no-offer example.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
