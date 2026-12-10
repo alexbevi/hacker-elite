@@ -8228,6 +8228,38 @@ The glibc reference matched all 31 saved words and ring indices 21 and
 23 at draws 88,805 and 89,923. The game saves supplied the RNG state
 for both continuations.
 
+###### Independent Linux inquiry response at seed 123456
+
+Standalone reopened the seed-123456 inquiry save at draw 89,923. The
+pinned GOG Linux x86 replay reproduced the three verified registered
+ticks to reconstruct its in-memory world and queue. Each continuation
+advanced the clock to one second after the next saved scene deadline
+and ran the ordinary computer update and two scheduler passes.
+
+| Held game time in 2010 | Starting draw | Ending draw | Callbacks | Ending offers |
+| --- | ---: | ---: | ---: | ---: |
+| 29 March 11:00:02 | 89,923 | 90,643 | 12 | 30 |
+| 1 April 21:00:03 | 90,643 | 94,590 | 14 | 30 |
+
+The replays matched all 26 callbacks by kind, deadline, order, RNG position
+and NPC recipient where present. Board IDs matched in order after both
+ticks. `Run_Act1Scene3` at `0x0814a050` used Tim Clegg's alias Predator
+at draw 90,513 and used one draw to queue scene 4. The next tick ran
+the membership fee before the response scene and debited the Player's
+current account from 3,000 to 2,700 credits.
+
+`Run_Act1Scene4` at `0x0814c7c0` entered at draw 94,492. Both runs
+published the response bulletin and appended three type-1 ARC mainframe
+entries in the same source order. They matched the target address, source
+addresses, single-space owner and zero suspicion. The engine, samples
+and notes entries have their established standalone filenames. The
+scene used four draws and queued scene 5 at 01:00:03 on 9 April.
+
+A fresh standalone process reopened at scene 4 with the same balance,
+two dated bulletins, all three visible/original log pairs, 30 ordered
+offers and 11 ordered pending events. The Linux end cursor was draw
+94,590. The next independent comparison starts at the queued scene 5.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
