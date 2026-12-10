@@ -8490,9 +8490,35 @@ sixth dispatch. Every Agent had positive rank and status zero. In
 `84477d41`, the four untargetable Agents held the two ARC and two Arunmor
 offices. In `f73a9246`, the sole untargetable Agent held an ARC office.
 The sixth dispatches saw 25 and 26 board offers respectively and ran at
-different world dates. The current count of 29 matches the retained
-retail count. Comparing the selected investigator still requires the
-ordered retail roster and board from the corresponding sweep.
+different world dates. The current count of 29 matches the retail count.
+
+Two fresh macOS 1.6.9 openings with seed 7 in 1024 × 796 windows produced
+byte-identical traces. Each ran 31 dispatches and used 87,902 draws before
+New Game returned. An independent libc replay matched every raw value.
+The executable's instruction section matched the pinned retail image.
+The probe read the Agent roster and ordered board during the selection
+draw returning to `0x10013a897`. It observed the removed board object and
+investigator at the delay draw returning to `0x100144d6f`. These reads used
+Ghidra revision `1792887617858:aebc3458:3`.
+
+At the sixth dispatch, 29 of 30 Agents were eligible. ARC administrator
+Matt Henderson was the sole exclusion. His rank was 1 and his status
+zero when the selector skipped his cleared targetability flag. The
+notification was due on 25 February at 16:00 and ran on 28 February at
+23:18:01. Draw 64,930 selected the sixth eligible Agent, rank-5 Ed Nash.
+The handoff removed zero-based slot 17 of 25, the initial difficulty-5
+TraceTransfer for 5,500 credits. The ordinary delay draw at 64,943 gave
+three hours from the notification date, which computes an attempt at
+19:00 on 25 February.
+
+The bundled `missions.npc-dispatch` Lua rule ran with the captured
+rosters, boards, dates and samples. The replay supplied macOS roster
+order at the comparison host and used the standalone extended arithmetic
+for mission choice. It matched the four native no-offer results and all
+four observed investigator names and board slots, consuming all 60
+draws. Its four attempt dates matched the dates calculated from the raw
+native delay draws. The capture stops short of observing the queued
+attempts or reopening a save.
 
 ###### Seed 7 initial board and first TraceTransfer
 
