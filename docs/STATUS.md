@@ -287,6 +287,9 @@ and [test-selection policy](TESTING.md).
   The [Jury replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-8)
   matches thirteen callbacks, the NPC arrest bulletin, the Faith reduction
   and both new deadlines. The Leader offer and its expiry survive reopening.
+  The [Jury bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-11)
+  matches eleven callbacks and the dated arrest bulletin. Standalone reopens
+  with the bulletin, Leader offer and both pending Act 4 deadlines.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

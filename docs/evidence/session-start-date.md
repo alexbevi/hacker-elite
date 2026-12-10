@@ -8545,6 +8545,22 @@ twenty-two ordered offers, twenty news items and thirteen pending events.
 A fresh standalone process reopened the resolution and version report,
 the Leader offer and its expiry, and both new deadlines.
 
+###### Seeded Linux registered tick through Act 4 scene 11
+
+Both runs held the clock at 23:00:17 on 15 May 2010 after the Jury
+resolution. `Run_Act4Scene11` at `0x08145ad0` entered at draw 114,010
+and published one type-0 bulletin about the arrest of Arunmor's
+technical director. It used the dispatch date, drew nothing and
+scheduled no successor. The Leader offer, its 18 May expiry and the
+Act 4 scene 3 deadline stayed queued.
+
+All eleven callback entries matched by kind, deadline, entry cursor
+and recipient where applicable. The tick ended at draw 114,131 and
+portable cursor 2,122,820,918 with twenty-two ordered offers,
+twenty-two news items and twelve pending events. A fresh standalone
+process reopened the bulletin, both remaining Act 4 deadlines and the
+earlier campaign state.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

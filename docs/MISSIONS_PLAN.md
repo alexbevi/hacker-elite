@@ -91,7 +91,9 @@ changes. Put new native observations in the linked evidence record.
    matched the counter pass, warning and arrest queue, and retained the Leader offer.
    The [Jury replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-8)
    matched the NPC arrest, Faith reduction and both successors. The Leader offer survived.
-   Continue from that save through the Jury arrest bulletin and 18 May Leader expiry.
+   The [Jury bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-11)
+   matched the arrest bulletin and retained the Leader offer and both deadlines.
+   Continue from that save through 18 May housekeeping and Leader expiry.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
