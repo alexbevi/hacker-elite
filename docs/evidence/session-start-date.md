@@ -5005,7 +5005,49 @@ A separate standalone run used the saved File Server grant, File Copier
 and ARC Console. The fixture supplied ARC administrator credentials and
 bypass equipment. That run earned the same Tracer payment and queued a
 caught-player gateway seizure before the bulletin. Its paid checkpoint
-retains the seizure. Native parity for that security branch remains open.
+retains the seizure.
+
+###### Native Console route through investigation and seizure
+
+A windowed macOS 1.6.9 replay opened a private copy of the seed-7
+first save. ARC Internal Services at `204.565.233.393` was running
+with action 9. The probe used the native route and connection
+functions to connect through ARC Public Access. It started the trace
+at `0x1000f24f0`, placed a Tracer executable in the existing file
+bank, opened Console page 8 and entered the RUN continuation at
+`0x10004f130`. The continuation recorded the target address and
+removed the file from slot 7. These reads used macOS Ghidra revision
+`1792887617858:aebc3458:3`.
+
+Native connect wrote the relay's type-5 row from localhost and the
+target's type-2 connection in both log copies. The unfinished trace
+made native Disconnect at `0x1000f3430` mark the target connection's
+paired suspicion 1. Its disconnect row had suspicion 0. The first
+stock scheduler sweep at 05:27:26 on 25 March advanced both copies
+to 2. At 05:27:29 the next sweep called the breach handler, advanced
+both copies to 3 and inserted a priority investigation for PLAYER
+at the board head. The tied type-6 dispatch gave slot zero to rank-9
+Agent Aston Wood and scheduled his attempt for 17:00 on 7 March,
+one hour after the stored dispatch deadline.
+
+The first admitted sweep after that assignment ran at 05:27:32 on
+25 March. The named attempt consumed the investigation, cleared
+both suspicion flags and traced the relay to PLAYER. This reached
+the caught handler at `0x1000f5780` with the same draw cursor as
+the attempt's entry. It inserted a warning at 08:25:32 and seizure
+at 08:27:32, respectively 178 and 180 minutes after attribution.
+Both referenced gateway ID 0. Reopening the native save in the same
+process and in a fresh process retained the Tracer address, cleared
+log pair, ordered events and wrapped seizure payload.
+
+The replay staged the executable and invoked the trace starter and
+RUN continuation directly. It used the actual connection, disconnect,
+security, dispatch and attempt handlers for the subsequent effects.
+The earlier earned Console comparison still needs a shared checkpoint
+and draw stream in the pinned Linux build. `console-page-contract`
+covers standalone Tracer launch and concealment.
+`gateway-seizure-contract` covers the standalone warning, ID guard
+and terminal outcome.
 
 ###### Calibrating the Darwin to Leader replay
 

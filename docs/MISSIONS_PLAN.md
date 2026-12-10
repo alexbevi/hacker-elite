@@ -24,10 +24,11 @@ changes. Put new native observations in the linked evidence record.
 2. **Built-in campaign.** Identify a remaining NPC action, objective, reply,
    grant or program handoff and verify its trigger and saved effects in the
    relevant variant. The paired direct Arunmor ending and the unaligned ending
-   have reached their final reports and reopened saves. The Console route's
-   intervening investigation and seizure still lack an equivalent native
-   trigger on the earned route. A direct handler check covers its scheduled
-   consequences. Keep these acceptance claims separate.
+   have reached their final reports and reopened saves. A [controlled macOS
+   Console run](evidence/session-start-date.md#native-console-route-through-investigation-and-seizure)
+   produced a native investigation and retained both seizure events after
+   reopening. Pair that trigger and its saved effects with the earned
+   Tracer route in the pinned Linux build.
    [CounterAttack](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning),
    [Tracer settlement](evidence/session-start-date.md#settling-tracer-from-the-earned-arunmor-save),
    [unaligned ending](evidence/session-start-date.md#completing-the-unaligned-route-through-act-6).
