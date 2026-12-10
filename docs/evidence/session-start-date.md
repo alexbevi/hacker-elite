@@ -8453,6 +8453,22 @@ A fresh standalone process reopened the board without the expired offer
 and retained the updated version report, both deadlines and the earlier
 Digital Life bulletin.
 
+###### Seeded Linux registered tick through Act 4 scene 4
+
+Both runs held the clock at 14:00:15 on 10 May 2010 after Tracer expiry.
+`Run_Act4Scene4` at `0x08145dd0` entered at draw 109,744 and published
+one type-0 bulletin about the intrusion at ARC Internal Services, dated
+at dispatch. The scene drew nothing and scheduled no successor.
+The Tracer offer stayed expired and the save retained the resolution flag
+and program versions. Act 4 scene 2 remained queued for 11 May at 19:00:14.
+
+All ten callbacks matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 109,972 and portable cursor
+3,101,273,639 with eighteen ordered offers, seventeen news items and
+eleven pending events. A fresh standalone process reopened with the
+intrusion and Digital Life bulletins, the retained delivery setup and the
+Act 4 deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

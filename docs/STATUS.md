@@ -272,6 +272,9 @@ and [test-selection policy](TESTING.md).
   The [Tracer expiry replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-13)
   matches twelve callbacks, the removed board offer, Faith 1.2 and the
   intrusion deadline. The delivery account and file survive reopening.
+  The [intrusion bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-4)
+  matches ten callbacks, the dated report and the next Act 4 deadline.
+  Standalone reopens with the report and the earlier Tracer expiry outcome.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
