@@ -102,6 +102,22 @@ with `python3 tools/check.py --list --json TEST_NAME`; all executable arguments
 are mapped to their build targets. New registered tests need an owning domain
 in TestLabels.cmake.
 
+## Background mission replays
+
+On the local macOS host, launch a foreground replay command in a private job
+directory. From the working directory the command expects, run
+`python3 /path/to/tools/replay_job.py start --checkpoint INPUT -- COMMAND ARG...`.
+Use a separate output save for the replay. The printed path is the job ID.
+Keep it in the current handoff while other independent work runs.
+
+`python3 tools/replay_job.py wait JOB` blocks until the worker exits and returns
+its result and trace path. Use `status JOB` for a single nonblocking inspection
+when resuming. The job retains its command, working directory and input SHA-256
+in `request.json` and combined output in `trace.log` under ignored
+`evidence-local/replays/`. A nonzero exit, lost worker, or changed input fails
+the job. A finished producer still needs its output checked against the
+independent expectation.
+
 ## Finish verification
 
 Stop after the selected checks pass. Run another check only for a new change,
