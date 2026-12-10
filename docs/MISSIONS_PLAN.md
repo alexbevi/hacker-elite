@@ -22,6 +22,9 @@ changes. Put new native observations in the linked evidence record.
    The [fragmented gateway launch](evidence/ordinary-missions.md#linux-grandtour-launch-with-fragmented-gateway-memory)
    matched ARC's delivery order, file placement, assignment and deadlines
    in the pinned Linux build and in reopened standalone profiles.
+   The [ARC defeat continuation](evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-defeat)
+   matched the 15 outbreak ticks and the terminal deadline from that
+   launch, including reopened reports.
    [CounterAttack](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning),
    [unaligned ending](evidence/session-start-date.md#completing-the-unaligned-route-through-act-6).
 2. **LAN nodes and guarded access.** Stock kind-7 entry and return are blocked

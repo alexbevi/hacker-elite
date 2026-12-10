@@ -1124,6 +1124,7 @@ The campaign startup check starts from a generated save. It reopens
 the launch, processes the saved outbreak ticks and publishes the defeat
 after the independent 15-minute deadline. The reloaded session preserves
 the report, unfinished assignment and balance.
+[Paired Linux defeat replay](../evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-defeat)
 
 After infection cleanup, the base recovery rule checks the remaining
 list, gate, Arunmor faction and unfinished objective 4. Once eligible it

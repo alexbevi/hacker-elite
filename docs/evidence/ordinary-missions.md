@@ -9865,6 +9865,30 @@ Linux trace. Both standalone profiles retained these results and speed 1
 when reopened in fresh processes. The windowed macOS probe above covers
 retail profile reload for the fragmented gateways.
 
+##### Linux GrandTour launch through ARC defeat
+
+The pinned Linux x86 replay continued from the split-33 launch above
+with an empty infection list. It ran the compiled scheduler
+`EventScheduler::Update` at `0x08169ce0`. Standalone reopened the launch
+save and used its world update and checked terminal publication. The
+native fixture stages the campaign queue, bank balance and UI dependencies.
+
+Both dispatched the overdue scene 5 at 16:00:20 on 4 June 2010 and
+scheduled its successor for 16:01:20. All 15 scene 5 callbacks matched their
+dispatch times and successors. Each successor was due one minute after
+dispatch. Neither scheduler ran scene 6 at its 16:15:20 deadline. Both
+ran it at 16:15:21 and entered the ARC defeat terminal. They armed the
+recovery and outbreak-stop flags and issued no GrandTour award.
+
+The compiled `Game::GameOver` at `0x0805b5d0` evaluated the native
+obituary. `Game::Save` at `0x0805acd0` wrote the terminal payload through
+the fixture's file adapter. In a fresh headless process, the compiled
+`Game::LoadGame` at `0x0805b270` read that payload and restored the
+original defeat reason, 2,100 credits and an empty objective mask. A
+fresh standalone process took the terminal report path and reopened the
+catalog reason and the same balance and objective mask. The standalone
+save preserved the unfinished GrandTour assignment.
+
 #### Tied ARC endings
 
 In the pinned GOG Linux x86 program at revision

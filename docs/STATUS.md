@@ -696,6 +696,9 @@ and [test-selection policy](TESTING.md).
   campaign missions when opened.
   ARC defeat and GrandTour show distinct narratives on the
   [timed interstitial](content/sessions.md#selected-campaign-endings) and reopen as frozen reports.
+  The [paired Linux ARC defeat replay](evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-defeat)
+  matches 15 outbreak ticks, strict deadline dispatch and the reopened
+  defeat report from the fragmented launch.
   Each published deadline starts the [Revelation release task](content/tasks.md#revelation-release)
   with its CPU row and launch sound. Running the installed program uses the
   same task and checks the release flag before the timed gateway reset.
