@@ -51,6 +51,16 @@ versions or integration slots, request acknowledgements, or send reminders while
 waiting. Reply only when a requested result or new blocker requires action;
 receipt alone needs no reply. Stop messaging when the handoff is complete.
 
+For the mission-plan goal, delegate one independent question at a time to a
+fresh child when its answer can advance the current slice. Use `mission_lookup`
+(Luna, low effort) for a specific source or test lookup, or `mission_evidence`
+(Sol, low effort) for a bounded comparison. Supply the worktree, revision,
+inputs, question and expected return. The coordinator owns native recovery,
+writes, builds, acceptance and integration. Launch a child only when the
+coordinator has other work ready. A running replay has its own
+[wait command](docs/TESTING.md#background-mission-replays). This delegation
+applies only to children created for the current task.
+
 Each slice has one observable result and includes its code, relevant docs and
 useful tests. Split a milestone when it contains independently reviewable
 behaviors. Fix defects exposed by the slice; keep unrelated cleanup separate.
