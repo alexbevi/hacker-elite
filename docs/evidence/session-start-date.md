@@ -8049,6 +8049,43 @@ their original order, the eleven pending events, the welcome message and
 test assignment, and the paired disconnect log at Uplink Public Access.
 The retail portion of this comparison ends at the registration handoff.
 
+###### Seeded Linux registered ticks through the inquiry
+
+The mounted seed-7 comparison resumed at draw 87,516. Standalone published
+the first save in a new process, completed boot, and ran `GameSession::updateWorld`
+with the clock held at each comparison time. The retail replay retained the
+registered world and queue, supplied the selected gateway position and paired
+opening disconnect record, and ran the compiled `Computer::Update` pass and
+two-pass `EventScheduler::Update` at the same times.
+
+| Held game time in 2010 | Starting draw | Ending draw | Ending board offers |
+| --- | ---: | ---: | ---: |
+| 24 March 19:38:05 | 87,516 | 88,075 | 30 |
+| 25 March 00:00:01 | 88,075 | 88,715 | 30 |
+| 25 March 08:00:01 | 88,715 | 89,301 | 28 |
+
+All 21 callback kinds, deadlines, entry cursors and NPC attempt recipients
+matched. The published boards matched in order after each tick. The retail
+mission dispatcher at `0x0813ef70` used the registered Player's rank-one row.
+The comparison numbered the registration test assignment before the later
+offers, as the standalone save does.
+
+`Run_Act1Scene2` at `0x0814cd40` started at draw 89,273. Both builds
+selected Tom Clark as lead and Paul Pidgeon as runner-up. The game configured
+Tom Clark's home at `690.511.226.698` with password difficulty 50. The retail
+replay captured the inquiry article and installation calls for slots 0–3.
+The standalone inquiry added one news item and retained the protected home.
+Both used one draw to schedule Act 1 scene 3 for 29 March at 17:00:01.
+The retail scene calls `SetActAndScene(1, 3)` before enqueuing at `0x0814d3d9`,
+which identifies the successor independently of its date.
+
+After the third tick, all eleven pending events matched in order by kind,
+deadline and recipient or plot payload. The two-pass limit left the next
+NPC attempt, security reset and dispatch overdue at the head. The portable
+cursor was 2,442,538,485. Standalone saved the published state and reopened
+it in a fresh process with the same board, queue, campaign roles, home
+protection and RNG cursor.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
