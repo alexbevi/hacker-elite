@@ -8118,6 +8118,23 @@ draw 89,301. The game save reopened with those effects. The standalone save
 still stored its legacy portable cursor, so the generated stream depended on
 the separate snapshot across processes.
 
+###### Resuming the production Linux stream from the game save
+
+The mounted seed-7 opening used the bundled pack and production
+`SessionRandom::fromLinuxSeed`. The first save retained the registered
+world at draw 87,516. A new process completed boot and replayed the three
+held ticks through the inquiry, matching all 21 native callbacks, board
+order, campaign roles, home protection, bulletin and pending deadlines.
+The first and final saves reopened with the same fields as the earlier
+diagnostic run. The boot-completed slot and the slot after the inquiry
+stored the reference ring index and all 31 words at draws 87,516 and
+89,301 respectively. The standalone game save alone supplied the state
+for each new process.
+
+The storage probe also loaded the earlier body-129 registration slot with
+the current pack. It retained the saved xorshift cursor 1,543,437,963 and
+left the profile bytes intact.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
@@ -8897,6 +8914,15 @@ zero tracked infections and the nine Infiltration fragments in their
 original slots. A separate standalone process reopened each checkpoint.
 The terminal readback had no pending plot event and retained the
 damage, statement, convictions and retrospective reports.
+
+The [production Linux stream](#resuming-the-production-linux-stream-from-the-game-save)
+continued the same seed-7 opening through Act 6 scene 3. The replay used
+the recorded game clocks and the bundled pack. Across 46 world updates,
+493 callback entries matched the native trace by kind, date, order, draw
+position and payload. The published board matched in order after every
+tick. Fresh processes resumed at the inquiry and Act 5 warning from the
+standalone save. The final save reopened at draw 134,497, with the four
+reports, 24 offers and ten remaining deadlines.
 
 ###### Comparing the mounted resource sets
 

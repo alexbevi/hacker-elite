@@ -368,7 +368,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         const auto generation = model.generation;
         const auto revision = session.revision();
-        const auto seed = model.randomSeed, date = model.date;
+        const auto seed = model.randomSeed;
+        const auto date = model.date;
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
         const auto oldRemote = desktop.buttons().get("linksscreen_link 0");

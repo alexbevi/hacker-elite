@@ -329,7 +329,10 @@ void storage(Fixture &f) {
     const auto expected=std::string(phoneAddress)+" "+std::string(50,'a');
     require(std::ranges::any_of(candidate->entries(),[&](const auto &entry){return entry && entry->data.title==expected;}),
         "Title truncation split UTF-8 or exceeded native byte bound");
-    ++f.game.state()->randomSeed;const auto changed=f.record();rejects([&]{f.game.commitFileTarget(pending);});
+    SessionRandom advanced(f.game.state()->randomSeed);
+    advanced.draw(0, 0);
+    f.game.state()->randomSeed = advanced.state();
+    const auto changed=f.record();rejects([&]{f.game.commitFileTarget(pending);});
     require(f.record()==changed && f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Ready,"Stale storage published bank or task");
 }
 void logging(Fixture &f) {

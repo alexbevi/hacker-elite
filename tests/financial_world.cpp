@@ -83,7 +83,7 @@ Json observation(const SessionState &state, std::size_t firstComputer, std::size
             {c.name, c.mailbox, c.publicHost, c.type, c.size, c.growth, c.alignment, c.mailboxTargetable,
              c.stock->month, c.stock->prices});
     }
-    return {{"after", state.randomSeed},
+    return {{"after", std::get<std::uint32_t>(state.randomSeed.value())},
             {"banks", banks},
             {"people", people},
             {"computers", computers},

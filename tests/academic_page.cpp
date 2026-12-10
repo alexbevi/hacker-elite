@@ -215,7 +215,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             t.click("academic_commit");require(desktop->messages().visible() && session.state()->findComputer(address)->records==newer,
                                               "Stale view overwrote a newer record");continue;
         }
-        const auto date=session.state()->date, seed=session.state()->randomSeed;
+        const auto date=session.state()->date;
+        const auto seed=session.state()->randomSeed;
         t.click("academic_commit");
         if (name=="proxy" || name=="bad-result") {
             require(desktop->messages().visible() && session.state()->findComputer(address)->records==bankBefore,

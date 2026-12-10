@@ -46,7 +46,7 @@ void checkStock(const ContentSet &content, const fs::path &source) {
         growCompanyStock(content, company, date, test.at("days").get<std::int32_t>(), random);
         require(company.stock && company.stock->month == month - 1 &&
                     company.stock->prices == test.at("prices").get<std::array<std::int32_t, 12>>() &&
-                    company.size == test.at("size_after") && random.state() == test.at("after"),
+                    company.size == test.at("size_after") && random.state() == test.at("after").get<std::uint32_t>(),
                 "Native company stock, growth arithmetic or draw order differs");
     }
 }
@@ -213,7 +213,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     nlohmann::json vectors;
     std::ifstream(root / "vectors.json") >> vectors;
     const auto numeric = prepareCompanyWorld(variant("numeric"), legacy, source);
-    require(numeric.randomSeed == vectors.at("after_two"), "Generated RNG draw count/order differs");
+    require(numeric.randomSeed == vectors.at("after_two").get<std::uint32_t>(), "Generated RNG draw count/order differs");
     for (std::size_t i = 0; i < vectors.at("companies").size(); ++i) {
         const auto &expected = vectors.at("companies")[i];
         const auto &company = numeric.companyWorld->companies[i];

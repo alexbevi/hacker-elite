@@ -243,7 +243,8 @@ struct SessionSecurityChange::Data {
         std::vector<std::string> route;
         std::vector<SessionCode> codes;
         std::string bank;
-        std::uint32_t date = 0, nextUpdate = 0, random = 0;
+        std::uint32_t date = 0, nextUpdate = 0;
+        SessionRandomState random;
         bool connected = false;
         Inputs() = default;
         explicit Inputs(const SessionState &s)
@@ -256,7 +257,8 @@ struct SessionSecurityChange::Data {
         }
     };
     struct Progress {
-        std::uint32_t random, nextUpdate;
+        SessionRandomState random;
+        std::uint32_t nextUpdate;
     };
     struct Computer {
         std::size_t computer;
@@ -1909,7 +1911,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->after->worldNextUpdate = data->progress->nextUpdate;
         data->progress.reset();
     };
-    const auto progress = [&](std::uint32_t random, std::uint32_t nextUpdate) {
+    const auto progress = [&](SessionRandomState random, std::uint32_t nextUpdate) {
         if (data->after) {
             data->after->randomSeed = random;
             data->after->worldNextUpdate = nextUpdate;
@@ -1936,7 +1938,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         lost = preparePlayerDisconnect(*data, candidate, data->terminalTrace->progress);
         data->passiveDisconnect = true;
     };
-    const auto stageActivity = [&](const SessionState &input, std::uint32_t seed, std::uint32_t nextUpdate) {
+    const auto stageActivity = [&](const SessionState &input, SessionRandomState seed, std::uint32_t nextUpdate) {
         const auto disconnectInfected = [&](SessionState &candidate) {
             const auto *connection = data->connection ? data->connection.get() : owner->_connection.get();
             if (!connection) throw std::logic_error("Infected shutdown requires the current connection");

@@ -124,6 +124,7 @@ void defaults(const ContentSet &content, const fs::path &root) {
     require(s.security() && s.security()->progress.tracing, "Session did not retain accepted trace");
     f.event(SecurityEvent::Update);
     s.state()->date += 3;
+    s.state()->randomSeed = SessionRandom::fromLinuxSeed(7).state();
     const auto random = s.state()->randomSeed;
     auto discarded = s.prepareSecurity(SecurityEvent::Update);
     auto accepted = s.prepareSecurity(SecurityEvent::Update);
@@ -137,9 +138,11 @@ void defaults(const ContentSet &content, const fs::path &root) {
                 s.state()->randomSeed != random && disk(f.home) == files,
             "Caught commit lost atomicity or wrote implicitly");
     rejects([&] { s.commitSecurity(discarded); });
+    const auto committedRandom = s.state()->randomSeed;
     s.save(SessionStorage(f.home), content);
     f.restore();
-    require(testHost(s).recentHacks == RecentHacks{1, 1, 0} && !s.security() && !s.state()->connected,
+    require(testHost(s).recentHacks == RecentHacks{1, 1, 0} && !s.security() && !s.state()->connected &&
+                s.state()->randomSeed == committedRandom,
             "Restore lost durable counters or retained a transient trace");
 }
 void savedWorldGate(const ContentSet &content, const fs::path &root) {
@@ -315,7 +318,9 @@ void lifecycle(const ContentSet &content, const fs::path &root) {
     ++s.state()->date;
     rejects([&] { s.commitSecurity(changedTime); });
     auto changedRandom = s.prepareSecurity(SecurityEvent::Update);
-    ++s.state()->randomSeed;
+    SessionRandom advanced(s.state()->randomSeed);
+    advanced.draw(0, 0);
+    s.state()->randomSeed = advanced.state();
     rejects([&] { s.commitSecurity(changedRandom); });
     auto changedCounters = s.prepareSecurity(SecurityEvent::Update);
     testHost(s).recentHacks = {7, 6, 5};

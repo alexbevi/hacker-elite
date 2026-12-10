@@ -14,7 +14,7 @@ struct FineGenerationRequest {
 };
 struct GeneratedFine {
     SessionMission mission;
-    std::uint32_t randomSeed = 0;
+    SessionRandomState randomSeed;
 };
 // The parent must publish assignment, nextMissionId and RNG together. This
 // factory never grants an offer, changes an account or starts a daily phase.

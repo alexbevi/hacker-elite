@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "game/session_random.h"
 #include "game/world_schedule.h"
 #include "game/world_point.h"
 #include "game/file_bank.h"
@@ -562,7 +563,9 @@ inline constexpr std::string_view campaignFactionKey = "faction";
 
 struct SessionState {
     OnboardingProfile profile;
-    std::uint32_t generation = 0, randomSeed = 0, date = 0;
+    std::uint32_t generation = 0;
+    SessionRandomState randomSeed;
+    std::uint32_t date = 0;
     std::optional<std::uint32_t> winningCodeMask;
     unsigned speed = 0, age = 0, uplinkRating = 0, neuromancerRating = 0, creditRating = 0;
     bool bootComplete = false, connected = false;

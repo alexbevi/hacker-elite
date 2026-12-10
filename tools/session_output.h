@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/session_random_json.h"
 #include "game/session_state.h"
 #include <nlohmann/json.hpp>
 
@@ -103,7 +104,8 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         initialized = {{"roles", std::move(roles)}};
     }
     Json result{{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
-        {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
+        {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},
+        {"random_state",sessionRandomStateJson(state.randomSeed)},{"date",state.date},
         {"loan_interest_next",state.loanInterestNext ? Json(*state.loanInterestNext) : Json(nullptr)},
         {"player_convictions",state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
         {"social_security",state.socialSecurity ? Json{{"host",state.socialSecurity->host ? Json(*state.socialSecurity->host) : Json(nullptr)}} : Json(nullptr)},

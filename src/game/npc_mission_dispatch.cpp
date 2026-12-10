@@ -89,8 +89,8 @@ SessionNpcWorld NpcMissionDispatchRule::initialize(const SessionPopulation &popu
         cancel();throw ScriptError(error.reason,"NPC status preparation failed: "+_provider);
     } catch(...) {cancel();throw std::runtime_error("NPC status preparation failed: "+_provider);}
 }
-NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInvestigator> people,std::uint32_t seed) {
-    require(people.size()<=SessionActorWorld::maxActors&&seed!=0);
+NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInvestigator> people,SessionRandomState seed) {
+    require(people.size()<=SessionActorWorld::maxActors&&seed.valid());
     std::map<std::string_view, bool> names;
     for (const auto &person : people) {
         name(person.name);
@@ -132,9 +132,9 @@ NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInv
     } catch(...) {cancel();throw std::runtime_error("NPC investigator selection failed: "+_provider);}
 }
 NpcMissionChoice NpcMissionDispatchRule::chooseMission(std::span<const NpcMissionOffer> offers,std::string_view investigator,
-    std::int32_t rating,std::uint32_t now,std::uint32_t notificationDate,std::uint32_t seed,
+    std::int32_t rating,std::uint32_t now,std::uint32_t notificationDate,SessionRandomState seed,
     const NpcMissionAssignment &assign) {
-    name(investigator);require(offers.size()<=256&&rating>=0&&now&&notificationDate&&seed);
+    name(investigator);require(offers.size()<=256&&rating>=0&&now&&notificationDate&&seed.valid());
     std::set<std::uint32_t> ids;
     for(const auto &offer:offers) {
         require(offer.id&&offer.date&&ids.emplace(offer.id).second&&offer.type<=65535&&offer.difficulty<=65535&&
@@ -345,7 +345,7 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
         std::vector<NpcMissionOffer> offers;
         for(const auto &offer:after.missionBoard->offers)offers.push_back({offer.mission.id,offer.date,offer.mission.type,
             offer.mission.difficulty,offer.minimumRating,offer.mission.traceHacker.value_or(""),offer.mission.npcPriority});
-        const NpcMissionAssignment assign=[&](std::uint32_t mission,std::uint32_t seed) {
+        const NpcMissionAssignment assign=[&](std::uint32_t mission,SessionRandomState seed) {
             stage="mission-assignment";provider=content.behavior(assignmentTarget).provider;after.randomSeed=seed;
             assignMission(content,after,observed.investigator,mission,observed,cancellation);
             stage="attempt-delay";provider=rule.provider();

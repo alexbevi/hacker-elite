@@ -179,7 +179,7 @@ void queryRecoveryNews(const fs::path &dataPath,const fs::path &base,const fs::p
                  test.value("company",std::string("Fixture Company")),test.value("computer",std::string("Fixture Computer")),test.value("deleted",false)},
                  std::make_shared<std::atomic_bool>(test.value("cancelled",false)));
             actual={{"type",result.news.type},{"date",result.news.date},{"target",result.news.data1},{"data2",result.news.data2},
-                {"headline",newsText(*content,result.news.headline)},{"details",newsText(*content,*result.news.details)},{"seed",result.randomSeed}};
+                {"headline",newsText(*content,result.news.headline)},{"details",newsText(*content,*result.news.details)},{"seed",std::get<std::uint32_t>(result.randomSeed.value())}};
         } catch(const ComputerDestructionNewsError &error) {
             require(error.provider==content->behavior(computerDestructionNewsTarget).provider&&!error.phase.empty(),"Recovery news lost safe error context");
             require(std::string_view(error.what()).find("reset-publication-private-marker")==std::string_view::npos,"Recovery query leaked private text");
@@ -697,7 +697,7 @@ void checkDuplicateBreach(const IcuData &data, const fs::path &base, const fs::p
         {"npc-roll-29", 8, 1, true, NpcDraws{69346, 639374079}},
         {"npc-repeated-roll-29", 8, 2, true, NpcDraws{69346, 1710333371}},
     };
-    std::optional<std::uint32_t> admittedPlayerSeed;
+    std::optional<SessionRandomState> admittedPlayerSeed;
     for (const auto &[profile, action, logPairs, admits, npcDraws] : cases) {
         Fixture fixture(content, root / profile, root, {.action=action});
         auto &session = fixture.session;
@@ -1171,7 +1171,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             const auto &result=expected.at(custom?"recurring":"default")[legacy?0:3];
             auto change=session.prepareWorldUpdate();
             require(computer(change.state()).records.find(1)->fields.at("Password")==result.at("password").get<std::string>()&&
-                        change.state().randomSeed==result.at("seed")&&resetEvent(change.state()).date==event.date+(custom?17:28800),
+                        change.state().randomSeed==result.at("seed").get<std::uint32_t>()&&resetEvent(change.state()).date==event.date+(custom?17:28800),
                     "Fresh process did not continue saved RNG/deadline through the active provider");
             session.commitSecurity(change);
             require(session.state()->generation==stored->state.generation,"Periodic continuation saved implicitly");
@@ -1211,7 +1211,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
             require(!gated.dispatchesWorld()&&gated.state().randomSeed==rng,"Reset bypassed the shared world gate");s.commitSecurity(gated);
             s.state()->date=deadline+3;const auto original=f.record();auto discarded=s.prepareWorldUpdate();auto change=s.prepareWorldUpdate();
             const auto &value=expected.at(name)[i];
-            require(change.dispatchesWorld()&&f.record()==original&&change.state().randomSeed==value.at("seed")&&
+            require(change.dispatchesWorld()&&f.record()==original&&change.state().randomSeed==value.at("seed").get<std::uint32_t>()&&
                         computer(change.state()).records.find(1)->fields.at("Password")==value.at("password").get<std::string>()&&
                         resetEvent(change.state()).date==deadline+period,
                     "Periodic reset/cadence/RNG candidate differs: "+std::string(name)+" at "+std::to_string(i));
@@ -1239,7 +1239,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         Fixture f(chosen,root/(std::string("jump-")+name),root,{.disabled=true});auto &s=f.session;
         const auto first=s.state()->date+100;resetCalendar(*s.state(),first);s.state()->date=first+10*(custom?9:28800);
         auto change=s.prepareWorldUpdate();
-        require(resetEvent(change.state()).date==first+2*(custom?9:28800)&&change.state().randomSeed==expected.at(name)[custom?1:0].at("seed"),
+        require(resetEvent(change.state()).date==first+2*(custom?9:28800)&&change.state().randomSeed==expected.at(name)[custom?1:0].at("seed").get<std::uint32_t>(),
                 "Large jump exceeded two passes, used frame-time cadence or rerolled an enabled default computer");s.commitSecurity(change);
     }
     for(const auto name:{"reset-error","cadence-error","later-error"}) {
@@ -1325,14 +1325,14 @@ void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool
     {
         Fixture f(content,root/"handoff",root);f.connect();f.login();
         auto change=f.session.prepareConnection({"127.0.0.1",Test::companyInternal},true,content);
-        require(change.state()->randomSeed==expected.at("default").at("after"),"Redial omitted old-connection reset");
+        require(change.state()->randomSeed==expected.at("default").at("after").get<std::uint32_t>(),"Redial omitted old-connection reset");
         f.session.commitConnection(change);require(!f.session.security()->progress.tracing && !f.session.remotePrincipal(),"Redial used stale flags or grant");
         f.login("admin",password(expected.at("default")));
     }
     {
         Fixture f(content,root/"caught",root);f.connect();f.login();f.disable(true);f.session.state()->date+=1;
         auto change=f.session.prepareWorldUpdate();
-        require(change.caught()&&!change.state().connected && change.state().randomSeed==expected.at("caught").at("after") &&
+        require(change.caught()&&!change.state().connected && change.state().randomSeed==expected.at("caught").at("after").get<std::uint32_t>() &&
                     computer(change.state()).records.find(1)->fields.at("Password")==password(expected.at("caught")),"Caught reset used cleared cursor or wrong trace/password RNG order");
         f.session.commitSecurity(change);require(!f.session.security()&&!f.session.remotePrincipal(),"Caught reset retained connection/access");
     }
@@ -1343,7 +1343,7 @@ void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool
         require(f.record()==original&&f.session.remotePrincipal(),"Failed logoff published reset or revoked access");
         fs::remove(f.home/"Agent.state1");f.session.logoff(SessionStorage(f.home),content);
         const auto saved=SessionStorage(f.home).load(f.profile,content);
-        require(!f.session.state()&&saved&&!saved->state.connected&&saved->state.randomSeed==expected.at("default").at("after")&&
+        require(!f.session.state()&&saved&&!saved->state.connected&&saved->state.randomSeed==expected.at("default").at("after").get<std::uint32_t>()&&
                     computer(saved->state).records.find(1)->fields.at("Password")==password(expected.at("default")),
                 "Logoff did not save the reset before retiring session ownership");
     }
@@ -1385,7 +1385,11 @@ void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool
     }
     Fixture guarded(content,root/"guards",root);guarded.connect();guarded.login();guarded.disable();auto &s=guarded.session;
     for(const auto &mutate:std::vector<std::function<void(SessionState &)>>{
-        [](auto &v){++v.date;},[](auto &v){++v.account.balance;},[](auto &v){v.randomSeed^=1;},
+        [](auto &v){++v.date;},[](auto &v){++v.account.balance;},[](auto &v) {
+            SessionRandom advanced(v.randomSeed);
+            advanced.draw(0, 0);
+            v.randomSeed = advanced.state();
+        },
         [](auto &v){computer(v).records.setField(5,"Extra","stale");},[](auto &v){v.codes.clear();},
         [](auto &v){computer(v).security.systems[0].level++;}}) {
         const auto before=*s.state();auto change=s.prepareSecurityReset();mutate(*s.state());const auto altered=guarded.record();

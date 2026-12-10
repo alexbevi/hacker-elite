@@ -24,17 +24,18 @@ struct NpcMissionOffer {
 struct NpcInvestigatorChoice {
     // Captured actor-cohort index, or -1 to request an agent factory.
     std::int32_t person;
-    std::uint32_t randomSeed;
+    SessionRandomState randomSeed;
     bool operator==(const NpcInvestigatorChoice &) const = default;
 };
 struct NpcMissionChoice {
     // Zero means that the selected rule did not request assignment.
-    std::uint32_t mission, attemptDate, randomSeed;
+    std::uint32_t mission, attemptDate;
+    SessionRandomState randomSeed;
     bool operator==(const NpcMissionChoice &) const = default;
 };
 // Invoked at the selected assignment boundary, before subsequent delay draws.
 // The callback owns a private world and returns its resulting RNG state.
-using NpcMissionAssignment = std::function<std::uint32_t(std::uint32_t, std::uint32_t)>;
+using NpcMissionAssignment = std::function<SessionRandomState(std::uint32_t, SessionRandomState)>;
 // Inputs and callbacks are borrowed only during synchronous preparation.
 class NpcMissionDispatchRule {
   public:
@@ -42,9 +43,9 @@ class NpcMissionDispatchRule {
     NpcMissionDispatchRule(const NpcMissionDispatchRule &) = delete;
     NpcMissionDispatchRule &operator=(const NpcMissionDispatchRule &) = delete;
     SessionNpcWorld initialize(const SessionPopulation &population);
-    NpcInvestigatorChoice chooseAgent(std::span<const NpcInvestigator> people, std::uint32_t seed);
+    NpcInvestigatorChoice chooseAgent(std::span<const NpcInvestigator> people, SessionRandomState seed);
     NpcMissionChoice chooseMission(std::span<const NpcMissionOffer> offers, std::string_view investigator,
-        std::int32_t rating, std::uint32_t now, std::uint32_t notificationDate, std::uint32_t seed,
+        std::int32_t rating, std::uint32_t now, std::uint32_t notificationDate, SessionRandomState seed,
         const NpcMissionAssignment &assign = {});
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();

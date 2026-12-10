@@ -118,7 +118,7 @@ void run(const ContentSet &content, const fs::path &root) {
             }
             require(decodeSessionRecord(bytes,state.profile,content).sameWorld(after),"Fine candidate lost captured facts on reload");
             const auto encoded=wire(after,content);
-            actual={{"mission",encoded["missions"].back()},{"seed",fine.randomSeed},
+            actual={{"mission",encoded["missions"].back()},{"seed",std::get<std::uint32_t>(fine.randomSeed.value())},
                 {"description",formatSessionText(content,"en",fine.mission.description)},
                 {"details",formatSessionText(content,"en",fine.mission.details)}};
         } catch(const ScriptError &error) {

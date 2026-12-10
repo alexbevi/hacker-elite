@@ -81,7 +81,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             "Birth preparation changed a captured host or computer");
         output["generation"]=wire(pending.state(),content);
         if (test.value("stale",false)) {
-            ++state.randomSeed;const auto changed=state;bool rejected=false;
+            SessionRandom changedRandom(state.randomSeed);
+                    changedRandom.draw(0, 0);
+                    state.randomSeed = changedRandom.state();
+                    const auto changed=state;bool rejected=false;
             try {game.commitSecurity(pending);} catch (const std::exception &) {rejected=true;}
             require(rejected&&state.sameWorld(changed)&&files(home)==snapshot,"Stale target birth published a partial world");
             output["stale"]=true;

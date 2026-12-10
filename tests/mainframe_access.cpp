@@ -2480,7 +2480,7 @@ void modemJourney(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool
 }
 
 void verifyDirectoryReissue(const Fixture &f, SessionState staged, const SessionMission &first,
-                            std::uint32_t issuingSeed) {
+                            SessionRandomState issuingSeed) {
     const auto &content = *f.shared->content;
     const auto resources = f.shared->resources->reader();
     const auto home = f.home / "directory-reissue";

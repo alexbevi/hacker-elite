@@ -78,7 +78,7 @@ Json observe(const ContentSet &content, const SessionState &before, const Sessio
             {"headline", text(item.headline)}, {"details", item.details ? Json(text(*item.details)) : Json(nullptr)}});
         require(item.date == (item.type == 77 ? before.date-1 : before.date), "News did not capture its processing date");
     }
-    return {{"after", after.randomSeed}, {"status", *after.actorFacts(actor(test.value("actor", "agent")))->status},
+    return {{"after", std::get<std::uint32_t>(after.randomSeed.value())}, {"status", *after.actorFacts(actor(test.value("actor", "agent")))->status},
         {"administrator", *after.companyWorld->companies[0].administrator},
         {"people", after.population->people.size()}, {"news", after.news ? news : Json(nullptr)}};
 }

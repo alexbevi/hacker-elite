@@ -345,7 +345,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     auto opening = prepareSession(storage, content, profile, create);
     session.publish(opening, content);
     auto *active = session.state();
-    const auto initial = active->date, rng = active->randomSeed;
+    const auto initial = active->date;
+    const auto rng = active->randomSeed;
     auto files = snapshot(home);
     session.updateClock(5000000);
     require(active->date == initial, "Boot-incomplete session invoked the clock");

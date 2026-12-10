@@ -103,7 +103,8 @@ void defaults(const ContentSet &content, const fs::path &root) {
     require(gated.state().account.loan == 3000, "Interest bypassed the shared world gate");
     f.session.commitSecurity(gated);
     state.date = state.worldNextUpdate + 1;
-    const auto deadline = *state.loanInterestNext, random = state.randomSeed;
+    const auto deadline = *state.loanInterestNext;
+    const auto random = state.randomSeed;
     const auto before = f.encoded();
     const auto files = disk(f.home);
     const auto missions = state.missions;

@@ -47,7 +47,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         } else result=rule.advance(before,state,version,units,v.at("connected").get<bool>(),v.at("seed").get<std::uint32_t>(),locations);
         const auto &expected=v.at("expected");
         require(result.bank==bank(expected.at("bank")) && result.work==work(expected.at("work")) &&
-            result.randomSeed==expected.at("seed") && int(result.outcome)==expected.at("outcome"),
+            result.randomSeed==expected.at("seed").get<std::uint32_t>() && int(result.outcome)==expected.at("outcome"),
             "Native deletion oracle differs at vector "+std::to_string(count));
         std::vector<LogDeletionEdit> edits;
         for (const auto &edit:expected.at("edits")) edits.push_back({LogDeletionEdit::Kind(edit.at(0).get<int>()),

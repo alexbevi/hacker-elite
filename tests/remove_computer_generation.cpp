@@ -91,7 +91,7 @@ Json summary(const SessionState &state,const ContentSet &content){
             {"owner",target->company},{"description",text(m.description)},{"public",text(offer.publicDetails)},
             {"details",text(m.details)},{"money",text(*m.contactTerms->moneyReason)},{"target_info",text(*m.contactTerms->targetInformation)}});
     }
-    return {{"seed",state.randomSeed},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
+    return {{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
 }
 void matrix(const fs::path &data,const fs::path &base,const fs::path &root){
     IcuData icu(data);const auto normal=ContentSet::load({base},&icu);

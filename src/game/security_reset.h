@@ -98,7 +98,7 @@ struct SecurityResetCandidate {
     std::vector<SecurityPasswordChange> passwords;
     std::vector<SecurityEnableChange> enabled;
     std::vector<std::size_t> lostLogins;
-    std::uint32_t randomSeed;
+    SessionRandomState randomSeed;
     std::vector<SecurityLogChange> logs{};
     std::vector<SecurityBreachObservation> observations{};
     bool operator==(const SecurityResetCandidate &) const = default;
@@ -107,7 +107,7 @@ struct SecurityBreachRequest {
     std::size_t computer;
     std::int32_t slot;
     const AccessLog &incident;
-    std::uint32_t randomSeed;
+    SessionRandomState randomSeed;
     // Password/system writes preceding this request. Log-bank edits are returned
     // once with the final candidate; admission does not query those banks.
     const SecurityResetCandidate &prefix;
@@ -118,12 +118,12 @@ struct SecurityDeletionRequest {
     const SecurityResetCandidate &prefix;
 };
 struct SecurityRecoveryRequest {
-    std::uint32_t randomSeed;
+    SessionRandomState randomSeed;
     const SecurityResetCandidate &prefix;
 };
 using SecurityDeletionCallback = std::function<SessionNews(const SecurityDeletionRequest &)>;
 using SecurityBreachCallback = std::function<TraceAdmissionResult(const SecurityBreachRequest &)>;
-using SecurityRecoveryCallback = std::function<std::uint32_t(const SecurityRecoveryRequest &)>;
+using SecurityRecoveryCallback = std::function<SessionRandomState(const SecurityRecoveryRequest &)>;
 // Callbacks and captured facts are borrowed only for one synchronous query.
 // Runtime callers must supply a source whose backing resources are still owned.
 using SecurityResetSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
@@ -132,15 +132,15 @@ class SecurityResetRule {
     explicit SecurityResetRule(const ContentSet &content, ScriptCancellation cancellation = {});
     SecurityResetRule(const SecurityResetRule &) = delete;
     SecurityResetRule &operator=(const SecurityResetRule &) = delete;
-    SecurityResetCandidate sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
+    SecurityResetCandidate sweep(std::span<const SecurityResetComputer> computers, SessionRandomState seed,
         const SecurityResetSource &source = {}, std::span<const SecurityResetMission> missions = {},
         const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {},
         const SecurityRecoveryCallback &recover = {});
     SecurityResetCandidate disconnect(std::span<const SecurityResetComputer> computers,
-        std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
+        std::span<const SecurityResetHop> route, std::int32_t cursor, SessionRandomState seed,
         const SecurityResetSource &source = {});
     SecurityResetCandidate changeCodes(std::span<const SecurityResetComputer> computers,
-        std::size_t computer, std::uint32_t seed, const SecurityResetSource &source = {});
+        std::size_t computer, SessionRandomState seed, const SecurityResetSource &source = {});
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
     void cancel() noexcept { _failed = true; }
@@ -149,7 +149,7 @@ class SecurityResetRule {
   private:
     enum class Operation { Sweep, Disconnect, ChangeCodes };
     SecurityResetCandidate prepare(Operation operation, std::span<const SecurityResetComputer> computers,
-        std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
+        std::span<const SecurityResetHop> route, std::int32_t cursor, SessionRandomState seed,
         const SecurityResetSource &source, std::span<const SecurityResetMission> missions = {},
         const SecurityBreachCallback &breach = {}, const SecurityDeletionCallback &deletion = {},
         const SecurityRecoveryCallback &recover = {});

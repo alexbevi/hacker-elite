@@ -83,13 +83,13 @@ std::uint32_t SecurityResetRule::nextDeadline(std::uint32_t date, bool initial) 
         _failed = true; throw std::runtime_error("Security reset deadline evaluation failed: " + _provider);
     }
 }
-SecurityResetCandidate SecurityResetRule::sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
+SecurityResetCandidate SecurityResetRule::sweep(std::span<const SecurityResetComputer> computers, SessionRandomState seed,
     const SecurityResetSource &source, std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach,
     const SecurityDeletionCallback &deletion, const SecurityRecoveryCallback &recover) {
     return prepare(Operation::Sweep, computers, {}, 0, seed, source, missions, breach, deletion, recover);
 }
 SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityResetComputer> computers,
-    std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source) {
+    std::span<const SecurityResetHop> route, std::int32_t cursor, SessionRandomState seed, const SecurityResetSource &source) {
     require(route.size() >= 2 && route.size() <= WorldSecurity::maxRoute && cursor >= 0 && std::size_t(cursor) < route.size());
     std::set<std::size_t> seen;
     for (const auto &hop : route)
@@ -97,17 +97,17 @@ SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityRes
     return prepare(Operation::Disconnect, computers, route, cursor, seed, source);
 }
 SecurityResetCandidate SecurityResetRule::changeCodes(std::span<const SecurityResetComputer> computers,
-    std::size_t computer, std::uint32_t seed, const SecurityResetSource &source) {
+    std::size_t computer, SessionRandomState seed, const SecurityResetSource &source) {
     require(computer < computers.size() && computer < maxWorldHosts && computers[computer].writable);
     return prepare(Operation::ChangeCodes, computers, {}, std::int32_t(computer), seed, source);
 }
 SecurityResetCandidate SecurityResetRule::prepare(Operation operation, std::span<const SecurityResetComputer> computers,
-    std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source,
+    std::span<const SecurityResetHop> route, std::int32_t cursor, SessionRandomState seed, const SecurityResetSource &source,
     std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach,
     const SecurityDeletionCallback &deletion, const SecurityRecoveryCallback &recover) {
     const bool disconnect = operation == Operation::Disconnect;
     const bool changeCodes = operation == Operation::ChangeCodes;
-    validate(computers,operation != Operation::Sweep); require(seed != 0 && missions.size() <= 256);
+    validate(computers,operation != Operation::Sweep); require(seed.valid() && missions.size() <= 256);
     for (const auto &mission : missions) require(text(mission.target, 23));
     if (!checkActive()) throw std::runtime_error("Security reset rule is inactive");
     try {

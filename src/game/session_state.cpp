@@ -420,7 +420,7 @@ void SessionState::validate(const ContentSet &content) const {
     } else {
         require(validStandaloneOnboarding(profile));
     }
-    require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
+    require(randomSeed.valid() && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
     if (winningCodeMask) {
         for (unsigned shift = 0; shift < 32; shift += 8) {

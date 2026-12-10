@@ -164,7 +164,11 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
     }
     Fixture guarded(content,root/"guards");guarded.connect();guarded.login();auto &s=guarded.session;
     for(const auto &mutate:std::vector<std::function<void(SessionState &)>>{
-        [](auto &v){++v.account.balance;},[](auto &v){++v.date;},[](auto &v){v.randomSeed^=1;},
+        [](auto &v){++v.account.balance;},[](auto &v){++v.date;},[](auto &v) {
+            SessionRandom advanced(v.randomSeed);
+            advanced.draw(0, 0);
+            v.randomSeed = advanced.state();
+        },
         [](auto &v){computer(v).records.setField(6,"Extra","stale");},
         [](auto &v){computer(v).records.setField(5,"Password","stale");},
         [](auto &v){++computer(v).security.systems[1].level;},

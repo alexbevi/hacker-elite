@@ -71,7 +71,7 @@ Json observation(const SessionState &s, PersonId id) {
         require(login != logins.end() && npc.codes == std::vector<SessionCode>{{ref.bank,
                     userIdAccessCode(login->name, login->password)}}, "New Agent did not remember its own bank code");
     } else require(npc.codes.empty(), "Ordinary person received an Agent bank code");
-    return {{"after", s.randomSeed}, {"name", p.name}, {"age", p.age}, {"photo", p.photo}, {"voice", p.voice},
+    return {{"after", std::get<std::uint32_t>(s.randomSeed.value())}, {"name", p.name}, {"age", p.age}, {"photo", p.photo}, {"voice", p.voice},
             {"handle", p.agent ? Json(p.agent->handle) : Json(nullptr)},
             {"rank", p.agent ? Json(p.ratings.uplink.value()) : Json(nullptr)}, {"devices", devices}, {"records", records},
             {"finance", {ref.bank, p.ratings.credit.value(), ref.number, account.balance, account.loan}},

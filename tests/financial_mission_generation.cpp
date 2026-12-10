@@ -133,7 +133,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     const auto bytes = encodeSessionRecord(state, content);
     const auto wire = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    return {{"seed", state.randomSeed}, {"next", state.missionBoard->nextMissionId}, {"offers", offers},
+    return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId}, {"offers", offers},
             {"financial", wire["state"]["financial"]}};
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {

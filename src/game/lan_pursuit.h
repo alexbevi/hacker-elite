@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/session_random.h"
 #include "content/content_set.h"
 #include <optional>
 #include <span>
@@ -16,15 +17,16 @@ struct LanPursuit {
 };
 struct LanPursuitStep {
     LanPursuit state;
-    std::uint32_t random;
+    SessionRandomState random;
     bool beginTrace = false, caught = false;
 };
 struct LanInvestigationDate {
-    std::uint32_t date, random;
+    std::uint32_t date;
+    SessionRandomState random;
 };
 LanPursuitStep advanceLanPursuit(const ContentSet &content, const LanPursuit &before, std::uint32_t now,
-    std::optional<std::uint32_t> current, bool sensitive, std::span<const std::uint32_t> path, std::uint32_t random,
+    std::optional<std::uint32_t> current, bool sensitive, std::span<const std::uint32_t> path, SessionRandomState random,
     ScriptCancellation cancellation = {});
-LanInvestigationDate lanInvestigationDate(const ContentSet &content, std::uint32_t date, std::uint32_t random,
+LanInvestigationDate lanInvestigationDate(const ContentSet &content, std::uint32_t date, SessionRandomState random,
     ScriptCancellation cancellation = {});
 } // namespace HackerElite

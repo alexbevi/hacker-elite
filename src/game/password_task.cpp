@@ -220,7 +220,7 @@ class GameSession::PasswordTask final : public Task {
         candidate.validate(_content);
         return std::move(candidate.codes);
     }
-    void check(std::uint64_t revision, std::uint32_t random, const std::shared_ptr<PasswordTargetState> &scope) const {
+    void check(std::uint64_t revision, SessionRandomState random, const std::shared_ptr<PasswordTargetState> &scope) const {
         const auto window = _view.lock();
         require(current() && revision == _revision && window && window->active() &&
                     _session.currentPasswordTarget(scope) && random == _session._state->randomSeed,

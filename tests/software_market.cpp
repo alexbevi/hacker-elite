@@ -128,7 +128,11 @@ void balanceChanges(const IcuData &data, const std::filesystem::path &base, cons
         if (aggregate) for (int changed=0; changed<4; ++changed) {
             auto stale = live.prepare("file-copier");
             const auto before = state;
-            if (changed==0) ++state.randomSeed;
+            if (changed == 0) {
+                SessionRandom changedRandom(state.randomSeed);
+                changedRandom.draw(0, 0);
+                state.randomSeed = changedRandom.state();
+            }
             if (changed==1) ++state.missionBoard->nextMissionId;
             if (changed==2) ++state.worldSchedule->nextSequence;
             if (changed==3) {

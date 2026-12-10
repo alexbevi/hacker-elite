@@ -50,7 +50,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
                 catch (const std::exception &why) { throw std::runtime_error(v.dump()+": "+why.what()); }
             }();
             actual = {
-                {"required", result.required}, {"trace", result.trace}, {"random", result.random.state()}};
+                {"required", result.required}, {"trace", result.trace}, {"random", std::get<std::uint32_t>(result.random.state().value())}};
         } else {
             const auto result = rule.advance(work(v));
             actual = {{"completed", result.completed},

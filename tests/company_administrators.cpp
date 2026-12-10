@@ -30,7 +30,7 @@ Json observation(const SessionState &state) {
         names.push_back({company.name, *company.administrator});
         directors.push_back({company.name, company.managingDirector ? Json(*company.managingDirector) : Json(nullptr)});
     }
-    return {{"after", state.randomSeed}, {"administrators", names}, {"directors", directors}};
+    return {{"after", std::get<std::uint32_t>(state.randomSeed.value())}, {"administrators", names}, {"directors", directors}};
 }
 void checkpoint(const fs::path &root, OnboardingProfile profile) {
     fs::create_directory(root); profile.stage = OnboardingProfile::Stage::GatewaySelected;

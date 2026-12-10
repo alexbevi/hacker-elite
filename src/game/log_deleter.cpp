@@ -57,12 +57,12 @@ LogDeletionAdmission LogDeleterRule::target(const AccessLogBank &bank, const Log
     return {result.work,result.outcome};
 }
 LogDeletionResult LogDeleterRule::advance(const AccessLogBank &bank, const LogDeletionWork &work, float version,
-    std::int32_t units, bool connected, std::uint32_t randomSeed, std::span<const std::string> locations) {
+    std::int32_t units, bool connected, SessionRandomState randomSeed, std::span<const std::string> locations) {
     if (units < 0) throw LogDeletionError("log-deleter.invalid-cpu-work", "CPU work units must be nonnegative, got " + std::to_string(units));
     return evaluate(bank, work, version, units, Operation::Advance, connected, randomSeed, locations);
 }
 LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogDeletionWork &work, float version,
-    std::int32_t value, Operation operation, bool connected, std::uint32_t randomSeed, std::span<const std::string> locations) {
+    std::int32_t value, Operation operation, bool connected, SessionRandomState randomSeed, std::span<const std::string> locations) {
     if (locations.size() > maxWorldHosts)
         throw LogDeletionError("log-deleter.host-limit", "host count " + std::to_string(locations.size()) +
                                " exceeds world limit " + std::to_string(maxWorldHosts));

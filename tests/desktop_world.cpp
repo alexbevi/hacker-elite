@@ -273,7 +273,8 @@ void sendFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path &dat
             state.date = state.worldNextUpdate + 1;
             oldComputer.emplace(f.session.prepareSecurity(SecurityEvent::Update));
         }
-        const auto cursor = state.worldNextUpdate, random = state.randomSeed;
+        const auto cursor = state.worldNextUpdate;
+        const auto random = state.randomSeed;
         const auto files = disk(root / "active");
         const auto send = desktop.buttons().get("sendmail_send");
         SDL_Event duplicate{};

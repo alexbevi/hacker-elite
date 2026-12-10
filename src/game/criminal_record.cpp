@@ -10,7 +10,7 @@ CriminalRecordRule::CriminalRecordRule(const ContentSet &content, ScriptCancella
                                  GenerationInputs::NameAgeAndRating}, std::move(cancellation)) {}
 
 CriminalRecordCandidate CriminalRecordRule::generate(std::string_view name, std::int32_t age,
-                                                    std::int32_t uplinkRating, std::uint32_t randomSeed) {
+                                                    std::int32_t uplinkRating, SessionRandomState randomSeed) {
     if (age < 0 || age > 150 || uplinkRating < 0) throw std::invalid_argument("Invalid criminal record subject");
     const std::array<ScriptValue, 3> arguments{std::string(name), std::int64_t(age), std::int64_t(uplinkRating)};
     return prepare("generate", arguments, name, randomSeed);

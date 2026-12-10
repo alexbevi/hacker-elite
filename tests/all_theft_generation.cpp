@@ -102,7 +102,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
             auto retained=after;retained.randomSeed=state.randomSeed;retained.missionBoard=state.missionBoard;
             writableHost(retained,target).files=state.findHost(target)->files;
             const auto &bank=*after.findHost(target)->files;
-            result={{"seed",after.randomSeed},{"maps",maps},{"reads",reads},{"date",offer.date},{"world_date",state.date},
+            result={{"seed",std::get<std::uint32_t>(after.randomSeed.value())},{"maps",maps},{"reads",reads},{"date",offer.date},{"world_date",state.date},
                 {"position",found-after.missionBoard->offers.begin()},
                 {"payment",mission.payment},{"difficulty",mission.difficulty},{"minimum",offer.minimumRating},{"accept",offer.acceptRating},
                 {"files",files(bank)},{"capacity",bank.memory().size()},

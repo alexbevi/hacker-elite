@@ -131,7 +131,8 @@ void run(const ContentSet &content, const fs::path &root) {
     const auto progress = state.progress;
     const auto missions = state.missions;
     const auto board = state.missionBoard;
-    const auto random = state.randomSeed, date = state.date;
+    const auto random = state.randomSeed;
+    const auto date = state.date;
 #if defined(__unix__) || defined(__APPLE__)
     {
         FileLimit limit;

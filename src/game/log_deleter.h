@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/session_random.h"
 #include "content/content_set.h"
 #include "game/access_log.h"
 #include <source_location>
@@ -35,7 +36,7 @@ struct LogDeletionSample {
 struct LogDeletionResult {
     AccessLogBank bank;
     LogDeletionWork work;
-    std::uint32_t randomSeed = 0;
+    SessionRandomState randomSeed = 0;
     LogDeletionOutcome outcome = LogDeletionOutcome::Unchanged;
     std::vector<LogDeletionEdit> edits;
     std::vector<LogDeletionSample> samples{};
@@ -55,14 +56,14 @@ class LogDeleterRule {
     explicit LogDeleterRule(const ContentSet &content, ScriptCancellation cancellation = {});
     LogDeletionAdmission target(const AccessLogBank &bank, const LogDeletionWork &work, float version, std::int32_t slot);
     LogDeletionResult advance(const AccessLogBank &bank, const LogDeletionWork &work, float version,
-                              std::int32_t units, bool connected, std::uint32_t randomSeed,
+                              std::int32_t units, bool connected, SessionRandomState randomSeed,
                               std::span<const std::string> locations);
     bool checkActive();
     const std::string &provider() const { return _provider; }
   private:
     enum class Operation { Target, Advance };
     LogDeletionResult evaluate(const AccessLogBank &bank, const LogDeletionWork &work, float version,
-                               std::int32_t value, Operation operation, bool connected, std::uint32_t randomSeed,
+                               std::int32_t value, Operation operation, bool connected, SessionRandomState randomSeed,
                                std::span<const std::string> locations);
     const ContentSet *_content;
     ScriptCancellation _cancellation;

@@ -91,7 +91,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
         reads.clear();masks=0;
         const auto result=prepareSocialSecurity(content,input,source);
         require(result.socialSecurity && result.socialSecurity->host=="653.76.235.432" && masks==1 &&
-                    reads==std::vector<std::string>{"data/wordlist.txt"} && result.randomSeed==v.at("after"),
+                    reads==std::vector<std::string>{"data/wordlist.txt"} && result.randomSeed==v.at("after").get<std::uint32_t>(),
                 "Default social role, source cache or ordered RNG differs");
         const auto *computer=result.findComputer(*result.socialSecurity->host);
         const auto *host=result.findHost(computer->address);

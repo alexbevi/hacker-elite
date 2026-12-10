@@ -271,7 +271,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     std::ranges::any_of(systems,[](const auto &s){return s.type==4 && s.enabled;}),"Proxy work changed wrong security system");
             session.state()->speed=0;
         }
-        const auto date=session.state()->date, seed=session.state()->randomSeed;
+        const auto date=session.state()->date;
+        const auto seed=session.state()->randomSeed;
         t.click("ss_commit");
         if (name=="proxy" || name=="bad-result") {
             require(desktop->messages().visible() && session.state()->findComputer(address)->records==bankBefore,

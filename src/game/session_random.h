@@ -2,21 +2,44 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <variant>
 
 namespace HackerElite {
 
-// Uses ScummVM's Common::RandomSource algorithm with per-session state.
-// Native Uplink uses libc rand().
-class SessionRandom {
+class SessionRandomState {
 public:
-    explicit SessionRandom(std::uint32_t seed) : _state(seed ? seed : 1) {}
-    // Inclusive signed bounds; invalid ranges consume no draw. Even a fixed range draws once.
-    std::int32_t draw(std::int32_t minimum, std::int32_t maximum);
-    std::uint32_t state() const { return _state; }
+    struct Linux {
+        std::array<std::uint32_t, 31> words{};
+        std::uint8_t oldest = 0;
+        bool operator==(const Linux &) const = default;
+    };
+
+    SessionRandomState() = default;
+    SessionRandomState(std::uint32_t seed) : _state(seed) {}
+    explicit SessionRandomState(Linux state);
+
+    bool valid() const;
+    const auto &value() const { return _state; }
+    bool operator==(const SessionRandomState &) const = default;
 
 private:
-    std::uint32_t _state;
+    friend class SessionRandom;
+    std::variant<std::uint32_t, Linux> _state{std::uint32_t{0}};
+};
+
+class SessionRandom {
+public:
+    explicit SessionRandom(SessionRandomState state);
+    static SessionRandom fromLinuxSeed(std::uint32_t seed);
+
+    // Inclusive signed bounds; invalid ranges consume no draw. Even a fixed range draws once.
+    std::int32_t draw(std::int32_t minimum, std::int32_t maximum);
+    SessionRandomState state() const { return _state; }
+
+private:
+    SessionRandomState _state;
 };
 
 } // namespace HackerElite

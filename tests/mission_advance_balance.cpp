@@ -75,7 +75,10 @@ void run(const ContentSet &content, const fs::path &root) {
                 require(state.sameWorld(before),"Advance preparation changed the live world");
                 actual["after"]=wire(prepared,content);
                 if(test.value("stale",false)) {
-                    ++state.randomSeed; const auto changed=state;
+                    SessionRandom changedRandom(state.randomSeed);
+                    changedRandom.draw(0, 0);
+                    state.randomSeed = changedRandom.state();
+                    const auto changed=state;
                     bool rejected=false; try{commit(pending);}catch(const std::exception &){rejected=true;}
                     require(rejected && state.sameWorld(changed),"Stale advance published a balance, assignment or fine");
                     actual["stale"]=true; return;

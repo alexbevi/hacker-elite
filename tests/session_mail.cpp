@@ -1007,7 +1007,8 @@ void legacyFacts(const ContentSet &content, const fs::path &root) {
         host.targetable.reset();
     f.session.save(SessionStorage(f.home), content);
     const auto before = disk(f.home);
-    const auto date = state.date, random = state.randomSeed;
+    const auto date = state.date;
+    const auto random = state.randomSeed;
     GameSession restored;
     f.restore(restored);
     require(restored.state()->mail && restored.state()->mail->uplinkScore == 1 &&

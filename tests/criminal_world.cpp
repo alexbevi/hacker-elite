@@ -87,7 +87,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
         reads.clear();masks=0;
         const auto result=prepareCriminalWorld(content,input,source);
         require(result.criminal && result.criminal->host=="785.234.87.124" && masks==1 &&
-                    reads==std::vector<std::string>{"data/wordlist.txt"} && result.randomSeed==v.at("after"),
+                    reads==std::vector<std::string>{"data/wordlist.txt"} && result.randomSeed==v.at("after").get<std::uint32_t>(),
                 "Default criminal role, source cache or ordered RNG differs");
         const auto *computer=result.findComputer(*result.criminal->host);
         const auto *host=result.findHost(computer->address);

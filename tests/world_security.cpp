@@ -30,7 +30,7 @@ Json output(const SecurityEvaluation &r) {
             {"index", s.index},          {"scan_due", s.monitorDeadline},
             {"flagged", s.flagged},      {"next_update", s.nextUpdate},
             {"caught", r.caught},        {"remaining", r.remaining},
-            {"random", r.random.state()}};
+            {"random", std::get<std::uint32_t>(r.random.state().value())}};
 }
 void run(const fs::path &icu, const fs::path &base, const fs::path &root, const fs::path &example) {
     const IcuData data(icu);
@@ -119,7 +119,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         const auto before = state;
         auto result = rule.evaluate(SecurityEvent::Update, context, state, random);
         require(output(result) == record.at("expected"), "Native rational trace delay/variance differs");
-        require(state == before && random.state() == record.at("seed"), "Evaluation changed caller state/RNG");
+        require(state == before && random.state() == record.at("seed").get<std::uint32_t>(), "Evaluation changed caller state/RNG");
         require(output(rule.evaluate(SecurityEvent::Update, context, state, random)) == output(result),
                 "Discarded candidate changed default evaluation");
     }

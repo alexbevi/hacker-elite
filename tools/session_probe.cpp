@@ -34,13 +34,18 @@ int main(int argc, char *argv[]) {
                          "Creation also accepts auto for SEED. Add --locale LOCALE after pack directories for inspection.\n";
             return 2;
         }
-        std::uint32_t seed{};
+        SessionRandom random(0);
         if (!restore) {
             const auto text = argument(seedAt);
-            const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), seed);
-            if ((!start && text=="auto")) seed=acquireSessionRandom().state();
-            else if (error != std::errc{} || end != text.data() + text.size())
-                throw std::runtime_error("Invalid unsigned 32-bit seed");
+            if (!start && text == "auto") {
+                random = acquireSessionRandom();
+            } else {
+                std::uint32_t seed{};
+                const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), seed);
+                if (error != std::errc{} || end != text.data() + text.size())
+                    throw std::runtime_error("Invalid unsigned 32-bit seed");
+                random = SessionRandom(seed);
+            }
         }
         const IcuData data{std::filesystem::path(argv[restore?5:seedAt+1])};
         std::vector<std::filesystem::path> directories;
@@ -76,15 +81,15 @@ int main(int argc, char *argv[]) {
                 const auto path=std::filesystem::path(argv[4]);
                 mask=decodeTiff(Detail::readFile(path,Detail::maxResourceBytes),Detail::pathString(path));
             }
-            const auto state=createSession(content,profile,mask,SessionRandom(seed));
+            const auto state=createSession(content,profile,mask,random);
             auto output=Probe::sessionOutput(state,content,locale);
-            output["initial_random_state"]=SessionRandom(seed).state();
+            output["initial_random_state"]=sessionRandomStateJson(random.state());
             std::cout<<output.dump(2)<<'\n';return 0;
         }
-        const auto chosen = chooseSessionStartDate(content, SessionRandom(seed));
+        const auto chosen = chooseSessionStartDate(content, random);
         const auto f = chosen.date.fields();
         const nlohmann::json output{{"provider", chosen.provider}, {"gameplay_sha256", content.sha256()},
-            {"random_state", chosen.random.state()}, {"date", chosen.date.seconds()},
+            {"random_state", sessionRandomStateJson(chosen.random.state())}, {"date", chosen.date.seconds()},
             {"fields", {{"year", f.year}, {"month", f.month}, {"day", f.day},
                         {"hour", f.hour}, {"minute", f.minute}, {"second", f.second}}}};
         std::cout << output.dump(2) << '\n';

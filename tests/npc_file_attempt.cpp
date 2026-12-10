@@ -96,9 +96,9 @@ void vectors(const ContentSet &content,const Resources::Reader &reader,const fs:
             {"company",computer.company},{"type",computer.security.type},{"speed",computer.security.speed},{"action",computer.security.action},
             {"running",computer.running},{"targetable",*state.findHost(computer.address)->targetable}});
         for(const auto &host:state.hosts)locations.push_back(host.address);
-        output.push_back({{"input",{{"skill",skill},{"seed",state.randomSeed},{"date",state.date},{"owner",person.name},{"local",person.localHost},
+        output.push_back({{"input",{{"skill",skill},{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"date",state.date},{"owner",person.name},{"local",person.localHost},
             {"target",Test::npcTraceTarget},{"computers",computers},{"locations",locations},{"banks",banks(state)}}},
-            {"actual",{{"seed",result.state.randomSeed},{"route",result.observation.route},{"cleanup",result.observation.cleanupHop},{"banks",banks(result.state)}}}});
+            {"actual",{{"seed",std::get<std::uint32_t>(result.state.randomSeed.value())},{"route",result.observation.route},{"cleanup",result.observation.cleanupHop},{"banks",banks(result.state)}}}});
         if(!background) {
             const auto &route=result.observation.route;LogTraceRule rule(content);
             const auto traced=rule.trace(*result.state.companyWorld,route[route.size()-2],route.back(),state.date,16);

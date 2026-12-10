@@ -91,7 +91,7 @@ void run(const std::filesystem::path &data,const std::filesystem::path &base,con
                 require(after.news->size()>=n&&std::equal(state.news->begin(),state.news->end(),after.news->end()-n),
                         "Consequence changed prior news order or values");
             }
-            value={{"outcome",int(candidate.result.outcome)},{"seed",after.randomSeed},
+            value={{"outcome",int(candidate.result.outcome)},{"seed",std::get<std::uint32_t>(after.randomSeed.value())},
                 {"published",candidate.result.newsPublished},{"reported",candidate.result.reported},
                 {"news_count",after.news?after.news->size():0},{"reads",reads}};
             if(candidate.result.newsPublished) {

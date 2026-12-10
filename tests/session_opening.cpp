@@ -43,9 +43,12 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     require(warmUp.state.winningCodeMask == 0x3882485cu,
             "Full opening did not scale the pre-world draws in mask byte order");
     require(warmUp.state.randomSeed == 1137195572, "Full opening did not consume exactly four mask draws");
+    require(std::holds_alternative<SessionRandomState::Linux>(acquireSessionRandom().state().value()),
+            "New sessions did not select the Linux draw stream");
     unsigned calls = 0;
     const auto makeNew = [&](ScriptCancellation cancellation) {
-        ++calls; return createSession(content, profile, mask, SessionRandom(12345), std::move(cancellation));
+        ++calls;
+        return createSession(content, profile, mask, SessionRandom::fromLinuxSeed(12345), std::move(cancellation));
     };
     Resources resources;
     resources.load(liveRoot.parent_path()/"assets", ResourceVariant::WindowsLinux);
@@ -116,6 +119,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     const auto restored = session.publish(fresh, content);
     require(restored.origin == SessionOrigin::Restored && !fresh.state() && session.state()->generation == 3
         && session.state()->bootComplete && !session.state()->connected && session.state()->account.balance == 999
+        && session.state()->randomSeed == active->randomSeed
         && bytes(liveRoot/"Agent.state0") == updated0 && bytes(liveRoot/"Agent.state1") == updated1 && calls == 2,
         "Restore rewrote storage, regenerated content or lost saved values");
     require(first != updated0 && second == updated1, "Fixture did not exercise a newer saved generation");

@@ -64,7 +64,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
             {"target_info",formatSessionText(content,"en",*m.contactTerms->targetInformation)},
             {"security",formatSessionText(content,"en",*m.contactTerms->securityInformation)}});
     }
-    return {{"seed",state.randomSeed},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
+    return {{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);

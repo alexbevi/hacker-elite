@@ -65,7 +65,7 @@ class GameSession::DecypherTask final : public Task {
         std::optional<CypherTarget> scope;
         std::optional<SessionSecurityChange> security;
         std::unique_ptr<DecypherCells> cells;
-        std::uint32_t random = _session._state->randomSeed;
+        SessionRandomState random = _session._state->randomSeed;
         bool worked = false;
         if (!retire) {
             require(grid && grid->active(), "Decypher requires its current cypher page");

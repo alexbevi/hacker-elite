@@ -2,13 +2,29 @@
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
+## Session random stream
+
+New games seed a per-session implementation of the pinned Linux game's glibc
+stream from the platform's random device. The world owns the 31 words and
+their ring position. A prepared operation copies that state, and commit
+publishes the prepared state with its other effects. Opening, registration,
+live callbacks and nested rule invocations carry the same stream.
+[Native comparison](../evidence/session-start-date.md#generating-the-linux-opening-stream-from-a-seed).
+
+`random(minimum, maximum)` retains inclusive int32 bounds. A valid call
+advances one step even when both bounds are equal. The low 31 bits of the
+sample match Linux `rand()` for the default rules' scaled draws. The remaining
+bit supports the full int32 range for custom rules. Runtime v493 records
+the addition of the Linux stream. Existing saves retain their legacy
+xorshift stream.
+
 ## Session starting date and world warm-up
 
 `org.hackerelite.base:session.start-date` is a stateless rule requiring
 `session-start-date-v1`. `choose() -> integer` supplies the date-only path for
 tools and older replacements. The default adds one day, then draws hours
 in -6..5 and minutes in 0..59 until it reaches 24 March 2010. The default
-scales a 31-bit portable draw by the size of each range before truncating.
+scales a 31-bit draw by the size of each range before truncating.
 
 The default also declares `session-world-warm-up-v1` and two optional exports.
 `opening() -> integer` gives the date and stages the Player's initial rank for
@@ -57,12 +73,11 @@ advance time. Retail can also add an elapsed second before a later
 sweep. That second can change where scheduled offers sort relative to
 a starter. [Clock and board comparison](../evidence/session-start-date.md#reopened-mission-boards-with-the-captured-sweep-clocks).
 The [computer sweep](world.md#computer-activity), recipient mail,
-scheduler and starter constructors share one candidate and portable RNG
+scheduler and starter constructors share one candidate and session RNG
 stream. Gameplay callbacks for the warm-up use the opening's world source for
 placement and data files, including births from due events. The mounted
 placement mask scales in bottom-up order before conversion to top-left map
 coordinates. [Mask evidence](../evidence/session-start-date.md#placement-mask-filtering)
-The saved seed is the xorshift state before the wrapped multiply/modulo mapping.
 The loan-interest
 scheduler sees no registered Player accounts during these ticks. The ordered
 opening reserves localhost at `(284, 73)` during generation and warm-up.
@@ -117,7 +132,7 @@ expose the scoped `campaign-state-v1` hosts. Version 4 exposes the named
 binary32 `0.2f` and writes the opening alignment to its pack-owned state.
 A fresh campaign starts Faith at `0.0f`. The default schedules Act 1 scene 2
 for 25 March 2010 at an hour from 0 through 11. The opening and inquiry
-callbacks through Act 2 scene 1 scale 31-bit portable draws for their
+callbacks through Act 2 scene 1 scale 31-bit draws for their
 successor hours. The opening hour advances the same RNG used by warm-up.
 [Native inquiry draws](../evidence/ordinary-missions.md#scaled-inquiry-draws).
 New Game applies this opening directly and queues scene 2. An explicit
@@ -1660,7 +1675,7 @@ validation and 256-KiB limit. Unknown fields/versions, duplicate keys, depth ove
 32, invalid UTF-8/NUL or narrowing numeric conversions reject the whole record.
 Native retail save import is unsupported. See the current save contract for standalone conversions.
 
-State preserves all supported fields and requires nonzero generation and RNG.
+State preserves all supported fields and requires nonzero generation and valid RNG state.
 It stores each text reference's behavior, key and typed arguments, never rendered
 English. An argument is an object with type string/integer/number and value;
 integer-valued doubles retain number type. References allow at most 64 named
@@ -2466,7 +2481,11 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 139. Body 139 keeps the
+Structural conversion accepts bodies 1 through 140. Body 140 stores
+`random_state` as an object with algorithm `linux-glibc`, ring index
+`oldest` in 0..30, and exactly 31 unsigned 32-bit `words`. The words
+cannot all be zero. Bodies 1 through 139 store `random_state` as the nonzero
+unsigned 32-bit xorshift state. Body 139 keeps the
 native name on a later opening bank company when an earlier company
 already has that name. Computers, mailbox actors and stock holdings
 reference the saved company key. Body 138 retains

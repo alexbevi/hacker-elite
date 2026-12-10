@@ -43,8 +43,8 @@ void vectors(const ContentSet &content,const fs::path &root) {
                 input.at("notified").get<std::uint32_t>(),agent.randomSeed);
         }catch(...) {require(!rule.checkActive(),"Failed NPC assignment retained its owner");output.push_back({{"error","mission"}});continue;}
         require(rule.checkActive(),"Valid NPC selection retired its owner");
-        output.push_back({{"person",agent.person},{"selected_seed",agent.randomSeed},{"mission",mission.mission},
-            {"attempt",mission.attemptDate},{"seed",mission.randomSeed}});
+        output.push_back({{"person",agent.person},{"selected_seed",std::get<std::uint32_t>(agent.randomSeed.value())},{"mission",mission.mission},
+            {"attempt",mission.attemptDate},{"seed",std::get<std::uint32_t>(mission.randomSeed.value())}});
     }
     std::cout<<output.dump()<<'\n';
 }

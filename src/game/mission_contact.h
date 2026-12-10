@@ -22,13 +22,13 @@ struct MissionContactResult {
     std::optional<MissionContactTerms> terms;
     std::optional<std::int32_t> upfront;
     SessionText paymentDescription;
-    std::uint32_t randomSeed;
+    SessionRandomState randomSeed;
 };
 // Borrowed input is used only during a synchronous question invocation.
 struct MissionContactInput {
     const SessionMissionOffer &offer;
     unsigned rank;
-    std::uint32_t randomSeed;
+    SessionRandomState randomSeed;
     std::int32_t originalPayment, originalStatus;
     MissionContactProgress progress;
 };

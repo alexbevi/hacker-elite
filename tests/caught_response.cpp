@@ -145,7 +145,7 @@ Json observe(const ContentSet &content,const SessionState &before,const SessionS
     require(isolated.sameWorld(before)&&isolated.generation==before.generation,"Caught response changed logs, counters, grants, scores, events or another host");
     Json position=nullptr;
     if(!after.mail->pending.empty()&&after.mail->pending.front().afterIncoming)position=*after.mail->pending.front().afterIncoming;
-    return {{"passwords",passwords},{"systems",systems},{"seed",after.randomSeed},{"messages",messages},{"position",position},
+    return {{"passwords",passwords},{"systems",systems},{"seed",std::get<std::uint32_t>(after.randomSeed.value())},{"messages",messages},{"position",position},
         {"fines",fines},{"next",after.missionBoard->nextMissionId}};
 }
 void connections(const ContentSet &content, const fs::path &root, const Json &cases) {

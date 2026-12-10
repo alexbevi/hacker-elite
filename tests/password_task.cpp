@@ -298,7 +298,7 @@ void failures(const ContentSet &content, const fs::path &root) {
         auto view = std::make_shared<Window>();
         const auto h = f.launch();
         s.attachPasswordBreaker(h, view);
-        const auto seed = s.state()->randomSeed;
+        auto expectedRandom = s.state()->randomSeed;
         const auto codes = s.state()->codes;
         if (mode == 0) field->preflight = [](bool) { throw std::runtime_error("field preparation failed"); };
         else
@@ -307,12 +307,17 @@ void failures(const ContentSet &content, const fs::path &root) {
                 if (mode == 2) target.close();
                 if (mode == 3) f.connect("128.185.0.4");
                 if (mode == 4) s.attachPasswordBreaker(h, view);
-                if (mode == 5) ++s.state()->randomSeed;
+                if (mode == 5) {
+                    SessionRandom advanced(s.state()->randomSeed);
+                    advanced.draw(0, 0);
+                    expectedRandom = advanced.state();
+                    s.state()->randomSeed = expectedRandom;
+                }
             };
         rejects([&] { s.targetPasswordBreaker(h, target, ""); });
         require(!s.passwordBreaker(h) && s.tutorial(other) && s.tasks()->active() && view->publications == 0 &&
                     field->publications == 0 && s.state()->codes == codes &&
-                    s.state()->randomSeed == seed + (mode == 5 ? 1u : 0u),
+                    s.state()->randomSeed == expectedRandom,
                 "Failed target leaked publication or killed unrelated task");
         require(s.security() && !s.security()->progress.tracing,
                 "Failed target presentation published the security trigger");
@@ -326,7 +331,7 @@ void failures(const ContentSet &content, const fs::path &root) {
         s.attachPasswordBreaker(h, view);
         s.targetPasswordBreaker(h, target, "admin");
         const auto codes = s.state()->codes;
-        std::uint32_t before = 0;
+        SessionRandomState before;
         unsigned publications = 0;
         field->preflight = [&](bool complete) {
             if (!complete) return;
@@ -339,7 +344,7 @@ void failures(const ContentSet &content, const fs::path &root) {
             if (mode == 4) s.state()->codes.push_back({"128.185.0.4", "external change"});
         };
         rejects([&] { f.finish(h); });
-        require(before && !s.passwordBreaker(h) && s.state()->randomSeed == before && field->code.empty() &&
+        require(before.valid() && !s.passwordBreaker(h) && s.state()->randomSeed == before && field->code.empty() &&
                     view->publications == publications && s.state()->codes.size() == codes.size() + (mode == 4 ? 1 : 0),
                 "Stale/failed completion published progress/RNG/code");
         s.state()->codes = codes;
@@ -469,7 +474,7 @@ void providers(const fs::path &base, const IcuData &data, const fs::path &root) 
                 require(!s.passwordBreaker(h) && field->code.empty() && s.state()->codes == codes,
                         "Immediate retirement fabricated completion");
             else {
-                std::uint32_t before = 0;
+                SessionRandomState before;
                 unsigned publications = 0;
                 rejects(
                     [&] {

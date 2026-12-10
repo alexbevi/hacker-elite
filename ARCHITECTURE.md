@@ -41,6 +41,12 @@ validate the candidate. Desktop prepares affected views and cues before one
 checked publication. Failure, cancellation or stale authority leaves the accepted
 world and views intact. Commit does not rerun Lua or consume more RNG.
 
+New games use the pinned Linux game's glibc draw stream implemented in C++.
+The candidate owns the generator state, and each prepared operation copies
+it with the rest of its inputs. Standalone saves restore the original
+per-session stream, including the xorshift stream in older saves.
+[State and wire format](docs/content/sessions.md#session-random-stream).
+
 The [Links and Records ADR](docs/adr/0001-links-and-records-publication.md)
 records their borrowed lifetimes and the order of session and view publication.
 
@@ -660,7 +666,7 @@ and RNG in one private world. The breach callback carries the visible incident's
 date independently of the sweep/publication date. Lua selects variants and draw
 order; C++ validates bounded news storage and catalog recipes before publication.
 Each computer check uses a fresh selected reset VM; generation has a separate
-fresh VM and shares only the candidate and portable RNG. The world publisher
+fresh VM and shares only the candidate and session RNG. The world publisher
 rechecks the full captured state before adopting all effects and emitting ordered
 diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending

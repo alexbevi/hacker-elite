@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_limits.h"
 #include "game/session_record.h"
+#include "game/session_random_json.h"
 #include "content/content_set.h"
 #include "content/json_detail.h"
 #include "debug/session_encoding.h"
@@ -76,6 +77,19 @@ template<class F> auto array(const Json &value, F decode, std::size_t maximum = 
     return result;
 }
 std::vector<std::string> strings(const Json &value) { return array(value, string); }
+SessionRandomState randomState(const Json &value, unsigned version) {
+    if (version < 140)
+        return unsigned32(value);
+    fields(value, {"algorithm", "oldest", "words"});
+    require(value.at("algorithm") == "linux-glibc");
+    SessionRandomState::Linux state;
+    const auto oldest = unsigned32(value.at("oldest"));
+    const auto &words = value.at("words");
+    require(oldest < state.words.size() && words.is_array() && words.size() == state.words.size());
+    state.oldest = static_cast<std::uint8_t>(oldest);
+    std::ranges::transform(words, state.words.begin(), unsigned32);
+    return SessionRandomState(state);
+}
 Json textJson(const SessionText &text) {
     auto arguments = Json::object();
     for (const auto &[key, value] : text.arguments) {
@@ -1427,7 +1441,7 @@ Json stateJson(const SessionState &state, unsigned version) {
     }
     for (const auto &message : state.messages) messages.push_back(messageJson(message));
     for (const auto &mission : state.missions) missions.push_back(missionJson(mission));
-    Json result{{"generation", state.generation}, {"random_state", state.randomSeed}, {"date", state.date},
+    Json result{{"generation", state.generation}, {"random_state", sessionRandomStateJson(state.randomSeed)}, {"date", state.date},
         {"remote_files_initialized", state.remoteFilesInitialized},
         {"world_next_update", state.worldNextUpdate}, {"mail", state.mail ? mailJson(*state.mail) : Json(nullptr)},
         {"mission_board", state.missionBoard ? boardJson(*state.missionBoard) : Json(nullptr)},
@@ -1745,7 +1759,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     }
     result.remoteFilesInitialized = version >= 3 && boolean(value.at("remote_files_initialized"));
     result.generation = unsigned32(value.at("generation")); require(result.generation != 0);
-    result.randomSeed = unsigned32(value.at("random_state")); result.date = unsigned32(value.at("date"));
+    result.randomSeed = randomState(value.at("random_state"), version); result.date = unsigned32(value.at("date"));
     result.bootComplete = boolean(value.at("boot_complete")); result.connected = boolean(value.at("connected"));
     result.speed = unsigned32(value.at("speed")); result.age = unsigned32(value.at("age"));
     const auto &ratings = value.at("ratings"); fields(ratings, {"uplink", "neuromancer", "credit"});
@@ -2044,6 +2058,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.worldSchedule && !value.worldSchedule->hasLegacyEventOrder()) version = 138;
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
                 [](const auto &company) { return company.repeatedName.has_value(); })) version = 139;
+        if (std::holds_alternative<SessionRandomState::Linux>(value.randomSeed.value())) version = 140;
         const Json body{
             {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
         auto bytes = envelope(magic, body.dump());
@@ -2066,7 +2081,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 139))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 140))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

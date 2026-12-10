@@ -474,7 +474,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             if (event.kind == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
         }
         saved.worldNextUpdate = saved.date + 100000;
-        saved.randomSeed ^= 0x1234;
+        SessionRandom advanced(saved.randomSeed);
+        advanced.draw(0, 0);
+        saved.randomSeed = advanced.state();
         saved.links.pop_back();
         saved.hosts.front().display = 2;
         saved.connected = true;

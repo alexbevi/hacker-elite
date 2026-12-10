@@ -98,7 +98,7 @@ void vectors(const ContentSet &content, const fs::path &root) {
         catch (...) { throw std::runtime_error("Invalid admission fixture at vector "+std::to_string(results.size())); }
         const auto before=wire(state,content);const auto originalRecord=encodeSessionRecord(state,content);
         Json names=Json::array();for(const auto &a:target(state).accounts())names.push_back(a.name);
-        Json baseline{{"date",state.date},{"seed",state.randomSeed},{"recent",counters(state)},
+        Json baseline{{"date",state.date},{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"recent",counters(state)},
             {"next",state.missionBoard->nextMissionId},{"pending",pending(state)},
             {"record_next",target(state).records.nextId()},{"record_count",target(state).records.entries().size()},
             {"account_count",target(state).accounts().size()},{"account_names",names}};
@@ -158,7 +158,7 @@ void vectors(const ContentSet &content, const fs::path &root) {
                     "Trace Contact did not check the captured hacker before rank");
             }
             actual={{"outcome",int(generated->result.outcome)},{"mission",generated->result.mission},{"reported",generated->result.reported},
-                {"seed",after.randomSeed},{"recent",counters(after)},{"next",after.missionBoard->nextMissionId},
+                {"seed",std::get<std::uint32_t>(after.randomSeed.value())},{"recent",counters(after)},{"next",after.missionBoard->nextMissionId},
                 {"pending",pending(after)},{"records",added},{"offer",offer},{"text",texts},{"reads",reads}};
             require(rule.checkActive(),"Valid admission retired the selected rule");
         }
@@ -197,7 +197,7 @@ void newsVectors(const ContentSet &content, const fs::path &root) {
             require(!after.news||!state.news||(count>=state.news->size()&&
                 std::equal(state.news->begin(),state.news->end(),after.news->end()-state.news->size())),
                 "Breach news changed prior order or entries");
-            result={{"seed",after.randomSeed},{"published",value.result.newsPublished},{"count",count},
+            result={{"seed",std::get<std::uint32_t>(after.randomSeed.value())},{"published",value.result.newsPublished},{"count",count},
                 {"date",after.date},{"incident",incident.date},{"outcome",int(value.result.outcome)},
                 {"recent",after.findHost(Test::companyInternal)->recentHacks.recent}};
             if(value.result.newsPublished) {

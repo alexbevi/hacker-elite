@@ -35,18 +35,18 @@ bool PersonRecordRule::checkActive() {
     if (_cancellation && _cancellation->load()) _failed = true;
     return !_failed;
 }
-PersonRecordCandidate PersonRecordRule::generate(std::string_view name, std::int32_t age, std::uint32_t randomSeed) {
+PersonRecordCandidate PersonRecordRule::generate(std::string_view name, std::int32_t age, SessionRandomState randomSeed) {
     require(age >= 0 && age <= 150);
     const std::array<ScriptValue, 2> arguments{std::string(name), std::int64_t(age)};
     return prepare("generate", arguments, name, randomSeed);
 }
-PersonRecordCandidate PersonRecordRule::registered(std::string_view name, std::uint32_t randomSeed) {
+PersonRecordCandidate PersonRecordRule::registered(std::string_view name, SessionRandomState randomSeed) {
     const std::array<ScriptValue, 1> arguments{std::string(name)};
     return prepare("registered", arguments, name, randomSeed);
 }
 PersonRecordCandidate PersonRecordRule::prepare(std::string_view operation, std::span<const ScriptValue> arguments,
-                                               std::string_view name, std::uint32_t randomSeed) {
-    require(!name.empty() && name.size() <= 127 && randomSeed != 0);
+                                               std::string_view name, SessionRandomState randomSeed) {
+    require(!name.empty() && name.size() <= 127 && randomSeed.valid());
     RecordBank{}.append({{"Name", std::string(name)}});
     if (!checkActive()) throw std::runtime_error("Person record rule is inactive");
     try {

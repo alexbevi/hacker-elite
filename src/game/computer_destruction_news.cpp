@@ -19,7 +19,7 @@ std::int32_t integer(const ScriptValue &value) {
 }
 ComputerDestructionNewsResult prepareComputerDestructionNews(const ContentSet &content,
     const ComputerDestructionNewsInput &input, ScriptCancellation cancellation) {
-    require(input.date && input.randomSeed && !input.address.empty() && text(input.address,23) &&
+    require(input.date && input.randomSeed.valid() && !input.address.empty() && text(input.address,23) &&
         text(input.company,63) && !input.computer.empty() && text(input.computer,63));
     const auto selected = content.behavior(computerDestructionNewsTarget);
     const char *phase = "contract";

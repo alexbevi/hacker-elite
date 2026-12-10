@@ -87,7 +87,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
         }
         banks.push_back({{"address", computer.address}, {"capacity", bank.memory().size()}, {"files", files}});
     }
-    return {{"seed", state.randomSeed}, {"next", state.missionBoard->nextMissionId},
+    return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId},
         {"offers", offers}, {"banks", banks}};
 }
 void clockSchedule(const ContentSet &content, const SessionState &initial) {
@@ -292,7 +292,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                     "No-offer candidate changed world data or scheduled more than one successor");
             session.commitSecurity(pending);
             require(state.sameWorld(expected), "No-offer publication lost the candidate RNG or deadline");
-            seeds.push_back(state.randomSeed);
+            seeds.push_back(std::get<std::uint32_t>(state.randomSeed.value()));
             if (i == 0) {
                 storage.save(state, content);
                 auto restored = prepareSession(storage, content, profile, {});
@@ -302,7 +302,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                 session.publish(restored, content);
             }
         }
-        std::cout << Json{{"no_offer", custom ? "custom" : "default"}, {"input", fixture.randomSeed},
+        std::cout << Json{{"no_offer", custom ? "custom" : "default"}, {"input", std::get<std::uint32_t>(fixture.randomSeed.value())},
                           {"date", start}, {"seeds", std::move(seeds)}} << '\n';
     }
 }
@@ -350,7 +350,7 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
     auto reopened = prepareSession(storage, content, profile, {});
     require(reopened.state()->sameWorld(state) && reopened.state()->worldSchedule == expectedQueue,
             "Paired generation changed its saved board, RNG or deadlines on reopen");
-    std::cout << Json{{"paired_generation", true}, {"input", initial.randomSeed}, {"date", state.date},
+    std::cout << Json{{"paired_generation", true}, {"input", std::get<std::uint32_t>(initial.randomSeed.value())}, {"date", state.date},
                       {"result", summary(*reopened.state(), content)}} << '\n';
 }
 

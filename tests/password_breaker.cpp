@@ -51,7 +51,7 @@ Json output(const PasswordBreakerEvaluation &r) {
             {"counter", r.progress.counter},
             {"locked", r.progress.locked},
             {"guess", hex(r.progress.guess)},
-            {"random", r.random.state()},
+            {"random", std::get<std::uint32_t>(r.random.state().value())},
             {"status", names[static_cast<unsigned>(r.status)]},
             {"events", r.lockedEvents}};
 }

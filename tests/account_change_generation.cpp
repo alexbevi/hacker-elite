@@ -60,7 +60,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
             {"employer", text(m.employer)}, {"contact", m.contact}, {"money", text(*m.contactTerms->moneyReason)},
             {"target_info", text(*m.contactTerms->targetInformation)}, {"security", text(*m.contactTerms->securityInformation)}});
     }
-    return {{"seed", state.randomSeed}, {"next", state.missionBoard->nextMissionId}, {"offers", offers}};
+    return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId}, {"offers", offers}};
 }
 void emptyBankPool(const ContentSet &content, const SessionState &original) {
     const CompanyWorldSource source{

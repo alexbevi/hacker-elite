@@ -301,8 +301,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             token->store(true);
         if (key == "balance")
             ++f.game.state()->account.balance;
-        if (key == "rng")
-            ++f.game.state()->randomSeed;
+        if (key == "rng") {
+            SessionRandom advanced(f.game.state()->randomSeed);
+            advanced.draw(0, 0);
+            f.game.state()->randomSeed = advanced.state();
+        }
         if (key == "bank")
             f.bank().setField(dataId, "Tag", "external");
         if (key == "security") {

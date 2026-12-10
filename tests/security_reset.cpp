@@ -42,7 +42,7 @@ Json encoded(const SecurityResetCandidate &candidate) {
     Json passwords=Json::array(), enabled=Json::array();
     for (const auto &p : candidate.passwords) passwords.push_back({p.computer,p.record,p.password});
     for (const auto &s : candidate.enabled) enabled.push_back({s.computer,s.system});
-    return {{"passwords",passwords},{"enabled",enabled},{"lost",candidate.lostLogins},{"after",candidate.randomSeed}};
+    return {{"passwords",passwords},{"enabled",enabled},{"lost",candidate.lostLogins},{"after",std::get<std::uint32_t>(candidate.randomSeed.value())}};
 }
 void breachRules(const ContentSet &content,SecurityResetComputer computer,const SecurityResetSource &source) {
     for(auto &system:computer.systems)system.enabled=true;

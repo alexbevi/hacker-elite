@@ -8,6 +8,6 @@ class CriminalRecordRule final : public PersonRecordRule {
   public:
     explicit CriminalRecordRule(const ContentSet &content, ScriptCancellation cancellation = {});
     CriminalRecordCandidate generate(std::string_view name, std::int32_t age, std::int32_t uplinkRating,
-                                     std::uint32_t randomSeed);
+                                     SessionRandomState randomSeed);
 };
 } // namespace HackerElite

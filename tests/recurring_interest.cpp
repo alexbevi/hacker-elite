@@ -128,7 +128,7 @@ void same(const Fixture &continuous, const Fixture &restarted) {
     require(continuous.encoded() == restarted.encoded(),
             "Uninterrupted and restarted worlds differ in canonical state, RNG, schedule or order");
 }
-void checkCharge(const Fixture &f, bool custom, unsigned count, std::uint32_t first, std::uint32_t random) {
+void checkCharge(const Fixture &f, bool custom, unsigned count, std::uint32_t first, SessionRandomState random) {
     const auto &s = *f.session->state();
     const auto &expected = custom ? cappedLoans : nativeLoans;
     require(count && count <= expected.size() && s.account.loan == expected[count - 1] && s.account.balance == 3000 &&
@@ -384,7 +384,7 @@ void membershipNotice(SDL_Renderer &renderer, Fixture &fixture, int fee) {
     check(SDL_RenderPresent(&renderer));
 }
 
-void checkMembershipWorld(const SessionState &state, int fee, int payments, std::uint32_t random,
+void checkMembershipWorld(const SessionState &state, int fee, int payments, SessionRandomState random,
                           std::size_t playerMessages) {
     const auto &member = *state.findPerson(7);
     const auto &accountless = *state.findPerson(10);

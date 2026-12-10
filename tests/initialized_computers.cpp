@@ -80,7 +80,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         const auto result = prepareInitializedComputers(content, before, source, true);
         require(result.initializedWorld && result.initializedWorld->roles.size() == 6 &&
                     result.companyWorld->computers.size() == 8 && result.companyWorld->companies.size() == 4 &&
-                    result.randomSeed == v.at("after") && reads == std::vector<std::string>{"data/wordlist.txt"},
+                    result.randomSeed == v.at("after").get<std::uint32_t>() && reads == std::vector<std::string>{"data/wordlist.txt"},
                 "Default initialized roles/order/resource/RNG differ from independent vectors");
         const auto *internal = result.findComputer("128.185.0.8"), *bank = result.findComputer(state.account.bank);
         require(internal && bank && internal->name == "Uplink Internal Services System" && internal->company == "Uplink" &&
@@ -152,7 +152,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     std::ifstream largeInput(root / "large-vector.json");
     const auto expectedLarge = Json::parse(largeInput);
     const auto large = prepareInitializedComputers(content, state, [&](auto) { return largePool; }, true);
-    require(large.randomSeed == expectedLarge.at("after") &&
+    require(large.randomSeed == expectedLarge.at("after").get<std::uint32_t>() &&
                 large.findComputer("128.185.0.8")->accounts()[0].password == expectedLarge.at("passwords")[0][2].get<std::string>(),
             "Maximum admitted password resource exhausted the VM or changed native draws");
     phase = "budget failure classification";

@@ -13,7 +13,7 @@ void require(bool valid) {
 }
 class Invocation {
   public:
-    Invocation(const ContentSet &content, std::uint32_t seed, ScriptCancellation cancellation,
+    Invocation(const ContentSet &content, SessionRandomState seed, ScriptCancellation cancellation,
                std::vector<ScriptHostFunction> bindings = {})
         : random(seed), _cancellation(std::move(cancellation)) {
         const auto selected = content.behavior(target);
@@ -49,7 +49,7 @@ class Invocation {
 } // namespace
 
 LanPursuitStep advanceLanPursuit(const ContentSet &content, const LanPursuit &before, std::uint32_t now,
-        std::optional<std::uint32_t> current, bool sensitive, std::span<const std::uint32_t> path, std::uint32_t random,
+        std::optional<std::uint32_t> current, bool sensitive, std::span<const std::uint32_t> path, SessionRandomState random,
         ScriptCancellation cancellation) {
     require(current ? !path.empty() : path.empty() && before.phase == LanPursuitPhase::Dormant);
     const auto elapsed = static_cast<std::uint32_t>(now - before.armedAt);
@@ -102,7 +102,7 @@ LanPursuitStep advanceLanPursuit(const ContentSet &content, const LanPursuit &be
     return next;
 }
 
-LanInvestigationDate lanInvestigationDate(const ContentSet &content, std::uint32_t date, std::uint32_t random,
+LanInvestigationDate lanInvestigationDate(const ContentSet &content, std::uint32_t date, SessionRandomState random,
         ScriptCancellation cancellation) {
     Invocation rule(content, random, std::move(cancellation));
     const std::array<ScriptValue, 1> args{std::int64_t(date)};

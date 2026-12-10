@@ -48,7 +48,7 @@ Json observation(const SessionState &state) {
         require(company.administrator.has_value(), "Replacement lost administrator capture");
         names.push_back({company.name, *company.administrator});
     }
-    return {{"after", state.randomSeed}, {"administrators", names}};
+    return {{"after", std::get<std::uint32_t>(state.randomSeed.value())}, {"administrators", names}};
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
     IcuData icu(data); const auto content = ContentSet::load({base}, &icu);

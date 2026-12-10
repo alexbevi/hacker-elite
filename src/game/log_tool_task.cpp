@@ -45,14 +45,14 @@ struct DeletionTool {
             locations.push_back(host.address);
         return rule.advance(bank, work, version, units, before.connected, before.randomSeed, locations);
     }
-    static bool needsPublication(const Result &result, const AccessLogBank &bank, std::uint32_t seed) {
+    static bool needsPublication(const Result &result, const AccessLogBank &bank, SessionRandomState seed) {
         return result.bank != bank || !result.edits.empty() || result.randomSeed != seed;
     }
     static void apply(SessionState &state, const LogBankReference &source, const Result &result,
                       const ContentSet &content) {
         applyLogDeletion(state, source, result, content);
     }
-    static auto seed(const Result &result, std::uint32_t) { return result.randomSeed; }
+    static auto seed(const Result &result, SessionRandomState) { return result.randomSeed; }
     static Sample sample(const Work &work, std::size_t extent, Outcome outcome) {
         return {work, extent, outcome};
     }
@@ -83,14 +83,14 @@ struct RecoveryTool {
                           std::int32_t units, const SessionState &before) {
         return rule.advance(bank, work, version, units, before.connected);
     }
-    static bool needsPublication(const Result &result, const AccessLogBank &bank, std::uint32_t) {
+    static bool needsPublication(const Result &result, const AccessLogBank &bank, SessionRandomState) {
         return result.bank != bank || result.restoredSlot.has_value();
     }
     static void apply(SessionState &state, const LogBankReference &source, const Result &result,
                       const ContentSet &) {
         applyLogRecovery(state, source, result);
     }
-    static auto seed(const Result &, std::uint32_t value) { return value; }
+    static auto seed(const Result &, SessionRandomState value) { return value; }
     static Sample sample(const Work &work, std::size_t, Outcome outcome) { return {work, outcome}; }
     static bool finished(const Sample &sample) { return sample.outcome == Outcome::Restored; }
     static void reportEdits(const Result &result, TaskHandle task, const std::string &provider) {

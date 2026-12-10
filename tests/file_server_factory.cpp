@@ -85,7 +85,7 @@ void run(const std::filesystem::path &data,const std::filesystem::path &base,con
             }
             require(retained.sameWorld(state),"Factory changed existing facts or unrelated domains");
             const auto &host=*after.findHost(address);const auto &computer=*after.findComputer(address);
-            result={{"created",created},{"address",address},{"seed",after.randomSeed},{"reads",reads},
+            result={{"created",created},{"address",address},{"seed",std::get<std::uint32_t>(after.randomSeed.value())},{"reads",reads},
                 {"name",computer.name},{"caption",formatSessionText(*selected,"en",host.name)},
                 {"owner",formatSessionText(*selected,"en",host.owner)},{"x",host.location.x},{"y",host.location.y},
                 {"listed",host.listed},{"display",host.display},{"targetable",host.targetable.value()},

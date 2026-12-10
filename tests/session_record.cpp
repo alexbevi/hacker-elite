@@ -2559,6 +2559,64 @@ void progressRecords(SessionState state, const ContentSet &content) {
     bad["version"] = 127;
     reject(bad);
 }
+void linuxRandomRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    for (const auto &[seed, first] : std::array{std::pair{0u, 1804289383}, std::pair{0x80000000u, 1336741213},
+                                               std::pair{0xffffffffu, 254925627}})
+        require(SessionRandom::fromLinuxSeed(seed).draw(0, INT32_MAX) == first, "Linux seed expansion changed");
+    auto random = SessionRandom::fromLinuxSeed(7);
+    for (const auto expected : {1045618677, 1863967299, 1272579899, 461085871})
+        require(random.draw(0, INT32_MAX) == expected, "Linux opening samples changed");
+    for (int i = 4; i < 87516; ++i)
+        random.draw(0, INT32_MAX);
+    state.randomSeed = random.state();
+    const auto encoded = encodeSessionRecord(state, content);
+    const auto wire = Json::parse(encoded.begin() + 8, encoded.end() - 4);
+    const auto restored = decodeSessionRecord(encoded, state.profile, content);
+    require(wire["version"] == 140 && encodeSessionRecord(restored, content) == encoded && restored.sameWorld(state),
+            "Linux RNG state changed during save round trip");
+    auto resumed = SessionRandom(restored.randomSeed);
+    require(resumed.draw(0, INT32_MAX) == 0x072b476f, "Reload lost the next registration draw");
+    for (int i = 87517; i < 89301; ++i)
+        resumed.draw(0, INT32_MAX);
+    require(resumed.draw(0, INT32_MAX) == 0x128104ee, "Reload lost the inquiry draw stream");
+    const auto before = resumed.state();
+    try {
+        resumed.draw(3, 2);
+        throw std::runtime_error("Linux RNG accepted a reversed draw range");
+    } catch (const std::invalid_argument &) {
+        require(resumed.state() == before, "A rejected draw advanced the Linux stream");
+    }
+    auto reference = resumed;
+    reference.draw(INT32_MIN, INT32_MAX);
+    require(resumed.draw(-3, -3) == -3 && resumed.state() == reference.state(),
+            "A fixed bound did not consume exactly one Linux draw");
+
+    const auto reject = [&](const Json &value) {
+        rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    auto bad = wire;
+    bad["version"] = 139;
+    reject(bad);
+    bad = wire;
+    bad["state"]["random_state"] = 7;
+    reject(bad);
+    bad = wire;
+    bad["state"]["random_state"]["algorithm"] = "unknown";
+    reject(bad);
+    bad = wire;
+    bad["state"]["random_state"]["oldest"] = 31;
+    reject(bad);
+    bad = wire;
+    bad["state"]["random_state"]["words"].erase(0);
+    reject(bad);
+    bad = wire;
+    bad["state"]["random_state"]["words"][2] = 4294967296ULL;
+    reject(bad);
+    bad = wire;
+    bad["state"]["random_state"]["words"] = std::array<std::uint32_t, 31>{};
+    reject(bad);
+}
 void winningCodeRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto legacy = encodeSessionRecord(state, content);
@@ -3551,6 +3609,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     gatewayValueRecords(state, content);
     progressRecords(state, content);
     winningCodeRecords(state, content);
+    linuxRandomRecords(state, content);
     seizureRecords(state, content);
     personNameRecords(state, content);
     gatewayInstanceRecords(state, content);

@@ -92,7 +92,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                     result.population->academicHost == "443.65.765.2" &&
                     result.companyWorld->companies.size() == state.companyWorld->companies.size() + 81 &&
                     result.companyWorld->computers.size() == state.companyWorld->computers.size() + 163 &&
-                    result.hosts.size() == state.hosts.size() + 163 && result.randomSeed == v.at("after"),
+                    result.hosts.size() == state.hosts.size() + 163 && result.randomSeed == v.at("after").get<std::uint32_t>(),
                 "Population counts, roles or RNG order differ");
         require(result.personNames == SessionPersonNames{v.at("pools").at("forenames").get<std::string>(),
                     v.at("pools").at("surnames").get<std::string>(), v.at("pools").at("aliases").get<std::string>()},

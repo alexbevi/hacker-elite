@@ -87,7 +87,7 @@ void ComputerActivity::apply(SessionState &state) && noexcept {
 }
 
 ComputerActivity prepareComputerActivity(const ContentSet &content, const SessionState &state,
-                                         std::uint32_t seed, ScriptCancellation cancellation,
+                                         SessionRandomState seed, ScriptCancellation cancellation,
                                          const ComputerActivityContext &context) {
     require(state.companyWorld && state.date, "Computer activity requires a dated computer world");
     const auto selected = content.behavior(target);

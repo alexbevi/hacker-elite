@@ -26,7 +26,7 @@ void run(const std::filesystem::path &data,const std::filesystem::path &base,con
     for(const auto &v:vectors) {
         const auto candidate=rule.generate("Zoë O'Connor",v.at("age").get<std::int32_t>(),
             v.at("rating").get<std::int32_t>(),v.at("seed").get<std::uint32_t>());
-        require(candidate.fields==v.at("fields").get<RecordFields>() && candidate.randomSeed==v.at("after"),
+        require(candidate.fields==v.at("fields").get<RecordFields>() && candidate.randomSeed==v.at("after").get<std::uint32_t>(),
                 "Criminal fields/conditional draws differ at seed "+v.at("seed").dump());
     }
     require(rule.registered("Registered Agent",12345)==CriminalRecordCandidate{

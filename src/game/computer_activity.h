@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "game/session_random.h"
 #include "scripts/program.h"
 #include "game/access_log.h"
 #include "game/file_bank.h"
@@ -28,12 +29,12 @@ public:
     bool changedLogs() const;
     bool stoppedComputers() const { return bool(_shutdownWorld); }
     bool addedComputers() const;
-    std::uint32_t randomSeed() const { return _randomSeed; }
+    SessionRandomState randomSeed() const { return _randomSeed; }
     bool current(const SessionState &state) const;
     void apply(SessionState &state) && noexcept;
 
 private:
-    friend ComputerActivity prepareComputerActivity(const ContentSet &, const SessionState &, std::uint32_t,
+    friend ComputerActivity prepareComputerActivity(const ContentSet &, const SessionState &, SessionRandomState,
                                                      ScriptCancellation, const ComputerActivityContext &);
     struct Observation {
         std::string name, address;
@@ -52,14 +53,14 @@ private:
     std::vector<Change> _changes;
     std::unique_ptr<SessionState> _shutdownWorld;
     std::uint32_t _date = 0;
-    std::uint32_t _randomSeed = 0;
+    SessionRandomState _randomSeed;
     bool _requested = false;
     bool _infectionHistoryKnown = false;
 };
 
 bool supportsLiveComputerActivity(const SessionState &state);
 ComputerActivity prepareComputerActivity(const ContentSet &content, const SessionState &state,
-                                         std::uint32_t seed, ScriptCancellation cancellation = {},
+                                         SessionRandomState seed, ScriptCancellation cancellation = {},
                                          const ComputerActivityContext &context = {});
 
 // Applies one sweep to a private world after the shared update gate admits it.

@@ -490,7 +490,9 @@ class SessionCreation(unittest.TestCase):
 
     def test_automatic_seed_is_a_complete_candidate(self):
         state = self.invoke(seed="auto")
-        self.assertGreater(state["initial_random_state"], 0)
+        self.assertEqual(state["initial_random_state"]["algorithm"], "linux-glibc")
+        self.assertEqual(len(state["initial_random_state"]["words"]), 31)
+        self.assertNotEqual(state["random_state"], state["initial_random_state"])
         self.assertEqual(len(state["hosts"]), 6)
         self.assertEqual(state["messages"][0]["date"], state["date"])
 

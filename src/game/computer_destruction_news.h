@@ -14,13 +14,14 @@ class ComputerDestructionNewsError : public ScriptError {
     const std::string phase, provider;
 };
 struct ComputerDestructionNewsInput {
-    std::uint32_t date, randomSeed;
+    std::uint32_t date;
+    SessionRandomState randomSeed;
     std::string address, company, computer;
     bool filesDeleted;
 };
 struct ComputerDestructionNewsResult {
     SessionNews news;
-    std::uint32_t randomSeed;
+    SessionRandomState randomSeed;
 };
 // The selected rule draws from a private RNG and returns owned text recipes.
 ComputerDestructionNewsResult prepareComputerDestructionNews(const ContentSet &content,

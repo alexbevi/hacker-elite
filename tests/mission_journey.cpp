@@ -2164,7 +2164,7 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
                 mission.target + " (kind " + std::to_string(mission.type) + ", difficulty " + std::to_string(mission.difficulty) +
                 ", payment " + std::to_string(mission.payment) + ")");
         require(state.companyWorld->computers.size()==computerCount+(birth?1:0)+(deletion?0:1),"ALL source/delivery birth count differs");
-        require(state.randomSeed==test.at("rng"),"ALL generation RNG differs from the independent model");
+        require(state.randomSeed==test.at("rng").get<std::uint32_t>(),"ALL generation RNG differs from the independent model");
         t.capture("generated-board");t.accept(job);t.assignedBrief(mission,"all-brief");
         t.submit(mission.id,{},Tour::Submission::Retry);
         require(state.news->empty(),"Premature claim published completion news");
@@ -2625,7 +2625,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         require(state.findHost(target)->files->entries().empty() && state.npcWorld->people[1].missions.empty(),
                 "NPC incident did not delete its actual source and consume its job");
         if (state.missionBoard->offers.size() != 1) {
-            Json observed{{"seed", state.randomSeed}, {"computers", Json::array()}};
+            Json observed{{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"computers", Json::array()}};
             for (const auto address : {target, relays[0], relays[1], relays[2], relays[3], origin}) {
                 Json rows = Json::array();
                 for (const auto &entry : state.findComputer(address)->logs->entries())
@@ -3478,7 +3478,7 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
         require(state.missionBoard->offers.size() == 1, "Recurring account-change event did not create its native offer");
         const auto offer = state.missionBoard->offers.front(); mission = offer.mission;
         require(mission.type == 7 && mission.accountChange && mission.codes.empty() &&
-            mission.payment == test.at("payment") && state.randomSeed == test.at("rng"),
+            mission.payment == test.at("payment") && state.randomSeed == test.at("rng").get<std::uint32_t>(),
             "Recurring account-change offer lost its selected terms or native RNG order");
         const auto &objective = *mission.accountChange;
         require(objective.source.number == test.at("from") && objective.destination.number == test.at("to") &&
@@ -4449,7 +4449,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
         state.randomSeed=test.at("seed").get<std::uint32_t>();state.date=due(WorldEventKind::MissionGeneration)+1;t.frame(1001);
         require(state.missionBoard->offers.size()==1,"Native kind-8 event did not create one offer");const auto offer=state.missionBoard->offers.front();mission=offer.mission;
-        require(mission.type==8 && mission.payment==test.at("payment") && mission.target==test.at("target").get<std::string>() && state.randomSeed==test.at("rng") &&
+        require(mission.type==8 && mission.payment==test.at("payment") && mission.target==test.at("target").get<std::string>() && state.randomSeed==test.at("rng").get<std::uint32_t>() &&
             mission.links==std::vector<std::string>{mission.target} && mission.codes.empty(),"Generated remove-computer terms or constructor RNG differ");
         t.showOffer(offer);t.capture("remove-board");const auto admissionBalance=state.account.balance;
         if(custom) {

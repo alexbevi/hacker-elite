@@ -161,7 +161,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     auto staleWorld = live.session.prepareWorldUpdate();
     auto moved = std::move(pending);
     rejects([&] { live.session.commitAcademicEdit(pending, content); });
-    const auto seed=live.session.state()->randomSeed, date=live.session.state()->date;
+    const auto seed=live.session.state()->randomSeed;
+    const auto date=live.session.state()->date;
     live.session.commitAcademicEdit(moved, content); verify(*live.session.state());
     rejects([&] { live.session.commitAcademicEdit(moved, content); });
     rejects([&] { live.session.commitSecurity(staleWorld); });

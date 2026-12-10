@@ -72,7 +72,7 @@ void run(const ContentSet &content,const fs::path &root) {
             if(test.value("order",false)) {
                 Json hooks=Json::array();SessionMail mail(content);
                 auto delivered=mail.prepare(state,[&](const SessionState &value,const SessionMission &completed) {
-                    hooks.push_back({{"mission",completed.id},{"seed",value.randomSeed},{"balance",value.account.balance}});
+                    hooks.push_back({{"mission",completed.id},{"seed",std::get<std::uint32_t>(value.randomSeed.value())},{"balance",value.account.balance}});
                     auto candidate=value;SessionRandom random(candidate.randomSeed);(void)random.draw(0,9);candidate.randomSeed=random.state();
                     candidate.validate(content);
                     return TraceAdmissionCandidate{std::move(candidate),{TraceAdmissionOutcome::Declined,random.state(),0,false,false}};
@@ -83,7 +83,10 @@ void run(const ContentSet &content,const fs::path &root) {
                 auto pending=game.prepareWorldUpdate();const auto prepared=pending.state();
                 require(state.sameWorld(before),"Reward preparation changed the live world");
                 if(test.value("stale",false)) {
-                    ++state.randomSeed;const auto changed=state;bool rejected=false;
+                    SessionRandom changedRandom(state.randomSeed);
+                    changedRandom.draw(0, 0);
+                    state.randomSeed = changedRandom.state();
+                    const auto changed=state;bool rejected=false;
                     try{game.commitSecurity(pending);}catch(const std::exception &){rejected=true;}
                     require(rejected&&state.sameWorld(changed),"Stale reward published a partial world");
                     actual={{"after",wire(prepared,content)},{"stale",true}};

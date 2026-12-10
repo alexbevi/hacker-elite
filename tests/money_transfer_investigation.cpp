@@ -106,7 +106,7 @@ void run(const ContentSet &content, const fs::path &root) {
                 require(decodeSessionRecord(bytes, state.profile, content).sameWorld(after),
                         "Saved factory result lost captured facts");
             }
-            actual = {{"outcome", int(generated->result.outcome)}, {"seed", after.randomSeed},
+            actual = {{"outcome", int(generated->result.outcome)}, {"seed", std::get<std::uint32_t>(after.randomSeed.value())},
                 {"next", after.missionBoard->nextMissionId}, {"offer", offer}, {"text", rendered}};
         }
         require(wire(state, content) == before, "Factory changed its borrowed input");

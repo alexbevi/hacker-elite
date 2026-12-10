@@ -61,7 +61,7 @@ void rules(const ContentSet &content,const IcuData &data,const fs::path &base,co
         const auto question = static_cast<Q>(v.at("question").get<int>());
         const auto result = rule.question(question,{offer,v.at("rank").get<unsigned>(),v.at("seed").get<std::uint32_t>(),101,0,{}});
         require(result.outcome==O::Answered && result.terms && result.terms->payment==v.at("expected_payment") &&
-                    result.terms->status==v.at("expected_status") && result.randomSeed==v.at("expected_seed") &&
+                    result.terms->status==v.at("expected_status") && result.randomSeed==v.at("expected_seed").get<std::uint32_t>() &&
                     result.terms->progress.moneyRequested==(question==Q::MoreMoney) &&
                     result.terms->progress.upfrontRequested==(question!=Q::MoreMoney),
                 "Independent Contact probability/RNG/term vector differs");

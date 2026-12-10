@@ -188,7 +188,9 @@ SessionState prepareMessageSenders(const ContentSet &content, const SessionState
     result.validate(content);
     return result;
 }
-SessionRandom acquireSessionRandom() { return SessionRandom(static_cast<std::uint32_t>(std::random_device{}())); }
+SessionRandom acquireSessionRandom() {
+    return SessionRandom::fromLinuxSeed(static_cast<std::uint32_t>(std::random_device{}()));
+}
 Image loadSessionMask(const Resources &resources, bool defcon) {
     return loadSessionMask(resources.reader(), defcon);
 }
