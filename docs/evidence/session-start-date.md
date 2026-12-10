@@ -8454,6 +8454,41 @@ entry cursor and recipient where applicable. The tick ended at draw
 offers, fourteen news items and eleven pending events. A fresh
 standalone process reopened the offer, account, program and queue.
 
+###### Independent Linux Tracer follow-ups at seed 123456
+
+The pinned Linux replay reconstructed the fifteen accepted ticks.
+Standalone reopened the Tracer offer at draw 105,451. Both held
+the game clock one second past each stored deadline. Standalone
+saved and reopened each new checkpoint in a fresh process.
+
+| Held game time in 2010 | Dispatch | Callbacks | Ending draw | Ending cursor | Offers | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 4 May 00:00:01 | Ordinary expiry | 10 | 106,206 | 4,246,421,432 | 16 | 12 |
+| 6 May 15:00:14 | Act 4 scene 7 | 11 | 106,856 | 2,469,170,658 | 16 | 13 |
+| 6 May 20:00:15 | Act 4 scene 10 | 11 | 107,564 | 3,289,472,238 | 18 | 11 |
+| 9 May 11:00:14 | Act 4 scene 13 | 11 | 108,310 | 2,947,606,919 | 17 | 12 |
+
+The type-8 expiry callback at `0x0816ca70` removed offer 99, five log
+pairs and four news items without using a draw. Both boards retained
+the Tracer offer and the queue kept both of its deadlines.
+
+`Run_Act4Scene7` at `0x0814a820` set the unaligned Darwin resolution
+flag and raised Revelation from 1.0 to 3.0. Faith stayed at 0.2.
+The two draws queued the Digital Life bulletin for 6 May at 20:00:14
+and Act 4 scene 2 for 10 May at 19:00:14. `Run_Act4Scene10` at
+`0x08145b90` published the type-0 Digital Life bulletin at dispatch.
+It used no draws. Both queues retained the existing campaign deadlines.
+
+`Run_Act4Scene13` at `0x08146230` used `RemoveSpecialMission` at
+`0x08145250` to remove Tracer offer 124. It set the Tracer resolution
+flag and raised Faith to 1.2. Revelation stayed at 3.0, and the
+delivery account and program remained at the same site. One draw
+queued the ARC intrusion bulletin for 9 May at 13:00:14.
+
+The ordered callbacks, boards and queues matched at all four
+boundaries. The reopened standalone saves retained the new state at
+each checkpoint, including both follow-ups after the Tracer expiry.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
