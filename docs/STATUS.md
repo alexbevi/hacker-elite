@@ -897,6 +897,8 @@ and [test-selection policy](TESTING.md).
   omission and older saved history. The selected
   [offline reset](content/security.md#selected-offline-recovery) publishes news,
   running state and deletion-flag consumption together.
+  The [type-4 empty-record replay](evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers)
+  matches the no-offer draw cutoff for all three record families.
   [Remove User generation](content/missions.md#remove-user-generation) selects an
   eligible person or creates one through the selected factory. The offer can be
   accepted directly or through Contact. Saved assignments can settle via the

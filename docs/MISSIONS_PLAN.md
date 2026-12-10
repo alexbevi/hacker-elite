@@ -47,6 +47,8 @@ changes. Put new native observations in the linked evidence record.
   verified the bucket-100 null return and employer draws at all 17 ranks.
   The [Linux Remove User replay](evidence/ordinary-missions.md#linux-remove-user-player-decline)
   verified the draw cutoff when the native factory selects a staged targetable Player.
+  The [Linux empty-record replay](evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers)
+  verified the no-offer cutoff for academic, Social Security and criminal pools.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,

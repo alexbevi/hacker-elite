@@ -1445,9 +1445,11 @@ replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
 
 The default scales one draw over the three record families, academic, Social
-Security and criminal. The selected branch then scales its acceptance, subtype,
-record index and backdating draws, including the academic subject and
-qualification choices.
+Security and criminal. The branch draws difficulty, payment, acceptance and
+subtype before looking up eligible records. The academic qualification subtype
+also selects a qualification before the lookup. An empty result ends the
+attempt with the draws already consumed and the board unchanged.
+[Native empty-record replay](../evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers)
 
 For social-security offers, an unknown/absent role returns no offer before
 family-specific draws.

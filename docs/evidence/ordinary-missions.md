@@ -130,6 +130,33 @@ This compares the macOS endpoint through the employer selection and
 the empty switch branch. The default standalone rule follows the pinned
 Linux x86 conversion above.
 
+#### Empty record pools in type-4 offers
+
+A read-only replay of the pinned GOG Linux x86 game on macOS entered
+`MissionGenerator::Generate_ChangeData` at `0x0813a850` with an employer
+already selected. The fixture gave each named in-game database an empty
+record bank. The compiled factories built the queries and ran
+`RecordBank::GetRandomRecord` at `0x0811d4f0` and
+`RecordBank::GetRecords` at `0x0811cfe0`. The harness supplied raw libc
+samples and adapted world lookups, allocation and formatting.
+
+| Selected route | Draws from family selection through null return |
+| --- | ---: |
+| Academic degree improvement | 27 |
+| Academic qualification | 28 |
+| Social Security identity | 27 |
+| Criminal conviction removal | 27 |
+
+Each route consumed the family draw, twelve draws each for difficulty
+and payment, the acceptance draw and the subtype draw. The academic
+qualification route also selected the qualification before looking up
+records. An empty result skipped the record index and backdate draws.
+All four calls returned null without constructing or publishing a mission.
+
+The standalone academic, social and criminal generation contracts cover
+empty banks in both initial and live attempts. Their independent vectors
+check the final RNG state, next mission ID and published offers.
+
 ### Plot-company opening
 
 `WorldGenerator::GenerateAll` `0x08162650` generates the specific world and
