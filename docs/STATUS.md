@@ -290,6 +290,9 @@ and [test-selection policy](TESTING.md).
   The [Jury bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-11)
   matches eleven callbacks and the dated arrest bulletin. Standalone reopens
   with the bulletin, Leader offer and both pending Act 4 deadlines.
+  The [18 May housekeeping replay](evidence/session-start-date.md#seeded-linux-18-may-offer-expiry)
+  matches eleven callbacks, eight retired log rows and the retired April
+  warning bulletin. The warning mail, grants and Leader offer survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

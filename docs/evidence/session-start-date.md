@@ -8561,6 +8561,23 @@ twenty-two news items and twelve pending events. A fresh standalone
 process reopened the bulletin, both remaining Act 4 deadlines and the
 earlier campaign state.
 
+###### Seeded Linux 18 May offer expiry
+
+Both runs held the clock at 00:00:01 on 18 May 2010 after the Jury
+bulletin. Type 8, `NotificationEvent::ExpireOldStuff` at `0x0816ca70`,
+entered at draw 114,899. It retired the same eight log rows and the
+formal warning bulletin dated 15 April at 00:00:06. The Player's
+separate warning mail of 14 April and its installed grants survived.
+The callback removed zero offers, consumed no draws and rescheduled
+ordinary expiry for 25 May at 00:00:00.
+
+All eleven callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 114,964 and
+portable cursor 1,490,957,405 with twenty-three ordered offers,
+twenty-one news items and twelve pending events. A fresh standalone
+process reopened the Leader offer and its 18 May expiry alongside
+the earlier warning mail and Jury bulletin.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
