@@ -77,7 +77,9 @@ changes. Put new native observations in the linked evidence record.
    matched log and news retirement and retained the Tracer offer.
    The [Darwin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-7)
    matched the Revelation update, Tracer offer and both new deadlines.
-   Continue from that save into the Digital Life bulletin and Tracer expiry.
+   The [Digital Life replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-10)
+   matched the bulletin and retained the Tracer offer and expiry deadline.
+   Continue from that save into Tracer expiry.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

@@ -8417,6 +8417,22 @@ ordered offers, fourteen news items and thirteen pending events. A fresh
 standalone process reopened the resolution flag, program versions, Tracer
 offer and both new deadlines.
 
+###### Seeded Linux registered tick through Act 4 scene 10
+
+Both runs held the clock at 11:00:15 on 7 May 2010 after the Darwin
+resolution. `Run_Act4Scene10` at `0x08145b90` entered at draw 108,099.
+It published one type-0 bulletin about the theft of Digital Life
+research from Darwin Research Associates. The article used the dispatch
+time. The scene drew nothing and scheduled no successor. Faith stayed
+at 0.2, Revelation at 3.0, and the Tracer offer stayed on the board
+with its original expiry deadline.
+
+The ten callback entries matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 108,357 and portable
+cursor 4,147,627,702 with seventeen ordered offers, fifteen news items
+and twelve pending events. A fresh standalone process reopened the
+bulletin, the Tracer offer and both pending Act 4 deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

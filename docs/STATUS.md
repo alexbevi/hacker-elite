@@ -266,6 +266,9 @@ and [test-selection policy](TESTING.md).
   The [Darwin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-7)
   matches eleven callbacks, the Revelation 3.0 update and both new deadlines.
   Standalone reopens with the update, resolution flag and Tracer offer.
+  The [Digital Life replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-10)
+  matches ten callbacks and the dated bulletin. Standalone reopens with the
+  bulletin, Tracer offer and both pending Act 4 deadlines.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
