@@ -328,6 +328,9 @@ and [test-selection policy](TESTING.md).
   The [1 June notification replay](evidence/session-start-date.md#seeded-linux-1-june-membership-and-counter-checks)
   matches twelve callbacks, the 300-credit debit and nineteen changed
   counter rows. Both successor deadlines survive reopening.
+  The [2 June housekeeping replay](evidence/session-start-date.md#seeded-linux-2-june-offer-expiry)
+  matches ten callbacks, three retired offers, eleven retired news items
+  and four retired log rows. The next campaign deadline survives reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

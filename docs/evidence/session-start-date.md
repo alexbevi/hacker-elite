@@ -8784,6 +8784,20 @@ ended at draw 128,423 and portable cursor 99,212,174 with twenty-six
 ordered offers and eleven pending events. The standalone save reopened
 with both successors, the membership debit and the Act 5 deadline.
 
+###### Seeded Linux 2 June offer expiry
+
+Both runs held the clock at 00:00:01 on 2 June 2010. Type 8,
+`NotificationEvent::ExpireOldStuff` at `0x0816ca70`, entered at draw
+129,198. It removed three aged offers, eleven news items and four log
+rows without consuming a draw. The Act 5 warning stayed queued for
+4 June, and ordinary expiry moved to 9 June at 00:00:00.
+
+All ten callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 129,461 and portable
+cursor 2,705,843,710 with twenty-three ordered offers and eleven
+pending events. The standalone save reopened with the Infiltration
+outcome and pending Act 5 warning.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

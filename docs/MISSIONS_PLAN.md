@@ -119,7 +119,9 @@ changes. Put new native observations in the linked evidence record.
    matched 128 company records before and after growth and the next monthly deadline.
    The [1 June notification replay](evidence/session-start-date.md#seeded-linux-1-june-membership-and-counter-checks)
    matched the membership debit, counter changes and order at the shared deadline.
-   Continue through 2 June housekeeping and the Act 5 warning.
+   The [2 June housekeeping replay](evidence/session-start-date.md#seeded-linux-2-june-offer-expiry)
+   matched aged offers, logs and news retirement and kept the Act 5 warning queued.
+   Continue into the Act 5 warning.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
