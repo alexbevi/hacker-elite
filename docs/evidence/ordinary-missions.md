@@ -2117,6 +2117,23 @@ Internal Services birth on the RNG state immediately after the type,
 employer, ALL and owner draws. The new computer and RNG survive a record
 round trip with no new offer or delivery server.
 
+A local Ghidra replay entered the pinned Linux x86 explicit-kind dispatcher
+at `0x0813ef50` with one stopped computer and two eligible companies. The
+compiled target selector found an empty mask `0x46` pool. The employer, ALL
+branch and fallback owner used one draw each. `GenerateComputer` selected
+the compiled Internal Services factory at `0x08159230`. Native registration
+inserted the new location and computer into the world trees and linked the
+location to the computer name.
+
+Both same-owner requests returned null after 137 draws. The new running
+type-2 computer, its location link and the original stopped computer were
+still registered. The child requested nine pages and a 100 Gq data bank.
+It placed five 6 Gq files and appended one administrator record. The
+adapters supplied the index views, placement coordinates, samples and
+low-level screen, collection and record operations. The different-owner
+controls used the same number of draws and reached their ALL-file offer
+constructors. The probe stopped those controls at constructor entry.
+
 ### Matched file declines and the trace-action boundary
 
 A Ghidra replay of the pinned Linux x86 program ran the rank-1
