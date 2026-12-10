@@ -8507,6 +8507,23 @@ where applicable. The tick ended at draw 111,894 and portable cursor
 twelve pending events. A fresh standalone process reopened the
 unaccepted offer, both deliveries and both new deadlines.
 
+###### Seeded Linux 15 May recent-hack check
+
+Both runs held the clock at 01:01:02 on 15 May 2010 after issuing the
+Leader offer. Type 5, `NotificationEvent::CheckRecentHackCount` at
+`0x0816c330`, entered at draw 112,507. It visited 403 computers, changed
+zero counter rows and consumed no draws. It rescheduled the check for
+22 May at 01:01:01. The Leader offer and both pending Act 4 deadlines
+stayed in place. An earlier NPC callback on the same tick queued Adam
+Baly's arrest warning for 03:59:02 and arrest for 04:01:02. Both queues
+retained the same subject, location and wrapped deadline.
+
+The eleven callback entries matched by kind, deadline, entry cursor
+and recipient where applicable. The tick ended at draw 112,636 and
+portable cursor 659,221,379 with twenty-two ordered offers, seventeen
+news items and fourteen pending events. A fresh standalone process
+reopened with the Leader delivery and the pending Jury dispatch.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

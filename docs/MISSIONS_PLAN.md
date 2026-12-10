@@ -87,7 +87,9 @@ changes. Put new native observations in the linked evidence record.
    matched log and news retirement and kept the Leader deadline queued.
    The [Leader board replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-2)
    matched the unaccepted offer, shared delivery site and both successors.
-   Continue from that save through the 15 May recent-hack check and Act 4 scene 8.
+   The [15 May recent-hack replay](evidence/session-start-date.md#seeded-linux-15-may-recent-hack-check)
+   matched the counter pass, warning and arrest queue, and retained the Leader offer.
+   Continue from that save into Act 4 scene 8.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

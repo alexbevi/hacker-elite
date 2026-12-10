@@ -281,6 +281,9 @@ and [test-selection policy](TESTING.md).
   The [Leader board replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-2)
   matches ten callbacks, the unaccepted offer and both successors. The
   Revelation executable and account reopen alongside the Tracer delivery.
+  The [15 May recent-hack replay](evidence/session-start-date.md#seeded-linux-15-may-recent-hack-check)
+  matches eleven callbacks, 403 counter visits and the pending arrest and
+  warning. Standalone reopens with the Leader offer and Jury deadline.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
