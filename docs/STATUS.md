@@ -307,6 +307,9 @@ and [test-selection policy](TESTING.md).
   The Infiltration offer and both plot events survive reopening.
   The [Shiny Hammer replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-9)
   matches the unaligned resolution, Faith 0.2 and both queued successors.
+  The [Shiny Hammer bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-12)
+  matches publication on the first eligible world update. The Infiltration
+  offer and both pending plot events survive reopening.
   The preceding interest callback matched dispatch and the next deadline.
   Its account and notice comparison awaits a corrected retail replay.
   Default whole-world RNG parity remains open.

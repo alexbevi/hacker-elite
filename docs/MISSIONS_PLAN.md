@@ -105,8 +105,10 @@ changes. Put new native observations in the linked evidence record.
    matched the computer visits and June deadline while retaining the Infiltration offer.
    The [Shiny Hammer replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-9)
    matched the unaligned resolution, Faith update and both successors.
-   Continue into the Shiny Hammer bulletin. Confirm the preceding interest
-   charge with the retail replay's account lookup corrected.
+   The [Shiny Hammer bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-12)
+   matched publication after the world update gate and retained both plot deadlines.
+   Continue through the 25 May housekeeping and the 27 May Infiltration expiry.
+   Confirm the preceding interest arithmetic with a replay that honors x87 truncation.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

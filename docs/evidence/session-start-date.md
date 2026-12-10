@@ -8676,6 +8676,22 @@ thirteen pending events. A fresh standalone process reopened with the
 resolution, both successors, the Infiltration offer and its original
 expiry deadline.
 
+###### Seeded Linux registered tick through Act 4 scene 12
+
+The Shiny Hammer bulletin was queued for 06:00:18 on 24 May 2010,
+the time of the preceding tick. The next eligible world update was at
+06:00:21, after the world gate at 06:00:20. `Run_Act4Scene12` at
+`0x08145a10` entered at draw 120,738 and published one type-0 story
+about the disruption at Arunmor. The bulletin used the dispatch date,
+consumed no draws and scheduled no successor. The Infiltration offer,
+its expiry and the Act 5 deadline survived.
+
+All ten callbacks matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 120,989 and portable cursor
+477,644,072 with twenty-seven ordered offers and eleven pending events.
+A fresh standalone process reopened with the bulletin and both campaign
+deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
