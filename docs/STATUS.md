@@ -215,7 +215,9 @@ and [test-selection policy](TESTING.md).
   matches 80 births and their records through the first mission-generation
   call. The [seeded board and officials replay](evidence/session-start-date.md#seeded-linux-initial-mission-board-and-company-officials)
   matches all 20 opening offers in board order and both officials for each
-  of 121 companies. Default whole-world RNG parity remains open.
+  of 121 companies. The [authored LAN and opening-events replay](evidence/session-start-date.md#seeded-linux-authored-lan-and-opening-events)
+  matches Sample LAN loading, plot-company sites and the opening deadlines.
+  Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

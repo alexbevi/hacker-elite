@@ -7895,9 +7895,9 @@ maximums, links, and file, record and account objectives. The compiled
 `RecordBank::GetRecords` at `0x0811cfe0` ran six queries over the generated
 records, including tests for deceased status, university and qualifications,
 and `Convictions = None`. The ALL-file theft delivery address and the
-financial query modes matched. The compiled insertion and standalone board
-produced the same order when numbering offers by publication:
-16, 4, 20, 13, 11, 19, 9, 6, 15, 18, 1, 8, 14, 3, 2, 10, 5, 7, 17, 12.
+financial query modes matched. Numbered by publication, the offers appeared
+in the same order on both boards (16, 4, 20, 13, 11, 19, 9, 6, 15, 18, 1, 8,
+14, 3, 2, 10, 5, 7, 17, 12).
 
 The company pass matched the ordered director and administrator pairs for
 121 companies and the draw boundary after each pair. Retail
@@ -7907,6 +7907,45 @@ at `0x08102f00` and `Company::SetAdmin` at `0x08102e40` store them. The fixed
 paired comparison ends before authored LAN loading. The
 [full-index batch](#linux-complete-initial-batch-and-company-officials)
 retains a no-offer example.
+
+###### Seeded Linux authored LAN and opening events
+
+The same mounted seed-7 comparison continued through `LoadDynamics` at
+`0x081556e0` and `PlotGenerator::Initialise` at `0x081514f0`. Both builds
+loaded the Sample LAN from `data/lans/sample.txt` (SHA-256
+`59581d39bfa4a13903c5624b327856ce47b6f0f11b0aac042c7dd6e7105e57fc`).
+The retail parser received the mounted member through the replay's archive
+stream adapter. `prepareUnregisteredOpening` read the same file from the
+retail mount through the normal resource reader.
+
+| Boundary | Paired draw count | Portable cursor |
+| --- | ---: | ---: |
+| Company officials complete | 51,218 | 4,102,804,150 |
+| Authored LAN loader returns (`0x0815576a`) | 52,298 | 91,807,685 |
+| Plot companies complete (`0x0815151a`) | 55,032 | 1,573,038,481 |
+| Opening scene queued | 55,033 | 2,908,090,252 |
+
+The Sample Company constructor received size 15, company type 2, growth
+9 and alignment 2. The four generated facilities matched by address and
+map position. At the authored address `127.432.543.123` the standalone
+topology matched all 16 native node kinds, positions, visibility values,
+discovery thresholds, valid-subnet counts and note lengths. All 17 links
+matched endpoints, visibility, threshold, difficulty and anchors. The
+32 plot sites matched in construction order, including the Andromeda
+Access Terminal at `139.319.791.729` (360, 62). Both officials, the stock
+month and all twelve quotes matched for Sample Company, ARC, Arunmor and
+Darwin Research Associates.
+
+Retail `Game::NewGame` calls `NotificationEvent::ScheduleStartingEvents`
+at `0x0816b5a0` before world generation. The replay supplied the opening
+date to the native date routines and captured the scheduler's inputs.
+Standalone prepared the same nine deadlines and insertion order by event
+kind. Seven notifications shared midnight on 24 February 2010. Recent
+hack checks and the membership fee were due on 1 March at 01:01:01.
+`Run_Act1Scene1` at `0x0814d4c0` scaled sample 1,543,635,094 to 8 with
+bound 12. Both runs queued Act 1 scene 2 for 25 March 2010 at 08:00:00 as
+the tenth insertion. The retail replay stopped at the return from
+`PlotGenerator::Initialise`, at `0x0805b826`, before warm-up.
 
 ###### Comparing the mounted resource sets
 
