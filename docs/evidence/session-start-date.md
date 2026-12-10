@@ -8397,6 +8397,26 @@ twelve pending events. A fresh standalone process reopened the remaining
 board and news, including the unaccepted Tracer offer, delivery account
 and file, and the 7 May campaign deadline.
 
+###### Seeded Linux registered tick through Act 4 scene 7
+
+Both runs held the clock at 09:00:14 on 7 May 2010 after the May expiry
+checkpoint. An NPC attempt ran before the plot callback. The retail
+adapter reconstructed the name index from the recorded registrations
+and restored company fields for the compiled selection at `0x0815a0d0`.
+`Run_Act4Scene7` at `0x0814a820` entered at draw 107,417 with faction 0.
+The scene set the Darwin resolution flag and raised Revelation from 1.0
+to 3.0. Faith remained at 0.2. Both runs kept the Tracer offer and its
+10 May expiry. The standalone save retained the version report and the
+scene made no new Player assignment or grant.
+
+The two draws scheduled the Digital Life bulletin for 7 May at 11:00:14
+and Act 4 scene 2 for 11 May at 19:00:14. All eleven callbacks matched
+by kind, deadline, entry cursor and recipient where applicable. The tick
+ended at draw 107,466 and portable cursor 847,411,778 with sixteen
+ordered offers, fourteen news items and thirteen pending events. A fresh
+standalone process reopened the resolution flag, program versions, Tracer
+offer and both new deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
