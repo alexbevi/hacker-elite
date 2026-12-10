@@ -8390,6 +8390,46 @@ ten news items and eleven pending events.
 A fresh standalone process reopened the bulletin, assignment, prior
 warning and grants, closed home, recovered Arunmor site, board and queue.
 
+###### Independent Linux Act 3 reports at seed 123456
+
+The pinned Linux replay reconstructed the eleven accepted ticks.
+Standalone started from the reopened incident save at draw 99,202.
+Both held the clock one second past each stored scene deadline.
+Standalone saved each report separately and reopened it in a fresh
+process before advancing to the next report.
+
+| Held game time in 2010 | Scene | Callbacks | Ending draw | Ending cursor | Offers | News | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 26 April 00:00:10 | Act 3 scene 2 | 11 | 100,015 | 3,091,239,745 | 11 | 13 | 11 |
+| 28 April 03:00:11 | Act 3 scene 3 | 12 | 100,746 | 3,474,413,341 | 13 | 13 | 10 |
+| 30 April 11:00:12 | Act 3 scene 4 | 9 | 101,686 | 724,148,865 | 15 | 14 | 10 |
+
+`Run_Act3Scene2` at `0x0814b140` entered at draw 99,944. On Uplink
+Internal Services, the retail callback installed menu option 5 for
+report slot 3 at access level 10. The report has screen type
+`0x19` and returns to page 1. Standalone reopened the Faith and
+Revelation rows in that order with values 0.2 and 1.0. Both news
+lists placed the service bulletin ahead of the research bulletin.
+One draw queued scene 3 for 28 April at 03:00:10.
+
+`Run_Act3Scene3` at `0x08149980` entered at draw 100,672 for the
+unaligned Player. The retail bulletin advertised the 25,000c reward
+for another 48 hours and announced the federal investigation.
+Standalone selected the corresponding open findings text. The tick
+retired 27 log pairs and two news items. One draw queued scene 4 for
+30 April at 11:00:11.
+
+`Run_Act3Scene4` at `0x08149760` entered at draw 101,480. Both
+dated their investigation bulletin at dispatch and used James
+Smyth's saved Person name. TinTin remained the Agent handle from the
+earlier warning. One draw queued Act 4 scene 1 for 2 May at 11:00:12.
+
+Callback order, stored deadlines, entry cursors, recipients where
+applicable, boards and pending queues matched at each checkpoint.
+Retail retained its world in memory. The standalone readbacks kept
+the new report at each boundary alongside the earlier warning,
+closed home and recovered Arunmor site.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
