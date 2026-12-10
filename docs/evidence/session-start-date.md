@@ -8258,7 +8258,34 @@ scene used four draws and queued scene 5 at 01:00:03 on 9 April.
 A fresh standalone process reopened at scene 4 with the same balance,
 two dated bulletins, all three visible/original log pairs, 30 ordered
 offers and 11 ordered pending events. The Linux end cursor was draw
-94,590. The next independent comparison starts at the queued scene 5.
+94,590.
+
+###### Independent Linux inquiry loss at seed 123456
+
+Standalone reopened the scene 4 save at draw 94,590. The pinned Linux
+replay reproduced the five accepted ticks and retained the result in
+memory. Both advanced to 01:00:04 on 9 April 2010, one second after the
+saved scene 5 deadline. The 13 callbacks matched by kind, order, deadline,
+entry draw and recipient where applicable. The expiry callback removed
+1,292 aged log rows, counting both banks. The tick ended at draw 95,209
+with the same 25 ordered offers and 11 pending events.
+
+`Run_Act1Scene5` at `0x0814bfd0` entered at draw 95,177. James Smyth
+connected from his home through three relays to ARC. Both builds kept
+seven visible/original log pairs, including the separate copy entry.
+One relay's visible row named Tim Clegg while the original retained
+Smyth's route. Both copies of the ARC connection had suspicion 1 at
+scene exit. The second scheduler pass ran the security reset and raised
+both to 2 before the tick ended.
+
+The home bank grew from zero to five units and kept the encrypted
+three-unit manifest at version 0.7. Retail added both sets of mail
+controls and standalone saved both rows as pending. The callback set
+Smyth's status to 2, replaced him with John Lovegrove as Duncan Hoar's
+administrator, and published the bulletin naming TinTin. Seven draws
+queued scene 7 for 14 April at 10:00:04. A fresh standalone process
+reopened the saved manifest, mail rows, status, log pairs, board and
+queue.
 
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
