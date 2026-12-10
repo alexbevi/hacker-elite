@@ -19,6 +19,9 @@ changes. Put new native observations in the linked evidence record.
    The [Infiltration reply](evidence/ordinary-missions.md#linux-infiltration-reply-before-acceptance)
    matched the encrypted-only retry and the unpaid 30 Gq delivery in the
    pinned Linux build and in reopened standalone profiles.
+   The [Leader reply replay](evidence/ordinary-missions.md#linux-leader-replies-for-an-offline-target)
+   verified silent consumption and settlement for saved infection values on
+   an offline target, and the reopened arrest bulletin.
    The [Darwin reply replay](evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
    matched the zero-size retry and the payout and version change at
    44 and 45 Gq, with the plot state and bulletin verified after reopen.

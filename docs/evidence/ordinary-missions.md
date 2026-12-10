@@ -7786,6 +7786,28 @@ the promotion and confirmation order and the exact one-draw deadline.
 The retail probe staged the infection values and called the mailbox
 update directly.
 
+###### Linux Leader replies for an offline target
+
+The pinned GOG Linux x86 replay entered `PlayerContactsARUNMOR` at
+`0x08151950` with one objective 2 assignment and the Arunmor Internal
+Services computer offline. The compiled checker at `0x0814ff20` read the
+saved infection value. A negative value and a NaN each consumed the reply
+silently and left the assignment, Faith 2.0 and the queue intact, with no
+award or draw. A known zero and a positive value of 3.0 each paid 30,000
+credits, added 10 to each raw score, retired objective 2 and raised Faith to
+3.0. Each paid claim consumed one draw and preserved the target's offline
+flag and original infection bits. Repeating the reply had no effect. The
+adapters supplied world and mission lookups and captured payment, score and
+mail operations.
+
+A fresh process loaded the native plot and scheduler payloads. The two
+paid cases retained the completion and resolution flags and one pending
+scene 4/5. The scheduler held it at 11:00:20 on 24 May 2010 and published
+one type-0 arrest bulletin at 11:00:21. The two silent cases reopened with
+no pending plot event. Standalone's `incoming-mail-contract` verifies the
+saved unknown and positive cases through the ordered mailbox. Its
+`campaign-startup-contract` also checks known-zero settlement.
+
 <a id="arc-jury-assignment"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act4Scene8`
 `0x0814a600` calls `GenerateMission_SaveItForTheJury` `0x08146c60` for

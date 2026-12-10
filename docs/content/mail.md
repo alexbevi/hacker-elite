@@ -1224,6 +1224,7 @@ resolution has no further effect. The existing `plot-reply-v18` hosts cover
 the reply.
 
 [Native reply and expiry](../evidence/ordinary-missions.md#arunmor-controlled-test-reply)
+[Linux offline-target replay](../evidence/ordinary-missions.md#linux-leader-replies-for-an-offline-target)
 
 #### Revelation research delivery reply
 

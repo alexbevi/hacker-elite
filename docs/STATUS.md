@@ -649,7 +649,9 @@ and [test-selection policy](TESTING.md).
   objective 2 from the existing Arunmor File Server and queues its deadlines.
   The [reply](content/mail.md#arunmors-controlled-test-reply) settles the test,
   and scene 14 can expire an unaccepted offer. Both paths can queue the
-  scene 5 arrest bulletin. [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
+  scene 5 arrest bulletin. The [Linux offline-target replay](evidence/ordinary-missions.md#linux-leader-replies-for-an-offline-target)
+  checks silent consumption, settlement and the reopened bulletin.
+  [Act 4 scene 8](content/sessions.md#arcs-jury-assignment)
   saves the target's real name and the bank for ARC's next assignment. Repeat dispatches
   keep both briefings and deadlines. Other factions reduce Faith and queue
   the alternate bulletin. [ARC's reply](content/mail.md#arcs-jury-reply)
