@@ -347,10 +347,10 @@ and [test-selection policy](TESTING.md).
   matches seed-7 registration and all 46 live ticks through Act 6 using the
   standalone save alone. The [independent seed-123456 opening](evidence/session-start-date.md#independent-linux-opening-at-seed-123456)
   matches through registration and the first reopened save. The
-  [independent registered replay](evidence/session-start-date.md#independent-linux-intrusion-and-leader-offer-at-seed-123456)
-  matches twenty-one live ticks through the Act 4 Leader offer. Standalone
-  readback verifies the intrusion bulletin, both delivery files, the
-  new account, board and pending deadlines.
+  [independent registered replay](evidence/session-start-date.md#independent-linux-jury-and-leader-expiry-at-seed-123456)
+  matches twenty-five live ticks through Leader expiry in Act 4 scene 14.
+  Fresh standalone readback verifies the Jury bulletin, version changes,
+  expired offer, retained delivery contents and deadlines.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

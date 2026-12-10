@@ -8520,6 +8520,39 @@ boards and queues matched on both ticks. Standalone reopened each
 checkpoint in a fresh process, including the new bulletin and offer,
 the retained delivery site and both deadlines.
 
+###### Independent Linux Jury and Leader expiry at seed 123456
+
+The pinned Linux replay reconstructed the twenty-one accepted ticks.
+Standalone reopened the Leader offer save at draw 109,868 and saved
+each new checkpoint for fresh readback.
+
+| Held game time in 2010 | Dispatch | Callbacks | Ending draw | Ending cursor | Offers | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 11 May 00:00:01 | Ordinary expiry | 11 | 110,625 | 2,224,280,989 | 19 | 12 |
+| 14 May 21:00:16 | Act 4 scene 8 | 11 | 111,314 | 1,392,580,282 | 19 | 13 |
+| 14 May 21:00:19 | Act 4 scene 11 | 11 | 112,333 | 2,968,829,154 | 19 | 12 |
+| 17 May 19:00:16 | Act 4 scene 14 | 12 | 113,180 | 488,601,148 | 18 | 12 |
+
+The ordinary expiry callback retired 22 log pairs and one news item
+without drawing RNG or removing an offer. It rescheduled for 18 May.
+
+`Run_Act4Scene8` at `0x0814a600` set the unaligned Jury resolution
+flag and lowered Faith by 1.0. The stored binary32 value was
+`0x3e4cccd0`, just above 0.2. Revelation remained at 3.0. Two draws
+queued the Jury bulletin for the current game time and the Act 4
+scene 3 follow-up for 18 May at 23:00:16. The next replay tick held
+21:00:19, the first eligible second after the world cursor at 21:00:18.
+`Run_Act4Scene11` at `0x08145ad0` dated the type-0 bulletin at dispatch,
+used no draws and queued no successor.
+
+`Run_Act4Scene14` at `0x08146120` removed Leader offer 138 and set the
+resolution flag. Faith returned to 1.2. The delivery account and file
+stayed in place. One draw queued the Act 4 scene 5 bulletin for
+17 May at 20:00:16. The Act 4 scene 3 deadline remained queued.
+Callbacks, ordered boards and queues matched on all four ticks.
+Fresh standalone processes reopened the version and offer states,
+bulletin, delivery contents and deadlines.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
