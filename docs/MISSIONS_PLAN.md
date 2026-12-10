@@ -130,7 +130,12 @@ changes. Put new native observations in the linked evidence record.
    The [seeded ending replay](evidence/session-start-date.md#seeded-linux-registered-ticks-through-act-6)
    matched all three investigation reports and the final save through Act 6 scene 3.
    The seeded continuation is complete on shared inputs.
-   Default whole-world RNG parity remains open.
+   A [generated Linux stream](evidence/session-start-date.md#generating-the-linux-opening-stream-from-a-seed)
+   can reproduce the opening samples directly from seed 7. Carry the full
+   RNG state through the production candidate and save codec, preserving
+   the original stream for existing saves. Verify default whole-world RNG
+   parity through the same opening and live checkpoints using the
+   production generator and the standalone save alone.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Verify remaining NPC actions, objectives, replies,

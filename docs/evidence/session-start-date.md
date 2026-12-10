@@ -8088,6 +8088,36 @@ cursor was 2,442,538,485. Standalone saved the published state and reopened
 it in a fresh process with the same board, queue, campaign roles, home
 protection and RNG cursor.
 
+###### Generating the Linux opening stream from a seed
+
+A macOS C++ probe regenerated the glibc 128-byte stream from the seed
+with a 31-word additive recurrence and separation 3. Its initialization
+uses signed seed expansion modulo 2,147,483,647 and advances 310 times
+before the first public draw. Each step adds two words modulo 2³² and
+returns the new word shifted right by one. This matched all 145,000
+reference samples for seed 7 and the first 1,024 for seeds 0, 1, 123456,
+2147483647, 2147483648 and 4294967295. The reference was the glibc 2.39
+source used by the [first placement replay](#linux-first-placement-with-seeded-libc-draws).
+
+| Completed draws, seed 7 | Next raw sample |
+| ---: | ---: |
+| 87,516 at registration | `0x072b476f` |
+| 89,301 after the inquiry | `0x128104ee` |
+
+The registration probe supplied draws from the generator at the standalone
+RNG boundary. It matched ten retail menu callbacks, the registration
+handoff and all eleven pending events. A second opening used the bundled
+pack and instrumented only the RNG boundary. It produced the same RNG
+snapshot and reopened first-save records.
+
+A separate process reopened the game save and read the generator's 31 words
+and ring position from a diagnostic file. The three
+[registered ticks](#seeded-linux-registered-ticks-through-the-inquiry)
+matched 21 native callbacks, the board order and the inquiry state through
+draw 89,301. The game save reopened with those effects. The standalone save
+still stored its legacy portable cursor, so the generated stream depended on
+the separate snapshot across processes.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw

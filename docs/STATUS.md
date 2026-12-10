@@ -343,7 +343,10 @@ and [test-selection policy](TESTING.md).
   The [seeded ending replay](evidence/session-start-date.md#seeded-linux-registered-ticks-through-act-6)
   matches the three investigation reports and the final reopened state.
   Ten ordinary events remain queued after the campaign's final report.
-  Default whole-world RNG parity remains open.
+  The [generated Linux stream](evidence/session-start-date.md#generating-the-linux-opening-stream-from-a-seed)
+  matches registration and the first three live ticks through a diagnostic
+  snapshot. Default whole-world RNG parity still needs production state and
+  save support.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.
