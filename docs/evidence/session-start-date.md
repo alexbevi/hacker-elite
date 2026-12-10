@@ -8553,6 +8553,34 @@ Callbacks, ordered boards and queues matched on all four ticks.
 Fresh standalone processes reopened the version and offer states,
 bulletin, delivery contents and deadlines.
 
+###### Independent Linux Leader bulletin and Infiltration offer at seed 123456
+
+The pinned Linux replay reconstructed the twenty-five accepted ticks.
+Standalone reopened the Leader-expiry save at draw 113,180 and saved
+each subsequent checkpoint for fresh readback.
+
+| Held game time in 2010 | Dispatch | Callbacks | Ending draw | Ending cursor | Offers | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 17 May 20:00:17 | Act 4 scene 5 | 11 | 113,940 | 1,761,514,695 | 18 | 11 |
+| 18 May 00:00:01 | Ordinary expiry | 11 | 114,799 | 1,334,382,289 | 16 | 11 |
+| 18 May 23:00:17 | Act 4 scene 3 | 11 | 115,823 | 3,151,903,574 | 17 | 12 |
+
+`Run_Act4Scene5` at `0x08145d10` published one type-0 bulletin about
+the arrest of ARC's chief at dispatch. It used no draws and scheduled
+no successor. The next ordinary expiry callback retired four log
+pairs, two offers and the April warning bulletin. The warning mail
+and its grants survived the callback and fresh standalone readback.
+
+`Run_Act4Scene3` at `0x0814aa20` issued the unaligned Infiltration
+offer. Both runs matched objective 3, the offer terms, both delivery
+links and the new security-level-3 account. The nine 10 Gq fragments
+with encryption level 5 started at slots 48, 58, 68, 78, 88, 98, 108,
+118 and 128 of the 139-slot ARC LAN bank. Standalone checked that the
+scene preserved the existing files and their placements. Six draws
+queued Act 4 scene 9 for 23 May at 00:00:17 and offer expiry for
+25 May at 23:00:17. Callback entries, boards and queues matched at
+all three checkpoints.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
