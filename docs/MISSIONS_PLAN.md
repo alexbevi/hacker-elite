@@ -161,6 +161,8 @@ changes. Put new native observations in the linked evidence record.
   [Ordinary dispatch](evidence/ordinary-missions.md#where-offers-come-from),
   [weighted endpoints](evidence/ordinary-missions.md#weighted-no-offer-endpoints-across-builds),
   [financial missions](evidence/financial-missions.md).
+  The [macOS endpoint replay](evidence/ordinary-missions.md#macos-endpoint-dispatch-replay)
+  verified the bucket-100 null return and employer draws at all 17 ranks.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,

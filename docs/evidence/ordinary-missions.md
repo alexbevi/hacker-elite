@@ -105,6 +105,31 @@ the bundled selector's Linux x86 arithmetic. These checks isolate the
 rank draw and dispatch. They leave the platform's world RNG and offer
 constructors outside the replay.
 
+##### macOS endpoint dispatch replay
+
+A read-only Ghidra replay on macOS used `/macOS/Uplink` 1.6.9, revision
+`1792887617858:aebc3458:3`, with SHA-256
+`05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+The probe read the retail weights at the table addresses used by
+`0x100103f40` and entered ordinary generation at `0x100104200`.
+It supplied the world and company index lookups, allocator and CRT
+calls. The company index contained Player followed by one eligible
+employer.
+
+At each of the 17 ranks, samples 2,147,483,584 and 2,147,483,647
+produced bucket 100 at `0x10000a540`. The employer selector
+`0x10012f130` rejected Player on its first draw and returned the
+eligible company on its second. The switch at `0x100104280` received
+kind 0 and returned null. All 34 calls consumed exactly three draws,
+including the rank draw. A control at each rank supplied sample
+2,147,483,583. All 17 controls used the same employer draws and
+reached the final nonzero kind at bucket 99. The probe stopped at
+the switch entry for these controls.
+
+This compares the macOS endpoint through the employer selection and
+the empty switch branch. The default standalone rule follows the pinned
+Linux x86 conversion above.
+
 ### Plot-company opening
 
 `WorldGenerator::GenerateAll` `0x08162650` generates the specific world and
