@@ -53,7 +53,10 @@ changes. Put new native observations in the linked evidence record.
   [financial missions](evidence/financial-missions.md).
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
-  a generated layout as evidence for a retail node.
+  a generated layout as evidence for a retail node. In both builds,
+  Disable resets the route when it closes a staged hop beyond the active
+  bridge.
+  [Staged bridge hop](evidence/session-start-date.md#retail-disable-with-an-extra-staged-hop),
   [Guarded reach](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach),
   [LAN entry](content/authentication.md#external-lan-router).
 

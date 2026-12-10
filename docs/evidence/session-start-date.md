@@ -6164,6 +6164,42 @@ Desktop. `lan-subnet-contract` checks that replacing a spoof retains an
 existing staged step while gating a new extension.
 [Bridge and lock rules](../content/authentication.md#lan-isolation-bridge)
 
+###### Retail Disable with an extra staged hop
+
+Two fresh GOG macOS 1.6.9 processes opened the same seed-7 first save.
+The target at `266.837.595.711` had router 4, bridge 1, locks 0 and 2,
+modem 3 and main server 5. The saved wires were `0–1`, `1–2`, `1–3`,
+`4–0` and `2–5`. The bridge slots held 0 and 2 in that order. Lock 0
+started open and lock 2 started closed.
+
+Both runs dialled the saved address and started at the router through the
+native connection and LAN monitor. The probe staged discovery and opened
+lock 2 before traversal. The native extension and Connect handlers staged
+`4 → 0 → 1` and entered the bridge. Both runs set the spoof to 0 through
+the native setter. The second run extended the path to 2 and selected it
+without pressing Connect again. Both then invoked the native Disable
+handler with bridge 1 still active.
+
+| Staged path before Disable | Active node after | Staged path after | Spoof after |
+| --- | ---: | --- | --- |
+| `4 → 0 → 1` | 1 | `4 → 0 → 1` | 0 |
+| `4 → 0 → 1 → 2` | 4 | `4` | cleared |
+
+Both commands left lock 0 open and lock 2 closed, with the remote address
+unchanged. The matched run also reset the selected node to 4. In
+`/macOS/Uplink`, Disable at `0x1000172b0` writes both locks before testing
+the second slot against the staged path at `0x1000e9530`. A match calls
+`BeginAttack` at `0x1000e8840` and opens the router page. Extension at
+`0x1000e8ce0` and Connect at `0x1000314b0` were checked at revision
+`1792887617858:aebc3458:3`.
+
+The standalone `lan-bridge-contract` reproduces both paths with the same
+node kinds, slots and wires, using synthetic coordinates and a fixture
+modem password. It checks both lock states, the active node, the staged
+path and the retained physical connection through Desktop's Disable
+command. The native probe staged discovery, the opened lock and node
+selection, so the comparison covers the command boundary and its effects.
+
 ###### Radio branches behind the saved LAN link differences
 
 The same two opening saves, compared after the choice-4 fix at

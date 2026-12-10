@@ -97,7 +97,8 @@ struct Fixture {
             CompanyWorldSource source{[] { return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}; },
                 [](std::string_view key) { require(key=="data/wordlist.txt","Unexpected factory resource");
                     const std::string words="alpha beta gamma"; return std::vector<std::uint8_t>(words.begin(),words.end()); }};
-            const bool generatedBridge = mode.starts_with("lan-bridge-");
+            const bool stagedBridge = mode.starts_with("lan-bridge-staged-");
+            const bool generatedBridge = mode.starts_with("lan-bridge-") && !stagedBridge;
             const bool guardedMainServer = mode == "lan-main-server-guard";
             const bool generated = mode.starts_with("lan-generated") || mode.starts_with("lan-log-server") ||
                 mode == "lan-status-nodes" || generatedBridge ||
@@ -182,6 +183,18 @@ struct Fixture {
                     target.lanTopology->find(7)->authoredNote = hubNote;
                 }
                 if (name != "lan-modem-no-hud") state.gateway.upgrades.push_back("HUD_LANView");
+            }
+            if (stagedBridge) {
+                target.lanTopology = LanTopology{{
+                    {.id = 0, .kind = LanNodeKind::Lock, .x = 100, .y = 100, .visibility = 2, .lock = LanLock{false, false}},
+                    {.id = 1, .kind = LanNodeKind::IsolationBridge, .x = 200, .y = 0, .visibility = 2,
+                        .isolationBridge = LanIsolationBridge{{0, 2}}},
+                    {.id = 2, .kind = LanNodeKind::Lock, .x = 300, .y = 100, .visibility = 2, .lock = LanLock{false, false}},
+                    {.id = 3, .kind = LanNodeKind::Modem, .x = 0, .y = 200, .visibility = 2,
+                        .passwordChallenge = SessionPasswordChallenge{"modem-fixture", 200}},
+                    {4, LanNodeKind::Router, 0, 0, 2},
+                    {5, LanNodeKind::MainServer, 400, 0, 2}
+                }, {{0, 1, 3}, {1, 2, 3}, {1, 3, 3}, {4, 0, 3}, {2, 5, 3}}};
             }
             if (mode == "lan-console-retained") {
                 target.lanTopology->nodes.push_back({18, LanNodeKind::FileServer, 420, 170, 2});
@@ -277,16 +290,18 @@ struct Fixture {
                     target.lanTopology->nodes.push_back({25, LanNodeKind::FileServer, 405, 110, 2});
                     target.lanTopology->links.push_back({24, 25, 3});
                 }
+                auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
+                relay->logs.emplace();
+            }
+            if (modem() || stagedBridge) {
                 auto alias = *state.findHost(Test::companyPublic);
                 alias.address = modemNumber;
                 alias.location = {325, 100};
                 alias.listed = false;
                 alias.targetable = false;
-                alias.lanDialUp = LanDialUp{target.address, 24};
+                alias.lanDialUp = LanDialUp{target.address, stagedBridge ? 3u : 24u};
                 state.hosts.push_back(std::move(alias));
                 state.links.push_back(modemNumber);
-                auto relay = std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
-                relay->logs.emplace();
             }
             if (generated) {
                 if (mode.starts_with("lan-radio-")) target.lanTopology->find(5)->authoredNote = receiverNote;
@@ -4531,6 +4546,43 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "Disabling the bridge did not restore the locks and reset the second route");
 }
 
+void lanStagedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool stageClosingLock) {
+    auto &game = f.session;
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    const auto route = game.state()->route;
+    const auto epoch = game.lanConnectionEpoch();
+    const auto locks = [&] {
+        const auto &network = *game.state()->findComputer(f.address)->lanTopology;
+        return std::array{network.find(0)->lock->enabled, network.find(2)->lock->enabled};
+    };
+    constexpr std::array approach{4u, 0u, 1u};
+    t.click("hud_lanview");
+    t.click("lansystem 0");
+    t.click("lansystem 1");
+    t.click("lan_connect");
+    require(game.currentLanNode()->id == 1 && std::ranges::equal(game.lanPath(), approach),
+            "Bridge approach differed from the staged-hop fixture");
+    if (stageClosingLock) {
+        t.click("hud_lanview");
+        t.click("lansystem 2");
+        t.click("lan_title");
+        require(game.currentLanNode()->id == 1 && std::ranges::equal(game.lanPath(), std::array{4u, 0u, 1u, 2u}),
+                "Staging the extra hop changed the active bridge or missed the lock");
+    }
+
+    t.click("lan_disable_bridge");
+    require(t.desktop.messages().visible() && locks() == std::array{false, true} &&
+                game.state()->connected && game.state()->route == route && game.lanConnectionEpoch() == epoch,
+            "Disabling the bridge did not publish both lock states on the original connection");
+    if (stageClosingLock)
+        require(game.currentLanNode()->id == 4 && std::ranges::equal(game.lanPath(), std::array{4u}),
+                "Closing a staged hop did not reset the LAN traversal");
+    else
+        require(game.currentLanNode()->id == 1 && std::ranges::equal(game.lanPath(), approach),
+                "Closing an unstaged lock displaced the bridge page or path");
+}
+
 void lanSharedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
@@ -5255,6 +5307,13 @@ int main(int argc,char **argv) {
                 if (resuming && std::string_view(name) != "lan-bridge-default") continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);
                 lanBridgeJourney(f, *renderer, resuming);
+            }
+            if (!resuming) {
+                for (const auto &[name, stageClosingLock] : {std::pair{"lan-bridge-staged-control", false},
+                                                            std::pair{"lan-bridge-staged-extra-hop", true}}) {
+                    Fixture f(argv[3], argv[1], argv[2], argv[4], name);
+                    lanStagedBridgeJourney(f, *renderer, stageClosingLock);
+                }
             }
             Fixture shared(argv[3], argv[1], argv[2], argv[4], "lan-bridge-shared-lock", resuming);
             lanSharedBridgeJourney(shared, *renderer, resuming);
