@@ -8524,6 +8524,27 @@ portable cursor 659,221,379 with twenty-two ordered offers, seventeen
 news items and fourteen pending events. A fresh standalone process
 reopened with the Leader delivery and the pending Jury dispatch.
 
+###### Seeded Linux registered tick through Act 4 scene 8
+
+Both runs held the clock at 21:00:16 on 15 May 2010 after the recent-hack
+check. The warning and arrest for Adam Baly ran before the plot callback.
+The arrest published a type-2 bulletin with the same subject, computer
+and dispatch date in both runs. `Run_Act4Scene8` at `0x0814a600` entered
+at draw 113,275 with faction 0. The scene set the Jury resolution flag
+and lowered Faith by 1.0. Both runs stored the same binary32 value just
+above the 0.2 floor
+and kept Revelation at 3.0. The Leader offer and its expiry remained
+pending. The scene issued no Jury assignment or access grants to the
+unaligned Player.
+
+The two draws scheduled the arrest bulletin for 15 May at 23:00:16
+and Act 4 scene 3 for 20 May at 06:00:16. All thirteen callbacks matched
+by kind, deadline, entry cursor and recipient where applicable. The
+tick ended at draw 113,343 and portable cursor 3,115,368,504 with
+twenty-two ordered offers, twenty news items and thirteen pending events.
+A fresh standalone process reopened the resolution and version report,
+the Leader offer and its expiry, and both new deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

@@ -284,6 +284,9 @@ and [test-selection policy](TESTING.md).
   The [15 May recent-hack replay](evidence/session-start-date.md#seeded-linux-15-may-recent-hack-check)
   matches eleven callbacks, 403 counter visits and the pending arrest and
   warning. Standalone reopens with the Leader offer and Jury deadline.
+  The [Jury replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-8)
+  matches thirteen callbacks, the NPC arrest bulletin, the Faith reduction
+  and both new deadlines. The Leader offer and its expiry survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
