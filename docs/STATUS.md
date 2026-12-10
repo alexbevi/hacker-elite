@@ -316,6 +316,9 @@ and [test-selection policy](TESTING.md).
   The [25 May housekeeping replay](evidence/session-start-date.md#seeded-linux-25-may-offer-expiry)
   matches nine callbacks, fourteen retired log rows and one retired offer.
   The Infiltration offer and both plot deadlines survive reopening.
+  The [Infiltration expiry replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-15)
+  matches the expired offer, Faith 2.2, the delivery data and both plot
+  deadlines through a fresh standalone reopen.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

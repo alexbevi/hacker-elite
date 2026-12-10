@@ -8719,6 +8719,24 @@ cursor 3,748,512,311 with twenty-six ordered offers and twelve pending
 events. A fresh standalone process reopened with the Infiltration
 offer, the Shiny Hammer bulletin and both campaign deadlines.
 
+###### Seeded Linux registered tick through Act 4 scene 15
+
+Both runs held the clock at 07:00:18 on 27 May 2010.
+`Run_Act4Scene15` at `0x08146010` entered at draw 122,460 and
+removed unaccepted objective 3. Both runs set its resolution flag,
+raised Faith from 0.2 to 2.2 and kept Revelation at 3.0. One draw
+queued Act 4 scene 6 for 07:00:18 on the same day. The Act 5 deadline
+survived. The existing File Server account and all nine research
+fragments stayed in place. Standalone kept the Player's assignments
+and grants intact.
+
+All eleven callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 122,562 and
+portable cursor 3,178,928,257 with twenty-five ordered offers and
+twelve pending events. A fresh standalone process reopened with
+the resolved objective, the delivery data and both remaining plot
+deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
