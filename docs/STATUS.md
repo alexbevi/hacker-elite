@@ -334,6 +334,9 @@ and [test-selection policy](TESTING.md).
   The [Act 5 warning replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-1)
   matches eleven callbacks, the dated warning and the queued launch.
   The standalone save reopened with the earlier Infiltration resolution.
+  The [unaligned launch replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-2)
+  matches nine callbacks and the unaligned launch's damage-report deadline.
+  The versions and empty infection list survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

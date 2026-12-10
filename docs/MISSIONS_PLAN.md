@@ -123,7 +123,9 @@ changes. Put new native observations in the linked evidence record.
    matched aged offers, logs and news retirement and kept the Act 5 warning queued.
    The [Act 5 warning replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-1)
    matched the dated warning, retained versions and launch deadline.
-   Continue into the unaligned Revelation launch.
+   The [unaligned launch replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-2)
+   matched the assignment checks, unaligned branch and damage-report deadline.
+   Continue into the damage report.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

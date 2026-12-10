@@ -8813,6 +8813,22 @@ cursor 4,079,818,078 with twenty-three ordered offers and eleven
 pending events. A fresh standalone process reopened with the warning
 and the launch deadline.
 
+###### Seeded Linux registered tick through Act 5 scene 2
+
+Both runs held the clock at 16:00:20 on 4 June 2010.
+`Run_Act5Scene2` at `0x0814d700` entered at draw 131,016.
+The retail scene checked objectives 1, 2, 3, 6, 7 and 8 for
+assignment retirement, in that order. The unaligned branch used
+one draw with a bound of two and scheduled its damage report for
+17:00:20. The versions, one recorded launch attempt and the empty
+infection list were unchanged.
+
+All nine callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 131,277 and portable
+cursor 3,794,605,000 with twenty-four ordered offers and eleven pending
+events. A fresh standalone process reopened with the same damage-report
+deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
