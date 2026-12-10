@@ -8157,6 +8157,34 @@ offers and queued the next expiry for 13 April at midnight. Expiry used
 no draws. The following recent-hack check and scene 5 entered at the
 same portable cursor, 389,189,454.
 
+###### Seeded Linux registered tick through Act 1 scene 5
+
+`Run_Act1Scene5` at `0x0814bfd0` used the retained lead Tom Clark and
+connected from his home through four relays to ARC. Both runs matched
+the seven route records and the separate ARC copy log. At relay
+`259.173.766.893`, the visible record became a type-1 entry from
+`158.286.776.485` while the original kept the lead's type-5 entry.
+The end-of-tick comparison checked both copies of all eight records,
+including suspicion 2 on the ARC connection.
+
+The home bank grew from zero to five units and stored the type-1
+manifest with size three, encryption five, compression zero and
+binary32 version 0.7. The retail replay observed the two mail rows
+and their View and Cancel controls being added to the home dialog.
+Standalone retained both rows as pending. The scene set the lead's
+status to 2 and published one bulletin naming DanTheMan. Ten draws
+advanced the cursor to 2,467,391,884 and queued scene 7 for 14 April
+2010 at 14:00:04.
+
+All 13 callback entries matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 95,245 and portable
+cursor 4,164,975,998 with the same 22 ordered offers, 13 news items and
+eleven pending events. A fresh standalone process reopened the board,
+queue, campaign roles, manifest, mail and both sides of each log. The
+retail side ran the pinned Linux game code in Ghidra on macOS with the
+mounted seed-7 stream and storage adapters. Mail coverage here is
+limited to retail widget construction and standalone save readback.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

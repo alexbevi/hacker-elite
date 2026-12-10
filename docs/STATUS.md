@@ -231,7 +231,10 @@ and [test-selection policy](TESTING.md).
   The [April response replay](evidence/session-start-date.md#seeded-linux-april-notifications-and-act-1-scene-4)
   matches the monthly debit, the three ARC mainframe logs and the scene 5 deadline.
   The [April expiry replay](evidence/session-start-date.md#seeded-linux-april-offer-expiry)
-  matches 570 aged log pairs and the callback order through scene 5 entry.
+  matches 570 aged log pairs. The [scene 5 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-5)
+  matches 13 callbacks, eight retained log pairs, the home deposit, the
+  board and the scene 7 deadline. The standalone save reopens with both
+  pending mail rows.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
