@@ -1289,6 +1289,7 @@ after that sweep retries while the LAN is running.
 
 [Security deadline comparison](../evidence/ordinary-missions.md#shinyhammer-at-the-security-sweep)
 [Native outcome matrix and bulletin](../evidence/ordinary-missions.md#campaign-disruption-objective)
+[Paired Linux claim and bulletin replay](../evidence/ordinary-missions.md#paired-linux-shinyhammer-claims)
 [Paired ShinyHammer assignments](../evidence/ordinary-missions.md#paired-shinyhammer-assignments)
 
 #### Delivery-bank evidence

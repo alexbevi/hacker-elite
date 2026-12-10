@@ -9209,6 +9209,29 @@ replay of Linux `Game::GetWinningCode` at `0x0805a680` with the generated
 profile's mask `0x3882485c`. See [GrandTour victory](#grand-tour-victory)
 for the native settlement and code calculation.
 
+##### Paired Linux ShinyHammer claims
+
+The pinned Linux x86 replay entered `PlayerContactsARC` at
+`0x08151e90` with a staged objective 8 assignment and Arunmor LAN.
+Standalone issued the assignment, staged the same running and deletion
+flags, and saved and reopened the queued Player reply. The running LAN
+with a clear deletion flag retained its assignment and 2.5 Faith even
+with an empty file bank. It sent one retry and used no draw.
+
+Running deletion, shutdown alone and shutdown with deletion all matched.
+Starting from Faith 2.5, the resulting values were 1.5, 2.0 and 0.5
+respectively. With the LAN offline and deletion pending, an initial
+0.7 stopped at the 0.2 floor. Each successful reply retired the
+assignment, set objective 8 and used one draw to queue scene 12 for
+11:00:20 on 24 May 2010. The native bank and rating adapters recorded
+30,000 credits, +15 Uplink and -15 Neuromancer. Standalone published
+those same changes and reopened each successful save at 32,400 credits.
+
+Fresh Linux headless processes reopened the compiled plot and scheduler
+payloads. Neither replay dispatched the bulletin at equality. At 11:00:21
+each successful case published one type-0 report without a draw or successor.
+The standalone save retained its independent Act 5 warning.
+
 ##### ShinyHammer at the security sweep
 
 Linux x86 `World::Update` at `0x081702f0` visits the person tree before

@@ -671,7 +671,9 @@ and [test-selection policy](TESTING.md).
   successful shutdown and deletion outcomes. The campaign check earns the
   deletion flag through an authenticated Arunmor LAN Console and verifies
   that a failed-kernel shutdown leaves the LAN running. Scene 12 publishes the
-  disruption bulletin. [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
+  disruption bulletin. The [paired Linux claim replay](evidence/ordinary-missions.md#paired-linux-shinyhammer-claims)
+  matches the LAN flag outcomes, Faith floor and bulletin after reopen.
+  [Act 5 scene 1](content/sessions.md#revelation-launch-warning)
   publishes the Revelation launch warning and saves the launch deadline.
   [Scene 2](content/sessions.md#revelation-launch) starts the selected
   faction path with its equipment, infection seeds and independent deadlines.
