@@ -8342,6 +8342,23 @@ fresh standalone process reopened the findings bulletin, the earlier
 version report and both of its bulletins, the prior campaign state and
 the investigation deadline.
 
+###### Seeded Linux registered tick through Act 3 scene 4
+
+Both runs held the findings checkpoint at 06:00:12 on 1 May 2010.
+`Run_Act3Scene4` at `0x08149760` entered at draw 104,974 after the
+monthly callbacks. It published one type-0 bulletin about the federal
+investigation, dated at dispatch. The retail bulletin read Tom Clark
+from the plot's saved Person name at `+0x8c`. Standalone reopened
+`plot.arc-investigation.named-details` with `person = Tom Clark`.
+The earlier inquiry had used the separate Agent handle, DanTheMan.
+
+One draw scheduled Act 4 scene 1 for 3 May at 09:00:12. The thirteen
+callback entries matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 105,192 and portable cursor
+968,373,724 with thirteen ordered offers, fifteen news items and ten
+pending events. A fresh standalone process reopened with the federal
+bulletin, earlier findings and version report, and the Act 4 deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

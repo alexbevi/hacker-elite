@@ -69,7 +69,9 @@ changes. Put new native observations in the linked evidence record.
    matched the two bulletins, report installation and findings deadline.
    The [findings replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-3-scene-3)
    matched the unaligned bulletin, retained report and investigation deadline.
-   Continue from that save into Act 3 scene 4.
+   The [federal bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-3-scene-4)
+   matched the saved lead's name, retained reports and Act 4 deadline.
+   Continue from that save into Act 4 scene 1 to check the Tracer board offer.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
