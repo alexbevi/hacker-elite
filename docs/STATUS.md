@@ -203,6 +203,9 @@ and [test-selection policy](TESTING.md).
   for company, fixed-service, record, personal and financial locations.
   Their [generated addresses and voice-phone numbers](evidence/session-start-date.md#generated-world-addresses)
   use scaled fields in native draw order.
+  The [Linux New Game comparison](evidence/session-start-date.md#linux-first-placement-with-seeded-libc-draws)
+  matches the first location and winning-code mask for two seeds on
+  shared samples. Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

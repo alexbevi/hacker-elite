@@ -7687,6 +7687,41 @@ in placement to the supplied samples before either build formats the
 address. `financial-opening-contract` separately checks placement,
 retries, and first-save publication with synthetic common inputs.
 
+###### Linux first placement with seeded libc draws
+
+The pinned GOG Linux x86 ELF imports `time`, `srand` and `rand` from
+`libc.so.6` with symbol version `GLIBC_2.0`. `Init_Game` at
+`0x080fe1d0` seeds the process stream, and `Game::LoadGame` at
+`0x0805b270` reseeds it. `Game::NewGame` at `0x0805b6f0` uses the
+current stream for the four winning-code bytes before world construction.
+
+A read-only Ghidra replay on macOS set the stream at `Game::NewGame`
+entry. One run per seed supplied the first draws from glibc 2.39's default
+128-byte generator, compiled as a local reference from
+[`random_r.c`](https://github.com/bminor/glibc/blob/glibc-2.39/stdlib/random_r.c).
+The other supplied the standalone portable samples for the same numeric seed.
+Both runs used the mounted original-map red channel, the native placement branch
+at `0x08155fd0`, and the first location written by `GenerateLocation` at
+`0x081564c0`. The replay used the [Government services harness](#linux-opening-through-government-services)
+for app and runtime adapters, including the x87 truncation correction at
+`0x08143eb7`.
+
+| Seed | Stream at New Game | First raw draw | Winning-code mask | Government Public Access location | Draws through location |
+| ---: | --- | ---: | --- | --- | ---: |
+| 7 | glibc | 1,045,618,677 | `0x3797dd7c` | `66.788.787.215` at (527, 51) | 20 |
+| 7 | Portable | 977,571,093 | `0x0a5cc374` | `791.374.497.435` at (382, 104) | 18 |
+| 123456 | glibc | 1,303,402,199 | `0xbf2fa79b` | `621.292.690.459` at (319, 167) | 16 |
+| 123456 | Portable | 694,773,849 | `0xe821a053` | `10.114.549.981` at (117, 116) | 14 |
+
+Standalone matched the winning-code mask and first location for both seeds
+with the portable stream and with the first 24 raw samples supplied by the
+glibc reference. For each seed the two streams already differ at draw 1.
+The first request change comes when the portable opening starts the address
+and glibc requests another x coordinate, at draw 15 for seed 7 and draw 11
+for seed 123456. The replay enters New Game directly. The stream position
+after the [retail loading screens](loading-scene.md), and later world and
+callback parity on that stream, remain open.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

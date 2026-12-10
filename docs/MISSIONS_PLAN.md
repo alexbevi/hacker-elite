@@ -19,9 +19,11 @@ changes. Put new native observations in the linked evidence record.
    Aligning the cold resume's clock and draws reproduced the native second
    sweep. The [reset and named-file backfill](evidence/session-start-date.md#second-sweep-security-reset-and-named-file-backfill)
    also matched in a standalone projection using the macOS scheduler pass.
-   The [first placement
-   comparison](evidence/session-start-date.md#first-placement-on-the-scaled-seed-7-opening)
+   The [macOS placement comparison](evidence/session-start-date.md#first-placement-on-the-scaled-seed-7-opening)
    isolated the initial request difference to the two RNG sequences.
+   The [Linux New Game comparison](evidence/session-start-date.md#linux-first-placement-with-seeded-libc-draws)
+   matched the first location and winning-code mask on common samples
+   for two seeds. The libc and portable streams differ from draw 1.
    Establish subsequent callback outcomes from a matched world and
    draw stream. Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
