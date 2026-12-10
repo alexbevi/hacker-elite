@@ -7532,6 +7532,34 @@ therefore extends to the work done by the scheduled callbacks.
 The [matched-input replay](#carrying-the-hud-enabled-retail-stream-through-registration)
 checks the opening with the macOS draws and inputs.
 
+###### First placement on the scaled seed-7 opening
+
+The macOS 1.6.9 retail sampler at `0x10012e360` rejected
+(432, 167) at draw 6 and accepted (195, 236) at draw 8. It used the
+next four draws for Government Public Access's address. The current
+standalone opening with the same original-map resources rejected
+(136, 276), (19, 187), (540, 154) and (25, 16). It accepted
+(382, 104) at draw 14. In this scaled seed-7 comparison the first
+different request is draw 9, with bound 1,000 in retail and 593 in
+standalone. Draw 7 still marks the earlier modulo baseline.
+
+A native probe supplied only the portable coordinate samples at
+`0x10011ac1d`. The mask branch at `0x10012e4a9` rejected the same
+four points and accepted (382, 104) at draw 14, leaving the native
+winning-code mask unchanged. Replacing just the first pair still
+rejected water and left the second, accepted point unchanged. The
+standalone mounted mask returned red zero at all five rejected
+positions and red 255 at both accepted positions. Supplying only
+the two retail coordinate pairs to the standalone opening put
+Government Public Access at (195, 236) and preserved its portable
+winning-code mask. Both standalone openings completed warm-up.
+
+The native checks used Ghidra revision `1792887617858:aebc3458:3`
+and stopped at the first location write. They isolate the difference
+in placement to the supplied samples before either build formats the
+address. `financial-opening-contract` separately checks placement,
+retries, and first-save publication with synthetic common inputs.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

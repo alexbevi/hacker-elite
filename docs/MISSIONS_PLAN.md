@@ -14,9 +14,11 @@ changes. Put new native observations in the linked evidence record.
    The bundled dispatch matches the first eight retail choices on
    captured inputs. The [first cold-reopen sweep](evidence/session-start-date.md#seed-7-pending-npc-attempt-after-cold-reopen)
    has focused comparisons for the pending ALL deletion, security reset,
-   TraceTransfer handoff and ALL-theft generation. Trace the first
-   unexplained default-stream divergence at a matched opening boundary
-   before comparing subsequent callbacks on that stream.
+   TraceTransfer handoff and ALL-theft generation. The [first placement
+   comparison](evidence/session-start-date.md#first-placement-on-the-scaled-seed-7-opening)
+   isolated the initial request difference to the two RNG sequences.
+   Establish subsequent callback outcomes from a matched world and
+   draw stream. Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Identify a remaining NPC action, objective, reply,
