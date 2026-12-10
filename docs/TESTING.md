@@ -118,6 +118,30 @@ in `request.json` and combined output in `trace.log` under ignored
 the job. A finished producer still needs its output checked against the
 independent expectation.
 
+For the Linux seed-7 native and standalone Arunmor ending probes, add
+`--against STANDALONE_LOG` before `--`. The worker snapshots that completed
+reference at launch. On completion it compares stage dates, starting cursors,
+ordered scheduler callbacks and their cursors, queued deadlines, phase,
+ending cursor, balance, board count and news count. It checks both ending
+markers. Use the separate save-readback check for persisted fields and the
+board comparison for individual offer contents.
+
+`python3 tools/replay_job.py compare NATIVE_LOG STANDALONE_LOG` checks existing
+logs without launching either replay. A divergence names the last matching
+stage and callback, the first observed differing field and both RNG cursors.
+It exits nonzero, as does an incomplete or unsupported trace. Use
+`--through STAGE` on either command for a bounded comparison ending at the
+next stage header or the producer's completion marker. Reproduce the first
+difference from the nearest validated input save. After correcting the
+operation, verify the continuous path from the checkpoint that earned it.
+
+When changing the harness's x87 conversion, run the existing isolated
+criminal-difficulty probe on its seed 3568646717 input first. Check the resulting
+log with `python3 tools/replay_job.py calibrate LOG`, or supply
+`--calibration LOG` to `start`. The expected native difficulty is 5. The
+uncalibrated emulator produced 6. Keep that log paired with the harness
+revision that generated it. [Darwin conversion evidence](evidence/session-start-date.md#calibrating-the-darwin-to-leader-replay).
+
 ## Finish verification
 
 Stop after the selected checks pass. Run another check only for a new change,

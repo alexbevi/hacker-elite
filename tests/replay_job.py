@@ -44,6 +44,40 @@ class ReplayJob(unittest.TestCase):
         job = self.start('from pathlib import Path; import sys; Path(sys.argv[1]).write_text("new")', self.checkpoint)
         self.assertIn('checkpoint changed', self.result('wait', job, 1)['error'])
 
+    def test_paired_trace_and_first_difference(self):
+        fixtures = Path(__file__).parent / 'fixtures/replay'
+        native = fixtures / 'launch-native.txt'
+        reference = self.root / 'standalone'
+        reference.write_bytes((fixtures / 'launch-standalone.txt').read_bytes())
+
+        def compare_job():
+            args = [sys.executable, TOOL, 'start', '--jobs', self.root, '--checkpoint', self.checkpoint,
+                    '--against', reference, '--through', 'launch', '--', sys.executable, '-c',
+                    'import sys; print(open(sys.argv[1]).read())', native]
+            return Path(subprocess.check_output(args, text=True).strip())
+
+        matched = compare_job()
+        reference.write_text(reference.read_text().replace(' 0 1 2211615597', ' 0 1 31'))
+        result = self.result('wait', matched)
+        self.assertEqual((result['state'], result['callbacks'], result['pending']), ('matched', 2, 1))
+        difference = self.result('wait', compare_job(), 1)
+        self.assertEqual((difference['record'], difference['index'], difference['field']), ('callback', 2, 'rng'))
+        self.assertEqual(difference['last_matching_callback']['index'], 1)
+        self.assertEqual((difference['native_rng'], difference['standalone_rng']), (2211615597, 31))
+        reference.write_text(reference.read_text().split('COUNTEROFFER STAGE outbreak')[0])
+        self.assertEqual(self.result('wait', compare_job(), 1)['state'], 'failed')
+
+    def test_calibration_before_launch(self):
+        probe = self.root / 'calibration.log'
+        marker = 'INFO  LinuxSeed7CriminalDifficultyIsolated.java> RECORD DIFFICULTY PROVED '
+        probe.write_text(marker + 'emulator=6 native=5 (GhidraScript)\n')
+        subprocess.run([sys.executable, TOOL, 'calibrate', probe], capture_output=True, check=True)
+        probe.write_text(marker + 'emulator=6 native=6 (GhidraScript)\n')
+        run = subprocess.run([sys.executable, TOOL, 'start', '--jobs', self.root, '--checkpoint', self.checkpoint,
+                              '--calibration', probe, '--', 'unused'], capture_output=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertEqual(list(self.root.glob('replay-*')), [])
+
     def test_interrupted_worker(self):
         job = self.start('import os, signal; os.kill(os.getppid(), signal.SIGKILL)')
         self.assertIn('without a result', self.result('wait', job, 1)['error'])

@@ -6,9 +6,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
+
+from campaign_trace import STAGES, compare, check_calibration
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,6 +40,8 @@ def run(job):
         return {'state': 'failed', 'exit_code': process.returncode}
     if digest(checkpoint) != request['sha256']:
         return {'state': 'failed', 'error': 'Input checkpoint changed during replay'}
+    if request.get('against'):
+        return compare(job / 'trace.log', job / 'standalone.log', request.get('through'))
     return {'state': 'finished'}
 
 
@@ -49,8 +54,16 @@ def start(args):
     checkpoint = args.checkpoint.resolve(strict=True)
     request = {'checkpoint': str(checkpoint), 'sha256': digest(checkpoint),
                'cwd': str(Path.cwd()), 'command': command}
+    if args.through and not args.against:
+        raise ValueError('--through requires --against')
+    if args.calibration:
+        check_calibration(args.calibration)
     args.jobs.mkdir(parents=True, exist_ok=True)
     job = Path(tempfile.mkdtemp(prefix='replay-', dir=args.jobs)).resolve()
+    if args.against:
+        reference = args.against.resolve(strict=True)
+        shutil.copyfile(reference, job / 'standalone.log')
+        request.update(against=str(reference), reference_sha256=digest(job / 'standalone.log'), through=args.through)
     (job / 'request.json').write_text(json.dumps(request, indent=2) + '\n')
     with (job / 'active.lock').open('xb') as lock, (job / 'worker.log').open('wb') as log:
         # Transfer the held lock before returning the ID, including during process startup.
@@ -80,15 +93,31 @@ def main():
     launch = actions.add_parser('start')
     launch.add_argument('--jobs', type=Path, default=ROOT / 'evidence-local/replays')
     launch.add_argument('--checkpoint', type=Path, required=True)
+    launch.add_argument('--against', type=Path, help='completed standalone Arunmor ending trace')
+    launch.add_argument('--through', choices=STAGES, help='compare through this completed stage')
+    launch.add_argument('--calibration', type=Path, help='isolated criminal-difficulty calibration log')
+    comparison = actions.add_parser('compare')
+    comparison.add_argument('native', type=Path)
+    comparison.add_argument('standalone', type=Path)
+    comparison.add_argument('--through', choices=STAGES)
+    calibration = actions.add_parser('calibrate')
+    calibration.add_argument('log', type=Path)
     launch.add_argument('command', nargs=argparse.REMAINDER)
     for action in ('status', 'wait'):
         actions.add_parser(action).add_argument('job', type=Path)
     args = parser.parse_args()
     if args.action == 'start':
         return start(args)
+    if args.action == 'calibrate':
+        print(json.dumps(check_calibration(args.log)))
+        return 0
+    if args.action == 'compare':
+        result = compare(args.native, args.standalone, args.through)
+        print(json.dumps(result))
+        return int(result['state'] != 'matched')
     result = inspect(args.job, args.action == 'wait')
     print(json.dumps({'job': str(args.job.resolve()), 'trace': str((args.job / 'trace.log').resolve()), **result}))
-    return 1 if result['state'] == 'failed' else 0
+    return int(result['state'] in ('failed', 'diverged'))
 
 
 if __name__ == '__main__':
