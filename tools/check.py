@@ -67,6 +67,7 @@ def inventory(build: Path, config: str | None) -> tuple[dict, dict]:
                  "-P", str(ROOT / "cmake/CheckCommands.cmake")])
         commands = json.loads(output.read_text())
     result = {}
+    properties = {}
     for test in tests:
         name = test["name"]
         # CTest resolves configuration-dependent command arguments when possible.
@@ -75,9 +76,10 @@ def inventory(build: Path, config: str | None) -> tuple[dict, dict]:
             raise RuntimeError(f"Cannot resolve registered command: {name}")
         targets = {artifacts[key] for arg in command
                    if (key := os.path.normcase(str(Path(arg).resolve()))) in artifacts}
-        labels = next((p["value"] for p in test.get("properties", []) if p["name"] == "LABELS"), [])
+        properties[name] = {p["name"]: p["value"] for p in test.get("properties", [])}
+        labels = properties[name].get("LABELS", [])
         result[name] = {"targets": sorted(targets), "labels": labels, "command": command}
-    return result, {"ctest": ctest}
+    return result, {"ctest": ctest, "properties": properties}
 
 
 def main() -> int:
@@ -85,6 +87,7 @@ def main() -> int:
     parser.add_argument("names", nargs="*", help="exact registered CTest names")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build/dev")
     parser.add_argument("--config")
+    parser.add_argument("--case", help="run one scenario from a case-selectable test")
     parser.add_argument("--list", action="store_true", help="show generated target/label map")
     parser.add_argument("--json", action="store_true", help="emit map as JSON (with --list)")
     args = parser.parse_args()
@@ -92,6 +95,8 @@ def main() -> int:
         parser.error("select explicit test names, or use --list")
     if args.json and not args.list:
         parser.error("--json requires --list")
+    if args.case is not None and (len(args.names) != 1 or args.list or not args.case):
+        parser.error("--case requires one test name and one case name")
     try:
         tests, commands = inventory(args.build_dir.resolve(), args.config)
         missing = set(args.names) - tests.keys()
@@ -106,6 +111,15 @@ def main() -> int:
                     print(f"{name}: targets={','.join(item['targets']) or '(none)'} "
                           f"labels={','.join(item['labels'])}")
             return 0
+        if args.case:
+            name = args.names[0]
+            item = selected[name]
+            if "case-selectable" not in item["labels"]:
+                raise RuntimeError(f"{name} does not support --case")
+            properties = commands["properties"][name]
+            unsupported = properties.keys() - {"ENVIRONMENT", "LABELS", "TIMEOUT", "WORKING_DIRECTORY"}
+            if unsupported:
+                raise RuntimeError(f"Case runner cannot apply CTest properties: {', '.join(sorted(unsupported))}")
         targets = sorted({target for item in selected.values() for target in item["targets"]})
         if targets:
             command = ["cmake", "--build", str(args.build_dir.resolve())]
@@ -114,10 +128,17 @@ def main() -> int:
             result = subprocess.run(command + ["--target", *targets])
             if result.returncode:
                 return result.returncode
+        if args.case:
+            environment = os.environ.copy()
+            environment.update(entry.split("=", 1) for entry in properties.get("ENVIRONMENT", []))
+            print(f"Running {name} case {args.case}", flush=True)
+            return subprocess.run(item["command"] + ["--case", args.case], env=environment,
+                                  cwd=properties["WORKING_DIRECTORY"],
+                                  timeout=properties.get("TIMEOUT") or None).returncode
         # Preserve CTest's authored environment, timeouts and working directory.
         pattern = "^(" + "|".join(re.escape(name) for name in selected) + ")$"
         return subprocess.run(commands["ctest"] + ["--output-on-failure", "-R", pattern]).returncode
-    except (OSError, KeyError, ValueError, RuntimeError) as error:
+    except (OSError, KeyError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         print(f"check: {error}", file=sys.stderr)
         return 1
 

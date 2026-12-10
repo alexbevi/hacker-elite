@@ -9,6 +9,8 @@ label_test_domain(debug
     script-debug-contract
     debug-cli-contract)
 
+set_property(TEST lan-force-contract lan-subnet-contract APPEND PROPERTY LABELS case-selectable)
+
 label_test_domain(missions
     actor-world-contract
     gateway-seizure-contract

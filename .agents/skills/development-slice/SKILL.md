@@ -23,9 +23,11 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
    target registrations changed, reconfigure before looking up checks. For a
    configured build with unchanged registrations, run
    `python3 tools/check.py TEST_NAME` directly. Batch ready checks in one
-   invocation so the helper builds their target union once. Use
-   `--list --json` when you need the targets or the command for a narrower
-   scenario. Follow [test selection](../../../docs/TESTING.md) and the
+   invocation so the helper builds their target union once. For a
+   `case-selectable` check, use
+   `python3 tools/check.py TEST_NAME --case CASE` during iteration and omit
+   `--case` for group acceptance. Use `--list --json` to inspect the registered targets
+   and command. Follow [test selection](../../../docs/TESTING.md) and the
    [domain recipes](../../../docs/testing/recipes.md) for details.
 3. **Implement and verify.** Update the owning code and current contract. Run
    the smallest check likely to expose a defect first. Use fixtures that prepare
@@ -45,3 +47,8 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
    rebase, rerun checks whose source, linked dependencies, content or fixtures
    changed, plus any failed check the change addresses. Report the commit,
    checked revisions and limits, then stop unless more slices were requested.
+
+For the first three mission slices after adopting the replay workflow, include
+elapsed time to the first decisive result and to verified integration in the
+normal handoff. Report any worker answer that needed rework. Compare those
+three slices before changing the worker count or reasoning effort.

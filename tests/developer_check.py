@@ -27,7 +27,13 @@ class DeveloperCheck(unittest.TestCase):
             "import os, pathlib, subprocess, sys\n"
             "assert os.environ['HE_CHECK_TEST'] == 'present'\n"
             "assert pathlib.Path.cwd().name == 'working directory'\n"
-            "for path in sys.argv[1:]: subprocess.run([path], check=True)\n")
+            "import argparse\n"
+            "parser = argparse.ArgumentParser()\n"
+            "parser.add_argument('paths', nargs='+')\n"
+            "parser.add_argument('--case', choices=['restore'])\n"
+            "args = parser.parse_args()\n"
+            "pathlib.Path('last selection').write_text(args.case or 'full')\n"
+            "for path in args.paths: subprocess.run([path], check=True)\n")
         (self.build / "working directory").mkdir(parents=True)
         (self.source / "CMakeLists.txt").write_text('''
 cmake_minimum_required(VERSION 3.28)
@@ -48,7 +54,7 @@ add_test(NAME fails COMMAND "${Python3_EXECUTABLE}" -c "raise SystemExit(7)")
 add_test(NAME wrapped COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/driver.py"
     "$<TARGET_FILE:direct>" "$<TARGET_FILE:second>")
 set_tests_properties(wrapped PROPERTIES ENVIRONMENT HE_CHECK_TEST=present
-    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/working directory" LABELS domain:fixture)
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/working directory" LABELS "domain:fixture;case-selectable" TIMEOUT 30)
 ''')
         subprocess.run(["cmake", "-S", str(self.source), "-B", str(self.build), "-G", "Ninja"],
                        check=True, capture_output=True)
@@ -65,10 +71,17 @@ set_tests_properties(wrapped PROPERTIES ENVIRONMENT HE_CHECK_TEST=present
         self.assertEqual(mapping["direct.test"]["targets"], ["direct"])
         self.assertEqual(mapping["wrapped"]["targets"], ["direct", "second"])
         self.assertEqual(mapping["python-only"]["targets"], [])
-        self.assertEqual(mapping["wrapped"]["labels"], ["domain:fixture"])
+        self.assertEqual(mapping["wrapped"]["labels"], ["case-selectable", "domain:fixture"])
+        selection = self.build / "working directory/last selection"
+        result = self.run_check("wrapped", "--case", "restore")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(selection.read_text(), "restore")
+        result = self.run_check("wrapped", "--case", "unknown")
+        self.assertNotEqual(result.returncode, 0)
         result = self.run_check("wrapped", "direct.test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertRegex(result.stdout, r"100% tests passed[^\n]*out of 2")
+        self.assertEqual(selection.read_text(), "full")
         self.assertFalse((self.build / "unselected").exists())
 
     def test_python_only_and_failure_propagation(self):
@@ -80,7 +93,8 @@ set_tests_properties(wrapped PROPERTIES ENVIRONMENT HE_CHECK_TEST=present
         self.assertIn("0% tests passed", result.stdout)
 
     def test_invalid_selection_and_foreign_checkout_do_not_build(self):
-        for names in ((), ("not-a-test",)):
+        for names in ((), ("not-a-test",), ("direct.test", "--case", "x"),
+                      ("wrapped", "direct.test", "--case", "x"), ("wrapped", "--list", "--case", "x")):
             result = self.run_check(*names)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.build / "direct").exists())
