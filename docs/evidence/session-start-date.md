@@ -8607,6 +8607,35 @@ the dated type-0 bulletin without a draw or a successor. The
 Infiltration offer, new account and nine fragments survived in the
 same slots, and the offer stayed due to expire on 25 May at 23:00:17.
 
+###### Independent Linux Act 4 ending at seed 123456
+
+The pinned Linux replay reconstructed the thirty-one accepted ticks.
+Standalone reopened the ShinyHammer bulletin at draw 118,388 and
+ran four more two-pass updates. Callback entries, ordered boards and
+pending queues matched. Fresh processes reopened each standalone save.
+
+| Held game time in 2010 | Dispatch | Callbacks | Ending draw | Ending cursor | Offers | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 24 May 00:00:01 | Loan interest | 11 | 119,172 | 947,865,520 | 21 | 11 |
+| 25 May 00:00:01 | Ordinary expiry | 10 | 119,934 | 1,032,162,197 | 21 | 12 |
+| 25 May 23:00:18 | Act 4 scene 15 | 9 | 120,779 | 497,552,619 | 20 | 12 |
+| 26 May 02:00:19 | Act 4 scene 6 | 10 | 121,606 | 2,382,031,502 | 21 | 10 |
+
+The type-9 loan callback at `0x0816c590` charged 101 credits to
+principal, increasing it from 3,050 to 3,151, with cash at 2,400.
+The dated interest notice carried the account reference, charge and
+new principal. The callback took no draws and scheduled the next
+charge for 24 June at 00:00:00. The ordinary expiry on 25 May
+removed two news rows and sixteen log rows. The Infiltration offer
+survived that pass.
+
+`Run_Act4Scene15` at `0x08146010` retired the Infiltration offer
+and raised Faith to 2.2. The delivery account and all nine fragments
+retained their placements. One draw set the bulletin deadline for
+26 May at 02:00:18. Scene 6 at `0x08145c50` published the dated
+type-0 bulletin without a draw or a successor. The final reopened
+save retained the Act 5 deadline.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw

@@ -97,12 +97,12 @@ changes. Put new native observations in the linked evidence record.
   scheduler pass count and save/reopen point with the evidence. Captured
   macOS inputs and the GOG Linux two-pass scheduler have independent
   expectations. The production Linux stream matches seed 7 through Act 6
-  and seed 123456 through the Act 4 scene 12 ShinyHammer bulletin. Standalone
+  and seed 123456 through the Act 4 scene 6 Infiltration bulletin. Standalone
   continues from saved RNG state.
   [Recorded macOS opening](evidence/session-start-date.md#recorded-macos-opening-draws),
   [seeded Linux ending](evidence/session-start-date.md#seeded-linux-registered-ticks-through-act-6),
   [independent Linux opening](evidence/session-start-date.md#independent-linux-opening-at-seed-123456),
-  [independent Linux registered replay](evidence/session-start-date.md#independent-linux-shinyhammer-bulletin-at-seed-123456).
+  [independent Linux registered replay](evidence/session-start-date.md#independent-linux-act-4-ending-at-seed-123456).
 - Recover outstanding campaign person and computer updates, notification
   triggers and plot outcomes. Observe replies and grants, Agent status relative
   to investigator selection and birth, and scene-appended logs when the path
