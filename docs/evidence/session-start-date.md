@@ -9034,9 +9034,51 @@ sampled board and news fields, and Hornibrook's attempt observations
 also matched. With only the clock aligned, the dispatch still chose
 Lock. With only the draws aligned, it chose Cadwallader but the board
 projection still differed. These controls compare the native
-continuations. The standalone comparisons cover the named attempt
-and dispatch; the second sweep's reset and backfill still need a
-matched standalone replay.
+continuations. The standalone attempt and dispatch comparisons are
+complemented by the [reset and backfill replay](#second-sweep-security-reset-and-named-file-backfill).
+
+###### Second-sweep security reset and named-file backfill
+
+The aligned macOS 1.6.9 sweep at 05:27:29 ran the reset due at 16:00 on
+7 March. The breach handler at `0x1000f6e80` processed Ed Nash's type-2
+connection at slot 3 on `608.884.930.14`. Both copies went from suspicion
+2 to 3. The recent and current-period counters each rose from 0 to 1.
+The sole draw at cursor 98,222 scaled to 80, above the investigation
+cutoff. The reset left the board, news, password records and the
+already cleared format marker as they were. The successor was midnight
+on 8 March.
+
+The type-2 backfill due at noon on 14 March selected single-file deletion
+for rank 1 and MAF Labs. The selector at `0x10012f380` rejected two of
+the 38 available targets because their Proxies were running. It then
+selected Cyberlink Plc's Internal Services at `327.907.473.413`.
+The constructor at `0x100107c40` inserted the unencrypted 2 GQ
+`Cyb-data-85700` at sparse slot 55. The file bank stayed at 103 GQ.
+The new offer led the board with difficulty 2, both thresholds at 2,
+payment 1,600 and a Contact ceiling of 1,760. Its sole link was the
+source. The existing 31 offers kept their order. The callback consumed
+176 draws and scheduled midnight on 15 March. Native reads used
+revision `1792887617858:aebc3458:3`. A fresh native process retained the
+paired log state and counters, the offer, all 16 files and their
+placements, and both deadlines.
+
+A standalone probe ran the two captured callbacks through
+`GameSession::prepareWorldUpdate` with the saved clock and their relevant
+state in a smaller world. It represented the employer and target draws
+at their projected indexes, preserved both Proxy rejects, and translated
+the 128 sparse shuffle samples into 32 dense samples carrying the four
+effective swaps. Over 81 adapted draws it matched the breach counters,
+both log copies, the lack of a news or investigation addition, the
+offer's terms and leading position, all 16 occupied file positions and
+both deadlines. The result survived standalone save and load.
+
+The probe used the [macOS single scheduler pass](#testing-the-second-pass-on-matched-opening-prefixes).
+The default two-pass build admits the overdue successors in the same
+update and needs the next draw stream. This comparison preserves the
+two callback outcomes on captured inputs. The native world indexes,
+other callbacks and the default continuous stream remain outside the
+projection. The local contracts are `security-reset-contract`,
+`trace-admission-contract` and `mission-generation-contract`.
 
 ###### Standalone inquiry on the first menu sweep
 

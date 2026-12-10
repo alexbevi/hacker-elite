@@ -17,7 +17,8 @@ changes. Put new native observations in the linked evidence record.
    TraceTransfer handoff and ALL-theft generation. The [next sweep](evidence/session-start-date.md#the-next-seed-7-sweep-and-the-saved-tracetransfer-attempt)
    covers the saved TraceTransfer head removal and the following dispatch.
    Aligning the cold resume's clock and draws reproduced the native second
-   sweep. Compare the reset and backfill with standalone on those inputs.
+   sweep. The [reset and named-file backfill](evidence/session-start-date.md#second-sweep-security-reset-and-named-file-backfill)
+   also matched in a standalone projection using the macOS scheduler pass.
    The [first placement
    comparison](evidence/session-start-date.md#first-placement-on-the-scaled-seed-7-opening)
    isolated the initial request difference to the two RNG sequences.
