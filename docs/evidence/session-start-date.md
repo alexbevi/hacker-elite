@@ -7718,9 +7718,44 @@ with the portable stream and with the first 24 raw samples supplied by the
 glibc reference. For each seed the two streams already differ at draw 1.
 The first request change comes when the portable opening starts the address
 and glibc requests another x coordinate, at draw 15 for seed 7 and draw 11
-for seed 123456. The replay enters New Game directly. The stream position
-after the [retail loading screens](loading-scene.md), and later world and
-callback parity on that stream, remain open.
+for seed 123456. The placement replay enters New Game directly. Later world
+and callback parity on the glibc stream remain open.
+
+###### Linux RNG from the menu to New Game
+
+A read-only Ghidra replay on macOS used the pinned Linux x86 game and the
+same glibc seed-7 reference. It followed `Init_Game` through its calls to
+`time` and `srand`, then ran `Init_Music` at `0x080fdff0` and
+`Run_MainMenu` at `0x080fda70`. With the current game version and the
+first-time flag set, the menu opened screen 3 directly. With the flag
+clear, it opened Login and registered `NewGameClick` at `0x080ec110`.
+Invoking that callback also opened screen 3. Both paths scheduled the
+same [loading sequence](loading-scene.md).
+
+| Scheduled script | Delay | Observed action |
+| --- | ---: | --- |
+| 30 | 2,000 ms | Start the loading caption. |
+| 31 | 1,500 ms | Create the local computer, key and link. |
+| 31 | 800 ms | Create and move the server, lock and link. |
+| 31 | 800 ms | Start the dialler. |
+| 32 | 900 ms | Enter `Game::NewGame` after the dialler completes and runs Script92. |
+
+The automatic opening and the Login path with music each selected the
+first track and advanced sequentially to the second via `SgUpdate` at
+`0x08172f40` and `SgPlaylist_NextSong` at `0x08172ea0`. Both paths
+consumed zero draws before New Game, as did Login with music disabled.
+In all three cases New Game used samples 1–4 and produced the same
+`0x3797dd7c` mask as the direct-entry placement replay. A control called
+`SgPlaylist_RandomSong` at `0x08172e30` from Login before the click.
+`SgPlaylist::GetRandomSong` called libc `rand` at `0x08173edb`, so
+New Game used samples 2–5 and produced `0x033797dd`.
+
+The harness supplied the clock and options, dispatched recorded timers
+after their due tick, and adapted controls, graphics and audio output.
+It modelled an empty save directory and a completed first music track.
+This covers the first-launch and Login-click paths in the replay. Other
+startup branches and uninterrupted execution under Linux remain outside
+the capture.
 
 ###### Comparing the mounted resource sets
 

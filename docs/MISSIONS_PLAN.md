@@ -24,6 +24,9 @@ changes. Put new native observations in the linked evidence record.
    The [Linux New Game comparison](evidence/session-start-date.md#linux-first-placement-with-seeded-libc-draws)
    matched the first location and winning-code mask on common samples
    for two seeds. The libc and portable streams differ from draw 1.
+   The [Linux menu replay](evidence/session-start-date.md#linux-rng-from-the-menu-to-new-game)
+   reached world creation without advancing the seeded stream on the
+   first-launch or Login-click path.
    Establish subsequent callback outcomes from a matched world and
    draw stream. Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),

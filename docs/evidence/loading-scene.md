@@ -20,7 +20,7 @@ Ghidra changes were made. The original resource executable hash matches.
 | Native anchor | Address | Adopted contract |
 | --- | --- | --- |
 | `ScriptLibrary::Script30` | `0x0805cc30` | Caption plus a 1500-ms timer for Script31. |
-| `ScriptLibrary::Script31` | `0x080609d0` | First missing-local branch creates computer/key/link and schedules 800 ms. Next missing-target branch creates server/lock/link, moves them over 500 ms and schedules 800 ms before dialling. |
+| `ScriptLibrary::Script31` | `0x080609d0` | First call creates the local computer, key and link. The second creates and moves the server, lock and link over 500 ms. Each schedules Script31 again after 800 ms. The third starts the dialler. [New Game replay](session-start-date.md#linux-rng-from-the-menu-to-new-game). |
 | `ScriptLibrary::DrawConnection` | `0x08061560` | Control scissor, RGB 0.3/0.5/1, line width 2. Height 4 selects horizontal before vertical/diagonal cases. |
 | `button_assignbitmap` | `0x08053020` | Theme/resource lookup, TIFF load, alpha 0.85, standard image and image draw function. |
 | `imagebutton_draw` | `0x08055b00` | Control scissor, selected available image and ordinary Image::Draw, no caption. |
