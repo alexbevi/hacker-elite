@@ -8433,6 +8433,26 @@ cursor 4,147,627,702 with seventeen ordered offers, fifteen news items
 and twelve pending events. A fresh standalone process reopened the
 bulletin, the Tracer offer and both pending Act 4 deadlines.
 
+###### Seeded Linux registered tick through Act 4 scene 13
+
+Both runs held the clock at 10:00:14 on 10 May 2010 after the Digital
+Life bulletin. `Run_Act4Scene13` at `0x08146230` entered at draw 109,018.
+`RemoveSpecialMission` at `0x08145250` matched the Tracer description in
+the retail board and removed the same offer as the standalone objective
+lookup. The scene set the Tracer resolution flag and raised Faith from
+0.2 to 1.2. Revelation stayed at 3.0. Standalone preserved the Player's
+balance, completion record, assignments and grants at the scene boundary.
+Both runs retained the delivery account and program.
+
+One draw scheduled the ARC intrusion bulletin for 10 May at 14:00:14.
+The 11 May Act 4 scene 2 deadline remained queued. All twelve callbacks
+matched by kind, deadline, entry cursor and recipient where applicable.
+The tick ended at draw 109,169 and portable cursor 2,701,965,745 with
+seventeen ordered offers, sixteen news items and twelve pending events.
+A fresh standalone process reopened the board without the expired offer
+and retained the updated version report, both deadlines and the earlier
+Digital Life bulletin.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
