@@ -56,7 +56,9 @@ changes. Put new native observations in the linked evidence record.
    The [April expiry replay](evidence/session-start-date.md#seeded-linux-april-offer-expiry)
    matched the aged log removals. The [scene 5 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-5)
    matched the route log pairs, manifest, status, board and queue.
-   Continue from the reopened scene 5 save into the scene 7 warning.
+   The [scene 7 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-7)
+   matched the warning, remembered grants, mail retirement and scene 8
+   deadline. Continue from that save into the warning bulletin and home closure.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

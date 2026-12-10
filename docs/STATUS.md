@@ -234,7 +234,9 @@ and [test-selection policy](TESTING.md).
   matches 570 aged log pairs. The [scene 5 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-5)
   matches 13 callbacks, eight retained log pairs, the home deposit, the
   board and the scene 7 deadline. The standalone save reopens with both
-  pending mail rows.
+  pending mail rows. The [scene 7 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-7)
+  matches 12 callbacks, the warning and its grants, retirement of the
+  second mail row and the scene 8 deadline.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

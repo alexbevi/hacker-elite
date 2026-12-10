@@ -8185,6 +8185,31 @@ retail side ran the pinned Linux game code in Ghidra on macOS with the
 mounted seed-7 stream and storage adapters. Mail coverage here is
 limited to retail widget construction and standalone save readback.
 
+###### Seeded Linux registered tick through Act 1 scene 7
+
+The mounted seed-7 replay resumed from draw 95,245 and held the clock
+at 14:00:05 on 14 April 2010, one second beyond the stored warning
+deadline. `Run_Act1Scene7` at `0x0814bb70` entered at draw 95,972.
+Agent DanTheMan sent one warning to the Player. The retail inbox held
+one ARC mainframe link and one code derived from the lead's alias. Both
+grants reached the Player's remembered lists, and the attached and
+remembered code agreed. Standalone retained the corresponding link,
+alias-derived code and sender in its warning and remembered grants.
+
+The retail replay skipped the Links-screen refresh after storing the
+link. It observed the removal of the warning row and its View and
+Cancel controls from the home dialog while the first row and its
+controls remained. Standalone kept row 1 pending and row 2 sent.
+Both used one draw to schedule scene 8 for 15 April at 00:00:05,
+without adding a news item during scene 7.
+
+All 12 callback entries matched by kind, deadline, entry cursor and
+recipient where applicable. Both retired the same aged log pair.
+The tick ended at draw 96,222 and portable cursor 3,888,168,640 with
+the same 22 ordered offers, 13 news items and eleven pending events.
+A fresh standalone process reopened the warning, both grants, mail
+rows, board and queue.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
