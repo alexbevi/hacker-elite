@@ -8637,6 +8637,20 @@ where applicable. The tick ended at draw 117,580 and portable cursor
 and twelve pending events. A fresh standalone process reopened the
 offer, the fragments, both deadlines and the earlier deliveries.
 
+###### Seeded Linux 22 May recent-hack check
+
+Both runs held the clock at 01:01:02 on 22 May 2010. The pending
+type-5 notification entered `CheckRecentHackCount` at `0x0816c330`
+at draw 118,207. Each run visited 404 computers, changed no counter
+rows and consumed no draws in the callback. The callback scheduled
+its next pass for 1 June at 01:01:01.
+
+All eleven callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 118,310 and
+portable cursor 2,856,390,712 with twenty-five ordered offers and
+twelve pending events. The standalone save reopened with the
+Infiltration offer, its nine fragments and both plot deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

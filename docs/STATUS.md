@@ -302,6 +302,9 @@ and [test-selection policy](TESTING.md).
   The [Infiltration replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-3)
   matches ten callbacks, the board offer, all nine research fragments and
   both deadlines. The standalone save reopened with the earlier deliveries.
+  The [22 May counter replay](evidence/session-start-date.md#seeded-linux-22-may-recent-hack-check)
+  matches eleven callbacks, 404 computer visits and the 1 June deadline.
+  The Infiltration offer and both plot events survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

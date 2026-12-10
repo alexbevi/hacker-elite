@@ -101,7 +101,9 @@ changes. Put new native observations in the linked evidence record.
    matched the bulletin and kept the Infiltration scene queued.
    The [Infiltration replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-3)
    matched the unaccepted offer, nine research fragments and both deadlines.
-   Continue through the 22 May counter check, 24 May loan interest and Act 4 scene 9.
+   The [22 May counter replay](evidence/session-start-date.md#seeded-linux-22-may-recent-hack-check)
+   matched the computer visits and June deadline while retaining the Infiltration offer.
+   Continue through 24 May loan interest and Act 4 scene 9.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
