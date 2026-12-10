@@ -8110,6 +8110,36 @@ events matched in order, including the scene 4 payload and deadline. Both
 ended at portable cursor 1,458,182,666. The standalone state reopened in a
 fresh process with the same queue, board, campaign roles and cursor.
 
+###### Seeded Linux April notifications and Act 1 scene 4
+
+The mounted seed-7 replay continued at draw 90,676. Standalone reopened
+the scene 3 save and ran `GameSession::updateWorld` at 02:00:03 on 2 April
+2010. Retail retained the same world and ran the compiled computer pass
+and two scheduler passes with the clock held at that time.
+
+All 14 callbacks matched by kind, deadline, entry cursor and recipient for
+NPC attempts. Company growth consumed 3,072 draws. At draw 94,394, the
+membership fee and recent-hack callbacks ran in that order with the same
+stored deadline of 1 April at 01:01:01. Neither advanced the RNG. The
+retail replay passed the bank address and account number to the native
+lookup in `Person::ChangeBalance` at `0x08164610`. Both debited the
+registered Player's account from 3,000 to 2,700 credits. The membership
+successor was 1 May at 01:01:01.
+
+`Run_Act1Scene4` at `0x0814c7c0` also entered at draw 94,394. Both runs
+added the response bulletin and wrote three ARC mainframe logs in source
+order. The source addresses were `254.489.287.769`, `212.83.62.874` and
+`53.619.349.663`. Each entry had type 1, a single-space owner, zero suspicion
+and the actual dispatch time. The native log writes and standalone paired
+entries represent the engine, sample and notes records in that order.
+The scene used four draws and queued Act 1 scene 5 for 9 April at 07:00:03.
+
+The tick ended at draw 94,445 and portable cursor 1,018,359,411. Both
+retained the same 26 offers and eleven pending events in order. A fresh
+standalone process reopened the published save with the same queue, the
+2,700-credit balance, the original fee receipt and all three matching
+visible/original ARC log pairs.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
