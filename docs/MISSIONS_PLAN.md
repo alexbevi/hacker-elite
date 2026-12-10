@@ -121,7 +121,9 @@ changes. Put new native observations in the linked evidence record.
    matched the membership debit, counter changes and order at the shared deadline.
    The [2 June housekeeping replay](evidence/session-start-date.md#seeded-linux-2-june-offer-expiry)
    matched aged offers, logs and news retirement and kept the Act 5 warning queued.
-   Continue into the Act 5 warning.
+   The [Act 5 warning replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-1)
+   matched the dated warning, retained versions and launch deadline.
+   Continue into the unaligned Revelation launch.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

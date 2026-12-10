@@ -8798,6 +8798,21 @@ cursor 2,705,843,710 with twenty-three ordered offers and eleven
 pending events. The standalone save reopened with the Infiltration
 outcome and pending Act 5 warning.
 
+###### Seeded Linux registered tick through Act 5 scene 1
+
+Both runs held the clock at 15:00:19 on 4 June 2010.
+`Run_Act5Scene1` at `0x08145e90` entered at draw 130,113 and
+published a type-0 warning about Revelation. It drew once with a
+bound of six and queued scene 5/2 for 16:00:19. Revelation stayed
+at 3.0 and Faith at 2.2. The Infiltration resolution and delivery
+files survived the update.
+
+All eleven callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 130,160 and portable
+cursor 4,079,818,078 with twenty-three ordered offers and eleven
+pending events. A fresh standalone process reopened with the warning
+and the launch deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
