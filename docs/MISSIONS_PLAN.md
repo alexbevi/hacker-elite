@@ -132,8 +132,10 @@ changes. Put new native observations in the linked evidence record.
    The seeded continuation is complete on shared inputs.
    The [production Linux stream](evidence/session-start-date.md#resuming-the-production-linux-stream-from-the-game-save)
    matches seed-7 registration and all 46 live ticks through Act 6 using the
-   standalone save alone. Check an independent seed before closing default
-   whole-world RNG parity.
+   standalone save alone. The [independent seed-123456 replay](evidence/session-start-date.md#independent-linux-opening-at-seed-123456)
+   matches population, the initial board, warm-up and registration through
+   the first save. Continue the independent run from that save through live
+   world updates before closing default whole-world RNG parity.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Verify remaining NPC actions, objectives, replies,

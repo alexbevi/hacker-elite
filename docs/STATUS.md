@@ -345,8 +345,9 @@ and [test-selection policy](TESTING.md).
   Ten ordinary events remain queued after the campaign's final report.
   The [production Linux stream](evidence/session-start-date.md#resuming-the-production-linux-stream-from-the-game-save)
   matches seed-7 registration and all 46 live ticks through Act 6 using the
-  standalone save alone. Default whole-world RNG parity on an independent
-  seed remains open.
+  standalone save alone. The [independent seed-123456 opening](evidence/session-start-date.md#independent-linux-opening-at-seed-123456)
+  matches through registration and the first reopened save. Independent
+  live world updates remain open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

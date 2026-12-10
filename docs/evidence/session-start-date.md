@@ -8135,6 +8135,45 @@ The storage probe also loaded the earlier body-129 registration slot with
 the current pack. It retained the saved xorshift cursor 1,543,437,963 and
 left the profile bytes intact.
 
+###### Independent Linux opening at seed 123456
+
+The pinned GOG Linux x86 game ran in the read-only Ghidra replay on
+macOS with seed 123456 samples from the glibc 2.39 reference. Standalone
+ran the bundled pack and production `SessionRandom::fromLinuxSeed`.
+The winning-code mask was `0xbf2fa79b` and the first Government location
+matched the [placement replay](#linux-first-placement-with-seeded-libc-draws)
+at draw 16. At draw 49,492, both had generated the same 80 people, their
+home and phone locations, and their records in all four record families.
+The 20 initial offers matched in board order, including their types,
+difficulties, acceptance thresholds, payments, dates, contacts and links.
+The initial offer batch ended at draw 51,420.
+
+The Linux `Generate_ChangeData_AcademicRecord` at `0x08138f10` selects
+x87 rounding toward zero for the integer conversions at `0x08138f57`
+and `0x0813909c`. The replay applied that mode to the emulated stores.
+For offer 10 the difficulty sample was approximately 3.538, which
+truncates to 3, and the payment sample was approximately 2,439.904,
+which gives a 2,400-credit offer after rounding down to hundreds.
+With those terms, Warren Redman selected offer 10 in both builds at
+draw 64,426, before the draw for his attempt delay.
+
+The 30 subsequent warm-up sweeps matched their dates, RNG positions
+and board sizes. The comparison matched 227 ordinary scheduler entries
+from the end of the first due batch through the registration menu tick
+by deadline, kind and RNG position. Warm-up returned on 25 March 2010
+at 00:59:01 with 38 offers at draw 87,516. The next menu tick matched
+11 callbacks, including the NPC attempts, and handed off to registration
+at 00:59:02 and draw 88,195.
+
+Registration consumed one draw and created account 473851 at the same
+in-game bank, with 3,000 credits and a 3,000-credit loan. Both runs
+matched all 38 board IDs and all 11 pending events in order, along with
+the starter links, access-code sites, welcome message and test assignment.
+The standalone save reopened in a fresh process with the same profile,
+account, ordered board, queue, mail, mission and disconnect record. All
+31 saved random words and ring index 1 matched the glibc reference at
+draw 88,196. This comparison ends at the first save.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
