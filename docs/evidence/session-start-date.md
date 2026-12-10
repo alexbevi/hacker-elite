@@ -8359,6 +8359,27 @@ where applicable. The tick ended at draw 105,192 and portable cursor
 pending events. A fresh standalone process reopened with the federal
 bulletin, earlier findings and version report, and the Act 4 deadline.
 
+###### Seeded Linux registered tick through Act 4 scene 1
+
+Both runs held the federal bulletin checkpoint at 09:00:13 on 3 May
+2010. `Run_Act4Scene1` at `0x0814aee0` entered at draw 105,764 with
+faction 0. The factory at `0x08148b50` added one Tracer offer to the
+board with objective 1, difficulty 10, payment 10,000, Contact ceiling
+11,000, visibility rank 10 and acceptance rank 99. Both runs linked
+ARC Internal Services first and the new Arunmor File Server second.
+They agreed on the generated account, its security level 3, its sole
+mission code, and the type-2, 3 Gq RevelationTracer 1.0 file. The
+scene left the Player's assignments and grants alone.
+
+The scene consumed 14 draws. It scheduled the offer expiry for 10 May
+at 10:00:13 and then the Act 4 scene 7 follow-up for 7 May at 09:00:13.
+The queue stored the earlier deadline first. All ten callbacks matched
+by kind, deadline, entry cursor and recipient where applicable. The
+tick ended at draw 105,863 and portable cursor 1,012,711,690 with
+fifteen ordered offers, fifteen news items and eleven pending events.
+A fresh standalone process reopened the unaccepted offer, delivery
+account and file, both deadlines and the earlier campaign reports.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
