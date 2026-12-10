@@ -8287,6 +8287,38 @@ queued scene 7 for 14 April at 10:00:04. A fresh standalone process
 reopened the saved manifest, mail rows, status, log pairs, board and
 queue.
 
+###### Independent Linux inquiry warning at seed 123456
+
+Standalone reopened the scene 5 save at draw 95,209. The pinned Linux
+replay reconstructed the same checkpoint in memory through the six
+accepted ticks. Both advanced one second past each stored deadline.
+
+| Held game time in 2010 | Scene | Ending draw | Ending cursor | Ordered offers |
+| --- | --- | ---: | ---: | ---: |
+| 14 April 10:00:05 | Act 1 scene 7 | 96,063 | 3,876,510,737 | 23 |
+| 14 April 12:00:06 | Act 1 scene 8 | 96,919 | 4,251,489,303 | 23 |
+
+All 12 warning-tick callbacks and 11 bulletin-tick callbacks matched by
+kind, order, deadline, entry cursor and recipient where applicable.
+The first tick retired three visible/original log pairs, the news item
+dated 10 March at 03:52:01 and three offers. The retail news-list
+adapter preserved the compiled expiry loop's indexed reads and removals.
+
+`Run_Act1Scene7` at `0x0814bb70` entered at draw 95,844 and delivered
+one warning from Agent TinTin. Both runs kept its ARC link and
+alias-derived code in the message and the Player's remembered grants.
+The headless retail probe preserved the stored grants and skipped
+refreshing the Links screen. Retail removed the second home mail
+row's three controls. Standalone marked that row sent and kept the
+first row pending. One draw queued scene 8 for 12:00:05 on the same
+day. Standalone saved and reopened before dispatching it.
+
+`Run_Act1Scene8` at `0x08149e50` entered at draw 96,832 and published
+the formal warning bulletin dated at dispatch, bringing the news count
+to 13. One draw queued Act 2 scene 1 for 17 April at 12:00:06. A fresh
+standalone process reopened with the warning and grants, both home
+mail rows, bulletin, board and all 11 pending events.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
