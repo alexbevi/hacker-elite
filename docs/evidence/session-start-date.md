@@ -8281,6 +8281,26 @@ cursor 809,567,127, with the same eight ordered offers, five news items
 and eleven pending events. Fresh standalone readback retained the
 recovered site, launch bulletin, closed home and earlier warning grants.
 
+###### Seeded Linux registered tick through Act 3 scene 1
+
+Both runs held the recovered launch checkpoint at 19:00:09 on
+25 April 2010. `Run_Act3Scene1` at `0x08149be0` entered at draw
+99,450 and called `PlayerFailsSpecialMission(5)`. The Player's one
+active assignment did not match objective 5 and survived the check.
+Standalone also checked the unchanged account, progress, messages
+and remembered grants at the scene boundary.
+
+The unaligned scene published one type-0 Arunmor incident bulletin dated
+at dispatch and delivered no new mail. One draw scheduled Act 3
+scene 2 for 26 April at 20:00:09. The earlier warning, grants, launch
+bulletin, recovered site and closed home stayed in the world.
+
+All eleven callback entries matched by kind, deadline, entry cursor
+and recipient where applicable. The tick ended at draw 99,747 and
+portable cursor 1,618,249,392 with nine ordered offers, eight news items
+and eleven pending events. A fresh standalone process reopened the
+bulletin, retained assignment, earlier campaign state and queue.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

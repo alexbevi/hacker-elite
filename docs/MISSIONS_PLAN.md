@@ -64,7 +64,9 @@ changes. Put new native observations in the linked evidence record.
    matched the closed home, Revelation version and next deadline.
    The [Act 2 launch replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-2-scene-2)
    matched the launch, linked bulletin and subsequent recovery.
-   Continue from that save into Act 3 scene 1.
+   The [Act 3 incident replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-3-scene-1)
+   matched the expiry check and unaligned bulletin. Continue from the
+   reopened incident checkpoint into the version report.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

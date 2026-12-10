@@ -245,6 +245,9 @@ and [test-selection policy](TESTING.md).
   The [Act 2 launch replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-2-scene-2)
   matches 14 callbacks, the launch and recovery of Arunmor Internal Services,
   its bulletin and Faith 0.2. The recovered site and Act 3 deadline survive reopening.
+  The [Act 3 incident replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-3-scene-1)
+  matches eleven callbacks, the objective expiry check and unaligned bulletin.
+  The standalone save retains the existing assignment and version report deadline.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
