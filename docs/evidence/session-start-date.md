@@ -8020,6 +8020,35 @@ before truncating. The following offer-expiry callback matched at draw
 67,671. This comparison ends at the warm-up return, before menu updates
 and Player registration.
 
+###### Seeded Linux registration and first standalone save
+
+The seed-7 registration replay continued from the mounted warm-up return.
+Standalone advanced its opening menus by one game second. The retail
+adapter supplied the same game time, 24 March 2010 at 19:38:02, then ran
+the native computer pass and `EventScheduler::Update`. The ten callbacks
+matched by kind, deadline, order and entry RNG position. Both reached
+registration at draw 87,515, portable cursor 1,553,425,536, with the
+same 32 offers in board order.
+
+The retail replay ran the registration callback `Script33` at
+`0x08060ea0` to its gateway-screen handoff at `0x08061508`. Standalone
+called `SessionOpening::registerOpeningPlayer` after the corresponding
+menu update. Both used one draw and ended at draw 87,516, cursor
+1,543,437,963. They opened account 1090485 at `680.836.443.276` with a
+3,000-credit balance and a 3,000-credit loan. The five links and two
+code sites matched in order. Both delivered one welcome message and one
+test assignment of type 1. Reading the native scheduler's linked list at
+the handoff produced the same eleven events in order, with matching
+deadlines, NPC recipient and Act 1 scene 2 payload.
+
+The standalone probe selected original-map gateway index 3 at (171, 98),
+completed the opening menus and published generation 1. The save reopened
+in a fresh process at the same game time and cursor without taking a draw.
+It retained the account and empty transaction history, all 32 offers in
+their original order, the eleven pending events, the welcome message and
+test assignment, and the paired disconnect log at Uplink Public Access.
+The retail portion of this comparison ends at the registration handoff.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

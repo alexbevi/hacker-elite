@@ -45,7 +45,9 @@ changes. Put new native observations in the linked evidence record.
    matched seven callbacks, their successors and the first scheduled offer.
    The [warm-up calendar replay](evidence/session-start-date.md#seeded-linux-warm-up-calendar)
    matched the remaining sweeps and starter calls through the opening return.
-   Continue through registration before comparing live callbacks.
+   The [registration replay](evidence/session-start-date.md#seeded-linux-registration-and-first-standalone-save)
+   matched the first menu update, registration handoff and pending queue.
+   Continue the comparison with live callbacks after registration.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

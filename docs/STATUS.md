@@ -221,7 +221,10 @@ and [test-selection policy](TESTING.md).
   matches 387 updates. The [first due-event replay](evidence/session-start-date.md#seeded-linux-first-warm-up-due-events)
   matches seven callbacks, their successor deadlines and the first scheduled offer.
   The [warm-up calendar replay](evidence/session-start-date.md#seeded-linux-warm-up-calendar)
-  matches the remaining sweeps up to the return before registration.
+  matches the remaining sweeps before registration. The [seeded registration replay](evidence/session-start-date.md#seeded-linux-registration-and-first-standalone-save)
+  matches the first menu update, registration handoff and pending queue.
+  The first standalone save reopens with the account, offer order and pending
+  events in place.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
