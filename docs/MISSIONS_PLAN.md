@@ -14,7 +14,11 @@ changes. Put new native observations in the linked evidence record.
    The bundled dispatch matches the first eight retail choices on
    captured inputs. The [first cold-reopen sweep](evidence/session-start-date.md#seed-7-pending-npc-attempt-after-cold-reopen)
    has focused comparisons for the pending ALL deletion, security reset,
-   TraceTransfer handoff and ALL-theft generation. The [first placement
+   TraceTransfer handoff and ALL-theft generation. The [next sweep](evidence/session-start-date.md#the-next-seed-7-sweep-and-the-saved-tracetransfer-attempt)
+   covers the saved TraceTransfer head removal and the following dispatch.
+   Aligning the cold resume's clock and draws reproduced the native second
+   sweep. Compare the reset and backfill with standalone on those inputs.
+   The [first placement
    comparison](evidence/session-start-date.md#first-placement-on-the-scaled-seed-7-opening)
    isolated the initial request difference to the two RNG sequences.
    Establish subsequent callback outcomes from a matched world and

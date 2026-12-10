@@ -44,6 +44,19 @@ ReadyAttempt prepare(const ContentSet &content,const SessionState &before,std::s
     result.state.worldSchedule=std::move(result.schedule);result.state.validate(content);
     return {std::move(result.state),std::move(result.observation)};
 }
+SessionMission traceTransferHead(SessionState &state) {
+    auto traceTransfer = state.missions.front();
+    traceTransfer.id = state.missionBoard->nextMissionId++;
+    traceTransfer.type = 3;
+    traceTransfer.difficulty = 5;
+    traceTransfer.payment = 7000;
+    traceTransfer.target = Test::companyInternal;
+    traceTransfer.links = {traceTransfer.target};
+    traceTransfer.data.clear();
+    traceTransfer.displayFile.clear();
+    traceTransfer.financialQuery = SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Other owner"};
+    return traceTransfer;
+}
 void privateChecks(const ContentSet &content,const Resources::Reader &reader) {
     for(int action=0;action<32;++action)for(bool mailbox:{false,true}) {
         const auto before=fixture(content,action,mailbox);
@@ -84,16 +97,7 @@ void privateChecks(const ContentSet &content,const Resources::Reader &reader) {
 
     auto financial = fixture(content);
     auto &missions = financial.npcWorld->people[1].missions;
-    auto traceTransfer = financial.missions.front();
-    traceTransfer.id = financial.missionBoard->nextMissionId++;
-    traceTransfer.type = 3;
-    traceTransfer.difficulty = 5;
-    traceTransfer.payment = 5500;
-    traceTransfer.target = Test::companyInternal;
-    traceTransfer.links = {traceTransfer.target};
-    traceTransfer.data.clear();
-    traceTransfer.displayFile.clear();
-    traceTransfer.financialQuery = SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Other owner"};
+    const auto traceTransfer = traceTransferHead(financial);
     missions.insert(missions.begin(), traceTransfer);
     financial.validate(content);
 
@@ -130,10 +134,8 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     if(options.empty)initial.npcWorld->people[1].missions.clear();
     std::vector<WorldEvent> savedAttempts;
     if (options.tied) {
-        auto head = initial.missions.front();
-        head.id = initial.missionBoard->nextMissionId++;
         auto &missions = initial.npcWorld->people[1].missions;
-        missions.insert(missions.begin(), std::move(head));
+        missions.insert(missions.begin(), traceTransferHead(initial));
         for (int i = 0; i < 3; ++i)
             initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, initial.date,
                                           initial.population->people[1].name);

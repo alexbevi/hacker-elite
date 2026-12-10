@@ -8985,6 +8985,59 @@ and credential values outside its scope. The first cold-reopen sweep
 has focused replays for all four callbacks. The default opening stream
 and continuous saved-world replay remain separate acceptance work.
 
+###### The next seed-7 sweep and the saved TraceTransfer attempt
+
+Starting from the same macOS 1.6.9 reopen, the first sweep assigned the
+7,000-credit Compusoft TraceTransfer to John Hornibrook. A save at
+05:27:26 on 25 March retained the queue head and the 09:00 on 7 March
+named attempt. A fresh process loaded both. The saved queue head named
+Gareth White and linked bank `287.831.26.918`, account 6256064.
+
+The next uninterrupted sweep ran at 05:27:29. Its first callback was
+Hornibrook's attempt at cursor 98,221. The native named event at
+`0x100140900` resolved the Agent and called the attempt at `0x1000d0cc0`.
+The kind-3 head went straight to destruction and queue removal at
+`0x1000d0da0` and `0x100035010`. Both reads used revision
+`1792887617858:aebc3458:3`. The callback retired the only assignment
+without drawing. The 15 accounts, balances, loans and log pairs in the
+linked bank, the computer logs, the Agent's rank, and the sampled
+board, news and pending queue fields agreed across callback entry and
+return.
+
+The native cold resume also consumed the head without drawing. Its
+first sweep ran two seconds earlier and started from the load seed
+again. Saving and cold-reopening after the resumed sweep kept the head
+absent and preserved the ordered deadlines and sampled board and news
+fields. In the standalone `npc-mission-attempt-contract`, a typed
+TraceTransfer head survives reopening and waits at equality. Three
+tied named events then consume the financial head, run the following
+investigation and visit the empty queue. An isolated attempt checks
+whole-candidate equality after accounting for the removed financial
+head.
+
+The following native type-6 dispatch chose the same 5,900-credit Beta
+Software TraceTransfer in both runs. The uninterrupted sweep assigned
+board slot 24 to John Cadwallader, due at 19:00 on 7 March. The cold
+resume assigned slot 25 to Tim Lock, due at 20:00. The bundled
+`missions.npc-dispatch` rule replayed both captured rosters, board
+orders and all 14 draws per callback. It matched each Agent, board
+slot and deadline, and both recurring deadlines at midnight on
+8 March.
+
+The cold loader reset the world-update deadline. A second reopen
+advanced the clock by two extra seconds and discarded 858 raw libc
+samples before calling World::Update. The resulting sweep ran at the
+uninterrupted time of 05:27:29 from cursor 97,702. All 710 samples
+matched by call site and value. The four callbacks matched by kind,
+stored deadline and entry and return cursor. The saved queue order,
+sampled board and news fields, and Hornibrook's attempt observations
+also matched. With only the clock aligned, the dispatch still chose
+Lock. With only the draws aligned, it chose Cadwallader but the board
+projection still differed. These controls compare the native
+continuations. The standalone comparisons cover the named attempt
+and dispatch; the second sweep's reset and backfill still need a
+matched standalone replay.
+
 ###### Standalone inquiry on the first menu sweep
 
 A synthetic opening provider schedules the inquiry for midnight on 24 March.
