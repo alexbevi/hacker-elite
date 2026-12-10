@@ -8319,6 +8319,31 @@ to 13. One draw queued Act 2 scene 1 for 17 April at 12:00:06. A fresh
 standalone process reopened with the warning and grants, both home
 mail rows, bulletin, board and all 11 pending events.
 
+###### Independent Linux home closure at seed 123456
+
+The pinned Linux replay reconstructed the eight accepted ticks and
+standalone reopened the scene 8 save at draw 96,919. Both held the
+clock at 12:00:07 on 17 April 2010. `Run_Act2Scene1` at `0x0814b4e0`
+entered at draw 97,578 and replaced James Smyth's home at the same
+address with the single “404 error” notice page. The replacement
+had computer type 16, trace speed 0 and trace action 1. It was
+non-targetable, with empty file, log and record banks and no home
+mail rows. Standalone also checked the unchanged home name, map
+position and gateway files.
+
+The Player had no gateway manifest, had left the warning enabled and
+had yet to visit ARC. Closure sent no new mail. Both runs retained
+the existing warning, grants and 13 news items. The scene set
+Revelation to 1.0 and spent one draw to queue Act 2 scene 2 for
+24 April at 14:00:07.
+
+All 12 callbacks matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 97,698 and portable cursor
+1,049,367,800 with 23 ordered offers and 11 pending events. The retail
+probe read the replacement page from the in-memory computer index.
+A fresh standalone process reopened the closed home, warning,
+bulletin, grants, version, board and queue.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
