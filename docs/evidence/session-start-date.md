@@ -8324,6 +8324,24 @@ where applicable. The tick ended at draw 100,621 and portable cursor
 eleven pending events. A fresh standalone process reopened the report,
 both new bulletins and the earlier campaign state.
 
+###### Seeded Linux registered tick through Act 3 scene 3
+
+Both runs held the version report checkpoint at 23:00:11 on 28 April
+2010. `Run_Act3Scene3` at `0x08149980` entered at draw 101,279 with
+faction 0. It published one type-0 Arunmor research bulletin dated at
+that dispatch. The retail article advertised the 25,000c reward for
+another 48 hours and announced the federal investigation. Standalone
+selected `plot.arunmor-findings.open-details` for the same branch.
+
+The scene used one draw to schedule Act 3 scene 4 for 1 May at 06:00:11.
+The eleven callback entries matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 101,356 and portable
+cursor 844,283,672 with thirteen ordered offers, thirteen news items and
+ten pending events. Both traces agreed on log and news retirement. A
+fresh standalone process reopened the findings bulletin, the earlier
+version report and both of its bulletins, the prior campaign state and
+the investigation deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

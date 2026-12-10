@@ -251,6 +251,9 @@ and [test-selection policy](TESTING.md).
   The [version report replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-3-scene-2)
   matches eleven callbacks, both bulletins, the report installation and
   the findings deadline. Standalone reopens with Faith and Revelation in order.
+  The [findings replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-3-scene-3)
+  matches eleven callbacks, the unaligned bulletin and the investigation deadline.
+  The findings and earlier version report survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
