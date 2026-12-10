@@ -8578,6 +8578,25 @@ twenty-one news items and twelve pending events. A fresh standalone
 process reopened the Leader offer and its 18 May expiry alongside
 the earlier warning mail and Jury bulletin.
 
+###### Seeded Linux registered tick through Act 4 scene 14
+
+Both runs held the clock at 19:00:16 on 18 May 2010 after ordinary
+housekeeping. `Run_Act4Scene14` at `0x08146120` entered at draw 115,589.
+The retail description lookup and the standalone objective lookup both
+removed offer 140. The scene set the Leader resolution flag and raised
+Faith by 1.0 to 1.2. Revelation stayed at 3.0. Standalone preserved the
+Player's balance, completion record, assignments and grants at dispatch.
+Both runs retained the delivery account and executable.
+
+One draw scheduled Act 4 scene 5 for 18 May at 23:00:16. The Act 4
+scene 3 deadline stayed queued for 20 May at 06:00:16. All eleven
+callbacks matched by kind, deadline, entry cursor and recipient where
+applicable. The tick ended at draw 115,830 and portable cursor
+2,781,341,616 with twenty-two ordered offers, twenty-one news items and
+twelve pending events. A fresh standalone process reopened with the
+Leader offer expired, the updated version report, both deadlines and the
+earlier Jury bulletin.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

@@ -293,6 +293,9 @@ and [test-selection policy](TESTING.md).
   The [18 May housekeeping replay](evidence/session-start-date.md#seeded-linux-18-may-offer-expiry)
   matches eleven callbacks, eight retired log rows and the retired April
   warning bulletin. The warning mail, grants and Leader offer survive reopening.
+  The [Leader expiry replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-14)
+  matches eleven callbacks, the expired offer, Faith 1.2 and the follow-up
+  deadline. Both campaign deadlines and the delivery setup survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
