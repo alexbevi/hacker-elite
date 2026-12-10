@@ -5041,13 +5041,62 @@ process and in a fresh process retained the Tracer address, cleared
 log pair, ordered events and wrapped seizure payload.
 
 The replay staged the executable and invoked the trace starter and
-RUN continuation directly. It used the actual connection, disconnect,
+RUN continuation directly. It used the game's connection, disconnect,
 security, dispatch and attempt handlers for the subsequent effects.
-The earlier earned Console comparison still needs a shared checkpoint
-and draw stream in the pinned Linux build. `console-page-contract`
-covers standalone Tracer launch and concealment.
+The [earned Linux replay](#running-the-earned-tracer-console-route-in-linux-x86)
+compares those effects from a shared Act 4 checkpoint and draw stream.
+`console-page-contract` covers standalone Tracer launch and concealment.
 `gateway-seizure-contract` covers the standalone warning, ID guard
 and terminal outcome.
+
+###### Running the earned Tracer Console route in Linux x86
+
+A Ghidra replay opened the pinned Linux x86 Act 4 issuance World archive
+(SHA-256 `51b08f917e4343a7578757a154744d045c323f61aea64cf30eebad797ac2be31`).
+The matching standalone profile started with the same phase, 27,700
+credits and RNG cursor 940,677,271. The early claim in both runs kept
+the assignment, 24 board offers and 18 news rows at 17:02:22 on
+25 April, with cursor 3,314,810,581.
+
+The Linux replay verified the saved Arunmor File Server grant and
+copied its issued type-2, 3 GQ RevelationTracer 1.0 to the target's
+file bank. The route used the game's Connection handlers
+`0x08120a40`, `0x08120950` and `0x08120520` to dial
+`312.106.263.601` through `220.643.874.259`, then started the trace
+with `0x0811fe60`. The Console RUN continuation at `0x08090990`
+recorded ARC's address and removed the uploaded file. The program copy
+and Console object were staged in the emulator. The Console command,
+relay bounce record, target connection and disconnect used the game's
+own routines. The Linux functions were checked at revision
+`1792877132011:0c9fe5fc:4`.
+
+The standalone replay staged the same file and used its checked
+connection, captured administrator account, Firewall Bypass and
+Console command on the same route. The disconnect on both builds
+left the target's type-2 connection from the relay with suspicion
+1 in both copies, at the same clock and RNG cursor.
+
+At 17:02:25, the successful reply paid 10,000, removed Tracer from the
+Player's assignments and raised Faith to 2.0. The Linux sweep advanced
+the paired log flags to 3 and assigned the investigation due at 09:00 on
+27 March. The next sweep at 17:02:28 reached `CaughtHacking` at
+`0x08122ff0` for PLAYER on ARC Internal Services. Both builds cleared
+the paired flags and queued the warning at 20:00:28 and seizure at
+20:02:28, respectively 178 and 180 minutes after the catch. The Tracer
+bulletin and Darwin stayed queued.
+
+All three sweep snapshots matched in clock, campaign phase, balance,
+RNG cursor, board count and news count. The 11, 12 and 14 pending
+event kinds and deadlines matched in order. The final balance was 37,700
+and the RNG cursor was 1,441,765,270. The Linux harness ran both
+scheduler passes with the shared portable draw stream and corrected
+emulated x87 truncation at the recorded stores.
+
+Fresh processes reopened both results and retained the Tracer address,
+payment, Faith increase and ordered seizure events for PLAYER and the
+current gateway. Native reload reconstructed the warning's wrapped
+seizure with the recorded actor, deadline and gateway ID.
+`console-page-contract` and `gateway-seizure-contract` passed on macOS.
 
 ###### Calibrating the Darwin to Leader replay
 

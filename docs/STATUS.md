@@ -482,6 +482,9 @@ and [test-selection policy](TESTING.md).
   [Tracer confirmation](content/mail.md#tracer-confirmation) uses the saved
   run address to settle objective 1. Scene 13 removes an unaccepted offer.
   Both outcomes advance Faith and schedule the scene 4 bulletin.
+  The [paired Linux Tracer route](evidence/session-start-date.md#running-the-earned-tracer-console-route-in-linux-x86)
+  retained the Console outcome, one payment and both ordered gateway
+  events through fresh-process reopen.
   [Act 4 scene 7](content/sessions.md#darwin-assignment) issues Darwin and its
   encrypted LAN fragments to ARC allies. A repeat dispatch preserves both
   grants, fragment sets and deadlines. Other faction paths advance Revelation.

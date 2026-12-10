@@ -26,16 +26,14 @@ changes. Put new native observations in the linked evidence record.
    draw stream. Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
-2. **Built-in campaign.** Identify a remaining NPC action, objective, reply,
-   grant or program handoff and verify its trigger and saved effects in the
-   relevant variant. The paired direct Arunmor ending and the unaligned ending
-   have reached their final reports and reopened saves. A [controlled macOS
-   Console run](evidence/session-start-date.md#native-console-route-through-investigation-and-seizure)
-   produced a native investigation and retained both seizure events after
-   reopening. Pair that trigger and its saved effects with the earned
-   Tracer route in the pinned Linux build.
+2. **Built-in campaign.** Verify remaining NPC actions, objectives, replies,
+   grants and program handoffs against their native triggers and saved effects.
+   The paired direct Arunmor and unaligned endings reached their final
+   reports and reopened saves. The [paired earned Tracer route](evidence/session-start-date.md#running-the-earned-tracer-console-route-in-linux-x86)
+   matched the Console trigger, payment, NPC investigation and both gateway
+   deadlines in the pinned Linux build and standalone. Fresh processes
+   retained the results in both saves.
    [CounterAttack](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning),
-   [Tracer settlement](evidence/session-start-date.md#settling-tracer-from-the-earned-arunmor-save),
    [unaligned ending](evidence/session-start-date.md#completing-the-unaligned-route-through-act-6).
 3. **LAN nodes and guarded access.** Stock kind-7 entry and return are blocked
    on an unstaged retail node with an assigned page. When a qualifying capture
