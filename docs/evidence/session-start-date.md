@@ -8704,6 +8704,21 @@ where applicable. The tick ended at draw 120,989 and portable cursor
 A fresh standalone process reopened with the bulletin and both campaign
 deadlines.
 
+###### Seeded Linux 25 May offer expiry
+
+Both runs held the clock at 00:00:01 on 25 May 2010 after the Shiny
+Hammer bulletin. Type 8, `NotificationEvent::ExpireOldStuff` at
+`0x0816ca70`, entered at draw 121,561. It removed aged offer 107
+and fourteen log rows, retired no news and used no draws. The next
+ordinary expiry was 2 June at 00:00:00. Infiltration remained on the
+board with its original deadline.
+
+All nine callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 121,675 and portable
+cursor 3,748,512,311 with twenty-six ordered offers and twelve pending
+events. A fresh standalone process reopened with the Infiltration
+offer, the Shiny Hammer bulletin and both campaign deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

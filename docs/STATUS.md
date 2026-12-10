@@ -313,6 +313,9 @@ and [test-selection policy](TESTING.md).
   The [Shiny Hammer bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-12)
   matches publication on the first eligible world update. The Infiltration
   offer and both pending plot events survive reopening.
+  The [25 May housekeeping replay](evidence/session-start-date.md#seeded-linux-25-may-offer-expiry)
+  matches nine callbacks, fourteen retired log rows and one retired offer.
+  The Infiltration offer and both plot deadlines survive reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
