@@ -8767,6 +8767,23 @@ recipient where applicable. The tick ended at draw 127,511 and portable
 cursor 2,354,627,439 with twenty-five ordered offers and eleven pending
 events. A fresh standalone process reopened with the same world and queue.
 
+###### Seeded Linux 1 June membership and counter checks
+
+Both runs held the clock at 01:01:02 on 1 June 2010. At draw
+128,116, the scheduler dispatched `PayUplinkMonthlyFee` at `0x0816ba40`
+before `CheckRecentHackCount` at `0x0816c330`. Both notifications
+had the same stored deadline of 01:01:01. The fee reduced Player cash
+from 2,400 to 2,100. Standalone appended the membership notice and
+kept the loan balance. The next fee was 1 July at 01:01:01.
+
+The counter callback visited 406 computers and matched all nineteen
+changed rows. It advanced its deadline to 8 June at 01:01:01.
+Neither callback used a draw. All twelve callback entries matched by
+kind, deadline, entry cursor and recipient where applicable. The tick
+ended at draw 128,423 and portable cursor 99,212,174 with twenty-six
+ordered offers and eleven pending events. The standalone save reopened
+with both successors, the membership debit and the Act 5 deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
