@@ -11,10 +11,11 @@ changes. Put new native observations in the linked evidence record.
 
 1. **Opening world and live callbacks.** The seed-7 first-offer payment
    divergence begins in the random inputs, before the terms calculation.
-   At the sixth NPC dispatch, compare the 29 eligible retail Agents with the
-   26 eligible portable Agents. Capture rank, status and targetability before
-   traversal, and trace the first eligibility difference to creation or a
-   world update. Keep the ordered board comparison on the same sweep.
+   The archived portable run excluded four Agents through plot officer
+   appointments. The current run excludes one and reaches 29 eligible
+   Agents. Capture the retail seed-7 roster before the sixth NPC dispatch,
+   including rank, status, targetability and officer roles. Compare it and
+   the ordered board at the corresponding sweep with aligned inputs.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Identify a remaining NPC action, objective, reply,

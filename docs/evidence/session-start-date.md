@@ -8475,6 +8475,25 @@ financial offer was already on the board at the first dispatch. Matching
 the rank changes the standalone choice, and matching the retail choice
 also requires the earlier board inputs.
 
+The macOS Agent factory at `0x10012e980` calls the Agent constructor at
+`0x1000ce600`, which calls the Person constructor at `0x10013bc90`.
+The Person constructor sets targetability at offset `+0x278` to one and
+status at `+0x27c` to zero. ARC and Arunmor call `0x10013cdf0` with zero
+for each selected officer. That write clears the same targetability byte
+read by the investigator selector. The macOS checks used Ghidra revision
+`1792887617858:aebc3458:3`.
+
+Two instrumented standalone openings used seed 7, the original map and
+the mounted macOS data, with the bundled scheduler and no substitutions.
+Each captured all 30 Agent rows before choosing an investigator at its
+sixth dispatch. Every Agent had positive rank and status zero. In
+`84477d41`, the four untargetable Agents held the two ARC and two Arunmor
+offices. In `f73a9246`, the sole untargetable Agent held an ARC office.
+The sixth dispatches saw 25 and 26 board offers respectively and ran at
+different world dates. The current count of 29 matches the retained
+retail count. Comparing the selected investigator still requires the
+ordered retail roster and board from the corresponding sweep.
+
 ###### Seed 7 initial board and first TraceTransfer
 
 A macOS 1.6.9 probe ran in a 1024 × 796 window and reproduced the first
