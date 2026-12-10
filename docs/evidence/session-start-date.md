@@ -8636,6 +8636,41 @@ retained their placements. One draw set the bulletin deadline for
 type-0 bulletin without a draw or a successor. The final reopened
 save retained the Act 5 deadline.
 
+###### Independent Linux June callbacks and Act 5 warning at seed 123456
+
+The pinned Linux replay reconstructed the thirty-five accepted ticks.
+Standalone resumed the Infiltration bulletin save. The four updates
+matched callback entries, ordered boards and pending queues, and the
+standalone saves reopened in fresh processes.
+
+| Held game time in 2010 | Dispatch | Callbacks | Ending draw | Ending cursor | Offers | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 June 00:00:01 | Monthly company growth | 10 | 125,558 | 2,673,916,961 | 21 | 11 |
+| 1 June 01:01:02 | Membership fee and activity check | 12 | 126,238 | 1,751,682,568 | 21 | 11 |
+| 2 June 00:00:01 | Ordinary expiry | 11 | 126,977 | 2,273,236,595 | 20 | 11 |
+| 3 June 01:00:19 | Act 5 scene 1 | 10 | 128,025 | 3,153,993,967 | 20 | 11 |
+
+Monthly growth at `0x0816d050` used 3,072 draws. Size, growth,
+stock month and twelve prices matched before and after for all
+128 companies. The successor was 1 July at 00:00:00.
+
+At the shared 1 June 01:01:01 deadline the membership fee at
+`0x0816ba40` ran before the activity check at `0x0816c330`.
+The fee reduced cash from 2,400 to 2,100 and kept the 3,151-credit
+loan. The activity check visited 410 computers and matched the
+nineteen changed counter rows. Neither callback drew. The next
+fee was 1 July and the next activity check was 8 June, both
+at 01:01:01.
+
+Ordinary expiry at `0x0816ca70` retired one board offer,
+six news rows and four log rows. The Infiltration account and
+nine fragments survived. The pending warning date was unchanged.
+
+`Run_Act5Scene1` at `0x08145e90` published the dated type-0
+Revelation warning and used one draw to queue the launch for
+3 June at 03:00:19. The unaligned faction and versions, Faith
+2.2 and Revelation 3.0, survived the update and reopen.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
