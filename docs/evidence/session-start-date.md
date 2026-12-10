@@ -7962,6 +7962,38 @@ Starting at draw 55,033, the pass took 132 file-creation checks and
 ambient file or log. Both runs reached draw 55,552, portable cursor
 3,515,345,016, before recipient mail and the first scheduled callbacks.
 
+###### Seeded Linux first warm-up due events
+
+At 00:00:01 on 24 February 2010, the seed-7 replay restored the ten
+captured starting entries to the retail queue with
+`EventScheduler::ScheduleEvent` at `0x08169de0`. It ran the compiled
+`EventScheduler::Update` at `0x08169ce0` on the world from the first
+computer sweep. Standalone reached `SessionSecurity::prepareEvents`
+through that same opening sweep. Both dispatched the seven midnight
+notifications in the same order. All successor deadlines and the RNG
+positions at each callback boundary matched.
+
+| Callback in dispatch order | Paired ending draw | Successor |
+| --- | ---: | --- |
+| Company growth | 59,541 | 1 March 00:00 |
+| Mission generation | 59,573 | 24 February 12:00 |
+| Security reset | 59,573 | 24 February 08:00 |
+| Mission due check | 59,573 | 25 February 00:00 |
+| NPC mission dispatch | 59,574 | 24 February 08:00 |
+| Offer expiry | 59,574 | 1 March 00:00 |
+| Loan interest | 59,574 | 24 March 00:00 |
+
+The 128 company sizes, growth rates, stock months and twelve quotes per
+company matched after growth. `NotificationEvent::GenerateNewMission` at
+`0x0816cf80` produced Adelphi Corporation's criminal-record offer to
+change Ed Lacey's convictions. Both boards inserted it ahead of the 20
+opening offers. Its creation date was 24 February at 00:00:01. Difficulty
+and both ranks were 5, payment was 8,800 and the maximum was 9,680.
+`NotificationEvent::GiveMissionToNPC` at `0x0816bcf0` picked Gareth Barnard
+on one draw and left the board intact. Both ended the batch with 21 offers
+at draw 59,574, portable cursor 3,186,064,850, before advancing the
+warm-up calendar.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

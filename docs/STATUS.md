@@ -218,7 +218,8 @@ and [test-selection policy](TESTING.md).
   of 121 companies. The [authored LAN and opening-events replay](evidence/session-start-date.md#seeded-linux-authored-lan-and-opening-events)
   matches Sample LAN loading, plot-company sites and the opening deadlines.
   The [first computer activity pass](evidence/session-start-date.md#seeded-linux-first-warm-up-computer-activity)
-  matches the warm-up sequence through the boundary before due events.
+  matches 387 updates. The [first due-event replay](evidence/session-start-date.md#seeded-linux-first-warm-up-due-events)
+  matches seven callbacks, their successor deadlines and the first scheduled offer.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
