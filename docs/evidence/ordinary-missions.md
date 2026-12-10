@@ -3396,6 +3396,29 @@ selected ordinary person factory, retains the saved name and uses the existing
 board/Contact controllers. Authored English offers retain the native fields and
 negotiation topics.
 
+#### Linux Remove User Player decline
+
+A read-only replay of `/Linux/uplink.bin.x86` at revision
+`1792877132011:0c9fe5fc:15` used the pinned Linux x86 binary.
+It entered the type-10 factory at `0x08132780` with one synthetic
+employer and let `GetRandomPerson` at `0x08156ed0` filter a supplied
+three-person index. The probe supplied the index, name lookups, array
+storage, formatting and raw random samples.
+
+The probe staged Player as targetable and at status zero. The selector
+skipped the nonzero-status row and chose Player from the two eligible
+rows. The comparison at `0x08132878` returned null after 26 draws
+inside the factory. The two normal samples used twelve draws each,
+followed by one acceptance draw and one person draw. Neither backdate
+draw ran. With the targetable flag cleared, as set by
+`GeneratePlayer` at `0x08155e70`, the same samples selected the other
+eligible person. That control stopped at offer preparation.
+
+The standalone default filters Player in the
+[generation host](../../src/game/mission_generation.cpp) before Lua draws
+an eligible person. `remove-user-generation-contract` covers ordinary
+selection, empty-pool births and save/reopen.
+
 ### Earned Remove User arrest and payment
 
 `ConsequenceGenerator::MissionCompleted_TraceUser` `0x08123be0` resolves the

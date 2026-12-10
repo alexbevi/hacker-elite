@@ -163,6 +163,8 @@ changes. Put new native observations in the linked evidence record.
   [financial missions](evidence/financial-missions.md).
   The [macOS endpoint replay](evidence/ordinary-missions.md#macos-endpoint-dispatch-replay)
   verified the bucket-100 null return and employer draws at all 17 ranks.
+  The [Linux Remove User replay](evidence/ordinary-missions.md#linux-remove-user-player-decline)
+  verified the draw cutoff when the native factory selects a staged targetable Player.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,
