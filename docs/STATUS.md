@@ -205,7 +205,9 @@ and [test-selection policy](TESTING.md).
   use scaled fields in native draw order.
   The [Linux New Game comparison](evidence/session-start-date.md#linux-first-placement-with-seeded-libc-draws)
   matches the first location and winning-code mask for two seeds on
-  shared samples. Default whole-world RNG parity remains open.
+  shared samples. The [seed-7 construction replay](evidence/session-start-date.md#seeded-linux-opening-through-government-and-the-fixed-sites)
+  matches Government's services and the first fixed sites through
+  Protovision's location. Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

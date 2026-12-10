@@ -7757,6 +7757,37 @@ This covers the first-launch and Login-click paths in the replay. Other
 startup branches and uninterrupted execution under Linux remain outside
 the capture.
 
+###### Seeded Linux opening through Government and the fixed sites
+
+The [Government services harness](#linux-opening-through-government-services)
+replayed the pinned Linux x86 game on macOS with glibc seed-7 samples, the
+mounted original-map mask and the mounted wordlist. The wordlist supplied
+2,492 occupied slots in the native 2,500-slot array. The standalone opening
+used the same mask and words and received the first 2,048 glibc samples at
+its RNG boundary.
+
+| Government service | Shared location | Native draw at placement |
+| --- | --- | ---: |
+| Public Access | `66.788.787.215` at (527, 51) | 20 |
+| Internal Services | `509.788.890.982` at (171, 230) | 42 |
+| Central Mainframe | `482.179.475.271` at (538, 193) | 288 |
+| LAN | `732.75.588.683` at (459, 57) | 496 |
+
+Standalone matched the three capacities and administrator accounts, the
+31 ordered file records passed to the native banks and 18 log sources.
+The LAN matched the five node
+placements, authentication lock reference, main-server password and four
+wires with their anchors and discovery thresholds. Government's stock month
+and twelve price slots also matched.
+
+The Criminal, Social Security and Academic databases, InterNIC and the
+stock market matched placements, login settings, security systems and
+account order. The comparison also matched InterNIC's separate password
+challenge and the Social Security login records' `-1` sentinel. The next
+placement at `GenerateProtoVision` `0x0815bc91` was (535, 230) at native
+draw 864. This checkpoint precedes Protovision's company construction and
+the opening mission board.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

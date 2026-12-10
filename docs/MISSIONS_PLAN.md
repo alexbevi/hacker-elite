@@ -27,8 +27,11 @@ changes. Put new native observations in the linked evidence record.
    The [Linux menu replay](evidence/session-start-date.md#linux-rng-from-the-menu-to-new-game)
    reached world creation without advancing the seeded stream on the
    first-launch or Login-click path.
-   Establish subsequent callback outcomes from a matched world and
-   draw stream. Default whole-world RNG parity remains open.
+   The [seeded Linux construction replay](evidence/session-start-date.md#seeded-linux-opening-through-government-and-the-fixed-sites)
+   matched Government's services, the first five fixed sites and
+   Protovision's location. Carry the shared stream through the remaining
+   construction and initial mission board, then compare live callbacks.
+   Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
 2. **Built-in campaign.** Verify remaining NPC actions, objectives, replies,
