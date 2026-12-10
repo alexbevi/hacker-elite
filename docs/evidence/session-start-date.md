@@ -7845,6 +7845,32 @@ used fourteen prefixes, so this mounted cohort needed no prefix reload.
 The draw counts and portable cursors matched at both handoffs. This checks
 the world before the first person is generated.
 
+###### Seeded Linux opening through population
+
+The seed-7 replay continued from the bank handoff with the same glibc
+samples, original map and mounted resources. After dropping the final
+token from each list, the native naming pools had 26 forenames,
+234 surnames and 55 aliases. Native `NameGenerator::LoadNames` at
+`0x0813ff40` reloaded the alias list during Agent 28, after draw 48,768.
+Both builds matched the resulting aliases and the draw order through the
+birth and record calls.
+
+| Boundary | Paired draw count | Portable cursor |
+| --- | ---: | ---: |
+| First ordinary birth begins | 31,852 | 3,324,970,111 |
+| Ordinary person 50 completes | 41,571 | 491,946,788 |
+| Agent 30 completes | 49,522 | 1,822,621,528 |
+
+Both builds matched all 80 births, home and voice-phone locations, the
+30 Agent ratings and aliases, and 320 database and bank login records.
+The paired check preserved field text, including line endings, and
+compared the draw count and portable cursor after each birth and each of
+its four records. The bank accounts matched their owner, number, balance,
+loan and credit rating, including 43 accounts with loans. The final
+account banks also matched 702 ordered history logs by date, type, source,
+owner and data fields. The retail replay stopped at entry to the first
+`MissionGenerator::GenerateMission` call at `0x0813ef70`.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
