@@ -9781,6 +9781,31 @@ inbox dropped the attached Data on load. The standalone
 save format, which retains the attachments. The retail probe staged
 memory and dispatched the scene through the debugger.
 
+##### Linux GrandTour launch with fragmented gateway memory
+
+The pinned GOG Linux x86 executable (`/Linux/uplink.bin.x86`, SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`,
+Ghidra revision `1792877132011:0c9fe5fc:15`) ran Act 5 scene 2
+(`PlotGenerator::Run_Act5Scene2`, `0x0814d700`) on a staged ARC branch at
+2010-06-04 16:00:20 with Faith 6.75 and Revelation 2.5. The harness supplied
+the world and contact lookups and recorded inbox, mission and scheduler
+insertions. The native message delivery and gateway routines ran in both of
+the 6 Gq layouts above. The three 2 Gq runs fit neither program. The two
+3 Gq runs placed Tracker at offset 3 and Revelation at offset 9.
+
+In both layouts, mail from `internal@ARC.net` carried `Revelation_Tracker`
+1.0 before `Revelation` 2.5. GrandTour (objective 9) used the same contact,
+difficulty 20 and payment of 50,000 credits. The launch set speed 1 and
+queued scene 5 at 15:59:20, one minute before the held clock, and scene 6 at
+16:15:20. No random draws occurred. The probe ended after scene 2 returned,
+before the scheduler could dispatch the overdue scene.
+
+The standalone session ran the bundled scene with the same inputs. Its
+attachment records, gateway offsets, assignment and queue matched the
+Linux trace. Both standalone profiles retained these results and speed 1
+when reopened in fresh processes. The windowed macOS probe above covers
+retail profile reload for the fragmented gateways.
+
 #### Tied ARC endings
 
 In the pinned GOG Linux x86 program at revision
