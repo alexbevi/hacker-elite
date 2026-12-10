@@ -79,7 +79,8 @@ changes. Put new native observations in the linked evidence record.
   verified both redraws after a same-owner pair and the viewing-rank override.
   The [Linux ALL-file birth replay](evidence/ordinary-missions.md#all-file-target-birth-on-a-same-owner-decline)
   verified that both same-owner declines keep the registered computer and
-  its location.
+  its location. The [single-file replay](evidence/ordinary-missions.md#single-file-target-birth)
+  verified the same retention and the retry after a protected birth.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,

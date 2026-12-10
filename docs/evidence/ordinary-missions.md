@@ -2058,6 +2058,22 @@ retains the birth when no offer follows. A protected newborn leaves no offer
 when the remaining pool cannot yield an eligible target. The generation check
 compares both factory declines against the isolated birth and its expected RNG.
 
+A local Ghidra replay used the same fixture with the single-file branch
+selected. The compiled low-security selector
+checked the newborn's Proxy and Firewall. Both same-owner cases kept the
+registered computer and location and returned null after 137 draws.
+Both different-owner controls reached the single-file constructor after
+the same number of draws. [ALL-file birth fixture](#all-file-target-birth-on-a-same-owner-decline).
+
+Two further controls set the fallback owner's size to 20. The factory built enabled
+Monitor, Proxy and Firewall devices and set trace action 9. Registration
+still completed. The running Proxy sent the low-security selector back to
+`GetRandomComputer` after the same 137 draws. The replay stopped at this
+second lookup. The standalone `mission-generation-contract` covers this
+fixture shape with its bounded exhaustion rule and verifies that the
+newborn and RNG survive a save round trip when the pool has no eligible
+target.
+
 ### Live bypasses in single-file selection
 
 In Linux `/Linux/uplink.bin.x86` revision `1792877132011:0c9fe5fc:3`,
