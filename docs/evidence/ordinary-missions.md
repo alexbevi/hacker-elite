@@ -8088,6 +8088,36 @@ unchanged award state, the exact bulletin draw and a repeated claim.
 The expiry check reopens that resolved offer and isolates scene 15 to
 verify removal, the second Faith gain and the new bulletin deadline.
 
+##### Linux Infiltration reply before acceptance
+
+The pinned GOG Linux x86 executable (`/Linux/uplink.bin.x86`, SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`,
+Ghidra revision `1792877132011:0c9fe5fc:15`) ran
+`PlayerContactsARUNMOR` (`0x08151950`) with the native objective 3
+description in the reply. The probe set Act 4 scene 3 and modelled an
+empty active assignment list. The native checker (`0x0814fa60`) read
+the staged File Server bank through the stock DataBank routines.
+The harness supplied world lookups, inbox and scheduler storage, and
+runtime library calls.
+
+An encrypted-only bank produced one retry and no draw or deadline.
+With readable copies, the checker counted 30 Gq at indices 0, 1 and 9.
+The bank included empty slots, an encrypted first copy of index 0, a later
+readable duplicate of index 0 and an out-of-range index 10. The confirmation
+reported the useful size. Faith rose from 2.0 to 3.0 and the resolution
+byte was set. The native settlement scan (`0x0814e6d0`) found no assignment,
+so it left the completed-objective mask and award state unchanged. At the
+held date of 2010-05-24 16:00:20, one shared draw queued scene 4/6 at
+18:00:20. The delivery bank was unchanged. Repeating the reply returned
+without another bank lookup, notice or draw.
+
+The bundled rule reproduced both outcomes from copies of the saved
+Infiltration board offer. The comparison used the standalone catalog's
+retry and confirmation entries and checked the confirmation's 30 Gq
+argument. Fresh standalone processes reopened the prepared saves with
+the bank, offer and expiry intact. The Linux probe stopped at the mail
+handler and scheduler insertion boundary.
+
 ##### Research report and board expiry in one sweep
 
 Linux `World::Update` at `0x081702f0` visits recipient mail before

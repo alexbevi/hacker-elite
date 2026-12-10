@@ -140,6 +140,9 @@ changes. Put new native observations in the linked evidence record.
    matched the Console trigger, payment, NPC investigation and both gateway
    deadlines in the pinned Linux build and standalone. Fresh processes
    retained the results in both saves.
+   The [Infiltration reply](evidence/ordinary-missions.md#linux-infiltration-reply-before-acceptance)
+   matched the encrypted-only retry and the unpaid 30 Gq delivery in the
+   pinned Linux build and in reopened standalone profiles.
    The [fragmented gateway launch](evidence/ordinary-missions.md#linux-grandtour-launch-with-fragmented-gateway-memory)
    matched ARC's delivery order, file placement, assignment and deadlines
    in the pinned Linux build and in reopened standalone profiles.
