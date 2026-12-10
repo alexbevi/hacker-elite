@@ -3280,6 +3280,29 @@ a distinct owner for a target with that name. The mission-generation
 fixture leaves a single eligible target with that owner. Both starter
 gates return with the same board, world and RNG state.
 
+###### Linux starter redraws after a same-owner pair
+
+A local Ghidra replay of the pinned GOG Linux x86 game ran the theft entry
+`0x0815a520` and deletion entry `0x0815a450`. Two eligible companies and
+one running type-2 target supplied a same-owner pair on the first attempt
+and a different employer on the second. The probe ran the compiled
+company, computer and low-security selectors. Its adapters supplied the
+indexes, clear security observations and libc samples inside the intended
+selection buckets.
+
+Both entry points consumed four draws, one employer and one target per
+attempt. Each called its single-file constructor once with the second
+employer and the original target. A staged returned offer went through
+the native viewing-rank setter `0x08104130` and changed from 5 to 2.
+Returning null from the constructor adapter ended the starter after the
+same four draws. The probe isolated selection and the rank override.
+
+The standalone [mission generation check](../../tests/mission_generation.cpp)
+uses portable seed 8 to select the same pairs, then runs the full
+single-file constructors. It compares the resulting world with the same
+input advanced past the two rejected draws and verifies the one published
+offer, its new viewing rank and its original constructor terms.
+
 #### Matching the retail starter offers
 
 A windowed macOS 1.6.9 capture reproduced all 86,354 opening draws.

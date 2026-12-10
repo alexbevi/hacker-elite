@@ -75,6 +75,8 @@ changes. Put new native observations in the linked evidence record.
   The [Linux financial-offer replay](evidence/financial-missions.md#player-name-and-registered-account-cutoffs)
   verified the earlier source-name cutoff and the later TraceTransfer
   cutoffs for identical or registered account references.
+  The [Linux starter replay](evidence/session-start-date.md#linux-starter-redraws-after-a-same-owner-pair)
+  verified both redraws after a same-owner pair and the viewing-rank override.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,
