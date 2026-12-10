@@ -692,6 +692,9 @@ and [test-selection policy](TESTING.md).
   [GrandTour](content/sessions.md#grandtour-victory) queues ARC's victory
   after a qualifying infection. Each due victory can settle one issued
   assignment. The terminal save retains the settlements and report.
+  The [paired Linux ARC victory replay](evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-victory)
+  matches the twentieth tracked infection, ten-second deadline, award
+  and reopened victory report.
   [Status](content/sessions.md#completed-missions-in-status) lists completed
   campaign missions when opened.
   ARC defeat and GrandTour show distinct narratives on the

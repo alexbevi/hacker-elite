@@ -1166,6 +1166,7 @@ Each new deadline starts the [Revelation release task](tasks.md#revelation-relea
 when its insertion publishes. The terminal scene opens the
 [campaign interstitial](#selected-campaign-endings).
 [Native threshold and GrandTour outcome](../evidence/ordinary-missions.md#grand-tour-victory)
+[Paired Linux victory replay](../evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-victory)
 [Tied victories with two assignments](../evidence/ordinary-missions.md#tied-victories-with-two-grandtour-assignments)
 
 ### Revelation investigation reports

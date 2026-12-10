@@ -9889,6 +9889,32 @@ fresh standalone process took the terminal report path and reopened the
 catalog reason and the same balance and objective mask. The standalone
 save preserved the unfinished GrandTour assignment.
 
+##### Linux GrandTour launch through ARC victory
+
+Both builds started at the same split-33 GrandTour launch and ran its
+first overdue outbreak tick at 16:00:20. With the clock held there,
+the pinned Linux x86 fixture called `PlotGenerator::RunRevelation`
+at `0x0814d5d0` on 20 distinct clean game computers. Standalone
+reopened the launch save and ran the selected plot-program rule on the
+same computers using the issued Revelation 2.5. The native fixture
+stages the location and computer lookups and records the release task
+request at the UI boundary.
+
+All 20 appended addresses matched in order. The first 19 left the
+release flag clear. The twentieth set it, requested the release task
+and queued scene 7 for 16:00:30. Standalone saved and reopened that
+pending release. Both schedulers left the event queued at equality and
+dispatched it at 16:00:31, leaving the original defeat deadline queued.
+
+Scene 7 ran the compiled settlement at `0x0814e6d0` in the Linux
+replay. The native bank and rating adapters recorded a single payment
+of 50,000 credits, +20 Uplink and -20 Neuromancer. Standalone applied
+the same payment and score changes. Both removed the assignment and
+set objective 9. Fresh processes reopened the terminal reports with
+52,100 credits, objective 9 and the ARC victory prefix. The native file
+adapter captured the compiled `Game::Save` payload and passed it to
+`Game::LoadGame` in the reopening process.
+
 #### Tied ARC endings
 
 In the pinned GOG Linux x86 program at revision
