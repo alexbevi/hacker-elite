@@ -8301,6 +8301,29 @@ portable cursor 1,618,249,392 with nine ordered offers, eight news items
 and eleven pending events. A fresh standalone process reopened the
 bulletin, retained assignment, earlier campaign state and queue.
 
+###### Seeded Linux registered tick through Act 3 scene 2
+
+Both runs held the incident checkpoint at 20:00:10 on 26 April 2010.
+`Run_Act3Scene2` at `0x0814b140` entered at draw 100,369. The
+research and service bulletins used that dispatch time. The stored
+news list placed the service bulletin immediately ahead of the
+research bulletin.
+
+The retail replay installed option 5 on the retained Uplink Internal
+Services menu at `128.185.0.8`. It opened report slot 3 at access level
+10. The slot used screen type `0x19` and returned to page 1. Standalone
+reopened one report with ordered Faith and Revelation rows and the
+unchanged live values 0.2 and 1.0. The local `help-page-contract`
+separately exercised report access, row display and the return to the
+authenticated menu.
+
+One draw scheduled Act 3 scene 3 for 28 April at 23:00:10. All eleven
+callback entries matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 100,621 and portable cursor
+2,054,795,272 with the same nine ordered offers, eleven news items and
+eleven pending events. A fresh standalone process reopened the report,
+both new bulletins and the earlier campaign state.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
