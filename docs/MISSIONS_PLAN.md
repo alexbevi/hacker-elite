@@ -58,7 +58,9 @@ changes. Put new native observations in the linked evidence record.
    matched the route log pairs, manifest, status, board and queue.
    The [scene 7 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-7)
    matched the warning, remembered grants, mail retirement and scene 8
-   deadline. Continue from that save into the warning bulletin and home closure.
+   deadline. The [scene 8 replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-1-scene-8)
+   matched the warning bulletin and kept the earlier grants. Continue from
+   that save into Act 2 scene 1 and the lead's home closure.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

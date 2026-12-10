@@ -8210,6 +8210,27 @@ the same 22 ordered offers, 13 news items and eleven pending events.
 A fresh standalone process reopened the warning, both grants, mail
 rows, board and queue.
 
+###### Seeded Linux registered tick through Act 1 scene 8
+
+Both runs advanced the matched scene 7 world from draw 96,222 and
+held the clock at 00:00:06 on 15 April 2010. `Run_Act1Scene8` at
+`0x08149e50` entered at draw 96,776 and published the formal warning
+bulletin dated at dispatch. The news count rose from 13 to 14.
+One draw advanced the cursor to 1,842,568,269 and queued Act 2 scene 1
+for 18 April at 10:00:06.
+
+The earlier warning remained in the Player inbox with its ARC link
+and code, and both grants remained in the Player's remembered state.
+The first home mail row was still pending and the warning row sent
+in the reopened standalone save. The retail replay still held the
+first row's controls and the warning row remained absent.
+
+All eleven callback entries matched by kind, deadline, entry cursor
+and recipient where applicable. The tick ended at draw 96,878 and
+portable cursor 2,103,511,912 with the same 21 ordered offers and
+eleven pending events. A fresh standalone process reopened the
+bulletin, earlier warning and grants, board and queue.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
