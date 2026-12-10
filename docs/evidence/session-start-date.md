@@ -8840,12 +8840,44 @@ decision with the captured inputs. The retail queue transfer was
 observed on callback return. `npc-mission-dispatch-contract`
 covers standalone rule selection and recurrence on synthetic inputs.
 
-The final native callback was type 2 at `0x100143d10`, due at
-midnight on 14 March. It added a 10,500-credit, difficulty-7
-Smart Networks ALL theft stamped 05:27:26 on 25 March. All 31
-surviving offers kept their order. The cursor advanced from 97,392
-to 97,702, and the successor was due at noon on 14 March. The
-generator inputs and standalone offer remain to compare.
+The final callback, type 2 at `0x100143d10`, was due at midnight on
+14 March. Generator `0x100104200` used Player rank 1 and selected theft.
+The company selector rejected five entries from a 127-slot pool before
+selecting Smart Networks. The ALL branch selected Excel Labs' LAN at
+`104.311.772.736` from 114 candidates. The different owners admitted
+the theft constructor at `0x100106d80`. These reads used macOS Ghidra
+revision `1792887617858:aebc3458:3`.
+
+The constructor added nine SOFTWARE files totaling 95 GQ to the eight
+existing source files. The source bank grew from 107 to 147 GQ and the
+shuffle packed all 17 files into it. The new Smart Networks File Server
+at `107.891.882.455` had an empty 100 GQ bank and one security-3
+temporary account. The 10,500-credit offer had a Contact maximum of
+11,550, difficulty 7 and both rank thresholds at 7. It linked the
+source before the delivery server and entered at the head at 05:27:26
+on 25 March. All 31 existing offers kept their order. The cursor
+advanced from 97,392 to 97,702. The successor was due at noon on 14 March.
+
+A standalone `MissionGeneration::generate` replay used the observed
+rank, employer choices, source bank, clock and constructor samples.
+It projected the selected companies and host into a smaller world
+with a synthetic board, land mask and 2,500-word resource. The replay
+preserved all six employer draws and adapted the macOS address and
+temporary-name draw order. It translated the 128 sparse shuffle
+draws into 34 dense draws that reproduced the effective swaps. The
+result consumed 216 adapted samples and matched the offer terms,
+objective, links and insertion position. It matched all 17 source
+files in order, their memory positions, the final capacity and the
+new delivery server's address, coordinates, account scope and empty
+bank. The generation rule returned the same noon successor from the
+stored deadline. The projected candidate survived a standalone
+save-record round trip.
+
+`all-theft-generation-contract` checks construction on synthetic
+inputs. This callback comparison leaves the full retail indexes, map
+and credential values outside its scope. The first cold-reopen sweep
+has focused replays for all four callbacks. The default opening stream
+and continuous saved-world replay remain separate acceptance work.
 
 ###### Standalone inquiry on the first menu sweep
 
