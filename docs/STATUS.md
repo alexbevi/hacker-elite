@@ -278,6 +278,9 @@ and [test-selection policy](TESTING.md).
   The [11 May housekeeping replay](evidence/session-start-date.md#seeded-linux-11-may-offer-expiry)
   matches ten callbacks, seventy-four retired log rows and one retired news
   item. The pending Leader dispatch survives reopening.
+  The [Leader board replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-2)
+  matches ten callbacks, the unaccepted offer and both successors. The
+  Revelation executable and account reopen alongside the Tracer delivery.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

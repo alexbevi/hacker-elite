@@ -8485,6 +8485,28 @@ and ten pending events. A fresh standalone process reopened with the
 same board, the pending Leader dispatch and the earlier Tracer expiry
 outcome.
 
+###### Seeded Linux registered tick through Act 4 scene 2
+
+Both runs held the clock at 19:00:15 on 11 May 2010 after the ordinary
+expiry pass. `Run_Act4Scene2` at `0x0814ac80` entered at draw 111,624
+with faction 0. The factory at `0x08148520` reused the Arunmor File
+Server and added the Revelation 1.0 executable and a security-3
+account alongside the Tracer delivery contents. The dispatch published
+objective 2 at difficulty 10, with a 30,000-credit payment, 33,000-credit
+Contact ceiling, visibility rank 10 and acceptance rank 99. Both runs recorded
+the Arunmor Internal Services link first and the File Server second,
+with the code for the File Server alone. No Player assignment or access
+grant was published at issue.
+
+Four draws supplied the login suffix. The next draw scheduled Leader
+expiry for 18 May at 19:00:15 and the final draw scheduled Act 4 scene 8
+for 15 May at 21:00:15. The queue stored the scene 8 deadline first.
+All ten callbacks matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 111,894 and portable cursor
+1,611,941,175 with twenty-two ordered offers, seventeen news items and
+twelve pending events. A fresh standalone process reopened the
+unaccepted offer, both deliveries and both new deadlines.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
