@@ -8817,8 +8817,35 @@ See the [macOS word-selection variant](password-administration.md#company-and-la
 
 `security-reset-contract` covers candidate order, and
 `all-deletion-journey-contract` covers publication, including clearing
-the format flag after a saved ALL deletion. The type-6 handoff and
-type-2 board generation on the retail cold reopen remain to compare.
+the format flag after a saved ALL deletion.
+
+The type-6 callback at `0x100144310` was also due at 08:00 on 7 March.
+It selected rank-9 Agent John Hornibrook from 29 eligible Agents.
+Board slot 25, counting from zero, held Compusoft Corporation's
+7,000-credit TraceTransfer. The offer required rank 5 and named
+Gareth White as the receiver. The callback moved that object from the
+32-offer board into Hornibrook's empty queue and kept the other
+offers in order. It scheduled a named attempt at 09:00 and its
+successor at 16:00 on 7 March. The cursor advanced from 97,378 to
+97,392 over one selection draw, twelve variance draws and one
+ordinary delay draw at `0x100144d6f`.
+
+Two cold reopens agreed on the roster, board, selected handoff and
+all 14 samples. A bundled dispatch replay used those inputs and
+projected the captured macOS Agent order onto the rule's traversal.
+It selected Hornibrook and slot 25, consumed all 14 samples and
+requested the same named attempt time. The rule's deadline method
+returned the observed 16:00 successor. This comparison checks the
+decision with the captured inputs. The retail queue transfer was
+observed on callback return. `npc-mission-dispatch-contract`
+covers standalone rule selection and recurrence on synthetic inputs.
+
+The final native callback was type 2 at `0x100143d10`, due at
+midnight on 14 March. It added a 10,500-credit, difficulty-7
+Smart Networks ALL theft stamped 05:27:26 on 25 March. All 31
+surviving offers kept their order. The cursor advanced from 97,392
+to 97,702, and the successor was due at noon on 14 March. The
+generator inputs and standalone offer remain to compare.
 
 ###### Standalone inquiry on the first menu sweep
 
