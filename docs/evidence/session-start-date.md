@@ -8174,6 +8174,36 @@ account, ordered board, queue, mail, mission and disconnect record. All
 31 saved random words and ring index 1 matched the glibc reference at
 draw 88,196. This comparison ends at the first save.
 
+###### Independent Linux registered ticks through the inquiry
+
+The seed-123456 Linux replay retained the registered world. Standalone
+reopened the registration save, completed boot and ran
+`GameSession::updateWorld` at the same held times as the native computer
+and two scheduler passes. The first held time is one second after the
+standalone save's world-update cursor at 00:59:04. The replay used the
+registered player's live rank and included the new account in the
+financial mission index.
+
+| Held game time on 25 March 2010 | Starting draw | Ending draw | Ending board offers |
+| --- | ---: | ---: | ---: |
+| 00:59:05 | 88,196 | 88,805 | 37 |
+| 00:59:08 | 88,805 | 89,362 | 36 |
+| 11:00:01 | 89,362 | 89,923 | 34 |
+
+All 19 callbacks matched by kind, deadline, entry cursor and NPC recipient
+where present. Both builds kept the same board order after each tick.
+`Run_Act1Scene2` at `0x0814cd40` entered at draw 89,908. It picked
+James Smyth as lead and Tim Clegg as runner-up, raised the lead's home
+challenge to difficulty 50 and published one bulletin. One draw set the
+next scene for 29 March at 11:00:01.
+
+Standalone reopened the first tick's save before the second tick. A
+fresh process reopened the final save with the same board, campaign
+roles, home challenge, bulletin count and all 11 pending events in order.
+The glibc reference matched all 31 saved words and ring indices 21 and
+23 at draws 88,805 and 89,923. The game saves supplied the RNG state
+for both continuations.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
