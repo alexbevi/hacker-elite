@@ -8752,6 +8752,21 @@ cursor 529,913,494 with twenty-five ordered offers and eleven pending
 events. A fresh standalone process reopened with the bulletin, both
 versions, the nine fragments and the Act 5 deadline.
 
+###### Seeded Linux 1 June company growth
+
+Both runs held the world clock at 00:00:01 on 1 June 2010. Type 1,
+`NotificationEvent::ApplyMonthlyGrowth` at `0x0816d050`, entered
+at draw 124,318. The size, growth rate, stock month and twelve price
+slots matched for all 128 companies before and after the callback.
+The callback used 3,072 draws and inserted its successor for 1 July
+at 00:00:00. The membership and recent-hack checks were still pending
+at their shared 01:01:01 deadline on 1 June.
+
+All eleven callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 127,511 and portable
+cursor 2,354,627,439 with twenty-five ordered offers and eleven pending
+events. A fresh standalone process reopened with the same world and queue.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

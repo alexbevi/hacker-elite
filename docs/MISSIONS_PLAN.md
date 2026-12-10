@@ -115,7 +115,9 @@ changes. Put new native observations in the linked evidence record.
    matched offer removal, the Faith update and the retained delivery files.
    The [Infiltration bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-6)
    matched publication after the world update gate and kept the Act 5 deadline.
-   Continue through the 1 June notifications.
+   The [June company growth replay](evidence/session-start-date.md#seeded-linux-1-june-company-growth)
+   matched 128 company records before and after growth and the next monthly deadline.
+   Continue through the coincident 1 June membership and counter checks.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
