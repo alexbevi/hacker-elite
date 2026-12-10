@@ -299,6 +299,9 @@ and [test-selection policy](TESTING.md).
   The [Leader arrest bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-5)
   matches ten callbacks and the bulletin. The expiry outcome and Infiltration
   deadline survive reopening.
+  The [Infiltration replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-3)
+  matches ten callbacks, the board offer, all nine research fragments and
+  both deadlines. The standalone save reopened with the earlier deliveries.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

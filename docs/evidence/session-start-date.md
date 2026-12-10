@@ -8612,6 +8612,31 @@ where applicable. The tick ended at draw 116,790 and portable cursor
 and eleven pending events. A fresh standalone process reopened with the
 bulletin, the Leader expiry outcome and the next campaign deadline.
 
+###### Seeded Linux registered tick through Act 4 scene 3
+
+Both runs held the clock at 06:00:17 on 20 May 2010 after the Leader
+arrest bulletin. `Run_Act4Scene3` at `0x0814aa20` entered at draw
+117,528 with faction 0. The factory at `0x08147ce0` added a security-3
+account to the existing Arunmor File Server and nine encrypted
+Revelation fragments to the ARC LAN. Both runs matched every fragment
+and its starting slot, from 59 through 139 in steps of ten, in a bank
+with 153 slots. Each fragment was 10 Gq with encryption level 5.
+Standalone kept the prior ARC files at their existing placements.
+
+The board recorded one unaccepted offer for objective 3 with a
+30,000-credit payment, 33,000-credit Contact ceiling, difficulty 10,
+visibility rank 10 and acceptance rank 99. Both runs recorded the LAN
+link first, the File Server link second and only the File Server code.
+The scene used four draws for the account, one to schedule offer expiry
+on 27 May at 07:00:17 and one to schedule Act 4 scene 9 on 24 May at
+06:00:17. The Player received no assignment or access grant at issue.
+
+All ten callbacks matched by kind, deadline, entry cursor and recipient
+where applicable. The tick ended at draw 117,580 and portable cursor
+2,294,243,645 with twenty-five ordered offers, twenty-three news items
+and twelve pending events. A fresh standalone process reopened the
+offer, the fragments, both deadlines and the earlier deliveries.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable
