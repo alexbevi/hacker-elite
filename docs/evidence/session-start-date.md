@@ -8380,6 +8380,23 @@ fifteen ordered offers, fifteen news items and eleven pending events.
 A fresh standalone process reopened the unaccepted offer, delivery
 account and file, both deadlines and the earlier campaign reports.
 
+###### Seeded Linux May offer expiry
+
+Both runs held the clock at 00:00:01 on 4 May 2010 after the Tracer
+checkpoint. Type 8, `NotificationEvent::ExpireOldStuff` at `0x0816ca70`,
+entered at draw 106,479. The two traces retired the same twenty log rows and
+two news items. The callback consumed no draws and removed zero offers.
+It kept the board's order and advanced ordinary expiry to 11 May at
+00:00:00, seven days after its previous deadline. The younger Tracer
+offer and both Act 4 deadlines stayed in place.
+
+The ten callback entries matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 106,593 and portable
+cursor 294,900,278 with fifteen ordered offers, thirteen news items and
+twelve pending events. A fresh standalone process reopened the remaining
+board and news, including the unaccepted Tracer offer, delivery account
+and file, and the 7 May campaign deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

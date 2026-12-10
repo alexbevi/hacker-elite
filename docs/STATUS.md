@@ -260,6 +260,9 @@ and [test-selection policy](TESTING.md).
   The [Tracer board replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-1)
   matches ten callbacks, the unaccepted offer, its delivery account and file,
   and both successors. The offer and delivery setup survive reopening.
+  The [May expiry replay](evidence/session-start-date.md#seeded-linux-may-offer-expiry)
+  matches ten callbacks, twenty retired log rows and two retired news items.
+  Standalone reopens with the Tracer offer and both campaign deadlines.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer

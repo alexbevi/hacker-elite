@@ -73,7 +73,9 @@ changes. Put new native observations in the linked evidence record.
    matched the saved lead's name, retained reports and Act 4 deadline.
    The [Tracer board replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-1)
    matched the unaccepted offer, its delivery site and both successors.
-   Continue from that save through ordinary offer expiry and Act 4 scene 7.
+   The [May expiry replay](evidence/session-start-date.md#seeded-linux-may-offer-expiry)
+   matched log and news retirement and retained the Tracer offer.
+   Continue from that save into Act 4 scene 7.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
