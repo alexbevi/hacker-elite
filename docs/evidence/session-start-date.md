@@ -8370,6 +8370,26 @@ where applicable. The tick ended at draw 98,494 and portable cursor
 pending events. A fresh standalone process reopened the recovered site,
 both bulletins, the closed home, warning grants, board and queue.
 
+###### Independent Linux Arunmor incident at seed 123456
+
+Standalone reopened the recovered launch scene at draw 98,494. The
+pinned Linux replay reconstructed the ten accepted ticks. Both held
+the clock at 15:00:09 on 24 April 2010. `Run_Act3Scene1` at
+`0x08149be0` entered at draw 99,074 and invoked
+`PlayerFailsSpecialMission(5)`. Both kept the Player's single existing
+assignment through the objective check. Standalone also checked
+progress, account, messages and grants at the scene boundary.
+
+The unaligned scene published one type-0 Arunmor incident bulletin
+dated at dispatch and sent no mail. One draw queued Act 3 scene 2 for
+26 April at 00:00:09. All eleven callbacks matched by kind, deadline,
+entry cursor and recipient where applicable. The tick ended at draw
+99,202 and portable cursor 3,540,226,806 with eleven ordered offers,
+ten news items and eleven pending events.
+
+A fresh standalone process reopened the bulletin, assignment, prior
+warning and grants, closed home, recovered Arunmor site, board and queue.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
