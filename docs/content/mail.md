@@ -1205,6 +1205,7 @@ captured name to a current Person ID or returns zero if the name has no
 match. A role with no captured name returns the supplied in-range fallback ID.
 
 [Native evidence and bulletin](../evidence/ordinary-missions.md#arc-jury-reply)
+[Linux arrest-story fallback](../evidence/ordinary-missions.md#linux-jury-arrest-story-fallback)
 
 #### Arunmor's controlled test reply
 

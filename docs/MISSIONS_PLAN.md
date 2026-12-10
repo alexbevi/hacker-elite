@@ -25,6 +25,9 @@ changes. Put new native observations in the linked evidence record.
    The [Darwin reply replay](evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
    matched the zero-size retry and the payout and version change at
    44 and 45 Gq, with the plot state and bulletin verified after reopen.
+   The [Jury arrest-story replay](evidence/ordinary-missions.md#linux-jury-arrest-story-fallback)
+   matched the exact type, person and bank checks, settlement and reopened
+   bulletin.
    The [ShinyHammer claim replay](evidence/ordinary-missions.md#paired-linux-shinyhammer-claims)
    matched the four LAN flag combinations, the Faith floor and the
    reopened award and bulletin.

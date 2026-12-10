@@ -657,6 +657,8 @@ and [test-selection policy](TESTING.md).
   the alternate bulletin. [ARC's reply](content/mail.md#arcs-jury-reply)
   checks the latest target and bank and settles the first assignment on a
   matching trace or arrest. Scene 11 publishes the report from either branch.
+  The [Linux arrest-story replay](evidence/ordinary-missions.md#linux-jury-arrest-story-fallback)
+  verifies the three evidence fields and dispatches the bulletin after reopen.
   [Act 4 scene 3](content/sessions.md#arunmors-revelation-research-assignment)
   deposits the nine encrypted Revelation files in the ARC LAN and issues
   Arunmor's research assignment with the saved File Server account. Repeated

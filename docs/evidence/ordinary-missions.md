@@ -7894,6 +7894,33 @@ reopening. The received outcome uses the existing checked mail publication.
 Both log restoration and suspicion clearing flag their results for publication.
 Relay restoration commits even when the claim produces retry mail.
 
+##### Linux Jury arrest-story fallback
+
+The pinned GOG Linux x86 replay entered `PlayerContactsARC` at `0x08151e90`
+with one objective 7 assignment, an empty bank log and one staged Uplink
+story. The compiled checker at `0x0814ed30` read the saved person's raw name
+and the bank address. The adapters supplied the person, location, log and
+news indexes and captured publication operations. One case supplied a type-0
+story with the exact fields. Two type-2 cases changed only the person or only
+the bank. All three sent the insufficient-evidence retry and retained the
+assignment and Faith 0.7, with no award, draw or deadline.
+
+The exact type-2 story was dated one day before the claim. It paid 20,000
+credits with +10 Uplink and −10 Neuromancer, retired the assignment, marked
+objective 7 and clamped Faith to 0.2. It left the bank log alone. One draw
+queued scene 4/11 for 24 May 2010 at 11:00:20. A repeat claim kept the award
+and deadline. A fresh process loaded the native plot and scheduler payloads,
+retained the target, bank and settlement flags, and ran the compiled
+scheduler at `0x08169ce0`. The event stayed queued at equality and published
+one type-0 financial fraud bulletin at 11:00:21. The three retry payloads
+reopened with no pending plot event.
+
+The standalone [campaign startup check](../../tests/session_startup.cpp)
+rejects the same three near-match fields in one archive, settles with the
+older exact story and checks saved-name lookup, repeat claims and the
+bulletin in its Jury fixtures. Its separate trace cases cover the bank and
+relay log effects.
+
 ##### Jury evidence from a dial-up source
 
 The Linux x86 claim at `0x0814ed30` resolves the source string through
