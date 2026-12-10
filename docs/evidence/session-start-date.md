@@ -7822,6 +7822,29 @@ samples through that connection. The retail trace reached the same count
 and the replay's portable cursor had the same value, 1,593,672,653.
 This is the end of fixed-site construction before ordinary companies.
 
+###### Seeded Linux opening through the company cohorts
+
+The seed-7 replay continues from the first Player connection through
+`GenerateRandomWorld` at `0x0815abb0`, stopping at entry to the first
+`GeneratePerson` at `0x08156cc0`. Both builds used the same glibc samples,
+original-map mask, wordlist and mounted `data/companya.txt` and
+`data/companyb.txt`. The native naming arrays held 124 prefixes and 16
+suffixes after omitting the final token from each resource.
+
+| Phase | Companies | Service locations | Modem bindings | Ending draw | Portable cursor at the boundary |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary companies | 30 | 130 | 17 | 26,164 | 1,827,447,212 |
+| Bank companies | 7 | 35 | 1 | 31,852 | 3,324,970,111 |
+
+Both builds matched the retained company names, attributes and twelve
+stock quotes per company, the ordered service locations and each modem's
+LAN and node. The seven banks matched their initial account cursors and
+password and cypher challenges. Both opening paths handed the same ordered
+64 prefixes and 16 suffixes to the bank constructors. Seven bank companies
+used fourteen prefixes, so this mounted cohort needed no prefix reload.
+The draw counts and portable cursors matched at both handoffs. This checks
+the world before the first person is generated.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

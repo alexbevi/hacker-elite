@@ -209,8 +209,9 @@ and [test-selection policy](TESTING.md).
   matches Government's services and the first fixed sites through
   Protovision's location. The [first Player connection replay](evidence/session-start-date.md#seeded-linux-opening-through-the-first-player-connection)
   matches the later fixed sites, pending bank and paired opening logs
-  before ordinary-company generation. Default whole-world RNG parity
-  remains open.
+  before ordinary-company generation. The [company replay](evidence/session-start-date.md#seeded-linux-opening-through-the-company-cohorts)
+  matches 30 ordinary companies and seven banks through the population
+  handoff. Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.
