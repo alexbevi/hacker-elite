@@ -347,10 +347,10 @@ and [test-selection policy](TESTING.md).
   matches seed-7 registration and all 46 live ticks through Act 6 using the
   standalone save alone. The [independent seed-123456 opening](evidence/session-start-date.md#independent-linux-opening-at-seed-123456)
   matches through registration and the first reopened save. The
-  [independent registered replay](evidence/session-start-date.md#independent-linux-leader-bulletin-and-infiltration-offer-at-seed-123456)
-  matches twenty-eight live ticks through the Act 4 Infiltration offer.
-  Fresh standalone readback verifies the new offer and account, all nine
-  fragment placements and both campaign deadlines.
+  [independent registered replay](evidence/session-start-date.md#independent-linux-shinyhammer-bulletin-at-seed-123456)
+  matches thirty-one live ticks through the ShinyHammer bulletin. The
+  standalone readbacks kept the Infiltration offer, delivery account and
+  nine fragments alongside the queued expiry and Act 5 warning.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
   log banks before ordinary company generation.

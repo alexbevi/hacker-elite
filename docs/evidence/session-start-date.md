@@ -8581,6 +8581,32 @@ queued Act 4 scene 9 for 23 May at 00:00:17 and offer expiry for
 25 May at 23:00:17. Callback entries, boards and queues matched at
 all three checkpoints.
 
+###### Independent Linux ShinyHammer bulletin at seed 123456
+
+The pinned Linux replay reconstructed the twenty-eight accepted ticks.
+Standalone resumed the Infiltration offer save at draw 115,823.
+The next three two-pass updates matched callback entries, ordered
+boards and pending queues. Fresh standalone processes reopened each
+checkpoint.
+
+| Held game time in 2010 | Dispatch | Callbacks | Ending draw | Ending cursor | Offers | Pending events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 22 May 01:01:02 | Recent activity check | 11 | 116,656 | 1,935,899,695 | 17 | 12 |
+| 23 May 00:00:18 | Act 4 scene 9 | 11 | 117,426 | 1,612,072,785 | 18 | 12 |
+| 23 May 01:00:19 | Act 4 scene 12 | 9 | 118,388 | 969,081,640 | 19 | 12 |
+
+The type-5 activity check at `0x0816c330` visited 408 computers and
+changed no counters. It used no draws and set the next deadline to
+1 June at 01:01:01.
+
+`Run_Act4Scene9` at `0x0814a3e0` used two draws and changed Faith
+from 1.2 to approximately 0.2. Revelation stayed at 3.0. The scene
+queued the ShinyHammer bulletin for 23 May at 01:00:18 and the Act 5
+warning for 3 June at 01:00:18. Scene 12 at `0x08145a10` published
+the dated type-0 bulletin without a draw or a successor. The
+Infiltration offer, new account and nine fragments survived in the
+same slots, and the offer stayed due to expire on 25 May at 23:00:17.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
