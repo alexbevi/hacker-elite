@@ -63,6 +63,9 @@ changes. Put new native observations in the linked evidence record.
   verified the draw cutoff when the native factory selects a staged targetable Player.
   The [Linux empty-record replay](evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers)
   verified the no-offer cutoff for academic, Social Security and criminal pools.
+  The [Linux account-change replay](evidence/account-change-missions.md#player-owner-and-amount-cutoffs)
+  verified the Player-owner cutoffs and the separate amount cutoff when both
+  sides select the same ordinary account.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,

@@ -19,8 +19,8 @@ Read-only MCP calls identify project Uplink, exact open program
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Function responses retain revision `1792877132011:770c9b27:4`, unsaved false.
 Manager status/instances identify ready PID 9614 at port 8089; doctor retains
-the basename/full-path reporting mismatch. Exact MCP program identity is checked
-separately. No annotations, binary changes or native execution occurred.
+the basename/full-path reporting mismatch. Exact MCP program identity was checked
+separately during the original source inspection.
 
 ## Native entry points
 
@@ -95,6 +95,30 @@ and the initial positivity test are at `0x081339d0..0x081339f0`. The optional
 0.9 replacement at `0x08133a00..0x08133a19` follows that test. Constant reads
 confirm binary64 0.3/0.9 at `0x081b8988`/`0x081b8990`, binary32 0.4 at
 `0x081b84a8` and binary32 0.5 at `0x0818ea4c`.
+
+### Player-owner and amount cutoffs
+
+A local Ghidra replay of the [pinned GOG Linux x86 executable](#scope-and-reference)
+entered `Generate_ChangeAccount` at `0x081335f0` with an employer and two
+populated bank arguments. It ran the compiled account selector `0x08109090`
+and the uniform and normal generators `0x08143e80` and `0x08143d90`.
+The adapters supplied the ordered account arrays, Player handle, libc draws
+and string operations. Both account indexes were selected before the first
+owner comparison. The counts start at factory entry, after the caller's
+bank selection.
+
+| Staged selection | Draws | Owner comparisons | Result |
+| --- | ---: | ---: | --- |
+| Source owner `Agent` | 27 | 1 | Null return |
+| Destination owner `Agent` | 27 | 2 | Null return |
+| Same account owned by `agent`, balance 0 | 39 | 2 | Null return |
+| Same account owned by `agent`, balance 6,000 | 39 | 2 | Reached amount formatting with 3,000 credits |
+
+The three null returns preserved both balances and consumed no backdating
+draws. The positive control stopped at amount formatting before the mission
+object was built. The standalone `account-change-generation-contract` checked
+the no-offer cases, case-sensitive comparison, same-account offers and final
+RNG state against [independent vectors](../../tests/account_change_generation.py).
 
 ### Empty public banks
 
