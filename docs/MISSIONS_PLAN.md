@@ -103,7 +103,10 @@ changes. Put new native observations in the linked evidence record.
    matched the unaccepted offer, nine research fragments and both deadlines.
    The [22 May counter replay](evidence/session-start-date.md#seeded-linux-22-may-recent-hack-check)
    matched the computer visits and June deadline while retaining the Infiltration offer.
-   Continue through 24 May loan interest and Act 4 scene 9.
+   The [Shiny Hammer replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-9)
+   matched the unaligned resolution, Faith update and both successors.
+   Continue into the Shiny Hammer bulletin. Confirm the preceding interest
+   charge with the retail replay's account lookup corrected.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

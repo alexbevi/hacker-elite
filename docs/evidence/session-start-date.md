@@ -8651,6 +8651,31 @@ portable cursor 2,856,390,712 with twenty-five ordered offers and
 twelve pending events. The standalone save reopened with the
 Infiltration offer, its nine fragments and both plot deadlines.
 
+###### Seeded Linux registered tick through Act 4 scene 9
+
+On 24 May 2010 at 00:00:01, both runs dispatched type-9 loan interest
+at the same cursor, preserved cash and scheduled 24 June at 00:00:00.
+All eleven callbacks, twenty-six ordered offers and fourteen pending
+events matched. The retail adapter routed the loan callback's
+`%s %s` account reference through its integer-only parser, so this
+run established dispatch and rescheduling. Account compounding and
+the notice need a replay with the two-field parser.
+
+At 06:00:18 on the same day, `Run_Act4Scene9` at `0x0814a3e0`
+entered at draw 119,853. Both runs took the faction-0 branch, set the
+Shiny Hammer resolution flag and reduced the displayed Faith version
+from 1.2 to 0.2. Revelation stayed at 3.0. The scene used two draws
+and queued the bulletin at 06:00:18 that day and Act 5 scene 1 at
+15:00:18 on 4 June. The bulletin stayed pending at equality. The
+standalone scene left assignments, access grants and mail intact.
+
+All thirteen callbacks matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 120,086 and
+portable cursor 1,113,849,796 with twenty-six ordered offers and
+thirteen pending events. A fresh standalone process reopened with the
+resolution, both successors, the Infiltration offer and its original
+expiry deadline.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

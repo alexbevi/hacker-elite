@@ -305,6 +305,10 @@ and [test-selection policy](TESTING.md).
   The [22 May counter replay](evidence/session-start-date.md#seeded-linux-22-may-recent-hack-check)
   matches eleven callbacks, 404 computer visits and the 1 June deadline.
   The Infiltration offer and both plot events survive reopening.
+  The [Shiny Hammer replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-9)
+  matches the unaligned resolution, Faith 0.2 and both queued successors.
+  The preceding interest callback matched dispatch and the next deadline.
+  Its account and notice comparison awaits a corrected retail replay.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
