@@ -7718,8 +7718,10 @@ with the portable stream and with the first 24 raw samples supplied by the
 glibc reference. For each seed the two streams already differ at draw 1.
 The first request change comes when the portable opening starts the address
 and glibc requests another x coordinate, at draw 15 for seed 7 and draw 11
-for seed 123456. The placement replay enters New Game directly. Later world
-and callback parity on the glibc stream remain open.
+for seed 123456. The placement replay enters New Game directly.
+The later [world construction](#seeded-linux-opening-through-government-and-the-fixed-sites)
+and [registered campaign ending](#seeded-linux-registered-ticks-through-act-6)
+continue the seed-7 comparison on shared inputs.
 
 ###### Linux RNG from the menu to New Game
 
@@ -8842,6 +8844,29 @@ recipient where applicable. The tick ended at draw 132,075 and
 portable cursor 72,600,539 with twenty-five ordered offers and
 eleven pending events. The standalone save reopened with the
 damage report, the earlier warning and the Act 6 deadline.
+
+###### Seeded Linux registered ticks through Act 6
+
+The pinned Linux callbacks `Run_Act6Scene1` at `0x081492b0`,
+`Run_Act6Scene2` at `0x08149120` and `Run_Act6Scene3` at
+`0x08145950` published their type-0 articles in the same order as
+standalone. The first two scenes used one draw each with bound
+twelve to schedule the following report. The final scene consumed
+no draws and queued no successor.
+
+| Scene | Dispatch time in 2010 | Callback entry draw | Matching callbacks in tick |
+| --- | --- | ---: | ---: |
+| 6/1 | 6 June 17:00:22 | 132,718 | 11 |
+| 6/2 | 13 June 17:00:23 | 133,733 | 13 |
+| 6/3 | 17 June 23:00:24 | 134,396 | 13 |
+
+The final tick ended at draw 134,497 and portable cursor 674,010,647
+with twenty-four ordered offers and ten ordinary deadlines. Both
+runs kept Faith 2.2, Revelation 3.0, one recorded launch attempt,
+zero tracked infections and the nine Infiltration fragments in their
+original slots. A separate standalone process reopened each checkpoint.
+The terminal readback had no pending plot event and retained the
+damage, statement, convictions and retrospective reports.
 
 ###### Comparing the mounted resource sets
 

@@ -127,7 +127,9 @@ changes. Put new native observations in the linked evidence record.
    matched the assignment checks, unaligned branch and damage-report deadline.
    The [damage report replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-5-scene-4)
    matched the dated report and the first investigation deadline.
-   Continue through the three Act 6 reports.
+   The [seeded ending replay](evidence/session-start-date.md#seeded-linux-registered-ticks-through-act-6)
+   matched all three investigation reports and the final save through Act 6 scene 3.
+   The seeded continuation is complete on shared inputs.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).
