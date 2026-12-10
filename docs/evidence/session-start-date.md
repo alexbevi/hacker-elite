@@ -8517,8 +8517,24 @@ order at the comparison host and used the standalone extended arithmetic
 for mission choice. It matched the four native no-offer results and all
 four observed investigator names and board slots, consuming all 60
 draws. Its four attempt dates matched the dates calculated from the raw
-native delay draws. The capture stops short of observing the queued
-attempts or reopening a save.
+native delay draws.
+
+A debugger run matched the opening trace through the sixth attempt.
+Scheduler insertion at `0x100142270` received Ed Nash's event with the
+stored deadline of 25 February at 19:00. The next world sweep, on
+29 February at 19:25:01, found it first among 11 pending events.
+The attempt at `0x100140900` resolved Ed Nash and passed his sole
+queued mission to `0x1000d0cc0`. The kind-3 head had no mission-specific
+branch and was removed before the scheduler returned to `0x100142973`.
+The raw draw cursor stayed at 65,690 across that callback.
+
+The source bank's 12 account numbers, balances and loans matched across
+the callback, as did the visible and original bank and account log rows.
+The bundled `npc-mission-attempt-contract` now puts a typed TraceTransfer
+ahead of another mission on a synthetic bank fixture. It checks that
+removing that head preserves the entire remaining world, including the
+queue tail, RNG and bank. The native run did not reopen a save at this
+boundary.
 
 ###### Seed 7 initial board and first TraceTransfer
 

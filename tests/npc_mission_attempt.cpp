@@ -81,6 +81,28 @@ void privateChecks(const ContentSet &content,const Resources::Reader &reader) {
     const auto ignored=prepare(content,unsupported,unsupported.population->people[1].name,source(reader));
     require(ignored.observation.outcome==NpcAttemptOutcome::Ignored&&ignored.state.npcWorld->people[1].missions.empty(),
         "Named-file attempt did not preserve native no-op head removal");
+
+    auto financial = fixture(content);
+    auto &missions = financial.npcWorld->people[1].missions;
+    auto traceTransfer = financial.missions.front();
+    traceTransfer.id = financial.missionBoard->nextMissionId++;
+    traceTransfer.type = 3;
+    traceTransfer.difficulty = 5;
+    traceTransfer.payment = 5500;
+    traceTransfer.target = Test::companyInternal;
+    traceTransfer.links = {traceTransfer.target};
+    traceTransfer.data.clear();
+    traceTransfer.displayFile.clear();
+    traceTransfer.financialQuery = SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Other owner"};
+    missions.insert(missions.begin(), traceTransfer);
+    financial.validate(content);
+
+    auto expected = financial;
+    expected.npcWorld->people[1].missions.erase(expected.npcWorld->people[1].missions.begin());
+    const auto financialAttempt = prepare(content, financial, financial.population->people[1].name, source(reader));
+    require(financialAttempt.observation.outcome == NpcAttemptOutcome::Ignored &&
+                financialAttempt.observation.mission == traceTransfer.id && financialAttempt.state.sameWorld(expected),
+            "TraceTransfer changed the world beyond dropping the NPC queue head");
 }
 enum class PlayerRoute { None, Connected, Tracing, Draft };
 struct LiveOptions {
