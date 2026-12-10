@@ -8651,15 +8651,27 @@ portable cursor 2,856,390,712 with twenty-five ordered offers and
 twelve pending events. The standalone save reopened with the
 Infiltration offer, its nine fragments and both plot deadlines.
 
+###### Seeded Linux registered loan interest
+
+The Linux replay passed the Player's two-field account reference to
+the retail bank lookup. Ghidra's FISTP emulation rounds to nearest, so
+the probe read the live x87 operand and used the truncation mode set
+by the retail handler at `0x0816c5ec` before resuming the native loan
+write and notice delivery. At the 25 April tick the type-9 callback at
+`0x0816c590` charged 50 credits on a 3,000-credit principal, appended an
+interest notice and kept cash at 2,700. It scheduled 24 May at 00:00:00.
+
+Both runs dispatched the next charge at 00:00:01 on 24 May. The loan
+rose from 3,050 to 3,151 and the Player received a notice for 101 credits.
+Cash stayed at 2,400. The callback consumed no draws and rescheduled from
+its stored deadline to 24 June at 00:00:00. A fresh standalone process
+reopened with the compounded loan, both notices and the next deadline.
+
 ###### Seeded Linux registered tick through Act 4 scene 9
 
-On 24 May 2010 at 00:00:01, both runs dispatched type-9 loan interest
-at the same cursor, preserved cash and scheduled 24 June at 00:00:00.
-All eleven callbacks, twenty-six ordered offers and fourteen pending
-events matched. The retail adapter routed the loan callback's
-`%s %s` account reference through its integer-only parser, so this
-run established dispatch and rescheduling. Account compounding and
-the notice need a replay with the two-field parser.
+The preceding [loan tick](#seeded-linux-registered-loan-interest)
+matched all eleven callbacks, twenty-six ordered offers and fourteen
+pending events.
 
 At 06:00:18 on the same day, `Run_Act4Scene9` at `0x0814a3e0`
 entered at draw 119,853. Both runs took the faction-0 branch, set the
