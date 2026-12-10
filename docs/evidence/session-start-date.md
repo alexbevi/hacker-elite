@@ -8489,6 +8489,37 @@ The ordered callbacks, boards and queues matched at all four
 boundaries. The reopened standalone saves retained the new state at
 each checkpoint, including both follow-ups after the Tracer expiry.
 
+###### Independent Linux intrusion and Leader offer at seed 123456
+
+The pinned Linux replay reconstructed the nineteen accepted ticks.
+Standalone reopened the Tracer-expiry save at draw 108,310. Both
+held the clock one second past each stored deadline.
+
+`Run_Act4Scene4` at `0x08145dd0` entered at draw 108,940 on 9 May
+2010 at 13:00:15. It published the type-0 ARC intrusion bulletin at
+dispatch. The scene used no draws and queued no successor. Both kept
+the expired Tracer outcome and the existing Act 4 scene 2 deadline.
+The eleven callbacks ended at draw 109,184 and portable cursor
+584,991,181 with seventeen ordered offers, thirteen news items and
+eleven pending events.
+
+`Run_Act4Scene2` at `0x0814ac80` entered at draw 109,787 on 10 May
+at 19:00:15. The unaligned board received the Leader offer with
+objective 2, difficulty 10, payment 30,000c, Contact ceiling 33,000c,
+visibility rank 10 and acceptance rank 99. Both linked Arunmor
+Internal Services and reused the Tracer delivery site. The new
+security-level-3 account and type-2, 3 Gq Revelation 1.0 file matched.
+Standalone also checked the retained Tracer account and file across
+the scene boundary.
+
+Six draws queued Act 4 scene 8 for 14 May at 21:00:15 and Leader
+expiry for 17 May at 19:00:15. The ten callbacks ended at draw 109,868
+and portable cursor 2,414,385,833 with nineteen ordered offers,
+fourteen news items and twelve pending events. Callback entries,
+boards and queues matched on both ticks. Standalone reopened each
+checkpoint in a fresh process, including the new bulletin and offer,
+the retained delivery site and both deadlines.
+
 ###### Seeded Linux registered ticks through Act 1 scene 3
 
 The mounted replay retained the scene 2 world and scheduler at draw
