@@ -83,7 +83,9 @@ changes. Put new native observations in the linked evidence record.
    matched offer removal, the Faith update and the intrusion deadline.
    The [intrusion bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-4)
    matched the report, retained expiry outcome and next campaign deadline.
-   Continue from that save through 11 May housekeeping and Act 4 scene 2.
+   The [11 May housekeeping replay](evidence/session-start-date.md#seeded-linux-11-may-offer-expiry)
+   matched log and news retirement and kept the Leader deadline queued.
+   Continue from that save into Act 4 scene 2.
    Default whole-world RNG parity remains open.
    [First TraceTransfer](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer),
    [sixth dispatch](evidence/session-start-date.md#seed-7-investigator-selection-at-the-sixth-dispatch).

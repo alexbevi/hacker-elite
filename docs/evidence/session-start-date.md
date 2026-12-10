@@ -8469,6 +8469,22 @@ eleven pending events. A fresh standalone process reopened with the
 intrusion and Digital Life bulletins, the retained delivery setup and the
 Act 4 deadline.
 
+###### Seeded Linux 11 May offer expiry
+
+Both runs held the clock at 00:00:01 on 11 May 2010 after the ARC
+intrusion bulletin. Type 8, `NotificationEvent::ExpireOldStuff` at
+`0x0816ca70`, entered at draw 110,741. It retired the same seventy-four
+log rows and one news item. It removed zero offers, consumed no draws
+and rescheduled ordinary expiry for 18 May at 00:00:00. The pending
+Act 4 scene 2 deadline stayed queued for 11 May at 19:00:14.
+
+The ten callback entries matched by kind, deadline, entry cursor and
+recipient where applicable. The tick ended at draw 110,819 and portable
+cursor 861,396,075 with twenty-one ordered offers, seventeen news items
+and ten pending events. A fresh standalone process reopened with the
+same board, the pending Leader dispatch and the earlier Tracer expiry
+outcome.
+
 ###### Comparing the mounted resource sets
 
 A local macOS probe at `6ed00147` used the bundled rules and portable

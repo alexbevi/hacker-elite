@@ -275,6 +275,9 @@ and [test-selection policy](TESTING.md).
   The [intrusion bulletin replay](evidence/session-start-date.md#seeded-linux-registered-tick-through-act-4-scene-4)
   matches ten callbacks, the dated report and the next Act 4 deadline.
   Standalone reopens with the report and the earlier Tracer expiry outcome.
+  The [11 May housekeeping replay](evidence/session-start-date.md#seeded-linux-11-may-offer-expiry)
+  matches ten callbacks, seventy-four retired log rows and one retired news
+  item. The pending Leader dispatch survives reopening.
   Default whole-world RNG parity remains open.
   Scheduled births during warm-up use the opening's placement mask and data source.
   Phased world creation records the first Uplink connection in both computer
