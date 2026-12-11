@@ -941,10 +941,13 @@ Removal of the processed head publishes with those effects. A callback failure
 retains the captured head and rolls back the private world. The ordinary
 default mail rule leaves type-0 objective settlement to the campaign reply.
 
-The six bundled [Act 4 replies](../evidence/ordinary-missions.md#act-4-settlement-with-completion-already-recorded)
-check their saved resolution flags before evaluating evidence. A successful
-reply pays the first active assignment even if the objective's completion bit
-is already set. A reply that schedules a bulletin draws its offset from
+The bundled [Act 4 replies](../evidence/ordinary-missions.md#compound-act-4-replies-through-the-retail-inbox)
+search Tracer, Leader and Infiltration for Arunmor, or Darwin, Jury and
+ShinyHammer for aligned ARC, in that order. A resolved first match
+consumes the head before any later match or ordinary settlement.
+A successful reply pays the first active assignment even if the objective's
+completion bit is [already set](../evidence/ordinary-missions.md#act-4-settlement-with-completion-already-recorded).
+A reply that schedules a bulletin draws its offset from
 the scaled range. Five replies use two hours plus R(6). ShinyHammer uses
 two hours plus R(3).
 

@@ -7481,6 +7481,35 @@ cases assert the handler return and host call sequence. The
 [recipient update](#last-purchase-before-act-4) supplies the separate
 world and save ordering evidence.
 
+###### Compound Act 4 replies through the retail inbox
+
+The pinned GOG Linux x86 program `/Linux/uplink.bin.x86` ran
+`Person::Update` at `0x08163a20` in Ghidra with three Player replies
+queued at each faction recipient.
+The fixture modeled the inbox list, the world lookups and delivery of
+outgoing mail. It used each description returned by
+`SpecialMissionDescription` at `0x08143fe0`.
+
+The replies listed all three objectives in reverse handler order, then
+the last two in reverse order, then only the last objective. Tracer and
+Leader were already resolved for Arunmor. Darwin and Jury were already
+resolved for ARC. Each update retired only the head. The Arunmor
+handler at `0x08151950` checked objective 1 on the first visit, 1 and 2
+on the second, and 1, 2 and 3 on the third. The ARC handler at
+`0x08151e90` checked 6, then 6 and 7, then 6, 7 and 8. Each of the
+first two visits returned handled without a reply. The third reached
+the missing-site check and sent one `Problems` notice to the Player
+at the update date. The notice named source line 3932 for Infiltration
+and 4385 for ShinyHammer. An unaligned ARC case returned handled before
+any objective lookup. All seven visits preserved the campaign state and
+made no ordinary assignment scan, award, draw or scheduler insertion.
+
+The standalone `incoming-mail-contract` interleaves the saved Player
+inbox head with two queued submissions. It reopens after each delivery
+and checks that resolved objectives consume replies silently, the
+ordinary assignment remains pending, and the final claim sends a dated
+compatibility notice. The native run staged the in-game inbox in memory.
+
 ##### Act 4 settlement with completion already recorded
 
 Linux x86 `PlayerContactsARUNMOR` (`0x08151950`) and

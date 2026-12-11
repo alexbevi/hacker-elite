@@ -31,6 +31,10 @@ changes. Put new native observations in the linked evidence record.
    The [ShinyHammer claim replay](evidence/ordinary-missions.md#paired-linux-shinyhammer-claims)
    matched the four LAN flag combinations, the Faith floor and the
    reopened award and bulletin.
+   The [compound Act 4 replies](evidence/ordinary-missions.md#compound-act-4-replies-through-the-retail-inbox)
+   matched both faction priorities and the missing-site notice. The
+   standalone check retained the order of queued submissions and a
+   saved Player inbox head across reopening.
    The [fragmented gateway launch](evidence/ordinary-missions.md#linux-grandtour-launch-with-fragmented-gateway-memory)
    matched ARC's delivery order, file placement, assignment and deadlines
    in the pinned Linux build and in reopened standalone profiles.

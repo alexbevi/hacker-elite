@@ -517,6 +517,8 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
     input.plotPhase = PlotScene{4, 9};
     input.setCampaignProgramVersion("revelation", 1.0f);
     input = prepareWorldSchedule(content, input, false);
+    const MailboxActor mailbox{"Fixture Company"};
+    constexpr auto subject = "Contract update";
     SessionMail mail(content);
     for (const auto &[contact, faction, assignments, resolved] : cases) {
         auto world = input;
@@ -538,21 +540,33 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
             last += "\n" + formatSessionText(content, "en", mission.description);
         }
         const auto twoClaims = last + "\n" + description(1);
-        for (const auto &body : {twoClaims + "\n" + description(0), twoClaims, last}) {
-            auto queued = mail.prepareSend(world, {contact, "Contract update", body, {}}, "en");
+        const auto send = [&](std::string body) {
+            auto queued = mail.prepareSend(world, {contact, subject, std::move(body), {}}, "en");
             require(queued.outcome == MailAdmission::Queued, "Cannot queue the Act 4 claims");
             world = std::move(queued.state);
-        }
-        auto saved = decodeSessionRecord(encodeSessionRecord(world, content), world.profile, content);
-        selectPlotSceneDispatch(content, *saved.worldSchedule);
-        require(saved.sameWorld(world), "Reopening changed the order of the Act 4 submissions");
+        };
+        send(twoClaims + "\n" + description(0));
+        auto &inbox = **world.findIncomingMail(mailbox);
+        inbox.messages.push_back({inbox.nextMessageId++, world.date, contact, authoredMailText("Agent"),
+            authoredMailText(subject), authoredMailText(twoClaims), {}, {}, "PLAYER"});
+        send(last);
+        const auto reopen = [&](const SessionState &state) {
+            auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
+            selectPlotSceneDispatch(content, *saved.worldSchedule);
+            require(saved.sameWorld(state), "Reopening changed the order of the Act 4 replies");
+            return saved;
+        };
+        auto saved = reopen(world);
         for (std::size_t i = 0; i < resolved.size(); ++i) {
             auto expected = saved;
-            expected.mail->pending.erase(expected.mail->pending.begin());
+            if (i == 0)
+                expected.mail->pending.erase(expected.mail->pending.begin());
+            else
+                (**expected.findIncomingMail(mailbox)).messages.clear();
             auto delivered = mail.prepare(saved);
             require(delivered.completed == 0 && delivered.state.sameWorld(expected),
                     "An Act 4 reply advanced past its first matching resolved objective");
-            saved = std::move(delivered.state);
+            saved = reopen(delivered.state);
         }
         if (faction == -1) {
             auto unaligned = saved;
@@ -574,9 +588,16 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
         require(delivered.state.mail->pending.empty() && delivered.state.messages.size() == saved.messages.size() + 1 &&
                     delivered.state.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
                 "The lower-priority claim alone did not reach its missing-site outcome");
-        const auto restored = decodeSessionRecord(encodeSessionRecord(delivered.state, content), saved.profile, content);
+        auto expected = saved;
+        expected.mail->pending.clear();
+        ++expected.mail->nextMessageId;
+        expected.messages.push_back(delivered.state.messages.back());
+        require(delivered.completed == 0 && delivered.state.sameWorld(expected),
+                "The missing-site reply changed the world beyond the compatibility notice");
+        const auto restored = reopen(delivered.state);
         const auto &notice = restored.messages.back();
-        require(notice.sender == "Problems@UplinkCorporation.net", "Campaign diagnostics lost their separate reply address");
+        require(notice.sender == "Problems@UplinkCorporation.net" && notice.to == "PLAYER" && notice.date == saved.date,
+                "Campaign diagnostic routing or delivery date changed");
         const auto reply = mail.prepareSend(restored, {notice.sender, "Compatibility question", "Can I resume the assignment?", {}}, "en");
         require(reply.outcome == MailAdmission::Bounced && reply.state.mail->pending.empty() &&
                     reply.state.missions == restored.missions,

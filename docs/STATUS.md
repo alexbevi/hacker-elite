@@ -1043,8 +1043,10 @@ and [test-selection policy](TESTING.md).
   [mission settlement](content/mail.md#saved-player-replies). [Campaign replies](content/mail.md#lua-owned-campaign-mail-routing)
   can issue an initial assignment from a Player message. At a known phase,
   ARC and Arunmor replies that the campaign declines reach ordinary mission
-  settlement on the same tick. Remaining built-in outcomes and mixed inbox
-  history without ordering evidence are open.
+  settlement on the same tick. The [compound Act 4 replay](evidence/ordinary-missions.md#compound-act-4-replies-through-the-retail-inbox)
+  checks both faction priorities. Standalone reopens the saved order of
+  submissions and an inbox reply for the same recipient. Remaining built-in
+  outcomes and older mixed inbox histories without ordering evidence are open.
 - Full news and story gameplay, remaining services/tools and other ending
   variants are tracked in [AUDIT](../AUDIT.md). Release signing, notarization,
   installers and online pack distribution remain separate delivery work.
