@@ -1505,9 +1505,9 @@ partial-exposure bulletin. Both paths set Faith to `0.2f` and schedule
 Act 3 scene 1 at the current date plus one scaled hour from 0 through 11.
 The scene advances the phase for any faction. It skips the launch effects
 when the faction is nonzero, including after a reply in the same world update.
-A missing named target takes the inquiry notice branch before the counter
-and draw. This fallback handles the invalid lookup that stops the retail
-scene. Older records keep unknown faction and attempt history.
+A missing named target still counts the attempt and sends the inquiry notice.
+The scene ends before changing Faith, drawing a delay or scheduling Act 3.
+Older records keep unknown faction and attempt history.
 
 [Native direct launch](../evidence/ordinary-missions.md#scene-infection-launch),
 [missing world entries](../evidence/ordinary-missions.md#arunmor-launch-with-missing-world-entries).

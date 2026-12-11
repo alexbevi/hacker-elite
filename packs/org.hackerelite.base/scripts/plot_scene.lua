@@ -205,11 +205,11 @@ local function launch_arunmor_infection(date)
     host.set_campaign_phase(2, 2)
     if faction() ~= unaligned then return end
     local target = host.campaign_computer_address("Arunmor Internal Services Machine")
+    host.count_infection_attempt()
     if target == "" then
         inquiry_unavailable()
         return
     end
-    host.count_infection_attempt()
     infect_and_report(target, 1.0)
     host.set_campaign_program_version("faith", 0.2)
     host.schedule_scene(date + 3600 * scaled_draw(12), 3, 1)

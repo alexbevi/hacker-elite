@@ -602,7 +602,9 @@ and [test-selection policy](TESTING.md).
   selects ARC, and schedules the same Act 3 entry through its own deadline draw.
   The [Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
   now shuts down a clean target, publishes the report and sets Faith 0.2
-  before scheduling the first Act 3 deadline. [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
+  before scheduling the first Act 3 deadline. A missing named target still
+  increments the attempt count and sends the compatibility notice.
+  [Act 3 scene 1](content/sessions.md#scheduled-campaign-expiry)
   expires objective 5 and publishes the faction bulletin. Scene 2 publishes
   two stories and adds a [program version report entry](content/services.md#campaign-program-version-report).
   Repeat publications keep each entry and update the shared Lua-selected rows.

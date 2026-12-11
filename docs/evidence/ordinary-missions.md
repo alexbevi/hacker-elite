@@ -7180,8 +7180,8 @@ increment. Reads retain Linux revision `1792877132011:57ded7a6:3`.
 
 <a id="arunmor-launch-with-missing-world-entries"></a>
 
-A read-only replay of the pinned Linux x86 game entered Act 2 scene 2
-through `RunPlotSceneEvent::Run` at `0x0816dc00`. The harness supplied
+A read-only replay (`replay-7kuxupk4`) of the pinned Linux x86 game entered
+Act 2 scene 2 through `RunPlotSceneEvent::Run` at `0x0816dc00`. The harness supplied
 synthetic computer and location trees. The compiled lookups ran against
 three incomplete worlds, starting at three attempts and Faith 1.0.
 
@@ -7197,18 +7197,21 @@ The replay stopped before the invalid memory access or assertion write.
 It captured no retail save outcome for these cases. A control with stored
 faction 2 returned before the lookup and retained three attempts.
 
-The standalone scene checks for the named computer before counting an
-attempt. The missing-name case publishes the compatibility notice and
-commits phase 2.2 with the previous attempt count, Faith, news and RNG.
-`campaign-startup-contract` checks that branch and the normal launch.
+The standalone scene counts the attempt before handling the missing-name
+result. The compatibility notice commits with phase 2.2 and the incremented
+counter. Faith, news and RNG stay as they were. The campaign startup
+fixture checks the branch and round-trips the changed count.
 
 A separate standalone replay copied the [registered inquiry checkpoint](session-start-date.md#independent-linux-arunmor-launch-at-seed-123456)
 and renamed the single matching computer. It dispatched just the saved
 Act 2 scene one second after its deadline and kept the other ten events
-in order. The result recorded phase 2.2, zero attempts, Faith 0.0, the
+in order. The result recorded phase 2.2, one attempt, Faith 0.0, the
 existing thirteen news items and one additional compatibility message.
 The selected rule left the RNG state, infection list and queue sequence
 intact. A fresh process reopened the output save with the same result.
+With the name restored, a separately dispatched Act 2 scene then recorded
+attempt two, published the second-attempt headline and queued Act 3 scene 1.
+The infection and deadline survived another reopen.
 
 Act 5 scene 2 interleaves three `WorldGenerator::GetRandomComputer(6)`
 calls with three direct launches. Scene 5 makes one such draw and launch.

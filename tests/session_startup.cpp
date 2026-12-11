@@ -4396,14 +4396,17 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
     }
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, target, &SessionComputer::address)->name = "Missing Arunmor target";
-    const auto missingQueue = run(missing);
-    require(missing.randomSeed == world.randomSeed && missing.plotInfectionAttempts == world.plotInfectionAttempts &&
+    auto missingQueue = run(missing);
+    require(missing.randomSeed == world.randomSeed && missing.plotInfectionAttempts == *world.plotInfectionAttempts + 1 &&
                 missing.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") && missing.news == world.news &&
                 missing.messages.size() == world.messages.size() + 1 &&
                 missing.messages.back().sender == "Problems@UplinkCorporation.net" &&
                 missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                 missingQueue.pendingPlots.empty() && missingQueue.nextSequence == sequence,
-            "A missing Arunmor target did not stop the scene before counting and drawing");
+            "A missing Arunmor target did not retain just the attempt and compatibility notice");
+    missing.worldSchedule = std::move(missingQueue);
+    const auto reopenedMissing = decodeSessionRecord(encodeSessionRecord(missing, content), missing.profile, content);
+    require(reopenedMissing.sameWorld(missing), "The missing Arunmor launch attempt changed on reopen");
 
     auto connection = game.prepareConnection(route, true, content);
     require(connection.connected(), "The startup fixture could not dial Arunmor through its relay");
