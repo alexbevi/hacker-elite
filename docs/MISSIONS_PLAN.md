@@ -31,6 +31,9 @@ changes. Put new native observations in the linked evidence record.
    The [Darwin reply replay](evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
    matched the zero-size retry and the payout and version change at
    44 and 45 Gq, with the plot state and bulletin verified after reopen.
+   The [Darwin issuance replay](evidence/ordinary-missions.md#darwin-issuance-when-the-research-site-is-missing)
+   verified that a missing research site sends two notices with no
+   assignment, draws or follow-up. Both checks reopened the notices.
    The [Jury arrest-story replay](evidence/ordinary-missions.md#linux-jury-arrest-story-fallback)
    matched the exact type, person and bank checks, settlement and reopened
    bulletin. The [Jury dial-up replay](evidence/ordinary-missions.md#linux-jury-dial-up-claim-and-log-reload)

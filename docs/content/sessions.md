@@ -808,8 +808,9 @@ the first four bytes of its company name as the filename prefix. Each occupies
 A repeat dispatch appends an assignment, a login record and another nine
 fragments. Each issue queues its own scene 2 deadline.
 The bank grows by one fragment's size when there is no contiguous placement.
-A missing LAN sends two compatibility notices before any file, account or
-deadline work.
+A missing LAN advances the phase, sends two compatibility notices and ends
+the callback before any file, account, random draw or follow-up deadline.
+[Failed Darwin issuance](../evidence/ordinary-missions.md#darwin-issuance-when-the-research-site-is-missing).
 
 The other faction paths set the base pack's `darwin-resolved` key, raise known
 Revelation by 2.0, and schedule `(4, 10)` after scaled R(6) hours. Both successful

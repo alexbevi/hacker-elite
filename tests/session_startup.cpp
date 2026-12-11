@@ -3024,12 +3024,24 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     world.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, address, &SessionComputer::address)->name = "Missing Darwin LAN";
-    const auto unavailable = run(missing);
-    require(unavailable.nextSequence == sequence && missing.randomSeed == world.randomSeed && missing.hosts == world.hosts &&
-                missing.missions == world.missions && missing.messages.size() == world.messages.size() + 2 &&
-                missing.messages[world.messages.size()].subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
-            "A missing Darwin LAN did not stop issuance and both downstream draws");
+    auto remaining = *missing.worldSchedule;
+    const auto due = remaining.detachDue(missing.date);
+    require(due.size() == 1 && due.front() == deadline, "Expected the missing Darwin issue to be the only due scene");
+    missing.worldSchedule = run(missing);
+    require(missing.worldSchedule == remaining && missing.randomSeed == world.randomSeed && missing.hosts == world.hosts &&
+                missing.missions == world.missions && missing.links == world.links && missing.codes == world.codes &&
+                missing.missionBoard == world.missionBoard && missing.campaignState == world.campaignState &&
+                missing.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation"),
+            "A missing Darwin LAN changed programs, grants, or deadlines");
+    require(missing.messages.size() == world.messages.size() + 2, "The missing Darwin issue did not send both notices");
+    for (const auto &notice : std::span(missing.messages).last(2)) {
+        require(notice.sender == "Problems@UplinkCorporation.net" && notice.date == missing.date &&
+                    notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable" && notice.links.empty() && notice.codes.empty(),
+                "The missing Darwin issue sent an unexpected notice");
+    }
+    const auto missingStorage = saveCampaignBranch(content, missing, "darwin-missing-lan");
+    const auto reopenedMissing = prepareSession(missingStorage, content, missing.profile, {}, {}, nullptr, reader);
+    require(reopenedMissing.state()->sameWorld(missing), "The missing Darwin issue or its notices changed on reopen");
     auto crowded = world;
     FileBank fragmentBank(19);
     require(fragmentBank.insert({"Existing file", 1, 10}, 9).has_value(), "Cannot prepare the fragmented Darwin bank");

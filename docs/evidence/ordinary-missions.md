@@ -7875,6 +7875,31 @@ The startup fixture checks fragmented bank growth, existing files, grant
 order, timing and saved reopening. The console fixture covers a replacement
 rule's file and direct delivery assignment.
 
+##### Darwin issuance when the research site is missing
+
+A read-only replay of the pinned GOG Linux x86 executable invoked
+`RunPlotSceneEvent::Run` `0x0816dc00` with Act 4 scene 7, faction -1 and no
+Darwin research LAN in the computer index. The compiled factory at
+`0x08147130` looked up the generated LAN name and returned null. The event
+entered phase 4.7 without setting the resolution flag or changing the
+program version. The File Server constructor, random sampler, Player
+assignment and scheduler insertion were never reached.
+
+The compatibility checks sent two notices through `Message::Send`
+`0x08163620`. The first body identified the missing site check at source
+line 3512. The second identified the scene's failed issuance check at line
+2278. Both came from the same sender, carried the same subject and were
+stamped with the current world date. The replay captured the two inserts
+into the Player inbox in that order. It then ran `Message::Save`
+`0x08162cb0` and `Message::Load` `0x08162d60` on both records through an
+in-memory file adapter and compared the reopened envelopes, bodies and dates.
+
+The standalone `campaign-startup-contract` removes the canonical site name
+from a generated world, verifies the callback consumes its pending event
+without changing the other deadlines, and reopens both notices from a saved
+profile. The standalone English catalog uses the same compatibility body
+for both notices.
+
 #### Paired Darwin assignments
 
 Linux Act 4 scene 7 at `0x0814a820` and macOS at `0x100120b70` call
