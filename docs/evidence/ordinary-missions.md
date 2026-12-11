@@ -7332,6 +7332,30 @@ continuation then sees the clean computer. `RunFaith` (`0x0814e030`) makes its c
 Console reports success. These paths were read at Ghidra revision
 `1792877132011:0c9fe5fc:3`.
 
+Windowed macOS 1.6.9 replay `route-p7kxjjw6` started from the saved
+[armed raid](#arunmor-winning-code-after-native-reload). The probe kept one
+tracked computer offline at version 0.5 and moved the inherited events
+one game day away. It saved a new type-3 sweep at the current game date.
+After opening that profile in a fresh process, the probe copied the issued
+Faith to the target, staged the Console connection and queued the original
+RUN continuation with its live one-second delay.
+
+At world deadline equality, the original game update at `0x1000116d0`
+left the sweep and the waiting Console command pending. On the next
+admitted world update, three game seconds after the deadline, the type-3
+callback at `0x100143de0` ran the offline restart. The trace recorded
+Faith's one draw at `0x100125e96` after the computer was running,
+its version and the tracked list were clear, and objective 4 was complete.
+Console reported a successful purge and kept the connection open. The
+computer retained its infection date and the Uplink news count stayed
+at ten. The source addresses refer to `/macOS/Uplink`, Ghidra revision
+`1792887617858:aebc3458:3`.
+
+Another process reopened the recovery notice, 53,000-credit balance and
+winning code. The sweep's successor stayed eight hours after its original
+deadline. The single containment report stayed three hours after the
+admitted update.
+
 `console-page-contract` arms CounterAttack recovery on a stopped,
 infected host and submits Faith through Desktop. At equality, the
 world event and command both wait. On the next admitted update with
