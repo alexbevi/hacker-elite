@@ -362,8 +362,10 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     }
     auto ordered = state;
     auto &mail = *ordered.mail;
+    for (auto &notice : ordered.population->people[0].incomingMail->messages) notice.date = ordered.date;
+    const auto predecessor = ordered.population->people[0].incomingMail->messages.back().id;
     mail.pending.push_back({mail.nextQueueId++, ordered.date, "PLAYER", ordered.population->people[0].name,
-        {ordered.population->people[0].name, "Subject", "Captured body", {}}, 7});
+        {ordered.population->people[0].name, "Subject", "Captured body", {}}, predecessor});
     const auto orderedBytes = encodeSessionRecord(ordered, content);
     auto orderedBody = Json::parse(orderedBytes.begin() + 8, orderedBytes.end() - 4);
     require(decodeSessionRecord(orderedBytes, ordered.profile, content).sameWorld(ordered),
@@ -374,12 +376,46 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     auto invalidOwner = orderedBody;
     invalidOwner["state"]["population"]["people"][0]["incoming_mail"] = nullptr;
     reject(invalidOwner);
-    auto priorOrder = orderedBody; priorOrder["version"] = 42; stripActorConnections(priorOrder);
-    for (auto &queued : priorOrder["state"]["mail"]["pending"]) queued.erase("after_incoming");
+    const auto body42 = [](Json record) {
+        record["version"] = 42;
+        stripActorConnections(record);
+        for (auto &queued : record["state"]["mail"]["pending"]) queued.erase("after_incoming");
+        return wireFrame(record);
+    };
+    auto submissionFirst = orderedBody;
+    submissionFirst["state"]["mail"]["pending"].back()["after_incoming"] = 0;
+    require(!decodeSessionRecord(wireFrame(submissionFirst), ordered.profile, content).sameWorld(ordered),
+            "Current records could not distinguish which queue came first");
+    const auto priorOrder = body42(orderedBody);
+    require(priorOrder == body42(submissionFirst), "Body 42 unexpectedly retained which queue came first");
     auto expectedOrder = ordered;
     for (auto &queued : expectedOrder.mail->pending) queued.afterIncoming.reset();
-    require(decodeSessionRecord(wireFrame(priorOrder), ordered.profile, content).sameWorld(expectedOrder),
-            "Body-42 decoding invented submission/notice order");
+    const auto legacySlot = home / "Agent.state0";
+    {
+        std::ofstream output(legacySlot, std::ios::binary);
+        output.write(reinterpret_cast<const char *>(priorOrder.data()), static_cast<std::streamsize>(priorOrder.size()));
+        require(bool(output), "Cannot write body-42 inbox fixture");
+    }
+    const auto inspected = storage.load(ordered.profile, content);
+    require(inspected && inspected->state.sameWorld(expectedOrder) && inspected->record == priorOrder,
+            "Body-42 inspection changed the queues or supplied a submission predecessor");
+    const auto modified = std::filesystem::last_write_time(legacySlot);
+    bool refused = false;
+    try { prepareSession(storage, content, ordered.profile, {}); }
+    catch (const std::runtime_error &error) {
+        if (std::string_view(error.what()) != "Incoming notice and submission order is unknown") throw;
+        refused = true;
+    }
+    require(refused, "Ambiguous body-42 history opened for play");
+    storage.verifyCurrent(ordered.profile, content, *inspected);
+    require(std::filesystem::last_write_time(legacySlot) == modified && !std::filesystem::exists(home / "Agent.state1"),
+            "Refusing to open ambiguous body-42 history changed its saves");
+    auto inspectionCopy = inspected->state;
+    storage.save(inspectionCopy, content);
+    const auto resaved = storage.load(ordered.profile, content);
+    require(resaved && resaved->state.sameWorld(inspectionCopy) &&
+                !resaved->state.mail->pending.back().afterIncoming,
+            "Resaving an inspected body-42 history changed the queues or supplied a predecessor");
     auto older = body; older["version"] = 41; stripIncomingMail(older);
     auto expected = state;
     for (auto &person : expected.population->people) person.incomingMail.reset();

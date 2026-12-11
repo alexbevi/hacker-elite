@@ -66,7 +66,9 @@ changes. Put new native observations in the linked evidence record.
    retained both faction priorities across native inbox reopening. The native
    queue preserved equal-time message order and the final missing-site notice.
    Standalone reopened the three reports across queued submissions and a saved
-   inbox head.
+   inbox head. Older mixed inbox histories need independent arrival-order
+   evidence. The [body-42 record check](content/npc.md#non-player-incoming-mail-storage)
+   verifies that opposite equal-time orders produce identical saved bytes.
    The [last purchase before Act 4](evidence/ordinary-missions.md#last-purchase-before-act-4)
    matched the final Arunmor purchase before the Tracer offer and the
    silent consumption of the next submission in Act 4.

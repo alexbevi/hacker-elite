@@ -398,7 +398,12 @@ queued. A saved PLAYER head with a literal Body uses the
 [recipient settlement rule](mail.md#saved-player-replies), including the
 campaign contact hook when a schedule and selected rule are present. Player
 heads without a literal Body and ambiguous mixed history reject live opening.
-Inspection and resaving preserve those records.
+Inspection and resaving preserve those records. The body-42 writer at
+`f8555005` stored the two queues independently. The
+[record check](../../tests/session_record.cpp) projects opposite orders with
+equal game timestamps into the same body-42 bytes. It checks that live opening
+rejects the ambiguous record without changing the selected save, and that
+resaving it preserves both queues and the unknown predecessor.
 [Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
 interleaved order, delivery-time grants, rollback, saved Player settlement and
 reopening. Private caught/rating candidates compose this delivery. Saved type-6

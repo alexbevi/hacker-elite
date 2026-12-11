@@ -1051,8 +1051,11 @@ and [test-selection policy](TESTING.md).
   ARC and Arunmor replies that the campaign declines reach ordinary mission
   settlement on the same tick. The [compound Act 4 replay](evidence/ordinary-missions.md#compound-act-4-replies-through-the-retail-inbox)
   checks both faction priorities. Standalone reopens the saved order of
-  submissions and an inbox reply for the same recipient. Remaining built-in
-  outcomes and older mixed inbox histories without ordering evidence are open.
+  submissions and an inbox reply for the same recipient. Older mixed inbox
+  histories still need independent order evidence. The
+  [body-42 check](content/npc.md#non-player-incoming-mail-storage) verifies that
+  inspection and resaving preserve the unknown order and that live opening
+  leaves those saves untouched. Remaining built-in outcomes are open.
 - Full news and story gameplay, remaining services/tools and other ending
   variants are tracked in [AUDIT](../AUDIT.md). Release signing, notarization,
   installers and online pack distribution remain separate delivery work.
