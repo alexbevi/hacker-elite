@@ -3658,8 +3658,8 @@ construction remains outside that supported world subset.
 LAN construction is separate. WorldGenerator::GenerateLAN `0x08155110` calls
 LanGenerator::GenerateLAN `0x0812d5c0`, which sets TYPE 0x40 after constructing
 LanComputer. Therefore ordinary generated LANs are excluded from mask 4. Their
-class-specific shutdown work remains open, but does not gate generated kind-8
-mainframe offers. See [external LAN router entry](#external-lan-router-entry).
+[class-specific Console shutdown](#shutdown-from-a-retained-lan-console)
+preserves the physical computer.
 
 ### External LAN router entry
 
@@ -4146,6 +4146,30 @@ these facts for generated layouts. `lan-main-server-contract` covers
 staged entry, the welcome reveal, Return during the reveal, default and
 replacement voice playback, child retirement, the permission split,
 missing-kernel disconnect and a fresh-process reopen.
+
+##### Shutdown from a retained LAN Console
+
+A read-only replay of the pinned Linux x86 game staged the path
+`[3, 7, 15]` with the Console open. The compiled LAN Connect handlers
+extended it through page-less node 18 and set Guest at level 10.
+The compiled SYS deletion callback at `0x08091f80` set the retained
+Console's local flag. `RunCommand_SHUTDOWN` at `0x08090390` used the
+computer associated with the retained Console page and left it running.
+A control with the ordinary computer's class routine stopped it
+immediately and queued the same commands.
+
+The queued waits, in order, were 500, 500, 2,000, 4,000, 5,000, 2,000
+and 3,000 ms. The first six commands produced the startup and failure
+captions. The last ran `RunCommand_DISCONNECT` at `0x08090290` and
+requested disconnect, connection reset and the new-location screen.
+`ConsoleScreenInterface::Update` at `0x08093100` kept each command
+queued at equality and dispatched it one millisecond later. The harness
+supplied the clock and recorded caption and screen calls.
+
+`lan-main-server-contract` exercises SYS deletion and shutdown on
+the retained page after the same hop. It checks that the physical route
+and Console remain at the final deadline, then checks the disconnect,
+retired controls and surviving computer through a standalone reopen.
 
 #### Main-server guard locks
 

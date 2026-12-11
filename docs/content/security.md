@@ -1662,7 +1662,7 @@ and neither gate again in the erase callback. SYS queues its extra format only
 when no populated files exist at request time. LOG replaces each populated
 visible slot with source `Unknown`, owner one space, type -1 and suspicion 0.
 An intact SYS reboot leaves running unchanged. Missing-kernel shutdown stops
-ordinary computers. The [native LAN class exception](../evidence/ordinary-missions.md#lan-main-server)
+ordinary computers. The [native LAN class exception](../evidence/ordinary-missions.md#shutdown-from-a-retained-lan-console)
 still queues the missing-kernel output and delayed disconnect while leaving the
 physical computer running. The live main-server node and captured layout select
 this behavior.

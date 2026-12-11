@@ -1462,6 +1462,36 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
         verifyGuestLanMainMenu(t, 18);
         require(!t.desktop.buttons().contains(service), "Returning from a retained service kept its controls");
     }
+
+    enterHub();
+    authenticate();
+    t.frames(10);
+    t.click(t.menu(2));
+    t.frames(10);
+    hop(18);
+    const auto shutdownRow = t.button("console_text 20");
+    t.command("cd sys", 10);
+    t.command("delete", 35);
+    t.command("shutdown", 0);
+    constexpr std::string_view disconnect = "System failure - disconnecting remote users...";
+    for (int i = 0; i < 60 && shutdownRow->caption != disconnect; ++i) t.frame(true, 1001);
+    require(shutdownRow->caption == disconnect, "The retained Console did not reach the missing-kernel disconnect");
+
+    t.frame(true, 1);
+    t.frame(true, 3000);
+    require(game.state()->connected && game.lanConnectionEpoch() == physical &&
+                std::ranges::equal(game.lanPath(), std::array{3u, 7u, 15u, 18u}) &&
+                game.state()->findComputer(f.address)->running && t.desktop.buttons().contains(shutdownRow),
+            "The retained Console altered the physical LAN at the disconnect deadline");
+    t.frame(true, 1);
+    require(!game.state()->connected && game.lanPath().empty() && !game.remoteIdentity() &&
+                game.state()->findComputer(f.address)->running && !t.desktop.buttons().contains(shutdownRow),
+            "The delayed shutdown did not release the retained Console and LAN route");
+
+    game.save(*f.shared->sessions, *f.shared->content);
+    const auto reopened = prepareSession(*f.shared->sessions, *f.shared->content, game.state()->profile, {}, {}, nullptr,
+                                         f.shared->resources->reader());
+    require(reopened.state()->sameWorld(*game.state()), "The retained Console shutdown changed on reopen");
 }
 
 void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {

@@ -120,6 +120,9 @@ changes. Put new native observations in the linked evidence record.
   handoff when the reply ran first.
   The [page-less radio replay](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
   matched a miss and a retuned hit after entering a staged File Server.
+  The [retained Console replay](evidence/ordinary-missions.md#shutdown-from-a-retained-lan-console)
+  checked the delayed disconnect after a page-less hop and the surviving
+  physical computer after standalone reopen.
 
 ## Native fidelity gates
 
