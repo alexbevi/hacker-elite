@@ -11028,6 +11028,30 @@ disinfection calls. The standalone `console-page-contract` exercises the
 player-operated cleanup and reopens the award and identical full code with
 the same mask.
 
+##### CounterAttack cleanup through the native Console
+
+Replay `route-4ldxp4g8` reopened the armed save from the
+[winning-code replay](#arunmor-winning-code-after-native-reload).
+The probe cleared the first six computers through native disinfection.
+For the last computer, it copied the issued Faith 2.2 from the Arunmor
+delivery bank, staged a relay connection and opened Console in USR.
+The original RUN handler (`0x10004f130`) accepted the executable and
+queued one continuation with a 1,000 ms delay. The probe completed
+captions and called the original Console update (`0x1000512d0`) against
+the live timer while keeping the campaign clock fixed. The continuation
+called Faith at `0x100125e00`. The Ghidra revision was
+`1792887617858:aebc3458:3`.
+
+The first two attempts reported failure, left Revelation at 3.0 and kept
+the 3,000-credit balance. The third printed “Success” and “Revelation has
+been purged” in order. The connection stayed open, the source and copied
+executable remained in their banks, and the final purge settled objective 4
+and queued the three-hour containment deadline. A fresh process reopened
+the clean computer and Faith copy, the 53,000-credit balance and the same
+full winning code. The standalone `console-page-contract` uses File Copier
+and Console to verify the saved outcome and checks the authored English
+captions for both Faith results.
+
 ##### CounterAttack with a missing delivery server
 
 Ghidra's Linux x86 functions `Run_Act5Scene2` at `0x0814d700` and

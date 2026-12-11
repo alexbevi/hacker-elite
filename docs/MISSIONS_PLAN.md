@@ -84,6 +84,9 @@ changes. Put new native observations in the linked evidence record.
    The [Arunmor code replay](evidence/ordinary-missions.md#arunmor-winning-code-after-native-reload)
    verified the full code, description and objective 4 award after reopening
    a playable recovery save and continuing through containment.
+   The [CounterAttack Console replay](evidence/ordinary-missions.md#counterattack-cleanup-through-the-native-console)
+   verified failed attempts and final cleanup with the issued Faith, including
+   the saved executable, objective award and containment deadline.
    The [tied ARC replay](evidence/ordinary-missions.md#linux-continuation-with-tied-arc-deadlines)
    matched defeat followed by victory across queue reopen and retained
    a single GrandTour award in the final report.
