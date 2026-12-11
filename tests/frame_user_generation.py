@@ -100,6 +100,14 @@ def verify(case, observed, initial):
         random.draw(0, 0)
         person = dict(name='ALL', local='10.20.30.40')
         assert after['population']['people'][-1]['name'] == 'ALL'
+    elif case == 'frame-person-birth':
+        assert not people
+        birth = observed['birth']
+        for field in ('actor_world', 'npc_world', 'population', 'financial', 'hosts', 'company_world'):
+            assert after[field] == birth[field], field
+        newborn = birth['population']['people'][-1]
+        person = dict(name=newborn['name'], local=newborn['local_host'])
+        random = ConstructorRandom(birth['random_state'])
     else:
         person = people[random.scaled(len(people))]
     difficulty, quote, acceptance, branch = terms(random)
@@ -178,19 +186,27 @@ if __name__ == '__main__':
         cases = [
             ('frame-hacking', 0, 0), ('frame-financial', 1, 0), ('frame-destruction', 2, 0),
             ('frame-bank-birth', 1, 8), ('frame-internal-birth', 2, 2), ('frame-shared-site', 2, 0),
-            ('frame-bank-custom', 1, 8), ('frame-person', 0, 0), ('frame-bad', 1, 8),
+            ('frame-bank-custom', 1, 8), ('frame-person', 0, 0), ('frame-person-birth', 0, 0),
+            ('frame-bad', 1, 8),
         ]
         for case, branch, empty_mask in cases:
             initial = seed(branch, 1 if case == 'frame-person' else 3, 10 if branch == 1 else None)
-            write_json(root / (case + '.json'), dict(seed=initial, empty_mask=empty_mask))
+            fixture = dict(seed=initial, empty_mask=empty_mask)
+            if case == 'frame-person-birth':
+                random = ConstructorRandom(initial)
+                random.draw(0, 2**31 - 1)
+                company(random, [{'type': 2, 'name': 'Fixture Company'}] + [{'type': 0}] * 7)
+                fixture['birth_seed'] = random.state
+            write_json(root / (case + '.json'), fixture)
             result = subprocess.run([str(binary), str(data), str(base), str(root), '--' + case],
                                     capture_output=True, text=True, timeout=90)
             assert result.returncode == 0, (case, result.stderr)
             if case != 'frame-bad':
                 verify(case, json.loads((root / (case + '-observed.json')).read_text()), initial)
-        result = subprocess.run([str(binary), str(data), str(base), str(root), '--frame-restore'],
-                                capture_output=True, text=True, timeout=90)
-        assert result.returncode == 0, result.stderr
+        for case in ['--frame-restore', '--frame-person-birth-restore']:
+            result = subprocess.run([str(binary), str(data), str(base), str(root), case],
+                                    capture_output=True, text=True, timeout=90)
+            assert result.returncode == 0, result.stderr
         write_json(root / 'frame-empty-bank-recurrence.json', empty_bank_recurrence())
         for case in ['--frame-bank-recurrence', '--frame-bank-custom-recurrence']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), case],

@@ -6,6 +6,7 @@
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "game/world_limits.h"
+#include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "resources/resources.h"
@@ -269,7 +270,8 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     const auto caseName = std::string(mode.substr(2));
     Json config;
     if (!restore && !recurrence) std::ifstream(root / ((framing ? caseName : std::string("user")) + ".json")) >> config;
-    const bool birth = mode == "--user-birth" || customPerson;
+    const bool framingBirth = mode == "--frame-person-birth";
+    const bool birth = mode == "--user-birth" || customPerson || framingBirth;
     const auto emptyMask = config.is_object() ? config.value("empty_mask", 0) : 0;
     IcuData icu(data);
     std::vector<fs::path> packs{base};
@@ -278,8 +280,10 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     if (customBank || badFactory)
         packs.push_back(root / (badFactory ? "frame-bad-factory" : "frame-bank-factory"));
     const auto content = ContentSet::load(packs, &icu);
+    const bool restoreFramingBirth = mode == "--frame-person-birth-restore";
     auto savedCase = caseName;
-    if (restore) savedCase = framing ? "frame-bank-birth" : "user";
+    if (restoreFramingBirth) savedCase = "frame-person-birth";
+    else if (restore) savedCase = framing ? "frame-bank-birth" : "user";
     if (recurrence) savedCase = customBank ? "frame-bank-custom" : "frame-bank-birth";
     const auto home = root / (savedCase + "-profiles");
     OnboardingProfiles profiles(home);
@@ -295,6 +299,16 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
         require(opening.state()->sameWorld(saved->state) && opening.state()->missions.back().type == (framing ? 5u : 10u),
                 "Reopening changed the person assignment or its schedule");
+        if (restoreFramingBirth) {
+            Json observed;
+            std::ifstream(root / (savedCase + "-observed.json")) >> observed;
+            const auto reopened = wire(*opening.state(), content);
+            const auto &expected = observed.at("after").at("mission_board").at("offers").front().at("mission");
+            const auto &assignments = reopened.at("missions");
+            require(std::ranges::find(assignments, expected) != assignments.end() &&
+                        reopened.at("population") == observed.at("after").at("population"),
+                    "Reopening lost the framing assignment or its newborn");
+        }
         if (recurrence) {
             GameSession game;
             game.publish(opening, content);
@@ -395,7 +409,16 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         actors.push_back({{"name", facts.name}, {"local", facts.localHost.value_or("")},
                           {"eligible", person && before.findPerson(person->person)->targetable && facts.status == 0}});
     }
-    const Json observed{{"before", wire(before,content)}, {"after", wire(state,content)}, {"actors", std::move(actors)}};
+    Json observed{{"before", wire(before,content)}, {"after", wire(state,content)}, {"actors", std::move(actors)}};
+    if (framingBirth) {
+        auto input = before;
+        input.randomSeed = config.at("birth_seed").get<std::uint32_t>();
+        const auto reader = resources.reader();
+        const CompanyWorldSource source{[&] { return loadSessionMask(reader, profile.gateway.defcon); },
+                                        [&](std::string_view path) { return reader.read(path); }};
+        const auto isolated = preparePersonCreation(content, input, source, PersonKind::Ordinary);
+        observed["birth"] = wire(isolated.state, content);
+    }
     std::ofstream(root / (caseName + "-observed.json")) << observed.dump();
     auto route = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
     game.commitConnection(route);

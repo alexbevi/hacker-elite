@@ -65,10 +65,12 @@ initial and recurring attempts.
 | `public_bank(company: integer) -> integer` | Stage a new [public bank](world.md#selected-public-bank-creation) for the indexed company and return its computer index. |
 | `frame_user_offer(employer, person, crime, site, difficulty, payment, minimum, accept, date, employer_key, description_key, public_key, details_key) -> integer` | Stage a type-5 offer. The crime takes the [saved token](sessions.md#saved-frame-user-objectives). Site is a one-based computer index for financial or destruction, or zero for hacking. Capture the local address and optional site link in that order. Return the allocated offer ID. |
 
-Lua draws the person before the difficulty and payment, then uses scaled draws
-for acceptance and the crime subtype. Remove User shares the person pool and
-ordinary fallback factory. Missing actor or NPC history defers the branch without another
-family draw. Financial and destruction draw from the name index with mask 8 or
+Lua selects the person before drawing difficulty and payment, then uses scaled
+draws for acceptance and the crime subtype. Remove User shares the person pool.
+If the captured pool has no eligible person, the rule uses the new person from
+the ordinary fallback factory without a selection draw. Missing actor or NPC
+history defers the branch without another family draw.
+Financial and destruction draw from the name index with mask 8 or
 2 and use the selected public-bank or Internal Services factory when empty.
 The default filters targetable, running computers outside Government and
 preserves multiple occurrences of the first computer associated with a name.

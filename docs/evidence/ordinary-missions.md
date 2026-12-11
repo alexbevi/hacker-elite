@@ -3336,8 +3336,32 @@ It composes the selected person, bank and Internal Services factories.
 Public-bank birth captures its administration facts and empty financial bank
 along with the computer, leaving saved current-bank ownership in place.
 [Offer vectors](../../tests/frame_user_generation.py) cover the three variants,
-native payment and RNG stores, bank and Internal Services births, custom
-factories, Accept, Contact and restore.
+native payment and RNG stores, person, bank and Internal Services births,
+custom factories, Accept, Contact and restore.
+
+#### Linux framing with an exhausted person pool
+
+A read-only Ghidra replay used the pinned GOG Linux x86 executable and
+entered type 5 through `MissionGenerator::GenerateMission` `0x0813ee60`.
+The fixture supplied the name index and person lookups, then ran the
+eligibility filter in `WorldGenerator::GetRandomPerson` `0x08156ed0`.
+The index contained a targetable person with status 1, the untargetable
+Player, and another untargetable person. The selector made no random
+selection draw and called `GeneratePerson` `0x08156cc0` once. Its supplied
+newborn pointer passed directly to the two-argument offer factory at
+`0x08134e00`.
+
+Making the other person targetable used one selection draw and skipped
+the constructor. In a staged Player control, the Player was the only
+targetable status-zero person. The selector used one draw and passed the
+Player to the factory. The replay supplied the constructor result and
+stopped at offer-factory entry in each case.
+
+`frame-user-generation-contract` compares the scheduled empty-pool birth
+with an isolated default birth started at the cursor after the type and
+employer draws. It checks the resulting person and world facts, offer
+terms, links and final RNG, then reopens the assigned mission in a fresh
+process.
 
 ### Earned HACKING framing
 

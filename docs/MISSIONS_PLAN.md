@@ -88,6 +88,9 @@ changes. Put new native observations in the linked evidence record.
   verified that both same-owner declines keep the registered computer and
   its location. The [single-file replay](evidence/ordinary-missions.md#single-file-target-birth)
   verified the same retention and the retry after a protected birth.
+- The [Linux framing replay](evidence/ordinary-missions.md#linux-framing-with-an-exhausted-person-pool)
+  verified that an exhausted pool calls for a new person without a selection
+  draw. The standalone check reopened the resulting framing assignment.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,
