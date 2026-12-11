@@ -6901,20 +6901,23 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     verifyInquiryBulletin(game, content, storage, reader, std::move(cancelledSave));
 }
 
+enum class InquiryInvestigators { LeadAndReserve, LeadOnly };
+
 void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &reader,
-                            const SessionState &checkpoint) {
+                            const SessionState &checkpoint, InquiryInvestigators investigators) {
     auto fixture = checkpoint;
     const auto lead = fixture.plotAgents.at("opening-lead");
     const auto reserve = fixture.plotAgents.at("opening-runner-up");
+    const bool hasReserve = investigators == InquiryInvestigators::LeadAndReserve;
     for (auto &person : fixture.population->people)
-        person.targetable = person.id == lead || person.id == reserve;
+        person.targetable = person.id == lead || (hasReserve && person.id == reserve);
     for (auto &company : fixture.companyWorld->companies)
         company.mailboxTargetable = false;
     require(fixture.actorFacts(PersonActor{lead})->status == 0 &&
                 fixture.actorFacts(PersonActor{reserve})->status == 0 &&
                 fixture.findPerson(lead)->ratings.uplink.value_or(0) > 0 &&
                 fixture.findPerson(reserve)->ratings.uplink.value_or(0) > 0,
-            "The inquiry tie requires two eligible Agents");
+            "The inquiry tie requires an active lead and runner-up with positive ranks");
     const auto &actors = fixture.actorWorld->order;
     const auto preorder = namePreorder(actors.size(), [&](auto index) { return fixture.actorFacts(actors[index])->name; });
     const auto first = std::ranges::find_if(preorder, [&](auto index) {
@@ -6922,7 +6925,16 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         return person && (person->person == lead || person->person == reserve);
     });
     require(first != preorder.end(), "The inquiry Agents are absent from the person index");
-    const auto leadIndex = std::get<PersonActor>(actors[*first]).person == lead ? 0u : 1u;
+    const auto leadIndex = !hasReserve || std::get<PersonActor>(actors[*first]).person == lead ? 0u : 1u;
+    if (!hasReserve) {
+        // Administrator replacement accepts a targetable person with zero Uplink rank.
+        const auto administrator = std::ranges::find_if(fixture.population->people, [&](const auto &person) {
+            return !person.agent && person.ratings.uplink.value_or(0) == 0 &&
+                fixture.actorFacts(PersonActor{person.id})->status == 0;
+        });
+        require(administrator != fixture.population->people.end(), "The inquiry tie requires an eligible administrator");
+        administrator->targetable = true;
+    }
 
     const PlotScene loss{1, 5};
     const auto deadline = campaignEvent(fixture, loss).date;
@@ -6932,7 +6944,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
     for (std::uint32_t seed = 1; seed <= 32 && !leadDraw; ++seed) {
         auto activity = prepareComputerActivity(content, fixture, seed);
         SessionRandom sample(activity.randomSeed());
-        if (!activity.requested() && scaledCampaignDraw(sample, 2) == leadIndex) {
+        if (!activity.requested() && scaledCampaignDraw(sample, hasReserve ? 2 : 1) == leadIndex) {
             fixture.randomSeed = seed;
             leadDraw = true;
         }
@@ -6957,7 +6969,9 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         schedule.insert(WorldEventKind::NpcMissionDispatch, deadline);
         if (!sceneFirst) schedule.insertPlotScene(deadline, loss);
 
-        const auto storage = saveCampaignBranch(content, branch, sceneFirst ? "inquiry-status-first" : "inquiry-dispatch-first");
+        const auto branchName = hasReserve ? "inquiry-two-eligible" : "inquiry-one-eligible";
+        const auto scenario = std::string(branchName) + (sceneFirst ? "-status-first" : "-dispatch-first");
+        const auto storage = saveCampaignBranch(content, branch, scenario);
         auto opened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
         GameSession game;
         game.publish(opened, content);
@@ -6975,14 +6989,32 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         state.date = deadline + 1;
         state.worldNextUpdate = deadline;
         auto due = game.prepareWorldUpdate();
+        const bool expectsBirth = sceneFirst && !hasReserve;
+        const auto expectedPeople = fixture.population->people.size() + (expectsBirth ? 1 : 0);
+        require(due.state().plotPhase == loss && due.state().actorFacts(PersonActor{lead})->status == 2,
+                (scenario + " did not prepare the lead's status change").c_str());
+        require(due.state().population->people.size() == expectedPeople,
+                (scenario + " prepared " + std::to_string(due.state().population->people.size()) +
+                " people, expected " + std::to_string(expectedPeople)).c_str());
         game.commitSecurity(due);
-        const auto investigator = sceneFirst ? reserve : lead;
-        const auto assigned = std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person);
+        const auto assigned = std::ranges::find_if(state.npcWorld->people, [&](const auto &person) {
+            return std::ranges::find(person.missions, ordinary.id, &SessionMission::id) != person.missions.end();
+        });
         require(state.plotPhase == loss && state.actorFacts(PersonActor{lead})->status == 2 &&
-                    state.population->people.size() == fixture.population->people.size() &&
-                    state.missionBoard->offers.empty() && assigned != state.npcWorld->people.end() &&
+                    state.population->people.size() == expectedPeople,
+                (scenario + " did not publish the inquiry status and population").c_str());
+        require(state.missionBoard->offers.empty() && assigned != state.npcWorld->people.end() &&
                     std::ranges::count(assigned->missions, ordinary.id, &SessionMission::id) == 1,
-                "The retiring lead was selected on the wrong side of the inquiry tie");
+                (scenario + " did not transfer the offer to one investigator").c_str());
+        if (expectsBirth) {
+            const auto *investigator = state.findPerson(assigned->person);
+            require(investigator && investigator->agent && state.findHost(investigator->localHost) &&
+                        !fixture.findPerson(assigned->person) && assigned->status == 0,
+                    "The dispatch did not assign an active new Agent with a registered home");
+        } else {
+            require(assigned->person == (sceneFirst ? reserve : lead),
+                    "The dispatch selected the wrong existing Agent at the inquiry deadline");
+        }
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
         require(reopened.state()->sameWorld(state), "Reopening lost the inquiry status or investigator assignment");
@@ -7324,7 +7356,8 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The inquiry bulletin, logs or successor changed on reopen");
     game.publish(reopened, content);
-    verifyInquiryStatusTie(content, reader, *game.state());
+    verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadAndReserve);
+    verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly);
     if (scope != StartupScope::InquiryTie)
         verifyInquiryLoss(game, content, storage, reader, address);
 }

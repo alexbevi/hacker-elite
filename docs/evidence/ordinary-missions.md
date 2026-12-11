@@ -524,10 +524,20 @@ built its pool, and the notification selected Tim Clegg from a pool of one.
 Each dispatch used eight draws across the two callbacks and queued both
 successors. The native replay staged the queue in memory.
 
+The same replay also kept Smyth as the sole eligible investigator and left a
+rank-zero person eligible for company administrator replacement. Dispatch
+first selected Smyth with one draw at bound 1 and produced no new Agent.
+Scene first set Smyth's status to 2. The dispatch then reached the empty-pool
+branch in `GetRandomAgent` and called `GenerateAgent` at `0x08156780`, with
+return address `0x08156bfa` and no selection draw. The factory returned Dan
+Hornik as the investigator. Both orders held at equality and ended with
+Smyth at status 2 and both successor events queued.
+
 The standalone `inquiry-tie` case in `campaign-startup-contract` reopens each
-order before dispatch and places an ordinary priority offer on the board so
-the choice is visible in the investigator's assignments. It checks the strict
-deadline and reopens the resulting lead status and assignment.
+order with each pool size before dispatch. It places an ordinary priority
+offer on the board so the choice is visible in the investigator's
+assignments. It checks the strict deadline and reopens the lead's status,
+the assignment and the new Agent when the pool was empty.
 
 #### macOS ARC mainframe and home handoff
 
