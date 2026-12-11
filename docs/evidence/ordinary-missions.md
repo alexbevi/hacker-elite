@@ -4050,6 +4050,8 @@ other staged node hidden. A separate scan completed at the modem.
 Changing the endpoint back to the router retained its finished strip
 and discoveries. The debugger invoked the native CPU callbacks.
 
+##### Disconnect before the first scan tick
+
 `LanScan::GoClick` (`0x080cb800`) copies the dialed address to the task.
 Before the world-location comparison, `LanScan::Tick` checks whether the
 work counter is positive. At zero it resolves the copied address and can
@@ -4058,13 +4060,27 @@ address once work is positive. Rechecked at Linux Ghidra revision
 `1792877132011:0c9fe5fc:3`. The macOS tick checks the same counter before
 comparing the addresses in revision `1792887617858:aebc3458:3`.
 
+Windowed macOS 1.6.9 replay `route-_a1gez3d` used a generated LAN from
+a private seed-7 profile. The probe staged the version 3.0 scan task and the
+work thresholds of two hidden nodes on that saved graph. The hub at slot 0
+had threshold 68 and the terminal at slot 1 had threshold 69. The original Go
+callback (`0x100083340`) captured the in-game connection endpoint with
+zero work and a target of 300. The probe disconnected through
+`0x1000f3430` before invoking the first CPU callback.
+
+The first 20 units advanced work against the captured LAN and raised the
+hub's visibility from 0 to 2. The terminal stayed hidden. The next 20-unit
+dispatch saw the changed endpoint and removed the task before applying
+work. A fresh process opened the same LAN with the hub visible, the terminal
+hidden and the scan task absent. The source addresses refer to
+`/macOS/Uplink`, Ghidra revision `1792887617858:aebc3458:3`.
+
 `lan-scan-task-contract` disconnects between Go and the first CPU tick.
 The first tick discovers the early node on the captured LAN. The next
 retires the scan before later discoveries. Reopening retains the visibility
 change and clears the transient task. `lan-generated-entry-contract`
 checks retirement after work starts on a different dialed address and
-verifies that a finished task can start a new scan after redial. The
-zero-work boundary comparison uses static native evidence.
+verifies that a finished task can start a new scan after redial.
 
 #### LAN Probe discovery
 
