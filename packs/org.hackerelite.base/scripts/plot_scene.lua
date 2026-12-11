@@ -72,6 +72,7 @@ local function record_inquiry_logs(date)
         inquiry_unavailable()
         return
     end
+    host.set_campaign_program_version("revelation", 0.7)
     local mainframe = host.scene_log_address("ARC Central Mainframe")
     if mainframe == "" then
         inquiry_unavailable()

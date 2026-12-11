@@ -16,6 +16,9 @@ changes. Put new native observations in the linked evidence record.
    matched the Console trigger, payment, NPC investigation and both gateway
    deadlines in the pinned Linux build and standalone. Fresh processes
    retained the results in both saves.
+   The [inquiry response](evidence/ordinary-missions.md#campaign-computer-logs)
+   now retains Revelation 0.7 even when the mainframe is absent. A missing
+   Agent leaves the previous version in place.
    The [Infiltration reply](evidence/ordinary-missions.md#linux-infiltration-reply-before-acceptance)
    matched the encrypted-only retry and the unpaid 30 Gq delivery in the
    pinned Linux build and in reopened standalone profiles.

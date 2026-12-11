@@ -7126,11 +7126,13 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     const auto roles = world.plotAgents;
     const auto lead = world.findPerson(roles.at("opening-lead"))->agent->handle;
     const auto runner = world.findPerson(roles.at("opening-runner-up"))->agent->handle;
+    const auto previousVersion = world.campaignProgramVersion("revelation");
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;
     auto atDeadline = game.prepareWorldUpdate();
     game.commitSecurity(atDeadline);
-    require(world.plotPhase == PlotScene{1, 3} && campaignEvent(world, {1, 4}) == deadline,
+    require(world.plotPhase == PlotScene{1, 3} && campaignEvent(world, {1, 4}) == deadline &&
+                world.campaignProgramVersion("revelation") == previousVersion,
             "The inquiry log scene ran on the equal-date tick");
 
     world.date = deadline.date + 1;
@@ -7143,15 +7145,14 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
                     pair.visible->data[0] == details[index] && !pair.visible->data[1] && !pair.visible->data[2],
                 "The inquiry log lost its date, metadata, order or paired original");
     };
-    enum class SceneInput { SavedNamesOnly, MissingRole, MissingBank };
+    enum class SceneInput { SavedNamesOnly, MissingLead, MissingRunner, MissingBank };
     const auto checkScene = [&](SceneInput input) {
         auto candidate = world;
-        if (input == SceneInput::SavedNamesOnly) {
-            candidate.plotAgents.clear();
-        }
-        if (input == SceneInput::MissingRole) {
-            candidate.plotAgents.erase("opening-lead");
-            candidate.plotPersonNames.erase("opening-lead");
+        if (input == SceneInput::SavedNamesOnly) candidate.plotAgents.clear();
+        if (input == SceneInput::MissingLead || input == SceneInput::MissingRunner) {
+            const auto role = input == SceneInput::MissingLead ? "opening-lead" : "opening-runner-up";
+            candidate.plotAgents.erase(role);
+            candidate.plotPersonNames.erase(role);
         }
         if (input == SceneInput::MissingBank)
             std::ranges::find(candidate.companyWorld->computers, address, &SessionComputer::address)->logs.reset();
@@ -7161,12 +7162,21 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
         const auto sequence = schedule.nextSequence;
         (void)runPlotScene(content, candidate, schedule, {1, 4}, {});
         require(candidate.plotPhase == PlotScene{1, 4}, "The inquiry log scene did not advance its phase");
+        const auto version = input == SceneInput::MissingLead || input == SceneInput::MissingRunner
+            ? previousVersion : std::optional{0.7f};
+        require(candidate.campaignProgramVersion("revelation") == version,
+                "The inquiry response stored the wrong Revelation version");
         if (input != SceneInput::SavedNamesOnly) {
             require(candidate.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
                         schedule.pendingPlots.empty() && candidate.messages.size() == world.messages.size() + 1 &&
                         candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                         candidate.news->size() == world.news->size() + (input == SceneInput::MissingBank ? 1 : 0),
                     "The inquiry log scene did not preserve the native compatibility-check order");
+            if (input == SceneInput::MissingBank) {
+                candidate.worldSchedule = std::move(schedule);
+                const auto restored = decodeSessionRecord(encodeSessionRecord(candidate, content), candidate.profile, content);
+                require(restored.sameWorld(candidate), "The inquiry response with an absent log bank changed on reload");
+            }
             return;
         }
 
@@ -7196,7 +7206,8 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
                     next != schedule.events.end() && next->date == date && next->sequence == sequence,
                 "The inquiry log scene did not draw its successor hour after all three sources");
     };
-    checkScene(SceneInput::MissingRole);
+    checkScene(SceneInput::MissingLead);
+    checkScene(SceneInput::MissingRunner);
     checkScene(SceneInput::MissingBank);
     checkScene(SceneInput::SavedNamesOnly);
 
@@ -7205,6 +7216,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     require(world.sameWorld(before), "The inquiry log scene published before commit");
     game.commitSecurity(pending);
     require(world.plotPhase == PlotScene{1, 4} && world.plotAgents == roles &&
+                world.campaignProgramVersion("revelation") == 0.7f &&
                 world.news->size() == before.news->size() + 1 &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {1, 5}).date >= world.date + 7 * 86400,
             "The reopened inquiry did not publish its bulletin and save scene 5");

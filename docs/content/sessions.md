@@ -517,10 +517,11 @@ false before publication. `scene_log_address(name) -> string` returns the
 address of the first exact computer name when it has a captured log bank.
 An absent computer or log bank returns an empty string.
 
-In Act 1 scene 4 the default rule advances the phase and checks both roles
-before publishing the original bulletin. A missing target then produces a
-notice without discarding the bulletin or drawing RNG. The successful scene
-scales three draws by the location count and appends three deletion entries
+In Act 1 scene 4 the default rule advances the phase and checks both roles.
+When both resolve, it publishes the original bulletin and sets Revelation to
+0.7 in the same update. A missing target then produces a notice and preserves
+the bulletin and version without drawing RNG. The successful scene scales
+three draws by the location count and appends three deletion entries
 with original file names and the native log metadata. It draws one final hour and
 schedules scene 5 for seven days plus that hour. Runtime v403 adds the two
 hosts. The startup check covers both missing-input branches, draw order,

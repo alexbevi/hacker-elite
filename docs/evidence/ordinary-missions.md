@@ -405,15 +405,28 @@ order to the standalone scene's Linux-order owners.
 
 <a id="campaign-computer-logs"></a>
 `Run_Act1Scene4` at `0x0814c7c0` checks the saved lead and runner-up,
-in that order, before publishing a bulletin using both aliases. It then
-resolves ARC's generated central mainframe name. When the mainframe is
-missing, the incompatibility notice comes after the published bulletin and
-before any draw. The successful branch appends three deletion log entries
-in order. Each calls `WorldGenerator::GetRandomLocation` at `0x08154e50`
+in that order. At `0x0814c902` it writes Revelation 0.7 (binary32
+`0x3f333333`) at `PlotGenerator+0x250` before publishing a bulletin using
+both aliases. It then resolves ARC's generated central mainframe name.
+When the mainframe is missing, the incompatibility notice comes after the
+version write and bulletin and before any draw. The successful branch appends
+three deletion log entries in order. Each calls
+`WorldGenerator::GetRandomLocation` at `0x08154e50`
 for its source and stores a single-space owner. That selector draws one
 index from the location-name tree's key array. After all three logs the
 scene draws an hour below 12 and schedules scene 5 for seven days plus that
 hour. This branch order was checked in revision `1792877132011:57ded7a6:8`.
+
+A read-only replay of the pinned Linux x86 game entered scene 4 through
+`RunPlotSceneEvent::Run` at `0x0816dc00`. With either Agent absent, the
+scene returned after requesting a compatibility notice and kept Revelation
+0.2. With both Agents present, the bulletin adapter observed Revelation 0.7
+before the mainframe lookup. An absent mainframe kept that version and
+returned without a draw, log write or successor. With the mainframe present,
+the probe stopped at the first location draw. The harness supplied synthetic
+lookups and captured publication calls. The [registered replay](session-start-date.md#independent-linux-inquiry-response-at-seed-123456)
+covers the successful scene through all four draws and standalone reopen.
+
 `Run_Act1Scene5`
 at `0x0814bfd0` appends one entry to the mainframe after the Agent's
 connection, with raw `unknown` source and owner. It resolves the Agent's
@@ -424,11 +437,12 @@ Both scenes use the current world date and set Data1 only.
 flag zero. `LogBank::AddLog` at `0x0811b7b0` takes index -1, uses the
 visible array extent, and copies an original at the same index. The read
 used the pinned Linux program at revision `1792877132011:57ded7a6:3`.
-The default scene 4 uses the saved location index and shared paired log
-bank. Its bulletin and log text use original content. The startup check
-dispatches scene 4 after reopening. It checks the missing-role and
-missing-bank branches, the order of the four draws, three paired entries,
-and the saved scene 5 deadline.
+The default scene 4 stages the bulletin and version in one candidate, then
+uses the saved location index and shared paired log bank. Its bulletin and
+log text use original content. The startup check dispatches scene 4 after
+reopening. It checks the version on both missing-role branches and across
+reopen with and without the log bank. It also checks the order of the four
+draws, three paired entries and the saved scene 5 deadline.
 [Selected log hosts](../content/sessions.md#campaign-computer-logs)
 
 <a id="campaign-agent-actions"></a>
