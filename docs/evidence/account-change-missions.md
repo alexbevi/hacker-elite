@@ -297,8 +297,9 @@ budget failure and unchanged input state. Saved candidates retain their body-31
 receiver/code facts. These checks run on macOS. Scheduled NPC settlement,
 investigation and terminal follow-up are checked in the
 [NPC attempt composition](npc-trace-publication.md#npc-bank-transfer-attempts).
-Native execution remains unverified. Player claim publication is implemented
-[below](#deferred-player-claims).
+A [macOS claim replay](#macos-account-change-claims-after-reload) also
+observed one investigation created by the original completion callback.
+Player claim publication is implemented [below](#deferred-player-claims).
 
 ### Captured investigation receiver
 
@@ -658,8 +659,34 @@ errors and stale publication retain the queue and original world. Fresh processe
 replay saved queued claims into byte-identical worlds, and tracing disabled/enabled
 runs agree. Diagnostics retain the captured source bank even when another link
 precedes it. Opening and continuation preserve source profile bytes/mtimes.
-Default generation and recurring default/custom paid UI
-acceptance, physical input, audio and native execution remain separate gates.
+The [generated paid UI journey](#generated-paid-ui-continuation)
+covers recurring default/custom play separately.
+
+### macOS account-change claims after reload
+
+Windowed macOS 1.6.9 replay `route-1x59ovaj` started from a private seed-7
+profile. The compiled type-7 factory at `0x100104580` issued a 2,000-credit
+transfer objective. The probe moved the offer from the board to the Player's
+assignments and delivered each reply through `Message::Send` at
+`0x10013b8d0` and `Person::Update` at `0x10013d690`. The type-7 evaluator
+at `0x100110a50` first sent the no-transfer reply. After a native one-credit
+transfer at `0x1000d78e0`, it sent the incorrect-amount reply. Both saved
+attempts retained the assignment and the Player's 3,000 credits. The first
+macOS retry spells “occurred” with two r's. The pinned Linux retry uses the
+spelling documented above.
+
+Another process reopened the partial transfer and ran the exact 2,000-credit
+transfer through the same original function. The probe restored the two
+account balances to their captured starting values before saving, so the
+balance predicate could not satisfy the claim. The next process reopened the
+exact receipt and submitted the claim through the same mailbox. The compiled
+receipt query at `0x1000d7e30` accepted it. Completion paid 12,300 credits,
+changed the Player scores by +7 Uplink and −10 Neuromancer, retired the
+assignment, and generated one priority type-6 investigation with the source
+bank and destination owner. A fifth process reopened the 15,300-credit
+balance, both retries, the completion mail and the same investigation.
+Addresses refer to `/macOS/Uplink`, Ghidra revision
+`1792887617858:aebc3458:3`.
 
 ## Automatic and Contact admission
 
@@ -696,7 +723,7 @@ The unit Contact check also confirms that opening has no persistent effect and
 that an available typed job can agree with full-upfront terms. These authored
 offer/session checks are complemented by [default generation](#selected-ordinary-generation)
 and the generated paid UI continuation below. Physical input, audible output
-and native execution remain unverified.
+and original-game board admission remain unverified.
 
 ## Generated paid UI continuation
 

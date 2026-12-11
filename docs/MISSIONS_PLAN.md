@@ -127,6 +127,9 @@ changes. Put new native observations in the linked evidence record.
   The [Linux account-change replay](evidence/account-change-missions.md#player-owner-and-amount-cutoffs)
   verified the Player-owner cutoffs and the separate amount cutoff when both
   sides select the same ordinary account.
+  The [macOS account-change claims](evidence/account-change-missions.md#macos-account-change-claims-after-reload)
+  verified both retries, then reopened the exact receipt and recorded the
+  award, assignment retirement and bank investigation.
   The [Linux financial-offer replay](evidence/financial-missions.md#player-name-and-registered-account-cutoffs)
   verified the earlier source-name cutoff and the later TraceTransfer
   cutoffs for identical or registered account references.

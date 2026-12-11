@@ -871,6 +871,9 @@ and [test-selection policy](TESTING.md).
   admission, selected advances/grants and source-account transfers through saved
   claims. Default generation now preserves native bank/account draws, amount/payment
   conversions and backdate RNG in typed saved offers.
+  The [original macOS claim replay](evidence/account-change-missions.md#macos-account-change-claims-after-reload)
+  verified both retries and the receipt-driven reward after reopen, with
+  the completed assignment removed and its bank investigation retained.
   [Empty-bank recurrence](evidence/account-change-missions.md#empty-public-banks)
   advances the deadline and consumes draws for populated sides after a
   financial framing bank reopens with no accounts. The type-3 generator
