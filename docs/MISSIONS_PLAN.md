@@ -84,6 +84,9 @@ changes. Put new native observations in the linked evidence record.
   The [Linux financial-offer replay](evidence/financial-missions.md#player-name-and-registered-account-cutoffs)
   verified the earlier source-name cutoff and the later TraceTransfer
   cutoffs for identical or registered account references.
+  The [empty-account replay](evidence/financial-missions.md#empty-accounts-at-offer-construction)
+  verified the native assertion and draw boundary for type 3 and type 7.
+  The standalone fixtures decline there and reopen the retained bank.
   The [Linux starter replay](evidence/session-start-date.md#linux-starter-redraws-after-a-same-owner-pair)
   verified both redraws after a same-owner pair and the viewing-rank override.
   The [Linux ALL-file birth replay](evidence/ordinary-missions.md#all-file-target-birth-on-a-same-owner-decline)

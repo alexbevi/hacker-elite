@@ -133,7 +133,9 @@ native null-check boundary and publishes the consumed RNG and successor
 deadline. The retail reference asserts at that boundary.
 
 The account-change vectors cover empty source, empty destination and both
-empty. The [framing generation check](../../tests/frame_user_generation.py)
+empty. The [Linux constructor replay](financial-missions.md#empty-accounts-at-offer-construction)
+verifies the draw counts and the source-first assertion with both accounts
+missing. The [framing generation check](../../tests/frame_user_generation.py)
 reopens an assigned financial framing mission with a default or replacement
 public bank. A scheduled type-7 draw advances RNG and the deadline while
 preserving the bank and the assignments. The following draw publishes a new

@@ -1253,6 +1253,37 @@ native builder reaches a missing account and keeps the resulting RNG. The
 focused account-change generation check also covers type 3 and verifies the
 birth, terms draws, repeat selection and save round trip.
 
+### Empty accounts at offer construction
+
+A read-only Ghidra replay of the pinned Linux x86 game ran
+`Generate_FindData_FinancialRecord` at `0x0813a8b0`,
+`Generate_ChangeAccount` at `0x081335f0` and the compiled
+`GetRandomAccount` at `0x08109090`. It staged empty and singleton
+account arrays and supplied the bank indexes, libc draws and strings.
+The draw counts begin at the offer constructor, after its caller selects
+the initial bank or banks. The TraceTransfer count includes the receiver
+bank draw inside the constructor.
+
+| Staged case | Account selector calls | Account-index draws | All draws | Native assertion address |
+| --- | ---: | ---: | ---: | --- |
+| Type 3, empty source | 1 | 0 | 25 | `0x0813b283` |
+| TraceTransfer, empty receiver | 2 | 1 | 28 | `0x0813b76a` |
+| Type 7, empty source | 2 | 1 | 26 | `0x081338e6` |
+| Type 7, empty destination | 2 | 1 | 26 | `0x08133916` |
+| Type 7, both empty | 2 | 0 | 25 | `0x081338e6` |
+
+All five reached the assertion with the staged balances intact. Type 3
+reached the empty source before the subtype draw. TraceTransfer reached
+the empty receiver before checking account references or drawing an
+amount. Type 7 finished both account selections before testing either
+result, and reported the source first when both were empty.
+
+The standalone `financial-mission-generation-contract` and
+`account-change-generation-contract` compare the corresponding draw
+boundaries and no-offer outcomes. The standalone rule declines at the
+assertion boundary and keeps the earlier draws. The separate empty-pool
+fixture reopens and reuses a bank born before the decline.
+
 ## Selected financial mission generation
 
 Fresh reads of Generate_FindData, Generate_FindData_FinancialRecord, GetRandomAccount
