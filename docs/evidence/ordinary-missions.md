@@ -506,6 +506,29 @@ notice after the route and copy logs. The startup check exercises this branch
 and the successful dispatch after reopening scene 4's save.
 [Selected Agent action hosts](../content/sessions.md#campaign-agent-actions)
 
+##### Investigator selection at the inquiry loss deadline
+
+On macOS, a Ghidra replay of the pinned GOG Linux x86 game reproduced the
+[seed-123456 inquiry response](session-start-date.md#independent-linux-inquiry-response-at-seed-123456)
+through draw 94,590. It kept two eligible characters, emptied the mission
+board and queued Act 1 scene 5 and notification type 6 at the scene's saved
+deadline of 01:00:03 on 9 April 2010. The native scheduler at `0x08169ce0`
+held both callbacks at equality and dispatched them in insertion order one
+second later. Both orders used raw zero for the investigator selection at
+`0x08156c1f`.
+
+When the notification ran first, it saw lead James Smyth at status 0 and
+selected him from two candidates. The scene then changed his status to 2.
+When the scene ran first, it changed his status to 2 before the notification
+built its pool, and the notification selected Tim Clegg from a pool of one.
+Each dispatch used eight draws across the two callbacks and queued both
+successors. The native replay staged the queue in memory.
+
+The standalone `inquiry-tie` case in `campaign-startup-contract` reopens each
+order before dispatch and places an ordinary priority offer on the board so
+the choice is visible in the investigator's assignments. It checks the strict
+deadline and reopens the resulting lead status and assignment.
+
 #### macOS ARC mainframe and home handoff
 
 The [windowed retail inquiry checkpoint](#macos-inquiry-handoff) was loaded

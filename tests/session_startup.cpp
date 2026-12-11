@@ -6901,6 +6901,94 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     verifyInquiryBulletin(game, content, storage, reader, std::move(cancelledSave));
 }
 
+void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &reader,
+                            const SessionState &checkpoint) {
+    auto fixture = checkpoint;
+    const auto lead = fixture.plotAgents.at("opening-lead");
+    const auto reserve = fixture.plotAgents.at("opening-runner-up");
+    for (auto &person : fixture.population->people)
+        person.targetable = person.id == lead || person.id == reserve;
+    for (auto &company : fixture.companyWorld->companies)
+        company.mailboxTargetable = false;
+    require(fixture.actorFacts(PersonActor{lead})->status == 0 &&
+                fixture.actorFacts(PersonActor{reserve})->status == 0 &&
+                fixture.findPerson(lead)->ratings.uplink.value_or(0) > 0 &&
+                fixture.findPerson(reserve)->ratings.uplink.value_or(0) > 0,
+            "The inquiry tie requires two eligible Agents");
+    const auto &actors = fixture.actorWorld->order;
+    const auto preorder = namePreorder(actors.size(), [&](auto index) { return fixture.actorFacts(actors[index])->name; });
+    const auto first = std::ranges::find_if(preorder, [&](auto index) {
+        const auto *person = std::get_if<PersonActor>(&actors[index]);
+        return person && (person->person == lead || person->person == reserve);
+    });
+    require(first != preorder.end(), "The inquiry Agents are absent from the person index");
+    const auto leadIndex = std::get<PersonActor>(actors[*first]).person == lead ? 0u : 1u;
+
+    const PlotScene loss{1, 5};
+    const auto deadline = campaignEvent(fixture, loss).date;
+    fixture.date = deadline + 1;
+    isolateComputerActivity(fixture);
+    bool leadDraw = false;
+    for (std::uint32_t seed = 1; seed <= 32 && !leadDraw; ++seed) {
+        auto activity = prepareComputerActivity(content, fixture, seed);
+        SessionRandom sample(activity.randomSeed());
+        if (!activity.requested() && scaledCampaignDraw(sample, 2) == leadIndex) {
+            fixture.randomSeed = seed;
+            leadDraw = true;
+        }
+    }
+    require(leadDraw, "The inquiry tie fixture could not select the lead before retirement");
+    auto ordinary = fixture.missions.front();
+    require(ordinary.type == 1, "The inquiry tie fixture needs the ordinary theft assignment");
+    ordinary.id = static_cast<std::uint32_t>(fixture.missionBoard->nextMissionId++);
+    ordinary.npcPriority = true;
+    ordinary.paymentStatus = 0;
+    fixture.missionBoard->offers = {{ordinary, fixture.date, ordinary.details, 0, 0}};
+
+    auto &queue = *fixture.worldSchedule;
+    std::erase_if(queue.events, [](const auto &event) {
+        return event.kind == WorldEventKind::PlotScene || event.kind == WorldEventKind::NpcMissionDispatch;
+    });
+    queue.pendingPlots.clear();
+    for (const bool sceneFirst : {true, false}) {
+        auto branch = fixture;
+        auto &schedule = *branch.worldSchedule;
+        if (sceneFirst) schedule.insertPlotScene(deadline, loss);
+        schedule.insert(WorldEventKind::NpcMissionDispatch, deadline);
+        if (!sceneFirst) schedule.insertPlotScene(deadline, loss);
+
+        const auto storage = saveCampaignBranch(content, branch, sceneFirst ? "inquiry-status-first" : "inquiry-dispatch-first");
+        auto opened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opened, content);
+        auto &state = *game.state();
+        state.bootComplete = true;
+        require(state.worldSchedule == schedule, "Reopening reordered the inquiry tie");
+        state.date = deadline;
+        state.worldNextUpdate = deadline - 1;
+        {
+            auto equal = game.prepareWorldUpdate();
+            require(equal.state().worldSchedule == schedule && equal.state().missionBoard == fixture.missionBoard &&
+                        equal.state().actorFacts(PersonActor{lead})->status == 0,
+                    "The inquiry or investigator selection ran at equality");
+        }
+        state.date = deadline + 1;
+        state.worldNextUpdate = deadline;
+        auto due = game.prepareWorldUpdate();
+        game.commitSecurity(due);
+        const auto investigator = sceneFirst ? reserve : lead;
+        const auto assigned = std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person);
+        require(state.plotPhase == loss && state.actorFacts(PersonActor{lead})->status == 2 &&
+                    state.population->people.size() == fixture.population->people.size() &&
+                    state.missionBoard->offers.empty() && assigned != state.npcWorld->people.end() &&
+                    std::ranges::count(assigned->missions, ordinary.id, &SessionMission::id) == 1,
+                "The retiring lead was selected on the wrong side of the inquiry tie");
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(state), "Reopening lost the inquiry status or investigator assignment");
+    }
+}
+
 void verifyInquiryLoss(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader, const std::string &mainframe) {
     auto &world = *game.state();
@@ -7115,8 +7203,11 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie };
+
 void verifyInquiryLogs(GameSession &game, const ContentSet &content,
-                       const SessionStorage &storage, const Resources::Reader &reader) {
+                       const SessionStorage &storage, const Resources::Reader &reader,
+                       StartupScope scope) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {1, 4});
     const auto &computers = world.companyWorld->computers;
@@ -7233,7 +7324,9 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The inquiry bulletin, logs or successor changed on reopen");
     game.publish(reopened, content);
-    verifyInquiryLoss(game, content, storage, reader, address);
+    verifyInquiryStatusTie(content, reader, *game.state());
+    if (scope != StartupScope::InquiryTie)
+        verifyInquiryLoss(game, content, storage, reader, address);
 }
 
 void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
@@ -7404,7 +7497,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
 }
 
 void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
-                             const Resources::Reader &reader) {
+                             const Resources::Reader &reader, StartupScope scope) {
     const auto deadline = campaignEvent(firstSave, {1, 2});
     const auto path = root / "campaign-shipped-first-scene";
     fs::copy(root / "active", path, fs::copy_options::recursive);
@@ -7567,7 +7660,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
     auto continued = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
     require(continued.state()->sameWorld(resumed), "The inquiry follow-up changed on reopen");
     game.publish(continued, content);
-    verifyInquiryLogs(game, content, storage, reader);
+    verifyInquiryLogs(game, content, storage, reader, scope);
 }
 
 void verifyPlotCompanies(const SessionState &state, int arcAlignment, bool beforeWarmUp) {
@@ -7784,8 +7877,6 @@ private:
     SignalHandler _signal;
 };
 #endif
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie };
-
 void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &content,
                                      const Resources::Reader &reader, bool defcon) {
     require(fs::create_directory(home), "Could not create the pre-registration inquiry directory");
@@ -8056,6 +8147,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        if (scope == StartupScope::InquiryTie) {
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
+            std::cout << "Both saved inquiry and investigator selection orders passed\n";
+            return;
+        }
         if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryTie) {
             for (const bool retirementFirst : {true, false})
                 verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader(), retirementFirst);
@@ -8095,7 +8191,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyCounterAttackLaunchRelease(*shared->content, shared->resources->reader(), state);
             verifyGeneratedArcEndingTie(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
-            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << "Shipped campaign from generated first save through the ARC defeat passed\n";
             return;
         }
@@ -8690,11 +8786,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 int main(int argc, char **argv) {
     try {
         const auto option = argc == 6 ? std::string_view(argv[5]) : std::string_view{};
-        if (argc != 5 && option != "--authored-lan" && option != "--campaign" && option != "--directory-tie")
-            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan | --campaign | --directory-tie]");
+        if (argc != 5 && option != "--authored-lan" && option != "--campaign" &&
+            option != "--directory-tie" && option != "--inquiry-tie")
+            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan | --campaign | --directory-tie | --inquiry-tie]");
         const auto scope = option == "--authored-lan" ? StartupScope::AuthoredLan :
             option == "--campaign" ? StartupScope::Campaign :
-            option == "--directory-tie" ? StartupScope::DirectoryTie : StartupScope::Full;
+            option == "--directory-tie" ? StartupScope::DirectoryTie :
+            option == "--inquiry-tie" ? StartupScope::InquiryTie : StartupScope::Full;
         const auto path = [](const char *value) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));

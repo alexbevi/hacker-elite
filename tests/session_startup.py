@@ -270,11 +270,12 @@ end}}''')
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
-    if scope == ["--campaign", "--case", "directory-tie"]:
-        scope = ["--directory-tie"]
-    timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320, ("--directory-tie",): 420}
+    if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in ("directory-tie", "inquiry-tie"):
+        scope = ["--" + scope[2]]
+    timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320,
+                ("--directory-tie",): 420, ("--inquiry-tie",): 420}
     if tuple(scope) not in timeouts:
-        raise SystemExit("Expected CONTRACT DATA BASE [--authored-lan | --campaign [--case directory-tie]]")
+        raise SystemExit("Expected CONTRACT DATA BASE [--authored-lan | --campaign [--case directory-tie|inquiry-tie]]")
     with tempfile.TemporaryDirectory(prefix="hacker élite session startup ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))

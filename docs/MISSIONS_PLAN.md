@@ -148,6 +148,9 @@ changes. Put new native observations in the linked evidence record.
   The [tied Directory replay](evidence/ordinary-missions.md#directory-and-agent-attempt-at-one-deadline)
   verified both callback orders across scheduler reload. In the standalone
   fixture, the newborn Agents' accounts reflect whether the shutdown ran first.
+  The [tied inquiry replay](evidence/ordinary-missions.md#investigator-selection-at-the-inquiry-loss-deadline)
+  verified that retiring the lead first changes the investigator selection.
+  The standalone check reopened the resulting assignment in both orders.
   [Opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
   [parallel deadlines](content/sessions.md#campaign-scene-queue).
 - Use [focused checks](TESTING.md). A new recurring family must meet the
