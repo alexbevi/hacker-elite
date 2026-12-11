@@ -78,6 +78,9 @@ changes. Put new native observations in the linked evidence record.
    The [ARC victory continuation](evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-victory)
    matched the twentieth tracked infection, release deadline and award.
    Fresh processes reopened both terminal outcomes.
+   The [GrandTour code replay](evidence/ordinary-missions.md#grandtour-winning-code-after-native-reload)
+   verified that the original game regenerates the same full winning code
+   and description after loading the victory save.
    The [tied ARC replay](evidence/ordinary-missions.md#linux-continuation-with-tied-arc-deadlines)
    matched defeat followed by victory across queue reopen and retained
    a single GrandTour award in the final report.

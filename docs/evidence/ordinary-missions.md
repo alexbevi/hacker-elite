@@ -10890,6 +10890,21 @@ checkpoint, then saves and logs back in. The terminal save retains
 the emulated code after the GrandTour award. This check uses the
 fixture's scheduled ending and ordinary login flow.
 
+<a id="grandtour-winning-code-after-native-reload"></a>
+A second [Linux GrandTour victory replay](#linux-grandtour-launch-through-arc-victory)
+used the same seed-99 mask with a current `SAV62` version marker. After the
+twentieth tracked computer, the compiled release callback settled GrandTour
+and recorded the ARC win. The original getters read the full code and
+description before `Game::Save`. A fresh emulator started with a different
+mask, loaded the terminal payload through `Game::LoadGame`, and recovered the
+seed-99 mask, eligibility flag and ARC suffix. The compiled getters returned
+the same 19-character code and the same victory description. The frozen
+report retained 52,100 credits and objective 9. The fixture supplied the mask
+and used an in-memory adapter for the native save stream.
+
+The standalone `seizure-ending-contract` on macOS verifies the same full code
+in the saved GrandTour result with the mask from its seed-99 opening.
+
 Standalone uses the presence of the full-opening mask for eligibility
 and saves the derived code with the victory. Existing authored codes
 are restored verbatim. No code display was found in the pinned binary.
