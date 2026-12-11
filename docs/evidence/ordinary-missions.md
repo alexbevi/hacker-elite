@@ -9199,14 +9199,6 @@ the queue removes that head. The macOS setter at `0x10013c2d0` and
 named dispatch at `0x100140900` keep the same separation. Its attempt
 handler at `0x1000d0cc0` reads the current mission list.
 
-The campaign startup check saves scene `(13, 1)` ahead of a shutdown
-attempt for the last eligible Agent at the same deadline. Reopening and
-advancing the world past equality retires that Agent and four newborns,
-publishes the Directory bulletin and executes the retired Agent's head.
-The target goes offline. The Agent keeps status 2, the remaining
-assignments and unrelated deadlines survive, and the saved world reopens
-with both events consumed.
-
 ###### Directory and Agent attempt at one deadline
 
 The pinned Linux x86 program `/Linux/uplink.bin.x86` inserted a type-13
@@ -9230,9 +9222,24 @@ The compiled Agent selector retried its pool after each retirement and
 made four calls to the birth factory. The probe supplied the new Agent
 records at that boundary and modeled the administrator replacement and
 connection calls. It ran the scheduler and mission list operations, the
-status and running-state writes, and bulletin creation. This supplements
-the macOS birth replay above and the standalone save/reopen case, which
-uses the selected game rules for Agent generation and mission execution.
+status and running-state writes, and bulletin creation.
+
+A separate read-only replay ran the compiled mask-8 selector
+(`WorldGenerator::GetRandomComputer` at `0x0815a0d0`) with two
+targetable banks, supplying the names, lookups and a zero RNG sample.
+It selected the first bank with both running. After
+`Computer::SetIsRunning` at `0x08109a50` stopped that bank, the eligible
+count fell from two to one and the same sample selected the second bank.
+Both calls used one draw. The game uses this selector for
+[new accounts](financial-missions.md#financial-account-selection).
+
+The standalone `campaign-startup-contract --case directory-tie` runs
+both saved callback orders. It stages a shutdown targeting one of two
+eligible banks to make dispatch order visible in the four new Agents'
+accounts. Retirement first lets a newborn open an account at the target.
+Attempt first leaves that bank offline when the births select a bank.
+Both resulting saves keep the five retirements, remaining mission rows,
+bulletin and unrelated deadline.
 
 ##### Directory reissue after abandonment
 

@@ -7289,7 +7289,7 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
 }
 
 void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const SessionState &firstSave,
-                                            const Resources::Reader &reader) {
+                                            const Resources::Reader &reader, bool retirementFirst) {
     auto candidate = firstSave;
     const auto canBeSelected = [&](const SessionPerson &person) {
         return person.targetable && person.ratings.uplink.value_or(0) > 0 &&
@@ -7306,15 +7306,23 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     candidate.progress->completedObjectives.insert(10);
     const PlotScene followUp{13, 1};
     const auto deadline = candidate.date + 120;
-    const auto target = candidate.findComputer(authoredAddress);
-    require(target && target->running, "The Directory fixture needs a running shutdown target");
+    std::vector<std::string> eligibleBanks;
+    for (auto &host : candidate.hosts) {
+        const auto *bank = candidate.findComputer(host.address);
+        if (!bank || bank->security.type != 8 || !candidate.findFinancialBank(host.address) ||
+            !bank->running || !host.targetable.value_or(false) || bank->company == "Government") continue;
+        if (eligibleBanks.size() < 2) eligibleBanks.push_back(host.address);
+        else host.targetable = false;
+    }
+    require(eligibleBanks.size() == 2, "The Directory fixture needs two running eligible banks");
+    const auto &target = eligibleBanks.front();
 
     auto &npc = *std::ranges::find(candidate.npcWorld->people, last, &SessionNpcPerson::person);
     const auto remaining = npc.missions;
     auto shutdown = candidate.missions.front();
     shutdown.id = candidate.missionBoard->nextMissionId++;
     shutdown.type = 8;
-    shutdown.data = authoredAddress;
+    shutdown.data = target;
     npc.missions.insert(npc.missions.begin(), std::move(shutdown));
 
     auto &queue = *candidate.worldSchedule;
@@ -7322,11 +7330,13 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
         return event.kind == WorldEventKind::PlotScene || event.kind == WorldEventKind::NpcMissionAttempt;
     });
     queue.pendingPlots.clear();
-    queue.insertPlotScene(deadline, followUp);
+    if (retirementFirst) queue.insertPlotScene(deadline, followUp);
     queue.insert(WorldEventKind::NpcMissionAttempt, deadline, candidate.findPerson(last)->name);
+    if (!retirementFirst) queue.insertPlotScene(deadline, followUp);
     queue.insertPlotScene(deadline + 86400, {1, 2});
 
-    const auto storage = saveCampaignBranch(content, candidate, "directory-retired-agent-attempt");
+    const auto storage = saveCampaignBranch(content, candidate,
+        retirementFirst ? "directory-retirement-first" : "directory-attempt-first");
     auto opening = prepareSession(storage, content, candidate.profile, {}, {}, nullptr, reader);
     GameSession game;
     game.publish(opening, content);
@@ -7336,7 +7346,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     state.date = deadline;
     state.worldNextUpdate = deadline - 1;
     auto equality = game.prepareWorldUpdate();
-    require(equality.state().worldSchedule == queue && equality.state().findComputer(authoredAddress)->running,
+    require(equality.state().worldSchedule == queue && equality.state().findComputer(target)->running,
             "The Directory notification or shutdown ran at deadline equality");
     game.commitSecurity(equality);
 
@@ -7358,8 +7368,16 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
                 }),
             "The Directory follow-up did not retire the last eligible Agent and four new Agents");
     const auto &attempted = *std::ranges::find(state.npcWorld->people, last, &SessionNpcPerson::person);
-    require(attempted.missions == remaining && !state.findComputer(authoredAddress)->running,
-            "The retired Agent's due attempt did not shut down its target and consume the saved head");
+    require(attempted.missions == remaining && !state.findComputer(target)->running,
+            "The Agent's due attempt did not shut down its target and consume the saved head");
+    const auto newbornAccountsAtTarget = std::ranges::count_if(state.financial->people, [&](const auto &person) {
+        return !before.findPerson(person.person) && std::ranges::any_of(person.accounts, [&](const auto &account) {
+            return account.bank == target;
+        });
+    });
+    require((newbornAccountsAtTarget > 0) == retirementFirst,
+            retirementFirst ? "The Directory births never selected the running target bank" :
+                              "A Directory birth selected the bank after the queued shutdown");
     require(state.news->size() == before.news->size() + 1 && state.news->front().date == state.date &&
                 state.news->front().type == 0 &&
                 std::get<SessionText>(state.news->front().headline).key == "org.hackerelite.base:plot.directory.losses-headline" &&
@@ -7754,7 +7772,7 @@ private:
     SignalHandler _signal;
 };
 #endif
-enum class StartupScope { Full, AuthoredLan, Campaign };
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie };
 
 void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &content,
                                      const Resources::Reader &reader, bool defcon) {
@@ -7957,7 +7975,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         mountAuthored();
         auto shared = sharedData();
-        if (scope != StartupScope::Campaign) {
+        if (scope == StartupScope::Full || scope == StartupScope::AuthoredLan) {
             const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
             const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
             const auto failedInfection = ContentSet::load({base, root / "boot-fixtures/activity-infection-error"}, &shared->data);
@@ -8026,6 +8044,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryTie) {
+            for (const bool retirementFirst : {true, false})
+                verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader(), retirementFirst);
+            if (scope == StartupScope::DirectoryTie) {
+                std::cout << "Both saved Directory and Agent attempt orders passed\n";
+                return;
+            }
+        }
         {
             auto menuWorld = state;
             menuWorld.generation = 0;
@@ -8057,7 +8083,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyCounterAttackLaunchRelease(*shared->content, shared->resources->reader(), state);
             verifyGeneratedArcEndingTie(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
-            verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader());
             std::cout << "Shipped campaign from generated first save through the ARC defeat passed\n";
             return;
@@ -8653,10 +8678,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 int main(int argc, char **argv) {
     try {
         const auto option = argc == 6 ? std::string_view(argv[5]) : std::string_view{};
-        if (argc != 5 && option != "--authored-lan" && option != "--campaign")
-            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan | --campaign]");
+        if (argc != 5 && option != "--authored-lan" && option != "--campaign" && option != "--directory-tie")
+            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan | --campaign | --directory-tie]");
         const auto scope = option == "--authored-lan" ? StartupScope::AuthoredLan :
-            option == "--campaign" ? StartupScope::Campaign : StartupScope::Full;
+            option == "--campaign" ? StartupScope::Campaign :
+            option == "--directory-tie" ? StartupScope::DirectoryTie : StartupScope::Full;
         const auto path = [](const char *value) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));

@@ -119,8 +119,8 @@ changes. Put new native observations in the linked evidence record.
   touches them. Recheck equal-date ordering against the nine ordinary
   notifications when adding a plot callback, including across reload.
   The [tied Directory replay](evidence/ordinary-missions.md#directory-and-agent-attempt-at-one-deadline)
-  matched the retirement-first case across scheduler reload. The queued
-  attempt still consumed the retired Agent's mission head.
+  verified both callback orders across scheduler reload. In the standalone
+  fixture, the newborn Agents' accounts reflect whether the shutdown ran first.
   [Opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
   [parallel deadlines](content/sessions.md#campaign-scene-queue).
 - Use [focused checks](TESTING.md). A new recurring family must meet the
