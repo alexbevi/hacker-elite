@@ -6141,7 +6141,31 @@ the active transmitter and stages a different wired tail. The pending
 response appends the receiver after that tail and closes LAN View. The
 fixture then stages and enters the next wired node through the receiver's
 existing exit. The radio reply leaves all wire discoveries intact.
-The native evidence for the combined sequence is static.
+
+###### Linux radio reply with a restaged path
+
+A read-only replay of the pinned Linux x86 game staged the same ten
+node slots and eight wired edges as the standalone retraction fixture.
+The compiled transmit script requested its first timer with the active
+transmitter at node 3 and path `[0, 2, 3]`. Retract removed node 3
+from the path without changing the active node. The wired extension
+then staged terminal 1, yielding `[0, 2, 1]`.
+
+The replay dispatched the successive callbacks requested by
+`Script85` at `0x0805ce60`. The requested delays totalled 3,100 ms.
+The final callback chose receiver 5 at 161.2 GHz, appended it to the
+restaged path and left the later matching receiver undiscovered.
+It reset remote security to Guest at level 10, requested the saved
+receiver page on the same physical LAN, and requested closure of LAN
+View. The compiled wired and Connect callbacks then reached node 6
+via `[0, 2, 1, 5, 6]`. No wire or RNG changed.
+
+A fresh process loaded the topology payloads written by the native
+node and wire serializers. It recovered all positions, visibility
+values, page IDs and directed wire slots, plus receiver 5's frequency
+and terminal subnet. The replay adapts the game lookups, timer dispatch,
+screen calls and file I/O. `lan-radio-contract` exercises the corresponding
+Desktop transition, timing and saved topology.
 
 ##### Radio reply on a pursuit tick
 

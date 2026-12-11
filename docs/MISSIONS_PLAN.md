@@ -106,6 +106,9 @@ changes. Put new native observations in the linked evidence record.
   [Staged bridge hop](evidence/session-start-date.md#retail-disable-with-an-extra-staged-hop),
   [Guarded reach](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach),
   [LAN entry](content/authentication.md#external-lan-router).
+  The [restaged radio replay](evidence/ordinary-missions.md#linux-radio-reply-with-a-restaged-path)
+  matched the receiver hop and wired exit on the same staged topology.
+  Both builds retained the graph across reload.
 
 ## Native fidelity gates
 
