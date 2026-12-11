@@ -49,6 +49,10 @@ changes. Put new native observations in the linked evidence record.
    The [ShinyHammer claim replay](evidence/ordinary-missions.md#paired-linux-shinyhammer-claims)
    matched the four LAN flag combinations, the Faith floor and the
    reopened award and bulletin.
+   The [ShinyHammer issuance replay](evidence/ordinary-missions.md#shinyhammer-issuance-without-the-arunmor-lan)
+   verified the two ARC notices and the launch warning queued after the
+   Faith reduction for neutral and Arunmor players. All three standalone
+   outcomes reopened with their notices or deadlines intact.
    The [compound Act 4 replies](evidence/ordinary-missions.md#compound-act-4-replies-through-the-retail-inbox)
    matched both faction priorities and the missing-site notice. The
    standalone check retained the order of queued submissions and a

@@ -8760,6 +8760,33 @@ checks exact file draws, retention of existing contents, both faction
 outcomes and reopening. The paid [claim check](#campaign-disruption-objective)
 uses the file bank on the generated Arunmor LAN.
 
+#### ShinyHammer issuance without the Arunmor LAN
+
+A read-only replay of the pinned GOG Linux x86 executable queued scene 4/9
+for each faction with the canonical Arunmor LAN name absent. The compiled
+scheduler at `0x08169ce0` held the scene at equality and dispatched it one
+second later. A later event kept its deadline and stayed ahead of the new
+events in the two branches that scheduled them.
+
+The ARC branch tried the LAN lookup once and delivered two notices dated
+at dispatch. The factory and scene bodies identified source lines 3705 and
+2374, respectively. It left Faith at 2.5 and the resolution byte clear. The
+callback made no draw, file deposit, mission assignment, or successor.
+Native message serialization retained both notices in order.
+
+Neutral and Arunmor branches skipped the LAN lookup and set the resolution
+byte at `+0x199`. Faith moved from 0.5 to 0.2 and 2.5 to 1.5, respectively.
+Neither sent mail. The two supplied samples produced scaled results of one
+for R(3) and six for R(12). From the dispatch date of 2010-03-24 12:30:01,
+both queued scene 4/12 at 13:30:01 and scene 5/1 at 2010-04-04 18:30:01.
+The warning deadline crosses a 30-day game month. The compiled plot and scheduler
+codecs retained the phase, resolution, Faith and all three ordered events
+through an in-memory file adapter.
+
+`campaign-startup-contract` exercises the missing named site under all three
+factions. It checks draw consumption, notices, grants and saved deadlines
+before reopening each outcome from a separate standalone profile.
+
 <a id="revelation-launch-warning"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `Run_Act5Scene1`
 `0x08145e90` constructs a default type-0 article about speculation

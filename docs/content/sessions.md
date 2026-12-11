@@ -988,6 +988,7 @@ before any draws or deadlines.
 
 For other factions, the scene records `shiny-hammer-resolved`, subtracts
 1.0 from known Faith with a 0.2 floor, and draws scaled R(3) hours for scene 12.
+This path uses the saved faction and Faith regardless of the LAN's presence.
 Both successful paths queue Act 5 scene 1 ten days later plus a separate
 scaled R(12) hour draw. The [ShinyHammer reply](mail.md#shinyhammer-reply)
 can also queue scene 12. That scene advances the phase and publishes a
@@ -996,6 +997,7 @@ type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
 
 [Native scene and factory](../evidence/ordinary-missions.md#shiny-hammer-assignment)
 [Paired ShinyHammer assignments](../evidence/ordinary-missions.md#paired-shinyhammer-assignments)
+[Missing LAN by faction](../evidence/ordinary-missions.md#shinyhammer-issuance-without-the-arunmor-lan).
 
 ### Revelation launch warning
 

@@ -1714,25 +1714,46 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
 
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, address, &SessionComputer::address)->name = "Unavailable Faith site";
-    const auto interrupted = run(missing);
-    require(missing.hosts == world.hosts && missing.missions == world.missions && missing.randomSeed == world.randomSeed &&
-                interrupted.nextSequence == sequence && missing.messages.size() == world.messages.size() + 2 &&
-                missing.messages[world.messages.size()].subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
-            "A missing Faith site published files, assignments or deadlines");
-    for (const auto [faction, faith, expected] : {std::tuple{0, 0.5f, 0.2f}, std::tuple{1, 2.5f, 1.5f}}) {
-        auto candidate = world;
+    auto remaining = *missing.worldSchedule;
+    const auto due = remaining.detachDue(missing.date);
+    require(std::ranges::count(due, deadline) == 1, "Expected missing-site ShinyHammer to be due");
+    for (const auto [faction, faith, expected, name] : {std::tuple{-1, 2.5f, 2.5f, "shiny-hammer-missing-arc"},
+                                                       std::tuple{0, 0.5f, 0.2f, "shiny-hammer-missing-neutral"},
+                                                       std::tuple{1, 2.5f, 1.5f, "shiny-hammer-missing-arunmor"}}) {
+        auto candidate = missing;
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
         candidate.setCampaignProgramVersion("faith", faith);
-        const auto schedule = run(candidate);
+        candidate.worldSchedule = run(candidate);
+        const auto &schedule = *candidate.worldSchedule;
+        require(candidate.missions == missing.missions && candidate.missionBoard == missing.missionBoard &&
+                    candidate.hosts == missing.hosts && candidate.companyWorld == missing.companyWorld &&
+                    candidate.links == missing.links && candidate.codes == missing.codes &&
+                    candidate.campaignProgramVersion("faith") == expected,
+                "Missing-site ShinyHammer changed files, awards, grants or Faith");
         SessionRandom random(world.randomSeed);
-        const auto bulletin = world.date + 3600 * scaledCampaignDraw(random, 3);
-        const auto act5 = world.date + 10 * 86400 + 3600 * scaledCampaignDraw(random, 12);
-        require(candidate.missions == world.missions && candidate.missionBoard == world.missionBoard && candidate.hosts == world.hosts &&
-                    candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
-                    candidate.campaignProgramVersion("faith") == expected && candidate.randomSeed == random.state() &&
-                    hasDeadline(schedule, {4, 12}, bulletin, sequence) && hasDeadline(schedule, {5, 1}, act5, sequence + 1),
-                "The non-ARC branch lost its Faith reduction or changed deadline order");
+        if (faction == -1) {
+            require(schedule == remaining && candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved").value_or(0) == 0 &&
+                        candidate.messages.size() == missing.messages.size() + 2,
+                    "Missing-site ARC ShinyHammer changed the queue or lost its notices");
+            for (const auto &notice : std::span(candidate.messages).last(2)) {
+                require(notice.sender == "Problems@UplinkCorporation.net" && notice.date == candidate.date &&
+                            notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                        "Missing-site ARC ShinyHammer sent an unexpected notice");
+            }
+        } else {
+            const auto bulletin = world.date + 3600 * scaledCampaignDraw(random, 3);
+            const auto act5 = world.date + 10 * 86400 + 3600 * scaledCampaignDraw(random, 12);
+            require(candidate.messages == missing.messages && schedule.nextSequence == sequence + 2 &&
+                        candidate.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
+                        hasDeadline(schedule, {4, 12}, bulletin, sequence) && hasDeadline(schedule, {5, 1}, act5, sequence + 1) &&
+                        std::ranges::all_of(remaining.events, [&](const auto &event) {
+                            return std::ranges::find(schedule.events, event) != schedule.events.end();
+                        }), "Missing-site non-ARC ShinyHammer changed the deadline order or sent a notice");
+        }
+        require(candidate.randomSeed == random.state(), "Missing-site ShinyHammer consumed the wrong draws");
+        const auto branch = saveCampaignBranch(content, candidate, name);
+        const auto reopened = prepareSession(branch, content, candidate.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(candidate), "Missing-site ShinyHammer changed on reopen");
     }
 
     auto candidate = world;
