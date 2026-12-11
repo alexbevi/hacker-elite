@@ -152,6 +152,9 @@ changes. Put new native observations in the linked evidence record.
   verified how retiring the lead first changes investigator selection, including
   Agent creation when the lead is the sole eligible character. The standalone
   check reopened the resulting assignment in both orders for each pool size.
+  The [tied housekeeping replay](evidence/ordinary-missions.md#inquiry-bulletin-and-housekeeping-at-the-same-deadline)
+  matched the older story's retention by callback order and the paired logs
+  retained in both orders. Standalone reopened both results.
   [Opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
   [parallel deadlines](content/sessions.md#campaign-scene-queue).
 - Use [focused checks](TESTING.md). A new recurring family must meet the

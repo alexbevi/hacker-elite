@@ -7237,6 +7237,80 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie };
 
+void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Reader &reader,
+                                 const SessionState &checkpoint, const std::string &mainframe) {
+    const PlotScene response{1, 4};
+    constexpr auto day = 86400;
+    const auto deadline = campaignEvent(checkpoint, response).date;
+    const SessionNews agedStory{deadline - 31 * day, 0, "", "", std::string("Aged opening report")};
+    const AccessLog agedLog{deadline - 41 * day, mainframe, "Old visit", 1, 0, {}};
+    const AccessLog retainedLog{deadline, mainframe, "Recent visit", 1, 0, {}};
+    auto fixture = checkpoint;
+    fixture.date = deadline + 1;
+    isolateComputerActivity(fixture);
+    fixture.news = std::vector{agedStory};
+    const auto target = std::ranges::find(fixture.companyWorld->computers, mainframe, &SessionComputer::address);
+    require(target != fixture.companyWorld->computers.end(), "Missing mainframe in the housekeeping fixture");
+    target->logs = AccessLogBank::restore({{agedLog, agedLog}, {retainedLog, retainedLog}});
+    auto &queue = *fixture.worldSchedule;
+    std::erase_if(queue.events, [](const auto &event) {
+        return event.kind == WorldEventKind::PlotScene || event.kind == WorldEventKind::OfferExpiry;
+    });
+    queue.pendingPlots.clear();
+
+    std::optional<AccessLogBank> firstLogs;
+    for (const bool sceneFirst : {true, false}) {
+        auto branch = fixture;
+        auto &schedule = *branch.worldSchedule;
+        if (sceneFirst) schedule.insertPlotScene(deadline, response);
+        schedule.insert(WorldEventKind::OfferExpiry, deadline);
+        if (!sceneFirst) schedule.insertPlotScene(deadline, response);
+        const auto storage = saveCampaignBranch(content, branch,
+            sceneFirst ? "inquiry-before-housekeeping" : "housekeeping-before-inquiry");
+        auto opened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opened, content);
+        auto &state = *game.state();
+        state.bootComplete = true;
+        require(state.worldSchedule == schedule, "Reopening reordered the tied inquiry and housekeeping callbacks");
+        state.date = deadline;
+        state.worldNextUpdate = deadline - 1;
+        {
+            auto equal = game.prepareWorldUpdate();
+            require(equal.state().worldSchedule == schedule && equal.state().news == fixture.news &&
+                        equal.state().findComputer(mainframe)->logs == target->logs,
+                    "The inquiry or housekeeping changed news or logs at equality");
+        }
+        state.date = deadline + 1;
+        state.worldNextUpdate = deadline;
+        auto due = game.prepareWorldUpdate();
+        game.commitSecurity(due);
+        const auto &news = *state.news;
+        const auto *headline = news.empty() ? nullptr : std::get_if<SessionText>(&news.front().headline);
+        require(headline && headline->key == "org.hackerelite.base:plot.inquiry.response-headline" &&
+                    news.size() == (sceneFirst ? 1 : 2) && (sceneFirst || news.back() == agedStory),
+                "Housekeeping did not apply the first-story rule to the current bulletin order");
+        const auto &logs = *state.findComputer(mainframe)->logs;
+        const auto &entries = logs.entries();
+        require(entries.size() == 4 && entries.front() == AccessLogPair{retainedLog, retainedLog} &&
+                    std::ranges::all_of(entries | std::views::drop(1), [&](const auto &pair) {
+                        return pair.visible && pair.visible == pair.original && pair.visible->date == state.date;
+                    }),
+                "The tied callbacks lost the retained log or one of the three new pairs");
+        if (firstLogs)
+            require(logs == *firstLogs, "The two callback orders produced different paired logs");
+        else
+            firstLogs = logs;
+        require(state.plotPhase == response && state.campaignProgramVersion("revelation") == 0.7f &&
+                    campaignEvent(state, {1, 5}).date >= state.date + 7 * day &&
+                    state.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == deadline + 7 * day,
+                "The tied callbacks lost the inquiry response or a successor");
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(state), "Reopening lost the saved news and log results of the tie");
+    }
+}
+
 void verifyInquiryLogs(GameSession &game, const ContentSet &content,
                        const SessionStorage &storage, const Resources::Reader &reader,
                        StartupScope scope) {
@@ -7246,6 +7320,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     const auto target = std::ranges::find(computers, "ARC Central Mainframe", &SessionComputer::name);
     require(target != computers.end() && target->logs, "The generated ARC mainframe lacks a log bank");
     const auto address = target->address;
+    verifyInquiryHousekeepingTie(content, reader, world, address);
     const auto roles = world.plotAgents;
     const auto lead = world.findPerson(roles.at("opening-lead"))->agent->handle;
     const auto runner = world.findPerson(roles.at("opening-runner-up"))->agent->handle;
@@ -8182,7 +8257,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "The first save did not retain the complete world candidate before boot");
         if (scope == StartupScope::InquiryTie) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
-            std::cout << "Both saved inquiry and investigator selection orders passed\n";
+            std::cout << "Saved inquiry callback orders passed\n";
             return;
         }
         if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryTie) {

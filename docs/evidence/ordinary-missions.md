@@ -469,6 +469,26 @@ reopen with and without the log bank. It also checks the order of the four
 draws, three paired entries and the saved scene 5 deadline.
 [Selected log hosts](../content/sessions.md#campaign-computer-logs)
 
+##### Inquiry bulletin and housekeeping at the same deadline
+
+On macOS, a Ghidra replay of the pinned GOG Linux x86 game reproduced the
+seed-123456 inquiry through draw 90,643. It gave Act 1 scene 4 and the type-8
+housekeeping notification the scene's saved deadline of 21:00:02 on 1 April
+2010. The fixture put an aged story at the head of Uplink's news list and
+one expired and one unexpired log pair on the ARC mainframe. Both callbacks
+held at equality and ran in insertion order one second later.
+
+Housekeeping first kept the aged story at index zero. The scene then
+prepended its bulletin, leaving both stories. Scene first moved the aged
+story to index one, where the compiled housekeeping loop expired it. Both
+orders kept the unexpired pair and the scene's three new pairs in the same
+order, used four draws and queued both successors. The native replay staged
+the queue and supplied the story-list storage through its adapter.
+
+The standalone `inquiry-tie` case reopens each queue order before dispatch
+and reopens the resulting news, paired logs and successors after it.
+[Housekeeping age rules](#type-8-log-and-news-housekeeping)
+
 <a id="campaign-agent-actions"></a>
 In the pinned Linux program at revision `1792877132011:57ded7a6:3`,
 `Run_Act1Scene5` at `0x0814bfd0` resolves a saved Agent and a mainframe.
