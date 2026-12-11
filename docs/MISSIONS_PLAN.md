@@ -35,6 +35,9 @@ changes. Put new native observations in the linked evidence record.
    matched both faction priorities and the missing-site notice. The
    standalone check retained the order of queued submissions and a
    saved Player inbox head across reopening.
+   The [last purchase before Act 4](evidence/ordinary-missions.md#last-purchase-before-act-4)
+   matched the final Arunmor purchase before the Tracer offer and the
+   silent consumption of the next submission in Act 4.
    The [fragmented gateway launch](evidence/ordinary-missions.md#linux-grandtour-launch-with-fragmented-gateway-memory)
    matched ARC's delivery order, file placement, assignment and deadlines
    in the pinned Linux build and in reopened standalone profiles.

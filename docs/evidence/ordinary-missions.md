@@ -1344,7 +1344,28 @@ Faith and both scores, and leaves the second submission pending as the
 Tracer offer opens. Reopening in Act 4 retains both the new offer and the
 pending attachment. The next sweep consumes it without a reply or an
 additional payment. This uses synthetic attachments and standalone save
-slots. The retail order comes from the decompiled control flow.
+slots.
+
+A headless Ghidra replay ran the pinned Linux x86 `World::Update`,
+recipient callback and scheduler at three held game times. The Tracer
+event stayed queued at 09:00:00 on 18 May 2010. The probe then supplied
+Revelation 1.0 and 1.25 to the Arunmor inbox with Faith 0.5 and ARC
+alignment. At 09:00:03 the recipient processed the first attachment in
+Act 3 and stored Faith 1.0. It requested a credit of 25,000, followed by
+10 Uplink points and 10 Neuromancer points. The acknowledgement was
+dated at dispatch. The scheduler then entered scene 4/1 and published
+one Tracer offer. At 09:00:06 the recipient consumed the second
+attachment in Act 4 without another credit, score change or notice.
+The offer and deadlines stayed in place.
+
+The native probe staged the recipient and attachments in memory, held
+the clock, and supplied the Tracer mission record at the constructor
+boundary. The compiled scene set the phase, called the constructor,
+inserted the offer and queued both successors. Two zero hour samples
+put scene 4/7 on 22 May and scene 4/13 on 25 May at 09:00:03. A later
+sentinel event stayed queued. The standalone check builds the offer
+through the campaign rule and verifies the boundary across save and
+reopen. The native replay kept its pending mail live in memory.
 
 #### An older program at the Act 2 and Act 3 handoffs
 
