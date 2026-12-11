@@ -9315,6 +9315,30 @@ key walks at `0x08059f00` and `0x08059b80` use preorder. `World::Load` at
 Equal keys insert to the left and therefore retain their first match
 across a Linux save and reopen. Ghidra revision `1792877132011:0c9fe5fc:3`.
 
+<a id="linux-darwin-same-name-delivery-after-reopen"></a>
+A staged replay in the pinned Linux x86 GOG program ran the tree writers and
+readers above and `Computer::Save` / `Computer::Load` at `0x0810a340` /
+`0x0810a570`. The fixture registered two ARC File Servers with the same name,
+placing the offline server first, then loaded the saved tree in a fresh
+emulator. The compiled Act 4 scene 7 issued the login, delivery link and code
+for the first server. It placed the nine encrypted fragments on the Darwin
+Research Associates LAN and queued scene 2.
+
+After reloading the issued tree, the compiled ARC reply retried with an empty
+bank on the granted server and 90 readable Gq on the second server. It issued
+no award, resolved no objective and added no deadline. The fixture put 45
+readable Gq on the granted server and saved and reopened the tree again. The
+reply then paid 15,000 credits, raised Revelation from 1.5 to 2.5 and used one
+draw to schedule scene 10. A fresh emulator loaded the native plot and scheduler payloads and
+retained the resolved objective, Revelation version and bulletin deadline.
+
+The fixture supplied the held date and raw draws. Adapters modeled the
+computer file and account subrecords, carried the assignment across the
+tree reloads, and captured payment and mail. The compiled replay checked
+the stored computer name order and the plot and queue payloads. The
+`campaign-startup-contract` on macOS checked the same grant and settlement
+through standalone profile reopening.
+
 A separate windowed macOS probe registered two type-0 File Servers
 with the native login and Files pages. It reopened them and called
 the Darwin issue scene. The scene wrote the account and both the

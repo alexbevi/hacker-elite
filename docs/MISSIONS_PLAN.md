@@ -35,6 +35,9 @@ changes. Put new native observations in the linked evidence record.
    The [Darwin reply replay](evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
    matched the zero-size retry and the payout and version change at
    44 and 45 Gq, with the plot state and bulletin verified after reopen.
+   The [same-name Darwin replay](evidence/ordinary-missions.md#linux-darwin-same-name-delivery-after-reopen)
+   verified that the Linux game reopens the granted server as its first name
+   match and checks that server for the delivery.
    The [Darwin issuance replay](evidence/ordinary-missions.md#darwin-issuance-when-the-research-site-is-missing)
    verified that a missing research site sends two notices with no
    assignment, draws or follow-up. Both checks reopened the notices.
