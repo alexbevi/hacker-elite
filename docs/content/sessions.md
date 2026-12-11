@@ -490,6 +490,10 @@ deaths over two days. That event leaves the campaign phase and delivery
 award as saved. Runtime v395 adds the status host.
 [Native due callback](../evidence/session-start-date.md#directory-loss-report)
 
+An already queued mission attempt can still execute for the retired Agent.
+When it shares a deadline with the Directory follow-up, the scheduler uses
+their saved insertion order. [Tied Directory callbacks](../evidence/ordinary-missions.md#directory-and-agent-attempt-at-one-deadline)
+
 ### Campaign computer logs
 
 `plot-scene-v10` inherits version 9 and adds these hosts.

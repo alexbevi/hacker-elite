@@ -9183,6 +9183,33 @@ The target goes offline. The Agent keeps status 2, the remaining
 assignments and unrelated deadlines survive, and the saved world reopens
 with both events consumed.
 
+###### Directory and Agent attempt at one deadline
+
+The pinned Linux x86 program `/Linux/uplink.bin.x86` inserted a type-13
+Directory notification and a named Agent attempt at 11:19:00 on 22 March
+2010. The Ghidra probe started from one eligible Agent with a shutdown
+mission at the head of a two-mission queue. It used the compiled scheduler
+to insert the tied events with a later unrelated plot event. The compiled
+`EventScheduler::Save` at `0x08169d40` and `Load` at `0x08169d90`
+reconstructed the three event objects with the same order, dates and
+payloads in a fresh list.
+
+The scheduler held both tied entries at equality. A second later, the
+Directory notification retired the eligible Agent before the attempt
+looked up that Agent at status 2. The attempt shut down its target and
+removed only the mission head. Reversing insertion order made the attempt
+run at status 0 before retirement. Each order left the unrelated event,
+one dated type-0 Directory bulletin and five status-2 changes. The campaign
+phase and objective mask stayed unchanged.
+
+The compiled Agent selector retried its pool after each retirement and
+made four calls to the birth factory. The probe supplied the new Agent
+records at that boundary and modeled the administrator replacement and
+connection calls. It ran the scheduler and mission list operations, the
+status and running-state writes, and bulletin creation. This supplements
+the macOS birth replay above and the standalone save/reopen case, which
+uses the selected game rules for Agent generation and mission execution.
+
 ##### Directory reissue after abandonment
 
 Windowed macOS 1.6.9 scheduled a type-12 notification through Directory
