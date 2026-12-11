@@ -60,7 +60,7 @@ initial and recurring attempts.
 
 | Host | Result |
 | --- | --- |
-| `person_local_host(person: string) -> string` | Resolve the exact known actor name to its saved local computer address. |
+| `person_local_host(person: string) -> string` | Resolve the exact known actor name to its saved local computer address. Runtime v495 returns an empty string when that actor has no captured residence. |
 | `computer_index(position: integer) -> integer` | Map a one-based position in the computer-name preorder to a canonical computer index. Reconstruct the name tree from saved insertion order, including repeated names. |
 | `public_bank(company: integer) -> integer` | Stage a new [public bank](world.md#selected-public-bank-creation) for the indexed company and return its computer index. |
 | `frame_user_offer(employer, person, crime, site, difficulty, payment, minimum, accept, date, employer_key, description_key, public_key, details_key) -> integer` | Stage a type-5 offer. The crime takes the [saved token](sessions.md#saved-frame-user-objectives). Site is a one-based computer index for financial or destruction, or zero for hacking. Capture the local address and optional site link in that order. Return the allocated offer ID. |
@@ -76,6 +76,12 @@ The default filters targetable, running computers outside Government and
 preserves multiple occurrences of the first computer associated with a name.
 An empty pool draws a company before the child factory. The employer can also
 own the chosen site.
+
+The Player stays outside the eligible pool. If a selected actor has no captured
+residence, Lua ends that attempt after both date draws. It preserves the RNG
+and any target created during the attempt. The host requires a known residence
+to publish an offer, and the normal generation deadline still advances.
+[Native target cases](../evidence/ordinary-missions.md#framing-with-a-blank-residence-or-a-staged-player).
 
 The authored English board text shows the rounded quote. Site-specific offers
 store the amount times 1.2 and negotiate against that adjusted value. The two

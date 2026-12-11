@@ -167,6 +167,10 @@ changes. Put new native observations in the linked evidence record.
   verified that the type-10 offer registers a new character after the
   acceptance roll and before both date draws. The standalone check reopened
   the assigned offer and the new character.
+  The [framing target replay](evidence/ordinary-missions.md#framing-with-a-blank-residence-or-a-staged-player)
+  verified publication with a blank residence or staged Player. Standalone's
+  missing-residence attempt retains its draws, new bank and next deadline
+  without publishing a mission with an unusable link.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,

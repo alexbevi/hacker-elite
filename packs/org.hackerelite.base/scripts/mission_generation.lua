@@ -560,6 +560,8 @@ local function frame_user(date, employer, person, choose_site)
     -- The native factory discards the local backdate before publishing.
     scaled_draw(96)
     scaled_draw(60)
+    local residence = host.person_local_host(person)
+    if residence == "" then return end
     local prefix = "org.hackerelite.base:missions.frame-user."
     local id = host.frame_user_offer(employer, person, crime, site, difficulty, payment, difficulty, acceptance, date,
         "org.hackerelite.base:world.company.name", prefix .. variant .. ".description", prefix .. "public",
@@ -572,7 +574,7 @@ local function frame_user(date, employer, person, choose_site)
     host.offer_reference(id, "public-details", "rank",
         "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "person", person)
-    host.offer_text(id, "details", "residence", host.person_local_host(person))
+    host.offer_text(id, "details", "residence", residence)
     if site ~= 0 then
         host.offer_text(id, "details", "site", host.computer_text(site, "name"))
         host.offer_text(id, "details", "address", host.computer_text(site, "address"))

@@ -3523,6 +3523,30 @@ employer draws. It checks the resulting person and world facts, offer
 terms, links and final RNG, then reopens the assigned mission in a fresh
 process.
 
+#### Framing with a blank residence or a staged Player
+
+Replay `replay-n0ja9vro` used the pinned GOG Linux x86 game. It entered type 5
+through `0x0813ee60`, ran the selector at `0x08156ed0` and continued through
+`Generate_FrameUser` at `0x08134e00` and `CompanyUplink::CreateMission` at
+`0x08103920`. The replay supplied actor and company lookups, random samples
+and list storage. For financial and destruction, it supplied the result of
+the site lookup after checking the requested mask.
+
+The selected mailbox with a blank local address produced an offer for each
+subtype. `Mission::GiveLink` at `0x08105220` appended the empty residence link
+first, followed by the supplied site address for financial and destruction.
+Each pass consumed 29 observed draws outside the supplied site lookup,
+including two date draws before publication. A normal actor with a residence
+and a staged targetable Player both produced a hacking offer with one link.
+The staged Player case establishes the factory behavior for that input.
+
+Standalone keeps the registered Player ineligible. An eligible actor with an
+uncaptured residence leaves no offer or grant. The bundled rule retains the
+draws and target creation from that attempt and advances the recurrence.
+The paired `frame-user-generation-contract` case uses the same scheduled
+financial attempt with and without a known residence. It checks the new bank,
+RNG, mission ID and successor, then reopens the declined outcome.
+
 ### Earned HACKING framing
 
 The pinned Linux x86 program at revision `1792877132011:57ded7a6:3` confirms the

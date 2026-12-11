@@ -1015,8 +1015,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             const auto actor = candidate.findActor(person);
             require(person != "PLAYER" && person.size() <= 63 && actor, "Invalid framing target");
             const auto local = candidate.actorFacts(*actor)->localHost;
-            require(local && !local->empty() && candidate.findHost(*local), "Framing target has no captured local computer");
-            return std::string(*local);
+            return local && candidate.findHost(*local) ? std::string(*local) : std::string{};
         };
         domain.push_back({"person_local_host", {ScriptKind::String}, ScriptKind::String,
             [residence](std::span<const ScriptValue> a) -> ScriptValue { return residence(a[0]); }});
@@ -1027,6 +1026,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             [&,residence](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto &employer = company(a[0]);
                 auto local = residence(a[1]);
+                require(!local.empty(), "Framing target has no captured local computer");
                 const auto crime = parseFrameUserCrime(string(a[2]));
                 const bool noSite = integer(a[3], 0) == 0;
                 require(crime && (noSite == (*crime == FrameUserCrime::Hacking)), "Invalid framing crime or site");

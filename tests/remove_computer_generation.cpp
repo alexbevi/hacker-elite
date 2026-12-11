@@ -267,6 +267,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     const bool customBank = mode == "--frame-bank-custom" || mode == "--frame-bank-custom-recurrence";
     const bool customPerson = mode == "--user-custom" || mode == "--frame-person";
     const bool badFactory = mode == "--frame-bad";
+    const bool missingResidence = mode == "--frame-missing-residence";
     const auto caseName = std::string(mode.substr(2));
     Json config;
     if (!restore && !recurrence) std::ifstream(root / ((framing ? caseName : std::string("user")) + ".json")) >> config;
@@ -324,6 +325,16 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     captured.missionBoard->offers.clear();
     for (auto &npc : captured.npcWorld->people) { npc.missions.clear(); npc.status = birth ? 1 : 0; }
     for (auto &person : captured.population->people) person.targetable = person.name != "Ada";
+    if (missingResidence) {
+        for (auto &person : captured.population->people) person.targetable = false;
+        auto owner = std::ranges::find(captured.companyWorld->companies, "Fixture Company", &SessionCompany::name);
+        require(owner != captured.companyWorld->companies.end(), "The framing fixture has no company");
+        owner->mailboxTargetable = true;
+        owner->publicHost.clear();
+        auto mailbox = std::ranges::find(captured.actorWorld->mailboxes, owner->name, &SessionMailboxPerson::company);
+        require(mailbox != captured.actorWorld->mailboxes.end(), "The framing fixture has no mailbox actor");
+        mailbox->localHost.reset();
+    }
     if (emptyMask != 0) for (auto &computer : captured.companyWorld->computers)
         if (computer.security.type & emptyMask) computer.running = false;
     if (mode == "--frame-shared-site") {
@@ -364,6 +375,36 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     state.date = due + 1;
     state.worldNextUpdate = due - 1;
     state.randomSeed = config.at("seed").get<std::uint32_t>();
+
+    if (missingResidence) {
+        const auto owner = std::ranges::find(state.companyWorld->companies, "Fixture Company", &SessionCompany::name);
+        auto mailbox = std::ranges::find(state.actorWorld->mailboxes, owner->name, &SessionMailboxPerson::company);
+        require(mailbox != state.actorWorld->mailboxes.end() && !mailbox->localHost,
+                "The framing fixture needs a mailbox actor with unknown residence");
+        phase = "framing residence control";
+        mailbox->localHost = Test::npcTraceTarget;
+        const auto known = game.prepareWorldUpdate();
+        auto expected = known.state();
+        require(expected.missionBoard->offers.size() == 1 &&
+                    expected.missionBoard->offers.front().mission.frameUserCrime == FrameUserCrime::Financial &&
+                    expected.missionBoard->offers.front().mission.data == owner->mailbox &&
+                    expected.financial->banks.size() == state.financial->banks.size() + 1,
+                "The control did not frame the mailbox and create a bank");
+
+        auto expectedMailbox = std::ranges::find(expected.actorWorld->mailboxes, owner->name, &SessionMailboxPerson::company);
+        expectedMailbox->localHost.reset();
+        expected.missionBoard = state.missionBoard;
+        mailbox->localHost.reset();
+        phase = "framing without a residence";
+        auto declined = game.prepareWorldUpdate();
+        require(declined.state().sameWorld(expected), "Missing residence lost the framing draws, bank or recurrence");
+        game.commitSecurity(declined);
+        require(state.sameWorld(expected), "Declined framing attempt published the wrong world state");
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
+        require(reopened.state()->sameWorld(expected), "Declined framing attempt changed on reopen");
+        return;
+    }
 
     const auto before = state;
     if (badFactory) {

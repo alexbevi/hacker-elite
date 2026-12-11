@@ -184,13 +184,15 @@ if __name__ == '__main__':
         end}'''
         pack(root, base, 'user-factory', [('world.person-factory', 'person-factory-v1', custom_person)])
         cases = [
+            ('frame-missing-residence', 1, 8),
             ('frame-hacking', 0, 0), ('frame-financial', 1, 0), ('frame-destruction', 2, 0),
             ('frame-bank-birth', 1, 8), ('frame-internal-birth', 2, 2), ('frame-shared-site', 2, 0),
             ('frame-bank-custom', 1, 8), ('frame-person', 0, 0), ('frame-person-birth', 0, 0),
             ('frame-bad', 1, 8),
         ]
         for case, branch, empty_mask in cases:
-            initial = seed(branch, 1 if case == 'frame-person' else 3, 10 if branch == 1 else None)
+            initial = seed(branch, 1 if case in ['frame-person', 'frame-missing-residence'] else 3,
+                           10 if branch == 1 else None)
             fixture = dict(seed=initial, empty_mask=empty_mask)
             if case == 'frame-person-birth':
                 random = ConstructorRandom(initial)
@@ -201,7 +203,7 @@ if __name__ == '__main__':
             result = subprocess.run([str(binary), str(data), str(base), str(root), '--' + case],
                                     capture_output=True, text=True, timeout=90)
             assert result.returncode == 0, (case, result.stderr)
-            if case != 'frame-bad':
+            if case not in ['frame-bad', 'frame-missing-residence']:
                 verify(case, json.loads((root / (case + '-observed.json')).read_text()), initial)
         for case in ['--frame-restore', '--frame-person-birth-restore']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), case],

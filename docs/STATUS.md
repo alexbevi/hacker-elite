@@ -936,7 +936,9 @@ and [test-selection policy](TESTING.md).
   from ordered arrest and corroborating news. Wrong-crime claims apply the
   native rating penalty and retain the assignment. [Generated type-5 offers](content/missions.md#frame-user-generation)
   support Accept and Contact for all three variants, including fresh Internal
-  Services and public-bank targets. [Log Modifier](content/logs.md#selected-log-modifier)
+  Services and public-bank targets. A selected mailbox with no saved residence
+  leaves the bank, RNG and recurrence in place without an offer.
+  [Log Modifier](content/logs.md#selected-log-modifier)
   now edits the visible row and its original copy through the authenticated
   Desktop Logs and statement target path. The
   [HACKING framing journey](evidence/ordinary-missions.md#earned-hacking-framing)
