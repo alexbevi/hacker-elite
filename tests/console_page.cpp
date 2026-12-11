@@ -531,6 +531,60 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         state.worldNextUpdate = state.date - 1;
     };
     {
+        phase = "CounterAttack with Faith 0.0";
+        Fixture fixture(root, data, base, font, "counterattack-zero-faith");
+        auto &game = fixture.game;
+        const auto &content = *fixture.shared->content;
+        const auto &storage = *fixture.shared->sessions;
+        auto &world = *game.state();
+        world.companyWorld->companies.push_back({"Arunmor", sender, {}, 2});
+        const CompanyWorldSource source{
+            [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; }, {}};
+        auto delivery = prepareFileServer(content, world, "Arunmor", source);
+        const auto serverAddress = delivery.address;
+        world = std::move(delivery.state);
+        world.progress.emplace();
+        world.highSecurityHacks = 0;
+        world.setCampaignProgramVersion("revelation", 3.0f);
+        world.setCampaignProgramVersion("faith", 0.0f);
+        world.plotInfections.emplace();
+        world.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
+        world.worldSchedule->insertPlotScene(world.date - 1, {5, 2});
+        world.worldNextUpdate = world.date - 1;
+        game.save(storage, content);
+        const auto profile = world.profile;
+        const auto reopen = [&] {
+            return prepareSession(storage, content, profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        };
+        auto launchSave = reopen();
+        game.publish(launchSave, content);
+        auto launch = game.prepareWorldUpdate();
+        game.commitSecurity(launch);
+
+        const auto &launched = *game.state();
+        const auto mission = std::ranges::find(launched.missions, std::optional{4u}, &SessionMission::specialMission);
+        const auto *server = launched.findHost(serverAddress);
+        require(mission != launched.missions.end() && mission->links == std::vector{serverAddress} &&
+                    mission->codes.size() == 1 && launched.plotInfections == std::vector<std::string>{Test::companyInternal} &&
+                    server && server->files && server->files->formatted(),
+                "The zero-Faith launch lost its assignment, initial infection or delivery bank");
+        const auto *tracker = server->files->atMemory(0);
+        const auto *faith = server->files->atMemory(3);
+        require(tracker && tracker->data == FileData{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10} &&
+                    faith && faith->data == FileData{"Faith", 2, 3, 0, 0, 0.0f, 10},
+                "CounterAttack did not publish the zero-version Faith program");
+        std::vector<std::pair<unsigned, std::uint32_t>> scenes;
+        for (const auto &event : launched.worldSchedule->events)
+            if (event.plot && event.plot->act == 5) scenes.emplace_back(event.plot->scene, event.date);
+        require(scenes == std::vector<std::pair<unsigned, std::uint32_t>>{{5, launched.date}, {6, launched.date + 600}},
+                "The zero-Faith launch shifted the first outbreak or the final deadline");
+
+        game.save(storage, content);
+        auto saved = reopen();
+        require(saved.state()->sameWorld(launched), "The zero-Faith launch changed on reopen");
+    }
+    {
+        phase = "paired CounterAttack deadlines";
         Fixture fixture(root, data, base, font, "counterattack");
         auto &game = fixture.game;
         const auto &content = *fixture.shared->content;

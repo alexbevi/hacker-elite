@@ -869,7 +869,7 @@ The separate [scene 8 deadline](#arcs-jury-assignment) runs regardless of this o
 
 | Host | Result |
 | --- | --- |
-| `try_delivery_program(address, title, size, version, software_type) -> boolean` | Use the same file placement as `delivery_program`. An unavailable placement returns false and leaves the bank intact. |
+| `try_delivery_program(address, title, size, version, software_type) -> boolean` | Use the same file placement as `delivery_program`. An unavailable placement returns false and leaves the bank intact. Runtime v494 accepts version zero through this host. |
 | `issue_credentialed_program_delivery(objective, difficulty, payment, contact, employer_key, description_key, briefing_key, target, source, login, password, overview_key, minimum_rank, accept_rank)` | Issue the same direct assignment or board offer as `issue_special_program_delivery`. The briefing also receives `source_computer`, `login` and `password`. |
 
 With `repeatable-program-delivery-v1`, runtime v454 adds
@@ -1050,6 +1050,10 @@ File Server's files and appends an assignment with its own credentials and
 deadlines. Earlier File Server accounts remain usable, including when a
 new draw repeats a login. Each briefing retains its own password. The
 remembered code follows the latest grant for a shared login at that server.
+CounterAttack also issues at Faith 0.0. Its delivery bank retains the exact
+version through saving and reopening. At Revelation 3.0, that launch queues
+scene 5 at the launch date and scene 6 ten minutes later.
+[Zero-Faith replay](../evidence/ordinary-missions.md#counterattack-with-faith-00).
 
 Both allied branches keep signed minute offsets. A zero-minute first tick
 stays pending at the launch date. An overdue tick can run on the conditional

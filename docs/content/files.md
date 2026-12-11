@@ -67,6 +67,11 @@ memory-map length must equal installed gateway capacity. Draft attachment data
 owns its value independently of inventory. Persisting it is a standalone
 extension; native Message Save/Load omit attached Data.
 
+Stored `FileData` accepts finite binary32 versions from 0 through 1000.
+This preserves the [Faith 0.0 delivery](sessions.md#revelation-launch) in
+the existing record shape. Builds predating runtime v494 reject a saved
+file whose version is zero.
+
 Version-1 standalone records remain readable without filesystem writes, rule
 execution, RNG draws or delivery. The converter preserves valid titles,
 binary32 versions and occupied slots, assigning entry order/IDs by ascending old

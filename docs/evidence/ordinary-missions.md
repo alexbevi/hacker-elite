@@ -11113,6 +11113,23 @@ full winning code. The standalone `console-page-contract` uses File Copier
 and Console to verify the saved outcome and checks the authored English
 captions for both Faith results.
 
+##### CounterAttack with Faith 0.0
+
+Replay `replay-vxz4k06g` used the pinned GOG Linux x86 executable with the
+Arunmor faction, Revelation 3.0 and Faith 0.0. With the named delivery server
+available, `GenerateMission_CounterAttack` at `0x08147850` passed the zero
+version to `Data::SetDetails` at `0x08111960`. The native placement at
+`0x08112540` stored Tracker 1.0 and Faith 0.0 at slots 0 and 3. The replay
+adapted the named computer lookup, allocation and empty-bank setup. It
+stopped the factory at its first account-name draw.
+
+A separate pass dispatched the scene at `0x0816dc00` with a staged successful
+mission result. `Run_Act5Scene2` at `0x0814d700` retired objectives 1, 2, 3, 6,
+7 and 8, requested the assignment and normal speed, then made three in-game
+launch attempts. Scene 5 was scheduled at the launch date and scene 6 ten
+minutes later. The standalone `console-page-contract` checks the issued files,
+assignment and deadlines after the launch and after reopening the profile.
+
 ##### CounterAttack with a missing delivery server
 
 Ghidra's Linux x86 functions `Run_Act5Scene2` at `0x0814d700` and

@@ -1625,10 +1625,11 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         const auto placeProgram = [](FileBank &bank, auto args) {
             const auto size = integer(args[2]);
             const auto version = std::get<double>(args[3]);
-            require(size > 0 && std::isfinite(version) && version > 0 && version <= 1000, "Invalid delivery program size or version");
+            require(size > 0 && std::isfinite(version) && version >= 0 && version <= 1000, "Invalid delivery program size or version");
             return bank.insert({std::get<std::string>(args[1]), 2, size, 0, 0, static_cast<float>(version), integer(args[4])}).has_value();
         };
         hosts.push_back({"delivery_program", {String, String, Integer, Number, Integer}, Nil, [deliveryServer, placeProgram](auto args) -> ScriptValue {
+            require(std::get<double>(args[3]) != 0, "Invalid delivery program size or version");
             auto &bank = deliveryServer(std::get<std::string>(args[0])).second;
             require(placeProgram(bank, args), "Program does not fit the delivery bank");
             return {};

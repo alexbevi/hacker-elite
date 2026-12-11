@@ -184,7 +184,7 @@ Json fileJson(const FileData &file) {
 FileData fileData(const Json &value) {
     fields(value, {"title", "type", "size", "encrypted", "compressed", "version", "software_type"});
     FileData file{string(value.at("title")),          signed32(value.at("type")),       signed32(value.at("size")),
-                  signed32(value.at("encrypted")),    signed32(value.at("compressed")), binary32(value.at("version")),
+                  signed32(value.at("encrypted")),    signed32(value.at("compressed")), binary32(value.at("version"), 0.0f),
                   signed32(value.at("software_type"))};
     file.validate();
     return file;

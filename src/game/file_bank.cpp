@@ -17,7 +17,7 @@ void FileData::validate() const {
     require(!title.empty() && title.size() <= 63 && title.find('\0') == title.npos);
     (void)nlohmann::json(title).dump();
     require(type >= 0 && size >= 0 && size <= static_cast<std::int32_t>(FileBank::maxCapacity) && encrypted >= 0 &&
-            compressed >= 0 && softwareType >= 0 && std::isfinite(version) && version > 0 && version <= 1000);
+            compressed >= 0 && softwareType >= 0 && std::isfinite(version) && version >= 0 && version <= 1000);
 }
 FileBank::FileBank(std::size_t capacity) {
     require(capacity <= maxCapacity);

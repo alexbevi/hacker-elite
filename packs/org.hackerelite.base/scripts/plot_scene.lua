@@ -519,7 +519,7 @@ local function launch_revelation(date)
 
     local revelation = host.campaign_program_version("revelation")
     local faith = host.campaign_program_version("faith")
-    if revelation <= 0 or faith < 0 or (alignment == arunmor and faith == 0) then
+    if revelation <= 0 or faith < 0 then
         inquiry_unavailable()
         return
     end

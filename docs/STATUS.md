@@ -687,6 +687,8 @@ and [test-selection policy](TESTING.md).
   later deadline. Two Arunmor launches retain separate CounterAttack
   assignments, File Server grants and deadline pairs. A repeated login
   draw preserves both account records and assignments through reopening.
+  [CounterAttack at Faith 0.0](evidence/ordinary-missions.md#counterattack-with-faith-00)
+  retains the version-zero program and both launch deadlines on reopen.
   [Scenes 3 and 4](content/sessions.md#revelation-aftermath) report containment
   or widespread damage and save the Act 6 deadline.
   [Act 5 scene 5](content/sessions.md#recurring-revelation-outbreak) repeats
