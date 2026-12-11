@@ -8044,6 +8044,36 @@ recovers that marker, clears the first qualifying bank entry and its
 original, and pays the assignment. Reopening retains the evidence and the
 single bulletin deadline. The bank log keeps the dialled source string.
 
+###### Linux Jury dial-up claim and log reload
+
+A read-only replay of the pinned GOG Linux x86 game entered
+`PlayerContactsARC` at `0x08151e90` with an objective 7 assignment.
+The bank held three suspicious entries in physical order: a type-1
+entry and two type-2 entries with the same dial-up source. The fixture
+resolved the dial-up location to its owning LAN computer. The compiled
+trace used that computer's primary address, restored a deleted type-5
+route there and followed it to the selected person's home.
+
+Only the first matching type-2 bank row cleared in the visible and
+original arrays. Both arrays ended with suspicion values 9, 0 and 9.
+The dialled source stayed in both matching rows. The native settlement
+requested 20,000 credits and score changes of +10 Uplink and −10
+Neuromancer, removed the assignment and lowered Faith from 0.5 to 0.2.
+It consumed one draw and scheduled scene 4/11 for 11:00:20 on 24 May 2010.
+A duplicate reply produced no second settlement, draw or deadline.
+
+A fresh headless process ran `LogBank::Load` at `0x0811b450` on both
+banks written by `LogBank::Save` at `0x0811bbb0`. It recovered both
+arrays with the same suspicion values, the dialled source and the
+restored relay route. The separate plot and scheduler payloads retained
+the objective, Faith and deadline. The bulletin stayed pending at
+equality and published once at 11:00:21.
+
+The replay supplies the staged locations, sparse arrays, settlement
+publication and file I/O. The [standalone fixture](../../tests/session_startup.cpp)
+checks the corresponding queued reply, payment and complete session
+reopen with a generated modem address.
+
 #### macOS Jury issue and settlement
 
 Windowed macOS retail 1.6.9 at revision `1792887617858:2b0e7620:3`

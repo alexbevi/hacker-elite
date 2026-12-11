@@ -27,7 +27,9 @@ changes. Put new native observations in the linked evidence record.
    44 and 45 Gq, with the plot state and bulletin verified after reopen.
    The [Jury arrest-story replay](evidence/ordinary-missions.md#linux-jury-arrest-story-fallback)
    matched the exact type, person and bank checks, settlement and reopened
-   bulletin.
+   bulletin. The [Jury dial-up replay](evidence/ordinary-missions.md#linux-jury-dial-up-claim-and-log-reload)
+   verified the restored relay route, first matching bank entry and
+   bulletin across native log and scheduler reload.
    The [ShinyHammer claim replay](evidence/ordinary-missions.md#paired-linux-shinyhammer-claims)
    matched the four LAN flag combinations, the Faith floor and the
    reopened award and bulletin.
