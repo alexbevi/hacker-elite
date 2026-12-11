@@ -6836,6 +6836,38 @@ increments the attempt total before invoking the overload. Direct calls from
 `Run_Act5Scene2` `0x0814d700` and `Run_Act5Scene5` `0x0814e160` omit that
 increment. Reads retain Linux revision `1792877132011:57ded7a6:3`.
 
+<a id="arunmor-launch-with-missing-world-entries"></a>
+
+A read-only replay of the pinned Linux x86 game entered Act 2 scene 2
+through `RunPlotSceneEvent::Run` at `0x0816dc00`. The harness supplied
+synthetic computer and location trees. The compiled lookups ran against
+three incomplete worlds, starting at three attempts and Faith 1.0.
+
+| World entry | Retail cutoff |
+| --- | --- |
+| Missing Arunmor computer name | `World::GetComputer` at `0x081706a0` returned null. At `0x0814df27` the scene incremented the counter and the next address lookup passed an invalid key to the comparison routine. |
+| Computer present, address absent | `RunRevelation` reached the missing-location assertion at `0x0814d6bb`. |
+| Address present, computer binding absent | `VLocation::GetComputer` at `0x0816fd00` returned null. `RunRevelation` reached the missing-computer assertion at `0x0814d6eb`. |
+
+All three stopped at the failure boundary with four attempts, phase 2.2
+and Faith 1.0, before any infection, bulletin, random draw or successor.
+The replay stopped before the invalid memory access or assertion write.
+It captured no retail save outcome for these cases. A control with stored
+faction 2 returned before the lookup and retained three attempts.
+
+The standalone scene checks for the named computer before counting an
+attempt. The missing-name case publishes the compatibility notice and
+commits phase 2.2 with the previous attempt count, Faith, news and RNG.
+`campaign-startup-contract` checks that branch and the normal launch.
+
+A separate standalone replay copied the [registered inquiry checkpoint](session-start-date.md#independent-linux-arunmor-launch-at-seed-123456)
+and renamed the single matching computer. It dispatched just the saved
+Act 2 scene one second after its deadline and kept the other ten events
+in order. The result recorded phase 2.2, zero attempts, Faith 0.0, the
+existing thirteen news items and one additional compatibility message.
+The selected rule left the RNG state, infection list and queue sequence
+intact. A fresh process reopened the output save with the same result.
+
 Act 5 scene 2 interleaves three `WorldGenerator::GetRandomComputer(6)`
 calls with three direct launches. Scene 5 makes one such draw and launch.
 `GetRandomComputer` at `0x0815a0d0` uses the same name-index traversal

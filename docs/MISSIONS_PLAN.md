@@ -19,6 +19,9 @@ changes. Put new native observations in the linked evidence record.
    The [inquiry response](evidence/ordinary-missions.md#campaign-computer-logs)
    now retains Revelation 0.7 even when the mainframe is absent. A missing
    Agent leaves the previous version in place.
+   The [Arunmor launch replay](evidence/ordinary-missions.md#arunmor-launch-with-missing-world-entries)
+   verified the retail failure boundaries for missing world entries and
+   reopened the standalone compatibility notice for a missing named computer.
    The [Infiltration reply](evidence/ordinary-missions.md#linux-infiltration-reply-before-acceptance)
    matched the encrypted-only retry and the unpaid 30 Gq delivery in the
    pinned Linux build and in reopened standalone profiles.
