@@ -2471,16 +2471,31 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, world.findPerson(person)->localHost, &SessionComputer::address)->name =
         "Unavailable home";
-    const auto interrupted = run(missing);
+    constexpr std::array bankKeys{"jury-bank-1", "jury-bank-2", "jury-bank-3", "jury-bank-4"};
+    for (const auto key : bankKeys)
+        missing.campaignState.set(baseCampaignOwner, key, direct.campaignState.get(baseCampaignOwner, key).value());
+    auto remaining = *missing.worldSchedule;
+    const auto due = remaining.detachDue(missing.date);
+    require(std::ranges::count(due, deadline) == 1, "The pending jury failure has no due scene");
+    missing.worldSchedule = run(missing);
     SessionRandom failed(world.randomSeed);
     (void)scaledCampaignDraw(failed, people.size());
-    require(missing.missions == world.missions && missing.randomSeed == failed.state() &&
+    require(missing.worldSchedule == remaining && missing.missions == world.missions && missing.links == world.links &&
+                missing.codes == world.codes && missing.missionBoard == world.missionBoard && missing.randomSeed == failed.state() &&
                 missing.campaignState.get(baseCampaignOwner, "jury-target") == person &&
-                missing.plotPersonNames.at("jury-target") == world.findPerson(person)->name &&
-                missing.messages.size() == world.messages.size() + 1 &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
-                interrupted.nextSequence == sequence,
+                missing.plotPersonNames.at("jury-target") == world.findPerson(person)->name,
             "A missing jury home did not stop before the bank draw");
+    for (const auto key : bankKeys) {
+        require(missing.campaignState.get(baseCampaignOwner, key) == direct.campaignState.get(baseCampaignOwner, key),
+                "A missing jury home changed the prior bank address");
+    }
+    require(missing.messages.size() == world.messages.size() + 1 &&
+                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().date == missing.date,
+            "A missing jury home did not send one dated compatibility notice");
+    const auto missingStorage = saveCampaignBranch(content, missing, "jury-missing-home");
+    const auto reopenedMissing = prepareSession(missingStorage, content, missing.profile, {}, {}, nullptr, reader);
+    require(reopenedMissing.state()->sameWorld(missing), "The jury failure, target or prior bank changed on reopen");
 
     auto empty = world;
     for (auto &person : empty.population->people) person.targetable = false;

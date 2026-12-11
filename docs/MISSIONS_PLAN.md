@@ -39,6 +39,9 @@ changes. Put new native observations in the linked evidence record.
    bulletin. The [Jury dial-up replay](evidence/ordinary-missions.md#linux-jury-dial-up-claim-and-log-reload)
    verified the restored relay route, first matching bank entry and
    bulletin across native log and scheduler reload.
+   The [Jury missing-home replay](evidence/ordinary-missions.md#jury-issuance-when-the-selected-home-is-missing)
+   verified the native assertion after selecting the character. Standalone
+   reopened the selected name, prior bank and compatibility notice.
    The [ShinyHammer claim replay](evidence/ordinary-missions.md#paired-linux-shinyhammer-claims)
    matched the four LAN flag combinations, the Faith floor and the
    reopened award and bulletin.

@@ -8250,6 +8250,30 @@ the same [financial-record path](financial-missions.md#financial-account-selecti
 before the scene chooses the mission bank.
 The console fixture verifies ordered computer queries in a replacement scene.
 
+##### Jury issuance when the selected home is missing
+
+A read-only replay of the pinned GOG Linux x86 executable queued Act 4
+scene 8 for faction -1. `EventScheduler::Update` `0x08169ce0` left it
+pending at equality and detached it one second later. The fixture supplied
+an ordered person index and let the compiled selector filter it. It skipped
+the nonzero-status character and the untargetable Player, then selected the
+second eligible character with one scaled draw.
+The compiled factory copied that name to `+0x19a` before looking up the
+generated personal-computer name. The previous bank address at `+0x21a`
+was still present at the lookup boundary.
+
+With the home renamed, the compiled lookup returned null. The factory
+issued the assertion diagnostic at source line 3644. The replay stopped at
+the assertion's write to address zero at `0x081470ca`. It reached neither
+the bank selector nor the in-game notice, assignment or scheduler calls.
+Changing only the computer's name to the expected personal-computer name
+reached the bank selector with mask 8 and the same one draw at entry.
+
+Standalone deliberately ends this callback with one dated compatibility
+notice. `campaign-startup-contract` checks the retained name and prior bank,
+the absent bank draw, assignment and successor, and the saved outcome on
+reopen. The original-game replay captures state at the assertion boundary.
+
 <a id="arc-jury-reply"></a>
 In Linux revision `1792877132011:57ded7a6:15`, `PlayerContactsARC`
 `0x08151e90` checks faction -1 in Act 4, matches the objective 7

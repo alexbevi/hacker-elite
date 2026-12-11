@@ -887,7 +887,9 @@ use name-index preorder. An empty eligible person pool creates an ordinary
 person. An empty bank pool draws a company from the full company name index,
 retrying excluded and type-zero companies, then creates a public bank.
 An unavailable personal computer or fallback owner produces a compatibility
-notice and ends the scene before scheduling a successor.
+notice and ends the scene before scheduling a successor. When the home is
+missing, the selected name and any previous bank address survive saving.
+[Native missing-home assertion](../evidence/ordinary-missions.md#jury-issuance-when-the-selected-home-is-missing).
 
 The direct assignment pays 20,000 credits at difficulty 10 and grants links
 to the bank and home, in that order. It grants no access codes. The base
