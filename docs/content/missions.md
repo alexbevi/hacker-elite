@@ -127,6 +127,9 @@ shape in body 61. [Generation and admission checks](../../tests/remove_user_gene
 cover the ordered target pool, selected birth, live publication and reopening.
 The empty-pool check compares the scheduled birth to an isolated factory call
 and reopens the assigned objective and new character in a fresh process.
+Remove User can use a known mailbox actor whose residence is unknown.
+The [paired check](../evidence/ordinary-missions.md#remove-user-with-an-unknown-residence)
+verifies this at the next saved deadline after framing declines that actor.
 
 ### Remove-computer generation
 

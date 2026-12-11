@@ -3685,6 +3685,26 @@ selected ordinary person factory, retains the saved name and uses the existing
 board/Contact controllers. Authored English offers retain the native fields and
 negotiation topics.
 
+#### Remove User with an unknown residence
+
+Replay `replay-7qp01wdt` used the pinned GOG Linux x86 game. The type-10
+factory at `0x08132780` selected a staged mailbox with a blank local address
+through `GetRandomPerson` at `0x08156ed0`. The replay supplied the actor
+index and lookups, board storage, formatted text and raw random samples.
+It observed 28 draws after entering the factory, including both backdate
+draws. The factory published the mailbox's raw name and supplied no location
+link. `Mission::Save` at `0x081044b0` and `Mission::Load` at `0x08104780`
+round-tripped the mission record into a fresh object. The name, contact,
+payment, date and empty link list survived.
+
+The standalone fixture uses one RNG stream across two generation deadlines.
+It first declines financial framing for a mailbox with an unknown residence
+and reopens with the newly created bank. The next scheduled attempt draws
+Remove User for the same mailbox, keeps the bank and publishes its raw name
+without a link or access code. A second reopen retains the offer and the
+following deadline. The independent numeric model checks the second attempt's
+terms and RNG cursor against the restored input.
+
 #### Linux Remove User Player decline
 
 A read-only replay of `/Linux/uplink.bin.x86` at revision

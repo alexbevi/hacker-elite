@@ -77,6 +77,8 @@ account in theft. The [single-file constructors](docs/evidence/ordinary-missions
 scale suffix, insertion and shuffle draws alongside the offer draws.
 [Ordinary mission selection](docs/evidence/ordinary-missions.md#scaled-ordinary-mission-selection)
 scales company, computer and file-family draws in scheduled and starter generation.
+[Remove User for a mailbox](docs/evidence/ordinary-missions.md#remove-user-with-an-unknown-residence)
+captures the actor's raw name and can publish when its residence is unknown.
 [Procedural LAN selection](docs/evidence/session-start-date.md#scaled-lan-layout-selection)
 uses the same conversion for layouts, terminal choices and rotation.
 [Generated LAN radio](docs/evidence/ordinary-missions.md#scaled-lan-radio-channels)

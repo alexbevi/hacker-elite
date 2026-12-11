@@ -171,6 +171,10 @@ changes. Put new native observations in the linked evidence record.
   verified publication with a blank residence or staged Player. Standalone's
   missing-residence attempt retains its draws, new bank and next deadline
   without publishing a mission with an unusable link.
+  The [Remove User mailbox replay](evidence/ordinary-missions.md#remove-user-with-an-unknown-residence)
+  reopened the original game's link-free offer. Standalone verifies that
+  the next deadline after a saved framing decline can offer Remove User
+  for the same mailbox while keeping the newly created bank.
 - Use the captured layout when checking remaining LAN tools, nodes and guarded
   routes. Match the saved graph and the player's reachable path before using
   a generated layout as evidence for a retail node. In both builds,

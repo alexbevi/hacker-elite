@@ -378,6 +378,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
 
     if (missingResidence) {
         const auto owner = std::ranges::find(state.companyWorld->companies, "Fixture Company", &SessionCompany::name);
+        const auto targetName = owner->mailbox;
         auto mailbox = std::ranges::find(state.actorWorld->mailboxes, owner->name, &SessionMailboxPerson::company);
         require(mailbox != state.actorWorld->mailboxes.end() && !mailbox->localHost,
                 "The framing fixture needs a mailbox actor with unknown residence");
@@ -387,7 +388,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         auto expected = known.state();
         require(expected.missionBoard->offers.size() == 1 &&
                     expected.missionBoard->offers.front().mission.frameUserCrime == FrameUserCrime::Financial &&
-                    expected.missionBoard->offers.front().mission.data == owner->mailbox &&
+                    expected.missionBoard->offers.front().mission.data == targetName &&
                     expected.financial->banks.size() == state.financial->banks.size() + 1,
                 "The control did not frame the mailbox and create a bank");
 
@@ -403,6 +404,31 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
         require(reopened.state()->sameWorld(expected), "Declined framing attempt changed on reopen");
+
+        phase = "Remove User after the framing decline";
+        game.publish(reopened, content);
+        auto &resumed = *game.state();
+        const auto next = resumed.worldSchedule->firstDeadline(WorldEventKind::MissionGeneration);
+        require(next == due + 720 * 60, "The restored framing deadline changed");
+        resumed.date = *next + 1;
+        resumed.worldNextUpdate = *next - 1;
+        const auto beforeRemoval = resumed;
+        auto removal = game.prepareWorldUpdate();
+        require(resumed.sameWorld(beforeRemoval), "The next mission published before commit");
+        game.commitSecurity(removal);
+        require(resumed.missionBoard->offers.size() == 1, "The restored deadline did not publish an offer");
+        const auto &offer = resumed.missionBoard->offers.front();
+        require(offer.mission.type == 10 && offer.mission.data == targetName &&
+                    offer.mission.id == beforeRemoval.missionBoard->nextMissionId &&
+                    offer.mission.links.empty() && offer.mission.codes.empty() &&
+                    resumed.financial == beforeRemoval.financial && resumed.actorWorld == beforeRemoval.actorWorld &&
+                    resumed.worldSchedule->firstDeadline(WorldEventKind::MissionGeneration) == *next + 720 * 60,
+                "Remove User lost its target, changed the retained world or failed to recur");
+        game.save(storage, content);
+        auto outcome = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
+        require(outcome.state()->sameWorld(resumed), "The Remove User offer changed on reopen");
+        const Json observed{{"before", wire(beforeRemoval, content)}, {"after", wire(*outcome.state(), content)}};
+        std::ofstream(root / (caseName + "-observed.json")) << observed.dump();
         return;
     }
 

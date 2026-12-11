@@ -11,6 +11,7 @@ from catalog_fixture import write_json
 from fixtures.internal_services import ConstructorRandom, expected as internal_services, extended
 from mission_generation import binary32
 from remove_computer_generation import fixtures, pack
+from remove_user_generation import offer_terms as remove_user_terms
 from fixtures.name_index import computer_pool, preorder
 
 
@@ -86,6 +87,21 @@ def bank_birth(random, before):
         index = random.scaled(8)
         word[index] = chr(97 + random.scaled(26))
     return address, previous, ''.join(word).split('\0')[0]
+
+
+def verify_remove_user_followup(observed):
+    before, after = observed['before'], observed['after']
+    random = ConstructorRandom(before['random_state'])
+    difficulty, payment, acceptance = remove_user_terms(random, preorder(before['company_world']['companies']))
+    random.scaled(1)
+    random.scaled(96)
+    random.scaled(60)
+    offer = after['mission_board']['offers'][0]
+    mission = offer['mission']
+    assert after['random_state'] == random.state
+    assert mission['difficulty'] == difficulty and mission['payment'] == payment
+    assert offer['minimum_rating'] == min(10, difficulty) and offer['accept_rating'] == acceptance
+    assert offer['date'] == before['date']
 
 
 def verify(case, observed, initial):
@@ -191,8 +207,9 @@ if __name__ == '__main__':
             ('frame-bad', 1, 8),
         ]
         for case, branch, empty_mask in cases:
-            initial = seed(branch, 1 if case in ['frame-person', 'frame-missing-residence'] else 3,
-                           10 if branch == 1 else None)
+            # This stream produces financial framing followed by Remove User without reseeding.
+            initial = 22 if case == 'frame-missing-residence' else seed(
+                branch, 1 if case == 'frame-person' else 3, 10 if branch == 1 else None)
             fixture = dict(seed=initial, empty_mask=empty_mask)
             if case == 'frame-person-birth':
                 random = ConstructorRandom(initial)
@@ -203,8 +220,12 @@ if __name__ == '__main__':
             result = subprocess.run([str(binary), str(data), str(base), str(root), '--' + case],
                                     capture_output=True, text=True, timeout=90)
             assert result.returncode == 0, (case, result.stderr)
-            if case not in ['frame-bad', 'frame-missing-residence']:
-                verify(case, json.loads((root / (case + '-observed.json')).read_text()), initial)
+            if case != 'frame-bad':
+                observed = json.loads((root / (case + '-observed.json')).read_text())
+                if case == 'frame-missing-residence':
+                    verify_remove_user_followup(observed)
+                else:
+                    verify(case, observed, initial)
         for case in ['--frame-restore', '--frame-person-birth-restore']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), case],
                                     capture_output=True, text=True, timeout=90)
