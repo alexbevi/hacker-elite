@@ -8234,6 +8234,46 @@ bulletin runs after its deadline and leaves Leader queued. This check
 advances directly to the saved plot dates with ordinary deadlines
 parked. The LAN journey checks transfer and decryption separately.
 
+##### macOS ARC continuation from Maiden Flight through Jury
+
+The windowed macOS 1.6.9 replay reopened the paid
+[Maiden Flight save](#maiden-flight-through-the-native-console-and-arc-inbox)
+in a private profile. The executable used for the probe had SHA-256
+`4c3ce647a1c1d7106d0f4f6056d60fed7bb7a3230a340274a813668c2ca52a22`.
+The input save had SHA-256
+`4119a4b2e4c3a225ed92ed3a9776c777dd66676a32adf85d77f75b8bf601249f`.
+The probe seeded the process RNG at the start of each scene batch and
+advanced the clock to the dates already recorded in the save. The native
+scheduler at `0x1001427f0` held each scene at equality and dispatched it
+one second later. Other due world callbacks could run on those passes.
+The saved faction, awards and deadlines carried forward between processes.
+
+The scheduler ran the leftover Act 2 launch and counteroffer deadlines,
+then Act 3 scenes 1–4 and Act 4 scenes 1 and 7. Darwin added nine encrypted
+fragments, granted both delivery links and left scene 4.2 queued. After
+reopening, the probe used the native file copy and insert routines to stage
+five readable fragments on the granted ARC File Server. Submitting the
+assignment description through `Message::Send` and ARC's `Person::Update`
+paid 15,000 credits, set objective 6, retired the assignment and raised
+Revelation from 0.7 to 1.7. The five copies, the scene 4.10 bulletin
+deadline and the original scene 4.2 deadline survived reopening.
+
+The scheduler dispatched scenes 4.10, 4.2 and 4.8 from that paid save.
+Jury's factory at `0x100128cd0` produced a 20,000-credit difficulty-10
+assignment with the bank and home links in that order. Reopening retained
+the selected person, bank, prior awards and scene 4.3 deadline. The probe
+published a type-2 arrest article with the selected person's raw name and
+the saved bank address, then sent a report through the same ARC inbox.
+The native reply at `0x1001241e0` paid 20,000 credits, set objective 7,
+retired the assignment and left Faith at the 0.2 floor. Fresh reload
+retained all three awards, with a balance of 57,700 credits. Scene 4.11
+published a type-0 bulletin and preserved scene 4.3's original date.
+
+The replay covers native scheduling, inbox settlement and save continuity.
+It stages the readable files and arrest article, and advances the clock at
+the scheduler boundary. The [generated Darwin delivery](#generated-arc-delivery)
+and [Jury continuation](#generated-arc-jury-continuation) cover standalone.
+
 ##### Darwin delivery order and the 45 Gq boundary
 
 The Linux x86 delivery checker at `0x0814f3c0` reads the file array

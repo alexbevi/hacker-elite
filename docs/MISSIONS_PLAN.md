@@ -22,6 +22,11 @@ changes. Put new native observations in the linked evidence record.
    The [Maiden Flight Console replay](evidence/ordinary-missions.md#maiden-flight-through-the-native-console-and-arc-inbox)
    verified the saved infection, ARC mailbox settlement and all three retained
    campaign deadlines in the original game.
+   The [macOS ARC continuation](evidence/ordinary-missions.md#macos-arc-continuation-from-maiden-flight-through-jury)
+   followed that save through the scheduled Darwin and Jury assignments,
+   reopened both awards and ran their bulletins. The replay staged the
+   readable Darwin files and Jury arrest article. Continue from the paid Jury
+   save into ShinyHammer and the ARC ending.
    The [inquiry response](evidence/ordinary-missions.md#campaign-computer-logs)
    now retains Revelation 0.7 even when the mainframe is absent. A missing
    Agent leaves the previous version in place.

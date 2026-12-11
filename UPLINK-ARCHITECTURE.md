@@ -207,6 +207,8 @@ read the saved bank of the first exact computer-name match.
 retain both grants, file deposits and deadlines through the first settlement.
 [Paired Jury assignments](docs/evidence/ordinary-missions.md#paired-jury-assignments)
 retain both assignments and deadlines while the reply checks the latest juror and bank.
+[macOS ARC save continuity](docs/evidence/ordinary-missions.md#macos-arc-continuation-from-maiden-flight-through-jury)
+follows a paid Maiden Flight save through Darwin and Jury settlement and their bulletins.
 [Paired ShinyHammer assignments](docs/evidence/ordinary-missions.md#paired-shinyhammer-assignments)
 retain both file deposits and warning deadlines through the first settlement.
 [Special-assignment settlement](docs/evidence/ordinary-missions.md#special-assignment-settlement)
