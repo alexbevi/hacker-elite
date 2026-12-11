@@ -7846,6 +7846,32 @@ and checks that resolved objectives consume replies silently, the
 ordinary assignment remains pending, and the final claim sends a dated
 compatibility notice. The native run staged the in-game inbox in memory.
 
+###### Compound Act 4 replies after native inbox reload
+
+A second replay used the same pinned Linux program and called
+`Person::GiveMessage` at `0x081645f0` to fill each recipient's inbox. It inserted
+a non-Player copy of the final claim between the first and second Player
+reports. All four messages had the same timestamp and subjects that would sort
+in a different order. Native `Person::Save` and `Person::Load` at
+`0x08163d60` and `0x08163f10` carried the inbox through the native list and
+`Message::Save` / `Message::Load` codecs. A fresh emulator reopened the Person
+records before each update.
+
+On both faction paths, the reopened list preserved every envelope in insertion
+order. Each update retired one head. The first two Player reports stopped at
+their resolved objective as in the in-memory replay. The intervening non-Player
+copy retired without entering either campaign handler. The last Player report
+reached the missing-site branch. Another fresh emulator reopened the empty
+recipient inbox and the single dated compatibility notice in the Player inbox.
+The neutral ARC case consumed its reopened claim without evaluating any
+objective. All nine visits left campaign state intact and made no ordinary
+assignment scan, draw, award or scheduler insertion.
+
+The fixture supplied the campaign phase, clock and world lookups and used
+in-memory file I/O for the native Person payloads. The standalone
+`incoming-mail-contract` passed on macOS. It checks the three Player reports
+across the standalone submission queue and saved inbox head.
+
 ##### Act 4 settlement with completion already recorded
 
 Linux x86 `PlayerContactsARUNMOR` (`0x08151950`) and

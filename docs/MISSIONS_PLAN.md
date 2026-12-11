@@ -56,10 +56,11 @@ changes. Put new native observations in the linked evidence record.
    verified the two ARC notices and the launch warning queued after the
    Faith reduction for neutral and Arunmor players. All three standalone
    outcomes reopened with their notices or deadlines intact.
-   The [compound Act 4 replies](evidence/ordinary-missions.md#compound-act-4-replies-through-the-retail-inbox)
-   matched both faction priorities and the missing-site notice. The
-   standalone check retained the order of queued submissions and a
-   saved Player inbox head across reopening.
+   The [compound Act 4 replies](evidence/ordinary-missions.md#compound-act-4-replies-after-native-inbox-reload)
+   retained both faction priorities across native inbox reopening. The native
+   queue preserved equal-time message order and the final missing-site notice.
+   Standalone reopened the three reports across queued submissions and a saved
+   inbox head.
    The [last purchase before Act 4](evidence/ordinary-missions.md#last-purchase-before-act-4)
    matched the final Arunmor purchase before the Tracer offer and the
    silent consumption of the next submission in Act 4.
