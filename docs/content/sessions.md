@@ -1028,6 +1028,9 @@ scene 5 after `truncate(3 - (Faith - Revelation))` minutes and scene 6
 independently after 15 minutes. Each ARC launch appends another assignment
 with its own ID, sends both notices and schedules its own two deadlines.
 The first defeat leaves later events pending in the frozen standalone save.
+The launch reads Faith at dispatch. A co-due Infiltration offer expiry
+affects the first outbreak deadline when the expiry runs first.
+[Saved callback order](../evidence/ordinary-missions.md#infiltration-expiry-at-the-arc-launch-deadline).
 
 Arunmor allies use the existing File Server. The scene formats its bank,
 tries to place the tracker and known Faith executable in that order,

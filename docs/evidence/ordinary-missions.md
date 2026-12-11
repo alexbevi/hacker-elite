@@ -10552,6 +10552,32 @@ set objective 9. Fresh processes reopened the terminal reports with
 adapter captured the compiled `Game::Save` payload and passed it to
 `Game::LoadGame` in the reopening process.
 
+#### Infiltration expiry at the ARC launch deadline
+
+A read-only replay of the pinned GOG Linux x86 game placed the Infiltration
+board expiry (4/15) and ARC launch (5/2) at the same deadline with Faith and
+Revelation both at 2.5. It wrote and reopened the queue through the native
+scheduler codec before dispatch. The scheduler held both events at equality
+and ran them in insertion order one second later.
+
+| Saved order | Faith when ARC launches | First outbreak after dispatch | Final phase |
+| --- | ---: | ---: | --- |
+| Expiry, launch | 4.5 | 60 seconds | 5/2 |
+| Launch, expiry | 2.5 | 180 seconds | 4/15 |
+
+Both orders removed the Infiltration offer, set its resolution flag and
+finished with Faith at 4.5. Expiry consumed the sole draw and queued the
+research bulletin. The launch handed off Tracker and Revelation in that
+order, issued GrandTour and kept the 15-minute defeat deadline. The
+unrelated later event stayed queued. Reopening the original game's plot
+and scheduler records retained the resulting phase, Faith, resolution
+flag and ordered deadlines.
+
+The standalone `campaign-startup-contract` issues an Infiltration board
+offer and saves both orders before dispatching them through the world
+update. It checks the exact outbreak deadline, attachment order, unchanged
+balance and awards, and the resulting schedule after reopening each profile.
+
 #### Tied ARC endings
 
 In the pinned GOG Linux x86 program at revision

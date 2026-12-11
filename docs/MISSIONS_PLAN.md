@@ -71,6 +71,9 @@ changes. Put new native observations in the linked evidence record.
    The [tied ARC replay](evidence/ordinary-missions.md#linux-continuation-with-tied-arc-deadlines)
    matched defeat followed by victory across queue reopen and retained
    a single GrandTour award in the final report.
+   The [Infiltration expiry and ARC launch tie](evidence/ordinary-missions.md#infiltration-expiry-at-the-arc-launch-deadline)
+   verified that the saved callback order sets the first outbreak at
+   one or three minutes, while retaining the 15-minute defeat deadline.
    [CounterAttack](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning),
    [unaligned ending](evidence/session-start-date.md#completing-the-unaligned-route-through-act-6).
 2. **In-game LAN nodes and guarded access.** Entry and return for a stock

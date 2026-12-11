@@ -857,9 +857,80 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
 void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint,
                                    const std::vector<SessionMission> &ordinary, const std::vector<SessionMission> &secondAssignments);
 
+void verifyLaunchAtInfiltrationExpiry(const ContentSet &content, const Resources::Reader &reader, SessionState fixture) {
+    constexpr PlotScene expiry{4, 15}, launch{5, 2};
+    std::erase_if(fixture.missionBoard->offers, [](const auto &row) { return row.mission.specialMission == 3; });
+    fixture.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    auto queue = std::move(*fixture.worldSchedule);
+    fixture.worldSchedule.reset();
+    (void)runPlotScene(content, fixture, queue, {4, 3}, {});
+    const auto offer = std::ranges::find_if(fixture.missionBoard->offers, [](const auto &row) { return row.mission.specialMission == 3; });
+    require(offer != fixture.missionBoard->offers.end(), "The launch tie needs an Infiltration board offer");
+    const auto offerId = offer->mission.id;
+    std::erase_if(queue.events, [](const auto &event) { return event.plot.has_value(); });
+    queue.pendingPlots.clear();
+    fixture.worldSchedule = std::move(queue);
+    isolateComputerActivity(fixture);
+    fixture.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    fixture.setCampaignProgramVersion("faith", 2.5f);
+    fixture.setCampaignProgramVersion("revelation", 2.5f);
+    fixture.speed = 2;
+    const auto due = fixture.date;
+
+    for (const bool expiryFirst : {true, false}) {
+        auto branch = fixture;
+        branch.worldSchedule->insertPlotScene(due, expiryFirst ? expiry : launch);
+        branch.worldSchedule->insertPlotScene(due, expiryFirst ? launch : expiry);
+        const auto storage = saveCampaignBranch(content, branch, expiryFirst ? "expiry-before-arc-launch" : "arc-launch-before-expiry");
+        auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &state = *game.state();
+        require(state.sameWorld(branch), "Reopening changed the tied launch and expiry order");
+        auto equal = game.prepareWorldUpdate();
+        const auto &atEquality = equal.state();
+        require(atEquality.worldSchedule == state.worldSchedule && atEquality.plotPhase == state.plotPhase,
+                "The launch or expiry ran at deadline equality");
+        game.commitSecurity(equal);
+
+        state.date = due + 1;
+        state.worldNextUpdate = due;
+        const auto before = state;
+        auto expected = *before.worldSchedule;
+        const auto events = expected.detachDue(before.date);
+        require(events.size() == 2 && events.front().plot == (expiryFirst ? expiry : launch) &&
+                    events.back().plot == (expiryFirst ? launch : expiry), "The launch tie lost its queued order");
+        SessionRandom random(prepareComputerActivity(content, before, before.randomSeed).randomSeed());
+        const auto bulletin = before.date + 3600 * scaledCampaignDraw(random, 6);
+        if (expiryFirst) expected.insertPlotScene(bulletin, {4, 6});
+        expected.insertPlotScene(before.date + (expiryFirst ? 60 : 180), {5, 5});
+        expected.insertPlotScene(before.date + 900, {5, 6});
+        if (!expiryFirst) expected.insertPlotScene(bulletin, {4, 6});
+
+        auto updated = game.prepareLiveWorldUpdate();
+        require(state.sameWorld(before), "The launch tie published before commit");
+        game.commitSecurity(updated);
+        require(state.worldSchedule == expected && state.plotPhase == (expiryFirst ? launch : expiry) &&
+                    state.randomSeed == random.state() && state.campaignProgramVersion("faith") == 4.5f &&
+                    state.campaignState.get(baseCampaignOwner, "infiltration-resolved") == 1,
+                "The launch tie used the wrong Faith, draw or deadline order");
+        require(std::ranges::none_of(state.missionBoard->offers, [&](const auto &row) { return row.mission.id == offerId; }) &&
+                    state.missions.back().specialMission == 9 && state.messages.size() == before.messages.size() + 2 &&
+                    state.messages[before.messages.size()].attachment &&
+                    state.messages[before.messages.size()].attachment->title == "Revelation_Tracker" &&
+                    state.messages.back().attachment && state.messages.back().attachment->title == "Revelation" &&
+                    state.account == before.account && state.progress == before.progress && state.speed == 1,
+                "The launch tie lost the expired offer, GrandTour handoff or saved rewards");
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(state), "The tied launch and expiry outcome changed on reopen");
+    }
+}
+
 void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                          const Resources::Reader &reader) {
     auto &world = *game.state();
+    verifyLaunchAtInfiltrationExpiry(content, reader, world);
     const auto deadline = campaignEvent(world, {5, 2});
     world.date = deadline.date;
     world.worldNextUpdate = world.date - 1;
