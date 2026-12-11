@@ -130,6 +130,10 @@ changes. Put new native observations in the linked evidence record.
   The [macOS account-change claims](evidence/account-change-missions.md#macos-account-change-claims-after-reload)
   verified both retries, then reopened the exact receipt and recorded the
   award, assignment retirement and bank investigation.
+  The [saved bank investigation replay](evidence/npc-trace-publication.md#a-saved-bank-investigation-with-account-receipts-and-computer-evidence)
+  verified the priority handoff and reopened attempt. Both versions consumed
+  the assignment, with a breach recorded only when the computer's connection
+  evidence was present.
   The [Linux financial-offer replay](evidence/financial-missions.md#player-name-and-registered-account-cutoffs)
   verified the earlier source-name cutoff and the later TraceTransfer
   cutoffs for identical or registered account references.

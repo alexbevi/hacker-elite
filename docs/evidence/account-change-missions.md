@@ -250,6 +250,9 @@ Do not infer a new account-bank walk or subtype timer from the factory name.
 Scheduled NPC bank-transfer consequences now reach the shared computer-log attempt
 and caught publisher. [Player claims](#deferred-player-claims) now compose their
 typed objective, reward and consequence through the shared world transaction.
+The [macOS investigator replay](npc-trace-publication.md#a-saved-bank-investigation-with-account-receipts-and-computer-evidence)
+follows a generated Player investigation through the original priority uptake
+and a saved attempt.
 
 ### Selected money-transfer factory
 

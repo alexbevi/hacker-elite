@@ -396,15 +396,41 @@ refused, aliased and current-Player destination settlement, retained heads,
 consequences without settlement, custom overdraft and conditional consequence
 omission. Failure vectors cover child ordering/provider attribution, late errors,
 unsupported outcomes, repeated/module calls, missing source, second-receipt capacity,
-cancellation and stale publication. A generated bank-target investigation follows
-actual computer bounce evidence to the NPC. Three recurring uptake/attempt
+cancellation and stale publication. Generated bank-target
+investigations reopen with suspicious computer evidence, ordinary connection
+evidence or account receipts alone. Each attempt consumes the assignment and
+preserves the account state. Only the suspicious connection increases the
+breach count. Three recurring uptake/attempt
 boundaries compare continuous execution with a separate-process restart for both
 default and refused settlement. Existing BankAccountPage/BankAccountView displays
 the retained balances under SDL dummy rendering. Changed-provider inspection does
 not replay transfers or write saves; logging on/off produces equal saved records.
-These are synthetic local macOS checks, not native execution or physical UI parity.
-Player type-7 admission, generation and claims/rewards remain separate.
-NPC shutdown is described below.
+The standalone checks use synthetic saves on macOS.
+[Player claims](account-change-missions.md#macos-account-change-claims-after-reload)
+have their own original-game replay.
+
+### A saved bank investigation with account receipts and computer evidence
+
+Windowed macOS 1.6.9 replay `route-tgvzop06` opened the completed
+[Player Bank Transfer save](account-change-missions.md#macos-account-change-claims-after-reload).
+The source account bank held two outgoing receipts, and the computer's
+separate log had no suspicious Player connection. The probe staged one
+eligible investigator and deferred the inherited events. The type-6 uptake
+notification at `0x100144310` took the existing priority offer at its next
+admitted dispatch and queued an attempt one game hour after the notification's
+deadline. The attempt and investigator assignment survived reopening.
+
+Two private copies started from that assigned save. One retained the account
+receipts alone. The other made a Player connection through a relay and
+disconnected through the original in-game connection functions. Both copies
+reached the same investigator attempt at `0x100140900`, with the type-6 head
+dispatched to `0x1000d1250`. Each consumed the assignment. The receipts-only
+copy kept both computer breach counters fixed. The copy with the relay
+connection cleared the suspicion on both computer log copies and increased
+each breach counter by one. Both retained two outgoing Player receipts at the
+source bank and reopened with the same counters and empty investigator queue.
+The addresses refer to `/macOS/Uplink`, Ghidra revision
+`1792887617858:aebc3458:3`.
 
 ## NPC shutdown attempts
 
