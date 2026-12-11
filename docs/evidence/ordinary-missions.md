@@ -922,10 +922,29 @@ queued, retain the neutral faction and use zero random draws.
 
 The [Player delivery handler](#campaign-notice-attachments) queues the
 welcome before trying to copy its attachment into the gateway. A failed copy
-leaves the welcome in the inbox and the reply proceeds. The standalone
-recruitment check fills the gateway before the second reply and reopens the
-save with the welcome, its attachment value, the credit, the assignment and
-the counteroffer deadline preserved.
+leaves the welcome in the inbox and the reply proceeds.
+
+<a id="maiden-flight-welcome-with-limited-gateway-memory"></a>
+A staged GOG Linux x86 replay entered the compiled Act 2 scene 1 contact
+with a full gateway, with three free one-unit runs, and with one contiguous
+three-unit run. `Player::GiveMessage` at `0x081661d0` appended the welcome
+with its own Revelation 1.0 attachment before handing a separate copy to
+`DataBank::PutData` at `0x08112540`. The first two layouts kept the
+existing bank unchanged. In the third, the program occupied slots 6–8.
+All three calls requested the 10,000-credit advance, issued the objective 5
+assignment and queued the counteroffer two minutes after the contact. The
+previously queued Arunmor launch stayed in place. The calls consumed zero draws.
+
+A fresh emulator loaded the payloads written by the game's message, file bank,
+mission, plot and scheduler serializers. Reload preserved the dated welcome,
+gateway layout, assignment, Act 2 scene 2 and both deadlines. The original
+message serializer stored the envelope without the attachment. The fixture
+supplied the date, bank layouts and world lookups and captured the credit request.
+
+Standalone's `campaign-startup-contract` checks an ordinary delivery with
+room and a second contact with a full gateway. It reopens the welcome, bank,
+credit, assignment and counteroffer deadline. Standalone stores the mail's
+attachment value in its own save format.
 
 `Run_Act2Scene3` at `0x081463c0` addresses the Player by name and sends an
 Arunmor counteroffer for 15,000 credits in exchange for the ARC attachment.
