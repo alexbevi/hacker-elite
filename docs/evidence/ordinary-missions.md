@@ -4950,6 +4950,19 @@ menu option and assigns kind 5 to the node.
 | 1.3.3 | `37df0b4bdf8a526bfe87750805741d175273ad82ee19c48be1dcb95cea8b2d46` | `0x100bc0d8` | `0x100c0750` |
 | 1.3.4 | `edca221f32001eddec0b84f735dda57c12b73c521f3f31a49bf8253a031d4c5e` | `0x100d2434` | `0x100cc298` |
 
+The Ambrosia 1.6.1 `Uplink.dmg` matches catalogued SHA-1
+`d0ddfd30d8bbd20ef8f17d3710dd1a65109d7cf6`. The HFS image and its six
+decoded resource archives contain no authored LAN definitions or profiles.
+The universal executable contains PowerPC 7400 and i386 slices. In the i386
+slice (SHA-256
+`2e074e907d09ff4b55a75df5d58ed9a5b4c92253084cf7905090cf0b8950adc9`),
+`LanGenerator::LoadLAN` at `0x001ab6e0` recognizes the same 13 authored
+tags. All 13 direct callers of typed cluster insertion at `0x0019fcb0`
+pass kinds 1, 2, 4, 5 and 8 through 16. The main server factory at
+`0x001a1380` adds the File Server menu option and passes kind 5 at
+`0x001a1833`. This was a static inspection of the image and the i386
+loader. [Archived Ambrosia disk image](https://www.macintoshrepository.org/11883-uplink)
+
 The local Linux demo and Strategy First Windows demo both identify as
 version 1.0 in the unpacked executables. Each supplies six archives with
 281 file members. None are LAN definitions or profiles. The Linux package
