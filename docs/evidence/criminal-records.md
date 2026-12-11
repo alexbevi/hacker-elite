@@ -248,10 +248,11 @@ the same Convictions = None query as rival and has no agent-only predicate.
 missions.generate maps this family to Lua's criminal function and
 mission-generation-v7. The new criminal_computer host observes the saved
 canonical role's one-based computer index, independently of name/type/address,
-or zero for an unknown/absent role. Returning no offer in that case is a
-standalone adapter contract; native requires its named database. C++ validates
-owned candidates through the existing record_offer/Contact operations. No new
-mission type, completion callback, saved field or retained VM state is added.
+or zero for an unknown/absent role. Standalone retains the family and difficulty
+draws and returns without an offer. The original game asserts at its
+required-computer lookup. [Missing service replay](ordinary-missions.md#missing-record-services-in-type-4-offers).
+C++ validates owned candidates through the existing record_offer and Contact
+operations.
 The thirteen missions.criminal.* catalog entries preserve recovered descriptions,
 brief whitespace/spelling, public terms and Contact answers. Conviction/filter
 identities remain Lua data. [The pack contract](../content/missions.md#initial-ordinary-mission-generation)

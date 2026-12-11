@@ -124,6 +124,9 @@ changes. Put new native observations in the linked evidence record.
   verified the draw cutoff when the native factory selects a staged targetable Player.
   The [Linux empty-record replay](evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers)
   verified the no-offer cutoff for academic, Social Security and criminal pools.
+  The [missing record service replay](evidence/ordinary-missions.md#missing-record-services-in-type-4-offers)
+  verified the difficulty draws before each required-service assertion.
+  Standalone now retains those draws when it declines the offer.
   The [Player record replay](evidence/ordinary-missions.md#player-record-selection-in-type-4-offers)
   verified the no-offer cutoff after selection in all nine type-4 subtypes.
   The [Linux account-change replay](evidence/account-change-missions.md#player-owner-and-amount-cutoffs)

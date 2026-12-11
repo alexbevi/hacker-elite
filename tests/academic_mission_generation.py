@@ -64,9 +64,13 @@ def expected(case, date):
             draw(0, 59)
             next_id += 1
             continue
-        if kind != 4 or scaled(3) != 0 or not case.get('role',True):
+        if kind != 4:
             continue
-        difficulty = max(3,int(normal(3,2)))
+        family = scaled(3)
+        raw_difficulty = int(normal(3 + family, 2))
+        if family != 0 or not case.get('role', True):
+            continue
+        difficulty = max(3, raw_difficulty)
         payment = int(binary32(normal(difficulty*1000, binary32(F(difficulty*1000)*F(0.3)))))
         acceptance = min(10,difficulty+scaled(2))
         payment = int(F(payment,100))*100
@@ -190,6 +194,7 @@ if __name__ == '__main__':
                 cases.append({'seed':seed,'rank':rank,'live':False,'records':mixed})
         cases.append({'seed':26,'rank':3,'live':False,'records':mixed})  # Artificial Intelligence degree.
         cases.append({'seed':12345,'rank':3,'live':False,'records':mixed,'role':False})
+        cases.append({'seed':3,'rank':3,'live':True,'records':mixed,'role':False})
         (root/'cases.json').write_text(json.dumps(cases))
         result=subprocess.run([str(binary),str(data),str(base),str(root)],capture_output=True,text=True,timeout=220)
         assert result.returncode == 0,result.stderr

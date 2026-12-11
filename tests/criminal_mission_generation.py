@@ -68,9 +68,12 @@ def expected(case, date):
             draw(0, 59)
             next_id += 1
             continue
-        if kind != 4 or scaled(3) != 2 or not case.get('role', True) or not case.get('known', True):
+        if kind != 4:
             continue
-        raw = int(normal(5, 2))
+        family = scaled(3)
+        raw = int(normal(3 + family, 2))
+        if family != 2 or not case.get('role', True) or not case.get('known', True):
+            continue
         difficulty = max(5, raw)
         mean, variation = (7500, F(2250)) if raw < 5 else (difficulty*1500, binary32(F(difficulty*1500)*F(0.3)))
         payment = int(binary32(normal(mean, variation)))
@@ -170,7 +173,8 @@ if __name__ == '__main__':
             for seed in range(1, 17):
                 cases.append({'seed': seed, 'rank': rank, 'live': False, 'records': mixed})
         cases += [{'seed': 12345, 'rank': 3, 'live': False, 'records': mixed, 'role': False},
-                  {'seed': 12345, 'rank': 3, 'live': False, 'records': mixed, 'known': False}]
+                  {'seed': 12345, 'rank': 3, 'live': False, 'records': mixed, 'known': False},
+                  {'seed': 1, 'rank': 3, 'live': True, 'records': mixed, 'role': False}]
         write_json(root/'cases.json', cases)
         result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True, text=True, timeout=150)
         assert result.returncode == 0, result.stderr

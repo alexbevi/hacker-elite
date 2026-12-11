@@ -68,7 +68,8 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False, 
         employer = random.scaled(2) + 1
         # Rank 1's native weights are 40/40/5/15 for types 1/2/3/4.
         if kind >= 85:
-            draw(0, 2)  # Record family; this fixture has no academic role.
+            family = random.scaled(3)
+            normal(3 + family, 2)  # Difficulty comes before the missing service lookup.
             continue
         if kind >= 80:
             continue

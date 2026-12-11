@@ -753,9 +753,10 @@ fixed addresses/names, create facts, filter records, choose outcomes or grant
 access. Existing record_offer/offer_contact stage the canonical instance, IDs,
 text authority and typed objective in the copied world/RNG. Lua contains family,
 status filters, payment/difficulty, draw order, text choice and cadence. The
-standalone unknown-role path returns no offer before family-specific RNG instead
-of the native missing-target assertion. Missing Name or unresolved generated
-person still fails the whole candidate; there is no default fallback.
+standalone unknown-role path retains the family and difficulty draws and returns
+without an offer. The original game asserts at its required-computer lookup.
+[Missing service replay](ordinary-missions.md#missing-record-services-in-type-4-offers).
+Missing Name or an unresolved generated person still fails the whole candidate.
 
 mission-generation-v6 and runtime v156 expose the new host. Base 0.163.0 retains
 35 providers/70 exports, 37 runtime files, null schemas and body 20. Eight English

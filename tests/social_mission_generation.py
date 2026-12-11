@@ -56,10 +56,13 @@ def expected(case, date):
             draw(0, 59)
             next_id += 1
             continue
-        if kind != 4 or scaled(3) != 1 or not case.get('role',True) or not case.get('known',True):
+        if kind != 4:
             continue
-        raw_difficulty = int(normal(4,2))
-        difficulty = max(4,raw_difficulty)
+        family = scaled(3)
+        raw_difficulty = int(normal(3 + family, 2))
+        if family != 1 or not case.get('role', True) or not case.get('known', True):
+            continue
+        difficulty = max(4, raw_difficulty)
         mean,variation = (4800,F(1440)) if raw_difficulty < 4 else (difficulty*1200,binary32(F(difficulty*1200)*F(0.3)))
         payment = int(binary32(normal(mean,variation)))
         acceptance = min(10,difficulty+scaled(2))
@@ -122,7 +125,8 @@ if __name__ == '__main__':
         for rank in [1,10]:
             for seed in range(1,17):cases.append({'seed':seed,'rank':rank,'live':False,'records':mixed})
         cases += [{'seed':12345,'rank':3,'live':False,'records':mixed,'role':False},
-                  {'seed':12345,'rank':3,'live':False,'records':mixed,'known':False}]
+                  {'seed':12345,'rank':3,'live':False,'records':mixed,'known':False},
+                  {'seed':5,'rank':3,'live':True,'records':mixed,'role':False}]
         (root/'cases.json').write_text(json.dumps(cases))
         result=subprocess.run([str(binary),str(data),str(base),str(root)],capture_output=True,text=True,timeout=240)
         assert result.returncode==0,result.stderr

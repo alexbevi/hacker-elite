@@ -1212,10 +1212,11 @@ message values are unchanged. There are still 30 behaviors, 60 exports and
 32 declared runtime pack files.
 
 The saved academic role replaces native's fixed English target lookup, supporting
-custom raw names/addresses. An unknown role returns no academic offer before
-difficulty draws instead of native's required-computer assertion. The three-way
-family draw still occurs. A known selected record without Name or a matching
-person fails the complete candidate instead of crashing; there is no reroll.
+custom raw names/addresses. An unknown role yields no offer after the family and
+difficulty draws. The original game asserts at its required-computer lookup.
+[Missing service replay](ordinary-missions.md#missing-record-services-in-type-4-offers).
+A selected record without Name or a matching person ends the attempt without
+a reroll.
 The canonical mailbox equals native internal@<company>.net under default
 world.companies, while custom company providers retain their authored mailbox.
 Native libc seeded-world parity remains outside the portable RNG/startup subset.

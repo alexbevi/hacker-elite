@@ -80,7 +80,8 @@ def expected(case, date, initial_financial, coverage=None):
         if kind in [1, 2]:
             draw(0, 1)  # The file branch coin precedes its empty target-pool guard.
         elif kind == 4:
-            draw(0, 2)  # This world has no academic, social or criminal role.
+            family = scaled(3)
+            normal(3 + family, 2)  # Difficulty comes before the missing service lookup.
         elif kind == 3 and banks:
             address, location, accounts = banks[scaled(len(banks))]
             if case.get("phase") in ["unknown", "empty"]:
@@ -271,6 +272,8 @@ if __name__ == "__main__":
                      for live in [False, True] for alias in [False, True])
         cases.extend({"seed": 34, "rank": 3, "live": live, "two_banks": True, "solvent": True}
                      for live in [False, True])
+        # TraceTransfer selects an NPC receiver whose name matches the registered handle.
+        cases.append({"seed": 34, "rank": 3, "live": True, "alias_player": True})
         for phase in ["unknown", "empty"]:
             cases.extend({"seed": seed, "rank": 3, "live": False, "phase": phase} for seed in [1, 12345, 24680])
         write_json(root / "cases.json", cases)

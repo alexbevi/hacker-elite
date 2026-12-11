@@ -1399,10 +1399,12 @@ draw. Connected targets skip the shuffle. Live offers consume both backdate
 draws and keep the current date.
 
 For type 4, Lua consumes the native three-way family draw: academic at 0, social
-at 1 and criminal at 2. An unknown/absent role returns no offer without retry,
-before difficulty draws. This is an explicit
-adapter-world difference from native's required named computer/assertion. With a
-known academic role, Lua preserves its four subtype filters, conditional
+at 1 and criminal at 2. It calculates difficulty using twelve draws before
+resolving the selected service. An unknown or absent role ends the attempt
+without an offer, retaining those draws. The original game asserts if its
+required named service is missing. [Missing service replay](../evidence/ordinary-missions.md#missing-record-services-in-type-4-offers).
+
+With a known academic role, Lua preserves its four subtype filters, conditional
 subject/qualification selection, registered-player exclusion, payment conversions
 and date-draw order.
 It uses the canonical employer mailbox; default world.companies supplies the native
@@ -1459,8 +1461,6 @@ board and RNG across the record round trip.
 [Empty result replay](../evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers),
 [Player record replay](../evidence/ordinary-missions.md#player-record-selection-in-type-4-offers).
 
-For social-security offers, an unknown/absent role returns no offer before
-family-specific draws.
 With a canonical role, difficulty is max(4,trunc(normal(4,2))); payment uses a
 binary32-stored normal with mean 1200*difficulty and a binary32 variation from
 the binary64 0.3 constant, then truncation and signed rounding toward zero to

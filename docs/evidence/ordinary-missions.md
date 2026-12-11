@@ -130,6 +130,27 @@ This compares the macOS endpoint through the employer selection and
 the empty switch branch. The default standalone rule follows the pinned
 Linux x86 conversion above.
 
+#### Missing record services in type-4 offers
+
+Replay `replay-om2s8don` ran the compiled Linux x86 dispatcher at `0x0813a850`
+with an employer already selected. The world lookup at `0x081706a0` returned
+null for the fixed database name. The replay recorded the assertion and stopped
+at the deliberate write to address zero. The Ghidra revision was
+`1792877132011:0c9fe5fc:15`.
+
+| Service | Constructor | Assertion store |
+| --- | --- | --- |
+| Academic | `0x08138f10` | `0x08139cb6` |
+| Social Security | `0x081380e0` | `0x08138bce` |
+| Criminal | `0x08136de0` | `0x08137cab` |
+
+All three paths consumed one family draw and twelve difficulty draws before
+the lookup. The assertion preceded the payment, subtype, record and backdate
+draws. The base rule retains the same consumed draws and ends the attempt
+without an offer when its saved role is unavailable. The three record generation
+contracts compare RNG, offer IDs and the unchanged world in initial and live
+fixtures, including after encoding and reopening the result.
+
 #### Empty record pools in type-4 offers
 
 A read-only replay of the pinned GOG Linux x86 game on macOS entered

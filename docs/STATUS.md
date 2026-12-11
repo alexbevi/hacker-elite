@@ -1039,6 +1039,8 @@ and [test-selection policy](TESTING.md).
   when financial history is known. The empty account lists leave no offer.
   TraceTransfer also declines saved additional Player accounts at either
   endpoint before drawing an amount.
+  A [missing type-4 record service](evidence/ordinary-missions.md#missing-record-services-in-type-4-offers)
+  ends the attempt after the family and difficulty draws.
 - Default ALL-file and remove-computer offers
   [draw their targets in computer-name index order](content/missions.md#remove-computer-generation).
   Ordinary and starter attempts [draw employers and fallback owners in company-name index order](content/missions.md#employer-and-fallback-owner-draws).

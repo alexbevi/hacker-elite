@@ -117,9 +117,9 @@ local function single_file(kind, date, employer, target, initial, connected, vie
 end
 
 local function academic(date, employer, initial)
+    local difficulty = math.max(3, truncate(normal(3.0, 2.0)))
     local target = host.academic_computer()
     if target == 0 then return end
-    local difficulty = math.max(3, truncate(normal(3.0, 2.0)))
     local mean = difficulty * 1000
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
     local acceptance = math.min(10, difficulty + scaled_draw(2))
@@ -184,9 +184,9 @@ local function academic(date, employer, initial)
 end
 
 local function social_security(date, employer, initial)
+    local difficulty = math.max(4, truncate(normal(4.0, 2.0)))
     local target = host.social_security_computer()
     if target == 0 then return end
-    local difficulty = math.max(4, truncate(normal(4.0, 2.0)))
     local mean = difficulty * 1200
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
     local acceptance = math.min(10, difficulty + scaled_draw(2))
@@ -229,9 +229,9 @@ local function social_security(date, employer, initial)
 end
 
 local function criminal(date, employer, initial)
+    local difficulty = math.max(5, truncate(normal(5.0, 2.0)))
     local target = host.criminal_computer()
     if target == 0 then return end
-    local difficulty = math.max(5, truncate(normal(5.0, 2.0)))
     local mean = difficulty * 1500
     local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
     local acceptance = math.min(10, difficulty + scaled_draw(2))
