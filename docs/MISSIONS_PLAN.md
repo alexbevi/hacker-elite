@@ -59,11 +59,12 @@ changes. Put new native observations in the linked evidence record.
    a single GrandTour award in the final report.
    [CounterAttack](evidence/session-start-date.md#continuing-standalone-counterattack-from-the-launch-warning),
    [unaligned ending](evidence/session-start-date.md#completing-the-unaligned-route-through-act-6).
-2. **LAN nodes and guarded access.** Stock kind-7 entry and return are blocked
-   on an unstaged retail node with an assigned page. When a qualifying capture
-   becomes available, record the entry page, permissions and Close destination
-   on the same physical LAN. The constructor audit, staged Guest page and
-   saved page-slot inventory already cover the available examples.
+2. **In-game LAN nodes and guarded access.** Entry and return for a stock
+   kind-7 File Server require an unstaged Uplink retail save containing that
+   node with an assigned entry page. Use that save to check the page, the
+   player's in-game permissions and where Close returns on the same LAN map.
+   The constructor audit, staged Guest page and saved page-slot inventory
+   cover the available examples.
    [Stock creation](evidence/ordinary-missions.md#stock-creation-and-profile-loading),
    [staged page controls](evidence/ordinary-missions.md#macos-file-server-controls-after-reload),
    [saved page inventory](evidence/session-start-date.md#saved-security-devices-and-lan-pages-from-the-recovered-hud-opening).

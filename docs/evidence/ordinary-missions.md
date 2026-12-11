@@ -4902,6 +4902,31 @@ LAN member, `data/lans/sample.txt` in `patch.dat`, has the same hash
 as the GOG member. The separate `world.dat` is byte-identical to GOG
 Linux's. This was a static inspection on macOS.
 
+The Ambrosia Mac packages `Uplink_1.3.2.sit`, `Uplink_1.3.3.sit` and
+`Uplink.sit` (1.3.4) match the catalogued SHA-1 values. All three share
+the same eight data archives, whose sole authored LAN is
+`data/lans/sample.txt`. That member matches the GOG Linux member byte
+for byte. The separate `world.dat` decodes to audio. The extracted
+packages contain no world profiles. In 1.3.4, the `Users/options` file
+starts with `SAV56`. The options reader at `0x10080100` opens this
+filename and checks that header before loading settings. The separate
+`Uplink_134_update.sit` matches its catalogued hash and contains only
+the replacement program, readme, registration and Finder resources.
+[Archived Ambrosia releases](https://www.macintoshrepository.org/11883-uplink)
+
+Read-only 32-bit PowerPC inspection traced the same 13 authored node tags
+to kinds 1, 2, 4, 5 and 8 through 16 in each build. In 1.3.2 and 1.3.3,
+the factories pass those kinds to typed cluster insertion. In 1.3.4,
+the factories call the node constructor and write the same kinds
+directly. In each build the `MAINSERVER` factory creates the File Server
+menu option and assigns kind 5 to the node.
+
+| Version | PEF executable SHA-256 | First authored tag reference | Main Server kind assignment |
+| --- | --- | --- | --- |
+| 1.3.2 | `9a23da0bf0b510edc4cdb228fd1db2803d91eddadb0e1a94848ae02da4711a8a` | `0x100bc168` | `0x100c07e0` |
+| 1.3.3 | `37df0b4bdf8a526bfe87750805741d175273ad82ee19c48be1dcb95cea8b2d46` | `0x100bc0d8` | `0x100c0750` |
+| 1.3.4 | `edca221f32001eddec0b84f735dda57c12b73c521f3f31a49bf8253a031d4c5e` | `0x100d2434` | `0x100cc298` |
+
 The local Linux demo and Strategy First Windows demo both identify as
 version 1.0 in the unpacked executables. Each supplies six archives with
 281 file members. None are LAN definitions or profiles. The Linux package
