@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
+#include "fixtures/financial_bank_birth.h"
 #include "game/company_world.h"
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
@@ -67,13 +68,14 @@ void emptyBankPool(const ContentSet &content, const SessionState &original) {
         [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
         [](std::string_view key) {
             require(key == "data/wordlist.txt", "Unexpected fallback bank resource");
-            constexpr std::string_view words = "alpha beta gamma\\n";
+            constexpr std::string_view words = "alpha beta gamma\n";
             return std::vector<std::uint8_t>(words.begin(), words.end());
         }};
-    for (const bool accountChange : {false, true}) {
+    for (const auto &capture : Test::financialBankBirths) {
+        const bool accountChange = capture.missionType == 7;
         auto state = original;
-        state.randomSeed = accountChange ? 6 : 2;
-        state.uplinkRating = accountChange ? 10 : 1;
+        state.randomSeed = capture.seed;
+        state.uplinkRating = capture.rank;
         std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address)->running = false;
         const auto before = encodeSessionRecord(state, content);
 
@@ -101,29 +103,40 @@ void emptyBankPool(const ContentSet &content, const SessionState &original) {
         childInput.randomSeed = prefix.state();
         auto expected = preparePublicBank(content, childInput, state.companyWorld->companies.front().name, source);
         const auto *bank = expected.state.findFinancialBank(expected.address);
-        require(bank && bank->previousNumber() && bank->entries().empty() &&
-                    expected.state.findComputer(expected.address)->highSecurity,
-                "Fallback bank fixture requires empty accounts and initialized authority");
+        const auto *host = expected.state.findHost(expected.address);
+        const auto *computer = expected.state.findComputer(expected.address);
+        require(bank && host && computer, "Fallback bank is missing canonical facts");
+        require(expected.address == capture.address && host->location == capture.location,
+                "The created bank's location differs from the retail replay");
+        require(bank->entries().empty() && bank->previousNumber() == capture.previousNumber,
+                "The created bank's account index differs from the retail replay");
+        require(expected.state.randomSeed == capture.registeredCursor,
+                "The bank registration cursor differs from the retail replay");
+        require(computer->highSecurity && computer->cypherDifficulty == 300 && computer->loginDifficulty == 100 &&
+                    computer->passwordChallenge == SessionPasswordChallenge{std::string(capture.password), 300},
+                "The created bank's login requirements differ from the retail replay");
         SessionRandom rng(expected.state.randomSeed);
         if (accountChange) rng.draw(1, 1); // The second selector sees the newly created bank.
         terms(rng); // Empty account lists consume no index draw.
         expected.state.randomSeed = rng.state();
 
-        auto actual = MissionGeneration(content).generate(state, false, &source);
-        require(actual.sameWorld(expected.state) && encodeSessionRecord(state, content) == before,
+        const auto actual = MissionGeneration(content).generate(state, false, &source);
+        require(actual.randomSeed == capture.cutoffCursor && actual.sameWorld(expected.state) &&
+                    encodeSessionRecord(state, content) == before,
                 "Financial attempt lost or repeated its bank birth, drew an empty account or posted an offer");
         const auto saved = encodeSessionRecord(actual, content);
-        require(decodeSessionRecord(saved, state.profile, content).sameWorld(actual),
+        auto reopened = decodeSessionRecord(saved, state.profile, content);
+        require(reopened.sameWorld(actual),
                 "Fallback bank or its RNG did not survive save/reload");
 
-        actual.randomSeed = state.randomSeed;
-        SessionRandom repeat(actual.randomSeed);
+        reopened.randomSeed = state.randomSeed;
+        SessionRandom repeat(reopened.randomSeed);
         missionPrefix(repeat);
         repeat.draw(1, 1);
         if (accountChange) repeat.draw(1, 1);
         terms(repeat);
         expected.state.randomSeed = repeat.state();
-        require(MissionGeneration(content).generate(actual, false, &source).sameWorld(expected.state),
+        require(MissionGeneration(content).generate(reopened, false, &source).sameWorld(expected.state),
                 "Next financial attempt recreated an already published empty bank");
 
         MissionGeneration withoutResources(content);

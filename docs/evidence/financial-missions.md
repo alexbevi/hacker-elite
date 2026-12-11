@@ -1249,9 +1249,34 @@ in the current computer index. The factory starts with no customer accounts.
 
 The [standalone generator](../content/missions.md#financial-generation-policy)
 keeps the birth and proceeds through the terms draws. It declines when the
-native builder reaches a missing account and keeps the resulting RNG. The
-focused account-change generation check also covers type 3 and verifies the
-birth, terms draws, repeat selection and save round trip.
+native builder reaches a missing account and keeps the resulting RNG.
+
+### Public-bank birth before an empty-account assertion
+
+A read-only replay of the pinned Linux x86 game entered the explicit-kind
+dispatcher `0x0813ef50` with one eligible employer and an offline bank.
+It used the standalone fixture's portable samples, starting after the
+weighted kind draw. The adapters supplied the accepted map coordinates,
+the computer and word indexes, screen registration and libc operations.
+The replay used the calibrated truncation at `0x08143eb7` after Ghidra's
+emulated x87 conversion. [Conversion evidence](session-start-date.md#bounded-draw-arithmetic-across-builds)
+
+The first selector called the compiled public-bank factory, which
+registered a new type-8 bank and linked its world location. The factory
+seeded its account cursor, generated the administrator password and
+left the account tree empty. The type-7 destination selector then drew
+from a singleton pool containing that same bank. Both branches
+reached their empty-account assertions with a single new bank registered.
+
+| Kind | Portable seed | Bank coordinates | Bank address | Initial account cursor | RNG at bank registration | RNG at assertion |
+| ---: | ---: | --- | --- | ---: | ---: | ---: |
+| 3 | 2 | (529, 263) | `460.13.257.601` | 689551 | 646284097 | 708578652 |
+| 7 | 6 | (302, 208) | `185.196.352.658` | 614790 | 199370389 | 1386316103 |
+
+`account-change-generation-contract` checks both branches against the
+[captures](../../tests/fixtures/financial_bank_birth.h), including the
+generated password and login difficulties. It reopens the declined
+standalone attempt and checks that a later attempt reuses the saved bank.
 
 ### Empty accounts at offer construction
 

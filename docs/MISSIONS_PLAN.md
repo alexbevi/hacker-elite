@@ -86,6 +86,8 @@ changes. Put new native observations in the linked evidence record.
   cutoffs for identical or registered account references.
   The [empty-account replay](evidence/financial-missions.md#empty-accounts-at-offer-construction)
   verified the native assertion and draw boundary for type 3 and type 7.
+  The [bank-birth replay](evidence/financial-missions.md#public-bank-birth-before-an-empty-account-assertion)
+  matched the registered bank and cutoff draws for both kinds.
   The standalone fixtures decline there and reopen the retained bank.
   The [Linux starter replay](evidence/session-start-date.md#linux-starter-redraws-after-a-same-owner-pair)
   verified both redraws after a same-owner pair and the viewing-rank override.
