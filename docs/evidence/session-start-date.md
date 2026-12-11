@@ -11428,9 +11428,13 @@ The case runs through scheduled delivery-server births using the opening's
 supplied world source.
 On synthetic assets, `session-startup-contract` checks
 the warm-up, the first-save deadlines and insertion order for all nine
-ordinary notifications, and saved world reopening. [Recorded macOS opening
-draws](#recorded-macos-opening-draws) provide a retail reference. The
-standalone draw comparison and remaining campaign notification outcomes are
-still open.
+ordinary notifications, and saved world reopening.
+[Replays of macOS opening draws](#replaying-independent-retail-seeds-through-startup)
+document the adapters and the boundaries they reach. The paired Linux replays
+match the draw stream and ordered notifications through the final unaligned
+report at [seed 7](#seeded-linux-registered-ticks-through-act-6) and
+[seed 123456](#independent-linux-unaligned-ending-at-seed-123456).
+The [mission plan](../MISSIONS_PLAN.md#open-work) tracks remaining campaign
+acceptance.
 [Session opening](../content/sessions.md#session-starting-date-and-world-warm-up),
 [startup driver](../../tests/session_startup.py).
