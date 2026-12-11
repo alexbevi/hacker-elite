@@ -119,6 +119,8 @@ publication. Preparation and restore retain the existing rollback and selection
 rules. Runtime v279 adds these hosts, and saves retain the existing type-10
 shape in body 61. [Generation and admission checks](../../tests/remove_user_generation.py)
 cover the ordered target pool, selected birth, live publication and reopening.
+The empty-pool check compares the scheduled birth to an isolated factory call
+and reopens the assigned objective and new character in a fresh process.
 
 ### Remove-computer generation
 

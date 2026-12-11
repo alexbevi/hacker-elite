@@ -270,8 +270,8 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     const auto caseName = std::string(mode.substr(2));
     Json config;
     if (!restore && !recurrence) std::ifstream(root / ((framing ? caseName : std::string("user")) + ".json")) >> config;
-    const bool framingBirth = mode == "--frame-person-birth";
-    const bool birth = mode == "--user-birth" || customPerson || framingBirth;
+    const bool defaultPersonBirth = mode == "--frame-person-birth" || mode == "--user-birth";
+    const bool birth = defaultPersonBirth || customPerson;
     const auto emptyMask = config.is_object() ? config.value("empty_mask", 0) : 0;
     IcuData icu(data);
     std::vector<fs::path> packs{base};
@@ -280,9 +280,9 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     if (customBank || badFactory)
         packs.push_back(root / (badFactory ? "frame-bad-factory" : "frame-bank-factory"));
     const auto content = ContentSet::load(packs, &icu);
-    const bool restoreFramingBirth = mode == "--frame-person-birth-restore";
+    const bool restorePersonBirth = mode == "--frame-person-birth-restore" || mode == "--user-birth-restore";
     auto savedCase = caseName;
-    if (restoreFramingBirth) savedCase = "frame-person-birth";
+    if (restorePersonBirth) savedCase.resize(savedCase.size() - std::string_view("-restore").size());
     else if (restore) savedCase = framing ? "frame-bank-birth" : "user";
     if (recurrence) savedCase = customBank ? "frame-bank-custom" : "frame-bank-birth";
     const auto home = root / (savedCase + "-profiles");
@@ -299,7 +299,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());
         require(opening.state()->sameWorld(saved->state) && opening.state()->missions.back().type == (framing ? 5u : 10u),
                 "Reopening changed the person assignment or its schedule");
-        if (restoreFramingBirth) {
+        if (restorePersonBirth) {
             Json observed;
             std::ifstream(root / (savedCase + "-observed.json")) >> observed;
             const auto reopened = wire(*opening.state(), content);
@@ -307,7 +307,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
             const auto &assignments = reopened.at("missions");
             require(std::ranges::find(assignments, expected) != assignments.end() &&
                         reopened.at("population") == observed.at("after").at("population"),
-                    "Reopening lost the framing assignment or its newborn");
+                    "Reopening lost the person assignment or its newborn");
         }
         if (recurrence) {
             GameSession game;
@@ -410,7 +410,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
                           {"eligible", person && before.findPerson(person->person)->targetable && facts.status == 0}});
     }
     Json observed{{"before", wire(before,content)}, {"after", wire(state,content)}, {"actors", std::move(actors)}};
-    if (framingBirth) {
+    if (defaultPersonBirth) {
         auto input = before;
         input.randomSeed = config.at("birth_seed").get<std::uint32_t>();
         const auto reader = resources.reader();

@@ -3615,6 +3615,35 @@ The standalone default filters Player in the
 an eligible person. `remove-user-generation-contract` covers ordinary
 selection, empty-pool births and save/reopen.
 
+#### Linux Remove User with no eligible characters
+
+A read-only Ghidra replay used the pinned GOG Linux x86 executable and entered
+type 10 through `MissionGenerator::GenerateMission` `0x0813ee60`. The supplied
+name index contained a targetable character at status 1, the untargetable
+Player and the untargetable employer contact. The two normals and the
+acceptance roll consumed 25 samples before `GetRandomPerson` called
+`GeneratePerson` `0x08156cc0` without a selection draw.
+
+The compiled person factory registered one character through
+`World::CreatePerson` `0x081709e0`, then called the connection reset and record
+generator. The replay supplied the name, home and phone, recorded the
+person-index insertion, and checked the reset and record-generator calls at
+their fixture boundaries. The factory used twelve age samples and two draws
+for photo and voice. The offer factory then consumed the two date draws with
+bounds 96 and 60, for 41 samples in this fixture. `Mission::SetCompletion`
+`0x08104e80` stored the new character's name as the sole objective and
+`CompanyUplink::CreateMission` `0x08103920` inserted the offer into an empty
+board backed by fixture list storage. At the same world clock of 2010-03-24
+12:30, the opening offer was dated 2010-03-23 12:15 and the live offer retained
+the world date. Both offered 15,200 with a Contact ceiling of 16,720.
+
+The [standalone scheduled check](../../tests/remove_user_generation.py)
+compares the birth with an isolated ordinary person created from the cursor
+after the acceptance roll. It checks the new character and world records,
+the offer's objective and terms, and the cursor after both date draws. A fresh
+standalone process reopens the assigned offer and the saved population. The
+original-game replay stops after publication in memory.
+
 ### Earned Remove User arrest and payment
 
 `ConsequenceGenerator::MissionCompleted_TraceUser` `0x08123be0` resolves the

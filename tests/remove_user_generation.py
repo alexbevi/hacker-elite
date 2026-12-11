@@ -14,11 +14,8 @@ from mission_generation import binary32
 from remove_computer_generation import fixtures, pack
 
 
-def verify(mode, observed, seed):
-    before, after = observed['before'], observed['after']
-    random = ConstructorRandom(seed)
+def offer_terms(random, companies):
     assert random.draw(0, 2**31 - 1) * 100 // 2**31 >= 70
-    companies = preorder(before['company_world']['companies'])
     while companies[random.scaled(len(companies))]['name'] != 'Fixture Company':
         pass
     difficulty = max(8, int(random.normal(8, 2)))
@@ -26,6 +23,13 @@ def verify(mode, observed, seed):
     deviation = binary32(extended(F(difficulty * 1900) * F(0.3)))
     payment = int(F(int(binary32(random.normal(mean, deviation))), 100)) * 100
     acceptance = min(10, difficulty + random.scaled(3))
+    return difficulty, payment, acceptance
+
+
+def verify(mode, observed, seed, birth_seed):
+    before, after = observed['before'], observed['after']
+    random = ConstructorRandom(seed)
+    difficulty, payment, acceptance = offer_terms(random, preorder(before['company_world']['companies']))
     offer = after['mission_board']['offers'][0]
     mission = offer['mission']
     pool = [row['name'] for row in preorder(observed['actors']) if row['eligible']]
@@ -36,12 +40,16 @@ def verify(mode, observed, seed):
         assert not pool and mission['data'] == 'ALL'
         random.draw(0, 0)
     else:
-        assert not pool and mission['data'] == after['population']['people'][-1]['name']
+        assert not pool and random.state == birth_seed
+        birth = observed['birth']
+        for field in ('actor_world', 'npc_world', 'population', 'financial', 'hosts', 'company_world'):
+            assert after[field] == birth[field], field
+        assert mission['data'] == birth['population']['people'][-1]['name']
+        random = ConstructorRandom(birth['random_state'])
 
-    if mode != 'user-birth':
-        random.scaled(96)
-        random.scaled(60)
-        assert after['random_state'] == random.state
+    random.scaled(96)
+    random.scaled(60)
+    assert after['random_state'] == random.state
     assert mission['type'] == 10 and mission['id'] == before['mission_board']['next_mission_id']
     assert mission['difficulty'] == difficulty and mission['payment'] == payment
     assert offer['minimum_rating'] == min(10, difficulty) and offer['accept_rating'] == acceptance
@@ -65,11 +73,14 @@ if __name__ == '__main__':
         end}'''
         pack(root, base, 'user-factory', [('world.person-factory', 'person-factory-v1', custom)])
         seed = next(seed for seed in range(1, 1000) if ConstructorRandom(seed).draw(0, 2**31 - 1) * 100 // 2**31 >= 70)
-        write_json(root / 'user.json', dict(seed=seed))
-        for mode in ['user', 'user-birth', 'user-custom', 'user-restore']:
+        random = ConstructorRandom(seed)
+        offer_terms(random, [{'name': 'Fixture Company'}] + [{'name': ''}] * 7)
+        birth_seed = random.state
+        write_json(root / 'user.json', dict(seed=seed, birth_seed=birth_seed))
+        for mode in ['user', 'user-birth', 'user-custom', 'user-restore', 'user-birth-restore']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), '--' + mode],
                                     capture_output=True, text=True, timeout=90)
             assert result.returncode == 0, result.stderr
-            if mode != 'user-restore':
-                verify(mode, json.loads((root / (mode + '-observed.json')).read_text()), seed)
+            if not mode.endswith('-restore'):
+                verify(mode, json.loads((root / (mode + '-observed.json')).read_text()), seed, birth_seed)
         print('Remove User offer vectors, ordered selection, person birth, admission and saved reopening passed')
