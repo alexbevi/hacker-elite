@@ -723,6 +723,9 @@ and [test-selection policy](TESTING.md).
   [within Faith's CPU turn](evidence/ordinary-missions.md#faith-purge-during-a-cpu-cycle).
   Both faction victories [derive their winning codes](content/sessions.md#campaign-victory)
   from the four saved New Game draws.
+  The [macOS Arunmor replay](evidence/ordinary-missions.md#arunmor-winning-code-after-native-reload)
+  retained the full code and description after the original game reopened
+  the live recovery save and ran the containment scene.
   The [Revelation Tracker](content/tasks.md#revelation-tracker) opens from Software
   and shows the current tracked infections after its listening delay.
   [Act 6](content/sessions.md#revelation-investigation-reports) publishes

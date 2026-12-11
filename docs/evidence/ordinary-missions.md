@@ -10998,6 +10998,36 @@ queues containment. The earned mask `0x3882485c` produces
 code generator at `0x0805a680`. The save reopens with its playable victory
 and retains the award and code through containment and all three Act 6 reports.
 
+##### Arunmor winning code after native reload
+
+The macOS 1.6.9 recovery callback at `0x100129eb0` calls the code setter
+at `0x100011770` with the Arunmor result. The eligibility, description and
+full code getters are at `0x100011830`, `0x100011840` and `0x100011890`.
+The code getter uses the saved mask at `Game+0x60`. These addresses refer
+to `/macOS/Uplink`, Ghidra revision `1792887617858:aebc3458:3`.
+
+Replay `route-3kpws7cm` used three processes and private copies of a seed-7
+first save. The probe supplied the faction, program versions and mask
+`0x78563412`. It created the Arunmor File Server through the native
+factory, ran the launch, and dispatched the outbreak ticks and raid through
+the native queue. After opening the armed save in a second process, it called
+native disinfection on the seven tracked computers. Only the last call
+completed objective 4. The award brought the balance from 3,000 to 53,000
+credits and the scores from 1/0 to 21/20. The code was
+`ARUEHGEBKDBFEDBACAC` and the description was
+“Completed the storyline with Arunmor”.
+
+The original profile writer at `0x1000024d0` saved that live result. A third
+process opened it through the profile loader at `0x100002020`. The getters
+returned the same code and description, with normal clock speed and no
+obituary. The save retained the award, cleared assignment, recovery notice
+and containment deadline. The reopened campaign consumed the pending stop
+flag and dispatched scene 3 at its saved deadline plus one second. The code
+and award held. This replay uses staged campaign inputs and direct native
+disinfection calls. The standalone `console-page-contract` exercises the
+player-operated cleanup and reopens the award and identical full code with
+the same mask.
+
 ##### CounterAttack with a missing delivery server
 
 Ghidra's Linux x86 functions `Run_Act5Scene2` at `0x0814d700` and
