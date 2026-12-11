@@ -305,7 +305,7 @@ struct Fixture {
             }
             if (generated) {
                 if (mode.starts_with("lan-radio-")) target.lanTopology->find(5)->authoredNote = receiverNote;
-                if (mode == "lan-radio-page-less") {
+                if (mode.starts_with("lan-radio-page-less")) {
                     target.lanTopology->nodes.push_back({10, LanNodeKind::FileServer, 300, 120, 2});
                     target.lanTopology->links.push_back({3, 10, 3});
                 }
@@ -3103,6 +3103,21 @@ void retainedLanRadioJourney(Fixture &f, SDL_Renderer &renderer) {
     require(readout->bounds.w, "The retained tuner did not show its controls");
     require(status->caption == "Waiting for a reply...", "Page-less entry cleared the pending radio status");
     require(frequencyInk() == ink, "The retained tuner did not draw its frequency");
+    if (f.name == "lan-radio-page-less-miss") {
+        require(game.lanRadioFrequency() == 1611, "Page-less entry changed the pending signal's frequency");
+        t.click("hud_lanview");
+        advanceLanRadio(t);
+        require(!t.desktop.takeError() && status->caption == "No receiver answered" &&
+                    t.button("lan_title")->bounds.w && game.currentLanNode()->id == pageLess &&
+                    game.lanConnectionEpoch() == connection && !game.remoteIdentity() &&
+                    std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter, pageLess}) &&
+                    network().find(receiver)->visibility == 0 && network().links == links &&
+                    game.state()->randomSeed == seed,
+                "A retained signal with no reply changed the staged LAN or closed its view");
+        t.click("lan_title");
+        require(readout->bounds.w, "A retained signal with no reply replaced the transmitter page");
+        return;
+    }
     t.click("lan_radio_up_fine");
     require(game.lanRadioFrequency() == 1612, "The retained transmitter could not retune its pending signal");
     t.click("hud_lanview");
@@ -5293,7 +5308,7 @@ int main(int argc,char **argv) {
         if (mode.starts_with("lan-radio-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
             if (mode.starts_with("lan-radio-pursuit")) lanRadioPursuitJourney(f, *renderer);
-            else if (mode == "lan-radio-page-less") retainedLanRadioJourney(f, *renderer);
+            else if (mode.starts_with("lan-radio-page-less")) retainedLanRadioJourney(f, *renderer);
             else lanRadioJourney(f, *renderer);
             return 0;
         }

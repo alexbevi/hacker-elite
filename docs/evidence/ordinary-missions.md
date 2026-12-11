@@ -6119,12 +6119,27 @@ its timer sequence if the transmitter status widget still exists.
 physical LAN and current frequency independently of the active node.
 A match appends the receiver to the staged path and dispatches its page.
 
-The standalone `lan-radio-contract` stages an unassigned File Server node
-after a transmitter with a pending signal. It checks that the tuner still
-draws and accepts a frequency change when LAN View is closed. The reply uses
-the new tuning, appends the receiver after the File Server and closes LAN View.
-The test checks that the wired graph, connection and RNG are preserved.
-The native comparison uses static evidence.
+A read-only replay of the pinned Linux x86 game staged a File Server in
+slot 10 with entry ID −1. With the signal pending, the compiled wired
+extension and Connect handlers entered node 10 on path `[0, 2, 3, 10]`,
+reset authority to Guest at level 10 and left both interfaces and the
+timer in place. `GciMainLoop` dispatched each of the 13 callbacks only
+after its deadline. The harness supplied the clock, paused world updates
+and recorded interface requests.
+
+At 161.1 GHz, the final callback queued the miss caption and left the
+path, active node and interfaces in place. In a second run, the compiled
+fine-tuning handler (`0x080ab0f0`) changed the pending frequency to
+161.2 GHz. The final callback appended receiver 5 to the same path,
+requested page 25 and requested closure of LAN View. It left a later
+matching receiver undiscovered. Both runs preserved the physical LAN
+and wires and made no random draw.
+
+The standalone `lan-radio-contract` checks both outcomes through the
+staged File Server, including the retained tuner and overlay on a miss
+and receiver page replacement on a hit. The replay uses a synthetic
+entry ID and observes page requests. Stock entry through an assigned
+File Server page remains open.
 
 ##### Radio reply after path retraction
 

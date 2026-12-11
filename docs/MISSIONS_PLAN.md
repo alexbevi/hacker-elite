@@ -112,6 +112,8 @@ changes. Put new native observations in the linked evidence record.
   The [radio pursuit replay](evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
   matched both world-update outcomes at timer equality and the receiver
   handoff when the reply ran first.
+  The [page-less radio replay](evidence/ordinary-missions.md#radio-retained-at-a-node-with-no-entry-page)
+  matched a miss and a retuned hit after entering a staged File Server.
 
 ## Native fidelity gates
 
