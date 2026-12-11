@@ -19,6 +19,9 @@ changes. Put new native observations in the linked evidence record.
    The [Maiden Flight welcome replay](evidence/ordinary-missions.md#maiden-flight-welcome-with-limited-gateway-memory)
    verified the ARC handoff with full, fragmented and contiguous gateway
    space, including the saved file bank, assignment and both deadlines.
+   The [Maiden Flight Console replay](evidence/ordinary-missions.md#maiden-flight-through-the-native-console-and-arc-inbox)
+   verified the saved infection, ARC mailbox settlement and all three retained
+   campaign deadlines in the original game.
    The [inquiry response](evidence/ordinary-missions.md#campaign-computer-logs)
    now retains Revelation 0.7 even when the mainframe is absent. A missing
    Agent leaves the previous version in place.

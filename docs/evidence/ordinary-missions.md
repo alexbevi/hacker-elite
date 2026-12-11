@@ -1091,6 +1091,35 @@ The probe invoked the launch and reply handlers through the debugger and
 kept a native copy of the issued attachment across the branch reload.
 The standalone check above covers the File Copier, Console and mail journey.
 
+##### Maiden Flight through the native Console and ARC inbox
+
+A separate windowed macOS 1.6.9 replay staged Act 2 scene 1 and an existing
+launch deadline in a private copy of the seed-7 registration save. It sent a
+Player message through `Message::Send` at `0x10013b8d0` and dispatched ARC's
+inbox through `Person::Update` at `0x10013d690`. The reply issued Maiden
+Flight, Revelation 1.0 and the 10,000-credit advance. A second inbox visit
+while the target was clean left the assignment and balance intact.
+
+The fixture copied the issued executable into the Arunmor Internal
+Services file bank, connected through the public relay and staged one
+bypassed device with a trace active. It opened the native Console and
+called the RUN continuation directly at `0x10004f130`. The launch added
+one attempt, stopped the target, recorded infection version 1.0, emptied
+the file bank and returned the Player to the gateway.
+
+A fresh retail process reopened the infected target and the active
+assignment. The next ARC inbox visit paid 10,000 credits, changed the raw
+scores by +6 Uplink and −6 Neuromancer, and removed Maiden Flight. It
+recorded objective 5, advanced to Act 2 scene 4 with ARC alignment,
+retained Revelation 1.0, set Faith 0.1, and added an Act 3 deadline six
+hours later. The launch and counteroffer deadlines kept their dates.
+Another fresh process reopened the same balance, scores, objective,
+infection and all three deadlines. A duplicate inbox report left the
+balance and deadlines intact.
+
+The standalone `campaign-startup-contract` passed on macOS. Its acceptance
+case earns and reopens the objective through File Copier, Console and mail.
+
 ##### Arunmor counteroffer after ARC payment
 
 On macOS the scheduler dispatches scene events through `0x100147c30`.
