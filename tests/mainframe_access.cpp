@@ -3158,6 +3158,15 @@ void lanRadioPursuitJourney(Fixture &f, SDL_Renderer &renderer) {
     t.click("lan_radio_up_fine");
     t.click("lan_radio_test");
     advanceLanRadio(t, std::span(lanRadioDelays).first(lanRadioDelays.size() - 1));
+    if (f.name == "lan-radio-pursuit-equality") {
+        state.speed = 1;
+        tick(lanRadioDelays.back());
+        require(state.connected && game.currentLanNode()->id == transmitter &&
+                    std::ranges::equal(game.lanPath(), std::array{router, hub, transmitter}) &&
+                    pursuit.phase == LanPursuitPhase::Caught && pursuit.administrator == transmitter,
+                "A live pursuit tick did not mark the meeting at radio timer equality");
+        return;
+    }
     t.frame(true, lanRadioDelays.back());
     require(game.currentLanNode()->id == transmitter && pursuit.phase == LanPursuitPhase::Following,
             "Radio replied at equality or pursuit ran with the world paused");
@@ -5283,7 +5292,7 @@ int main(int argc,char **argv) {
         }
         if (mode.starts_with("lan-radio-")) {
             Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
-            if (mode == "lan-radio-pursuit") lanRadioPursuitJourney(f, *renderer);
+            if (mode.starts_with("lan-radio-pursuit")) lanRadioPursuitJourney(f, *renderer);
             else if (mode == "lan-radio-page-less") retainedLanRadioJourney(f, *renderer);
             else lanRadioJourney(f, *renderer);
             return 0;

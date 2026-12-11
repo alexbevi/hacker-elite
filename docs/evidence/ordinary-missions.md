@@ -6178,12 +6178,25 @@ dispatches `Game::Update` (`0x0805ab80`) and its world update.
 after the radio callback has entered a matched receiver. A timer at
 exact equality remains pending.
 
+A read-only replay of the pinned Linux x86 game staged the administrator
+and Player at transmitter 3. The compiled `GciTimerFunc` at `0x08176570`
+queued the final `Script85` callback for 1,250 ms. At equality with
+the world paused, `GciMainLoop` retained the timer and pursuit stayed
+in the following phase. At 1,251 ms, the loop dispatched the reply
+before its idle callback. The reply took the Player to receiver 5
+on path `[0, 2, 3, 5]`. The native pursuit update left the administrator
+at node 3 with its original deadline. The next admitted frame also
+kept the Player connected and pursuit in the following phase.
+
+With the same staged timer and the world admitted at 1,250 ms, the
+retail loop left the timer pending and pursuit marked the Player caught
+at transmitter 3. The replay stops that branch at the mark. It supplies
+the input and clock values and invokes compiled pursuit at the idle
+callback when the staged world update is due.
+
 Desktop dispatches its active radio page's timers before preparing the
-world tick. The synthetic `lan-radio-contract` stages the administrator
-at the active transmitter, holds the final radio callback at equality,
-then admits both the reply and the world tick in one frame. The receiver
-becomes active and the following phase survives the next world tick.
-Native evidence for this tie is static.
+world tick. The synthetic `lan-radio-contract` checks both equality
+outcomes and the following phase after the due reply.
 
 #### Default radio layouts
 
