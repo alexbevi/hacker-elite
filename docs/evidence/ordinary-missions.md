@@ -5148,6 +5148,26 @@ All 1,794 entry and note references resolved, and none pointed to the
 present without a node binding. A retail kind-7 entry, its permissions
 and its return page still require an unstaged source.
 
+##### Locally saved macOS profile inventory
+
+The macOS x86-64 1.6.9 loader reopened private copies of two existing
+profiles from the local Uplink application-support directory. Immediately
+after load, the probe walked each computer's LAN node array and used the
+native screen lookup at `0x1000d9ee0` on every assigned entry and note ID.
+It reproduced the seed-7 control's 518 entry and 391 note references.
+
+| Profile | LANs | Node entries | Assigned notes | Unresolved references | Kind-7 nodes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Local profile 1 | 42 | 502 | 376 | 0 | 0 |
+| Local profile 2 | 42 | 499 | 373 | 0 | 0 |
+
+Both source profiles remained byte-identical. The tested executable's
+`__TEXT,__text` section matches the packaged 1.6.9 executable
+with SHA-256 `05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+The two loaded graphs add 1,001 node observations. A kind-7 node with a
+saved entry page is still needed to check the page, permissions and
+Close destination.
+
 ##### LAN entry and Files return on Windows and Linux x86-64
 
 The pinned Windows x86 build registers Connect at `0x00450c30`

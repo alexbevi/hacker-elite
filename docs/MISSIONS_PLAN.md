@@ -91,7 +91,8 @@ changes. Put new native observations in the linked evidence record.
    cover the available examples.
    [Stock creation](evidence/ordinary-missions.md#stock-creation-and-profile-loading),
    [staged page controls](evidence/ordinary-missions.md#macos-file-server-controls-after-reload),
-   [saved page inventory](evidence/session-start-date.md#saved-security-devices-and-lan-pages-from-the-recovered-hud-opening).
+   [saved page inventory](evidence/session-start-date.md#saved-security-devices-and-lan-pages-from-the-recovered-hud-opening),
+   [local profile inventory](evidence/ordinary-missions.md#locally-saved-macos-profile-inventory).
 
 ## Mission families and LANs
 
