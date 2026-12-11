@@ -6730,6 +6730,31 @@ all occurrences of its name are excluded. When it runs again, every eligible
 occurrence contributes an entry pointing to it. The security sweep at
 `0x0816cd70` enumerates computer pointers and visits both objects.
 
+A staged replay of the pinned Linux x86 GOG executable ran the type-8
+dispatch at `0x0813ee60` up to entry to the offer constructor. It registered
+two targetable mainframes with the same name at distinct addresses and supplied
+a separate employer. The compiled tree walk, lookup, filter, draw scaling and
+fallback factory ran in Ghidra. The fixture supplied the company, new location
+and raw random samples. Adapters handled allocation, array storage, C library
+calls and the factory's page, file and record storage.
+
+- With both mainframes running, the pool contained two entries. One draw
+  selected the second entry, and the offer constructor received the first
+  computer. No factory ran.
+- With the first mainframe offline, the pool was empty. The selector made no
+  target draw, drew the fallback company and called the central-mainframe
+  factory once. The offer constructor received the new running, targetable
+  mainframe with external access closed. Name insertion kept all three equal
+  keys, and the compiled location lookup resolved each address independently.
+- After the first mainframe restarted in the same staged world, the pool
+  contained three entries. One draw selected the third entry, and the offer
+  constructor again received the first computer. No additional factory ran.
+
+The replay stops before retail offer publication. Standalone publication,
+admission and save reopening were checked with
+`ctest --test-dir build/release -R '^remove-computer-generation-contract$' --output-on-failure`
+on macOS.
+
 Standalone saves use address identity and accept repeated raw names on type-4
 computers of the same company. For masks 4 and 0x46, the default
 `missions.generate` inserts the saved computers into the name tree in creation

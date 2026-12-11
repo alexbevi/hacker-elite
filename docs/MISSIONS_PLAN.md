@@ -121,6 +121,9 @@ changes. Put new native observations in the linked evidence record.
   verified that both same-owner declines keep the registered computer and
   its location. The [single-file replay](evidence/ordinary-missions.md#single-file-target-birth)
   verified the same retention and the retry after a protected birth.
+  The [same-name mainframe replay](evidence/ordinary-missions.md#same-name-mainframe-fallback)
+  verified the type-8 selection slots, the fallback when the first mainframe
+  is offline, and distinct location lookup after the birth.
 - The [Linux framing replay](evidence/ordinary-missions.md#linux-framing-with-an-exhausted-person-pool)
   verified that an exhausted pool calls for a new person without a selection
   draw. The standalone check reopened the resulting framing assignment.
