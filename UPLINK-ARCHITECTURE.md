@@ -175,6 +175,8 @@ Low-version scene launches and Console share the
 [Revelation reports](docs/evidence/ordinary-missions.md#console-program-entry)
 with exposure-specific details and company names in the first two headline groups.
 Console presents the Faith result from the computer's post-run infection version.
+[CounterAttack at Faith 0.0](docs/evidence/ordinary-missions.md#counterattack-with-faith-00)
+uses the same inclusive cutoff with the zero version stored in the issued file.
 [Faith and offline recovery](docs/evidence/ordinary-missions.md#infection-dates-after-recovery)
 clear the version and preserve the last infection date through reload.
 [Destruction claims after recovery](docs/evidence/ordinary-missions.md#destruction-claims-after-infected-recovery)

@@ -1761,6 +1761,10 @@ Console shows the launch captions alone. The program effects and the
 result captions publish together after the console validates the text.
 [Native Faith results](../evidence/ordinary-missions.md#remote-faith-results)
 
+The issued Faith 0.0 from CounterAttack also runs from the remote user
+directory. On Revelation 3.0 the inclusive cutoff is 33, and each attempt
+advances the RNG once. [Issued-file check](../evidence/ordinary-missions.md#counterattack-with-faith-00).
+
 Version 3 adds `record_tracer() -> nil`. It replaces the saved address with
 the executing computer's address in the console transaction. A selected
 version 3 campaign reply can use that address after save and reopen.

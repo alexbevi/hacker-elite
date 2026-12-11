@@ -11130,6 +11130,19 @@ launch attempts. Scene 5 was scheduled at the launch date and scene 6 ten
 minutes later. The standalone `console-page-contract` checks the issued files,
 assignment and deadlines after the launch and after reopening the profile.
 
+Replay `replay-j768po5_` entered the compiled remote `run faith` command at
+`0x08090990` with a staged copy of the issued Faith 0.0 and one tracked
+Revelation 3.0 infection. It adapted the screen and location lookup, random
+source and list storage. `RunFaith` at `0x0814e030` used one bound-100 draw
+per command. A roll of 34 kept the infection and queued the two failure
+lines. A roll of 33 removed the tracked row before clearing the version and
+queued the two success lines. The recovery gate was closed in both cases.
+
+The standalone check uses the granted in-game login after reopening the
+launch, copies the issued file through the gateway to the target and runs
+it from the Console page. It checks both rolls, visible results, the saved
+RNG state and the retained assignment across reopening after each command.
+
 ##### CounterAttack with a missing delivery server
 
 Ghidra's Linux x86 functions `Run_Act5Scene2` at `0x0814d700` and

@@ -100,8 +100,16 @@ struct Fixture {
     }
     const FileBank &files()const {return *game.state()->findHost(Test::companyInternal)->files;}
     void connect() {
-        auto change=game.prepareConnection({"127.0.0.1",Test::companyInternal},true,*shared->content);game.commitConnection(change);
-        auto login=game.prepareAuthentication("admin","ordinary-private-key");require(bool(login),"Console fixture login failed");game.commitAuthentication(*login);
+        constexpr auto target = Test::companyInternal;
+        auto route = game.prepareConnection({"127.0.0.1", target}, true, *shared->content);
+        require(route.connected(), "The fixture computer was unavailable to the Console");
+        game.commitConnection(route);
+        const auto accounts = game.state()->findComputer(target)->accounts();
+        const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
+        require(admin != accounts.end(), "The fixture computer lost its administrator");
+        auto login = game.prepareAuthentication(admin->name, admin->password);
+        require(login.has_value(), "The fixture administrator could not open the Console");
+        game.commitAuthentication(*login);
     }
 };
 struct CopierView final : FileCopierPresentation {
@@ -510,7 +518,66 @@ void missingCounterAttack(Fixture &fixture) {
     }
 }
 
-void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+void transferCounterAttackFaith(Fixture &fixture, const SessionMission &mission, const FileData &faith) {
+    auto &game = fixture.game;
+    const auto &content = *fixture.shared->content;
+    auto &state = *game.state();
+    constexpr auto address = Test::companyInternal;
+    require(mission.links.size() == 1 && mission.codes.size() == 1, "CounterAttack needs one delivery site and login");
+    const auto &deliveryAddress = mission.links.front();
+    const auto *server = state.findHost(deliveryAddress);
+    require(server && server->files, "CounterAttack needs a saved delivery bank");
+    const auto *program = server->files->atMemory(3);
+    const auto access = parseAccessCode(mission.codes.front().value);
+    require(program && program->data == faith && access &&
+                std::ranges::find(state.codes, mission.codes.front()) != state.codes.end(),
+            "CounterAttack did not deliver its saved Faith version and login grant");
+    const auto sourceId = program->id;
+    auto fileServer = game.prepareConnection({"127.0.0.1", deliveryAddress}, true, content);
+    require(fileServer.connected(), "The mission's File Server did not accept the connection");
+    game.commitConnection(fileServer);
+    auto login = game.prepareAuthentication(access->key, access->code);
+    require(login.has_value(), "The mission's saved login did not authenticate");
+    game.commitAuthentication(*login);
+    require(game.permitsRemote(RemoteOperation::ListFiles), "The mission's login did not open its file bank");
+
+    GatewayDefinitions definitions;
+    definitions.load(*fixture.shared->resources);
+    const auto copier = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
+    require(copier.has_value(), "Could not launch File Copier for the Faith transfer");
+    auto view = std::make_shared<CopierView>();
+    game.attachFileCopier(*copier, view);
+    game.tasks()->select(*copier);
+    auto download = game.prepareRemoteFileTarget(FileSelection{sourceId, 3, FileTargetPosition{15, 140}});
+    game.commitFileTarget(download);
+    waitForCopier(fixture, *copier, FileCopierPhase::Destination);
+    const auto gatewaySlot = state.gateway.files.findPlacement(faith);
+    require(gatewaySlot.has_value(), "The gateway could not fit the delivered Faith");
+    auto store = game.prepareGatewayFileTarget({{}, *gatewaySlot});
+    game.commitFileTarget(store);
+    const auto *downloaded = state.gateway.files.atMemory(*gatewaySlot);
+    require(downloaded && downloaded->data == faith && state.findHost(deliveryAddress)->files->find(sourceId),
+            "Downloading Faith changed the program or removed the File Server copy");
+    const auto downloadedId = downloaded->id;
+    waitForCopier(fixture, *copier, FileCopierPhase::Source);
+
+    fixture.connect();
+    game.tasks()->select(*copier);
+    auto upload = game.prepareGatewayFileTarget({downloadedId, *gatewaySlot});
+    game.commitFileTarget(upload);
+    waitForCopier(fixture, *copier, FileCopierPhase::Destination);
+    const auto *targetBank = &*state.findHost(address)->files;
+    const auto remoteSlot = targetBank->findPlacement(faith);
+    require(remoteSlot.has_value(), "The infected target could not fit the delivered Faith");
+    auto install = game.prepareRemoteFileTarget(FileSelection{{}, *remoteSlot});
+    game.commitFileTarget(install);
+    const auto *installed = state.findHost(address)->files->atMemory(*remoteSlot);
+    require(installed && installed->data == faith && state.gateway.files.find(downloadedId),
+            "Uploading Faith lost the downloaded program or its version");
+}
+
+void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                            const fs::path &base, const fs::path &font) {
     {
         phase = "CounterAttack with no delivery server";
         Fixture missing(root, data, base, font, "counterattack-missing-server");
@@ -582,6 +649,36 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         game.save(storage, content);
         auto saved = reopen();
         require(saved.state()->sameWorld(launched), "The zero-Faith launch changed on reopen");
+
+        const auto assignment = *mission;
+        game.publish(saved, content);
+        transferCounterAttackFaith(fixture, assignment, {"Faith", 2, 3, 0, 0, 0.0f, 10});
+        Page page(fixture, renderer);
+        page.command("cd usr");
+        const auto check = [&](std::uint32_t seed, bool cleared) {
+            auto &state = *game.state();
+            state.randomSeed = seed;
+            auto expected = state;
+            SessionRandom random(seed);
+            const auto roll = (static_cast<std::uint64_t>(random.draw(0, INT32_MAX)) * 100) >> 31;
+            require(roll == (cleared ? 33 : 34), "The zero-Faith fixture did not select the intended roll");
+            expected.randomSeed = random.state();
+            if (cleared) {
+                auto target = std::ranges::find(expected.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+                target->revelationVersion = 0.0f;
+                expected.plotInfections->clear();
+            }
+            page.command("run faith");
+            if (cleared) page.suffix({"Program started.", "Cleanup succeeded.", "This computer is clear of Revelation."});
+            else page.suffix({"Program started.", "Cleanup failed.", "Revelation remains active."});
+            require(state.sameWorld(expected), "The issued zero-version Faith changed the wrong state");
+            game.save(storage, content);
+            expected.connected = false;
+            expected.route = {"127.0.0.1"};
+            require(reopen().state()->sameWorld(expected), "The zero-Faith Console result changed on reopen");
+        };
+        check(124, false);
+        check(60, true);
     }
     {
         phase = "paired CounterAttack deadlines";
@@ -625,66 +722,8 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                     assignment->codes.size() == 1 && launched.plotInfections == std::vector<std::string>{address},
                 "The CounterAttack launch lost its grant or initial infection");
         const auto mission = *assignment;
-        const auto *program = launched.findHost(deliveryAddress)->files->atMemory(3);
         const FileData faith{"Faith", 2, 3, 0, 0, 2.5f, 10};
-        require(program && program->data == faith &&
-                    std::ranges::find(launched.codes, mission.codes.front()) != launched.codes.end(),
-                "CounterAttack did not deliver its saved Faith version and login grant");
-        const auto connectTarget = [&] {
-            auto route = game.prepareConnection({"127.0.0.1", address}, true, content);
-            require(route.connected(), "The infected fixture was unavailable to the console");
-            game.commitConnection(route);
-            const auto accounts = game.state()->findComputer(address)->accounts();
-            const auto admin = std::ranges::find(accounts, "admin", &SessionComputerAccount::name);
-            require(admin != accounts.end(), "The infected fixture lost its administrator");
-            auto login = game.prepareAuthentication(admin->name, admin->password);
-            require(login.has_value(), "The current account could not open the infected console");
-            game.commitAuthentication(*login);
-        };
-        const auto sourceId = program->id;
-        auto fileServer = game.prepareConnection({"127.0.0.1", deliveryAddress}, true, content);
-        require(fileServer.connected(), "The mission's File Server did not accept the connection");
-        game.commitConnection(fileServer);
-        const auto access = parseAccessCode(mission.codes.front().value);
-        require(access.has_value(), "The mission's saved login could not be read");
-        auto login = game.prepareAuthentication(access->key, access->code);
-        require(login.has_value(), "The mission's saved login did not authenticate");
-        game.commitAuthentication(*login);
-        require(game.permitsRemote(RemoteOperation::ListFiles), "The mission's login did not open its file bank");
-
-        GatewayDefinitions definitions;
-        definitions.load(*fixture.shared->resources);
-        const auto copier = game.runInstalledSoftware("File_Copier", 1, content, "en", &definitions);
-        require(copier.has_value(), "Could not launch File Copier for the Faith transfer");
-        auto view = std::make_shared<CopierView>();
-        game.attachFileCopier(*copier, view);
-        game.tasks()->select(*copier);
-        auto download = game.prepareRemoteFileTarget(FileSelection{sourceId, 3, FileTargetPosition{15, 140}});
-        game.commitFileTarget(download);
-        waitForCopier(fixture, *copier, FileCopierPhase::Destination);
-        const auto gatewaySlot = launched.gateway.files.findPlacement(faith);
-        require(gatewaySlot.has_value(), "The gateway could not fit the delivered Faith");
-        auto store = game.prepareGatewayFileTarget({{}, *gatewaySlot});
-        game.commitFileTarget(store);
-        const auto *downloaded = launched.gateway.files.atMemory(*gatewaySlot);
-        require(downloaded && downloaded->data == faith && launched.findHost(deliveryAddress)->files->find(sourceId),
-                "Downloading Faith changed the program or removed the File Server copy");
-        const auto downloadedId = downloaded->id;
-        waitForCopier(fixture, *copier, FileCopierPhase::Source);
-
-        connectTarget();
-        game.tasks()->select(*copier);
-        auto upload = game.prepareGatewayFileTarget({downloadedId, *gatewaySlot});
-        game.commitFileTarget(upload);
-        waitForCopier(fixture, *copier, FileCopierPhase::Destination);
-        const auto *targetBank = &*launched.findHost(address)->files;
-        const auto remoteSlot = targetBank->findPlacement(faith);
-        require(remoteSlot.has_value(), "The infected target could not fit the delivered Faith");
-        auto install = game.prepareRemoteFileTarget(FileSelection{{}, *remoteSlot});
-        game.commitFileTarget(install);
-        const auto *installed = launched.findHost(address)->files->atMemory(*remoteSlot);
-        require(installed && installed->data == faith && launched.gateway.files.find(downloadedId),
-                "Uploading Faith lost the downloaded program or its version");
+        transferCounterAttackFaith(fixture, mission, faith);
 
         constexpr ConsoleRequest launch{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
         const auto sceneDates = [&](unsigned scene) {
@@ -719,7 +758,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
                 "The second launch lost its assignment or ten-minute deadline");
         const auto retainedMission = *repeat;
         for (auto next = nextScene(5); next < cutoff; next = nextScene(5)) {
-            if (!launched.connected) connectTarget();
+            if (!launched.connected) fixture.connect();
             auto purge = game.prepareConsole(launch);
             game.commitConsole(purge);
             require(launched.plotInfections->empty() && !launched.plotVictory &&
@@ -948,7 +987,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         clearWithoutAssignment();
 
         game.publish(reopened, content);
-        connectTarget();
+        fixture.connect();
         auto &resumed = *game.state();
         const auto before = resumed;
         auto cleared = game.prepareConsole(launch);
@@ -997,7 +1036,7 @@ void outbreakDeadlineChecks(const fs::path &root, const fs::path &data, const fs
         require(resumed.plotInfections == std::vector<std::string>{address} &&
                     sceneDates(5) == std::vector{outbreakDates.back() + 181},
                 "The surviving outbreak did not start another infection after victory");
-        connectTarget();
+        fixture.connect();
         const auto mailBeforePurge = resumed.mail;
         const auto noticesBeforePurge = resumed.messages;
         auto purge = game.prepareConsole(launch);
@@ -2088,7 +2127,7 @@ int main(int argc,char **argv) {
         programChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         cleanupChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         outbreakTickChecks(argv[3],argv[1],argv[2],argv[4]);
-        outbreakDeadlineChecks(argv[3],argv[1],argv[2],argv[4]);
+        outbreakDeadlineChecks(*renderer, argv[3], argv[1], argv[2], argv[4]);
         outbreakVictoryChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
         unalignedAftermathChecks(argv[3],argv[1],argv[2],argv[4]);
         tracerChecks(*renderer,argv[3],argv[1],argv[2],argv[4]);
