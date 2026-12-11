@@ -2038,6 +2038,37 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
     verifyShinyHammerIssue(game, content, storage, reader);
 }
 
+void verifyMissingAct4Delivery(const ContentSet &content, const Resources::Reader &reader, const SessionState &world,
+                               const WorldEvent &deadline, const std::string &target, const std::string &source,
+                               std::string_view name) {
+    auto remaining = *world.worldSchedule;
+    const auto due = remaining.detachDue(world.date);
+    require(std::ranges::count(due, deadline) == 1, "Expected the pending delivery scene to be due");
+    for (const auto &site : {target, source}) {
+        auto before = world;
+        std::ranges::find(before.companyWorld->computers, site, &SessionComputer::address)->name = "Unavailable delivery site";
+        auto candidate = before;
+        auto schedule = remaining;
+        candidate.worldSchedule.reset();
+        (void)runPlotScene(content, candidate, schedule, *deadline.plot, {});
+        candidate.worldSchedule = std::move(schedule);
+        require(candidate.plotPhase == deadline.plot && candidate.worldSchedule == remaining &&
+                    candidate.hosts == before.hosts && candidate.companyWorld == before.companyWorld &&
+                    candidate.missions == before.missions && candidate.missionBoard == before.missionBoard &&
+                    candidate.links == before.links && candidate.codes == before.codes && candidate.randomSeed == before.randomSeed,
+                "An absent Act 4 delivery site changed files, accounts, grants or deadlines");
+        require(candidate.messages.size() == before.messages.size() + 2, "An absent delivery site did not send both notices");
+        for (const auto &notice : std::span(candidate.messages).last(2)) {
+            require(notice.sender == "Problems@UplinkCorporation.net" && notice.date == candidate.date &&
+                        notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                        notice.links.empty() && notice.codes.empty(), "An absent delivery site sent an unexpected notice");
+        }
+        const auto branch = saveCampaignBranch(content, candidate, std::string(name) + (site == source ? "-missing-source" : "-missing-target"));
+        const auto reopened = prepareSession(branch, content, candidate.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(candidate), "The failed delivery or its notices changed on reopen");
+    }
+}
+
 void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -2095,17 +2126,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
         require(candidate.plotPhase == PlotScene{4, 3}, "Infiltration did not set its phase");
         return schedule;
     };
-    for (const auto &missingSite : {target, source}) {
-        auto missing = world;
-        std::ranges::find(missing.companyWorld->computers, missingSite, &SessionComputer::address)->name = "Unavailable research site";
-        const auto schedule = run(missing);
-        require(missing.hosts == world.hosts && missing.missions == world.missions &&
-                    missing.missionBoard == world.missionBoard && missing.randomSeed == world.randomSeed &&
-                    schedule.nextSequence == sequence && missing.messages.size() == world.messages.size() + 2 &&
-                    missing.messages[world.messages.size()].subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
-                    missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
-                "An absent infiltration site wrote a file, offer or deadline");
-    }
+    verifyMissingAct4Delivery(content, reader, world, deadline, target, source, "infiltration");
     for (const int faction : {-1, 0, 1}) {
         auto candidate = world;
         candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
@@ -2714,17 +2735,7 @@ void verifyLeaderIssue(GameSession &game, const ContentSet &content, const Sessi
         require(candidate.plotPhase == PlotScene{4, 2}, "The leader assignment did not set its phase");
         return schedule;
     };
-    for (const auto &missingSite : {target, source}) {
-        auto missing = world;
-        std::ranges::find(missing.companyWorld->computers, missingSite, &SessionComputer::address)->name = "Unavailable Arunmor site";
-        const auto schedule = run(missing);
-        require(missing.hosts == world.hosts && missing.missions == world.missions && missing.missionBoard == world.missionBoard &&
-                    missing.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
-                    missing.messages.size() == world.messages.size() + 2 &&
-                    missing.messages[world.messages.size()].subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
-                    missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
-                "Missing Arunmor infrastructure did not stop the leader scene before deposit and draws");
-    }
+    verifyMissingAct4Delivery(content, reader, world, deadline, target, source, "leader");
     const auto payload = FileData{"Revelation", 2, 3, 0, 0, 1.0f, 0};
     for (const int faction : {-1, 0, 1}) {
         auto candidate = world;

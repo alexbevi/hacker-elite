@@ -8512,6 +8512,36 @@ assignment's login to upload the copies through the delivery bank's free-space
 row. The checked mail send and world update settle 30 Gq for 30,000 credits
 and a one-point Faith increase. The paid state is verified on reopen.
 
+#### Leader and Infiltration when a delivery site is missing
+
+Read-only replays in the pinned GOG Linux x86 executable queued Leader
+(Act 4 scene 2) or Infiltration (Act 4 scene 3) with a later event still
+pending. For each scene the fixture removed either the target or the existing
+Arunmor File Server and ran all three factions. `EventScheduler::Update`
+`0x08169ce0` left the queue unchanged at the issuance deadline and
+dispatched only the issuance event one second later. With the target absent,
+the compiled factory performed only the target lookup. When the File Server
+was absent, it resolved the target first and then tried the File Server.
+
+| Scene | Missing site | Factory diagnostic line | Scene diagnostic line |
+| --- | --- | ---: | ---: |
+| Leader | Arunmor Internal Services | 3138 | 2121 |
+| Leader | Arunmor File Server | 3146 | 2121 |
+| Infiltration | ARC LAN | 3244 | 2167 |
+| Infiltration | Arunmor File Server | 3252 | 2167 |
+
+Every case sent the two notices to the Player with the dispatch date. The
+compiled callbacks made no RNG draw, deposit, account insertion, grant,
+direct assignment, board publication or follow-up. The later event kept its
+deadline. Native `Message::Save` and `Message::Load` retained the two envelopes,
+distinct bodies and dates in order through an in-memory file adapter.
+
+The standalone `campaign-startup-contract` checks both missing dependencies
+for each scene in a generated world. Separate saved profiles reopen the two
+notices, the later deadlines and the existing files, accounts and grants.
+The standalone English catalog uses the same compatibility body for both
+notices.
+
 #### Repeated Leader and Infiltration offers
 
 Linux Act 4 scene 2 at `0x0814ac80` calls the Leader factory at

@@ -846,9 +846,12 @@ Arunmor allies receive the assignment and access immediately. Other factions
 get a board offer with visibility rank 10 and automatic acceptance rank 99.
 That path schedules `(4, 14)` seven days later plus scaled R(2) hours. Both
 paths then schedule `(4, 8)` four days later plus scaled R(5) hours.
+
 An absent target or delivery server produces two compatibility notices before
-the deposit, account or draws. A full existing bank still allows the account,
-objective and deadlines. Each repeated dispatch attempts another program
+the deposit, account or draws. [Delivery failure and reopening](../evidence/ordinary-missions.md#leader-and-infiltration-when-a-delivery-site-is-missing).
+
+A full existing bank still allows the account, objective and deadlines.
+Each repeated dispatch attempts another program
 deposit and gives its new assignment or offer a separate login and deadline.
 
 [The reply](mail.md#arunmors-controlled-test-reply) can settle objective 2
@@ -938,8 +941,10 @@ the existing [body 137 table](#federal-investigation-bulletin).
 
 Act 4 scene 3 resolves ARC's LAN and the existing Arunmor File Server in
 that order. If either is absent, it posts two compatibility notices and
-ends the scene before consuming draws. It scales four letter draws in reverse
-order for the temporary File Server login and adds the `infiltrate` account
+ends the scene before consuming draws. [Delivery failure and reopening](../evidence/ordinary-missions.md#leader-and-infiltration-when-a-delivery-site-is-missing).
+
+It scales four letter draws in reverse order for the temporary File Server
+login and adds the `infiltrate` account
 with security 3. It deposits the nine 10 Gq encrypted Revelation fragments
 with indices 0 through 8 into the existing ARC LAN bank. Each file grows the
 bank by 10 Gq only if it cannot fit. It leaves the File Server's data intact.
