@@ -157,6 +157,30 @@ The standalone academic, social and criminal generation contracts cover
 empty banks in both initial and live attempts. Their independent vectors
 check the final RNG state, next mission ID and published offers.
 
+#### Player record selection in type-4 offers
+
+The pinned Linux x86 dispatcher at `0x0813a850` was replayed for all
+four academic, two Social Security and three criminal subtypes with
+an employer already selected. Each compiled query handed off to a
+fixture with two matching records. `RecordBank::GetRandomRecord` at
+`0x0811d4f0` used one scaled draw to select either record. The
+selected record's `Name` was compared with the registered name at
+`Player+0x260` using `strcmp`.
+
+All nine subtypes returned null when the selected name matched the
+Player. Each consumed 28 draws from family selection through the
+return, except the academic qualification subtype, which consumed 29.
+The factory made one selection and stopped before person lookup,
+mission construction or backdating. The other-name controls used
+the same draw counts and reached `World::GetPerson` at `0x08170870`,
+where the replay stopped. Adapters supplied the filtered lists,
+record fields and raw samples.
+
+The standalone generation contracts compare the board, next ID and
+RNG against independent vectors for Player records in all three
+families. They also check the retained record banks and reopen the
+generated state through the save codec.
+
 ### Plot-company opening
 
 `WorldGenerator::GenerateAll` `0x08162650` generates the specific world and

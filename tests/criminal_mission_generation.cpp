@@ -120,7 +120,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         for (std::size_t i = 0; i < input.hosts.size(); ++i)
             require(input.hosts[i].files == generated.hosts[i].files,
                     "Criminal generation changed file data");
-        std::cout << Json{{"date", input.date}, {"result", summary(generated, content)}} << '\n';
+        const auto record = encodeSessionRecord(generated, content);
+        const auto reopened = decodeSessionRecord(record, input.profile, content);
+        require(encodeSessionRecord(reopened, content) == record, "Criminal generation changed across save and reload");
+        std::cout << Json{{"date", input.date}, {"result", summary(reopened, content)}} << '\n';
     }
     const auto input = world(content, Json::array({{{"Name", "Zoë Person"}, {"Convictions", "None"}}}));
     const auto custom = ContentSet::load({base, root / "custom"}, &data);

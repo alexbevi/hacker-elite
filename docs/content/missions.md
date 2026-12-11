@@ -1451,7 +1451,11 @@ Security and criminal. The branch draws difficulty, payment, acceptance and
 subtype before looking up eligible records. The academic qualification subtype
 also selects a qualification before the lookup. An empty result ends the
 attempt with the draws already consumed and the board unchanged.
-[Native empty-record replay](../evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers)
+If the selected record matches the registered Player name, the attempt
+ends after the selection draw. The three generation checks compare the
+board and RNG across the record round trip.
+[Empty result replay](../evidence/ordinary-missions.md#empty-record-pools-in-type-4-offers),
+[Player record replay](../evidence/ordinary-missions.md#player-record-selection-in-type-4-offers).
 
 For social-security offers, an unknown/absent role returns no offer before
 family-specific draws.
