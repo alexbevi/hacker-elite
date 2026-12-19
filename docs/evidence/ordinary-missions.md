@@ -10123,8 +10123,10 @@ Linux-style second pass and queues its successor one minute later.
 The test takes the newly issued Revelation from gateway memory and uses
 fixture credentials and Firewall Bypass to upload
 and run it through Console at distinct targets with room for the file.
-The clock stays fixed during the launches. The twentieth tracked infection
-queues victory ten seconds later, ahead of the original defeat deadline.
+The clock stays fixed during the launches. The standalone replay saves and
+reopens the nineteenth infection before using the same issued executable for
+the twentieth. That infection queues victory ten seconds later, ahead of the
+original defeat deadline.
 The checked terminal save pays the 50,000-credit award, withdraws the
 assignment and reopens with objective 9 complete. Read-only emulation of
 the pinned Linux code generator at `0x0805a680` returns the same

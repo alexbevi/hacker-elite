@@ -797,8 +797,10 @@ for the complete campaign group.
 Set `HE_GRAND_TOUR_FIXTURE` to a new directory path when running
 `grand-tour-journey` to retain the generated save after the paid ShinyHammer
 bulletin. With the same path, `grand-tour-resume` opens a temporary copy and runs
-both endings from the earned launch. The victory path checks player-operated
-infections and the award. A separate save branch lets the deadline expire and
+both endings from the earned launch. The victory path reopens after the
+nineteenth infection, uses the issued file in Console for the twentieth, and
+reopens again with the release queued before checking the award.
+A separate save branch lets the deadline expire and
 checks that the assignment and balance survive the defeat. A branch with only
 one free 3 Gq run at launch verifies that Tracker installs and both attachments
 survive reload before the defeat deadline. Each path reopens its terminal save.

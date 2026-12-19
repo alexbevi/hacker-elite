@@ -5430,6 +5430,7 @@ void finishEarnedGrandTour(GameSession &game, const ContentSet &content, const R
         return entry && entry->data == payload && !gatewayBefore.find(entry->id);
     });
     require(issued != files.entries().end(), "GrandTour's issued Revelation did not enter gateway memory");
+    const auto issuedId = (*issued)->id;
     const auto localSlot = files.memoryIndex(static_cast<std::int32_t>(issued - files.entries().begin()));
     require(localSlot >= 0, "GrandTour's issued Revelation lost its gateway slot");
 
@@ -5474,8 +5475,30 @@ void finishEarnedGrandTour(GameSession &game, const ContentSet &content, const R
                             : target.running && targetFiles == filesBeforeRun,
                 "GrandTour's Console run applied the wrong shutdown or file effects for its version");
         if (game.tasks()->record(*bypass)) game.tasks()->remove(*bypass);
+        if (infections() == 19) {
+            const auto checkpoint = *game.state();
+            game.save(storage, content);
+            auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+            require(reopened.state()->sameWorld(checkpoint) && reopened.state()->generation == game.state()->generation,
+                    "GrandTour changed at the nineteenth infection on reopen");
+            game.publish(reopened, content);
+            const auto &resumed = *game.state();
+            const auto *program = resumed.gateway.files.atMemory(localSlot);
+            require(resumed.plotInfections == checkpoint.plotInfections && !resumed.connected &&
+                        !revelationReleased(content, resumed) && !resumed.plotVictory &&
+                        campaignEvent(resumed, {5, 5}) == outbreak && campaignEvent(resumed, {5, 6}) == defeat &&
+                        std::ranges::none_of(resumed.worldSchedule->events, [](const auto &event) {
+                            return event.plot == PlotScene{5, 7};
+                        }) &&
+                        std::ranges::find(resumed.missions, mission) != resumed.missions.end() &&
+                        program && program->id == issuedId && program->data == payload &&
+                        !game.tasks()->first("File_Copier"),
+                    "GrandTour lost its pending deadlines, assignment or issued program on reopen");
+            copier = std::make_shared<CampaignCopier>(game, content, reader);
+            game.attachFileCopier(copier->handle(), copier);
+        }
         if (infections() == 20) break;
-        require(!revelationReleased(content, infected), "GrandTour released Revelation before the twentieth infection");
+        require(!revelationReleased(content, *game.state()), "GrandTour released Revelation before the twentieth infection");
     }
 
     const auto &released = *game.state();
