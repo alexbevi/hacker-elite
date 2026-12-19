@@ -72,6 +72,8 @@ callback checks can continue with the existing standalone fixtures.
   The [Frame User check](content/missions.md#frame-user-generation) covers
   Accept and Contact from copies of the same generated offer through the
   saved assignment.
+  The [academic qualification checks](content/missions.md#ordinary-generation-context)
+  also cover expiry and a saved NPC attempt for a generated offer.
 
 ## Native fidelity gates
 

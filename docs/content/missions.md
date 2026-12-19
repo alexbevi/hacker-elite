@@ -1466,6 +1466,10 @@ An expiry branch preserves the generated offer at exactly 30 days. The next
 weekly sweep removes it from the second board row and leaves the first row
 intact. A prepared Accept cannot restore the expired offer, and the removal
 and next sweep persist across reopening.
+The [NPC uptake check](../../tests/npc_mission_uptake.cpp) follows a generated
+academic offer from the strict seven-day age gate through assignment and reopen.
+Its named attempt consumes the queued mission after its deadline, with no record
+edit or payment.
 The [MS8c5c paid journey](../evidence/academic-records.md#ms8c5c-paid-academic-journey)
 checks default/custom generation through existing Desktop controllers, real
 qualification edits, incomplete retry, payment and Finance/Status. A test-only
