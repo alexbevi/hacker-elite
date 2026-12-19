@@ -99,6 +99,7 @@ if __name__ == '__main__':
         assert all('outcome=' + value in logged.stderr for value in ['money-transferred', 'transfer-refused', 'retained', 'money-consequences']), logged.stderr
         assert all('settlement=' + value in logged.stderr for value in ['transferred', 'refused', 'none']), logged.stderr
         assert not run('recurring').stderr and not run('restart').stderr
+        assert not run('generated-uptake').stderr
         homes = [root / run / name for run in ['on', 'off']
                  for name in ['transferred', 'refused', 'self', 'player', 'retained', 'skip', 'forced', 'conditional']]
         homes += [root / name for name in ['default-continuous', 'default-restarted', 'refused-continuous', 'refused-restarted']]

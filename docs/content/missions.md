@@ -227,6 +227,11 @@ selection, amounts, terms, texts and cadence through these same operations.
 When a scheduled attempt creates an empty fallback bank and declines, the
 bank, consumed RNG and successor deadline publish together and survive reopen.
 
+The [NPC transfer check](../../tests/npc_transfer_attempt.cpp) follows a
+generated account-change offer through age-based uptake, saved assignment and
+settlement. Reopening preserves the selected accounts, transfer amount and
+receipt histories.
+
 [Native arithmetic/order](../evidence/account-change-missions.md#generation-and-arithmetic)
 and [independent default/custom checks](../../tests/account_change_generation.py)
 cover initial/live offers and typed save/load. Automatic/Contact assignment and

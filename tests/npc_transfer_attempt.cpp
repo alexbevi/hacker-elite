@@ -126,6 +126,94 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     require(state.findHost(request.source.bank)==host&&state.findPerson(actor)==person&&state.findComputer(request.source.bank)==bank,"NPC transfer moved borrowed owners");
     f.game.save(SessionStorage(home),content);const auto bytes=record(state,content);std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';
 }
+void generatedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    phase = "generated transfer uptake";
+    constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
+    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    auto initial = model(content);
+    for (auto &owner : initial.npcWorld->people) {
+        owner.missions.clear();
+        owner.status = 0;
+    }
+    for (auto &person : initial.population->people)
+        person.targetable = person.id == actor;
+    initial.findPerson(actor)->ratings.uplink = 30;
+    initial.missionBoard->offers.clear();
+    auto &bankHost = *std::ranges::find(initial.hosts, Test::companyInternal, &SessionHost::address);
+    bankHost.targetable = true;
+    for (const auto number : {50, 3, 6})
+        editAccount(initial, number, [](auto &value) { value.balance = 20000; });
+    initial.uplinkRating = 10;
+    initial.randomSeed = 20;
+
+    auto offered = MissionGeneration(content).generate(initial);
+    require(offered.missionBoard->offers.size() == 1, "Generation did not produce one account-change offer");
+    const auto offer = offered.missionBoard->offers.front();
+    require(offer.mission.id == initial.missionBoard->nextMissionId && offer.mission.type == 7 &&
+                offer.mission.accountChange.has_value() && !offer.mission.npcPriority,
+            "Generated offer lost its account-change objective, identity or ordinary priority");
+    const auto request = *offer.mission.accountChange;
+    require(request.source != request.destination && request.amount > 0,
+            "The settlement fixture needs distinct NPC accounts and a positive amount");
+
+    const auto dueDate = offer.date + 7 * 86400;
+    Fixture fixture(content, reader, home, std::move(offered));
+    auto &game = fixture.game;
+    auto &schedule = *game.state()->worldSchedule;
+    std::erase_if(schedule.events, [](const auto &event) { return event.kind == uptake; });
+    const auto deferred = dueDate + 1000000;
+    for (auto &event : schedule.events) event.date = deferred;
+    std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
+    schedule.insert(uptake, dueDate - 1);
+    schedule.insert(uptake, dueDate);
+    game.state()->loanInterestNext = deferred;
+    const SessionStorage storage(home);
+    const auto reopen = [&] {
+        auto &live = *game.state();
+        game.save(storage, content);
+        auto opening = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
+        require(opening.state()->sameWorld(live), "Generated transfer checkpoint changed on reopen");
+        game.publish(opening, content);
+    };
+    const auto sweep = [&](std::uint32_t date) {
+        auto &live = *game.state();
+        live.date = date;
+        live.worldNextUpdate = date - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+
+    reopen();
+    const auto seed = game.state()->randomSeed;
+    sweep(dueDate);
+    require(game.state()->missionBoard->offers == std::vector{offer} && queue(*game.state()).missions.empty() &&
+                game.state()->randomSeed != seed,
+            "NPC dispatch did not leave the generated offer on the board at seven days");
+    sweep(dueDate + 1);
+    const auto &assigned = *game.state();
+    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, &WorldEvent::kind);
+    require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
+                event != assigned.worldSchedule->events.end() && event->agent == assigned.findPerson(actor)->name,
+            "Generated transfer lost its identity, objective or named attempt");
+    const auto attemptDate = event->date;
+
+    phase = "generated transfer settlement";
+    reopen();
+    sweep(attemptDate);
+    require(queue(*game.state()).missions == std::vector{offer.mission}, "Transfer ran at exact deadline");
+    const auto before = *game.state();
+    const auto source = before.financialAccount(request.source)->balance;
+    const auto destination = before.financialAccount(request.destination)->balance;
+    sweep(attemptDate + 1);
+    const auto &after = *game.state();
+    require(after.financialAccount(request.source)->balance == source - request.amount &&
+                after.financialAccount(request.destination)->balance == destination + request.amount &&
+                extent(after, request.source) == extent(before, request.source) + 1 &&
+                extent(after, request.destination) == extent(before, request.destination) + 1 &&
+                queue(after).missions.empty() && after.account == before.account && after.missions == before.missions,
+            "Generated transfer lost its settlement, receipts or mission removal");
+    reopen();
+}
 enum class InvestigationEvidence { SuspiciousConnection, OrdinaryConnection, ReceiptsOnly };
 
 void chain(const ContentSet &content, const Resources::Reader &reader, const fs::path &home, InvestigationEvidence evidence) {
@@ -254,6 +342,7 @@ int main(int argc,char **argv) {
     try {
         if(argc!=6&&argc!=7)return 2;const IcuData icu{fs::path(argv[1])};const fs::path base=argv[2],root=argv[3],font=argv[5];const std::string mode=argv[4];
         Resources resources;resources.load(root/"dataset",ResourceVariant::MacOS);const auto reader=resources.reader();
+        if(mode=="generated-uptake") { generatedUptake(ContentSet::load({base}, &icu), reader, root/mode); return 0; }
         if(mode=="recurring"||mode=="restart") {recurring(icu,base,root,font,reader,mode=="restart");return 0;}
         if(mode=="inspect") {
             const auto content=ContentSet::load({base,root/"attempt-late"},&icu);
