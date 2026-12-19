@@ -9,13 +9,15 @@ changes. Put new native observations in the linked evidence record.
 
 ## Open work
 
-1. **Built-in campaign.** Check remaining NPC actions, objectives, replies,
-   grants, program handoffs and ending variants against their native triggers
-   and saved effects. Include outbreak and recovery responses where applicable.
-   The [GrandTour replay](evidence/ordinary-missions.md#macos-grandtour-continuation-from-paid-shinyhammer)
-   used debugger-driven infections. Keep that distinction when assessing
-   a player-operated route. See [campaign actions](content/sessions.md#campaign-agent-actions)
-   and [endings](content/sessions.md#selected-campaign-endings).
+1. **Built-in campaign.** The [standalone Console journey](evidence/ordinary-missions.md#macos-grandtour-victory)
+   exercises player-operated GrandTour through the terminal save. The
+   [macOS continuation](evidence/ordinary-missions.md#macos-grandtour-continuation-from-paid-shinyhammer)
+   verifies the saved assignment and ending with debugger-driven infections.
+   The open comparison needs the player-operated trigger, the captured outbreak
+   or recovery state, and the outcome after reopening. Check remaining NPC
+   actions, objectives, replies, grants, program handoffs and ending variants
+   against their triggers and saved effects. Use the [campaign actions](content/sessions.md#campaign-agent-actions)
+   and [endings](content/sessions.md#selected-campaign-endings) contracts.
 
    Older saves with both a notice and a pending submission for the same
    recipient need independent evidence of arrival order.
@@ -25,45 +27,53 @@ changes. Put new native observations in the linked evidence record.
    for the known-order case.
 
 2. **In-game LAN nodes and guarded access.** Stock kind-7 File Server entry
-   is blocked on an unstaged retail save with an assigned entry page. Check
-   the page, player permissions and where Close returns on the same map.
+   needs an unstaged retail save with an assigned entry page. On that save,
+   capture the layout and reachable route, enter the page with the recorded
+   permissions, and check where Close returns on the same map.
    The [constructor audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
    and [profile inventory](evidence/ordinary-missions.md#locally-saved-macos-profile-inventory)
    explain the missing input. The [staged Guest page](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
-   covers controls only.
+   verifies the page controls on the staged layout. For other LAN tools and
+   guarded routes, compare the [saved graph and reachable path](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
+   before using a generated layout as evidence. Include the active node,
+   staged hops and retained page in [LAN entry](content/authentication.md#external-lan-router)
+   checks.
 
-## Mission families and LANs
+## Mission families
 
-- As native constructors become available, check remaining no-offer paths.
-  Compare employer draws, same-owner declines, starter redraws, and world
-  changes retained on failure. Preserve unsupported branches' probability.
+- **Generation.** As native constructors become available, check remaining
+  no-offer paths. Compare employer draws, same-owner declines, starter redraws,
+  and world changes retained on failure. Preserve unsupported branches'
+  probability.
   Use the [dispatch evidence](evidence/ordinary-missions.md#where-offers-come-from),
   [weighted endpoints](evidence/ordinary-missions.md#weighted-no-offer-endpoints-across-builds),
   [financial cases](evidence/financial-missions.md) and
   [scheduled generation contract](content/missions.md#scheduled-world-events).
-- Verify board visibility, Accept, Contact, failure, expiry and NPC uptake
-  independently for each affected family and deadline. Preserve the scope
-  limits of the [account-change journey](evidence/account-change-missions.md#generated-paid-ui-continuation)
+- **Admission and continuation.** Verify board visibility, Accept, Contact,
+  failure, expiry and NPC uptake independently for each affected family and
+  deadline. Follow the same offer ID across the board, assignment or NPC queue,
+  and the next saved boundary. Preserve the scope limits of the
+  [account-change journey](evidence/account-change-missions.md#generated-paid-ui-continuation)
   and [career checks](testing/recipes.md#career-progression).
-- Check LAN tools and guarded routes against the captured layout. Match the
-  [saved graph and reachable path](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
-  before using a generated layout as evidence. Include the active node,
-  staged hops and retained page when testing [LAN entry](content/authentication.md#external-lan-router).
 
 ## Native fidelity gates
 
-- Compare construction, warm-up, registration and live updates at the same
-  boundaries. Record the build, input stream, adapters, scheduler passes and
-  save/reopen point. Distinguish [macOS opening draws](evidence/session-start-date.md#recorded-macos-opening-draws)
+- **Opening and live scheduler.** Compare construction, warm-up, registration
+  and live updates at the same boundaries. Record the build, input stream,
+  adapters, scheduler passes and save/reopen point. Distinguish
+  [macOS opening draws](evidence/session-start-date.md#recorded-macos-opening-draws)
   from the Linux two-pass scheduler. The existing Linux comparisons reach
   Act 6 for [seed 7](evidence/session-start-date.md#seeded-linux-registered-ticks-through-act-6)
   and [seed 123456](evidence/session-start-date.md#independent-linux-unaligned-ending-at-seed-123456).
   Full draw parity and [other breach inputs](evidence/session-start-date.md#matching-the-three-confirmed-breaches)
-  remain open.
-- Check person and computer updates, notification triggers and plot outcomes.
-  Observe replies, grants, Agent status at investigator selection and birth,
-  and scene-appended logs. For each new plot callback, check equal-date
-  ordering against the nine ordinary notifications across reload.
+  remain open. The [seed-7 first-offer comparison](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer)
+  gives a starting checkpoint for the unadapted opening. Pin the input and
+  identify the first differing draw or constructor input before extending the
+  sweep. The captured-input board comparison is a separate checkpoint.
+- **Callback effects.** Check person and computer updates, notification triggers
+  and plot outcomes. Observe replies, grants, Agent status at investigator
+  selection and birth, and scene-appended logs. For each new plot callback,
+  check equal-date ordering against the nine ordinary notifications across reload.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
   [parallel deadlines](content/sessions.md#campaign-scene-queue) and
   [investigator selection](evidence/ordinary-missions.md#investigator-selection-at-the-inquiry-loss-deadline).
