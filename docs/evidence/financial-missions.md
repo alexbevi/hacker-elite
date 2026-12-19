@@ -1275,8 +1275,11 @@ reached their empty-account assertions with a single new bank registered.
 
 `account-change-generation-contract` checks both branches against the
 [captures](../../tests/fixtures/financial_bank_birth.h), including the
-generated password and login difficulties. It reopens the declined
-standalone attempt and checks that a later attempt reuses the saved bank.
+generated password and login difficulties. The standalone check runs both
+declines at a live mission-generation deadline, then compares the next
+scheduled attempt with and without reopening. Both continuations retain the
+new bank. A separate direct retry selects the same mission kind again to check
+that its bank selector reuses the saved bank.
 
 ### Empty accounts at offer construction
 

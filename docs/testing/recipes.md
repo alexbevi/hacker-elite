@@ -690,7 +690,9 @@ It compares independent numeric/RNG/order vectors, native texts and Contact,
 source-only links, same-account/cross-bank selection, owner-name rejection,
 unknown/empty banks and no account mutations. Default/custom saved objectives,
 selected negative amounts/terms/cadence, invalid arguments, late/module failure
-and legacy/cadence host isolation cover the v18 publication boundary. Pair with
+and legacy/cadence host isolation cover the v18 publication boundary. The
+fallback-bank fixture also drives type-3 and type-7 declines at a scheduled
+deadline and compares uninterrupted and reopened continuation. Pair with
 financial-mission-generation-contract and mission-generation-contract when
 changing their shared parent/host context. These synthetic vectors do not prove
 native libc-seed parity or earned recurring paid UI acceptance.

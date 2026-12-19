@@ -65,11 +65,11 @@ Json summary(const SessionState &state, const ContentSet &content) {
     return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId}, {"offers", offers}};
 }
 void scheduledEmptyBank(const ContentSet &content, SessionState initial, const SessionState &expected,
-                        std::string_view bank, const fs::path &root) {
+                        std::string_view bank, const fs::path &root, unsigned missionType) {
     Resources resources;
     resources.load(root, ResourceVariant::MacOS);
     const auto reader = resources.reader();
-    const auto home = root / "scheduled-empty-bank";
+    const auto home = root / ("scheduled-empty-bank-" + std::to_string(missionType));
     fs::create_directory(home);
     auto profile = initial.profile;
     profile.stage = OnboardingProfile::Stage::GatewaySelected;
@@ -95,6 +95,13 @@ void scheduledEmptyBank(const ContentSet &content, SessionState initial, const S
     auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
     GameSession game;
     game.publish(opening, content);
+    auto &schedule = *game.state()->worldSchedule;
+    // Keep recurring events restored on opening outside the two generation ticks.
+    for (auto &event : schedule.events)
+        if (event.kind != WorldEventKind::MissionGeneration) event.date = later;
+    std::ranges::sort(schedule.events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
     const auto before = *game.state();
     auto queue = *before.worldSchedule;
     queue.events.erase(queue.events.begin());
@@ -113,7 +120,40 @@ void scheduledEmptyBank(const ContentSet &content, SessionState initial, const S
             "The no-offer bank birth omitted canonical world state");
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
-    require(reopened.state()->sameWorld(after), "Reopening changed the empty-bank birth or its scheduled successor");
+    require(reopened.state()->sameWorld(after) && reopened.state()->generation == after.generation,
+            "Reopening changed the empty-bank birth or its scheduled successor");
+
+    GameSession resumed;
+    resumed.publish(reopened, content);
+    const auto next = queue.events.front().date;
+    for (auto *session : {&game, &resumed}) {
+        auto &live = *session->state();
+        live.date = next;
+        live.worldNextUpdate = next - 1;
+        const auto seed = live.randomSeed;
+        auto equality = session->prepareLiveWorldUpdate();
+        session->commitSecurity(equality);
+        require(live.worldSchedule == queue && live.randomSeed == seed,
+                "Generation after a bank birth ran at deadline equality");
+        live.date = next + 1;
+        live.worldNextUpdate = next;
+    }
+    (void)queue.detachDue(next + 1);
+    queue.insert(WorldEventKind::MissionGeneration, next + 43200);
+    const auto beforeNext = *game.state();
+    auto uninterrupted = game.prepareLiveWorldUpdate();
+    auto replay = resumed.prepareLiveWorldUpdate();
+    require(game.state()->sameWorld(beforeNext) && resumed.state()->sameWorld(beforeNext) &&
+                replay.state().sameWorld(uninterrupted.state()) && replay.state().worldSchedule == queue &&
+                replay.state().randomSeed != beforeNext.randomSeed,
+            "Scheduled generation after an empty-bank birth diverged or lost its cadence");
+    game.commitSecurity(uninterrupted);
+    resumed.commitSecurity(replay);
+    const auto &continued = *resumed.state();
+    const auto *savedBank = continued.findFinancialBank(bank);
+    require(continued.sameWorld(*game.state()) && continued.findHost(bank) && continued.findComputer(bank) &&
+                savedBank && *savedBank == *beforeNext.findFinancialBank(bank),
+            "The next scheduled attempt lost the published bank after reopening");
 }
 
 void emptyBankPool(const ContentSet &content, const SessionState &original, const fs::path &root) {
@@ -177,7 +217,7 @@ void emptyBankPool(const ContentSet &content, const SessionState &original, cons
         require(actual.randomSeed == capture.cutoffCursor && actual.sameWorld(expected.state) &&
                     encodeSessionRecord(state, content) == before,
                 "Financial attempt lost or repeated its bank birth, drew an empty account or posted an offer");
-        if (accountChange) scheduledEmptyBank(content, state, actual, expected.address, root);
+        scheduledEmptyBank(content, state, actual, expected.address, root, capture.missionType);
         const auto saved = encodeSessionRecord(actual, content);
         auto reopened = decodeSessionRecord(saved, state.profile, content);
         require(reopened.sameWorld(actual),
