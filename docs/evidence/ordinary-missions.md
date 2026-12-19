@@ -11023,10 +11023,10 @@ second deadline pending. Retail reopened the terminal report at speed 0.
 The bundled `world.plot-scene` rule uses
 `assign_repeatable_special_for_player` with the existing
 `org.hackerelite.base:plot.revelation-launch.*` catalog entries. The
-standalone campaign check asserts both launches, three installed files,
-both deadline pairs and the first defeat through reopening. Standalone
-saves preserve mail attachments and freeze the pending queue with the
-terminal report.
+standalone campaign check asserts both launches, the order of each appended
+mail pair, three installed files and both deadline pairs. It reopens the
+first defeat through the terminal report path. Standalone saves preserve
+mail attachments and freeze the pending queue with the terminal report.
 
 <a id="campaign-victory"></a>
 `Disinfected` at `0x0814e8a0` removes the host from the infection list.

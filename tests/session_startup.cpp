@@ -10,6 +10,7 @@
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "game/session_security.h"
+#include "game/terminal_session.h"
 #include "game/session_mail.h"
 #include "game/game_date.h"
 #include "game/gateway_locations.h"
@@ -830,6 +831,10 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
             "The generated defeat lost its terminal outcome or settled the unfinished assignment");
     const auto saved = storage.load(world.profile, content);
     require(saved && saved->state.sameWorld(world), "The generated defeat report changed on reopen");
+    auto terminal = prepareTerminalSession(storage, content, world.profile);
+    require(terminal && terminal->obituary() == world.obituary && terminal->generation() == world.generation,
+            "The generated defeat terminal opening changed its frozen report or generation");
+    terminal->verifyCurrent(content);
 }
 
 void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::Reader &reader, SessionState checkpoint,
@@ -958,8 +963,11 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
         const auto second = std::ranges::find_if(state.messages, [&](const auto &message) {
             return message.sender == mission.contact && message.attachment == payload && message.id >= before.mail->nextMessageId;
         });
-        require(first != state.messages.end() && second != state.messages.end() && first->id < second->id,
-                "ARC did not deliver the tracker before the versioned executable");
+        require(first != state.messages.end() && second != state.messages.end() && first + 1 == second && first->id < second->id,
+                "ARC did not deliver adjacent tracker and versioned executable messages in ID order");
+        require(state.messages.size() == before.messages.size() + 2 &&
+                    std::equal(before.messages.begin(), before.messages.end(), state.messages.begin()),
+                "ARC launch changed existing mail");
     };
 
     auto neutral = world;
