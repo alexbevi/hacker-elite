@@ -30,6 +30,7 @@ std::uint32_t priorityDelay(SessionRandom &random) {
 struct Options {
     std::int32_t payment=101,status=0,action=9;
     bool factory=false,empty=false,oldHead=false,custom=false,journey=false,noAccounts=false,generated=false;
+    bool boardAccess = false;
 };
 std::string hash(const SessionState &state,const ContentSet &content) {
     const auto bytes=encodeSessionRecord(state,content);
@@ -64,6 +65,12 @@ struct Fixture {
         profile.stage=OnboardingProfile::Stage::GatewayConnected;
         auto state=createSession(content,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
         Test::addNpcTraceWorld(state,options.action);Test::attributeNpcTraceToPlayer(state);
+        if (options.boardAccess) {
+            auto &computer = *std::ranges::find(state.companyWorld->computers, Test::companyPublic, &SessionComputer::address);
+            computer.records.append({{"Name", profile.registration.name}, {"Password", profile.registration.password},
+                                     {"Security", "5"}});
+            state.initializedWorld->roles[InitializedComputerRole::UplinkInternal] = computer.address;
+        }
         auto offered=state.npcWorld->people[1].missions.front();
         if(options.generated) {
             state.missionBoard->offers.clear();
@@ -286,6 +293,47 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
         reopen();
     }
 }
+void admissionRace(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    Fixture f(content, reader, home, {.boardAccess = true});
+    auto &state = *f.game.state();
+    auto &offer = state.missionBoard->offers.front();
+    const auto id = offer.mission.id;
+    offer.mission = state.missions.front();
+    offer.mission.id = id;
+    offer.mission.npcPriority = true;
+    offer.minimumRating = 0;
+    offer.acceptRating = 0;
+    auto connection = f.game.prepareConnection({"127.0.0.1", Test::companyPublic}, true, content);
+    f.game.commitConnection(connection);
+    auto authentication = f.game.prepareAuthentication(f.profile.registration.name, f.profile.registration.password);
+    require(authentication.has_value(), "Race fixture authentication failed");
+    f.game.commitAuthentication(*authentication);
+    auto admission = f.game.prepareMissionAdmission(id, content);
+    require(admission.outcome() == MissionAdmissionOutcome::Accepted, "Race did not prepare Player admission");
+    const auto account = state.account;
+    const auto missions = state.missions;
+    const auto links = state.links;
+    const auto codes = state.codes;
+    auto update = f.game.prepareWorldUpdate();
+    require(update.dispatchesWorld(), "Race did not dispatch the due event");
+    f.game.commitSecurity(update);
+    require(state.missionBoard->offers.empty() && queue(state, f.investigator).missions.size() == 1 &&
+                queue(state, f.investigator).missions.front().id == id,
+            "Due NPC dispatch did not take the offered mission");
+    require(std::ranges::count_if(state.npcWorld->people, [id](const auto &person) {
+        return std::ranges::any_of(person.missions, [id](const auto &mission) { return mission.id == id; });
+    }) == 1, "NPC dispatch assigned the offer more than once");
+    const auto successor = std::ranges::find(state.worldSchedule->events, WorldEventKind::NpcMissionDispatch, &WorldEvent::kind);
+    require(successor != state.worldSchedule->events.end() && successor->date == f.notified + 28800,
+            "NPC dispatch omitted its successor");
+    require(state.account == account && state.missions == missions && state.links == links && state.codes == codes,
+            "NPC dispatch changed Player admission effects");
+    const auto after = encodeSessionRecord(state, content);
+    bool rejected = false;
+    try { f.game.commitMissionAdmission(admission); } catch (...) { rejected = true; }
+    require(rejected && encodeSessionRecord(state, content) == after,
+            "Stale Player admission changed the world after NPC uptake");
+}
 void boundaries(const ContentSet &content,const Resources::Reader &reader,const fs::path &root) {
     for(const auto kind:{"queue-full","log-full","unknown-rank","unknown-finance","unknown-cohort"}) {
         Fixture f(content,reader,root/kind,{.status=2});auto &state=*f.game.state();
@@ -424,6 +472,7 @@ int main(int argc,char **argv) {
             failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
             boundaries(content,resources.reader(),root/"boundaries");
             pairedUptake(content, resources.reader(), root / "paired");
+            admissionRace(content, resources.reader(), root / "admission-race");
             Fixture cancelled(content,resources.reader(),root/"cancelled");const auto before=hash(*cancelled.game.state(),content);
             auto prepared=cancelled.game.prepareWorldUpdate();cancelled.cancellation->store(true);bool rejected=false;
             try{cancelled.game.commitSecurity(prepared);}catch(...){rejected=true;}
