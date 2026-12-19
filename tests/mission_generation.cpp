@@ -360,6 +360,16 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
             "Paired generation changed its saved board, RNG or deadlines on reopen");
     std::cout << Json{{"paired_generation", true}, {"input", std::get<std::uint32_t>(initial.randomSeed.value())}, {"date", state.date},
                       {"result", summary(*reopened.state(), content)}} << '\n';
+
+    state.worldSchedule = initial.worldSchedule;
+    state.worldSchedule->nextSequence = UINT64_MAX - 1;
+    state.randomSeed = initial.randomSeed;
+    state.missionBoard = initial.missionBoard;
+    state.worldNextUpdate = due;
+    const auto beforeFailure = encodeSessionRecord(state, content);
+    rejects([&] { (void)session.prepareWorldUpdate(); });
+    require(encodeSessionRecord(state, content) == beforeFailure,
+            "Failed paired generation changed the live queue, RNG or board");
 }
 
 auto savedFiles(const fs::path &root) {

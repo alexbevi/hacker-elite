@@ -1652,7 +1652,9 @@ The [generation check](../../tests/mission_generation.py) exercises consecutive
 no-offer attempts across save and reload with both the default and a replacement
 rule. Two preparations from the same deadline produce equivalent candidates.
 Publishing one makes the other stale, so a duplicate commit cannot advance the
-RNG or add another successor. The default cases reject same-owner targets in
+RNG or add another successor. If the second of two tied callbacks exhausts
+event insertion IDs, preparation discards the staged offer, RNG advances and
+queue changes from the batch. The default cases reject same-owner targets in
 both file-selection paths.
 The [windowed opening replay](../evidence/session-start-date.md#mission-offers-around-registration)
 checks offers and their file and bank effects on both sides of the rank change
