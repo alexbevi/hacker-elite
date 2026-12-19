@@ -312,6 +312,44 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
         reopen();
     }
 }
+void recordUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    Fixture fixture(content, reader, home, {.status = 1});
+    auto &state = *fixture.game.state();
+    auto &mission = state.missionBoard->offers.front().mission;
+    mission.type = 4;
+    mission.traceHacker.reset();
+    mission.traceReceiver.reset();
+    mission.recordChange = SessionRecordChange{"Zoë Person", "University", "Physics", "Class 1"};
+    const auto offered = mission;
+    const auto playerAccount = state.account;
+    const auto investigatorName = state.findPerson(fixture.investigator)->name;
+    const auto npcAccount = [](const SessionState &world) -> const OwnedFinancialAccount & {
+        return std::get<OwnedFinancialAccount>(world.financial->banks.front().accounts.find(50)->value);
+    };
+    const auto balanceBefore = npcAccount(state).balance;
+    const auto logsBefore = npcAccount(state).logs.entries().size();
+
+    auto pending = fixture.game.prepareWorldUpdate();
+    require(pending.dispatchesWorld(), "Record uptake did not dispatch the due event");
+    fixture.game.commitSecurity(pending);
+    require(state.missionBoard->offers.empty() &&
+                queue(state, fixture.investigator).missions == std::vector{offered} &&
+                state.account == playerAccount && npcAccount(state).balance == balanceBefore + offered.payment / 2 &&
+                npcAccount(state).logs.entries().size() == logsBefore + 1,
+            "Record uptake changed the offer facts or applied the wrong advance");
+    const auto &events = state.worldSchedule->events;
+    const auto attempt = std::ranges::find(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind);
+    require(attempt != events.end() && attempt->agent == investigatorName &&
+                (attempt->date == fixture.notified + 3600 || attempt->date == fixture.notified + 7200) &&
+                std::ranges::count(events, WorldEventKind::NpcMissionAttempt, &WorldEvent::kind) == 1,
+            "Record uptake did not schedule one named attempt from its notification");
+
+    const SessionStorage storage(home);
+    fixture.game.save(storage, content);
+    auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(state), "Record uptake changed queue, ledger or schedule across reload");
+    fixture.game.publish(opening, content);
+}
 enum class AdmissionWinner { Player, Npc };
 void admissionRace(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
                    AdmissionWinner winner) {
@@ -532,6 +570,7 @@ int main(int argc,char **argv) {
             failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
             boundaries(content,resources.reader(),root/"boundaries");
             pairedUptake(content, resources.reader(), root / "paired");
+            recordUptake(content, resources.reader(), root / "record-uptake");
             admissionRace(content, resources.reader(), root / "admission-npc-first", AdmissionWinner::Npc);
             admissionRace(content, resources.reader(), root / "admission-player-first", AdmissionWinner::Player);
             Fixture cancelled(content,resources.reader(),root/"cancelled");const auto before=hash(*cancelled.game.state(),content);
