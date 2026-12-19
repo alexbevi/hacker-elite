@@ -5887,6 +5887,9 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
                 }),
             "The earned raid did not preserve the outbreak and arm recovery");
     const auto targets = *raided.plotInfections;
+    require(targets.size() >= 2, "The earned recovery needs multiple infection targets");
+    const auto outbreak = campaignEvent(raided, {5, 5});
+    const auto news = *raided.news;
     const auto balance = raided.account.balance;
     const auto scores = std::pair{raided.mail->uplinkScore, raided.mail->neuromancerScore};
     const auto &delivery = mission.links.front();
@@ -5899,9 +5902,11 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
     auto copier = std::make_shared<CampaignCopier>(game, content, reader);
     game.attachFileCopier(copier->handle(), copier);
     const auto localSlot = copier->download(delivery, 3);
+    const auto issuedFaith = *game.state()->gateway.files.atMemory(localSlot);
 
     constexpr ConsoleRequest runFaith{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "faith"};
-    for (const auto &target : targets) {
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        const auto &target = targets[i];
         connectGeneratedCampaignConsole(game, content, target);
         const auto bypass = bypassCampaignFirewall(game, content, target);
         copier->upload(target, localSlot);
@@ -5919,6 +5924,25 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
         if (bypass) require(game.tasks()->remove(*bypass), "The recovery Firewall Bypass could not retire");
         auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
         game.commitConnection(disconnect);
+        if (i == 0) {
+            const auto &partial = *game.state();
+            require(*partial.plotInfections == std::vector(targets.begin() + 1, targets.end()) &&
+                        !partial.progress->completedObjectives.contains(4) &&
+                        std::ranges::find(partial.missions, mission) != partial.missions.end() &&
+                        partial.account.balance == balance && partial.mail->uplinkScore == scores.first &&
+                        partial.mail->neuromancerScore == scores.second && partial.plotRecoveryGate == true &&
+                        partial.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
+                        campaignEvent(partial, {5, 5}) == outbreak && !partial.plotVictory && !partial.obituary &&
+                        *partial.news == news && std::ranges::none_of(partial.worldSchedule->events, [](const auto &event) {
+                            return event.plot == PlotScene{5, 3};
+                        }),
+                    "The first Faith cleanup changed the outstanding recovery or outbreak");
+            reopen();
+            const auto *savedFaith = game.state()->gateway.files.atMemory(localSlot);
+            require(savedFaith && *savedFaith == issuedFaith, "Reopening lost the issued Faith file or its gateway slot");
+            copier = std::make_shared<CampaignCopier>(game, content, reader);
+            game.attachFileCopier(copier->handle(), copier);
+        }
     }
 
     const auto &recovered = *game.state();

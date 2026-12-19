@@ -1159,6 +1159,9 @@ infection again.
 The [paired recovery check](../../tests/console_page.cpp) reopens with the
 second raid's stop flag armed and again after the first outbreak consumes it.
 The remaining outbreak continues from its saved deadline after reopening.
+The [earned recovery journey](../../tests/session_startup.cpp) also reopens
+after the first cleanup. It retains the remaining infections and the pending
+assignment through the save, then checks the award when the last infection clears.
 The base scene uses the existing terminal message and checked save.
 ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
 The campaign startup checks reopen both a paired launch and a separate
