@@ -408,7 +408,9 @@ save retains that ambiguity, live opening leaves both slots intact even if the
 older slot can be played.
 [Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
 interleaved order, delivery-time grants, rollback, saved Player settlement and
-reopening. Private caught/rating candidates compose this delivery. Saved type-6
+reopening. The known-order Act 4 cases save and reopen through alternating slots
+after each recipient update on both faction paths. Private caught/rating
+candidates compose this delivery. Saved type-6
 callers publish supported caught effects and
 queue removal. Checked uptake now publishes selected assignment, grants and
 scheduling. ALL-file, bank-transfer and shutdown attempts also execute through

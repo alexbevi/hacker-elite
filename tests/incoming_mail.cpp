@@ -503,7 +503,7 @@ void unassignedArcReplyAfterReload(const ContentSet &content, SessionState world
     (void)reopen(verifySilentHead(reopen(after)));
 }
 
-void actFourClaimOrder(const ContentSet &content, SessionState input) {
+void actFourClaimOrder(const ContentSet &content, SessionState input, const fs::path &root) {
     struct Case {
         const char *contact;
         int faction;
@@ -539,6 +539,17 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
             mission.type = 2;
             last += "\n" + formatSessionText(content, "en", mission.description);
         }
+        const auto home = root / (faction == -1 ? "arc" : "arunmor");
+        fs::create_directories(home);
+        world.generation = 0;
+        auto checkpoint = world.profile;
+        checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+                "Cannot create the Act 4 checkpoint");
+        const SessionStorage storage(home);
+        auto slot = storage.save(world, content).slot;
+        world = *prepareSession(storage, content, world.profile, {}).state();
         const auto twoClaims = last + "\n" + description(1);
         const auto send = [&](std::string body) {
             auto queued = mail.prepareSend(world, {contact, subject, std::move(body), {}}, "en");
@@ -552,13 +563,16 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
         inbox.messages.push_back({inbox.nextMessageId++, world.date, contact, authoredMailText("Agent"),
             authoredMailText(subject), authoredMailText(twoClaims), {}, {}, "PLAYER"});
         send(last);
-        const auto reopen = [&](const SessionState &state) {
-            auto saved = decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
-            selectPlotSceneDispatch(content, *saved.worldSchedule);
-            require(saved.sameWorld(state), "Reopening changed the order of the Act 4 replies");
+        const auto reopen = [&](SessionState state) {
+            const auto publication = storage.save(state, content);
+            require(publication.slot != slot, "Act 4 checkpoint did not alternate save slots");
+            slot = publication.slot;
+            auto saved = *prepareSession(storage, content, state.profile, {}).state();
+            require(saved.generation == state.generation && saved.sameWorld(state),
+                    "Reopening changed the order of the Act 4 replies");
             return saved;
         };
-        auto saved = reopen(world);
+        auto saved = reopen(std::move(world));
         // Submit the first Player report, then consume the non-Player copy and saved Player head.
         for (const bool fromInbox : {false, true, true}) {
             auto expected = saved;
@@ -1917,7 +1931,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     arunmorRevelationSubmissions(content, known);
     arunmorPurchaseWithOrdinaryClaim(content, known);
     unassignedArcReplyAfterReload(content, known);
-    actFourClaimOrder(content, known);
+    actFourClaimOrder(content, known, root / "act-four-claim-order");
     namedCampaignDelivery(content, known);
     leaderReplyAfterReload(content, known);
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
