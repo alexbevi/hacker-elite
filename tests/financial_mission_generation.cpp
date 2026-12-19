@@ -137,14 +137,14 @@ Json summary(const SessionState &state, const ContentSet &content) {
     return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId}, {"offers", offers},
             {"financial", wire["state"]["financial"]}};
 }
-void scheduledDecline(const ContentSet &content, const fs::path &root) {
+void scheduledDecline(const ContentSet &content, const fs::path &root, const Json &test) {
     Resources resources;
     resources.load(root / "scheduled-resources", ResourceVariant::MacOS);
     const auto reader = resources.reader();
     const CompanyWorldSource source{
         [reader] { return loadSessionMask(reader, true); },
         [reader](std::string_view key) { return reader.read(key); }};
-    const auto home = root / "financial-scheduled-profiles";
+    const auto home = root / ("financial-scheduled-" + test.at("name").get<std::string>());
     fs::create_directory(home);
     OnboardingProfile profile{{"Agent", "financial-generation-private-key"}, {3, true},
         OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
@@ -153,7 +153,7 @@ void scheduledDecline(const ContentSet &content, const fs::path &root) {
             "Cannot create financial schedule profile");
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     const SessionStorage storage(home);
-    auto fixture = configure(world(content), Json{{"seed", 72}, {"rank", 3}, {"empty_extra_bank", true}});
+    auto fixture = configure(world(content), test);
     fixture.profile = profile;
     fixture.generation = 0;
     auto deadline = fixture.date;
@@ -196,18 +196,30 @@ void scheduledDecline(const ContentSet &content, const fs::path &root) {
         (void)expected.worldSchedule->detachDue(state.date);
         deadline += 43200;
         expected.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
-        require(pending.state().sameWorld(expected),
+        require(state.sameWorld(before) && pending.state().sameWorld(expected),
                 "Scheduled financial generation differs from direct generation or cadence");
         if (i == 0)
             require(pending.state().financial == before.financial &&
                         pending.state().missionBoard == before.missionBoard &&
-                        pending.state().randomSeed == 1966556444u,
-                    "Declined trace changed the ledger or board, or used extra draws");
+                        pending.state().randomSeed == test.at("declined_seed").get<std::uint32_t>(),
+                    "Declined financial generation changed the ledger or board, or used extra draws");
+        else if (test.contains("resumed_seed")) {
+            const auto &resumed = pending.state();
+            const auto &offers = resumed.missionBoard->offers;
+            require(resumed.randomSeed == test.at("resumed_seed").get<std::uint32_t>() &&
+                        resumed.financial == before.financial && offers.size() == 1 &&
+                        offers.front().mission.id == before.missionBoard->nextMissionId &&
+                        offers.front().mission.target == Test::companyInternal &&
+                        offers.front().mission.financialQuery ==
+                            SessionFinancialQuery{test.at("resumed_account").get<std::int32_t>(), FinancialQueryMode::Loan},
+                    "The saved decline did not continue into the expected loan offer");
+        }
         session.commitSecurity(pending);
         if (i == 0) {
             storage.save(state, content);
             auto restored = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
-            require(restored.state()->sameWorld(state), "Financial decline did not survive reopening");
+            require(restored.state()->sameWorld(state) && restored.state()->generation == state.generation,
+                    "Financial decline did not survive reopening");
             session.publish(restored, content);
         }
     }
@@ -240,8 +252,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         std::cout << Json{{"date", state.date}, {"initial_financial", originalBody["state"]["financial"]},
                          {"result", summary(generated, content)}} << '\n';
     }
-    stage = "scheduled financial decline";
-    scheduledDecline(ContentSet::load({base}, &data), root);
+    Json declines;
+    std::ifstream(root / "scheduled-declines.json") >> declines;
+    const auto bundled = ContentSet::load({base}, &data);
+    for (const auto &test : declines) {
+        stage = "scheduled financial decline: " + test.at("name").get<std::string>();
+        scheduledDecline(bundled, root, test);
+    }
     stage = "custom";
     const auto custom = ContentSet::load({base, root / "custom"}, &data);
     auto input = original;

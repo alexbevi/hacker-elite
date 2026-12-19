@@ -1866,8 +1866,10 @@ declines after its bank draw and before the transfer amount. Neither consumes
 an account draw for the empty bank. A successful bank birth and its consumed RNG
 remain in the private candidate even when the mission declines.
 The [scheduled financial check](../../tests/financial_mission_generation.cpp)
-reopens an empty-receiver decline under the bundled rules. The decline keeps
-the ledger and board intact and retains the RNG state for the next attempt.
+reopens empty-source and empty-receiver declines under the bundled rules.
+Both keep the ledger and board intact and retain the RNG state for the next
+attempt. The empty-source fixture then issues a Loan query from the populated
+bank with the first unused offer ID.
 [Native evidence](../evidence/financial-missions.md#empty-financial-target-pool).
 
 With a declared bank, difficulty truncates normal(5,2). Below 5, payment truncates

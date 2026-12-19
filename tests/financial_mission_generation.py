@@ -278,6 +278,21 @@ if __name__ == "__main__":
         for phase in ["unknown", "empty"]:
             cases.extend({"seed": seed, "rank": 3, "live": False, "phase": phase} for seed in [1, 12345, 24680])
         write_json(root / "cases.json", cases)
+        scheduled_declines = []
+        for reason, seed in [("empty-receiver", 72), ("empty-source", 34)]:
+            case = dict(seed=seed, rank=3, live=True, empty_extra_bank=True)
+            decline_coverage = set()
+            declined = expected(case, 200000000, None, decline_coverage)
+            assert decline_coverage == {reason} and not declined["offers"]
+            scheduled = dict(case, name=reason, declined_seed=declined["seed"])
+            if reason == "empty-source":
+                resumed = expected(dict(case, seed=declined["seed"]), 200043200, None)
+                offer, = resumed["offers"]
+                assert offer["mode"] == "Loan"
+                scheduled["resumed_seed"] = resumed["seed"]
+                scheduled["resumed_account"] = offer["account"]
+            scheduled_declines.append(scheduled)
+        write_json(root / "scheduled-declines.json", scheduled_declines)
         result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True, text=True, timeout=150)
         assert "financial-generation-private-marker" not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
