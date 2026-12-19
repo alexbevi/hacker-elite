@@ -77,13 +77,18 @@ struct Fixture {
     }
 };
 void completed(const SessionState &before, const SessionState &after, int amount, int neuro) {
-    require(after.missions.empty() && after.mail->pending.empty() &&
-            after.account.balance == before.account.balance + amount && after.account.logs.size() == before.account.logs.size() + 1 &&
-            after.mail->uplinkScore == before.mail->uplinkScore + 2 && after.mail->neuromancerScore == neuro &&
-            after.findComputer(target)->records == before.findComputer(target)->records &&
-            after.gateway.files == before.gateway.files && after.randomSeed == before.randomSeed &&
+    require(after.missions.empty() && after.mail->pending.empty(), "Record completion retained its assignment or submission");
+    require(after.account.balance == before.account.balance + amount &&
+                after.account.logs.size() == before.account.logs.size() + 1,
+            "Record completion changed the expected payment or receipt");
+    if (after.mail->uplinkScore != before.mail->uplinkScore + 2 || after.mail->neuromancerScore != neuro)
+        throw std::runtime_error("Record scores changed from " + std::to_string(before.mail->uplinkScore) + "/" +
+                                 std::to_string(before.mail->neuromancerScore) + " to " +
+                                 std::to_string(after.mail->uplinkScore) + "/" + std::to_string(after.mail->neuromancerScore));
+    require(after.findComputer(target)->records == before.findComputer(target)->records &&
+                after.gateway.files == before.gateway.files && after.randomSeed == before.randomSeed &&
             after.findHost(target)->display == before.findHost(target)->display,
-            "Record completion changed native reward, bank identity, unrelated files/RNG or protected link");
+            "Record completion changed its bank, unrelated files or RNG, or protected link");
 }
 void journey(const ContentSet &content, const fs::path &root, bool custom, bool restart) {
     const std::string name = custom ? "custom" : "default";
@@ -162,9 +167,29 @@ void failures(const ContentSet &content, const ContentSet &broken, const Content
     }
 }
 void offers(const ContentSet &content, const fs::path &root) {
+    const auto reopenAndComplete = [&](Fixture &fixture, const SessionMission &assignment,
+                                       int balance, int remainingPayment) {
+        auto &game = fixture.session;
+        auto local = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(local);
+        game.save(SessionStorage(fixture.home), content);
+
+        Fixture reopened(content, fixture.home, true);
+        const auto &state = *reopened.session.state();
+        require(state.missions == std::vector{assignment} && state.account.balance == balance &&
+                    state.missionBoard->offers.empty() && !reopened.session.missionContactId(),
+                "Restored record assignment lost its terms, payment or board state");
+        reopened.bank().setField(1, "University", "Physics, Class 1");
+        reopened.send(reopened.draft());
+        reopened.due();
+        auto done = reopened.session.prepareWorldUpdate();
+        completed(state, done.state(), remainingPayment, -5);
+        reopened.session.commitSecurity(done);
+    };
     Fixture f(content,root/"offers"); auto &s = f.session; auto &state = *s.state();
     state.missions.clear(); f.authenticate();
-    const auto id = state.missionBoard->offers.front().mission.id;
+    const auto offered = state.missionBoard->offers.front().mission;
+    const auto id = offered.id;
     auto start = s.prepareMissionContact(id,content);
     require(start.outcome() == MissionContactOutcome::Eligible, "Authored type-4 Contact was unavailable"); s.commitMissionContact(start);
     for (const auto question : {MissionContactQuestion::MoneyReason,MissionContactQuestion::Target}) {
@@ -182,13 +207,19 @@ void offers(const ContentSet &content, const fs::path &root) {
     require(agree.outcome() == MissionContactOutcome::Agreed && agree.state().missions.size() == 1 &&
             agree.state().missions.front().recordChange && agree.state().account.balance == balance + 55,
             "Negotiated record offer lost objective or native odd half payment"); s.commitMissionContact(agree);
-    auto local = s.prepareConnection({"127.0.0.1"},false,content); s.commitConnection(local);
-    f.bank().setField(1,"University","Physics, Class 1"); f.send(f.draft()); f.due();
-    auto done = s.prepareWorldUpdate(); completed(state,done.state(),55,-5); s.commitSecurity(done);
+    const auto negotiated = s.state()->missions.front();
+    require(negotiated.id == id && negotiated.recordChange == offered.recordChange &&
+                negotiated.contactTerms == offered.contactTerms && negotiated.payment == 111 && negotiated.paymentStatus == 1,
+            "Contact changed authored record facts or lost the negotiated half advance");
+    reopenAndComplete(f, negotiated, balance + 55, 55);
     Fixture automatic(content,root/"automatic"); automatic.session.state()->missions.clear(); automatic.authenticate();
+    const auto automaticBalance = automatic.session.state()->account.balance;
     auto admission = automatic.session.prepareMissionAdmission(id,content);
-    require(admission.outcome() == MissionAdmissionOutcome::Accepted && admission.state().missions.front().recordChange,
-            "Default board rejected an authored record offer"); automatic.session.commitMissionAdmission(admission);
+    require(admission.outcome() == MissionAdmissionOutcome::Accepted && admission.state().missions == std::vector{offered} &&
+                admission.state().account.balance == automaticBalance,
+            "Automatic admission changed authored terms or paid an advance");
+    automatic.session.commitMissionAdmission(admission);
+    reopenAndComplete(automatic, offered, automaticBalance, offered.payment);
     Fixture abandon(content,root/"abandon");
     abandon.session.state()->missions.front().paymentStatus = 2;
     const auto account = abandon.session.state()->account;

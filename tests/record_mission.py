@@ -82,7 +82,10 @@ def fixtures(root, base):
     d = copy.deepcopy(model["behaviors"]["world.mail"]); d["script"] = "scripts/flow.lua"
     m["behaviors"] = {"flow": d}; m["replacements"] = {"org.hackerelite.base:world.mail": "flow"}
     write_json(folder / "manifest.json", m)
-    source = (base / model["behaviors"]["world.mail"]["script"]).read_text().replace("neuro_score - 5 +", "neuro_score + 17 +")
+    source = (base / model["behaviors"]["world.mail"]["script"]).read_text()
+    record_reward = "kind == 4 and -5"
+    assert source.count(record_reward) == 1, "Cannot locate the record completion reward"
+    source = source.replace(record_reward, "kind == 4 and 17")
     (folder / "scripts/flow.lua").write_text(source)
     import shutil
     for name in ["reward-error", "retired-mail"]:

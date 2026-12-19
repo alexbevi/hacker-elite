@@ -439,6 +439,9 @@ can supply terms through these hosts or a selected fact provider. Unresolved
 type-4 terms remain unknown; the default fact provider does not guess subtype
 answers, and Contact remains unsupported for such an offer. Automatic admission
 is a separate policy and does not fabricate those answers.
+The [authored record mission check](../../tests/record_mission.cpp) reopens
+assignments admitted through both paths. The offer ID, objective and authored
+terms survive, including any accepted change to payment and payment status.
 
 world.mail gains record_result(index: integer) -> string during process. It
 requires a remaining type-4 assignment and captured claim. C++ snapshots canonical
