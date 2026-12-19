@@ -2107,38 +2107,60 @@ void Desktop::installBoard(std::uint32_t now) {
     _board->start();
     replacement.commit();
 }
-void Desktop::installContact(std::uint32_t id,std::uint32_t now) {
-    if (!_board || !live() || _messages.visible()) return;
-    auto start=_session->prepareMissionContact(id,*_shared->content);
-    const auto outcome=start.outcome();
-    if (outcome!=MissionContactOutcome::Eligible && outcome!=MissionContactOutcome::CriminalRefusal) {
-        _board->showContactOutcome(outcome);return;
+void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
+    if (!_board || !live() || _messages.visible())
+        return;
+    auto start = _session->prepareMissionContact(id, *_shared->content);
+    const auto outcome = start.outcome();
+    if (outcome != MissionContactOutcome::Eligible && outcome != MissionContactOutcome::CriminalRefusal) {
+        _board->showContactOutcome(outcome);
+        return;
     }
-    ButtonManager::Replacement replacement(_buttons,remoteRegistrations());
-    auto next=std::make_unique<MissionContactPage>(*_renderer,*_shared,_buttons,_messages,*_session,id,outcome,now);
+
+    ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+    auto next = std::make_unique<MissionContactPage>(*_renderer, *_shared, _buttons, _messages, *_session, id, outcome, now);
     next->draw();
+
     _session->commitMissionContact(start);
-    clearRemote();_contact=std::move(next);_contact->start();replacement.commit();
+    clearRemote();
+    _contact = std::move(next);
+    _contact->start();
+    replacement.commit();
 }
-void Desktop::answerContact(MissionContactQuestion question,std::uint32_t now) {
-    if (!_contact || !live() || _messages.visible()) return;
+void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) {
+    if (!_contact || !live() || _messages.visible())
+        return;
     try {
-        auto change=_session->prepareMissionContactQuestion(question);
-        const auto outcome=change.outcome();
-        if (outcome==MissionContactOutcome::Agreed || outcome==MissionContactOutcome::Refused) {
-            auto notifications=prepareWorldPresentation(change.state());
-            ButtonManager::Replacement replacement(_buttons,remoteRegistrations());
-            auto next=std::make_unique<MissionBoardPage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
-            next->publishWorld(change.state(),[&] {_session->commitMissionContact(change);});
-            clearRemote();_board=std::move(next);_board->start();replacement.commit();
-            if (notifications) _notifications->publishChange(*notifications);
-        } else {
-            _contact->answer(question,change,[&] {_session->commitMissionContact(change);});
+        auto change = _session->prepareMissionContactQuestion(question);
+        const auto outcome = change.outcome();
+        const auto commitContact = [&] {
+            _session->commitMissionContact(change);
+        };
+        if (outcome != MissionContactOutcome::Agreed && outcome != MissionContactOutcome::Refused) {
+            _contact->answer(question, change, commitContact);
+            return;
         }
+
+        auto notifications = prepareWorldPresentation(change.state());
+        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+        auto next = std::make_unique<MissionBoardPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
+        next->publishWorld(change.state(), commitContact);
+
+        clearRemote();
+        _board = std::move(next);
+        _board->start();
+        replacement.commit();
+        if (notifications)
+            _notifications->publishChange(*notifications);
     } catch (const std::exception &error) {
-        record("desktop.contact.question",error.what());_boardFailure=true;
+        record("desktop.contact.question", error.what());
+        _boardFailure = true;
         if (!_session->missionContactActive() && live() && _session->state()->connected) {
-            try {installBoard(now);} catch (const std::exception &why) {record("desktop.contact.retire",why.what());}
+            try {
+                installBoard(now);
+            } catch (const std::exception &why) {
+                record("desktop.contact.retire", why.what());
+            }
         }
     }
 }
