@@ -94,7 +94,10 @@ second. The probe staged the clock mutation and checked the window flags
 through SDL. Ghidra macOS revision `1792887617858:aebc3458:3`.
 
 The standalone clock check advances the real queue head, inserts a new
-tie and checks both due boundaries. The record check preserves that
+tie and reopens a saved copy. At the original deadline nothing runs.
+One second later only the inserted scene runs. The following tick runs
+the shifted scene before the older tie. The fixture uses synthetic
+scene effects to observe dispatch order. The record check preserves that
 queue in body 138 and reopens earlier supported orderings with their
 existing body. Invalid dates and duplicate insertion IDs still reject.
 

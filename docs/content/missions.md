@@ -1610,11 +1610,13 @@ their own dates and insertion sequences.
 Generation requires known company and board facts. Expiry requires a
 known board. Generation and expiry can each have multiple pending events.
 
-C++ orders insertions by date and retains insertion order at equal dates. The
-fast clock can shift the head one second in place. When that changes the sort
-order, an insertion at or after the second event's date leaves the shifted
-head first. An earlier insertion moves the shifted event into date and sequence
-order at its updated deadline. Validation permits only the head exception.
+C++ inserts before the first row with a later date and uses insertion IDs
+to break ties. The fast clock can shift the head one second in place.
+A subsequent insertion leaves existing rows in their original order. A new
+event at the old deadline can precede the shifted row, while the older tied
+event remains behind it. The scheduler detaches only the strictly due prefix,
+so the shifted row can hold back that older event. Validation allows a row
+to be at most one second earlier than the latest date preceding it.
 Known queues restore exactly, including overdue events and insertion identities.
 Their wire `loan_interest_next` is null. The decoder derives the C++
 `loanInterestNext` view from the first pending interest event in queue order,

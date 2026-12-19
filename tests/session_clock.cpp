@@ -333,6 +333,58 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                     running.state()->worldSchedule->events.front().plot == PlotScene{9, 1},
                 "Saved overdue and tied successors ran out of order or consumed an unrelated future scene");
     }
+    {
+        const auto selected = ContentSet::load({base, root / "scene"}, &data);
+        const auto path = root / "shifted-insertion-profile";
+        const auto profile = checkpoint(selected, path);
+        const SessionStorage storage(path);
+        GameSession session;
+        auto opening = prepareSession(storage, selected, profile, [&](ScriptCancellation cancellation) {
+            return createSession(selected, profile, mask, SessionRandom(12345), std::move(cancellation));
+        });
+        session.publish(opening, selected);
+        auto &captured = *session.state();
+        captured.setCampaignProgramVersion("revelation", 0.1f);
+        captured.worldSchedule.emplace();
+        captured.worldSchedule->missionDueEnabled = false;
+        const auto deadline = captured.date + 10;
+        captured.worldSchedule->insertPlotScene(deadline, {2, 2});
+        captured.worldSchedule->insertPlotScene(deadline, {2, 3});
+        captured.worldSchedule->insert(WorldEventKind::LoanInterest, *captured.loanInterestNext);
+        captured.worldSchedule->insert(WorldEventKind::SecurityReset, deadline + 1000);
+        session.save(storage, selected);
+        auto staged = prepareSession(storage, selected, profile, {});
+        session.publish(staged, selected);
+        auto &state = *session.state();
+        state.bootComplete = true;
+        state.speed = 4;
+        session.updateClock(151);
+        require(state.worldSchedule->events[0].date == deadline + 1 &&
+                    state.worldSchedule->events[1].date == deadline,
+                "Fast clock did not shift the tied scene head");
+        state.worldSchedule->insertPlotScene(deadline, {2, 4});
+        const auto expected = state.worldSchedule->events;
+        session.save(storage, selected);
+        auto reopened = prepareSession(storage, selected, profile, {});
+        require(reopened.state()->worldSchedule->events == expected,
+                "Save and reopen changed the shifted insertion queue");
+        session.publish(reopened, selected);
+        const auto runAt = [&](auto date) {
+            session.state()->date = date;
+            session.state()->worldNextUpdate = date - 1;
+            auto change = session.prepareWorldUpdate();
+            session.commitSecurity(change);
+        };
+        runAt(deadline);
+        require(session.state()->news->empty(), "Scene ran at deadline equality");
+        runAt(deadline + 1);
+        require(session.state()->news->size() == 1 && session.state()->news->at(0).type == 4,
+                "Inserted scene did not run alone");
+        runAt(deadline + 2);
+        const auto &news = *session.state()->news;
+        require(news.size() == 3 && news[0].type == 3 && news[1].type == 2 && news[2].type == 4,
+                "Shifted scene and old tie ran out of order");
+    }
     const auto profile = checkpoint(content, home);
     const SessionStorage storage(home);
     unsigned creations = 0;
