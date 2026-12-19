@@ -1115,6 +1115,12 @@ The unaligned branch ends the tick without queuing a repeat. An armed
 draw. The [Act 5 deadline](#revelation-deadline-and-counterattack-recovery)
 arms that key.
 
+The [scheduled Faith check](../../tests/console_page.cpp) reopens an outbreak
+tied with NPC dispatch. Investigator selection consumes its draw even when the
+board is empty. When NPC dispatch runs first, Faith sees the next sample and
+can select a different infection. Both recurring successors retain their
+insertion order across reopening.
+
 Runtime v432 adds `plot-scene-faith-v1` for scene providers with
 `plot-scene-v41`. `tracked_infection_count() -> integer` returns the stored
 list length, or zero if the history is unknown. `run_tracked_faith(index, version) -> nil`

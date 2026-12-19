@@ -1445,11 +1445,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     require(terminal && terminal->state.sameWorld(resumed), "The frozen GrandTour result changed on reload");
 }
 
-void verifyScheduledFaithTicks(Fixture &fixture) {
-    auto &game = fixture.game;
-    const auto &content = *fixture.shared->content;
-    const auto &storage = *fixture.shared->sessions;
-    auto &state = *game.state();
+void prepareScheduledFaithFixture(SessionState &state) {
     const auto strong = Test::companyInternal;
     const auto weak = Test::companyPublic;
     state.setCampaignProgramVersion("revelation", 3.0f);
@@ -1467,6 +1463,16 @@ void verifyScheduledFaithTicks(Fixture &fixture) {
     // Scaling the first draw selects the strong infection. Modulo would select the weak one.
     // Both later rolls bracket the strong infection's inclusive cutoff of 60.
     state.randomSeed = 40578;
+}
+
+void verifyScheduledFaithTicks(Fixture &fixture) {
+    auto &game = fixture.game;
+    const auto &content = *fixture.shared->content;
+    const auto &storage = *fixture.shared->sessions;
+    auto &state = *game.state();
+    constexpr auto strong = Test::companyInternal;
+    constexpr auto weak = Test::companyPublic;
+    prepareScheduledFaithFixture(state);
     auto deadline = state.date + 60;
     state.worldSchedule->insertPlotScene(deadline, {5, 5});
     state.worldSchedule->insertPlotScene(state.date + 900, {5, 6});
@@ -1506,6 +1512,82 @@ void verifyScheduledFaithTicks(Fixture &fixture) {
                     !live.findComputer(strong)->running && !live.findComputer(weak)->running,
                 "A scheduled Faith tick changed the wrong infection, RNG state or deadline");
         deadline = next->date;
+        reopen();
+    }
+}
+
+void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
+                                  const fs::path &base, const fs::path &font) {
+    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr PlotScene faithTick{5, 5};
+    constexpr PlotScene defeatScene{5, 6};
+    for (const bool faithFirst : {true, false}) {
+        Fixture fixture(root, data, base, font, faithFirst ? "faith-before-npc" : "npc-before-faith", {.financial = true});
+        auto &game = fixture.game;
+        const auto &content = *fixture.shared->content;
+        const auto &storage = *fixture.shared->sessions;
+        const auto reader = fixture.shared->resources->reader();
+        auto &state = *game.state();
+        prepareScheduledFaithFixture(state);
+        state.missionBoard->offers.clear();
+        require(state.population && state.npcWorld && !state.population->people.empty(),
+                "The tie fixture needs an existing investigator");
+        const auto investigator = state.population->people.front().id;
+        for (auto &person : state.population->people)
+            person.targetable = person.id == investigator;
+        state.findPerson(investigator)->ratings.uplink = 1;
+        for (auto &owner : state.npcWorld->people) owner.status = 0;
+
+        const auto due = state.date + 60;
+        auto &schedule = *state.worldSchedule;
+        std::erase_if(schedule.events, [](const auto &event) { return event.kind == dispatch; });
+        for (auto &event : schedule.events) {
+            event.date = std::max(event.date, due + 3600);
+            if (event.kind == WorldEventKind::LoanInterest) state.loanInterestNext = event.date;
+        }
+        std::ranges::sort(schedule.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+        if (faithFirst) schedule.insertPlotScene(due, faithTick);
+        schedule.insert(dispatch, due);
+        if (!faithFirst) schedule.insertPlotScene(due, faithTick);
+        schedule.insertPlotScene(due + 900, defeatScene);
+        auto expected = schedule;
+
+        const auto reopen = [&] {
+            auto &live = *game.state();
+            game.save(storage, content);
+            auto opening = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
+            require(opening.state()->sameWorld(live), "The tied Faith and NPC callbacks changed on reopen");
+            game.publish(opening, content);
+        };
+        const auto sweepAt = [&](std::uint32_t date) {
+            auto &live = *game.state();
+            live.date = date;
+            live.worldNextUpdate = date - 1;
+            auto prepared = game.prepareWorldUpdate();
+            game.commitSecurity(prepared);
+        };
+        reopen();
+        sweepAt(due);
+        require(game.state()->worldSchedule == expected && game.state()->randomSeed == 40578u,
+                "Faith or NPC dispatch consumed the tied callback at equality");
+        sweepAt(due + 1);
+
+        (void)expected.detachDue(due + 1);
+        if (faithFirst) expected.insertPlotScene(due + 181, faithTick);
+        expected.insert(dispatch, due + 28800);
+        if (!faithFirst) expected.insertPlotScene(due + 181, faithTick);
+        const auto &after = *game.state();
+        const std::vector<std::string> remaining = faithFirst ?
+            std::vector<std::string>{Test::companyInternal, Test::companyPublic} :
+            std::vector<std::string>{Test::companyInternal};
+        require(after.plotPhase == faithTick && after.plotInfections == remaining &&
+                    after.findComputer(Test::companyPublic)->revelationVersion == (faithFirst ? 2.0f : 0.0f) &&
+                    after.randomSeed == (faithFirst ? 3352895682u : 3639025601u),
+                "The tied callbacks did not share the RNG in saved order");
+        require(after.worldSchedule == expected && after.missionBoard->offers.empty() &&
+                    !after.worldSchedule->firstDeadline(attempt),
+                "The tied callbacks changed the defeat, successor order or empty NPC board");
         reopen();
     }
 }
@@ -1569,6 +1651,8 @@ void outbreakTickChecks(const fs::path &root, const fs::path &data, const fs::pa
         phase = "scheduled campaign Faith";
         verifyScheduledFaithTicks(defaults);
     }
+    phase = "scheduled Faith and NPC dispatch tie";
+    verifyFaithTiedWithNpcDispatch(root, data, base, font);
     phase = "replacement campaign Faith";
     Fixture replacement(root, data, base, font, "outbreak-replacement", {.extraPack = "scene-faith"});
     run(replacement, -1, 1.0f, false, true);
