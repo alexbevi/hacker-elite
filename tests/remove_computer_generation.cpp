@@ -375,6 +375,80 @@ void verifyGeneratedRemoveUserNpc(const ContentSet &content, const Resources::Re
     reopen();
 }
 
+void verifyGeneratedRemoveUserExpiry(const ContentSet &content, const Resources::Reader &reader,
+                                     const SessionStorage &storage, const SessionState &checkpoint) {
+    constexpr auto expiry = WorldEventKind::OfferExpiry;
+    constexpr std::uint32_t day = 86400;
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(checkpoint) && opening.state()->generation == checkpoint.generation,
+            "The generated Remove User board changed on expiry reopen");
+    GameSession game;
+    game.publish(opening, content);
+    auto &live = *game.state();
+    auto &board = *live.missionBoard;
+    const auto offer = board.offers.front();
+    auto first = offer;
+    first.date -= 60;
+    first.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+    board.offers.insert(board.offers.begin(), first);
+    const auto nextId = board.nextMissionId;
+
+    const auto cutoff = offer.date + 30 * day;
+    const auto deferred = cutoff + 100 * day;
+    auto &schedule = *live.worldSchedule;
+    std::erase_if(schedule.events, [](const auto &event) { return event.kind == expiry; });
+    for (auto &event : schedule.events) event.date = deferred;
+    std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
+    schedule.insert(expiry, cutoff - 1);
+    schedule.insert(expiry, cutoff);
+    live.loanInterestNext = deferred;
+
+    auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+    game.commitConnection(connection);
+    auto authentication = game.prepareAuthentication(live.profile.registration.name, live.profile.registration.password);
+    require(authentication.has_value(), "Cannot authenticate to the Remove User expiry board");
+    game.commitAuthentication(*authentication);
+
+    live.date = cutoff;
+    live.worldNextUpdate = cutoff - 1;
+    auto equal = game.prepareWorldUpdate();
+    game.commitSecurity(equal);
+    require(live.missionBoard->offers == std::vector{first, offer} &&
+                live.worldSchedule->firstDeadline(expiry) == cutoff,
+            "Remove User expiry retired the offer at exactly 30 days");
+
+    live.date = cutoff + 1;
+    live.worldNextUpdate = cutoff;
+    const auto before = live;
+    auto admission = game.prepareMissionAdmission(offer.mission.id, content);
+    require(admission.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(before),
+            "Preparing Remove User Accept failed or published before expiry");
+    auto removal = game.prepareWorldUpdate();
+    require(live.sameWorld(before), "Preparing Remove User expiry changed the board");
+    game.commitSecurity(removal);
+    require(live.missionBoard->offers == std::vector{first} && live.missionBoard->nextMissionId == nextId &&
+                live.missions == before.missions && live.npcWorld == before.npcWorld &&
+                live.account == before.account && live.worldSchedule->firstDeadline(expiry) == cutoff - 1 + 7 * day &&
+                game.permitsRemote(RemoteOperation::ListMissions),
+            "Remove User expiry changed an unrelated offer, queue, balance or board access");
+
+    const auto retired = live;
+    bool stale = false;
+    try { game.commitMissionAdmission(admission); }
+    catch (const std::logic_error &) { stale = true; }
+    bool missing = false;
+    try { (void)game.prepareMissionAdmission(offer.mission.id, content); }
+    catch (const std::invalid_argument &) { missing = true; }
+    require(stale && missing && live.sameWorld(retired),
+            "A stale Accept changed the board after Remove User expiry");
+    auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(leave);
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(live) && saved.state()->generation == live.generation,
+            "Reopening lost the Remove User expiry or its successor");
+}
+
 void personMission(const fs::path &data, const fs::path &base, const fs::path &root, std::string_view mode) {
     phase = mode;
     const bool framing = mode.starts_with("--frame-");
@@ -629,6 +703,9 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
             const auto npcHome = root / (caseName + "-npc-profiles");
             fs::copy(home, npcHome, fs::copy_options::recursive);
             verifyGeneratedRemoveUserNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint);
+            const auto expiryHome = root / (caseName + "-expiry-profiles");
+            fs::copy(home, expiryHome, fs::copy_options::recursive);
+            verifyGeneratedRemoveUserExpiry(content, resources.reader(), SessionStorage(expiryHome), checkpoint);
         }
         auto contactHome = home;
         contactHome += "-saved-contact";
