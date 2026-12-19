@@ -780,7 +780,9 @@ For a focused iteration on a configured Release build, run
 `python3 tools/check.py --build-dir build/release campaign-startup-contract --case arc-ending-tie`.
 This starts from the generated first save and stages the ARC ending deadlines.
 It checks the GrandTour grant, event order, award and terminal reload.
-Use `directory-tie` for Directory retirement and Agent creation or `inquiry-tie`
+Use `arc-launch-notifications` to check both saved orders of GrandTour launch
+against the batch of nine ordinary callbacks. Use `directory-tie` for
+Directory retirement and Agent creation or `inquiry-tie`
 for the inquiry callback orders. Use `grand-tour-journey` for the existing
 standalone journey from the generated first save through the inquiry, earned
 ARC assignments and GrandTour terminal save. It also runs the Arunmor branch

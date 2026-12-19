@@ -53,6 +53,7 @@ using Test::StartupCampaign::isolateComputerActivity;
 using Test::StartupCampaign::require;
 using Test::StartupCampaign::saveCampaignBranch;
 using Test::StartupCampaign::scaledCampaignDraw;
+using Test::StartupCampaign::verifyArcLaunchOrdinaryNotifications;
 using Test::StartupCampaign::verifyCounterAttackLaunchRelease;
 using Test::StartupCampaign::verifyGeneratedArcEndingTie;
 using Test::StartupCampaign::verifySignedOutbreakHandoff;
@@ -7111,7 +7112,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcEndingTie, GrandTourJourney, GrandTourResume };
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcLaunchNotifications, ArcEndingTie, GrandTourJourney, GrandTourResume };
 
 void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &checkpoint, const std::string &mainframe) {
@@ -8136,6 +8137,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        if (scope == StartupScope::ArcLaunchNotifications) {
+            verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
+            std::cout << "ARC launch and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcEndingTie) {
             verifyGeneratedArcEndingTie(*shared->content, shared->resources->reader(), state);
             std::cout << "Generated ARC ending tie passed\n";
@@ -8184,6 +8190,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             verifyTimedTransmissionRelease(*shared->content, shared->resources->reader(), state);
             verifySignedOutbreakHandoff(*shared->content, shared->resources->reader(), state);
             verifyCounterAttackLaunchRelease(*shared->content, shared->resources->reader(), state);
+            verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             verifyGeneratedArcEndingTie(*shared->content, shared->resources->reader(), state);
             verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader());
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
@@ -8787,6 +8794,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
             else if (option == "--grand-tour-resume") scope = StartupScope::GrandTourResume;

@@ -1037,6 +1037,10 @@ The first defeat leaves later events pending in the frozen standalone save.
 The launch reads Faith at dispatch. A co-due Infiltration offer expiry
 affects the first outbreak deadline when the expiry runs first.
 [Saved callback order](../evidence/ordinary-missions.md#infiltration-expiry-at-the-arc-launch-deadline).
+The [launch notification check](../../tests/session_startup_campaign_endings.cpp)
+reopens a saved launch before and after the batch of nine equal-date ordinary
+callbacks. Both cases retain the GrandTour assignment and the insertion order
+of the campaign and recurring successors.
 
 Arunmor allies use the existing File Server. The scene formats its bank,
 tries to place the tracker and known Faith executable in that order,

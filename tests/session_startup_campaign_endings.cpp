@@ -10,6 +10,7 @@
 #include "game/terminal_session.h"
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -140,6 +141,69 @@ void verifySignedOutbreakHandoff(const ContentSet &content, const Resources::Rea
                     std::ranges::count(cleaned.missions, std::optional{9u}, &SessionMission::specialMission) == 1,
                 "Signed outbreak lost its cleanup, clamped repeat or launch result");
         reopen();
+    }
+}
+
+void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                          const SessionState &firstSave) {
+    constexpr std::array kinds{WorldEventKind::CompanyGrowth, WorldEventKind::MissionGeneration,
+                            WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
+                            WorldEventKind::RecentHackCheck, WorldEventKind::NpcMissionDispatch,
+                            WorldEventKind::MembershipFee, WorldEventKind::OfferExpiry,
+                            WorldEventKind::LoanInterest};
+    for (const bool plotFirst : {true, false}) {
+        auto fixture = firstSave;
+        isolateComputerActivity(fixture);
+        fixture.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+        fixture.setCampaignProgramVersion("revelation", 3.0f);
+        fixture.setCampaignProgramVersion("faith", 1.0f);
+        const auto due = fixture.date;
+        auto &schedule = *fixture.worldSchedule;
+        std::erase_if(schedule.events, [&](const auto &event) {
+            return std::ranges::find(kinds, event.kind) != kinds.end();
+        });
+        schedule.missionDueEnabled = true;
+        fixture.loanInterestNext = due;
+        if (plotFirst) schedule.insertPlotScene(due, {5, 2});
+        for (auto kind : kinds) schedule.insert(kind, due);
+        if (!plotFirst) schedule.insertPlotScene(due, {5, 2});
+        const auto pending = schedule;
+        const auto firstSuccessor = schedule.nextSequence;
+        const auto storage = saveCampaignBranch(content, std::move(fixture),
+                                                plotFirst ? "arc-notifications-first" : "arc-notifications-last");
+        auto opening = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        const auto tick = [&](std::uint32_t date) {
+            game.state()->date = date;
+            game.state()->worldNextUpdate = date - 1;
+            auto update = game.prepareWorldUpdate();
+            game.commitSecurity(update);
+        };
+        tick(due);
+        require(*game.state()->worldSchedule == pending, "The notification batch ran at deadline equality");
+        tick(due + 1);
+        const auto &world = *game.state();
+        require(world.plotPhase == PlotScene{5, 2} && world.account.balance == firstSave.account.balance - 300 &&
+                    world.account.loan == firstSave.account.loan + 50,
+                "The batch did not retain the launch, membership debit and loan interest");
+        const auto repeat = campaignEvent(world, {5, 5});
+        const auto ending = campaignEvent(world, {5, 6});
+        require(repeat.date == due + 301 && ending.date == due + 901 &&
+                    repeat.sequence >= firstSuccessor && ending.sequence > repeat.sequence &&
+                    std::ranges::count(world.missions, std::optional{9u}, &SessionMission::specialMission) == 1,
+                "The ARC launch lost its GrandTour handoff or successors");
+        for (auto kind : kinds) {
+            const auto &events = world.worldSchedule->events;
+            const auto successor = std::ranges::find(events, kind, &WorldEvent::kind);
+            if (successor == events.end() || successor->date <= world.date ||
+                successor->sequence < firstSuccessor || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                (plotFirst ? successor->sequence <= ending.sequence : successor->sequence >= repeat.sequence))
+                throw std::runtime_error("Missing or misordered notification successor: " + std::string(worldEventKindName(kind)));
+        }
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world), "The notification batch changed on reopen");
     }
 }
 

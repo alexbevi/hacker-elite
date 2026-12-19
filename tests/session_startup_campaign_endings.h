@@ -31,6 +31,8 @@ SessionStorage saveCampaignBranch(const ContentSet &content, SessionState checkp
 
 void verifySignedOutbreakHandoff(const ContentSet &content, const Resources::Reader &reader,
                                 const SessionState &firstSave);
+void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                          const SessionState &firstSave);
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave);
 void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,
