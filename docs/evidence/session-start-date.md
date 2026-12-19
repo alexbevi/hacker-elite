@@ -8905,375 +8905,53 @@ cursor 809,567,127, with the same eight ordered offers, five news items
 and eleven pending events. Fresh standalone readback retained the
 recovered site, launch bulletin, closed home and earlier warning grants.
 
-###### Seeded Linux registered tick through Act 3 scene 1
+###### Seed 7 Linux replay from Act 3 through Act 5
 
-Both runs held the recovered launch checkpoint at 19:00:09 on
-25 April 2010. `Run_Act3Scene1` at `0x08149be0` entered at draw
-99,450 and called `PlayerFailsSpecialMission(5)`. The Player's one
-active assignment did not match objective 5 and survived the check.
-Standalone also checked the unchanged account, progress, messages
-and remembered grants at the scene boundary.
+The unaligned retail and standalone runs held the same 2010 clocks. Each row
+identifies a callback within a world update. Entry is its draw position. End
+and cursor describe the whole tick. All callbacks matched by kind, deadline,
+entry draw and recipient where applicable. Fresh standalone processes reopened
+the checkpoints. Counts are matched callbacks, ordered offers, news items
+and pending events.
+A dash means the comparison did not report a news count.
 
-The unaligned scene published one type-0 Arunmor incident bulletin dated
-at dispatch and delivered no new mail. One draw scheduled Act 3
-scene 2 for 26 April at 20:00:09. The earlier warning, grants, launch
-bulletin, recovered site and closed home stayed in the world.
+For example, 3/1 denotes `Run_Act3Scene1`. The first address is the callback unless
+noted. Act 3 scenes each drew once. Ordinary scene successors ran one second
+after their deadlines except for the equality cases below. Act 4 scenes 7–9
+drew for the bulletin and then the next act or offer. Scenes 13–15 drew once
+for the bulletin. Scenes 4–6 and 10–12 published type-0 articles dated at
+dispatch without drawing or scheduling more work. Ordinary expiry consumed no
+draws and advanced from midnight to the next listed expiry at midnight.
 
-All eleven callback entries matched by kind, deadline, entry cursor
-and recipient where applicable. The tick ended at draw 99,747 and
-portable cursor 1,618,249,392 with nine ordered offers, eight news items
-and eleven pending events. A fresh standalone process reopened the
-bulletin, retained assignment, earlier campaign state and queue.
+**Act 3 and the federal investigation**
 
-###### Seeded Linux registered tick through Act 3 scene 2
+| Held clock | Scene or event | Linux x86 | Entry | End | Cursor | Counts | Observation |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| <a id="seeded-linux-registered-tick-through-act-3-scene-1"></a>25 April 19:00:09 | 3/1 | 0x08149be0 | 99,450 | 99,747 | 1,618,249,392 | 11/9/8/11 | PlayerFailsSpecialMission(5) spared the unrelated assignment. Arunmor incident bulletin, no mail. Account, progress and grants unchanged. |
+| <a id="seeded-linux-registered-tick-through-act-3-scene-2"></a>26 April 20:00:10 | 3/2 | 0x0814b140 | 100,369 | 100,621 | 2,054,795,272 | 11/9/11/11 | Service bulletin ahead of research. Report installed (see below). |
+| <a id="seeded-linux-registered-tick-through-act-3-scene-3"></a>28 April 23:00:11 | 3/3 | 0x08149980 | 101,279 | 101,356 | 844,283,672 | 11/13/13/10 | Faction 0. Findings advertised 25,000c for 48 more hours and announced the federal investigation (plot.arunmor-findings.open-details). |
+| <a id="seeded-linux-registered-tick-through-act-3-scene-4"></a>1 May 06:00:12 | 3/4 | 0x08149760 | 104,974 | 105,192 | 968,373,724 | 13/13/15/10 | After monthly callbacks, federal report used Person Tom Clark (+0x8c), not Agent DanTheMan (plot.arc-investigation.named-details). |
 
-Both runs held the incident checkpoint at 20:00:10 on 26 April 2010.
-`Run_Act3Scene2` at `0x0814b140` entered at draw 100,369. The
-research and service bulletins used that dispatch time. The stored
-news list placed the service bulletin immediately ahead of the
-research bulletin.
+**Act 4 offers and expiries before loan interest**
 
-The retail replay installed option 5 on the retained Uplink Internal
-Services menu at `128.185.0.8`. It opened report slot 3 at access level
-10. The slot used screen type `0x19` and returned to page 1. Standalone
-reopened one report with ordered Faith and Revelation rows and the
-unchanged live values 0.2 and 1.0. The local `help-page-contract`
-separately exercised report access, row display and the return to the
-authenticated menu.
-
-One draw scheduled Act 3 scene 3 for 28 April at 23:00:10. All eleven
-callback entries matched by kind, deadline, entry cursor and recipient
-where applicable. The tick ended at draw 100,621 and portable cursor
-2,054,795,272 with the same nine ordered offers, eleven news items and
-eleven pending events. A fresh standalone process reopened the report,
-both new bulletins and the earlier campaign state.
-
-###### Seeded Linux registered tick through Act 3 scene 3
-
-Both runs held the version report checkpoint at 23:00:11 on 28 April
-2010. `Run_Act3Scene3` at `0x08149980` entered at draw 101,279 with
-faction 0. It published one type-0 Arunmor research bulletin dated at
-that dispatch. The retail article advertised the 25,000c reward for
-another 48 hours and announced the federal investigation. Standalone
-selected `plot.arunmor-findings.open-details` for the same branch.
-
-The scene used one draw to schedule Act 3 scene 4 for 1 May at 06:00:11.
-The eleven callback entries matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 101,356 and portable
-cursor 844,283,672 with thirteen ordered offers, thirteen news items and
-ten pending events. Both traces agreed on log and news retirement. A
-fresh standalone process reopened the findings bulletin, the earlier
-version report and both of its bulletins, the prior campaign state and
-the investigation deadline.
-
-###### Seeded Linux registered tick through Act 3 scene 4
-
-Both runs held the findings checkpoint at 06:00:12 on 1 May 2010.
-`Run_Act3Scene4` at `0x08149760` entered at draw 104,974 after the
-monthly callbacks. It published one type-0 bulletin about the federal
-investigation, dated at dispatch. The retail bulletin read Tom Clark
-from the plot's saved Person name at `+0x8c`. Standalone reopened
-`plot.arc-investigation.named-details` with `person = Tom Clark`.
-The earlier inquiry had used the separate Agent handle, DanTheMan.
-
-One draw scheduled Act 4 scene 1 for 3 May at 09:00:12. The thirteen
-callback entries matched by kind, deadline, entry cursor and recipient
-where applicable. The tick ended at draw 105,192 and portable cursor
-968,373,724 with thirteen ordered offers, fifteen news items and ten
-pending events. A fresh standalone process reopened with the federal
-bulletin, earlier findings and version report, and the Act 4 deadline.
-
-###### Seeded Linux registered tick through Act 4 scene 1
-
-Both runs held the federal bulletin checkpoint at 09:00:13 on 3 May
-2010. `Run_Act4Scene1` at `0x0814aee0` entered at draw 105,764 with
-faction 0. The factory at `0x08148b50` added one Tracer offer to the
-board with objective 1, difficulty 10, payment 10,000, Contact ceiling
-11,000, visibility rank 10 and acceptance rank 99. Both runs linked
-ARC Internal Services first and the new Arunmor File Server second.
-They agreed on the generated account, its security level 3, its sole
-mission code, and the type-2, 3 Gq RevelationTracer 1.0 file. The
-scene left the Player's assignments and grants alone.
-
-The scene consumed 14 draws. It scheduled the offer expiry for 10 May
-at 10:00:13 and then the Act 4 scene 7 follow-up for 7 May at 09:00:13.
-The queue stored the earlier deadline first. All ten callbacks matched
-by kind, deadline, entry cursor and recipient where applicable. The
-tick ended at draw 105,863 and portable cursor 1,012,711,690 with
-fifteen ordered offers, fifteen news items and eleven pending events.
-A fresh standalone process reopened the unaccepted offer, delivery
-account and file, both deadlines and the earlier campaign reports.
-
-###### Seeded Linux May offer expiry
-
-Both runs held the clock at 00:00:01 on 4 May 2010 after the Tracer
-checkpoint. Type 8, `NotificationEvent::ExpireOldStuff` at `0x0816ca70`,
-entered at draw 106,479. The two traces retired the same twenty log rows and
-two news items. The callback consumed no draws and removed zero offers.
-It kept the board's order and advanced ordinary expiry to 11 May at
-00:00:00, seven days after its previous deadline. The younger Tracer
-offer and both Act 4 deadlines stayed in place.
-
-The ten callback entries matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 106,593 and portable
-cursor 294,900,278 with fifteen ordered offers, thirteen news items and
-twelve pending events. A fresh standalone process reopened the remaining
-board and news, including the unaccepted Tracer offer, delivery account
-and file, and the 7 May campaign deadline.
-
-###### Seeded Linux registered tick through Act 4 scene 7
-
-Both runs held the clock at 09:00:14 on 7 May 2010 after the May expiry
-checkpoint. An NPC attempt ran before the plot callback. The retail
-adapter reconstructed the name index from the recorded registrations
-and restored company fields for the compiled selection at `0x0815a0d0`.
-`Run_Act4Scene7` at `0x0814a820` entered at draw 107,417 with faction 0.
-The scene set the Darwin resolution flag and raised Revelation from 1.0
-to 3.0. Faith remained at 0.2. Both runs kept the Tracer offer and its
-10 May expiry. The standalone save retained the version report and the
-scene made no new Player assignment or grant.
-
-The two draws scheduled the Digital Life bulletin for 7 May at 11:00:14
-and Act 4 scene 2 for 11 May at 19:00:14. All eleven callbacks matched
-by kind, deadline, entry cursor and recipient where applicable. The tick
-ended at draw 107,466 and portable cursor 847,411,778 with sixteen
-ordered offers, fourteen news items and thirteen pending events. A fresh
-standalone process reopened the resolution flag, program versions, Tracer
-offer and both new deadlines.
-
-###### Seeded Linux registered tick through Act 4 scene 10
-
-Both runs held the clock at 11:00:15 on 7 May 2010 after the Darwin
-resolution. `Run_Act4Scene10` at `0x08145b90` entered at draw 108,099.
-It published one type-0 bulletin about the theft of Digital Life
-research from Darwin Research Associates. The article used the dispatch
-time. The scene drew nothing and scheduled no successor. Faith stayed
-at 0.2, Revelation at 3.0, and the Tracer offer stayed on the board
-with its original expiry deadline.
-
-The ten callback entries matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 108,357 and portable
-cursor 4,147,627,702 with seventeen ordered offers, fifteen news items
-and twelve pending events. A fresh standalone process reopened the
-bulletin, the Tracer offer and both pending Act 4 deadlines.
-
-###### Seeded Linux registered tick through Act 4 scene 13
-
-Both runs held the clock at 10:00:14 on 10 May 2010 after the Digital
-Life bulletin. `Run_Act4Scene13` at `0x08146230` entered at draw 109,018.
-`RemoveSpecialMission` at `0x08145250` matched the Tracer description in
-the retail board and removed the same offer as the standalone objective
-lookup. The scene set the Tracer resolution flag and raised Faith from
-0.2 to 1.2. Revelation stayed at 3.0. Standalone preserved the Player's
-balance, completion record, assignments and grants at the scene boundary.
-Both runs retained the delivery account and program.
-
-One draw scheduled the ARC intrusion bulletin for 10 May at 14:00:14.
-The 11 May Act 4 scene 2 deadline remained queued. All twelve callbacks
-matched by kind, deadline, entry cursor and recipient where applicable.
-The tick ended at draw 109,169 and portable cursor 2,701,965,745 with
-seventeen ordered offers, sixteen news items and twelve pending events.
-A fresh standalone process reopened the board without the expired offer
-and retained the updated version report, both deadlines and the earlier
-Digital Life bulletin.
-
-###### Seeded Linux registered tick through Act 4 scene 4
-
-Both runs held the clock at 14:00:15 on 10 May 2010 after Tracer expiry.
-`Run_Act4Scene4` at `0x08145dd0` entered at draw 109,744 and published
-one type-0 bulletin about the intrusion at ARC Internal Services, dated
-at dispatch. The scene drew nothing and scheduled no successor.
-The Tracer offer stayed expired and the save retained the resolution flag
-and program versions. Act 4 scene 2 remained queued for 11 May at 19:00:14.
-
-All ten callbacks matched by kind, deadline, entry cursor and recipient
-where applicable. The tick ended at draw 109,972 and portable cursor
-3,101,273,639 with eighteen ordered offers, seventeen news items and
-eleven pending events. A fresh standalone process reopened with the
-intrusion and Digital Life bulletins, the retained delivery setup and the
-Act 4 deadline.
-
-###### Seeded Linux 11 May offer expiry
-
-Both runs held the clock at 00:00:01 on 11 May 2010 after the ARC
-intrusion bulletin. Type 8, `NotificationEvent::ExpireOldStuff` at
-`0x0816ca70`, entered at draw 110,741. It retired the same seventy-four
-log rows and one news item. It removed zero offers, consumed no draws
-and rescheduled ordinary expiry for 18 May at 00:00:00. The pending
-Act 4 scene 2 deadline stayed queued for 11 May at 19:00:14.
-
-The ten callback entries matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 110,819 and portable
-cursor 861,396,075 with twenty-one ordered offers, seventeen news items
-and ten pending events. A fresh standalone process reopened with the
-same board, the pending Leader dispatch and the earlier Tracer expiry
-outcome.
-
-###### Seeded Linux registered tick through Act 4 scene 2
-
-Both runs held the clock at 19:00:15 on 11 May 2010 after the ordinary
-expiry pass. `Run_Act4Scene2` at `0x0814ac80` entered at draw 111,624
-with faction 0. The factory at `0x08148520` reused the Arunmor File
-Server and added the Revelation 1.0 executable and a security-3
-account alongside the Tracer delivery contents. The dispatch published
-objective 2 at difficulty 10, with a 30,000-credit payment, 33,000-credit
-Contact ceiling, visibility rank 10 and acceptance rank 99. Both runs recorded
-the Arunmor Internal Services link first and the File Server second,
-with the code for the File Server alone. No Player assignment or access
-grant was published at issue.
-
-Four draws supplied the login suffix. The next draw scheduled Leader
-expiry for 18 May at 19:00:15 and the final draw scheduled Act 4 scene 8
-for 15 May at 21:00:15. The queue stored the scene 8 deadline first.
-All ten callbacks matched by kind, deadline, entry cursor and recipient
-where applicable. The tick ended at draw 111,894 and portable cursor
-1,611,941,175 with twenty-two ordered offers, seventeen news items and
-twelve pending events. A fresh standalone process reopened the
-unaccepted offer, both deliveries and both new deadlines.
-
-###### Seeded Linux 15 May recent-hack check
-
-Both runs held the clock at 01:01:02 on 15 May 2010 after issuing the
-Leader offer. Type 5, `NotificationEvent::CheckRecentHackCount` at
-`0x0816c330`, entered at draw 112,507. It visited 403 computers, changed
-zero counter rows and consumed no draws. It rescheduled the check for
-22 May at 01:01:01. The Leader offer and both pending Act 4 deadlines
-stayed in place. An earlier NPC callback on the same tick queued Adam
-Baly's arrest warning for 03:59:02 and arrest for 04:01:02. Both queues
-retained the same subject, location and wrapped deadline.
-
-The eleven callback entries matched by kind, deadline, entry cursor
-and recipient where applicable. The tick ended at draw 112,636 and
-portable cursor 659,221,379 with twenty-two ordered offers, seventeen
-news items and fourteen pending events. A fresh standalone process
-reopened with the Leader delivery and the pending Jury dispatch.
-
-###### Seeded Linux registered tick through Act 4 scene 8
-
-Both runs held the clock at 21:00:16 on 15 May 2010 after the recent-hack
-check. The warning and arrest for Adam Baly ran before the plot callback.
-The arrest published a type-2 bulletin with the same subject, computer
-and dispatch date in both runs. `Run_Act4Scene8` at `0x0814a600` entered
-at draw 113,275 with faction 0. The scene set the Jury resolution flag
-and lowered Faith by 1.0. Both runs stored the same binary32 value just
-above the 0.2 floor
-and kept Revelation at 3.0. The Leader offer and its expiry remained
-pending. The scene issued no Jury assignment or access grants to the
-unaligned Player.
-
-The two draws scheduled the arrest bulletin for 15 May at 23:00:16
-and Act 4 scene 3 for 20 May at 06:00:16. All thirteen callbacks matched
-by kind, deadline, entry cursor and recipient where applicable. The
-tick ended at draw 113,343 and portable cursor 3,115,368,504 with
-twenty-two ordered offers, twenty news items and thirteen pending events.
-A fresh standalone process reopened the resolution and version report,
-the Leader offer and its expiry, and both new deadlines.
-
-###### Seeded Linux registered tick through Act 4 scene 11
-
-Both runs held the clock at 23:00:17 on 15 May 2010 after the Jury
-resolution. `Run_Act4Scene11` at `0x08145ad0` entered at draw 114,010
-and published one type-0 bulletin about the arrest of Arunmor's
-technical director. It used the dispatch date, drew nothing and
-scheduled no successor. The Leader offer, its 18 May expiry and the
-Act 4 scene 3 deadline stayed queued.
-
-All eleven callback entries matched by kind, deadline, entry cursor
-and recipient where applicable. The tick ended at draw 114,131 and
-portable cursor 2,122,820,918 with twenty-two ordered offers,
-twenty-two news items and twelve pending events. A fresh standalone
-process reopened the bulletin, both remaining Act 4 deadlines and the
-earlier campaign state.
-
-###### Seeded Linux 18 May offer expiry
-
-Both runs held the clock at 00:00:01 on 18 May 2010 after the Jury
-bulletin. Type 8, `NotificationEvent::ExpireOldStuff` at `0x0816ca70`,
-entered at draw 114,899. It retired the same eight log rows and the
-formal warning bulletin dated 15 April at 00:00:06. The Player's
-separate warning mail of 14 April and its installed grants survived.
-The callback removed zero offers, consumed no draws and rescheduled
-ordinary expiry for 25 May at 00:00:00.
-
-All eleven callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 114,964 and
-portable cursor 1,490,957,405 with twenty-three ordered offers,
-twenty-one news items and twelve pending events. A fresh standalone
-process reopened the Leader offer and its 18 May expiry alongside
-the earlier warning mail and Jury bulletin.
-
-###### Seeded Linux registered tick through Act 4 scene 14
-
-Both runs held the clock at 19:00:16 on 18 May 2010 after ordinary
-housekeeping. `Run_Act4Scene14` at `0x08146120` entered at draw 115,589.
-The retail description lookup and the standalone objective lookup both
-removed offer 140. The scene set the Leader resolution flag and raised
-Faith by 1.0 to 1.2. Revelation stayed at 3.0. Standalone preserved the
-Player's balance, completion record, assignments and grants at dispatch.
-Both runs retained the delivery account and executable.
-
-One draw scheduled Act 4 scene 5 for 18 May at 23:00:16. The Act 4
-scene 3 deadline stayed queued for 20 May at 06:00:16. All eleven
-callbacks matched by kind, deadline, entry cursor and recipient where
-applicable. The tick ended at draw 115,830 and portable cursor
-2,781,341,616 with twenty-two ordered offers, twenty-one news items and
-twelve pending events. A fresh standalone process reopened with the
-Leader offer expired, the updated version report, both deadlines and the
-earlier Jury bulletin.
-
-###### Seeded Linux registered tick through Act 4 scene 5
-
-Both runs held the clock at 23:00:17 on 18 May 2010 after Leader
-expiry. `Run_Act4Scene5` at `0x08145d10` entered at draw 116,505 and
-published one type-0 bulletin about the arrest of ARC's chief. The
-scene used the dispatch date, drew nothing and scheduled no successor.
-The Leader offer stayed expired and the Act 4 scene 3 deadline remained
-queued for 20 May at 06:00:16.
-
-All ten callbacks matched by kind, deadline, entry cursor and recipient
-where applicable. The tick ended at draw 116,790 and portable cursor
-2,561,085,044 with twenty-three ordered offers, twenty-three news items
-and eleven pending events. A fresh standalone process reopened with the
-bulletin, the Leader expiry outcome and the next campaign deadline.
-
-###### Seeded Linux registered tick through Act 4 scene 3
-
-Both runs held the clock at 06:00:17 on 20 May 2010 after the Leader
-arrest bulletin. `Run_Act4Scene3` at `0x0814aa20` entered at draw
-117,528 with faction 0. The factory at `0x08147ce0` added a security-3
-account to the existing Arunmor File Server and nine encrypted
-Revelation fragments to the ARC LAN. Both runs matched every fragment
-and its starting slot, from 59 through 139 in steps of ten, in a bank
-with 153 slots. Each fragment was 10 Gq with encryption level 5.
-Standalone kept the prior ARC files at their existing placements.
-
-The board recorded one unaccepted offer for objective 3 with a
-30,000-credit payment, 33,000-credit Contact ceiling, difficulty 10,
-visibility rank 10 and acceptance rank 99. Both runs recorded the LAN
-link first, the File Server link second and only the File Server code.
-The scene used four draws for the account, one to schedule offer expiry
-on 27 May at 07:00:17 and one to schedule Act 4 scene 9 on 24 May at
-06:00:17. The Player received no assignment or access grant at issue.
-
-All ten callbacks matched by kind, deadline, entry cursor and recipient
-where applicable. The tick ended at draw 117,580 and portable cursor
-2,294,243,645 with twenty-five ordered offers, twenty-three news items
-and twelve pending events. A fresh standalone process reopened the
-offer, the fragments, both deadlines and the earlier deliveries.
-
-###### Seeded Linux 22 May recent-hack check
-
-Both runs held the clock at 01:01:02 on 22 May 2010. The pending
-type-5 notification entered `CheckRecentHackCount` at `0x0816c330`
-at draw 118,207. Each run visited 404 computers, changed no counter
-rows and consumed no draws in the callback. The callback scheduled
-its next pass for 1 June at 01:01:01.
-
-All eleven callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 118,310 and
-portable cursor 2,856,390,712 with twenty-five ordered offers and
-twelve pending events. The standalone save reopened with the
-Infiltration offer, its nine fragments and both plot deadlines.
+| Held clock | Scene or event | Linux x86 | Entry | End | Cursor | Counts | Observation |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-1"></a>3 May 09:00:13 | 4/1 | 0x0814aee0, 0x08148b50 | 105,764 | 105,863 | 1,012,711,690 | 10/15/15/11 | Tracer issued in 14 draws. Expiry 10 May 10:00:13 scheduled before 4/7. |
+| <a id="seeded-linux-may-offer-expiry"></a>4 May 00:00:01 | Expiry | 0x0816ca70 | 106,479 | 106,593 | 294,900,278 | 10/15/13/12 | Retired 20 log rows and two articles. No offers removed. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-7"></a>7 May 09:00:14 | 4/7 | 0x0814a820, 0x0815a0d0 | 107,417 | 107,466 | 847,411,778 | 11/16/14/13 | Darwin resolved. Revelation 1.0 → 3.0, Faith 0.2. Tracer stayed listed. NPC selection preceded the scene. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-10"></a>7 May 11:00:15 | 4/10 | 0x08145b90 | 108,099 | 108,357 | 4,147,627,702 | 10/17/15/12 | Darwin Research Associates lost Digital Life research. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-13"></a>10 May 10:00:14 | 4/13 | 0x08146230, 0x08145250 | 109,018 | 109,169 | 2,701,965,745 | 12/17/16/12 | RemoveSpecialMission matched Tracer by description, standalone by objective. Faith 0.2 → 1.2. Delivery retained. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-4"></a>10 May 14:00:15 | 4/4 | 0x08145dd0 | 109,744 | 109,972 | 3,101,273,639 | 10/18/17/11 | ARC Internal Services intrusion. |
+| <a id="seeded-linux-11-may-offer-expiry"></a>11 May 00:00:01 | Expiry | 0x0816ca70 | 110,741 | 110,819 | 861,396,075 | 10/21/17/10 | Retired 74 log rows and one article. No offers removed. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-2"></a>11 May 19:00:15 | 4/2 | 0x0814ac80, 0x08148520 | 111,624 | 111,894 | 1,611,941,175 | 10/22/17/12 | Leader issued. Four login draws, expiry 18 May 19:00:15, then 4/8. |
+| <a id="seeded-linux-15-may-recent-hack-check"></a>15 May 01:01:02 | Recent hacks | 0x0816c330 | 112,507 | 112,636 | 659,221,379 | 11/22/17/14 | 403 computers, no changes. Earlier NPC queued Adam Baly warning 03:59:02 and arrest 04:01:02. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-8"></a>15 May 21:00:16 | 4/8 | 0x0814a600 | 113,275 | 113,343 | 3,115,368,504 | 13/22/20/13 | Warning, arrest and type-2 article preceded Jury resolution. Faith fell by 1.0 to just above binary32 0.2. Leader stayed listed. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-11"></a>15 May 23:00:17 | 4/11 | 0x08145ad0 | 114,010 | 114,131 | 2,122,820,918 | 11/22/22/12 | Arunmor technical director arrested. |
+| <a id="seeded-linux-18-may-offer-expiry"></a>18 May 00:00:01 | Expiry | 0x0816ca70 | 114,899 | 114,964 | 1,490,957,405 | 11/23/21/12 | Retired eight log rows and 15 April 00:00:06 bulletin. Kept 14 April mail and grants. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-14"></a>18 May 19:00:16 | 4/14 | 0x08146120 | 115,589 | 115,830 | 2,781,341,616 | 11/22/21/12 | Leader offer 140 removed, delivery retained. Faith rose by 1.0 to 1.2. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-5"></a>18 May 23:00:17 | 4/5 | 0x08145d10 | 116,505 | 116,790 | 2,561,085,044 | 10/23/23/11 | ARC chief arrested. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-3"></a>20 May 06:00:17 | 4/3 | 0x0814aa20, 0x08147ce0 | 117,528 | 117,580 | 2,294,243,645 | 10/25/23/12 | Infiltration issued. Four account draws, expiry 27 May 07:00:17, then 4/9. |
+| <a id="seeded-linux-22-may-recent-hack-check"></a>22 May 01:01:02 | Recent hacks | 0x0816c330 | 118,207 | 118,310 | 2,856,390,712 | 11/25/–/12 | 404 computers, no changes. Next check 1 June 01:01:01. |
 
 ###### Seeded Linux registered loan interest
 
@@ -9291,181 +8969,56 @@ Cash stayed at 2,400. The callback consumed no draws and rescheduled from
 its stored deadline to 24 June at 00:00:00. A fresh standalone process
 reopened with the compounded loan, both notices and the next deadline.
 
-###### Seeded Linux registered tick through Act 4 scene 9
+The [loan tick](#seeded-linux-registered-loan-interest) matched eleven
+callbacks, 26 offers and 14 pending events.
 
-The preceding [loan tick](#seeded-linux-registered-loan-interest)
-matched all eleven callbacks, twenty-six ordered offers and fourteen
-pending events.
+###### Seed 7 Linux replay after the May interest charge
 
-At 06:00:18 on the same day, `Run_Act4Scene9` at `0x0814a3e0`
-entered at draw 119,853. Both runs took the faction-0 branch, set the
-Shiny Hammer resolution flag and reduced the displayed Faith version
-from 1.2 to 0.2. Revelation stayed at 3.0. The scene used two draws
-and queued the bulletin at 06:00:18 that day and Act 5 scene 1 at
-15:00:18 on 4 June. The bulletin stayed pending at equality. The
-standalone scene left assignments, access grants and mail intact.
+| Held clock | Scene or event | Linux x86 | Entry | End | Cursor | Counts | Observation |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-9"></a>24 May 06:00:18 | 4/9 | 0x0814a3e0 | 119,853 | 120,086 | 1,113,849,796 | 13/26/–/13 | Shiny Hammer resolved. Faith 1.2 → 0.2. Bulletin due immediately, then 5/1 due 4 June 15:00:18. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-12"></a>24 May 06:00:21 | 4/12 | 0x08145a10 | 120,738 | 120,989 | 477,644,072 | 10/27/–/11 | Arunmor disruption. First eligible update after the 06:00:20 gate. |
+| <a id="seeded-linux-25-may-offer-expiry"></a>25 May 00:00:01 | Expiry | 0x0816ca70 | 121,561 | 121,675 | 3,748,512,311 | 9/26/–/12 | Removed offer 107 and 14 log rows, no news. Next expiry 2 June. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-15"></a>27 May 07:00:18 | 4/15 | 0x08146010 | 122,460 | 122,562 | 3,178,928,257 | 11/25/–/12 | Infiltration expired. Faith 0.2 → 2.2. Account and fragments retained. Bulletin due immediately. |
+| <a id="seeded-linux-registered-tick-through-act-4-scene-6"></a>27 May 07:00:21 | 4/6 | 0x08145c50 | 123,290 | 123,535 | 529,913,494 | 9/25/–/11 | ARC central mainframe bulletin on the first eligible update. |
 
-All thirteen callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 120,086 and
-portable cursor 1,113,849,796 with twenty-six ordered offers and
-thirteen pending events. A fresh standalone process reopened with the
-resolution, both successors, the Infiltration offer and its original
-expiry deadline.
+**June notifications and Act 5**
 
-###### Seeded Linux registered tick through Act 4 scene 12
+| Held clock | Scene or event | Linux x86 | Entry | End | Cursor | Counts | Observation |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| <a id="seeded-linux-1-june-company-growth"></a>1 June 00:00:01 | Growth | 0x0816d050 | 124,318 | 127,511 | 2,354,627,439 | 11/25/–/11 | 128 companies matched on size, growth, stock month and twelve prices before and after 3,072 draws. Next growth 1 July 00:00:00. |
+| <a id="seeded-linux-1-june-membership-and-counter-checks"></a>1 June 01:01:02 | Fee and counters | 0x0816ba40, 0x0816c330 | 128,116 | 128,423 | 99,212,174 | 12/26/–/11 | Fee before counters at equal deadline 01:01:01. Cash 2,400 → 2,100, loan unchanged. 19 of 406 rows changed. Next fee 1 July, counters 8 June, same time. No draws. |
+| <a id="seeded-linux-2-june-offer-expiry"></a>2 June 00:00:01 | Expiry | 0x0816ca70 | 129,198 | 129,461 | 2,705,843,710 | 10/23/–/11 | Removed three offers, eleven articles and four log rows. Next expiry 9 June. |
+| <a id="seeded-linux-registered-tick-through-act-5-scene-1"></a>4 June 15:00:19 | 5/1 | 0x08145e90 | 130,113 | 130,160 | 4,079,818,078 | 11/23/–/11 | Revelation warning. One R(6) draw. |
+| <a id="seeded-linux-registered-tick-through-act-5-scene-2"></a>4 June 16:00:20 | 5/2 | 0x0814d700 | 131,016 | 131,277 | 3,794,605,000 | 9/24/–/11 | Checked objectives 1, 2, 3, 6, 7, 8 in order. One R(2) draw. One launch attempt, no tracked infections. |
+| <a id="seeded-linux-registered-tick-through-act-5-scene-4"></a>4 June 17:00:21 | 5/4 | 0x08149440 | 131,903 | 132,075 | 72,600,539 | 9/25/–/11 | Damage report. One R(12) draw scheduled 6/1 for 6 June 17:00:21. |
 
-The Shiny Hammer bulletin was queued for 06:00:18 on 24 May 2010,
-the time of the preceding tick. The next eligible world update was at
-06:00:21, after the world gate at 06:00:20. `Run_Act4Scene12` at
-`0x08145a10` entered at draw 120,738 and published one type-0 story
-about the disruption at Arunmor. The bulletin used the dispatch date,
-consumed no draws and scheduled no successor. The Infiltration offer,
-its expiry and the Act 5 deadline survived.
+Expiry, recent hacks, growth and fee refer to `NotificationEvent` handlers
+`ExpireOldStuff`, `CheckRecentHackCount`, `ApplyMonthlyGrowth` and
+`PayUplinkMonthlyFee`, respectively.
 
-All ten callbacks matched by kind, deadline, entry cursor and recipient
-where applicable. The tick ended at draw 120,989 and portable cursor
-477,644,072 with twenty-seven ordered offers and eleven pending events.
-A fresh standalone process reopened with the bulletin and both campaign
-deadlines.
+At 3/2 the retail Internal Services menu at `128.185.0.8` gained option 5,
+report slot 3, level 10, screen type `0x19`, return page 1. Standalone
+reopened Faith 0.2 before Revelation 1.0. The separate `help-page-contract`
+checked access, display and return. Revelation stayed at 3.0 after Darwin.
 
-###### Seeded Linux 25 May offer expiry
+The second addresses for 4/1–3 are the offer factories. Each objective
+matched its scene number. Difficulty and visibility rank were 10, acceptance
+rank 99. Each offer linked the target before the Arunmor File Server and
+supplied only the new security-3 server account code. Issue and expiry left
+Player assignments and grants alone. Earlier deadlines sorted first even
+when scheduled second.
 
-Both runs held the clock at 00:00:01 on 25 May 2010 after the Shiny
-Hammer bulletin. Type 8, `NotificationEvent::ExpireOldStuff` at
-`0x0816ca70`, entered at draw 121,561. It removed aged offer 107
-and fourteen log rows, retired no news and used no draws. The next
-ordinary expiry was 2 June at 00:00:00. Infiltration remained on the
-board with its original deadline.
+| Offer | Payment / ceiling | Target and delivery |
+| --- | --- | --- |
+| Tracer | 10,000 / 11,000 | ARC Internal Services. New server with type-2 RevelationTracer 1.0, 3 Gq. |
+| Leader | 30,000 / 33,000 | Arunmor Internal Services. Added Revelation 1.0 to the same server. |
+| Infiltration | 30,000 / 33,000 | ARC LAN. Nine 10 Gq fragments at encryption 5 in slots 59 through 139 by tens, out of 153. Existing placements survived. |
 
-All nine callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 121,675 and portable
-cursor 3,748,512,311 with twenty-six ordered offers and twelve pending
-events. A fresh standalone process reopened with the Infiltration
-offer, the Shiny Hammer bulletin and both campaign deadlines.
-
-###### Seeded Linux registered tick through Act 4 scene 15
-
-Both runs held the clock at 07:00:18 on 27 May 2010.
-`Run_Act4Scene15` at `0x08146010` entered at draw 122,460 and
-removed unaccepted objective 3. Both runs set its resolution flag,
-raised Faith from 0.2 to 2.2 and kept Revelation at 3.0. One draw
-queued Act 4 scene 6 for 07:00:18 on the same day. The Act 5 deadline
-survived. The existing File Server account and all nine research
-fragments stayed in place. Standalone kept the Player's assignments
-and grants intact.
-
-All eleven callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 122,562 and
-portable cursor 3,178,928,257 with twenty-five ordered offers and
-twelve pending events. A fresh standalone process reopened with
-the resolved objective, the delivery data and both remaining plot
-deadlines.
-
-###### Seeded Linux registered tick through Act 4 scene 6
-
-Both runs held the world clock at 07:00:21 on 27 May 2010, the first
-eligible update after Infiltration expiry. `Run_Act4Scene6` at
-`0x08145c50` entered at draw 123,290 and published one type-0 article
-about ARC's central mainframe. The dispatch supplied the article date.
-The callback used no draws and added no successor. Act 5 scene 1
-remained queued for 4 June at 15:00:18.
-
-All nine callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 123,535 and portable
-cursor 529,913,494 with twenty-five ordered offers and eleven pending
-events. A fresh standalone process reopened with the bulletin, both
-versions, the nine fragments and the Act 5 deadline.
-
-###### Seeded Linux 1 June company growth
-
-Both runs held the world clock at 00:00:01 on 1 June 2010. Type 1,
-`NotificationEvent::ApplyMonthlyGrowth` at `0x0816d050`, entered
-at draw 124,318. The size, growth rate, stock month and twelve price
-slots matched for all 128 companies before and after the callback.
-The callback used 3,072 draws and inserted its successor for 1 July
-at 00:00:00. The membership and recent-hack checks were still pending
-at their shared 01:01:01 deadline on 1 June.
-
-All eleven callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 127,511 and portable
-cursor 2,354,627,439 with twenty-five ordered offers and eleven pending
-events. A fresh standalone process reopened with the same world and queue.
-
-###### Seeded Linux 1 June membership and counter checks
-
-Both runs held the clock at 01:01:02 on 1 June 2010. At draw
-128,116, the scheduler dispatched `PayUplinkMonthlyFee` at `0x0816ba40`
-before `CheckRecentHackCount` at `0x0816c330`. Both notifications
-had the same stored deadline of 01:01:01. The fee reduced Player cash
-from 2,400 to 2,100. Standalone appended the membership notice and
-kept the loan balance. The next fee was 1 July at 01:01:01.
-
-The counter callback visited 406 computers and matched all nineteen
-changed rows. It advanced its deadline to 8 June at 01:01:01.
-Neither callback used a draw. All twelve callback entries matched by
-kind, deadline, entry cursor and recipient where applicable. The tick
-ended at draw 128,423 and portable cursor 99,212,174 with twenty-six
-ordered offers and eleven pending events. The standalone save reopened
-with both successors, the membership debit and the Act 5 deadline.
-
-###### Seeded Linux 2 June offer expiry
-
-Both runs held the clock at 00:00:01 on 2 June 2010. Type 8,
-`NotificationEvent::ExpireOldStuff` at `0x0816ca70`, entered at draw
-129,198. It removed three aged offers, eleven news items and four log
-rows without consuming a draw. The Act 5 warning stayed queued for
-4 June, and ordinary expiry moved to 9 June at 00:00:00.
-
-All ten callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 129,461 and portable
-cursor 2,705,843,710 with twenty-three ordered offers and eleven
-pending events. The standalone save reopened with the Infiltration
-outcome and pending Act 5 warning.
-
-###### Seeded Linux registered tick through Act 5 scene 1
-
-Both runs held the clock at 15:00:19 on 4 June 2010.
-`Run_Act5Scene1` at `0x08145e90` entered at draw 130,113 and
-published a type-0 warning about Revelation. It drew once with a
-bound of six and queued scene 5/2 for 16:00:19. Revelation stayed
-at 3.0 and Faith at 2.2. The Infiltration resolution and delivery
-files survived the update.
-
-All eleven callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 130,160 and portable
-cursor 4,079,818,078 with twenty-three ordered offers and eleven
-pending events. A fresh standalone process reopened with the warning
-and the launch deadline.
-
-###### Seeded Linux registered tick through Act 5 scene 2
-
-Both runs held the clock at 16:00:20 on 4 June 2010.
-`Run_Act5Scene2` at `0x0814d700` entered at draw 131,016.
-The retail scene checked objectives 1, 2, 3, 6, 7 and 8 for
-assignment retirement, in that order. The unaligned branch used
-one draw with a bound of two and scheduled its damage report for
-17:00:20. The versions, one recorded launch attempt and the empty
-infection list were unchanged.
-
-All nine callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 131,277 and portable
-cursor 3,794,605,000 with twenty-four ordered offers and eleven pending
-events. A fresh standalone process reopened with the same damage-report
-deadline.
-
-###### Seeded Linux registered tick through Act 5 scene 4
-
-Both runs held the clock at 17:00:21 on 4 June 2010.
-`Run_Act5Scene4` at `0x08149440` entered at draw 131,903
-and published the type-0 damage report. It drew once with a
-bound of twelve and scheduled the first investigation report
-for 6 June at 17:00:21.
-
-All nine callbacks matched by kind, deadline, entry cursor and
-recipient where applicable. The tick ended at draw 132,075 and
-portable cursor 72,600,539 with twenty-five ordered offers and
-eleven pending events. The standalone save reopened with the
-damage report, the earlier warning and the Act 6 deadline.
+At 4/7 the retail adapter rebuilt the name index from recorded registrations
+and restored company fields for NPC selection at `0x0815a0d0`. At 4/13
+`RemoveSpecialMission` ran at `0x08145250`. The 4/12 and 4/6 articles stayed
+pending at equality and ran three seconds later.
 
 ###### Seeded Linux registered ticks through Act 6
 

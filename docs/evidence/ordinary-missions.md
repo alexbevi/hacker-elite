@@ -13,10 +13,7 @@ through default/custom paid UI and fresh-process restoration.
 
 Project `/Users/alex/Uplink.gpr`, exact program `/Linux/uplink.bin.x86`,
 x86:LE:32:default/gcc, image base `0x08048000`, 6,710 functions, analyzed true.
-Ghidra 12.2/MCP 7.0.0 responds through PID 9614. Manager status, instances and
-doctor were checked; doctor retains its known basename/qualified-path mismatch,
-while exact-program MCP reads succeed. Imported metadata and a fresh disk hash
-agree on SHA-256
+Ghidra 12.2/MCP 7.0.0. Imported metadata and disk hash agree on SHA-256
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Function reads retain revision `1792877132011:770c9b27:3`, unsaved false.
 The standalone source baseline is `1c37442`. No annotations, repairs, native execution or retail content
@@ -1858,8 +1855,7 @@ the saved report details and both successor insertions through reopening.
 
 ### Company and computer facts
 
-Additional read-only recovery at standalone baseline `ce75f8c`, with the same
-binary hash and saved Ghidra revision above, follows constructors and setters:
+Standalone baseline `ce75f8c`.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |
@@ -1897,9 +1893,7 @@ establish native name/RNG parity. MS2a2 extends this storage mapping below.
 
 ### Selected company population
 
-Read-only MS2a2 recovery at standalone baseline `1dca0df` retains the exact
-project/program/hash and saved revision above. Fresh manager/MCP identity and
-disk-hash checks agree. No Ghidra mutation or native execution was performed.
+Standalone baseline `1dca0df`.
 
 World constructors `0x08171c30` and `0x081715f0` load `data/wordlist.txt` with
 `fscanf("%s\\n")` into World::CreatePassword `0x08170990`. Unlike LoadNames,
@@ -1997,10 +1991,7 @@ process reopening under a replacement provider without resource access.
 
 ### Canonical target authority
 
-Read-only MS2b1 recovery at standalone baseline `2701201` uses the same exact
-project/program/hash, analyzed state and saved revision above. Fresh manager,
-MCP project/metadata and imported SHA-256 reads agree. No annotations, repairs
-or retail executable run occurred.
+Standalone baseline `2701201`.
 
 | Qualified native function | Address | Recovered boundary |
 | --- | --- | --- |
@@ -2047,11 +2038,7 @@ separate MS2b2/MS3/MS4 acceptance.
 
 ### Connection admission and error screens
 
-MS2b2a read-only recovery at standalone baseline `22bdebe` rechecks the same
-exact project/program/imported SHA-256, x86 language/base and analyzed state.
-The saved revision remains `1792877132011:770c9b27:3`, with no unsaved changes.
-Manager doctor still reports its basename-versus-project-path mismatch; MCP
-project inventory independently confirms `/Linux/uplink.bin.x86` in Uplink.
+Standalone baseline `22bdebe`.
 
 RunNewLocation `0x080aed20` resets the principal to Guest/security 10, creates
 the remote, then tests running before externally-open. Offline disconnects and
@@ -2095,11 +2082,7 @@ and its UserID/menu/file-server journey remain MS2b2b.
 
 ### Ordinary target interface
 
-MS2b2b read-only recovery at standalone baseline `df5e446` confirms the same exact
-project/program/imported SHA-256, analyzed x86/gcc metadata, base and saved
-revision above. Manager status/instances and MCP agree on PID 9614. Doctor's
-basename/path mismatch remains; exact MCP inventory confirms the program path.
-No Ghidra or retail executable mutations/execution occurred.
+Standalone baseline `df5e446`.
 
 GenerateInternalServicesMachine `0x08159230` supplies company-name main titles,
 UserID's Log in subtitle and next page 1, and Internal Services Main Menu with
@@ -2144,11 +2127,7 @@ they do not establish retail visual or audible parity.
 
 ### Employer mail delivery
 
-MS2c read-only recovery at standalone baseline `1a066f5` confirms the same exact
-project/program/imported SHA-256, analyzed x86/gcc/base metadata and saved
-revision above. Manager status/instances and exact MCP agree on PID 9614;
-doctor retains its basename/path mismatch. No Ghidra mutation or retail execution
-was performed.
+Standalone baseline `1a066f5`.
 
 WorldGenerator::GenerateCompany `0x0815a770` creates an ordinary Person named
 internal@<raw company>.net at its public server and marks it untargetable. This
@@ -2389,13 +2368,9 @@ the newborn without a target draw.
 
 ### MS3 initial supported offers
 
-Recovery uses the same exact project/program/hash above. The current MCP project
-is Uplink, open program `/Linux/uplink.bin.x86`, gcc/x86:LE:32:default, base
-08048000, 6710 functions, analyzed true, revision 1792877132011:770c9b27:3,
-unsaved false. Manager reports Ghidra 12.2/MCP 7.0.0 and live PID 9614; its doctor
-still compares the exact program path with a basename response and reports that
-check as false. Exact-path metadata/function/options reads succeed and confirm
-the imported SHA-256. No native program annotations or repairs were made.
+MS3 through MS7a3 use the pinned Linux x86 binary at Ghidra revision
+`1792877132011:770c9b27:3` unless noted. These are static findings.
+Standalone checks below ran on macOS.
 
 Initialise `0813f020` addresses eleven 17-int32 tables at `081b8580 + type*0x60`.
 Their little-endian bytes were read and mapped to the default Lua weights.
@@ -2572,26 +2547,10 @@ SHA-256. Domain assertions and Finance/Status/employer-reply controls run again;
 transient tasks, security and grants must be absent. Python compares profile and
 session bytes/timestamps before and after the restarted UI inspection.
 
-The focused macOS build and named CTest passed for default and custom journeys.
-The final mail-header and unchanged-rating assertions were also checked in both
-saved-state scenarios
-with GOG Linux retail graphics/fonts on macOS. Those captures were inspected for
-the cash, rank, sender, subject and payment body. Retail replay uses the saved
-synthetic world; it does not regenerate it from retail token pools or establish
-native world, raster, physical-input or audible parity. Retail files, captures
-and generated profiles remain outside tracked fixtures. Base 0.132.0/runtime
-v130, twenty providers/42 exports and record body 10 are unchanged.
-
-Build `mission-journey-contract` and run its named CTest. The Python driver also
-accepts `--retail linux DATASET` to use retail resources for the fresh-process
-presentation check. Direct driver invocations can set SDL_VIDEO_DRIVER=dummy,
-SDL_RENDER_DRIVER=software and SDL_AUDIO_DRIVER=dummy as the registered CTest does.
-Caught-hack actions beyond 0/1, passive tracing, other objective families and
-recurring mission generation remain outside this checkpoint. The initialized
-bank has no world-authentication account table, so that relay is currently an
-unregistered hop; stored Internal Services and discovered Test Machine accounts
-are recognized. MS5 adds scheduling rather than treating this one-shot custom
-result as recurring gameplay acceptance.
+The macOS journey also reopened synthetic saves with GOG Linux graphics
+and fonts (`--retail linux DATASET`). Captures showed cash, rank, sender,
+subject and payment. The bank relay was unregistered. This checks presentation
+with retail assets, not native world generation, physical input or audio.
 
 ## Admission and negotiation
 
@@ -2679,12 +2638,6 @@ complete retail-world simulation or gameplay parity result.
 
 ## MS5a scheduled generation
 
-Fresh exact-program metadata and Program Information reads retain the reference
-identity above, including the imported SHA-256 and analyzed=true. Manager status
-and instances respond; doctor still reports the qualified-path/basename mismatch.
-Read-only function recovery uses the same project/program and unchanged imported
-binary. No native process was executed and no annotations were written.
-
 | Qualified function | Address | Verified behavior |
 | --- | --- | --- |
 | NotificationEvent::GenerateNewMission | 0x0816cf80 | One GenerateMission call, then type-2 successor at this event's date +720 minutes, even if no job resulted. |
@@ -2708,10 +2661,6 @@ step without forcing or shifting. Successors use the possibly mutated event date
 so fast stepping can move recurrence phase. The strict comparisons and native
 1/303/3903/86583 steps are retained.
 
-The supported implementation queues type-2 generation and type-9 interest only.
-C++ owns ordered canonical events, monotonic insertion IDs, bounded detach/dispatch,
-checked date/head/cursor application and atomic world publication. Lua owns the
-clock decision, missing generation phase, successor cadence and attempt contents.
 Default live generation makes one attempt through the recovered weighted selector,
 retains discarded backdate draws while publishing current time, and skips
 shuffle/pack and those draws for a currently connected target. Sparse banks compact
@@ -2719,12 +2668,9 @@ after insertion and before swaps; the native loop uses live-file count, not the
 pre-insertion sparse extent. Connected targets keep their memory layout. Unsupported family
 and encrypted branches still schedule a successor without inventing success.
 
-The [pack contract](../content/missions.md#scheduled-world-events) defines body 11,
-mission-generation-v2/session-clock-v2 and host semantics. Old records decode
-without scheduling or Lua. Their known interest date is preserved; a missing
-restored-world generation phase starts 12 hours later under explicit Lua policy.
-New worlds seed generation at current time. Native warm-up and other event kinds
-remain omitted, so this is not full native population/RNG/event parity.
+The [scheduler](../content/missions.md#scheduled-world-events) initializes a
+missing restored generation phase twelve hours later, preserving known interest
+dates. New worlds start at the current time. Pure decoding schedules nothing.
 
 World candidates include computer/security effects, recipient mail, interleaved
 callbacks, generated target Data, board, RNG, loan and queue. Host and FileBank
@@ -2735,40 +2681,15 @@ this slice. Open board/file pages prepare their replacement rows before commit. 
 queries use the proposed board and rank rather than looking up a newly generated
 ID in the still-live board.
 
-Local macOS checks pass. mission-generation-contract compares 17 independent
-initial/live/sparse-bank numeric/placement vectors and checks custom cadence/terms,
-mail-before-generation rank changes, equal-date order/head mutation, strict prefix,
-two-pass catch-up, late failures, permanent cancellation, stale commands, queue
-migration and saved continuation. session-clock-contract checks default/custom
-steps and late-declaration rollback. Record/storage/opening checks retain pure
-legacy decoding and reject malformed or competing queue authorities.
-
-The extended mission-journey-contract passes in 574.36 seconds. After actual paid
-missions, default 12-hour and custom 30-minute rules add new jobs while the board
-is already open. The existing row/details controls present their selected terms.
-The saved full-record hash, new job and queue survive a fresh process without
-storage writes, then each selected rule generates another job. The first saved
-live default offer is ID 4, Pre-data-36179, 1500 credits; the custom offer is ID 4,
-Lua-owned-brief-38435, 777 credits. These are deterministic synthetic-world checks,
-not a native population/RNG comparison. Captures and disposable profiles remain
-outside tracked files.
-
-The existing recurring-interest-contract passes with the native one-second phase
-shift per fast crossing. Board/file-page, copier, Desktop world and Frontend
-restore/startup checks also pass. The Frontend fixtures now supply company token
-resources and dense masks; known-world fixtures prepare their domain facts before
-resource-free restoration checks. The normal macOS application target builds and
-its dummy-driver launch/close smoke check writes no profiles/preferences.
-Other OS execution, physical input, audible output and native full-world/visual
-parity are outside this check.
+In the synthetic `mission-journey-contract`, an open board received offer 4
+after payment. The default 12-hour rule generated Pre-data-36179 for 1,500
+credits. The 30-minute replacement generated Lua-owned-brief-38435 for 777.
+Each save reopened in a fresh process with the same record hash and queue,
+then generated another job. This does not compare native population or RNG.
 
 ## MS5b offer ageing
 
-Read-only recovery at standalone baseline `6becc37` rechecked the exact project,
-program, imported hash, language/base, analyzed state and saved Ghidra revision
-listed above. Manager status/instances/doctor retain the same qualified-path
-mismatch; exact-program MCP reads succeed. No annotations or native execution
-were performed.
+Standalone baseline `6becc37`.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |
@@ -2794,14 +2715,9 @@ assigned jobs and nextMissionId survive expiry. The same event now runs
 the [log and news passes](#type-8-log-and-news-housekeeping) before offers.
 No new display text or Lua UI API is required.
 
-The [authoring contract](../content/missions.md#offer-ageing-and-expiry) defines the
-four captured-list hosts and two exports, mission-expiry-v1, base 0.134.0/runtime
-v132. Body 12 adds only the typed offer-expiry event to the existing queue shape.
-Body 11 still rejects this tag. Pure legacy decode never initializes expiry;
-selected opening preparation fills only its missing event. New queues retain
-supported type-2/8/9 order. A restored world lacking expiry starts at current time
-plus one week under explicit default Lua migration policy, preserving known
-generation/interest dates and insertion IDs. Known expiry dates do not reseed.
+[Offer expiry](../content/missions.md#offer-ageing-and-expiry) first appears
+in body 12. Body 11 rejects the tag. Default opening schedules missing expiry
+one week later without changing known dates or insertion IDs.
 
 The C++ board already clears selection/details when its captured selected ID no
 longer exists. World preflight prepares these rows against the candidate before
@@ -2809,30 +2725,10 @@ publication. A failed expiry/cadence call retires its owner and rolls back earli
 mail/generation changes as well as removals; the preceding clock step remains a
 separate committed operation. No failure falls back to the default provider.
 
-Local macOS checks pass. mission-expiry-contract covers exact age equality and
-one-second crossing, empty/singleton lists, custom first-entry removal and no-op
-rules, immutable indices, duplicate/assigned-ID rejection, invalid declarations,
-module-load hosts, budgets, cancellation and no fallback. Equal-date mail,
-generation, expiry and interest share a checked candidate; expiry/cadence errors
-roll back earlier effects. Default and seven-second custom cadence each cross two
-boundaries with uninterrupted and separate-process execution. Complete canonical
-records match after normalizing only the storage generation changed by explicit
-saves. Reopen also compares exact saved bytes before dispatch and performs no
-reseed or storage write.
-
-mission-board-page-contract checks a five-second custom rule with the board
-already open. Pause retains the queue/world. Successful expiry clears the selected
-row/details, leaves the protected first offer/assigned jobs/cash intact and rejects
-stale Accept. A late rule failure preserves the old view and whole world, reports
-once and does not retry. These use the existing C++ board without a UI API change.
-The independent record CLI and storage CLI matrices pass 10 and 9 cases;
-company-world, mission-generation, session-record, session-opening,
-session-interest, recurring-interest and desktop-world contracts also pass.
-Changed Python/JSON syntax, manifest counts, local documentation targets and diff
-checks pass. The normal macOS application builds with the staged expiry module;
-a disposable synthetic-resource dummy-driver launch/close writes no profile or
-preferences. The MS5a paid journey was not repeated. No other OS execution,
-physical input, audible output or full native-world/visual parity is established.
+The default and seven-second replacement rules crossed two boundaries
+both continuously and across process restarts. Records matched after
+normalizing only save generation. A five-second board fixture rejected
+stale Accept after expiry. Late failure preserved the world and selection.
 
 ### Type-8 log and news housekeeping
 
@@ -2862,11 +2758,7 @@ compares five housekeeping callbacks on captured board, news and log dates.
 
 ## MS6a assigned-mission failure
 
-Read-only recovery at standalone baseline `1070f7e` uses the same exact project,
-program/hash, language/base, analyzed flag and saved Ghidra revision above.
-Manager status/instances/doctor were rechecked; only doctor's known basename
-versus qualified-program mismatch remains. Exact-program metadata and function
-reads succeed. No annotation or native execution was performed.
+Standalone baseline `1070f7e`.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |
@@ -2909,23 +2801,9 @@ mail consequences through the same hosts. Unsupported/erroring rules retire the
 owner without fallback. This backend does not connect the pane; MS6b owns that
 confirmation, notification preflight, close and retry workflow.
 
-Local macOS world-mail-contract, session-mail-contract and base-catalog-contract
-pass. Thirteen independent failure vectors check protected ranks, zero change,
-score floor, unchanged-rank penalties, high difficulty, large int32 scores and
-rating-notice order, including promotion/Skilled branches from differing saved
-facts. Default and translated ordinary-company cases distinguish raw employer
-sender from the contact and displayed caption. The session contract also checks
-middle-assignment removal with an available offer retained, dropped/stale/repeated
-commands, default/custom save/reopen, prior claims against a new same-description
-assignment, late provider errors/no fallback, invalid removals, omitted outcomes,
-budgets, owner retirement/cancellation, unknown employer, signed score wrapping and
-inbox/message-ID exhaustion. The custom rule applies half the default penalty
-and a 17-credit payment/log, retained on reopen. Existing recipient, completion,
-routing, queue and document-mail regressions pass with the shared owner/helper.
-Python/JSON syntax, manifest counts, local documentation targets and diff checks
-pass. This is backend evidence; it does not prove the unconnected Abandon UI,
-physical input/audio, fresh-process UI presentation, other OS execution or full
-native gameplay parity. MS6b retains the actual controller/restart acceptance.
+Backend checks included signed score wrap, inbox and ID exhaustion,
+unknown employers and stale claims against a new assignment with the
+same description. The controller comparison follows.
 
 ## MS6b abandonment controller
 
@@ -2960,15 +2838,9 @@ Base 0.135.0/runtime v133, 21 behaviors/46 exports, null schemas and body 12 are
 unchanged. The existing Finance, Status and MailReader present the selected game
 consequences; no save or new UI scripting operation is added.
 
-Local macOS mission-pane-contract and desktop-world-contract pass in 22.72 and
-38.72 seconds. The owning controller check uses actual HUD/Mission releases to
-verify first-click isolation, Close/reopen cancellation, both pause-modal blocks,
-confirmed stale-index retirement, provider error/unsupported rollback, and a
-notification registration conflict repaired before explicit retry. Successful
-failure preserves draft/claims, target Data/display, available offers, saved
-queue and RNG, removes the assignment/pane once and publishes close plus two
-new-mail cues without success. Existing geometry/reveal/scroll/translated/reply
-and pane-replacement checks remain.
+The synthetic controller fixture checked confirmation cancellation, pause,
+stale selection and retry after notification failure. Successful abandonment
+removed the assignment once and emitted close and two mail cues.
 
 Default score 6 becomes 4; the selected custom rule makes it 5 and adds 17 credits
 with a log. Both show Beginner in Status, 3000/3017 credits in Finance and employer
@@ -2978,19 +2850,9 @@ existing views and leave all profile bytes/timestamps intact. These are syntheti
 world/resource checks. No native full-flow/visual parity, physical input, audible
 output or other OS execution is established.
 
-The normal macOS application target also builds with the current staged base
-manifest/scripts/catalog. Its disposable synthetic-resource dummy-driver
-launch/close passes without profile or preference writes. Changed Python/JSON
-syntax, local documentation targets/new anchors and diff checks pass. No broader
-journey or unrelated subsystem suite was repeated.
-
 ## MS7a1 Contact fact storage
 
-At standalone baseline `ff8f126`, fresh project/program metadata verifies the same
-exact /Linux/uplink.bin.x86 identity, imported hash, x86/gcc/base, 6,710 functions,
-analyzed flag and saved revision listed above. Exact-program reads remain
-available despite the manager's previously recorded qualified-path mismatch.
-No native execution, Ghidra annotation or repair was performed.
+Standalone baseline `ff8f126`.
 
 | Qualified function | Address | Observed contract |
 | --- | --- | --- |
@@ -3003,54 +2865,14 @@ No native execution, Ghidra annotation or repair was performed.
 | ContactScreenInterface::AskQuestion | 0x08094380 | Read the three optional answers or apply their distinct fallback branches. Money/upfront requests mutate live mission payment/status; explicit refusal restores the opening snapshot when the offer exists. More-money draws can precede the maximum-zero/equality check, and upfront variants share one attempt flag. |
 | ContactScreenInterface::Remove / destructor | 0x08093e70 / 0x08094f50 | Retire controls/container state without the explicit-refusal restoration. Original terms/attempt flags belong to one Contact lifetime, not the saved mission fields. |
 
-The new [record contract](../content/npc.md#contact-and-criminal-record-storage)
-maps only durable facts. C++ SessionMissionContact retains the signed ceiling and
-optional producer-authorized answers under each assigned/offered mission.
-SessionState retains optional raw playerConvictions independently of captions.
-Body 13 requires their keys while permitting explicit unknown nulls. Known empty
-and native absent answers differ from unknown entire facts. Player record bytes,
-including newline/CR, remain unchanged; C++ does not count convictions or choose
-eligibility. The 32,768-byte string limit is a standalone storage bound.
-
-Bodies 1..12 leave these domains unknown during pure decode. No price formula,
-empty history, None field, default answer, RNG draw, script activation or write is
-introduced by conversion. Current generators/initializers still leave the facts
-unknown. MS7a2 must supply selected data and MS7a3 must implement rules around
-checked C++ negotiation state. The API/runtime/base provider selection and null
-state schemas are unchanged; no second active policy or Lua UI controller is added.
-
-Local macOS verification builds session-record-contract, both session probes,
-pack-probe, session-opening-contract, access-code-contract and
-mission-board-contract. The six selected CTests pass:
-
-```sh
-ctest --preset dev -R '^(session-record-contract|session-record-probe|session-storage-probe|session-opening-contract|access-code-contract|mission-board-contract)$' --output-on-failure
-```
-
-The record assertions cover offered/assigned signed ceilings, optional owned
-answers, known-empty distinctions, raw Unicode/CR/LF, malformed fields/references,
-strict body versions and pure legacy conversion. The independent record-probe
-matrix passes 11 cases; storage passes nine. No new rule extension point exists
-in this slice, so custom fact production remains MS7a2 work.
-
-Because SessionState layout and the save body changed, hacker-elite and
-mission-pane-contract also rebuild, and the named mission-pane CTest passes.
-Existing default/custom abandonment records and UI outcomes survive fresh
-processes under body 13. The normal app's staged-pack dummy-driver login/close
-smoke passes with disposable synthetic resources and existing empty profile and
-preference directories, without writing either directory. An initial invocation
-omitted those directories and correctly failed settings/roster reads; correcting
-the harness required no product change. Changed Python syntax, local documentation
-links/new anchors and diff checks pass. No native execution, physical input,
-audible output or full Contact/gameplay parity is established.
+The [record contract](../content/npc.md#contact-and-criminal-record-storage)
+distinguishes unknown facts from known empty or absent answers. Body 13
+introduced the fields. Bodies 1–12 decode without inventing prices, convictions
+or answers. Raw CR/LF bytes survive. The 32,768-byte limit is standalone policy.
 
 ## MS7a2 selected Contact facts
 
-At standalone baseline `c3c9063`, manager status/instances/doctor and fresh
-exact-program MCP reads reconfirm project Uplink, /Linux/uplink.bin.x86,
-x86/gcc/base, imported SHA-256, analyzed flag, 6,710 functions and saved revision
-`1792877132011:770c9b27:3`. Doctor still reports the basename/qualified-path
-mismatch; exact-path reads work. No native execution or annotation was performed.
+Standalone baseline `c3c9063`.
 
 GenerateRecords_Player `0x08153720` explicitly stores Convictions=None. Its
 registered-player trigger and Script33 starter construction were recovered in
@@ -3088,53 +2910,16 @@ New-world creation prepares starter/registration facts. Opening prepares missing
 restored facts in memory; inspection/decoding still runs no Lua and writes
 nothing. Initial/live generation prepares facts inside its complete file/offer
 candidate, with no partial Data/ID/RNG publication after a fact failure. Known
-saved values survive changed providers and ordinary save/reload. Base 0.136.0,
-runtime v134, 22 behaviors/48 exports record the new provider/bindings; all
-provider-state schemas remain null and body 13 is unchanged. Eligibility,
-negotiation and the Contact controller remain MS7a3/MS7b.
+saved values survive changed providers and ordinary save/reload.
 
-Local macOS builds and all eight selected CTests pass:
-
-```sh
-cmake --build --preset dev --target mission-contact-facts-contract mission-generation-contract session-creation-contract session-record-contract session-opening-contract hacker-elite-session-probe hacker-elite-session-storage-probe gameplay-pack-contract base-catalog-contract
-ctest --preset dev -R '^(mission-contact-facts-contract|mission-generation-contract|session-creation-contract|session-record-contract|session-record-probe|session-opening-contract|gameplay-pack-contract|base-catalog-contract)$' --output-on-failure
-```
-
-The new owner checks 52 independent signed-payment/difficulty vectors, native
-starter/record/answer facts, custom negative ceiling/raw record/owned formatted
-answers and present-empty answers. It checks unsupported outcomes, invalid
-declarations, duplicate/partial output, invalid references, overlong records,
-wrong return types, module/late/budget failures, stale numeric handles,
-cancellation, unchanged input and known-empty preservation. A known custom world
-survives a fresh process and broken replacement script without activation or
-storage writes. Initial/live generation failures after file/offer creation roll
-back Data, IDs, RNG and earlier staged mail/interest; a failed live owner cannot
-retry implicitly. Existing generation vectors now include independently derived
-ceilings and unchanged RNG. Pure legacy record inspection still leaves facts
-unknown; the 11-case record CLI matrix passes.
-
-Initial test failures exposed missing onboarding fixture setup and legacy
-expectations that compared unknown facts with new initialized values. Corrected
-fixtures retain those distinctions; the failed checks pass after correction.
-Later checks reran only the changed Contact/generation owners. Exact dependency
-pins in 84 other test files advance with base 0.136.0; their contents otherwise
-match the prior revision. No unrelated subsystem suites were run.
-
-The normal app also builds. Its staged manifest is 0.136.0 and the new module
-matches source bytes. A synthetic-resource dummy-driver login/close smoke passes
-with disposable empty profile/preferences directories and no writes. Changed
-Python/JSON syntax, documentation links/new anchors and diff checks pass. These
-checks do not establish native execution, physical input, audible output, Contact
-UI or complete mission gameplay parity.
+The synthetic comparison covered 52 independent signed-payment cases.
+A known custom world reopened under a broken replacement without activation
+or writes. Late failure after file or offer creation rolled back Data, IDs,
+RNG and staged mail and interest.
 
 ## MS7a3 Contact eligibility and negotiation
 
-At standalone baseline `3ca23b5`, fresh manager status/instances/doctor and
-exact-program MCP metadata verify the pinned Uplink project and
-/Linux/uplink.bin.x86, x86/gcc/base, imported SHA-256 and saved revision
-`1792877132011:770c9b27:3`. Doctor retains its basename/qualified-path mismatch;
-exact-path reads succeed. This recovery performs no native execution, annotation
-or repair.
+Standalone baseline `3ca23b5`.
 
 Fresh BBSScreenInterface::ContactClick `0x0808b580` checks the selected available
 mission and configured Contact screen, excludes type-6 PLAYER employers, then
@@ -3181,93 +2966,22 @@ mutates payment/status, not that string or the maximum/information fields.
 Standalone therefore retains the existing public/details recipes when terms
 change instead of inventing a dynamic public-caption rewrite.
 
-The [API contract](../content/mission-contact.md#contact-eligibility-and-negotiation) maps
-decisions to selected `org.hackerelite.base:missions.contact`, exports
-eligible/question and mission-contact-v1. Lua chooses eligibility, answer/fallback
-narrative, conditional RNG, payment/status/attempt outcomes and agreement/refusal
-effects. Eighteen catalog IDs under missions.contact preserve the recovered
-responses, with a named payment argument for the negotiated amount. Stored
-answers retain their own producer. New commands use fresh VMs; scripts do not
-hold canonical attempt flags or original terms in locals.
+The [negotiation contract](../content/mission-contact.md#contact-eligibility-and-negotiation)
+separates session attempts from saved terms. Explicit refusal restored
+opening terms. Interruption kept the new terms but reset attempts on
+reopening. A 101-credit half-upfront agreement paid 50 twice. The custom
+agreement paid 17 once. A fresh process restored terms without an active chat.
 
-C++ GameSession owns one captured ID, opening terms, eligibility, attempt flags
-and conversation epoch, bound to session/access identity. Prepared changes own
-the complete candidate world and replies for future UI preflight. Publication
-checks the full record and ignores only an intervening save-generation advance.
-Every committed command advances the conversation epoch, including information
-or unavailable responses. Dropped/stale/cancelled preparations publish nothing.
-Shared assignMissionOffer handles same-ID transfer, bounds, account/log and link
-grants for both automatic Accept and Contact; each trigger still has its selected
-game policy. FileBank addresses remain stable at commit.
-
-Authentication revocation, disconnect, interruption, reset and new publication
-retire the standalone context without restoration. Explicit refusal runs selected
-policy and closes only after checked publication. Saved partial payment/status
-and RNG persist in body 13; no active chat, attempt flag, original snapshot or VM
-resumes on reload. Base 0.137.0/runtime v135 declares 23 behaviors/50 exports, all
-state schemas null. The Contact controller and its screen/input/timing mapping
-remain MS7b; no UX host or user-facing Contact flow is enabled by this slice.
-
-Local macOS builds and all five selected CTests pass. The owning selection is:
-
-```sh
-cmake --build --preset dev --target mission-contact-contract mission-board-contract mission-contact-facts-contract session-opening-contract
-ctest --preset dev -R '^(mission-contact-contract|mission-board-contract|mission-contact-facts-contract|session-opening-contract)$' --output-on-failure
-```
-
-The shared assignment extraction also justifies building/running
-mission-board-page-contract. The application builds to check the changed
-GameSession layout and staged module/manifest. Failed/changed checks rerun
-individually; unaffected passing owners are not repeated.
-
-The Contact check covers 600 independently computed conditional probability/RNG
-vectors, including inclusive boundary draws, no-draw branches, zero/equal/lower
-ceilings, consumed rejected requests and shared upfront attempts. It covers
-minimum/newline/unknown-record cases, maximum-size raw fields within the default
-budget, every security bucket/continuation, explicit empty information, custom
-terms/text/eligibility, fresh VM locals and a custom 17-credit agreement payment.
-Invalid outcomes/statuses/text/flows, duplicate terms/payments, reply limits,
-module/late/budget failures and invalid feature/signature/schema declarations
-retire the owner without fallback.
-
-Runtime assertions cover dropped start/question preparations, stale parallel
-answers, intervening save-generation advance, changed-world/reopened-context
-rejection, cancellation before start/question commit, missing facts, criminal
-refusal, expiry/removal while chatting, disconnect and failed live providers.
-Account-capacity failure preserves the live world and permits explicit repair/
-retry. Agreements preserve IDs, other offers, links and monotonic next ID,
-bypassing both high automatic-accept ratings and Contact-only acceptance.
-Default half/full payments retain native completion totals, including 101 paying
-50+50 under half upfront. Duplicate agreement cannot pay twice. Refusal restores
-opening terms; interruption/reopening preserves terms and resets attempts,
-including full-to-half status replacement in a later conversation. A fresh
-process restores the complete negotiated record without chat or storage writes,
-then continues under the selected replacement policy.
-
-The initial Contact fixture used generation 1 before its first save; storage
-correctly rejected it. Corrected generation-0 setup passes. The restricted VM
-removes string.find, so default eligibility scans bytes in Lua. Its explicit
-one-million-instruction provider budget covers the 32,768-byte edge; no VM library
-or host was added for this predicate. Other exact base-version
-pins advance in 85 fixture files; their contents otherwise match the prior
-revision. No unrelated suites or other platforms were run.
-
-The normal staged app uses base 0.137.0 with source-matching mission_contact.lua.
-Its synthetic-resource dummy-driver login/close smoke passes with disposable
-profile/preferences directories and no writes. Python/JSON syntax, local links/
-anchors and complete diff checks pass. These tests do not establish native seeded
-execution, Contact UI/input/timing, physical input, audible output or full mission
-gameplay parity.
+The comparison used 600 independent probability and RNG vectors, including
+inclusive endpoints and no-draw branches. The restricted VM lacks
+`string.find`. The default byte scan handled 32,768 bytes within its
+one-million-instruction budget.
 
 ## MS7b Contact controller
 
-Standalone baseline `00c765f`. Fresh read-only MCP checks confirm project Uplink,
-exact program `/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base 0x08048000,
-6,710 functions, analyzed true and imported SHA-256
+Standalone baseline `00c765f`. Static recovery used `/Linux/uplink.bin.x86`,
+revision `1792877132011:770c9b27:4`, SHA-256
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Final function reads report revision `1792877132011:770c9b27:4`, unsaved false.
-The manager's known basename/qualified-path doctor mismatch persists; exact-path
-MCP reads work. No native execution or annotation changes are part of this slice.
 
 | Qualified function | Address | Recovered presentation contract |
 | --- | --- | --- |
@@ -3330,40 +3044,11 @@ receive explicit standalone feedback. The supported family remains type-1
 named-file missions; the native type-6 PLAYER restriction is recovered, not
 enabled by displaying its denial text.
 
-Twenty-eight UI keys under remote.contact.* and mission.board.ui.contact.* own
-the header, entry/speaker formatting, choices, introductions, unavailable and
-rejected-start feedback. The two empty/space keys retain distinct queue entries.
-ICU entry formatting escapes literal apostrophes. C++ resolves these catalogs;
-game replies retain their producer-authorized SessionText and missions.contact.*
-recipes. The obsolete Accept/Contact-not-implemented notice now describes an
-unsupported mission. Base 0.138.0 changes text only; runtime v135, 23 behaviors/
-50 exports, null state schemas and record body 13 remain. No implicit save, Lua
-UI host, transcript serialization or changed gameplay extension point is added.
-
-The local macOS application and affected contract targets build. Selected checks:
-
-```sh
-cmake --build --preset dev --target hacker-elite mission-contact-page-contract mission-board-page-contract mission-contact-contract
-ctest --preset dev -R '^(mission-contact-page-contract|mission-board-page-contract|mission-contact-contract)$' --output-on-failure
-```
-
-The new controller driver covers default/custom agreement, choices during the
-greeting, five-ms byte cadence with complete UTF-8 prefixes, fourteen-row FIFO
-eviction, security continuation prefixes, criminal-refusal-only choice, inert
-keys, selected rejected starts, removed offers, explicit refusal, disconnect,
-failed entry/reply/provider/notification preparation and repair/retry without
-consuming a failed request. Returning to the board has no stale selected offer.
-Default half-upfront payment and a custom 17-credit payment update HUD/balance
-once. Fresh subprocesses restore the entire expected world without an active
-chat or writes, then display negotiated payment/balance in Mission/Finance UI.
-
-The initial generated-offer fixture reused a multiline tutorial description;
-the board correctly rejected it. It now uses the generated one-line recipe.
-The initial Finance restart observation remained paused; Finance correctly polls
-only at positive speed. The driver briefly resumes that presentation poll,
-restores speed and compares the complete record. These fixture fixes required
-no board/Finance behavior changes. Exact base-version pins advance in the
-existing fixtures, without other policy changes.
+The controller preserved separate empty and space entries, escaped literal
+apostrophes through ICU and revealed only complete UTF-8 prefixes. The
+synthetic driver exercised choices during greeting, five-ms byte cadence,
+14-row eviction, failed notification retry and fresh-process readback of
+negotiated terms. Finance polled only after the driver resumed positive speed.
 
 The same controller matrix also passes on macOS with retail resources selected
 by HE_CONTACT_UI_RETAIL_ROOT and HE_CONTACT_UI_RETAIL_LAYOUT=windows-linux. This
