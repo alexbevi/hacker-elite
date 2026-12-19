@@ -310,6 +310,41 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                 session.publish(restored, content);
             }
         }
+        if (!custom) {
+            // Match the two single-tick seeds checked by the Python oracle.
+            const auto expectedSeed = seeds.back().get<std::uint32_t>();
+            const auto backlogHome = root / "overdue-no-offer-profiles";
+            fs::create_directory(backlogHome);
+            auto backlogProfile = profile;
+            backlogProfile.stage = OnboardingProfile::Stage::GatewaySelected;
+            const OnboardingProfiles backlogProfiles(backlogHome);
+            require(backlogProfiles.create(backlogProfile).succeeded() &&
+                        backlogProfiles.complete(backlogProfile).succeeded(),
+                    "Cannot create the overdue no-offer profile");
+            const SessionStorage backlogStorage(backlogHome);
+            auto backlog = fixture;
+            backlog.generation = 0;
+            backlog.bootComplete = true;
+            backlog.date = start + 2 * cadence + 1;
+            backlog.worldNextUpdate = start - 1;
+            backlogStorage.save(backlog, content);
+            auto reopened = prepareSession(backlogStorage, content, profile, {});
+            session.publish(reopened, content);
+            auto expectedQueue = *session.state()->worldSchedule;
+            expectedQueue.events.erase(expectedQueue.events.begin());
+            ++expectedQueue.nextSequence;
+            expectedQueue.insert(WorldEventKind::MissionGeneration, start + 2 * cadence);
+            auto pending = session.prepareWorldUpdate();
+            require(pending.state().randomSeed == expectedSeed && pending.state().missionBoard->offers.empty() &&
+                        pending.state().worldSchedule == expectedQueue,
+                    "Overdue no-offer dispatch did not stop after two attempts");
+            session.commitSecurity(pending);
+            session.save(backlogStorage, content);
+            auto restored = prepareSession(backlogStorage, content, profile, {});
+            require(restored.state()->sameWorld(*session.state()) &&
+                        restored.state()->worldSchedule == expectedQueue,
+                    "Restore lost or replayed the overdue third generation event");
+        }
         std::cout << Json{{"no_offer", custom ? "custom" : "default"}, {"input", std::get<std::uint32_t>(fixture.randomSeed.value())},
                           {"date", start}, {"seeds", std::move(seeds)}} << '\n';
     }
