@@ -352,7 +352,30 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         require(state.date == first + 2 && state.worldSchedule->events.front().date == first + 1 &&
                     state.worldNextUpdate == first + 1, "Fast expiry head/date/cursor mutation differs");
         session.save(storage, content);
-        write(expected, encodeSessionRecord(state, content));
+        const auto checkpointRecord = encodeSessionRecord(state, content);
+        write(expected, checkpointRecord);
+        if (name == "default") {
+            const auto replacement = ContentSet::load({base, root / "custom"}, &data);
+            auto reopened = prepareSession(storage, replacement, profile, {});
+            GameSession switched;
+            switched.publish(reopened, replacement);
+            const auto &restored = *switched.state();
+            require(restored.worldSchedule == state.worldSchedule && restored.missionBoard == state.missionBoard,
+                    "Changing the expiry provider reseeded the saved queue or offers");
+
+            auto expectedQueue = *state.worldSchedule;
+            const auto deadline = expectedQueue.events.front().date;
+            expectedQueue.events.erase(expectedQueue.events.begin());
+            expectedQueue.insert(WorldEventKind::OfferExpiry, deadline + 7);
+            auto update = switched.prepareLiveWorldUpdate();
+            switched.commitSecurity(update);
+            require(restored.worldSchedule == expectedQueue && restored.missionBoard->offers.empty() &&
+                        restored.missionBoard->nextMissionId == state.missionBoard->nextMissionId &&
+                        restored.missions == state.missions,
+                    "The active expiry provider lost the saved phase or changed unrelated mission state");
+            const auto saved = storage.load(profile, content);
+            require(saved && saved->record == checkpointRecord, "Changing the expiry provider wrote the save implicitly");
+        }
         auto pending = session.prepareWorldUpdate(); session.commitSecurity(pending);
         verifyHousekeeping(state, name == "custom", true);
         addOldOffer();

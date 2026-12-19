@@ -1632,9 +1632,11 @@ generation schedule start 12 hours later as a standalone migration policy. Addin
 its missing generation event. Existing dates never reseed when providers change. Missing expiry uses its selected
 next_deadline(current_date, new_world); the default starts now for new worlds
 and one week later for restored worlds. This restored-world phase is an explicit
-migration choice. With equal deadlines in a new queue, company growth precedes
-generation, and generation precedes expiry and interest. Adding an event to a
-known queue preserves equal-date insertion order within the sorted queue.
+migration choice. If the save already has an expiry event, the active provider
+processes that deadline and chooses its successor. With equal deadlines in a
+new queue, company growth precedes generation, and generation precedes expiry
+and interest. Adding an event to a known queue preserves equal-date insertion
+order within the sorted queue.
 
 Under the shared strict world gate, C++ prepares computer activity, visits the
 person tree, then updates the event queue. On an ordered connected tick, the
