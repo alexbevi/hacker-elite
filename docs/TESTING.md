@@ -192,9 +192,11 @@ hacker-elite-session-probe --restore RECORD PROFILES NAME ICU_DATA PACK \
     --observe-initial-offers macos RESOURCES
 ```
 
-The probe runs the initial batch at the saved date, rank and random state
-without writing the record or profile. The output lists the resulting offers
-and the first 128 parent RNG and preorder index requests. `first` and `second`
+The probe runs the initial batch at the saved date, rank and random state.
+It reports the SHA-256 digest of the exact input record without writing the
+record or profile. The output lists resulting offers and retains up to 128
+parent RNG requests and 128 preorder index requests in call order. Separate
+limits keep index setup from exhausting the RNG trace. `first` and `second`
 are inclusive bounds for `random` and `random31`. For `company_index` and
 `computer_index` they are the requested one-based position and the index extent.
 The result is the returned sample or canonical index. Child factory requests

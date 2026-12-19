@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check selected generation, rollback, opening and independent numeric vectors."""
 from fractions import Fraction as F
+from hashlib import sha256
 from pathlib import Path
 import json
 import struct
@@ -304,18 +305,27 @@ end}''')
         for vector in vectors:
             assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False), vector['occupied']), vector
         record = root / 'opening-probe.state'
+        wide_record = root / 'opening-probe-many-sites.state'
         profiles = root / 'profiles'
-        paths = [record, *profiles.iterdir()]
+        profile_paths = set(profiles.iterdir())
+        paths = [record, wide_record, *profile_paths]
         before = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in paths}
-        command = [str(probe), '--restore', str(record), str(profiles), 'Agent', str(data), str(base),
-                   '--observe-initial-offers', 'macos', str(root / 'all-file-resources')]
-        first = subprocess.run(command, capture_output=True, text=True, check=True, timeout=20)
-        second = subprocess.run(command, capture_output=True, text=True, check=True, timeout=20)
-        assert first.stdout == second.stdout and not first.stderr and not second.stderr
-        assert 'generation-private-key' not in first.stdout
-        assert set(profiles.iterdir()) == set(paths[1:])
+
+        def observe(record_path):
+            command = [str(probe), '--restore', str(record_path), str(profiles), 'Agent', str(data), str(base),
+                       '--observe-initial-offers', 'macos', str(root / 'all-file-resources')]
+            result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=20)
+            assert not result.stderr and 'generation-private-key' not in result.stdout
+            return result.stdout
+
+        first = observe(record)
+        assert first == observe(record)
+        wide = json.loads(observe(wide_record))
+        assert set(profiles.iterdir()) == profile_paths
         assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in paths} == before
-        observation = json.loads(first.stdout)
+        observation = json.loads(first)
+        assert observation['checkpoint_sha256'] == sha256(before[record][0]).hexdigest()
+        assert wide['checkpoint_sha256'] == sha256(before[wide_record][0]).hexdigest()
         reference = vectors[1]['result']
         assert observation['initial_random_state'] == 12345 and observation['random_state'] == reference['seed']
         assert observation['offers'] == [
@@ -334,7 +344,13 @@ end}''')
             dict(operation='random31', first=0, second=0x7fffffff, result=random.draw(0, 0x7fffffff)),
             dict(operation='random', first=0, second=0x7fffffff, result=random.draw(0, 0x7fffffff)),
         ], draws[:2]
-        assert len(trace) == 128
+        assert len(draws) == 128
+        assert all(
+            row['operation'] in ('company_index', 'computer_index') for row in wide['requests'][:128]
+        )
+        assert wide['requests'][128:] == draws
+        assert wide['initial_random_state'] == observation['initial_random_state']
+        assert wide['random_state'] == observation['random_state'] and wide['offers'] == observation['offers']
         assert {o['type'] for v in vectors for o in v['result']['offers']} == {1, 2}
         assert any(o['type'] == 2 and o['title'] == 'ALL' for v in vectors for o in v['result']['offers'])
         assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)

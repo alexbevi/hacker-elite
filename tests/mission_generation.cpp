@@ -1021,14 +1021,29 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create profile");
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     const auto initial = world(content, profile);
-    {
-        auto input = initial;
-        input.randomSeed = 12345u;
+    const auto writeOpeningCheckpoint = [&](const SessionState &input, std::string_view filename) {
         const auto bytes = encodeSessionRecord(input, content);
-        std::ofstream record(root / "opening-probe.state", std::ios::binary);
+        std::ofstream record(root / filename, std::ios::binary);
         record.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         record.close();
         require(bool(record), "Cannot write opening probe checkpoint");
+    };
+    {
+        auto input = initial;
+        input.randomSeed = 12345u;
+        writeOpeningCheckpoint(input, "opening-probe.state");
+        const auto computer = input.companyWorld->computers.front();
+        const auto host = *input.findHost(computer.address);
+        for (int slot = 0; slot < 130; ++slot) {
+            auto extraComputer = computer;
+            auto extraHost = host;
+            extraComputer.name = "Diagnostic site " + std::to_string(slot);
+            extraComputer.address = extraHost.address = "fixture-slot-" + std::to_string(slot);
+            extraHost.targetable = false;
+            input.companyWorld->computers.push_back(std::move(extraComputer));
+            input.hosts.push_back(std::move(extraHost));
+        }
+        writeOpeningCheckpoint(input, "opening-probe-many-sites.state");
     }
     const auto source=generationSource();
     {

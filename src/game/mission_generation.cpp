@@ -68,8 +68,11 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Mission generation cancelled");
     };
     stopped();
+    std::size_t randomObservations = 0, indexObservations = 0;
     const auto observe = [&](std::string_view operation, std::int32_t first, std::int32_t second, std::int32_t result) {
-        if (request.observations && request.observations->size() < 128)
+        if (!request.observations) return;
+        auto &count = (operation == "random" || operation == "random31") ? randomObservations : indexObservations;
+        if (count++ < 128)
             request.observations->push_back({operation, first, second, result});
     };
     const bool initial = request.operation == GenerationOperation::Initialize;

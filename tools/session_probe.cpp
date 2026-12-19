@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "content/sha256.h"
 #include "game/company_world.h"
 #include "game/mission_generation.h"
 #include "game/session_start_date.h"
@@ -113,7 +114,10 @@ int main(int argc, char *argv[]) {
                 const auto &[variant, directory] = *observe;
                 Resources resources;
                 resources.load(directory, variant);
-                std::cout << openingOfferObservation(restored, content, resources.reader()).dump(2) << '\n';
+                auto observation = openingOfferObservation(restored, content, resources.reader());
+                observation["checkpoint_sha256"] = ContentDetail::sha256(
+                    std::string_view(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+                std::cout << observation.dump(2) << '\n';
                 return 0;
             }
             std::cout<<Probe::sessionOutput(restored,content,locale).dump(2)<<'\n';return 0;
