@@ -1161,10 +1161,11 @@ second raid's stop flag armed and again after the first outbreak consumes it.
 The remaining outbreak continues from its saved deadline after reopening.
 The base scene uses the existing terminal message and checked save.
 ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
-The campaign startup check starts from a generated save. It reopens
-the launch, processes the saved outbreak ticks and publishes the defeat
-after the independent 15-minute deadline. The reloaded session preserves
-the report, unfinished assignment and balance.
+The campaign startup checks reopen both a paired launch and a separate
+branch of the launch earned through ShinyHammer. They process the saved
+outbreak ticks and publish defeat after the 15-minute deadline. Reopening
+the terminal save preserves the report, unfinished assignment and balance.
+The paired launch also preserves its later deadline.
 [Paired Linux defeat replay](../evidence/ordinary-missions.md#linux-grandtour-launch-through-arc-defeat)
 
 After infection cleanup, the base recovery rule checks the remaining

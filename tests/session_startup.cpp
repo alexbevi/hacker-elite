@@ -789,7 +789,7 @@ void verifyRevelationAftermath(const ContentSet &content, SessionState candidate
 }
 
 void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
-                               const WorldEvent &deadline, const WorldEvent &laterDeadline) {
+                               const WorldEvent &deadline, const std::optional<WorldEvent> &laterDeadline) {
     auto &world = *game.state();
     auto outbreak = campaignEvent(world, {5, 5});
     unsigned outbreakTicks = 0;
@@ -801,7 +801,7 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
         game.commitSecurity(tick);
         const auto &events = world.worldSchedule->events;
         require(world.plotPhase == PlotScene{5, 5} && !world.obituary && !world.plotVictory &&
-                    campaignEvent(world, {5, 6}) == deadline && std::ranges::find(events, laterDeadline) != events.end() &&
+                    campaignEvent(world, {5, 6}) == deadline && (!laterDeadline || std::ranges::find(events, *laterDeadline) != events.end()) &&
                     std::ranges::any_of(events, [&](const auto &event) {
                         return event.plot == PlotScene{5, 5} && event.sequence >= nextSequence &&
                             event.date >= world.date + 60;
@@ -828,7 +828,9 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
     require(world.plotPhase == PlotScene{5, 6} && world.plotRecoveryGate == true && world.obituary &&
                 world.obituary->reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" &&
                 world.speed == 0 && !world.plotVictory && world.account.balance == before.account.balance &&
-                world.missions == before.missions && campaignEvent(world, {5, 6}) == laterDeadline,
+                world.missions == before.missions &&
+                (laterDeadline ? campaignEvent(world, {5, 6}) == *laterDeadline :
+                    std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{5, 6}; })),
             "The generated defeat lost its terminal outcome or settled the unfinished assignment");
     const auto saved = storage.load(world.profile, content);
     require(saved && saved->state.sameWorld(world), "The generated defeat report changed on reopen");
@@ -5549,6 +5551,25 @@ void continueEarnedGrandTour(GameSession &game, const ContentSet &content, const
                 campaignEvent(launched, {5, 6}).date == launched.date + 900,
             "The paid ARC assignments did not carry their program versions into GrandTour");
     reopenEarnedShinyHammer(game, content, reader, storage);
+    {
+        auto branch = *game.state();
+        const auto deadline = campaignEvent(branch, {5, 6});
+        const auto before = branch;
+        require(std::ranges::any_of(branch.missions, [](const auto &mission) { return mission.specialMission == 9; }) &&
+                    !branch.progress->completedObjectives.contains(9),
+                "The earned defeat branch lost its unfinished Objective 9");
+        const auto branchStorage = saveCampaignBranch(content, branch, "earned-grandtour-defeat");
+        auto opened = prepareSession(branchStorage, content, branch.profile, {}, {}, nullptr, reader);
+        require(opened.state()->sameWorld(branch), "The earned defeat branch changed on reopen");
+        GameSession defeatGame;
+        defeatGame.publish(opened, content);
+        verifyArcDefeatFromLaunch(defeatGame, content, branchStorage, deadline, std::nullopt);
+        const auto &defeated = *defeatGame.state();
+        require(defeated.progress == before.progress && defeated.account.balance == before.account.balance &&
+                    defeated.mail->uplinkScore == before.mail->uplinkScore &&
+                    defeated.mail->neuromancerScore == before.mail->neuromancerScore,
+                "The earned defeat awarded or completed Objective 9");
+    }
     finishEarnedGrandTour(game, content, reader, storage, gatewayBefore);
 }
 

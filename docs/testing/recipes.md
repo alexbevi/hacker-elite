@@ -791,8 +791,10 @@ checks that share that opening. Omit `--case` for the complete campaign group.
 Set `HE_GRAND_TOUR_FIXTURE` to a new directory path when running
 `grand-tour-journey` to retain the generated save after the paid ShinyHammer
 bulletin. With the same path, `grand-tour-resume` opens a temporary copy and runs
-the shared checks for GrandTour's launch, player-operated infections, award and
-terminal reload.
+both endings from the earned launch. The victory path checks player-operated
+infections and the award. A separate save branch lets the deadline expire and
+checks that the assignment and balance survive the defeat. Both paths reopen
+their terminal save.
 
 ```sh
 export HE_GRAND_TOUR_FIXTURE="$PWD/evidence-local/paid-shiny-hammer"

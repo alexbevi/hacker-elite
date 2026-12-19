@@ -11,6 +11,8 @@ changes. Put new native observations in the linked evidence record.
 
 1. **Built-in campaign.** The [standalone Console journey](evidence/ordinary-missions.md#macos-grandtour-victory)
    exercises player-operated GrandTour through the terminal save. The
+   [checkpoint replay](content/sessions.md#revelation-deadline-and-counterattack-recovery) also verifies
+   defeat from the same earned launch in a separate save branch. The
    [macOS continuation](evidence/ordinary-missions.md#macos-grandtour-continuation-from-paid-shinyhammer)
    verifies the saved assignment and ending with debugger-driven infections.
    The open comparison needs the player-operated trigger, the captured outbreak
