@@ -1808,6 +1808,12 @@ if(BUILD_TESTING)
     list(APPEND project_targets base-catalog-contract)
 endif()
 
+if(UNIX)
+    add_executable(hacker-elite-played-save-benchmark EXCLUDE_FROM_ALL tools/played_save_benchmark.cpp)
+    target_link_libraries(hacker-elite-played-save-benchmark PRIVATE hacker-elite-session)
+    list(APPEND project_targets hacker-elite-played-save-benchmark)
+endif()
+
 foreach(target IN LISTS project_targets)
     target_compile_features(${target} PRIVATE cxx_std_20)
     set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)

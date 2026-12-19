@@ -102,6 +102,32 @@ with `python3 tools/check.py --list --json TEST_NAME`; all executable arguments
 are mapped to their build targets. New registered tests need an owning domain
 in TestLabels.cmake.
 
+## Played-save benchmark
+
+Use the opt-in command on local macOS with a quiescent profile and an explicit
+`.state0` or `.state1` slot. Set the four shell variables to the paths for
+your chosen slot, retail resources, ICU data and base pack.
+
+```sh
+cmake --build build/release --target hacker-elite-played-save-benchmark
+build/release/hacker-elite-played-save-benchmark \
+  "$save_slot" macos "$retail_resources" "$icu_data" "$base_pack"
+```
+
+The command copies the selected slot and its matching `.usr` and optional
+`.tmp` files to a private temporary directory. It restores the same slot for
+each iteration. Add `--redial` to connect a disconnected restore to the player's
+bank before measurements of the record and due event.
+
+The benchmark reports median and nearest-rank p95 from 20 iterations after one
+warmup. It verifies encode/decode world equivalence and advances the clock to
+dispatch the first due batch, prints its queued event kinds and checks that
+the first queued event was consumed. Compare
+the two SHA-256 digests across builds using the same slot, content and redial
+setting. The digests cover encoded state immediately before due preparation and
+after commit. The timings cover session operations and exclude frontend
+presentation, rendering and frame pacing.
+
 ## Background mission replays
 
 On the local macOS host, launch a foreground replay command in a private job
