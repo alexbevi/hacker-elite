@@ -290,8 +290,16 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
             expected.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
             require(encodeSessionRecord(state, content) == before && pending.state().sameWorld(expected),
                     "No-offer candidate changed world data or scheduled more than one successor");
-            session.commitSecurity(pending);
-            require(state.sameWorld(expected), "No-offer publication lost the candidate RNG or deadline");
+            if (i == 0) {
+                auto duplicate = session.prepareWorldUpdate();
+                require(duplicate.state().sameWorld(expected),
+                        "Preparing the same no-offer deadline again changed the candidate");
+                session.commitSecurity(pending);
+                rejects([&] { session.commitSecurity(duplicate); });
+            } else {
+                session.commitSecurity(pending);
+            }
+            require(state.sameWorld(expected), "No-offer publication changed or duplicated the candidate RNG or deadline");
             seeds.push_back(std::get<std::uint32_t>(state.randomSeed.value()));
             if (i == 0) {
                 storage.save(state, content);
