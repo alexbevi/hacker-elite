@@ -5274,9 +5274,14 @@ It reproduced the seed-7 control's 518 entry and 391 note references.
 Both source profiles remained byte-identical. The tested executable's
 `__TEXT,__text` section matches the packaged 1.6.9 executable
 with SHA-256 `05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
-The two loaded graphs add 1,001 node observations. A kind-7 node with a
-saved entry page is still needed to check the page, permissions and
-Close destination.
+The two loaded graphs add 1,001 node observations. The same read-only
+inventory also reopened the [GrandTour launch and queued-victory saves](#macos-grandtour-continuation-from-paid-shinyhammer).
+The world computer count rose from 398 to 411. Both saves retained 42
+LANs with 518 entry and 391 note references, all resolved, and no
+kind-7 nodes. Neither replay staged LAN nodes or page assignments.
+Both input saves remained byte-identical. A kind-7 node with a saved
+entry page is still needed to check the page, permissions and Close
+destination.
 
 ##### LAN entry and Files return on Windows and Linux x86-64
 

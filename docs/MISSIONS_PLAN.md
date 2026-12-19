@@ -114,8 +114,9 @@ changes. Put new native observations in the linked evidence record.
    kind-7 File Server require an unstaged Uplink retail save containing that
    node with an assigned entry page. Use that save to check the page, the
    player's in-game permissions and where Close returns on the same LAN map.
-   The constructor audit, staged Guest page and saved page-slot inventory
-   cover the available examples.
+   The constructor audit and staged Guest page cover the available examples.
+   The local profile inventory includes the GrandTour launch and queued
+   victory saves. Neither contains a kind-7 node.
    [Stock creation](evidence/ordinary-missions.md#stock-creation-and-profile-loading),
    [staged page controls](evidence/ordinary-missions.md#macos-file-server-controls-after-reload),
    [saved page inventory](evidence/session-start-date.md#saved-security-devices-and-lan-pages-from-the-recovered-hud-opening),
