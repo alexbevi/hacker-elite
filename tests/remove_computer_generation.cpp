@@ -295,6 +295,86 @@ void emptyBankRecurrence(GameSession &game, const fs::path &root) {
             "Next generation did not reuse the same bank for a financial framing offer");
 }
 
+void verifyGeneratedRemoveUserNpc(const ContentSet &content, const Resources::Reader &reader,
+                                  const SessionStorage &storage, const SessionState &checkpoint) {
+    constexpr PersonId investigator = 9;
+    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    const auto offer = checkpoint.missionBoard->offers.front();
+    require(offer.mission.type == 10 && !offer.mission.npcPriority,
+            "Remove User NPC uptake requires an ordinary generated offer");
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(checkpoint) && opening.state()->generation == checkpoint.generation,
+            "The generated Remove User board changed on NPC reopen");
+    GameSession game;
+    game.publish(opening, content);
+    const auto queue = [investigator](auto &state) -> auto & {
+        return *std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person);
+    };
+    auto &world = *game.state();
+    for (auto &person : world.population->people) person.targetable = person.id == investigator;
+    for (auto &company : world.companyWorld->companies) company.mailboxTargetable = false;
+    world.findPerson(investigator)->ratings.uplink = 30;
+    const auto eligibleDate = offer.date + 7 * 86400;
+    const auto deferred = eligibleDate + 1000000;
+    auto &schedule = *world.worldSchedule;
+    std::erase_if(schedule.events, [](const auto &event) { return event.kind == dispatch; });
+    for (auto &event : schedule.events) event.date = deferred;
+    std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
+    schedule.insert(dispatch, eligibleDate - 1);
+    schedule.insert(dispatch, eligibleDate);
+    world.loanInterestNext = deferred;
+
+    const auto reopen = [&] {
+        const auto &live = *game.state();
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(live) && saved.state()->generation == live.generation,
+                "The Remove User NPC checkpoint changed on reopen");
+        game.publish(saved, content);
+    };
+    const auto tick = [&](std::uint32_t date) {
+        auto &live = *game.state();
+        live.date = date;
+        live.worldNextUpdate = date - 1;
+        const auto before = live;
+        auto update = game.prepareWorldUpdate();
+        require(live.sameWorld(before), "Remove User NPC preparation published early");
+        game.commitSecurity(update);
+    };
+    reopen();
+    tick(eligibleDate);
+    const auto &waiting = *game.state();
+    require(waiting.missionBoard->offers == std::vector{offer} && queue(waiting).missions.empty() &&
+                waiting.worldSchedule->firstDeadline(dispatch) == eligibleDate,
+            "NPC dispatch took the Remove User offer at exactly seven days");
+    tick(eligibleDate + 1);
+    const auto &assigned = *game.state();
+    const auto &events = assigned.worldSchedule->events;
+    const auto pending = std::ranges::find(events, attempt, &WorldEvent::kind);
+    require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
+                assigned.missions == checkpoint.missions && pending != events.end() &&
+                pending->agent == assigned.findPerson(investigator)->name && pending->date > assigned.date,
+            "Generated Remove User uptake lost the assignment or its scheduled investigator");
+    const auto attemptDate = pending->date;
+
+    reopen();
+    tick(attemptDate);
+    const auto &before = *game.state();
+    require(queue(before).missions == std::vector{offer.mission} &&
+                before.worldSchedule->firstDeadline(attempt) == attemptDate,
+            "The reopened Remove User attempt ran at its exact deadline");
+    auto expected = before;
+    expected.date = attemptDate + 1;
+    expected.worldSchedule->detachDue(expected.date);
+    queue(expected).missions.clear();
+    tick(expected.date);
+    const auto &after = *game.state();
+    expected.worldNextUpdate = after.worldNextUpdate;
+    require(after.sameWorld(expected), "The Remove User attempt did more than consume its generated head");
+    reopen();
+}
+
 void personMission(const fs::path &data, const fs::path &base, const fs::path &root, std::string_view mode) {
     phase = mode;
     const bool framing = mode.starts_with("--frame-");
@@ -545,6 +625,11 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     if (!framing) {
         game.save(storage, content);
         const auto checkpoint = state;
+        if (mode == "--user") {
+            const auto npcHome = root / (caseName + "-npc-profiles");
+            fs::copy(home, npcHome, fs::copy_options::recursive);
+            verifyGeneratedRemoveUserNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint);
+        }
         auto contactHome = home;
         contactHome += "-saved-contact";
         fs::copy(home, contactHome, fs::copy_options::recursive);
@@ -584,7 +669,6 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
                     "Saved Remove User assignment changed its identity, terms or grants");
             auto leaveBranch = branch.prepareConnection({"127.0.0.1"}, false, content);
             branch.commitConnection(leaveBranch);
-            if (!negotiate) runNpcAttempt(branch);
             branch.save(branchStorage, content);
             auto restored = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
             require(restored.state()->sameWorld(live) && restored.state()->generation == live.generation &&
