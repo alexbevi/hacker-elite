@@ -126,13 +126,16 @@ rules. Runtime v279 adds these hosts, and saves retain the existing type-10
 shape in body 61. [Generation and admission checks](../../tests/remove_user_generation.py)
 cover the ordered target pool, selected birth and live publication. Accept and
 Contact reopen separate copies of the same generated offer and preserve its ID,
-target name and terms across assignment and reload. The empty-pool check compares
-the scheduled birth to an isolated factory call and reopens the assigned
-objective and new character in a fresh process. The existing-person case also
-follows the generated offer through age-based NPC uptake and reopens the queued
-attempt. The attempt consumes the assignment without changing the target or
-producing a claim outcome. A separate branch checks the 30-day offer expiry,
-rejection of a prepared Accept after removal, and reopening of the retired board.
+target name and terms across assignment and reload. At the viewing threshold, a
+separate copy keeps the offer visible when its higher acceptance rank causes
+Accept to fail. Saving and reopening preserves the offer and world state. The
+empty-pool check compares the scheduled birth to an isolated factory call and
+reopens the assigned objective and new character in a fresh process. The
+existing-person case follows the generated offer through age-based NPC uptake
+and reopens the queued attempt. The attempt consumes the assignment without
+changing the target or producing a claim outcome. A separate branch checks the
+30-day offer expiry, rejection of a prepared Accept after removal, and reopening
+of the retired board.
 Remove User can use a known mailbox actor whose residence is unknown.
 The [paired check](../evidence/ordinary-missions.md#remove-user-with-an-unknown-residence)
 verifies this at the next saved deadline after framing declines that actor.

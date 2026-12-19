@@ -375,6 +375,42 @@ void verifyGeneratedRemoveUserNpc(const ContentSet &content, const Resources::Re
     reopen();
 }
 
+void verifyGeneratedRemoveUserRankGate(const ContentSet &content, const Resources::Reader &reader,
+                                       const SessionStorage &storage, SessionState checkpoint) {
+    const auto offer = checkpoint.missionBoard->offers.front();
+    require(offer.minimumRating < offer.acceptRating, "Remove User fixture needs separate viewing and admission ranks");
+    checkpoint.uplinkRating = offer.minimumRating;
+    storage.save(checkpoint, content);
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(checkpoint) && opening.state()->generation == checkpoint.generation,
+            "The viewing-rank Remove User checkpoint changed on reopen");
+    GameSession game;
+    game.publish(opening, content);
+    auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+    game.commitConnection(connection);
+    const auto &profile = checkpoint.profile;
+    auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
+    require(bool(login), "Cannot authenticate for Remove User rank gate");
+    game.commitAuthentication(*login);
+
+    const auto id = offer.mission.id;
+    auto &live = *game.state();
+    const auto before = live;
+    require(game.missionOfferVisible(id), "Generated Remove User offer hidden at minimum rank");
+    auto declined = game.prepareMissionAdmission(id, content);
+    require(declined.outcome() == MissionAdmissionOutcome::InsufficientRating && live.sameWorld(before),
+            "Remove User rank gate did not decline cleanly");
+    game.commitMissionAdmission(declined);
+    require(live.sameWorld(before) && game.missionOfferVisible(id), "Remove User rank denial changed the board or world");
+
+    auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(leave);
+    game.save(storage, content);
+    auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(live) && reopened.state()->generation == live.generation,
+            "Remove User rank denial changed on reload");
+}
+
 void verifyGeneratedRemoveUserExpiry(const ContentSet &content, const Resources::Reader &reader,
                                      const SessionStorage &storage, const SessionState &checkpoint) {
     constexpr auto expiry = WorldEventKind::OfferExpiry;
@@ -700,6 +736,9 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         game.save(storage, content);
         const auto checkpoint = state;
         if (mode == "--user") {
+            const auto deniedHome = root / (caseName + "-denied-profiles");
+            fs::copy(home, deniedHome, fs::copy_options::recursive);
+            verifyGeneratedRemoveUserRankGate(content, resources.reader(), SessionStorage(deniedHome), checkpoint);
             const auto npcHome = root / (caseName + "-npc-profiles");
             fs::copy(home, npcHome, fs::copy_options::recursive);
             verifyGeneratedRemoveUserNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint);

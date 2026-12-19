@@ -53,6 +53,8 @@ def verify(mode, observed, seed, birth_seed):
     assert mission['type'] == 10 and mission['id'] == before['mission_board']['next_mission_id']
     assert mission['difficulty'] == difficulty and mission['payment'] == payment
     assert offer['minimum_rating'] == min(10, difficulty) and offer['accept_rating'] == acceptance
+    if mode == 'user':
+        assert (difficulty, acceptance) == (8, 9)
     assert offer['date'] == before['date'] and mission['contact'] == 'internal@Fixture Company.net'
     assert mission['contact_terms']['maximum_payment'] == int(extended(F(payment) * F(1.1)))
 
@@ -72,7 +74,7 @@ if __name__ == '__main__':
             return id
         end}'''
         pack(root, base, 'user-factory', [('world.person-factory', 'person-factory-v1', custom)])
-        seed = next(seed for seed in range(1, 1000) if ConstructorRandom(seed).draw(0, 2**31 - 1) * 100 // 2**31 >= 70)
+        seed = 2
         random = ConstructorRandom(seed)
         offer_terms(random, [{'name': 'Fixture Company'}] + [{'name': ''}] * 7)
         birth_seed = random.state
