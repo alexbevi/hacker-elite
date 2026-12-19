@@ -1540,10 +1540,22 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto file = "lansystem " + std::to_string(fileServer);
     require(t.button(file)->caption == "File Server", "The saved File Server lost its LAN View label");
     t.click(file, 13, 42);
-    require(game.currentLanNode()->id == 4, "Staging a File Server changed the active node");
-    t.click("lan_connect");
+    const std::array staged{0u, 1u, 2u, 3u, 4u, fileServer};
     const auto subtitle = t.button("messagescreen_subtitle");
     const auto overlay = t.button("lan_title");
+    require(game.currentLanNode()->id == 4 && std::ranges::equal(game.lanPath(), staged),
+            "Staging a File Server changed the active node or lost the route");
+    t.click("lan_title");
+    require(overlay->bounds.w == 0 && subtitle->bounds.w > 0 && subtitle->caption == "Fax Printer" &&
+                read() == "Network fax and print service." && game.currentLanNode()->id == 4 &&
+                game.state()->connected && game.lanConnectionEpoch() == connection && std::ranges::equal(game.lanPath(), staged),
+            "Closing LAN View changed the Fax page, connection or staged route");
+    t.click("hud_lanview");
+    require(overlay->bounds.w > 0 && game.currentLanNode()->id == 4 &&
+                t.button("lan_node_preview")->caption == "Fax Printer" && std::ranges::equal(game.lanPath(), staged),
+            "Reopening LAN View lost the active node preview or staged route");
+    t.click(file, 13, 42);
+    t.click("lan_connect");
     require(game.currentLanNode()->id == fileServer && game.lanPath().back() == fileServer &&
                 game.lanConnectionEpoch() == connection && overlay->bounds.w > 0 &&
                 subtitle->caption == "Fax Printer" && read() == "Network fax and print service." &&
@@ -1561,8 +1573,9 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             "A saved File Server did not wake pursuit while leaving the page open");
     t.click("lan_title");
     require(overlay->bounds.w == 0 && subtitle->caption == "Fax Printer" &&
-                read() == "Network fax and print service." && game.currentLanNode()->id == fileServer,
-            "Closing LAN View discarded the preserved status page or changed the active node");
+                read() == "Network fax and print service." && game.currentLanNode()->id == fileServer &&
+                std::ranges::equal(game.lanPath(), staged),
+            "Closing LAN View discarded the preserved status page, active node or route");
 
     if (!restore) game.save(*f.shared->sessions, *f.shared->content);
     std::cout << "LAN status nodes, saved File Server traversal and pursuit passed\n";

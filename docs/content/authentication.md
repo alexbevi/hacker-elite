@@ -1032,8 +1032,9 @@ A level-1 node appears as Unknown on the map. Clicking it shows its kind
 in the view's preview and reveals a description over two seconds. The map
 keeps its Unknown label and the staged selection stays in place. Inspecting
 another node starts its own reveal. Closing LAN View discards the caption,
-and reopening starts the active node's preview. Panning leaves the current
-reveal in progress. `PublicServicePage` reads the descriptions from the
+leaving the current page and staged path in place. Reopening starts the active
+node's preview. Panning leaves the current reveal in progress.
+`PublicServicePage` reads the descriptions from the
 English `.view.detail.*` catalog keys.
 [Native node preview](../evidence/ordinary-missions.md#lan-node-preview-reveal)
 
