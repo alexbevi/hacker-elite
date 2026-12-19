@@ -10562,10 +10562,30 @@ at `0x10011ac70` and with the Linux x87 model yields the same rounded
 amount for that stream. The difference in payment comes from the RNG
 inputs. The native reconstruction backdates the offer by 60 hours and
 23 minutes. The archived run draws 17 hours and 9 minutes using modulo.
-The current portable opening on the same map reaches the first type
-draw at 50,030. Its ticket 72 already selects type 3. With the same
+The portable opening at `039eb323` on the same map reaches the first
+type draw at 50,030. Its ticket 72 already selects type 3. With the same
 type substitution, it publishes a 6,500-credit Balance inquiry, with
 a backdate of 77 hours and 41 minutes from scaled draws.
+
+An observation-only standalone opening at `d3b54a6f` used the same original
+map, mounted macOS resources and bundled two-pass scheduler. It called
+`prepareUnregisteredOpening` with seed 7 for each bundled random stream,
+without injecting any samples. The current New Game uses the Linux-compatible
+stream. Xorshift retains the historical probe's input semantics.
+
+| Seed-7 stream | First raw sample | First mission-type cursor | Raw sample at that cursor | First offer | Initial board size |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Retained macOS 1.6.9 | 117,649 | 48,729 | 1,413,818,400 | TraceTransfer, 5,500 | 19 |
+| Standalone legacy xorshift | 977,571,093 | 50,030 | 1,551,841,333 | Balance, 6,500 | 20 |
+| Standalone Linux-compatible | 1,045,618,677 | 49,523 | 1,204,512,834 | Type-2 deletion, 1,500 | 20 |
+
+The macOS libc sequence reproduced the retained type and employer samples.
+Replaying the standalone generators locates the first observed initialization
+samples at the cursors above. Two runs per standalone stream produced identical
+initialization traces, first offers and warm-up completion dates. The streams
+differ at their first raw sample, before selection and construction. The
+equal-seed comparison leaves any constructor difference on shared inputs
+unresolved.
 
 The native reconstruction uses the retained attempt boundaries and
 reproduces the recorded transfer of 1,400,000.

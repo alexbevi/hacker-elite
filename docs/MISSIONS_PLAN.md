@@ -67,9 +67,10 @@ changes. Put new native observations in the linked evidence record.
   and [seed 123456](evidence/session-start-date.md#independent-linux-unaligned-ending-at-seed-123456).
   Full draw parity and [other breach inputs](evidence/session-start-date.md#matching-the-three-confirmed-breaches)
   remain open. The [seed-7 first-offer comparison](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer)
-  gives a starting checkpoint for the unadapted opening. Pin the input and
-  identify the first differing draw or constructor input before extending the
-  sweep. The captured-input board comparison is a separate checkpoint.
+  separates the unadapted opening from the captured-input board comparison.
+  The equal numeric seed produces different streams from draw one. To isolate
+  a remaining constructor difference, compare the first differing request on
+  a shared input stream and state snapshot before extending the sweep.
 - **Callback effects.** Check person and computer updates, notification triggers
   and plot outcomes. Observe replies, grants, Agent status at investigator
   selection and birth, and scene-appended logs. For each new plot callback,
