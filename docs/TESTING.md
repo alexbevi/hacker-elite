@@ -228,10 +228,12 @@ Save two probe outputs as JSON to compare their recorded inputs and requests.
 python3 tools/opening_trace.py LEFT_JSON RIGHT_JSON
 ```
 
-The comparison checks recorded inputs first, then compares request bounds and
-results by position within each request category. It also checks their
-interleaving, the offers and final RNG state. Equal observed prefixes cover
-only the recorded requests.
+The comparison checks recorded inputs first, then walks the requests in recorded
+call order. A request mismatch identifies its position within its category.
+An interleaving mismatch identifies its position in the combined trace. When
+one report has no remaining request in that category, the comparator reports a
+shorter prefix. Equal requests lead to a comparison of offers and final RNG
+state. Equal observed prefixes cover only the recorded requests.
 
 ## Finish verification
 

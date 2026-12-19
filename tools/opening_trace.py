@@ -104,21 +104,24 @@ def compare(left, right, left_lanes, right_lanes):
                                 "note": "Computer registration inputs differ before initial offers."}
             return {"status": "input-mismatch", "field": key, "left": left[key], "right": right[key],
                     "note": "Captured inputs differ; no constructor inference is possible."}
-    for lane in ("rng", "index"):
-        left_rows, right_rows = left_lanes[lane], right_lanes[lane]
-        for index, (before, after) in enumerate(zip(left_rows, right_rows), 1):
-            if any(before[key] != after[key] for key in ("operation", "first", "second")):
-                return {"status": "request-mismatch", "lane": lane, "index": index, "left": before, "right": after}
-            if before["result"] != after["result"]:
-                return {"status": "result-mismatch", "lane": lane, "index": index, "left": before, "right": after}
-        if len(left_rows) != len(right_rows):
-            first_missing = min(len(left_rows), len(right_rows))
-            return {"status": "prefix-length-mismatch", "lane": lane, "index": first_missing + 1,
-                    "left": left_rows[first_missing] if first_missing < len(left_rows) else None,
-                    "right": right_rows[first_missing] if first_missing < len(right_rows) else None}
-    for index, (before, after) in enumerate(zip(left["requests"], right["requests"]), 1):
-        if LANES[before["operation"]] != LANES[after["operation"]]:
+    counts = {"rng": 0, "index": 0}
+    for index, (before, after) in enumerate(zip_longest(left["requests"], right["requests"]), 1):
+        left_lane = LANES[before["operation"]] if before is not None else None
+        right_lane = LANES[after["operation"]] if after is not None else None
+        if left_lane != right_lane:
+            if left_lane is not None and counts[left_lane] >= len(right_lanes[left_lane]):
+                return {"status": "prefix-length-mismatch", "lane": left_lane, "index": counts[left_lane] + 1,
+                        "left": before, "right": None}
+            if right_lane is not None and counts[right_lane] >= len(left_lanes[right_lane]):
+                return {"status": "prefix-length-mismatch", "lane": right_lane, "index": counts[right_lane] + 1,
+                        "left": None, "right": after}
             return {"status": "order-mismatch", "index": index, "left": before, "right": after}
+        counts[left_lane] += 1
+        lane_index = counts[left_lane]
+        if any(before[key] != after[key] for key in ("operation", "first", "second")):
+            return {"status": "request-mismatch", "lane": left_lane, "index": lane_index, "left": before, "right": after}
+        if before["result"] != after["result"]:
+            return {"status": "result-mismatch", "lane": left_lane, "index": lane_index, "left": before, "right": after}
     for key in ("offers", "random_state"):
         if left[key] != right[key]:
             return {"status": "outcome-mismatch", "field": key, "left": left[key], "right": right[key]}

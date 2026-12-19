@@ -131,6 +131,27 @@ class OpeningTrace(unittest.TestCase):
         result = json.loads(self.run_compare(report, 1).stdout)
         self.assertEqual((result["status"], result["index"]), ("order-mismatch", 1))
 
+    def test_earlier_interleaving_change_wins_over_later_request_change(self):
+        one, two, three = self.report["requests"]
+        report = dict(self.report, requests=[two, one, dict(three, second=3)])
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["index"]), ("order-mismatch", 1))
+
+    def test_earlier_index_change_wins_over_later_rng_change(self):
+        one, two, three = self.report["requests"]
+        report = dict(self.report, requests=[dict(one, result=2), two, dict(three, second=3)])
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["lane"], result["index"]),
+                         ("result-mismatch", "index", 1))
+
+    def test_missing_index_prefix_wins_over_later_rng_change(self):
+        _, two, three = self.report["requests"]
+        report = dict(self.report, requests=[two, dict(three, second=3)])
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["lane"], result["index"]),
+                         ("prefix-length-mismatch", "index", 1))
+        self.assertIsNone(result["right"])
+
     def test_shorter_prefix_and_changed_outcome_are_distinct(self):
         report = dict(self.report, requests=self.report["requests"][:-1])
         result = json.loads(self.run_compare(report, 1).stdout)
