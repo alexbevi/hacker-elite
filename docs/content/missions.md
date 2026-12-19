@@ -185,6 +185,9 @@ selected news predicate. [Generation checks](../../tests/remove_computer_generat
 retain independent numeric/birth coverage and reopen separate copies of the
 same generated offer for Accept and Contact. Both preserve the offer ID and
 mainframe target through assignment and reload. The
+[NPC shutdown check](../../tests/npc_shutdown_attempt.cpp) follows a default
+generated offer through age-based uptake and a saved attempt against its
+captured target. The
 [paid Desktop continuation](../evidence/ordinary-missions.md#paid-remove-computer-continuation)
 composes default/custom admission, directory/contact discovery, earned voice
 access, actual Console work, deferred claims and saved recurring offers.

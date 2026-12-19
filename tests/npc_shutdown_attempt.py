@@ -92,6 +92,7 @@ if __name__ == '__main__':
         assert 'was-running=0 changed=0' in logged.stderr and 'was-running=1 changed=1' in logged.stderr
         assert 'outcome=computer-stopped' in logged.stderr and 'outcome=retained' in logged.stderr
         assert not run('recurring').stderr and not run('restart').stderr
+        assert not run('generated-uptake').stderr
         homes = [root / run / name for run in ['on', 'off']
                  for name in ['stopped', 'already', 'retained', 'omitted', 'no-route', 'connected']]
 

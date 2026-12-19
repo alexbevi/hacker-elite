@@ -4,6 +4,7 @@
 #include "content/sha256.h"
 #include "debug/log.h"
 #include "game/npc_mission_attempt.h"
+#include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -129,6 +130,86 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
         require(saved && saved->state.sameWorld(state), "Reopening changed modem shutdown or bounce evidence");
     }
     const auto saved=bytes(state,content);std::cout<<ContentDetail::sha256(std::string(saved.begin(),saved.end()))<<'\n';
+}
+void generatedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
+    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    auto initial = model(content);
+    for (auto &owner : initial.npcWorld->people) {
+        owner.missions.clear();
+        owner.status = 0;
+    }
+    for (auto &person : initial.population->people)
+        person.targetable = person.id == actor;
+    initial.findPerson(actor)->ratings.uplink = 30;
+    initial.missionBoard->offers.clear();
+    target(initial).security.type = 4;
+    auto &targetHost = *std::ranges::find(initial.hosts, Test::npcTraceTarget, &SessionHost::address);
+    targetHost.targetable = true;
+    initial.uplinkRating = 10;
+    initial.randomSeed = 4;
+
+    auto offered = MissionGeneration(content).generate(initial);
+    require(offered.missionBoard->offers.size() == 1, "Generation did not produce one shutdown offer");
+    const auto offer = offered.missionBoard->offers.front();
+    require(offer.mission.id == initial.missionBoard->nextMissionId && offer.mission.type == 8 &&
+                offer.mission.data == Test::npcTraceTarget && !offer.mission.npcPriority,
+            "Generated shutdown offer changed the target, identity or priority");
+
+    const auto due = offer.date + 7 * 86400;
+    Fixture fixture(content, reader, home, std::move(offered));
+    auto &game = fixture.game;
+    auto &schedule = *game.state()->worldSchedule;
+    std::erase_if(schedule.events, [](const auto &event) { return event.kind == uptake; });
+    const auto deferred = due + 1000000;
+    for (auto &event : schedule.events) event.date = deferred;
+    std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
+    schedule.insert(uptake, due - 1);
+    schedule.insert(uptake, due);
+    game.state()->loanInterestNext = deferred;
+    const SessionStorage storage(home);
+    const auto reopen = [&] {
+        auto &live = *game.state();
+        game.save(storage, content);
+        auto opening = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
+        require(opening.state()->sameWorld(live), "The generated shutdown checkpoint changed on reopen");
+        game.publish(opening, content);
+    };
+    const auto sweepAt = [&](std::uint32_t date) {
+        auto &live = *game.state();
+        live.date = date;
+        live.worldNextUpdate = date - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+
+    reopen();
+    const auto beforeCutoff = game.state()->randomSeed;
+    sweepAt(due);
+    require(game.state()->missionBoard->offers == std::vector{offer} && queue(*game.state()).missions.empty() &&
+                game.state()->worldSchedule->firstDeadline(uptake) == due && game.state()->randomSeed != beforeCutoff,
+            "The NPC callback did not leave the offer on the board at exactly seven days");
+    sweepAt(due + 1);
+    const auto &assigned = *game.state();
+    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, &WorldEvent::kind);
+    require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
+                event != assigned.worldSchedule->events.end() && event->agent == assigned.findPerson(actor)->name &&
+                event->date > due && target(assigned).running,
+            "Generated offer lost its identity or named attempt during uptake");
+    const auto attemptDate = event->date;
+
+    reopen();
+    sweepAt(attemptDate);
+    require(queue(*game.state()).missions == std::vector{offer.mission} && target(*game.state()).running,
+            "The reopened shutdown attempt ran at its exact deadline");
+    const auto before = *game.state();
+    sweepAt(attemptDate + 1);
+    const auto &after = *game.state();
+    require(!target(after).running && queue(after).missions.empty() &&
+                !after.worldSchedule->firstDeadline(attempt) && after.financial == before.financial &&
+                after.account == before.account && after.missions == before.missions && after.news == before.news,
+            "Generated shutdown lost its target or created an unrelated consequence");
+    reopen();
 }
 void failures(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader) {
     for(const auto name:{"late","double","module","wrong-kind","connection-late"}) {
@@ -256,6 +337,7 @@ int main(int argc,char **argv) {
         if(mode=="recovery-ui"||mode=="custom-recovery-ui") {ui(data,base,root,font,{.custom=mode=="custom-recovery-ui",.recovered=true});return 0;}
         if(mode=="ui"||mode=="custom-ui") {ui(data,base,root,font,{.custom=mode=="custom-ui"});return 0;}
         const IcuData icu{data};Resources resources;resources.load(root/"dataset",ResourceVariant::MacOS);const auto reader=resources.reader();
+        if(mode=="generated-uptake") {phase=mode;generatedUptake(ContentSet::load({base},&icu),reader,root/mode);return 0;}
         if (mode == "modem") {
             phase = mode;
             live(ContentSet::load({base}, &icu), reader, root / "modem", {.modem = true});
