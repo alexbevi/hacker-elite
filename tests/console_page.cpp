@@ -1021,6 +1021,13 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
         const auto raids = std::ranges::count_if(resumed.messages, [&](const auto &row) {
             return row.subject.key == prefix + "raid";
         });
+        const auto reopenOutbreak = [&](const char *reason) {
+            game.save(storage, content);
+            auto opening = prepareSession(storage, content, game.state()->profile, {}, {}, nullptr,
+                                          fixture.shared->resources->reader());
+            require(opening.state()->sameWorld(*game.state()), reason);
+            game.publish(opening, content);
+        };
         sweepAt(cutoff + 31);
         require(resumed.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
                     resumed.plotVictory == paid.plotVictory && resumed.missions == paid.missions &&
@@ -1028,24 +1035,37 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                         return row.subject.key == prefix + "raid";
                     }) == raids + 1,
                 "The second raid lost its notice or changed the settled result");
+        reopenOutbreak("The armed outbreak stop changed on reopen");
+
+        const auto skipsOutbreak = [&] { return game.state()->campaignState.get(baseCampaignOwner, "skip-outbreak-tick"); };
+        sweepAt(outbreakDates.front());
+        require(skipsOutbreak() == 1 && sceneDates(5) == outbreakDates,
+                "The first saved outbreak consumed its stop flag at deadline equality");
         sweepAt(outbreakDates.front() + 1);
-        require(resumed.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0 &&
-                    resumed.plotInfections->empty() && sceneDates(5) == std::vector{outbreakDates.back()},
+        require(skipsOutbreak() == 0 && game.state()->plotInfections->empty() &&
+                    sceneDates(5) == std::vector{outbreakDates.back()},
                 "The shared stop flag did not cancel exactly one outbreak");
+        reopenOutbreak("The consumed outbreak stop changed on reopen");
+
+        sweepAt(outbreakDates.back());
+        require(skipsOutbreak() == 0 && game.state()->plotInfections->empty() &&
+                    sceneDates(5) == std::vector{outbreakDates.back()},
+                "The second saved outbreak ran at deadline equality");
         sweepAt(outbreakDates.back() + 1);
-        require(resumed.plotInfections == std::vector<std::string>{address} &&
+        auto &renewed = *game.state();
+        require(renewed.plotInfections == std::vector<std::string>{address} &&
                     sceneDates(5) == std::vector{outbreakDates.back() + 181},
                 "The surviving outbreak did not start another infection after victory");
         fixture.connect();
-        const auto mailBeforePurge = resumed.mail;
-        const auto noticesBeforePurge = resumed.messages;
+        const auto mailBeforePurge = renewed.mail;
+        const auto noticesBeforePurge = renewed.messages;
         auto purge = game.prepareConsole(launch);
         game.commitConsole(purge);
-        require(resumed.plotInfections->empty() && resumed.plotVictory == paid.plotVictory &&
-                    resumed.missions == paid.missions && resumed.account == paid.account &&
-                    resumed.mail == mailBeforePurge && resumed.messages == noticesBeforePurge &&
-                    resumed.mail->uplinkScore == paid.mail->uplinkScore &&
-                    resumed.mail->neuromancerScore == paid.mail->neuromancerScore &&
+        require(renewed.plotInfections->empty() && renewed.plotVictory == paid.plotVictory &&
+                    renewed.missions == paid.missions && renewed.account == paid.account &&
+                    renewed.mail == mailBeforePurge && renewed.messages == noticesBeforePurge &&
+                    renewed.mail->uplinkScore == paid.mail->uplinkScore &&
+                    renewed.mail->neuromancerScore == paid.mail->neuromancerScore &&
                     sceneDates(3) == std::vector{dueDate},
                 "Clearing the renewed infection changed the award or queued another report");
         auto close = game.prepareConnection({"127.0.0.1"}, false, content);
@@ -1061,10 +1081,10 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                 "A recovery on a legacy save invented a code or withheld the victory");
 
         game.save(storage, content);
-        const auto saved = storage.load(resumed.profile, content);
-        require(saved && saved->state.sameWorld(resumed), "CounterAttack victory or its successor changed in storage");
-        auto won = prepareSession(storage, content, resumed.profile, {}, {}, nullptr, fixture.shared->resources->reader());
-        require(won.state()->plotVictory == resumed.plotVictory && won.state()->worldSchedule == resumed.worldSchedule,
+        const auto saved = storage.load(renewed.profile, content);
+        require(saved && saved->state.sameWorld(renewed), "CounterAttack victory or its successor changed in storage");
+        auto won = prepareSession(storage, content, renewed.profile, {}, {}, nullptr, fixture.shared->resources->reader());
+        require(won.state()->plotVictory == renewed.plotVictory && won.state()->worldSchedule == renewed.worldSchedule,
                 "CounterAttack victory or its successor changed on reopen");
         game.publish(won, content);
         auto &continuing = *game.state();

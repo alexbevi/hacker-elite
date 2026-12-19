@@ -1146,6 +1146,9 @@ terminal report. Arunmor players receive a raid notice and keep playing.
 Each raid sets the same outbreak-stop flag. If two raids occur before the
 next outbreak, one tick consumes the flag. A later tick can spread the
 infection again.
+The [paired recovery check](../../tests/console_page.cpp) reopens with the
+second raid's stop flag armed and again after the first outbreak consumes it.
+The remaining outbreak continues from its saved deadline after reopening.
 The base scene uses the existing terminal message and checked save.
 ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
 The campaign startup check starts from a generated save. It reopens
