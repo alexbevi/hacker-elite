@@ -25,8 +25,11 @@ changes. Put new native observations in the linked evidence record.
    The [macOS ARC continuation](evidence/ordinary-missions.md#macos-arc-continuation-from-maiden-flight-through-jury)
    followed that save through the scheduled Darwin and Jury assignments,
    reopened both awards and ran their bulletins. The replay staged the
-   readable Darwin files and Jury arrest article. Continue from the paid Jury
-   save into ShinyHammer and the ARC ending.
+   readable Darwin files and Jury arrest article. The [GrandTour continuation](evidence/ordinary-missions.md#macos-grandtour-continuation-from-paid-shinyhammer)
+   reopened the paid ShinyHammer save, followed the launch deadlines and
+   retained the victory report and winning code after another reopen.
+   The replay used debugger-driven infections. The generated standalone
+   route exercises the Console actions separately.
    The [inquiry response](evidence/ordinary-missions.md#campaign-computer-logs)
    now retains Revelation 0.7 even when the mainframe is absent. A missing
    Agent leaves the previous version in place.

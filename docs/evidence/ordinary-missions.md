@@ -10432,6 +10432,34 @@ assignment and reopens with objective 9 complete. Read-only emulation of
 the pinned Linux code generator at `0x0805a680` returns the same
 `ARCAJBIMOHBBKAECBAM` code for the generated mask `0x3882485c`.
 
+##### macOS GrandTour continuation from paid ShinyHammer
+
+The windowed macOS 1.6.9 replay resumed a private copy of the paid ShinyHammer
+save from the [Maiden Flight through Jury continuation](#macos-arc-continuation-from-maiden-flight-through-jury).
+The executable matched the SHA-256 recorded there. The input save had SHA-256
+`c3c47460b6f2fca0fcdf4bb107eb4135069da1d6fff1cc28337822fde378a090`.
+It reopened after scene 4.12 with objectives 5–8 and 87,700 credits. Scene 4.12
+had appended two stories, including the matching ShinyHammer bulletin.
+
+The scheduler held scenes 4.15, 5.1 and 5.2 at their saved deadlines and
+dispatched each one second later. Scene 5.2 at `0x1001217e0` issued GrandTour
+with Revelation 1.0 and Faith 2.2. It queued the first outbreak at 60 seconds
+and defeat at 900 seconds. The released flag was clear when the game saved
+and reopened the assignment.
+
+The replay invoked native infection registration at `0x100125d50` on
+distinct targets with the clock held fixed. The twentieth tracked infection
+set the release flag and queued victory ten seconds later. Reopening retained
+the flag, tracked count and assignment. Scene 5.7 at `0x100122670` held at
+equality, then paid 50,000 credits, retired the assignment and set objective 9.
+A separate process reopened the terminal report with the same description and
+full winning code. The input save was unchanged.
+
+This follows the saved campaign across processes. The replay advances the
+clock at scheduler boundaries, seeds the process RNG for selected stages and
+uses debugger-driven infection. The earlier Darwin and Jury prerequisites
+were staged. The generated ARC route above covers standalone Console actions.
+
 ##### Tied victories with two GrandTour assignments
 
 Linux `Run_Act5Scene7` at `0x08150370` and macOS at `0x100122670` call
