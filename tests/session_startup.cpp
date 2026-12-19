@@ -5855,8 +5855,11 @@ void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &r
 
 constexpr auto counterAttackRaidFixture = "counterattack-raid";
 
+enum class OutbreakCleanupOrder { AfterCleanup, DuringCleanup };
+
 void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
-                                  const SessionStorage &storage) {
+                                  const SessionStorage &storage,
+                                  OutbreakCleanupOrder order = OutbreakCleanupOrder::AfterCleanup) {
     const auto reopen = [&] { reopenEarnedCampaignSave(game, content, reader, storage); };
     const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
     const auto &raided = *game.state();
@@ -5878,6 +5881,15 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
     const auto news = *raided.news;
     const auto balance = raided.account.balance;
     const auto scores = std::pair{raided.mail->uplinkScore, raided.mail->neuromancerScore};
+    const auto remainingAfterFirst = std::vector(targets.begin() + 1, targets.end());
+    const auto recoveryStillPending = [&](const SessionState &state) {
+        return state.plotInfections == remainingAfterFirst && !state.progress->completedObjectives.contains(4) &&
+            std::ranges::find(state.missions, mission) != state.missions.end() && state.account.balance == balance &&
+            state.mail->uplinkScore == scores.first && state.mail->neuromancerScore == scores.second &&
+            state.plotRecoveryGate == true && !state.plotVictory && !state.obituary && state.news == news &&
+            std::ranges::find(state.worldSchedule->events, std::optional{PlotScene{5, 3}}, &WorldEvent::plot) ==
+                state.worldSchedule->events.end();
+    };
     const auto &delivery = mission.links.front();
     const auto &bank = *raided.findHost(delivery)->files;
     const FileData tracker{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10};
@@ -5912,17 +5924,20 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
         game.commitConnection(disconnect);
         if (i == 0) {
             const auto &partial = *game.state();
-            require(*partial.plotInfections == std::vector(targets.begin() + 1, targets.end()) &&
-                        !partial.progress->completedObjectives.contains(4) &&
-                        std::ranges::find(partial.missions, mission) != partial.missions.end() &&
-                        partial.account.balance == balance && partial.mail->uplinkScore == scores.first &&
-                        partial.mail->neuromancerScore == scores.second && partial.plotRecoveryGate == true &&
+            require(recoveryStillPending(partial) &&
                         partial.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
-                        campaignEvent(partial, {5, 5}) == outbreak && !partial.plotVictory && !partial.obituary &&
-                        *partial.news == news && std::ranges::none_of(partial.worldSchedule->events, [](const auto &event) {
-                            return event.plot == PlotScene{5, 3};
-                        }),
+                        campaignEvent(partial, {5, 5}) == outbreak,
                     "The first Faith cleanup changed the outstanding recovery or outbreak");
+            if (order == OutbreakCleanupOrder::DuringCleanup) {
+                dispatch({5, 5});
+                const auto &consumed = *game.state();
+                require(recoveryStillPending(consumed) &&
+                            consumed.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0 &&
+                            std::ranges::none_of(consumed.worldSchedule->events, [](const auto &event) {
+                                return event.plot == PlotScene{5, 5};
+                            }),
+                        "The outbreak callback changed partial recovery or queued a successor");
+            }
             reopen();
             const auto *savedFaith = game.state()->gateway.files.atMemory(localSlot);
             require(savedFaith && *savedFaith == issuedFaith, "Reopening lost the issued Faith file or its gateway slot");
@@ -5943,10 +5958,13 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
     const auto victory = recovered.plotVictory;
     reopen();
 
-    dispatch({5, 5});
+    if (order == OutbreakCleanupOrder::AfterCleanup)
+        dispatch({5, 5});
     require(game.state()->plotInfections->empty() &&
-                game.state()->campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0,
-            "The remaining outbreak did not stop after the earned recovery");
+                game.state()->campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 0 &&
+                std::ranges::none_of(game.state()->worldSchedule->events, [](const auto &event) {
+                    return event.plot == PlotScene{5, 5};
+                }), "The completed recovery kept a pending outbreak or stop flag");
     for (const auto scene : {PlotScene{5, 3}, PlotScene{6, 1}, PlotScene{6, 2}, PlotScene{6, 3}})
         dispatch(scene);
     const auto &aftermath = *game.state();
@@ -6003,9 +6021,14 @@ void verifyCounterAttackResume(const fs::path &root, const ContentSet &content, 
                     return checkpoint.progress->completedObjectives.contains(objective);
                 }) && !checkpoint.progress->completedObjectives.contains(4),
             "Expected the earned CounterAttack raid checkpoint");
+    const auto sibling = saveCampaignBranch(content, checkpoint, "counterattack-outbreak-during-cleanup");
     GameSession game;
     game.publish(opening, content);
     continueEarnedArunmorRecovery(game, content, reader, storage);
+    auto alternate = prepareSession(sibling, content, profile, {}, {}, nullptr, reader);
+    GameSession duringCleanup;
+    duringCleanup.publish(alternate, content);
+    continueEarnedArunmorRecovery(duringCleanup, content, reader, sibling, OutbreakCleanupOrder::DuringCleanup);
 }
 
 void verifyEarnedArunmorCampaign(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {

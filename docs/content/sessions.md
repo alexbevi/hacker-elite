@@ -1161,7 +1161,10 @@ second raid's stop flag armed and again after the first outbreak consumes it.
 The remaining outbreak continues from its saved deadline after reopening.
 The [earned recovery journey](../../tests/session_startup.cpp) also reopens
 after the first cleanup. It retains the remaining infections and the pending
-assignment through the save, then checks the award when the last infection clears.
+assignment through the save, then checks the award when the last infection
+clears. The focused replay also consumes the raid's stop flag before the
+remaining cleanup. Reopening with the flag cleared keeps recovery armed and
+leaves the award pending until the last infection clears.
 The base scene uses the existing terminal message and checked save.
 ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
 The campaign startup checks reopen both a paired launch and a separate

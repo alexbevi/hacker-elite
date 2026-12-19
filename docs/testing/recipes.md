@@ -808,8 +808,8 @@ python3 tools/check.py --build-dir build/release campaign-startup-contract --cas
 Set `HE_COUNTERATTACK_FIXTURE` to a new directory path when running the full
 campaign group or `grand-tour-journey` to retain the earned Arunmor save after
 the raid. Reuse that path with `counterattack-resume` to check the partial
-cleanup checkpoint, final award and aftermath. The resume case works on a
-temporary copy.
+cleanup, final award and aftermath, with the raid's stop flag consumed before
+or after settlement. The resume case works on temporary copies.
 
 ```sh
 export HE_COUNTERATTACK_FIXTURE="$PWD/evidence-local/counterattack-raid"
