@@ -14,10 +14,12 @@
 #include "ui/bank_account.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <bit>
 #include <fstream>
 #include <iostream>
+#include <ranges>
 
 namespace {
 using namespace HackerElite;
@@ -233,11 +235,23 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
     const auto balance = [](const SessionState &state) {
         return std::get<OwnedFinancialAccount>(state.financial->banks[0].accounts.find(50)->value).balance;
     };
-    for (const auto gap : {0u, 1u}) {
-        Fixture f(content, reader, root / (gap ? "staggered-uptake" : "tied-uptake"), {.status = 1});
+    struct Case { const char *name; unsigned gap; bool secondOffer; };
+    constexpr std::array advances{0, 50, 50 + 71};
+    for (const auto &[name, gap, secondOffer] : {Case{"tied-uptake", 0, false},
+            Case{"staggered-uptake", 1, false}, Case{"staggered-two-offers", 2, true}}) {
+        Fixture f(content, reader, root / name, {.status = 1});
         auto &initial = *f.game.state();
         const auto due = initial.date + 1;
         const auto startingBalance = balance(initial);
+        std::vector<std::uint32_t> offers{f.mission};
+        if (secondOffer) {
+            auto second = initial.missionBoard->offers.front();
+            second.mission.id = initial.missionBoard->nextMissionId++;
+            second.mission.payment = 143;
+            offers.push_back(second.mission.id);
+            initial.missionBoard->offers.push_back(std::move(second));
+        }
+        const std::array notifications{due, due + gap};
         const auto owner = initial.findPerson(f.investigator)->name;
         quiet(content, initial, due);
         initial.worldSchedule->insert(kind, due + gap);
@@ -251,7 +265,8 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
             require(opening.state()->sameWorld(*f.game.state()), "Paired NPC uptake changed across reload");
             f.game.publish(opening, content);
         };
-        std::uint32_t attemptDate = 0;
+        std::size_t dispatched = 0;
+        std::vector<std::uint32_t> attemptDates;
         const auto advance = [&](std::uint32_t now, unsigned dispatches) -> const SessionState & {
             auto &live = *f.game.state();
             live.date = now;
@@ -259,37 +274,41 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
             auto beforeDispatch = live;
             applyComputerActivity(content, beforeDispatch, {}, &activitySource);
             SessionRandom expected(beforeDispatch.randomSeed);
-            for (unsigned dispatch = 0; dispatch < dispatches; ++dispatch) {
+            for (unsigned dispatch = 0; dispatch < dispatches; ++dispatch, ++dispatched) {
                 expected.draw(0, 0);
-                if (!attemptDate) attemptDate = due + priorityDelay(expected);
+                if (dispatched < offers.size())
+                    attemptDates.push_back(notifications[dispatched] + priorityDelay(expected));
             }
             auto change = f.game.prepareWorldUpdate();
             require(change.state().randomSeed == expected.state(), "Paired NPC dispatch consumed the wrong draws");
             f.game.commitSecurity(change);
             return *f.game.state();
         };
-        const auto check = [&](const SessionState &state, unsigned dispatched) {
+        const auto check = [&](const SessionState &state) {
             auto expected = original;
             expected.events.erase(expected.events.begin(), expected.events.begin() + dispatched);
-            expected.insert(WorldEventKind::NpcMissionAttempt, attemptDate, owner);
-            expected.insert(kind, due + period);
-            if (dispatched == 2) expected.insert(kind, due + gap + period);
+            for (std::size_t i = 0; i < dispatched; ++i) {
+                if (i < attemptDates.size()) expected.insert(WorldEventKind::NpcMissionAttempt, attemptDates[i], owner);
+                expected.insert(kind, notifications[i] + period);
+            }
+            const auto assignedCount = attemptDates.size();
             const auto &assigned = queue(state, f.investigator).missions;
-            require(state.worldSchedule == expected && assigned.size() == 1 && assigned.front().id == f.mission &&
-                        state.missionBoard->offers.empty() && balance(state) == startingBalance + 50,
-                    "Paired NPC uptake lost a successor or assigned and paid the offer twice");
+            require(state.worldSchedule == expected &&
+                        std::ranges::equal(assigned, offers | std::views::take(assignedCount), {}, &SessionMission::id) &&
+                        std::ranges::equal(state.missionBoard->offers, offers | std::views::drop(assignedCount), {},
+                                           [](const auto &offer) { return offer.mission.id; }) &&
+                        balance(state) == startingBalance + advances[assignedCount],
+                    "Paired NPC uptake changed assignment order, advances or named deadlines");
         };
 
         reopen();
-        const auto &equal = advance(due, 0);
-        require(equal.worldSchedule == original && equal.missionBoard->offers.size() == 1 &&
-                    queue(equal, f.investigator).missions.empty() && balance(equal) == startingBalance,
-                "Paired NPC uptake ran at equality");
+        check(advance(due, 0));
         if (gap) {
-            check(advance(due + 1, 1), 1);
+            check(advance(due + 1, 1));
             reopen();
+            if (secondOffer) check(advance(due + gap, 0));
         }
-        check(advance(due + gap + 1, gap ? 1 : 2), 2);
+        check(advance(due + gap + 1, gap ? 1 : 2));
         reopen();
     }
 }

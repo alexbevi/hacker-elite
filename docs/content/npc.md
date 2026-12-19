@@ -1168,7 +1168,9 @@ compare uninterrupted worlds with a process restart across three uptake boundari
 They retain world/RNG/schedule/event order and display the resulting default/custom
 balances through the existing C++ account page. A catalog-only selection changes
 its balance label without changing the captured world. This bounded advance
-acceptance uses action 1. The [combined Desktop journey](../evidence/access-log-tracing.md#combined-diagnostic-journey)
+acceptance uses action 1. The staggered two-offer check reopens between dispatches
+and retains both assignments, their separate advances and both named attempt
+deadlines. The [combined Desktop journey](../evidence/access-log-tracing.md#combined-diagnostic-journey)
 also composes actual bounces, deletion, admission, uptake and named attempts.
 A custom dispatch selects a lower-ranked investigator excluded by native status
 eligibility, changing recovery and attribution under the default trace rule.
