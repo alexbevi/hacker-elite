@@ -302,8 +302,16 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                     "A failed scene published news, RNG or successor state");
             continue;
         }
-        auto change = running.prepareWorldUpdate();
+        auto change = running.prepareLiveWorldUpdate();
         require(running.state()->sameWorld(beforeScene), "The prepared scene published early");
+        const auto unrelatedDate = beforeScene.date + 1200;
+        running.state()->worldSchedule->insertPlotScene(unrelatedDate, {9, 1});
+        const auto unrelatedEvent = running.state()->worldSchedule->events.back();
+        const auto withUnrelatedEvent = *running.state();
+        rejects([&] { running.commitSecurity(change); });
+        require(running.state()->sameWorld(withUnrelatedEvent) && snapshot(sceneHome) == savedFiles,
+                "A stale scene commit changed the live world or saved files");
+        change = running.prepareLiveWorldUpdate();
         running.commitSecurity(change);
         const auto &after = *running.state();
         SessionRandom random(beforeScene.randomSeed);
@@ -319,6 +327,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                     after.worldSchedule->events[2].date == after.date + 600 &&
                     after.worldSchedule->events[1].sequence < after.worldSchedule->events[2].sequence,
                 "Scene queue lost its second-pass limit, news or successors");
+        require(after.worldSchedule->events.back() == unrelatedEvent, "The fresh scene commit lost the added event");
         running.save(sceneStorage, selected);
         auto successor = prepareSession(sceneStorage, selected, sceneProfile, {});
         require(successor.state()->sameWorld(after), "Closing and reopening replayed a completed scene");
@@ -329,8 +338,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         auto continued = running.prepareWorldUpdate();
         running.commitSecurity(continued);
         const auto &news = *running.state()->news;
+        const auto &events = running.state()->worldSchedule->events;
         require(news.size() == 5 && news[0].type == 3 && news[1].type == 2 && news[2].type == 4 &&
-                    running.state()->worldSchedule->events.front().plot == PlotScene{9, 1},
+                    events.front().plot == PlotScene{9, 1} && events.back() == unrelatedEvent,
                 "Saved overdue and tied successors ran out of order or consumed an unrelated future scene");
     }
     {

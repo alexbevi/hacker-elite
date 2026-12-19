@@ -236,7 +236,9 @@ This follows the [pinned GOG Linux scheduler](../evidence/session-start-date.md#
 catalog keys. Each call to `schedule_scene(date, act, scene)` inserts a
 successor with positive uint32 fields. A callback can queue several by making
 several calls. The event removal, news, RNG and successors publish together.
-A callback failure leaves the live world and pending deadlines intact.
+A callback failure leaves the live world and pending deadlines intact. If the
+live queue changes after preparation, publication rejects the stale result. A
+fresh update can dispatch the original due work from the current queue.
 The startup check reopens a generated first save and observes the default
 scene only after the deadline. A separate replacement-provider journey
 checks both dispatches and uses the first scene's saved Agent role in a
