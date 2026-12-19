@@ -8,11 +8,13 @@ import subprocess
 import sys
 import tempfile
 
+from archive_probe import archive
 from catalog_fixture import write_json
 from extended_float import rounded
 from gameplay_pack_fixture import gameplay_pack
 from mission_generation import binary32, Random
 from fixtures.remove_computer_generation import offer as remove_computer_offer
+from tiff_probe import tiff
 
 RANKS = ['Unregistered', 'Registered', 'Beginner', 'Novice', 'Confident', 'Intermediate', 'Skilled',
          'Experienced', 'Knowledgeable', 'Uber-Skilled', 'Professional']
@@ -165,6 +167,14 @@ if __name__ == '__main__':
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='he account generation ') as directory:
         root = Path(directory)
+        mask = tiff(594, 315, 3, bytes([255]) * (594 * 315 * 3))
+        for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
+            members = []
+            if name == 'data':
+                members = [('data/wordlist.txt', b'alpha beta gamma\n')]
+            if name == 'graphics':
+                members = [('graphics/worldmaplarge_mask_defcon.tif', mask)]
+            (root / f'{name}.dat').write_bytes(archive(members))
         fixtures(root, base)
         cases = [dict(seed=seed, live=live, balances=balances)
                  for seed in [1, 3, 6, 6772, 12345, 24680, 0xdeadbeef, 0xffffffff]

@@ -219,6 +219,8 @@ original bank selections and rank weights. Generation does not transfer money
 or change loans, logs or passwords. C++ owns canonical lookup, objective capture,
 IDs, validation and the existing private publication boundary. Custom providers can change
 selection, amounts, terms, texts and cadence through these same operations.
+When a scheduled attempt creates an empty fallback bank and declines, the
+bank, consumed RNG and successor deadline publish together and survive reopen.
 
 [Native arithmetic/order](../evidence/account-change-missions.md#generation-and-arithmetic)
 and [independent default/custom checks](../../tests/account_change_generation.py)

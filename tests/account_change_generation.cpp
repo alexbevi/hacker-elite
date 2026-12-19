@@ -2,6 +2,7 @@
 #include "financial_world_fixture.h"
 #include "fixtures/financial_bank_birth.h"
 #include "game/company_world.h"
+#include "game/game_session.h"
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -63,7 +64,59 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId}, {"offers", offers}};
 }
-void emptyBankPool(const ContentSet &content, const SessionState &original) {
+void scheduledEmptyBank(const ContentSet &content, SessionState initial, const SessionState &expected,
+                        std::string_view bank, const fs::path &root) {
+    Resources resources;
+    resources.load(root, ResourceVariant::MacOS);
+    const auto reader = resources.reader();
+    const auto home = root / "scheduled-empty-bank";
+    fs::create_directory(home);
+    auto profile = initial.profile;
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Cannot create empty-bank checkpoint");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+
+    initial.generation = 0;
+    initial.bootComplete = true;
+    initial.speed = 1;
+    const auto due = initial.date - 1;
+    const auto later = initial.date + 100000;
+    initial.worldNextUpdate = due;
+    initial.loanInterestNext = later;
+    initial.worldSchedule.emplace();
+    initial.worldSchedule->missionDueEnabled = false;
+    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
+        initial.worldSchedule->insert(kind, later);
+    const SessionStorage storage(home);
+    storage.save(initial, content);
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    const auto before = *game.state();
+    auto queue = *before.worldSchedule;
+    queue.events.erase(queue.events.begin());
+    queue.insert(WorldEventKind::MissionGeneration, due + 43200);
+    auto update = game.prepareLiveWorldUpdate();
+    require(game.state()->sameWorld(before), "Preparing a no-offer bank birth changed the live world");
+    game.commitSecurity(update);
+    const auto &after = *game.state();
+    const auto *born = after.findFinancialBank(bank);
+    require(after.missionBoard == before.missionBoard && after.worldSchedule == queue &&
+                after.randomSeed == expected.randomSeed && born && born->entries().empty(),
+            "The due no-offer attempt lost its empty bank, consumed draws or next deadline");
+    auto expectedFinancial = *before.financial;
+    expectedFinancial.banks.push_back({std::string(bank), *expected.findFinancialBank(bank)});
+    require(after.findHost(bank) && after.findComputer(bank) && after.financial == expectedFinancial,
+            "The no-offer bank birth omitted canonical world state");
+    game.save(storage, content);
+    auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(after), "Reopening changed the empty-bank birth or its scheduled successor");
+}
+
+void emptyBankPool(const ContentSet &content, const SessionState &original, const fs::path &root) {
     const CompanyWorldSource source{
         [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
         [](std::string_view key) {
@@ -124,6 +177,7 @@ void emptyBankPool(const ContentSet &content, const SessionState &original) {
         require(actual.randomSeed == capture.cutoffCursor && actual.sameWorld(expected.state) &&
                     encodeSessionRecord(state, content) == before,
                 "Financial attempt lost or repeated its bank birth, drew an empty account or posted an offer");
+        if (accountChange) scheduledEmptyBank(content, state, actual, expected.address, root);
         const auto saved = encodeSessionRecord(actual, content);
         auto reopened = decodeSessionRecord(saved, state.profile, content);
         require(reopened.sameWorld(actual),
@@ -195,7 +249,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
     const auto original = world(content);
-    emptyBankPool(content, original);
+    emptyBankPool(content, original, root);
     playerOwnedTransferEndpoints(content, original);
     Json cases;
     std::ifstream(root / "cases.json") >> cases;
