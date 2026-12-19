@@ -302,6 +302,32 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                             "Surviving offer could not be selected and accepted");
                 }
                 require(diskSnapshot(home) == disk, "Expiry wrote storage without an explicit save");
+                if (test == "expiry") {
+                    const auto &accepted = *session.state();
+                    session.save(*shared->sessions, *shared->content);
+                    const auto saved = diskSnapshot(home);
+                    GameSession reopened;
+                    auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+                    reopened.publish(restored, *shared->content);
+                    require(reopened.state()->missions == accepted.missions &&
+                                reopened.state()->missionBoard == accepted.missionBoard &&
+                                reopened.state()->account.balance == accepted.account.balance,
+                            "Reopening changed the accepted mission, empty board or balance");
+
+                    auto connection = reopened.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, *shared->content);
+                    reopened.commitConnection(connection);
+                    auto access = reopened.prepareAuthentication(profile.registration.name, profile.registration.password);
+                    require(access.has_value(), "Reopened board authentication failed");
+                    reopened.commitAuthentication(*access);
+                    require(reopened.permitsRemote(RemoteOperation::ListMissions), "Reopened board grant is missing");
+                    for (const auto unavailable : {expiredId, accepted.missions.back().id}) {
+                        bool rejected = false;
+                        try { (void)reopened.prepareMissionAdmission(unavailable, *shared->content); }
+                        catch (const std::invalid_argument &) { rejected = true; }
+                        require(rejected, "Reopening made an expired or accepted offer admissible");
+                    }
+                    require(diskSnapshot(home) == saved, "Reopened board wrote storage");
+                }
                 continue;
             }
             click("BBmessage 25");
