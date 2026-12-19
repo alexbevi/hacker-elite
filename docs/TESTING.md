@@ -209,7 +209,11 @@ limits keep index setup from exhausting the RNG trace. `first` and `second`
 are inclusive bounds for `random` and `random31`. For `company_index` and
 `computer_index` they are the requested one-based position and the index extent.
 The result is the returned sample or canonical index. Both modes include
-company registration order and the known banks with their account counts.
+company registration order, known banks with their account counts, and
+`financial_account_order` with each bank's account numbers in selector preorder.
+The account order omits holder names, balances, credentials and histories.
+Unknown financial state reports null. Older reports can still be compared
+with a note when either side lacks the account order field.
 Child factory requests and the rest of opening are outside this trace. Align
 company and bank facts and the sample stream before attributing a mismatch to
 a constructor.

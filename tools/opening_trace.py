@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import sys
 
-INPUTS = ("provider", "gameplay_sha256", "date", "rank", "initial_random_state", "companies", "financial_banks")
+INPUTS = ("provider", "gameplay_sha256", "date", "rank", "initial_random_state", "companies",
+          "financial_banks", "financial_account_order")
 OPTIONAL = ("checkpoint_sha256", "opening_seed", "map", "resource_variant")
 LANES = {"random": "rng", "random31": "rng", "company_index": "index", "computer_index": "index"}
 
@@ -32,6 +33,22 @@ def rows(value, **fields):
     )
 
 
+def account_order(order, banks):
+    if banks is None:
+        return order is None
+    if not rows(order, address=str, account_numbers=list) or len(order) != len(banks):
+        return False
+    for bank, ordered in zip(banks, order):
+        numbers = ordered["account_numbers"]
+        if ordered["address"] != bank["address"] or len(numbers) != bank["account_count"]:
+            return False
+        if any(not integer(number) or not -(2**31) <= number < 2**31 for number in numbers):
+            return False
+        if len(numbers) != len(set(numbers)):
+            return False
+    return True
+
+
 def validate(report):
     if not isinstance(report, dict):
         raise ValueError("report must be an object")
@@ -50,6 +67,9 @@ def validate(report):
     for key, check in checks.items():
         if key not in report or not check(report[key]):
             raise ValueError(f"invalid or missing {key}")
+    if ("financial_account_order" in report
+            and not account_order(report["financial_account_order"], report["financial_banks"])):
+        raise ValueError("invalid financial_account_order")
     for key in OPTIONAL:
         kind = int if key == "opening_seed" else str
         if key in report and type(report[key]) is not kind:
@@ -93,8 +113,11 @@ def compare(left, right, left_lanes, right_lanes):
     for key in ("offers", "random_state"):
         if left[key] != right[key]:
             return {"status": "outcome-mismatch", "field": key, "left": left[key], "right": right[key]}
-    return {"status": "observed-equal", "counts": {lane: len(entries) for lane, entries in left_lanes.items()},
-            "note": "Captured observations only; unobserved calls are not compared."}
+    result = {"status": "observed-equal", "counts": {lane: len(entries) for lane, entries in left_lanes.items()},
+              "note": "Captured observations only; unobserved calls are not compared."}
+    if "financial_account_order" not in left or "financial_account_order" not in right:
+        result["note"] += " At least one report omitted financial account order."
+    return result
 
 
 def main():

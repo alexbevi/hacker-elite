@@ -315,24 +315,32 @@ end}''')
             assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False), vector['occupied']), vector
         record = root / 'opening-probe.state'
         wide_record = root / 'opening-probe-many-sites.state'
+        accounts_record = root / 'opening-probe-accounts.state'
         profiles = root / 'profiles'
         profile_paths = set(profiles.iterdir())
-        paths = [record, wide_record, *profile_paths]
+        paths = [record, wide_record, accounts_record, *profile_paths]
         before = {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in paths}
 
         def observe(record_path):
             command = [str(probe), '--restore', str(record_path), str(profiles), 'Agent', str(data), str(base),
                        '--observe-initial-offers', 'macos', str(root / 'all-file-resources')]
             result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=20)
-            assert not result.stderr and 'generation-private-key' not in result.stdout
+            assert not result.stderr
+            for private in ('generation-private-key', 'private-bank-password-', 'Saved owner é'):
+                assert private not in result.stdout
             return result.stdout
 
         first = observe(record)
         assert first == observe(record)
         wide = json.loads(observe(wide_record))
+        accounts = json.loads(observe(accounts_record))
         assert set(profiles.iterdir()) == profile_paths
         assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in paths} == before
         observation = json.loads(first)
+        assert observation['financial_account_order'] is None
+        assert accounts['financial_account_order'][0] == {
+            'address': '10.20.30.41', 'account_numbers': [50, 3, 6],
+        }
         assert observation['checkpoint_sha256'] == sha256(before[record][0]).hexdigest()
         assert wide['checkpoint_sha256'] == sha256(before[wide_record][0]).hexdigest()
         reference = vectors[1]['result']
@@ -369,6 +377,10 @@ end}''')
         fresh = json.loads(opened.stdout)
         assert fresh['opening_seed'] == 7 and fresh['rank'] == 0 and fresh['map'] == 'defcon'
         assert fresh['companies'] and any(bank['account_count'] for bank in fresh['financial_banks'])
+        assert fresh['financial_banks'] == [
+            dict(address=row['address'], account_count=len(row['account_numbers']))
+            for row in fresh['financial_account_order']
+        ]
         draws = [row for row in fresh['requests'] if row['operation'] in ('random', 'random31')]
         assert draws and fresh['initial_random_state'] != fresh['random_state'] and fresh['offers']
         assert {path: path.stat().st_mtime_ns for path in resources.rglob('*') if path.is_file()} == mounted_files

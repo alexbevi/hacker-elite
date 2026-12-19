@@ -67,6 +67,33 @@ class OpeningTrace(unittest.TestCase):
         self.assertEqual(result["status"], "input-mismatch")
         self.assertEqual(result["field"], "checkpoint_sha256")
 
+    def test_same_account_count_can_hide_a_different_selector_order(self):
+        report = dict(self.report, financial_account_order=[
+            {"address": "fixture-bank", "account_numbers": [50, 3]},
+        ])
+        self.left.write_text(json.dumps(report))
+        report["financial_account_order"][0]["account_numbers"] = [3, 50]
+        report["requests"][2]["second"] = 3
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["field"]), ("input-mismatch", "financial_account_order"))
+
+    def test_older_report_can_compare_with_an_ordered_report(self):
+        report = dict(self.report, financial_account_order=[
+            {"address": "fixture-bank", "account_numbers": [50, 3]},
+        ])
+        result = json.loads(self.run_compare(report, 0).stdout)
+        self.assertIn("omitted financial account order", result["note"])
+
+    def test_account_order_must_agree_with_bank_summary(self):
+        for address, numbers in [("other-bank", [50, 3]), ("fixture-bank", [50]), ("fixture-bank", [True, 3]),
+                                 ("fixture-bank", [50, 50]), ("fixture-bank", [2**31, 50])]:
+            with self.subTest(address=address, numbers=numbers):
+                report = dict(self.report, financial_account_order=[{"address": address, "account_numbers": numbers}])
+                self.run_compare(report, 2)
+        report = dict(self.report, financial_banks=None, financial_account_order=None)
+        self.left.write_text(json.dumps(report))
+        self.run_compare(report, 0)
+
     def test_first_changed_request_is_numbered_within_its_category(self):
         report = copy.deepcopy(self.report)
         report["requests"][2]["second"] = 3

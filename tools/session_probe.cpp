@@ -49,16 +49,24 @@ nlohmann::json openingOfferObservation(const HackerElite::SessionState &world, c
     if (world.companyWorld) for (const auto &company : world.companyWorld->companies)
         companies.push_back({{"name", company.nativeName()}, {"type", company.type}});
     nlohmann::json banks;
+    nlohmann::json accountOrder;
     if (world.financial) {
         banks = nlohmann::json::array();
-        for (const auto &bank : world.financial->banks)
+        accountOrder = nlohmann::json::array();
+        for (const auto &bank : world.financial->banks) {
             banks.push_back({{"address", bank.host}, {"account_count", bank.accounts.entries().size()}});
+            auto numbers = nlohmann::json::array();
+            for (const auto &account : bank.accounts.entries())
+                numbers.push_back(account.number);
+            accountOrder.push_back({{"address", bank.host}, {"account_numbers", std::move(numbers)}});
+        }
     }
     return {{"provider", rule.provider()}, {"gameplay_sha256", content.sha256()},
             {"date", world.date}, {"rank", world.uplinkRating},
             {"initial_random_state", sessionRandomStateJson(world.randomSeed)},
             {"random_state", sessionRandomStateJson(candidate.randomSeed)},
             {"companies", std::move(companies)}, {"financial_banks", std::move(banks)},
+            {"financial_account_order", std::move(accountOrder)},
             {"requests", std::move(requests)}, {"offers", std::move(offers)}};
 }
 

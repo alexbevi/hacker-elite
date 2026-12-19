@@ -9,6 +9,7 @@
 #include "game/session_creation.h"
 #include "game/session_security.h"
 #include "profiles/onboarding_identity.h"
+#include "financial_world_fixture.h"
 #include "mission_generation_world_fixture.h"
 #include <algorithm>
 #include <array>
@@ -1141,6 +1142,13 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
             input.hosts.push_back(std::move(extraHost));
         }
         writeOpeningCheckpoint(input, "opening-probe-many-sites.state");
+    }
+    {
+        const Image mask{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)};
+        auto input = createSession(content, profile, mask, SessionRandom(12345));
+        Test::addFinancialWorld(input);
+        input.generation = 1;
+        writeOpeningCheckpoint(input, "opening-probe-accounts.state");
     }
     const auto source=generationSource();
     {
