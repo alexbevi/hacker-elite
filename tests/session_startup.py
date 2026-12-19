@@ -273,24 +273,35 @@ if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
     cases = ("directory-tie", "inquiry-tie", "arc-launch-notifications", "arc-ending-tie",
-             "grand-tour-journey", "grand-tour-resume")
+             "grand-tour-journey", "grand-tour-resume", "counterattack-resume")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
     timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320}
     timeouts.update({("--" + case,): 420 for case in cases})
     if tuple(scope) not in timeouts:
         raise SystemExit(f"Expected CONTRACT DATA BASE [--authored-lan | --campaign [--case {'|'.join(cases)}]]")
-    fixture = os.environ.get("HE_GRAND_TOUR_FIXTURE")
     child_env = os.environ.copy()
-    child_env.pop("HE_CAPTURE_PAID_SHINY_HAMMER", None)
-    if scope == ["--grand-tour-resume"]:
-        if not fixture or not Path(fixture).is_dir():
-            raise SystemExit("HE_GRAND_TOUR_FIXTURE must name an existing fixture directory for resume")
-    elif scope == ["--grand-tour-journey"] and fixture:
-        destination = Path(fixture)
-        if destination.exists() or destination.is_symlink() or not destination.parent.is_dir():
-            raise SystemExit("HE_GRAND_TOUR_FIXTURE must name a new path in an existing directory")
-        child_env["HE_CAPTURE_PAID_SHINY_HAMMER"] = "1"
+    capture = []
+    resume = None
+    checkpoints = (
+        ("HE_GRAND_TOUR_FIXTURE", "paid-shiny-hammer", "HE_CAPTURE_PAID_SHINY_HAMMER",
+         "--grand-tour-resume", (("--grand-tour-journey",),)),
+        ("HE_COUNTERATTACK_FIXTURE", "counterattack-raid", "HE_CAPTURE_COUNTERATTACK_RAID",
+         "--counterattack-resume", (("--campaign",), ("--grand-tour-journey",))),
+    )
+    for variable, directory, capture_flag, resume_case, producer_scopes in checkpoints:
+        child_env.pop(capture_flag, None)
+        fixture = os.environ.get(variable)
+        if scope == [resume_case]:
+            if not fixture or not Path(fixture).is_dir():
+                raise SystemExit(f"{variable} must name an existing fixture directory for resume")
+            resume = Path(fixture), directory
+        elif tuple(scope) in producer_scopes and fixture:
+            destination = Path(fixture)
+            if destination.exists() or destination.is_symlink() or not destination.parent.is_dir():
+                raise SystemExit(f"{variable} must name a new path in an existing directory")
+            child_env[capture_flag] = "1"
+            capture.append((directory, destination))
     with tempfile.TemporaryDirectory(prefix="hacker élite session startup ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))
@@ -328,8 +339,9 @@ if __name__ == "__main__":
     return nil
 end}
 ''')
-        if scope == ["--grand-tour-resume"]:
-            shutil.copytree(fixture, root / "paid-shiny-hammer")
+        if resume:
+            source, directory = resume
+            shutil.copytree(source, root / directory)
         result = subprocess.run(
             [
                 contract,
@@ -350,10 +362,10 @@ end}
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
-        if scope == ["--grand-tour-journey"] and fixture:
-            shutil.copytree(root / "paid-shiny-hammer", destination)
         if tuple(scope) in (("--arc-ending-tie",), ("--campaign",)):
             candidates = re.findall(r"Campaign ending candidate act=(\d+) scene=(\d+) date=(\d+)",
                                     result.stderr)
             assert [row[:2] for row in candidates] == [("5", "6"), ("5", "7")], candidates
             assert candidates[0][2] == candidates[1][2], candidates
+        for directory, destination in capture:
+            shutil.copytree(root / directory, destination)

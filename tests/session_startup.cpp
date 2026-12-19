@@ -5527,12 +5527,12 @@ void advanceEarnedArcTo(GameSession &game, PlotScene scene) {
 
 constexpr auto paidShinyHammerFixture = "paid-shiny-hammer";
 
-void reopenEarnedShinyHammer(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
-                            const SessionStorage &storage) {
+void reopenEarnedCampaignSave(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                              const SessionStorage &storage) {
     const auto before = *game.state();
     game.save(storage, content);
     auto saved = prepareSession(storage, content, before.profile, {}, {}, nullptr, reader);
-    require(saved.state()->sameWorld(before), "The earned ShinyHammer branch changed on reopen");
+    require(saved.state()->sameWorld(before), "The earned campaign branch changed on reopen");
     game.publish(saved, content);
 }
 
@@ -5550,7 +5550,7 @@ void continueEarnedGrandTour(GameSession &game, const ContentSet &content, const
                 campaignEvent(launched, {5, 5}).date == launched.date + 120 &&
                 campaignEvent(launched, {5, 6}).date == launched.date + 900,
             "The paid ARC assignments did not carry their program versions into GrandTour");
-    reopenEarnedShinyHammer(game, content, reader, storage);
+    reopenEarnedCampaignSave(game, content, reader, storage);
     {
         auto branch = *game.state();
         const auto deadline = campaignEvent(branch, {5, 6});
@@ -5607,7 +5607,7 @@ void verifyEarnedShinyHammer(GameSession &game, const ContentSet &content, const
     const auto storage = saveCampaignBranch(content, *game.state(), "earned-shiny-hammer");
     auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
     game.publish(opening, content);
-    const auto reopen = [&] { reopenEarnedShinyHammer(game, content, reader, storage); };
+    const auto reopen = [&] { reopenEarnedCampaignSave(game, content, reader, storage); };
 
     advanceEarnedArcTo(game, {4, 9});
     auto &issued = *game.state();
@@ -5853,32 +5853,12 @@ void verifyEarnedGrandTour(const ContentSet &content, const Resources::Reader &r
     finishEarnedGrandTour(game, content, reader, storage, gatewayBefore);
 }
 
-void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
-                                const SessionStorage &storage) {
-    const auto reopen = [&] {
-        const auto before = *game.state();
-        game.save(storage, content);
-        auto saved = prepareSession(storage, content, before.profile, {}, {}, nullptr, reader);
-        require(saved.state()->sameWorld(before), "The earned CounterAttack route changed on reopen");
-        game.publish(saved, content);
-    };
-    const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
-    dispatch({5, 2});
-    const auto &launched = *game.state();
-    const auto assignment = std::ranges::find(launched.missions, std::optional{4u}, &SessionMission::specialMission);
-    require(assignment != launched.missions.end() && assignment->contact == "internal@Arunmor.net" &&
-                assignment->difficulty == 20 && assignment->payment == 50000 && assignment->links.size() == 1 &&
-                assignment->codes.size() == 1 && assignment->codes.front().address == assignment->links.front() &&
-                launched.plotInfections && launched.plotInfections->size() == 3 && launched.plotRecoveryGate == false,
-            "The earned CounterAttack launch lost its assignment or initial infections");
-    const auto mission = *assignment;
-    const auto raid = campaignEvent(launched, {5, 6});
-    require(raid.date == launched.date + 600, "The earned CounterAttack raid lost its ten-minute deadline");
-    while (campaignEvent(*game.state(), {5, 5}).date < raid.date)
-        dispatch({5, 5});
-    dispatch({5, 6});
-    reopen();
+constexpr auto counterAttackRaidFixture = "counterattack-raid";
 
+void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                                  const SessionStorage &storage) {
+    const auto reopen = [&] { reopenEarnedCampaignSave(game, content, reader, storage); };
+    const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
     const auto &raided = *game.state();
     require(raided.plotRecoveryGate == true && raided.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
                 raided.plotInfections && !raided.plotInfections->empty() && !raided.plotVictory &&
@@ -5886,6 +5866,12 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
                     return message.subject.key == "org.hackerelite.base:plot.revelation-deadline.raid";
                 }),
             "The earned raid did not preserve the outbreak and arm recovery");
+    const auto assignment = std::ranges::find(raided.missions, std::optional{4u}, &SessionMission::specialMission);
+    require(assignment != raided.missions.end() && assignment->contact == "internal@Arunmor.net" &&
+                assignment->difficulty == 20 && assignment->payment == 50000 && assignment->links.size() == 1 &&
+                assignment->codes.size() == 1 && assignment->codes.front().address == assignment->links.front(),
+            "The raid checkpoint lost its CounterAttack assignment");
+    const auto mission = *assignment;
     const auto targets = *raided.plotInfections;
     require(targets.size() >= 2, "The earned recovery needs multiple infection targets");
     const auto outbreak = campaignEvent(raided, {5, 5});
@@ -5979,6 +5965,47 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
                 }),
             "The earned aftermath changed the victory or retained a campaign deadline");
     reopen();
+}
+
+void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                                const SessionStorage &storage) {
+    const auto dispatch = [&](PlotScene scene) { dispatchEarnedArunmorScene(game, scene); };
+    dispatch({5, 2});
+    const auto &launched = *game.state();
+    const auto assignment = std::ranges::find(launched.missions, std::optional{4u}, &SessionMission::specialMission);
+    require(assignment != launched.missions.end() && assignment->contact == "internal@Arunmor.net" &&
+                assignment->difficulty == 20 && assignment->payment == 50000 && assignment->links.size() == 1 &&
+                assignment->codes.size() == 1 && assignment->codes.front().address == assignment->links.front() &&
+                launched.plotInfections && launched.plotInfections->size() == 3 && launched.plotRecoveryGate == false,
+            "The earned CounterAttack launch lost its assignment or initial infections");
+    const auto raid = campaignEvent(launched, {5, 6});
+    require(raid.date == launched.date + 600, "The earned CounterAttack raid lost its ten-minute deadline");
+    while (campaignEvent(*game.state(), {5, 5}).date < raid.date)
+        dispatch({5, 5});
+    dispatch({5, 6});
+    reopenEarnedCampaignSave(game, content, reader, storage);
+
+    if (std::getenv("HE_CAPTURE_COUNTERATTACK_RAID"))
+        (void)saveCampaignBranch(content, *game.state(), counterAttackRaidFixture);
+    continueEarnedArunmorRecovery(game, content, reader, storage);
+}
+
+void verifyCounterAttackResume(const fs::path &root, const ContentSet &content, const Resources::Reader &reader) {
+    const auto directory = root / counterAttackRaidFixture;
+    OnboardingProfile profile;
+    require(OnboardingProfiles(directory).load("Fresh", profile).succeeded(), "Could not open the CounterAttack profile");
+    const SessionStorage storage(directory);
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    const auto &checkpoint = *opening.state();
+    require(checkpoint.plotPhase == PlotScene{5, 6} && checkpoint.progress &&
+                checkpoint.campaignState.get(baseCampaignOwner, campaignFactionKey) == 1 &&
+                std::ranges::all_of(std::views::iota(0u, 4u), [&](auto objective) {
+                    return checkpoint.progress->completedObjectives.contains(objective);
+                }) && !checkpoint.progress->completedObjectives.contains(4),
+            "Expected the earned CounterAttack raid checkpoint");
+    GameSession game;
+    game.publish(opening, content);
+    continueEarnedArunmorRecovery(game, content, reader, storage);
 }
 
 void verifyEarnedArunmorCampaign(const ContentSet &content, const Resources::Reader &reader, const SessionState &accepted) {
@@ -7157,7 +7184,8 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcLaunchNotifications, ArcEndingTie, GrandTourJourney, GrandTourResume };
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcLaunchNotifications, ArcEndingTie,
+                          GrandTourJourney, GrandTourResume, CounterAttackResume };
 
 void verifyInquiryNotificationTies(const ContentSet &content, const Resources::Reader &reader,
                                    const SessionState &checkpoint, const std::string &mainframe,
@@ -8125,6 +8153,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         mountAuthored();
         auto shared = sharedData();
+        if (scope == StartupScope::CounterAttackResume) {
+            verifyCounterAttackResume(root, *shared->content, shared->resources->reader());
+            std::cout << "CounterAttack passed from the earned raid checkpoint\n";
+            return;
+        }
         if (scope == StartupScope::GrandTourResume) {
             verifyGrandTourResume(root, *shared->content, shared->resources->reader());
             std::cout << "GrandTour passed from the paid ShinyHammer checkpoint\n";
@@ -8859,6 +8892,7 @@ int main(int argc, char **argv) {
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
+            else if (option == "--counterattack-resume") scope = StartupScope::CounterAttackResume;
             else if (option == "--grand-tour-resume") scope = StartupScope::GrandTourResume;
             else throw std::invalid_argument("Unknown startup scenario: " + std::string(option));
         } else if (argc != 5) {

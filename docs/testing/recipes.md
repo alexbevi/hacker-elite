@@ -805,8 +805,21 @@ python3 tools/check.py --build-dir build/release campaign-startup-contract --cas
 python3 tools/check.py --build-dir build/release campaign-startup-contract --case grand-tour-resume
 ```
 
+Set `HE_COUNTERATTACK_FIXTURE` to a new directory path when running the full
+campaign group or `grand-tour-journey` to retain the earned Arunmor save after
+the raid. Reuse that path with `counterattack-resume` to check the partial
+cleanup checkpoint, final award and aftermath. The resume case works on a
+temporary copy.
+
+```sh
+export HE_COUNTERATTACK_FIXTURE="$PWD/evidence-local/counterattack-raid"
+mkdir -p evidence-local
+python3 tools/check.py --build-dir build/release campaign-startup-contract
+python3 tools/check.py --build-dir build/release campaign-startup-contract --case counterattack-resume
+```
+
 Use a fresh fixture path after changing the opening, save preparation or pack
-inputs. The resume case assumes the captured opening and uses the currently
+inputs. Each resume case assumes the captured opening and uses the currently
 built rules for the continuation. The driver allows seven minutes per selected
 case and 22 minutes for the group. Playable customer-account acceptance remains
 separate.
