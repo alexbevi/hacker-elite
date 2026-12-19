@@ -69,7 +69,10 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 }
             }
             auto other=offer;other.mission.id=3;
-            state.missionBoard->offers={offer,other};state.missionBoard->nextMissionId=4;
+            state.missionBoard->offers = {offer, other};
+            if (scenario == "removed")
+                std::swap(state.missionBoard->offers[0], state.missionBoard->offers[1]);
+            state.missionBoard->nextMissionId = 4;
             shared->sessions->save(state,*shared->content);
         } else require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot load Contact UI checkpoint");
         GameSession session;auto opening=prepareSession(*shared->sessions,*shared->content,profile,{});session.publish(opening,*shared->content);
@@ -107,9 +110,13 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             click("linksscreen_link "+std::to_string(link-session.state()->links.begin()));
             for (unsigned i=0;i<15 && desktop.buttons().get("dialler.number");++i) advance(110);
             click("useridscreen_code 0");advance(5000);click("useridscreen_proceed");advance(1500);
-            click("menuscreentext 1 4 128.185.0.8");click("BBmessage 0");advance(2000);
-            session.state()->speed=0;
-            const auto before=record();const auto row=button("BBmessage 0");
+            click("menuscreentext 1 4 128.185.0.8");
+            const auto offerRow = scenario == "removed" ? "BBmessage 1" : "BBmessage 0";
+            click(offerRow);
+            advance(2000);
+            session.state()->speed = 0;
+            const auto before = record();
+            const auto row = button(offerRow);
             const auto openEncodes = Debug::sessionRecordEncodes();
             click("bbs_contact");
             require(Debug::sessionRecordEncodes() == openEncodes, "Opening Contact encoded the session");
@@ -185,7 +192,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                         "Explicit repair/retry consumed a failed attempt or retried a default rule");continue;
             }
             const auto negotiated=scenario=="custom" ? 108 : 111;
-            require(session.state()->missionBoard->offers[0].mission.payment==negotiated,"A choice during greeting failed to publish selected terms");
+            require(session.state()->missionBoard->offers[scenario=="removed" ? 1 : 0].mission.payment==negotiated,"A choice during greeting failed to publish selected terms");
             if (scenario=="transcript") {
                 const auto encodes = Debug::sessionRecordEncodes();
                 click("contact_question 0");click("contact_question 1");click("contact_question 2");flush();
@@ -219,9 +226,38 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             auto surface=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(surface));
             if (scenario=="default" || scenario=="custom") check(SDL_SaveBMP(surface.get(),path(fs::temp_directory_path()/("hacker-elite-contact-"+scenario+".bmp")).c_str()));
             if (scenario=="removed") {
-                session.state()->missionBoard->offers.erase(session.state()->missionBoard->offers.begin());const auto removed=record();
-                click("contact_question 0");flush();require(transcript().find("not available anymore")!=std::string::npos && record()==removed,"Removed offer changed RNG or omitted unavailable response");
-                click("contact_question 7");require(!session.missionContactId() && desktop.buttons().get("bbs_date") && record()==removed,"Removed-offer refusal affected another mission");continue;
+                auto &world=*session.state();
+                const auto other=world.missionBoard->offers[0];
+                const auto missions=world.missions;
+                const auto balance=world.account.balance;
+                constexpr auto maxOfferAge = 30 * 86400;
+                world.missionBoard->offers[1].date = world.date - maxOfferAge - 1;
+                auto &schedule=*world.worldSchedule;
+                std::erase_if(schedule.events,[](const auto &event) {return event.kind==WorldEventKind::OfferExpiry;});
+                for (const auto &event:schedule.events)
+                    require(event.date>=world.date,"Unexpected due event in expiry fixture");
+                schedule.insert(WorldEventKind::OfferExpiry,world.date-1);
+                world.worldNextUpdate=world.date-1;
+                world.speed=1;
+                auto update=session.prepareWorldUpdate();
+                session.commitSecurity(update);
+                world.speed=0;
+                require(session.missionContactId()==2 && world.missionBoard->offers.size()==1 &&
+                            world.missionBoard->offers[0]==other && world.missions==missions && world.account.balance==balance,
+                        "Scheduled expiry changed another offer, assignment or balance");
+                const auto removed = record();
+                click("contact_question 0");
+                flush();
+                require(transcript().find("not available anymore") != std::string::npos && record() == removed,
+                        "Removed offer changed RNG or omitted unavailable response");
+                click("contact_question 6");
+                flush();
+                require(session.missionContactId() == 2 && record() == removed, "Agreement admitted an expired offer");
+                click("contact_question 7");
+                require(!session.missionContactId() && desktop.buttons().get("bbs_date") && record() == removed,
+                        "Removed-offer refusal affected another mission");
+                require(files(home) == disk, "Expiry or refusal saved the world");
+                continue;
             }
             click("contact_question 4");require(session.state()->missionBoard->offers[0].mission.paymentStatus==1,"Half-upfront UI choice failed");
             if (scenario=="notification-error") {
