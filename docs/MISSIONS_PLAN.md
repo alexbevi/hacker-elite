@@ -17,7 +17,8 @@ changes. Put new native observations in the linked evidence record.
    a player-operated route. See [campaign actions](content/sessions.md#campaign-agent-actions)
    and [endings](content/sessions.md#selected-campaign-endings).
 
-   Older mixed inbox histories need independent evidence of arrival order.
+   Older saves with both a notice and a pending submission for the same
+   recipient need independent evidence of arrival order.
    [Body 42](content/npc.md#non-player-incoming-mail-storage) can encode
    opposite equal-time orders identically. Use the
    [compound reply replay](evidence/ordinary-missions.md#compound-act-4-replies-after-native-inbox-reload)

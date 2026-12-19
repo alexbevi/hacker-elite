@@ -393,6 +393,33 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     auto expectedOrder = ordered;
     for (auto &queued : expectedOrder.mail->pending) queued.afterIncoming.reset();
     const auto legacySlot = home / "Agent.state0";
+    auto separate = ordered;
+    auto &submission = separate.mail->pending.back();
+    submission.mailbox = separate.companyWorld->companies[0].mailbox;
+    submission.draft.to = submission.mailbox;
+    submission.afterIncoming.reset();
+    const auto separateBytes = encodeSessionRecord(separate, content);
+    const auto separateBody = Json::parse(separateBytes.begin() + 8, separateBytes.end() - 4);
+    const auto separateLegacy = body42(separateBody);
+    {
+        std::ofstream output(legacySlot, std::ios::binary);
+        output.write(reinterpret_cast<const char *>(separateLegacy.data()), static_cast<std::streamsize>(separateLegacy.size()));
+        require(bool(output), "Cannot write separate body-42 inbox fixture");
+    }
+    const auto separateInspected = storage.load(separate.profile, content);
+    require(separateInspected && separateInspected->state.sameWorld(separate) &&
+                !separateInspected->state.mail->pending.back().afterIncoming,
+            "Separate body-42 queues changed or gained a submission predecessor");
+    const auto separateModified = std::filesystem::last_write_time(legacySlot);
+    const auto separateOpening = prepareSession(storage, content, separate.profile, {});
+    const auto &prepared = *separateOpening.state();
+    require(prepared.mail->pending == separate.mail->pending &&
+                prepared.population->people[0].incomingMail == separate.population->people[0].incomingMail &&
+                prepared.actorWorld->mailboxes[0].incomingMail == separate.actorWorld->mailboxes[0].incomingMail,
+            "Preparing separate body-42 queues changed their contents or supplied a predecessor");
+    storage.verifyCurrent(separate.profile, content, *separateInspected);
+    require(std::filesystem::last_write_time(legacySlot) == separateModified && !std::filesystem::exists(home / "Agent.state1"),
+            "Preparing separate body-42 queues changed their saves");
     {
         std::ofstream output(legacySlot, std::ios::binary);
         output.write(reinterpret_cast<const char *>(priorOrder.data()), static_cast<std::streamsize>(priorOrder.size()));
