@@ -807,6 +807,8 @@ python3 tools/check.py --build-dir build/release campaign-startup-contract --cas
 python3 tools/check.py --build-dir build/release campaign-startup-contract --case grand-tour-resume
 ```
 
+<a id="counterattack-resume"></a>
+
 Set `HE_COUNTERATTACK_FIXTURE` to a new directory path when running the full
 campaign group or `grand-tour-journey` to retain the earned Arunmor save after
 the raid. Reuse that path with `counterattack-resume` to check the partial

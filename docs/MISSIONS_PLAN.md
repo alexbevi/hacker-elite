@@ -9,20 +9,26 @@ changes. Put new native observations in the linked evidence record.
 
 ## Open work
 
+The retail campaign, stock LAN and opening comparisons each need a missing
+input. Legacy inbox ordering needs its own arrival record. Mission-family and
+callback checks can continue with the existing standalone fixtures.
+
 1. **Built-in campaign.** The [standalone Console journey](evidence/ordinary-missions.md#macos-grandtour-victory)
    exercises player-operated GrandTour through the terminal save. The
    [checkpoint replay](content/sessions.md#revelation-deadline-and-counterattack-recovery) also verifies
    defeat from the same earned launch in a separate save branch. The
    [macOS continuation](evidence/ordinary-missions.md#macos-grandtour-continuation-from-paid-shinyhammer)
    verifies the saved assignment and ending with debugger-driven infections.
-   The open comparison needs the player-operated trigger, the captured outbreak
-   or recovery state, and the outcome after reopening. Check remaining NPC
+   The open comparison needs a retail recording of the player-operated trigger
+   from the earned assignment, the resulting outbreak or recovery checkpoint,
+   and the outcome after reopening. Compare assignment, tracked infections,
+   deadlines and settlement at those boundaries. Check remaining NPC
    actions, objectives, replies, grants, program handoffs and ending variants
    against their triggers and saved effects. Use the [campaign actions](content/sessions.md#campaign-agent-actions)
    and [endings](content/sessions.md#selected-campaign-endings) contracts.
 
-   Older saves with both a notice and a pending submission for the same
-   recipient need independent evidence of arrival order.
+   Legacy inbox ordering needs a pre-save arrival record for a notice and a
+   pending submission with the same timestamp and recipient.
    [Body 42](content/npc.md#non-player-incoming-mail-storage) can encode
    opposite equal-time orders identically. Use the
    [compound reply replay](evidence/ordinary-missions.md#compound-act-4-replies-after-native-inbox-reload)
@@ -35,8 +41,11 @@ changes. Put new native observations in the linked evidence record.
    The [constructor audit](evidence/ordinary-missions.md#stock-creation-and-profile-loading)
    and [profile inventory](evidence/ordinary-missions.md#locally-saved-macos-profile-inventory)
    explain the missing input. The [staged Guest page](evidence/ordinary-missions.md#macos-file-server-controls-after-reload)
-   verifies the page controls on the staged layout. For other LAN tools and
-   guarded routes, compare the [saved graph and reachable path](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
+   verifies the page controls on the staged layout. The
+   [synthetic main-server replay](content/authentication.md#main-server-guard-locks)
+   covers the saved approach, authentication, Files and return to the hub.
+   For other LAN tools and guarded routes, compare the
+   [saved graph and reachable path](evidence/session-start-date.md#comparing-saved-lan-graphs-and-guarded-reach)
    before using a generated layout as evidence. Include the active node,
    staged hops and retained page in [LAN entry](content/authentication.md#external-lan-router)
    checks.
@@ -51,12 +60,20 @@ changes. Put new native observations in the linked evidence record.
   [weighted endpoints](evidence/ordinary-missions.md#weighted-no-offer-endpoints-across-builds),
   [financial cases](evidence/financial-missions.md) and
   [scheduled generation contract](content/missions.md#scheduled-world-events).
+  The [empty-bank fixture](evidence/financial-missions.md#public-bank-birth-before-an-empty-account-assertion)
+  already covers scheduled births, declines and the next saved tick for both
+  affected types.
 - **Admission and continuation.** Verify board visibility, Accept, Contact,
   failure, expiry and NPC uptake independently for each affected family and
   deadline. Follow the same offer ID across the board, assignment or NPC queue,
   and the next saved boundary. Preserve the scope limits of the
   [account-change journey](evidence/account-change-missions.md#generated-paid-ui-continuation)
   and [career checks](testing/recipes.md#career-progression).
+  Start with [Frame User](content/missions.md#frame-user-generation). Its current
+  Contact check assigns an edited copy with a new ID. Branch from the generated
+  offer's save before either admission path and follow the original ID, objective,
+  access grants and terms through assignment and reopening in both copies.
+  Use `frame-user-generation-contract`.
 
 ## Native fidelity gates
 
@@ -80,12 +97,20 @@ changes. Put new native observations in the linked evidence record.
   generation. It retains parent RNG requests separately from the preorder
   setup budget. Its report comparison flags different captured inputs before
   checking the requests. The retained macOS comparison gives the draw span for
-  the first attempt. A matching checkpoint and per-request bounds under a
-  shared stream remain open.
+  the first attempt. The comparison needs a pre-attempt capture with ordered
+  employer slots and canonical bank/account state, plus the ordered request
+  bounds and results under the shared stream. A draw span alone leaves this
+  comparison open.
 - **Callback effects.** Check person and computer updates, notification triggers
   and plot outcomes. Observe replies, grants, Agent status at investigator
   selection and birth, and scene-appended logs. For each new plot callback,
   check equal-date ordering against the nine ordinary notifications across reload.
+  The inquiry response, GrandTour launch and CounterAttack containment report
+  already have both saved orders. Next, use the earned raid save to check the
+  pending outbreak before and after the nine notifications. Verify that it
+  consumes the stop flag without scheduling a repeat or changing the pending
+  recovery. The [focused replay](testing/recipes.md#counterattack-resume)
+  provides the starting checkpoint and the baseline recovery continuation.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
   [parallel deadlines](content/sessions.md#campaign-scene-queue) and
   [investigator selection](evidence/ordinary-missions.md#investigator-selection-at-the-inquiry-loss-deadline).
