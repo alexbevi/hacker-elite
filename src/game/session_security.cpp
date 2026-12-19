@@ -747,13 +747,16 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     effects.npcBorn = effects.npcBorn || (after.population && after.population->people.size() > people);
                     schedule.insert(event.kind, _generation.nextDeadline(event.date));
                 } else if (event.kind == WorldEventKind::MissionDueCheck) {
-                    auto expired = prepareFineExpiry(*_content, after, schedule, _cancellation);
+                    std::vector<std::uint32_t> missionIds;
+                    missionIds.reserve(after.missions.size());
                     for (const auto &mission : after.missions)
-                        if (std::ranges::find(expired.state.missions, mission.id, &SessionMission::id) == expired.state.missions.end())
-                            effects.expiredFines.push_back(mission.id);
-                    effects.fineRequests += expired.schedule.events.size() - schedule.events.size();
-                    after = std::move(expired.state);
-                    schedule = std::move(expired.schedule);
+                        missionIds.push_back(mission.id);
+                    const auto pendingCount = schedule.events.size();
+                    stageFineExpiry(*_content, after, schedule, _cancellation);
+                    for (const auto id : missionIds)
+                        if (std::ranges::find(after.missions, id, &SessionMission::id) == after.missions.end())
+                            effects.expiredFines.push_back(id);
+                    effects.fineRequests += schedule.events.size() - pendingCount;
                     const auto next = fineExpiryDeadline(*_content, event.date, false, _cancellation);
                     if (next <= event.date) throw std::runtime_error("Mission due-check deadline did not advance");
                     schedule.insert(event.kind, next);

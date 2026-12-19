@@ -26,12 +26,10 @@ ResolvedBehavior selected(const ContentSet &content) {
     return result;
 }
 }
-FineExpiryCandidate prepareFineExpiry(const ContentSet &content, const SessionState &state,
-        const WorldSchedule &sourceSchedule, ScriptCancellation cancellation) {
-    stopped(cancellation); state.validate(content); sourceSchedule.validate(); require(!state.worldSchedule);
+void stageFineExpiry(const ContentSet &content, SessionState &after, WorldSchedule &schedule,
+        ScriptCancellation cancellation) {
+    stopped(cancellation); require(!after.worldSchedule);
     const auto provider = selected(content);
-    auto after = state;
-    auto schedule = sourceSchedule;
     bool running = false;
     std::optional<ScriptFailure> nested;
     const auto active = [&] { stopped(cancellation); require(running); };
@@ -60,10 +58,9 @@ FineExpiryCandidate prepareFineExpiry(const ContentSet &content, const SessionSt
     };
     try {
         auto instance = content.activate(fineExpiryTarget, std::move(hosts), cancellation); running = true;
-        const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
+        const std::array<ScriptValue, 1> args{std::int64_t(after.date)};
         instance->invoke("check", args, cancellation); running = false;
-        stopped(cancellation); after.validate(content); schedule.validate();
-        return {std::move(after), std::move(schedule)};
+        stopped(cancellation);
     } catch (const ScriptError &error) {
         throw ScriptError(nested.value_or(error.reason), "Fine expiry evaluation failed: " + provider.provider);
     } catch (...) { throw std::runtime_error("Fine expiry evaluation failed: " + provider.provider); }
@@ -73,9 +70,9 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
     auto detached = state;
     auto schedule = std::move(*detached.worldSchedule); detached.worldSchedule.reset();
-    auto result = prepareFineExpiry(content, detached, schedule, cancellation);
-    result.state.worldSchedule = std::move(result.schedule);
-    result.state.validate(content); return std::move(result.state);
+    stageFineExpiry(content, detached, schedule, cancellation);
+    detached.worldSchedule = std::move(schedule);
+    detached.validate(content); return detached;
 }
 std::optional<std::uint32_t> fineExpiryInitialDeadline(const ContentSet &content, std::uint32_t now,
         bool newWorld, ScriptCancellation cancellation) {

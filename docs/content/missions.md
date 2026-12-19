@@ -821,14 +821,13 @@ left by the preceding callbacks and schedules its own successor. Default
 recurrence remains 1440 minutes, even when processing is late.
 [Native paired dispatch](../evidence/fines.md#tied-daily-checks).
 
-The dispatcher owns a partial private queue while callbacks run. The queue-aware
-fine-expiry candidate owns a world without an attached schedule and a separately
-owned queue. Its unpaid-fine child supplies captured requests to that same queue.
-Structural validation permits detached periodic entries; complete SessionState
-validation resumes after every due callback and successor has been composed.
-The complete-world overloads still return fully attached candidates. No input
-world or queue changes if a child, later callback, deadline, capacity or sequence
-check fails. Stale publication rejects the whole prepared result.
+The dispatcher owns the private world and its detached queue while callbacks run.
+Fine expiry stages removals in that world, and its unpaid-fine child supplies
+captured requests to the same queue. Complete SessionState validation runs after
+all due callbacks and successors have been composed and the queue is reattached.
+The standalone `prepareFineExpiry` entry point returns a fully attached candidate.
+A child, later callback, deadline, capacity or sequence failure discards the
+private world and queue. Stale publication rejects the whole prepared result.
 
 Desktop uses its existing mission-count notification preflight before publication.
 Due removal adds no completed-mission count, so it does not stage the completion

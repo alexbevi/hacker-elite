@@ -115,6 +115,9 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
                          ('cadence-error',expiry.replace('previous+1440*60','error("private")')),
                          ('cadence-same',expiry.replace('previous+1440*60','previous'))]:
         assert invoke(root,name,[row],{'missions.fine-expiry':script}) == [dict(error=True)]
+    broken_check = expiry.replace('check=function(now)',
+                                  'check=function(now)\n        if host.mission_count() == 0 then error("private") end')
+    assert invoke(root,'empty-check',[dict(expect_error=True)],{'missions.fine-expiry':broken_check}) == [dict(error=True)]
     broken_child = failure.replace('local terminal','if amount==501 then error("private") end;local terminal')
     assert invoke(root,'child-late',[row],{'missions.fine-failure':broken_child}) == [dict(error=True)]
     continued = invoke(root,'continued',[dict(reload=True)],{'missions.fine-failure':'return {schedule=function() return nil end}'})[0]
