@@ -1,17 +1,64 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "content/content_pack.h"
+#include "content/content_set.h"
 #include "content/sha256.h"
+#include "debug/log.h"
 #include "scripts/program.h"
 
 #include <array>
-#include <fstream>
+#include <future>
 #include <iostream>
 
 namespace {
 using namespace HackerElite;
 void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
+template<class F> void rejects(F operation, std::string_view reason) {
+    try { operation(); }
+    catch (const std::exception &error) {
+        if (std::string_view(error.what()).find(reason) != std::string_view::npos) return;
+        throw;
+    }
+    throw std::runtime_error("Expected failure: " + std::string(reason));
+}
+
+void activation(const ContentSet &set) {
+    const auto activate = [](const ContentSet &selection, std::int64_t offset, ScriptCancellation stop = {}) {
+        return selection.activate("org.example.flow:sample.flow", {{"offset", {}, ScriptKind::Integer,
+                                     [offset](auto) -> ScriptValue { return offset; }}}, stop);
+    };
+    const auto invoke = [](BehaviorInstance &instance, std::int64_t input) {
+        const std::array<ScriptValue, 1> arguments{input};
+        return std::get<std::int64_t>(instance.invoke("start", arguments));
+    };
+    const auto stop = std::make_shared<std::atomic_bool>(true);
+    rejects([&] { activate(set, 10, stop); }, "cancelled");
+    const auto activateAndInvoke = [activate, invoke, copy = set](std::int64_t offset) {
+        auto instance = activate(copy, offset);
+        return invoke(*instance, 1);
+    };
+    auto left = std::async(std::launch::async, activateAndInvoke, 70);
+    auto right = std::async(std::launch::async, activateAndInvoke, 80);
+    require(left.get() == 72 && right.get() == 82, "Concurrent activations shared Lua state or host bindings");
+
+    auto first = activate(set, 10);
+    require(invoke(*first, 1) == 12, "First activation lost its host binding");
+    rejects([&] { activate(set, 20, stop); }, "cancelled");
+    auto second = activate(set, 20);
+    require(invoke(*second, 1) == 22, "Warm activation shared Lua state or host bindings");
+    require(invoke(*first, 1) == 13, "Warm activation reset an existing instance");
+    auto instructions = activate(set, 30);
+    rejects([&] { invoke(*instructions, 0); }, "instruction limit");
+    auto heap = activate(set, 40);
+    rejects([&] { invoke(*heap, -1); }, "heap limit");
+    auto calls = activate(set, 50);
+    rejects([&] { invoke(*calls, -2); }, "host call limit");
+    auto retry = activate(set, 60);
+    require(invoke(*retry, 1) == 62, "Failed activation or invocation poisoned a later instance");
+}
+
 void run(const std::filesystem::path &root) {
+    Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Scripts)});
+    const auto selection = ContentSet::load({root});
     GameplayPack snapshot;
     {
         const auto pack = ContentPack::load(root);
@@ -26,6 +73,10 @@ void run(const std::filesystem::path &root) {
         }
         require(snapshot.sha256 == pack.gameplay()->sha256, "Failed replacement changed the retained candidate");
     }
+    activation(selection);
+    constexpr auto oversized = "org.example.flow:sample.compile-heap";
+    rejects([&] { selection.activate(oversized); }, "heap limit");
+    rejects([&] { selection.activate(oversized); }, "heap limit");
     const auto &declaration = snapshot.behaviors.at("sample.flow");
     const auto &source = snapshot.scripts.at(declaration.script);
     require(source.sha256 == ContentDetail::sha256(source.source), "Retained source differs from hashed bytes");

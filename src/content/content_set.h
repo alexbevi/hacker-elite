@@ -28,7 +28,8 @@ public:
 private:
     friend class ContentSet;
     BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,
-                     const ScriptSnapshot &source, std::vector<ScriptHostFunction> host, ScriptCancellation cancellation);
+                     const ScriptSnapshot &source, ScriptProgram::SelectedChunk &chunk,
+                     std::vector<ScriptHostFunction> host, ScriptCancellation cancellation);
     std::string _provider, _label;
     std::map<std::string, BehaviorExport, std::less<>> _exports;
     std::unique_ptr<ScriptProgram> _program;
@@ -64,6 +65,7 @@ private:
     std::shared_ptr<const void> _selectionIdentity = std::make_shared<const char>(0);
     CatalogSet _catalogs;
     std::map<std::string, std::string, std::less<>> _providers;
+    std::map<std::string, std::shared_ptr<ScriptProgram::SelectedChunk>, std::less<>> _chunks;
     std::string _canonical, _sha256;
 };
 

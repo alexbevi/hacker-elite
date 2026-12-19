@@ -231,12 +231,22 @@ exports may be omitted. Its Lua names, code, limits and provider-owned state sch
 may differ. Competing providers and replacement chains reject. Input order never
 selects a winner. Direct dependencies and exact versions remain required.
 
-Discovery/resolution executes no Lua. `activate(target, host, cancellation)`
-initializes only the selected provider from retained bytes and checks all declared
-Lua functions by protected raw lookup before returning a BehaviorInstance. It does
-not invoke exports to guess signatures. Calls enforce their declared kinds and
-map public names to the selected Lua names. Extra undeclared functions cannot be
-called through this interface. Default/custom providers follow the same path.
+Discovery and resolution execute no Lua. On first use, `ContentSet::activate`
+compiles the selected provider's retained source into an immutable in-memory
+chunk with Lua debug metadata. Activations of the same qualified provider share
+that chunk, including through copies of the selection. Failed or cancelled
+compilation leaves the slot empty for a later retry. Each activation loads and
+evaluates the chunk in a fresh VM and checks the declared Lua functions by
+protected raw lookup before returning a BehaviorInstance. Activation validates
+function presence without invoking exports to infer signatures. The instance
+accepts only declared public exports, enforces their declared kinds and maps them
+to the selected Lua names. Default and custom providers follow the same path.
+
+The provider's declared heap limit independently caps the compiler VM's live
+Lua heap, the generated chunk's byte count, and the execution VM's live Lua heap
+including chunk loading. Packs still supply Lua source, and compiled chunks
+stay in memory for the lifetime of the selection cache. Direct ScriptProgram
+creation continues to load source.
 
 A failed activation returns no instance. Construct the replacement before changing
 a live owner. Instances outlive source files and the selection, own independent
@@ -250,8 +260,9 @@ all enabled gameplay pack IDs/local digests and direct gameplay dependency edges
 and every target-to-provider mapping. Sorted compact UTF-8 JSON without a trailing
 newline is hashed with SHA-256. Pure catalog nodes/edges, translations, locales,
 display metadata and release strings are excluded; release requirements still
-validate. The record is unchanged by enabled-pack input order. M9 must persist
-and compare it before save compatibility is implemented.
+validate. The record is unchanged by enabled-pack input order. The
+[save contract](sessions.md#saves-and-compatibility) defines fingerprint handling
+and compatibility on restore.
 
 The installed pack probe adds:
 

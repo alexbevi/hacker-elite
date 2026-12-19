@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <set>
 #include <stdexcept>
 
@@ -81,6 +82,15 @@ void logFailure(const ScriptLogIdentity &identity, const std::string &script, co
 
 } // namespace
 
+struct ScriptProgram::SelectedChunk {
+    std::once_flag once;
+    std::unique_ptr<HeLuaChunk, decltype(&he_lua_free_chunk)> compiled{nullptr, he_lua_free_chunk};
+};
+
+std::shared_ptr<ScriptProgram::SelectedChunk> ScriptProgram::newSelectedChunk() {
+    return std::make_shared<SelectedChunk>();
+}
+
 struct ScriptProgram::Impl {
     std::string name;
     ScriptLogIdentity identity;
@@ -130,8 +140,13 @@ struct ScriptProgram::Impl {
 };
 
 ScriptProgram::ScriptProgram(std::string_view source, std::string name,
-                             std::vector<ScriptHostFunction> host, ScriptLimits limits, ScriptCancellation cancellation,
-                             ScriptLogIdentity identity)
+                             std::vector<ScriptHostFunction> host, ScriptLimits limits,
+                             ScriptCancellation cancellation, ScriptLogIdentity identity)
+    : ScriptProgram(source, std::move(name), std::move(host), limits, std::move(cancellation), std::move(identity), nullptr) {}
+
+ScriptProgram::ScriptProgram(std::string_view source, std::string name,
+                             std::vector<ScriptHostFunction> host, ScriptLimits limits,
+                             ScriptCancellation cancellation, ScriptLogIdentity identity, SelectedChunk *selectedChunk)
     : _impl(std::make_unique<Impl>()) {
     if (source.size() > maxScriptSourceBytes) throw std::invalid_argument("Script source exceeds 1 MiB");
     if (name.empty() || name.size() > 256 || name.find_first_of(std::string_view("\0\r\n", 3)) != name.npos)
@@ -178,9 +193,25 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
     for (const auto &binding : _impl->host) _impl->names.push_back(binding.name.c_str());
     const HeLuaHost bridge{_impl.get(), _impl->names.size(), _impl->names.data(), Impl::dispatch, Impl::stopped};
     const auto chunk = "@" + _impl->name;
+    const HeLuaLimits budget{limits.heapBytes, limits.instructions, limits.hostCalls};
     char error[1024];
-    _impl->context.reset(he_lua_create(source.data(), source.size(), chunk.c_str(),
-        {limits.heapBytes, limits.instructions, limits.hostCalls}, bridge, error, sizeof(error)));
+    if (selectedChunk) {
+        std::call_once(selectedChunk->once, [&] {
+            selectedChunk->compiled.reset(he_lua_compile(source.data(), source.size(), chunk.c_str(),
+                limits.heapBytes, _impl.get(), Impl::stopped, error, sizeof(error)));
+            if (!selectedChunk->compiled) {
+                logFailure(_impl->identity, _impl->name, "compile", "none", limits, error);
+                throw ScriptError(failureReason(error), "Script '" + _impl->name + "' load: " + error);
+            }
+            HE_DEBUG(3, Debug::Component::Scripts, "Compiled script provider=%s script=%s",
+                     _impl->identity.provider.c_str(), _impl->name.c_str());
+        });
+        _impl->context.reset(he_lua_create_compiled(selectedChunk->compiled.get(), chunk.c_str(), budget,
+            bridge, error, sizeof(error)));
+    } else {
+        _impl->context.reset(he_lua_create(source.data(), source.size(), chunk.c_str(), budget,
+            bridge, error, sizeof(error)));
+    }
     _impl->cancellation.reset();
     if (!_impl->context)
         logFailure(_impl->identity, _impl->name, "load", "none", limits, error);

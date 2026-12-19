@@ -59,15 +59,21 @@ and non-ASCII bytes. Actual host operations must validate UTF-8/qualified IDs or
 external encodings where their semantics require them. UI text remains catalog-
 owned; Lua string/UTF-8 library indices are not grapheme editing/reveal positions.
 
-Lua source is limited to 1 MiB; binary chunks are rejected. There are at most 128
+External Lua input is source text limited to 1 MiB. The internal compiled chunk
+path used by ContentSet is described in the [activation contract](../content/runtime.md#implemented-m5b2-selection-and-activation).
+There are at most 128
 host bindings, named with 1..64-byte ASCII identifiers. The source diagnostic name
 has 1..256 bytes without NUL/line breaks. Default per-context/per-call limits are:
 
 | Resource | Default | Configurable range |
 | --- | --- | --- |
-| Lua-accounted live heap | 8 MiB, including compilation/libraries | 256 KiB..64 MiB |
+| Lua-accounted live heap per VM | 8 MiB | 256 KiB..64 MiB |
 | VM instructions | 100,000 per initialization/export invocation | 1..10,000,000 |
 | Host calls | 256 per invocation | 1..65,536 |
+
+Direct source loading accounts for compilation and libraries in one VM.
+Provider activation gives compilation and execution separate VM heap budgets
+of the declared size. The retained chunk has its own byte cap of that same size.
 
 The allocator handles new-object type tags, successful reallocations and Lua's
 required shrink behavior. Any limit denial is fatal even if Lua's GC retry could

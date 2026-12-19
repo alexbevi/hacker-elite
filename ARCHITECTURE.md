@@ -922,6 +922,10 @@ existing save-before-publication terminal handoff and Disavowed/report UI.
 The base pack is `org.hackerelite.base`. Default and custom rules use
 `ContentSet::activate`, explicit replacements, typed exports and the same host
 validation. Provider errors never fall back silently to a default rule.
+The selection lazily compiles provider source in memory and reuses immutable
+chunks across fresh execution VMs. The
+[activation contract](docs/content/runtime.md#implemented-m5b2-selection-and-activation)
+defines cache ownership and heap limits.
 Host operations expose semantic inputs and candidate outputs, not writable
 world pointers or UI controls. The [pack guide](docs/CONTENT_PACKS.md) owns
 manifest structure, authoring APIs, schemas and compatibility.

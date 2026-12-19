@@ -290,7 +290,38 @@ if __name__ == "__main__":
         executable = Path(sys.argv[2]).resolve()
         with tempfile.TemporaryDirectory(prefix="hacker élite snapshot ") as temporary:
             root = Path(temporary)
-            gameplay_pack(root)
-            subprocess.run([str(executable), str(root)], check=True, timeout=30)
+            manifest = gameplay_pack(root)
+            manifest["behaviors"]["sample.flow"]["limits"] = {
+                "heap_bytes": 262144, "instructions": 10000, "host_calls": 1,
+            }
+            oversized = copy.deepcopy(manifest["behaviors"]["sample.flow"])
+            oversized["script"] = "scripts/compile_heap.lua"
+            manifest["behaviors"]["sample.compile-heap"] = oversized
+            write_json(root / "manifest.json", manifest)
+            (root / oversized["script"]).write_text(
+                "return {run = function(x) return x + #'" + "x" * (320 * 1024) + "' end}",
+                encoding="utf-8",
+            )
+            (root / "scripts/flow.lua").write_text("""
+assert(type(string.sub) == "function", "library table shared across activations")
+counter = 0
+return {run = function(x)
+    if x == 0 then
+        while true do end
+    elseif x == -1 then
+        return #string.rep("x", 1024 * 1024)
+    elseif x == -2 then
+        return host.offset() + host.offset()
+    elseif x == 41 then
+        return x + 1
+    end
+    counter = counter + 1
+    string.sub = nil
+    return x + counter + host.offset()
+end}
+""", encoding="utf-8")
+            result = subprocess.run([str(executable), str(root)], stderr=subprocess.PIPE, text=True, timeout=30)
+            assert result.returncode == 0, result.stderr
+            assert result.stderr.count("Compiled script provider=org.example.flow:sample.flow script=") == 1, result.stderr
     else:
         unittest.main()

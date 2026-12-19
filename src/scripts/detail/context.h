@@ -28,7 +28,11 @@ struct HeLuaHost {
     int (*cancelled)(void *);
 };
 struct HeLuaContext;
+struct HeLuaChunk;
+struct HeLuaChunk *he_lua_compile(const char *, size_t, const char *, size_t, void *, int (*)(void *), char *, size_t);
+void he_lua_free_chunk(struct HeLuaChunk *);
 struct HeLuaContext *he_lua_create(const char *, size_t, const char *, struct HeLuaLimits, struct HeLuaHost, char *, size_t);
+struct HeLuaContext *he_lua_create_compiled(const struct HeLuaChunk *, const char *, struct HeLuaLimits, struct HeLuaHost, char *, size_t);
 void he_lua_destroy(struct HeLuaContext *);
 int he_lua_invoke(struct HeLuaContext *, const char *, const struct HeLuaValue *, size_t, struct HeLuaValue *, char *, size_t);
 int he_lua_require_exports(struct HeLuaContext *, const char *const *, size_t, char *, size_t);

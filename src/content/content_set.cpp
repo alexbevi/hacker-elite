@@ -67,6 +67,10 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
         result._providers.at(target) = provider;
         HE_DEBUG(2, Debug::Component::Content, "Replacement target=%s provider=%s", target.c_str(), provider.c_str());
     }
+    for (const auto &[target, provider] : result._providers) {
+        (void)target;
+        if (!result._chunks.contains(provider)) result._chunks.emplace(provider, ScriptProgram::newSelectedChunk());
+    }
     const nlohmann::json record{{"kind", "hacker-elite.gameplay-selection.v1"}, {"runtime_contract", scriptRuntimeContract},
                                {"packs", std::move(packs)}, {"providers", result._providers}};
     result._canonical = record.dump();
@@ -83,7 +87,7 @@ std::unique_ptr<BehaviorInstance> ContentSet::activate(std::string_view target, 
     const auto selected = behavior(target);
     const auto &pack = *providerPack(target).gameplay();
     return std::unique_ptr<BehaviorInstance>(new BehaviorInstance(std::string(target), selected.provider, selected.declaration,
-        pack.scripts.at(selected.declaration.script), std::move(host), std::move(cancellation)));
+        pack.scripts.at(selected.declaration.script), *_chunks.at(selected.provider), std::move(host), std::move(cancellation)));
 }
 
 const ContentPack &ContentSet::providerPack(std::string_view target) const {
@@ -124,12 +128,13 @@ std::string ContentSet::lookupOwnerDefaultText(std::string_view target, std::str
 }
 
 BehaviorInstance::BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,
-                                   const ScriptSnapshot &source, std::vector<ScriptHostFunction> host, ScriptCancellation cancellation)
+                                   const ScriptSnapshot &source, ScriptProgram::SelectedChunk &chunk,
+                                   std::vector<ScriptHostFunction> host, ScriptCancellation cancellation)
     : _provider(std::move(provider)), _label("Behavior '" + target + "', provider '" + _provider + "', script '" + declaration.script + "'"),
       _exports(declaration.exports) {
     try {
-        _program = std::make_unique<ScriptProgram>(source.source, declaration.script, std::move(host), declaration.limits,
-                                                  std::move(cancellation), ScriptLogIdentity{target, _provider});
+        _program.reset(new ScriptProgram(source.source, declaration.script, std::move(host), declaration.limits,
+                                         std::move(cancellation), ScriptLogIdentity{target, _provider}, &chunk));
         std::vector<std::string> names;
         for (const auto &[name, operation] : _exports) { (void)name; names.push_back(operation.function); }
         _program->requireExports(names);
