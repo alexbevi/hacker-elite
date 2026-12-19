@@ -223,6 +223,10 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     world.worldNextUpdate = world.date - 1;
     const auto balance = world.account.balance;
     const auto awards = world.progress->legacySpecialMask();
+    const auto uplinkScore = world.mail->uplinkScore;
+    const auto neuromancerScore = world.mail->neuromancerScore;
+    require(uplinkScore >= 2 - 20 && uplinkScore <= INT32_MAX - 20 && neuromancerScore >= INT32_MIN + 20,
+            "The tie fixture ratings cannot represent the native award");
     auto ending = game.prepareWorldUpdate();
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
@@ -233,6 +237,13 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
                 std::ranges::none_of(world.missions, [](const auto &mission) { return mission.specialMission == 9; }) &&
                 world.worldSchedule == expectedQueue && campaignEvent(world, {5, 5}) == nextOutbreak,
             "The tied endings lost the final victory, single award or remaining outbreak");
+    require(world.mail->uplinkScore == uplinkScore + 20 && world.mail->neuromancerScore == neuromancerScore - 20,
+            "The tied endings changed the GrandTour score award");
+    require(world.obituary->money == world.account.balance &&
+                world.obituary->uplink == static_cast<std::int32_t>(world.uplinkRating) &&
+                world.obituary->neuromancer == static_cast<std::int32_t>(world.neuromancerRating) &&
+                world.obituary->date == world.date,
+            "The terminal report did not capture the settled world");
     const auto saved = storage.load(world.profile, content);
     require(saved && saved->state.sameWorld(world), "The generated tie's terminal report changed on reopen");
 }
