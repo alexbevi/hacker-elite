@@ -750,7 +750,8 @@ if(BUILD_TESTING)
     target_link_libraries(mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets mission-generation-contract)
     add_test(NAME mission-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_generation.py"
-        "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+        "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        "$<TARGET_FILE:hacker-elite-session-probe>")
     set_tests_properties(mission-generation-contract PROPERTIES TIMEOUT 120)
     add_test(NAME all-theft-dispatch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_theft_dispatch.py"
         "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")

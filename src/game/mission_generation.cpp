@@ -60,6 +60,7 @@ struct GenerationRequest {
     const SessionMission *completed = nullptr;
     const CompanyWorldSource *worldSource = nullptr;
     std::span<const SecuritySystemState> connectedSystems{};
+    std::vector<MissionGenerationObservation> *observations = nullptr;
 };
 static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &candidate,
                                       const GenerationRequest &request, ScriptCancellation cancellation) {
@@ -67,6 +68,10 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Mission generation cancelled");
     };
     stopped();
+    const auto observe = [&](std::string_view operation, std::int32_t first, std::int32_t second, std::int32_t result) {
+        if (request.observations && request.observations->size() < 128)
+            request.observations->push_back({operation, first, second, result});
+    };
     const bool initial = request.operation == GenerationOperation::Initialize;
     const bool starter = request.operation == GenerationOperation::StarterTheft ||
         request.operation == GenerationOperation::StarterDeletion;
@@ -236,10 +241,17 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             }},
         {"random", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
-                active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
+                active();
+                const auto first = integer(a[0]), second = integer(a[1]);
+                const auto result = random.draw(first, second);
+                observe("random", first, second, result);
+                return std::int64_t(result);
             }},
         {"random31", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
-            active(); return std::int64_t(random.draw(0, INT32_MAX));
+            active();
+            const auto result = random.draw(0, INT32_MAX);
+            observe("random31", 0, INT32_MAX, result);
+            return std::int64_t(result);
         }},
         {"company_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
             active(); return std::int64_t(candidate.companyWorld ? candidate.companyWorld->companies.size() : 0);
@@ -983,7 +995,9 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 refreshCompanyIndex();
                 const auto position = integer(a[0], 1, static_cast<std::int32_t>(companyOrder.size()));
-                return std::int64_t(companyOrder[position - 1] + 1);
+                const auto result = std::int32_t(companyOrder[position - 1] + 1);
+                observe("company_index", position, std::int32_t(companyOrder.size()), result);
+                return std::int64_t(result);
             }});
     if (!incident && nativeCompanyIndex)
         domain.push_back({"company_index_count", {}, ScriptKind::Integer,
@@ -1007,7 +1021,10 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                     computerOrder = namePreorder(computers.size(), [&](std::size_t index) -> std::string_view {
                         return computers[index].name;
                     });
-                return std::int64_t(computerOrder[integer(a[0], 1, std::int32_t(computerOrder.size())) - 1] + 1);
+                const auto position = integer(a[0], 1, std::int32_t(computerOrder.size()));
+                const auto result = std::int32_t(computerOrder[position - 1] + 1);
+                observe("computer_index", position, std::int32_t(computerOrder.size()), result);
+                return std::int64_t(result);
             }});
         const auto residence = [&](const ScriptValue &name) -> std::string {
             active();
@@ -1215,15 +1232,24 @@ bool MissionGeneration::checkActive() {
 SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source) {
     return generate(state, initial, source, {});
 }
+SessionState MissionGeneration::observeInitialOffers(const SessionState &state, const CompanyWorldSource *source,
+                                                      std::vector<MissionGenerationObservation> &observations) {
+    observations.clear();
+    std::vector<MissionGenerationObservation> staged;
+    auto result = generate(state, true, source, {}, &staged);
+    observations = std::move(staged);
+    return result;
+}
 SessionState MissionGeneration::generate(const SessionState &state, bool initial, const CompanyWorldSource *source,
-                                         std::span<const SecuritySystemState> connectedSystems) {
+                                         std::span<const SecuritySystemState> connectedSystems,
+                                         std::vector<MissionGenerationObservation> *observations) {
     require(checkActive(), "Mission generation is inactive");
     try {
         state.validate(*_content);
         auto candidate = state;
         (void)runOffers(*_content, candidate,
             {.operation = initial ? GenerationOperation::Initialize : GenerationOperation::Generate,
-             .worldSource = source, .connectedSystems = connectedSystems}, _cancellation);
+             .worldSource = source, .connectedSystems = connectedSystems, .observations = observations}, _cancellation);
         return prepareMissionContactFacts(*_content, std::move(candidate), _cancellation);
     }
     catch (const ScriptError &error) {

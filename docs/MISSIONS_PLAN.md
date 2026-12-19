@@ -72,7 +72,9 @@ changes. Put new native observations in the linked evidence record.
   a remaining constructor difference, align the pre-attempt employer slots
   and bank state and compare request bounds under a shared sample stream.
   The retained type-only substitution differs at the first employer sample
-  and cannot locate a differing constructor request.
+  and cannot locate a differing constructor request. The
+  [opening generation probe](TESTING.md#compare-opening-generation-requests)
+  records the standalone parent requests from a prepared checkpoint.
 - **Callback effects.** Check person and computer updates, notification triggers
   and plot outcomes. Observe replies, grants, Agent status at investigator
   selection and birth, and scene-appended logs. For each new plot callback,

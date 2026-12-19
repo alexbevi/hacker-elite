@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "game/company_world.h"
+#include "game/mission_generation.h"
 #include "game/session_start_date.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -11,7 +13,44 @@
 
 #include <charconv>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
+
+namespace {
+
+HackerElite::ResourceVariant resourceVariant(std::string_view name) {
+    if (name == "macos") return HackerElite::ResourceVariant::MacOS;
+    if (name == "windows-linux") return HackerElite::ResourceVariant::WindowsLinux;
+    throw std::runtime_error("Unknown retail resource variant");
+}
+
+nlohmann::json openingOfferObservation(const HackerElite::SessionState &world, const HackerElite::ContentSet &content,
+                                       const HackerElite::Resources::Reader &reader) {
+    using namespace HackerElite;
+    const CompanyWorldSource source{
+        [&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
+        [&](std::string_view key) { return reader.read(key); }};
+    MissionGeneration rule(content);
+    std::vector<MissionGenerationObservation> observations;
+    const auto candidate = rule.observeInitialOffers(world, &source, observations);
+    auto requests = nlohmann::json::array();
+    for (const auto &row : observations)
+        requests.push_back({{"operation", row.operation}, {"first", row.first}, {"second", row.second}, {"result", row.result}});
+    auto offers = nlohmann::json::array();
+    for (const auto &offer : candidate.missionBoard->offers) {
+        const auto &mission = offer.mission;
+        if (mission.id >= world.missionBoard->nextMissionId)
+            offers.push_back({{"id", mission.id}, {"type", mission.type}, {"date", offer.date},
+                              {"payment", mission.payment}, {"difficulty", mission.difficulty}});
+    }
+    return {{"provider", rule.provider()}, {"gameplay_sha256", content.sha256()},
+            {"date", world.date}, {"rank", world.uplinkRating},
+            {"initial_random_state", sessionRandomStateJson(world.randomSeed)},
+            {"random_state", sessionRandomStateJson(candidate.randomSeed)},
+            {"requests", std::move(requests)}, {"offers", std::move(offers)}};
+}
+
+} // namespace
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
@@ -31,7 +70,8 @@ int main(int argc, char *argv[]) {
                          "       hacker-elite-session-probe --create PROFILE_DIRECTORY NAME MASK_TIFF SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "       hacker-elite-session-probe --create-retail RESOURCE_VARIANT RESOURCE_DIRECTORY PROFILE_DIRECTORY NAME SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "       hacker-elite-session-probe --restore RECORD PROFILE_DIRECTORY NAME ICU_DATA_FILE PACK_DIRECTORY...\n"
-                         "Creation also accepts auto for SEED. Add --locale LOCALE after pack directories for inspection.\n";
+                         "Creation also accepts auto for SEED. Add --locale LOCALE after pack directories for inspection.\n"
+                         "With --restore, add --observe-initial-offers RESOURCE_VARIANT RESOURCE_DIRECTORY for a read-only generation trace.\n";
             return 2;
         }
         SessionRandom random(0);
@@ -50,10 +90,16 @@ int main(int argc, char *argv[]) {
         const IcuData data{std::filesystem::path(argv[restore?5:seedAt+1])};
         std::vector<std::filesystem::path> directories;
         std::string locale="en";
+        std::optional<std::pair<ResourceVariant, std::filesystem::path>> observe;
         for (int i = packsAt; i < argc; ++i) {
             if(argument(i)=="--locale") {
                 if(++i>=argc)throw std::runtime_error("Missing session inspection locale");
                 locale=argument(i);
+            } else if (argument(i) == "--observe-initial-offers") {
+                if (!restore || observe || argc - i < 3)
+                    throw std::runtime_error("Opening observation requires --restore and one resource variant and directory");
+                observe.emplace(resourceVariant(argument(i + 1)), argv[i + 2]);
+                i += 2;
             } else directories.emplace_back(argv[i]);
         }
         const auto content = ContentSet::load(directories, &data);
@@ -63,6 +109,13 @@ int main(int argc, char *argv[]) {
             if(!read.succeeded())throw std::runtime_error(std::string("Cannot read expected profile: ")+onboardingErrorCode(read.error));
             const auto bytes=Detail::readFile(std::filesystem::path(argv[2]),maxSessionRecordBytes);
             const auto restored=decodeSessionRecord(bytes,expected,content);
+            if (observe) {
+                const auto &[variant, directory] = *observe;
+                Resources resources;
+                resources.load(directory, variant);
+                std::cout << openingOfferObservation(restored, content, resources.reader()).dump(2) << '\n';
+                return 0;
+            }
             std::cout<<Probe::sessionOutput(restored,content,locale).dump(2)<<'\n';return 0;
         }
         if(!start) {
@@ -73,9 +126,8 @@ int main(int argc, char *argv[]) {
             if(!result.succeeded())throw std::runtime_error(std::string("Cannot read starting profile: ")+onboardingErrorCode(result.error));
             Image mask;
             if(retail) {
-                const auto variant=argument(2);
-                if(variant!="macos" && variant!="windows-linux")throw std::runtime_error("Unknown retail resource variant");
-                Resources resources;resources.load(std::filesystem::path(argv[3]),variant=="macos"?ResourceVariant::MacOS:ResourceVariant::WindowsLinux);
+                Resources resources;
+                resources.load(std::filesystem::path(argv[3]), resourceVariant(argument(2)));
                 mask=loadSessionMask(resources,profile.gateway.defcon);
             } else {
                 const auto path=std::filesystem::path(argv[4]);

@@ -10,6 +10,7 @@
 #include "mission_generation_world_fixture.h"
 #include <algorithm>
 #include <array>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <source_location>
@@ -1020,6 +1021,15 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create profile");
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     const auto initial = world(content, profile);
+    {
+        auto input = initial;
+        input.randomSeed = 12345u;
+        const auto bytes = encodeSessionRecord(input, content);
+        std::ofstream record(root / "opening-probe.state", std::ios::binary);
+        record.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        record.close();
+        require(bool(record), "Cannot write opening probe checkpoint");
+    }
     const auto source=generationSource();
     {
         auto token = std::make_shared<std::atomic_bool>(false);

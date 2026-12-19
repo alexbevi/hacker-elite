@@ -181,6 +181,26 @@ log with `python3 tools/replay_job.py calibrate LOG`, or supply
 uncalibrated emulator produced 6. Keep that log paired with the harness
 revision that generated it. [Darwin conversion evidence](evidence/session-start-date.md#calibrating-the-darwin-to-leader-replay).
 
+### Compare opening generation requests
+
+Given a prepared standalone record from before initial offer generation and its
+matching profile, run the session probe with the same selected packs and mounted
+resource variant for each observation.
+
+```sh
+hacker-elite-session-probe --restore RECORD PROFILES NAME ICU_DATA PACK \
+    --observe-initial-offers macos RESOURCES
+```
+
+The probe runs the initial batch at the saved date, rank and random state
+without writing the record or profile. The output lists the resulting offers
+and the first 128 parent RNG and preorder index requests. `first` and `second`
+are inclusive bounds for `random` and `random31`. For `company_index` and
+`computer_index` they are the requested one-based position and the index extent.
+The result is the returned sample or canonical index. Child factory requests
+and the rest of opening are outside this trace. Align company and bank facts
+and the sample stream before attributing a mismatch to a constructor.
+
 ## Finish verification
 
 Stop after the selected checks pass. Run another check only for a new change,

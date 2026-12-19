@@ -8,6 +8,10 @@
 
 namespace HackerElite {
 struct CompanyWorldSource;
+struct MissionGenerationObservation {
+    std::string_view operation;
+    std::int32_t first, second, result;
+};
 inline constexpr std::string_view missionGenerationTarget = "org.hackerelite.base:missions.generate";
 using MissionGenerationSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
 struct TraceAdmissionCandidate {
@@ -27,6 +31,8 @@ class MissionGeneration {
     MissionGeneration &operator=(const MissionGeneration &) = delete;
     // Source callbacks are borrowed only during nested delivery/file preparation.
     SessionState generate(const SessionState &state, bool initial = false, const CompanyWorldSource *source = nullptr);
+    SessionState observeInitialOffers(const SessionState &state, const CompanyWorldSource *source,
+                                      std::vector<MissionGenerationObservation> &observations);
     SessionState starter(const SessionState &state, bool deletion, const CompanyWorldSource &source);
     TraceAdmissionCandidate computerHacked(const SessionState &state, std::string_view address,
         const AccessLog &incident, const MissionGenerationSource &source = {});
@@ -45,7 +51,8 @@ class MissionGeneration {
   private:
     friend class SessionSecurity;
     SessionState generate(const SessionState &state, bool initial, const CompanyWorldSource *source,
-                          std::span<const SecuritySystemState> connectedSystems);
+                          std::span<const SecuritySystemState> connectedSystems,
+                          std::vector<MissionGenerationObservation> *observations = nullptr);
     // Only the session's private world preparation uses this mutation path.
     // Its outer checked transaction discards all edits if any later rule fails.
     TraceAdmissionResult prepareComputerHack(SessionState &candidate, std::string_view address,
