@@ -22,6 +22,7 @@
 #include "game/session_creation.h"
 #include "content/content_set.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <bit>
 #include <cmath>
 #include <limits>
@@ -393,6 +394,12 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     auto expectedOrder = ordered;
     for (auto &queued : expectedOrder.mail->pending) queued.afterIncoming.reset();
     const auto legacySlot = home / "Agent.state0";
+    const auto writeLegacySlot = [&](const auto &bytes) {
+        std::ofstream output(legacySlot, std::ios::binary);
+        output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        output.close();
+        require(bool(output), "Cannot write body-42 inbox fixture");
+    };
     auto separate = ordered;
     auto &submission = separate.mail->pending.back();
     submission.mailbox = separate.companyWorld->companies[0].mailbox;
@@ -401,11 +408,7 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     const auto separateBytes = encodeSessionRecord(separate, content);
     const auto separateBody = Json::parse(separateBytes.begin() + 8, separateBytes.end() - 4);
     const auto separateLegacy = body42(separateBody);
-    {
-        std::ofstream output(legacySlot, std::ios::binary);
-        output.write(reinterpret_cast<const char *>(separateLegacy.data()), static_cast<std::streamsize>(separateLegacy.size()));
-        require(bool(output), "Cannot write separate body-42 inbox fixture");
-    }
+    writeLegacySlot(separateLegacy);
     const auto separateInspected = storage.load(separate.profile, content);
     require(separateInspected && separateInspected->state.sameWorld(separate) &&
                 !separateInspected->state.mail->pending.back().afterIncoming,
@@ -420,22 +423,20 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     storage.verifyCurrent(separate.profile, content, *separateInspected);
     require(std::filesystem::last_write_time(legacySlot) == separateModified && !std::filesystem::exists(home / "Agent.state1"),
             "Preparing separate body-42 queues changed their saves");
-    {
-        std::ofstream output(legacySlot, std::ios::binary);
-        output.write(reinterpret_cast<const char *>(priorOrder.data()), static_cast<std::streamsize>(priorOrder.size()));
-        require(bool(output), "Cannot write body-42 inbox fixture");
-    }
+    writeLegacySlot(priorOrder);
     const auto inspected = storage.load(ordered.profile, content);
     require(inspected && inspected->state.sameWorld(expectedOrder) && inspected->record == priorOrder,
             "Body-42 inspection changed the queues or supplied a submission predecessor");
     const auto modified = std::filesystem::last_write_time(legacySlot);
-    bool refused = false;
-    try { prepareSession(storage, content, ordered.profile, {}); }
-    catch (const std::runtime_error &error) {
-        if (std::string_view(error.what()) != "Incoming notice and submission order is unknown") throw;
-        refused = true;
-    }
-    require(refused, "Ambiguous body-42 history opened for play");
+    const auto rejectsUnknownOrder = [&] {
+        try { prepareSession(storage, content, ordered.profile, {}); }
+        catch (const std::runtime_error &error) {
+            if (std::string_view(error.what()) != "Incoming notice and submission order is unknown") throw;
+            return;
+        }
+        throw std::runtime_error("Ambiguous mail history opened for play");
+    };
+    rejectsUnknownOrder();
     storage.verifyCurrent(ordered.profile, content, *inspected);
     require(std::filesystem::last_write_time(legacySlot) == modified && !std::filesystem::exists(home / "Agent.state1"),
             "Refusing to open ambiguous body-42 history changed its saves");
@@ -445,6 +446,23 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     require(resaved && resaved->state.sameWorld(inspectionCopy) &&
                 !resaved->state.mail->pending.back().afterIncoming,
             "Resaving an inspected body-42 history changed the queues or supplied a predecessor");
+    require(resaved->slot == 1 && resaved->state.generation > separate.generation,
+            "Canonical resave did not select the newer slot");
+    writeLegacySlot(separateLegacy);
+    const auto selected = storage.load(ordered.profile, content);
+    require(selected && selected->slot == resaved->slot && selected->state.generation == resaved->state.generation &&
+                selected->record == resaved->record,
+            "Older playable history displaced the newer canonical save");
+    const auto oldModified = std::filesystem::last_write_time(legacySlot);
+    const auto currentSlot = home / "Agent.state1";
+    const auto newModified = std::filesystem::last_write_time(currentSlot);
+    rejectsUnknownOrder();
+    storage.verifyCurrent(ordered.profile, content, *selected);
+    require(Detail::readFile(legacySlot, maxSessionRecordBytes) == separateLegacy &&
+                Detail::readFile(currentSlot, maxSessionRecordBytes) == resaved->record &&
+                std::filesystem::last_write_time(legacySlot) == oldModified &&
+                std::filesystem::last_write_time(currentSlot) == newModified,
+            "Refusing newer ambiguous history changed its saves");
     auto older = body; older["version"] = 41; stripIncomingMail(older);
     auto expected = state;
     for (auto &person : expected.population->people) person.incomingMail.reset();

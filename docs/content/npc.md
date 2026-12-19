@@ -403,7 +403,9 @@ Inspection and resaving preserve those records. The body-42 writer at
 [record check](../../tests/session_record.cpp) projects opposite orders with
 equal game timestamps into the same body-42 bytes. It checks that live opening
 rejects the ambiguous record without changing the selected save, and that
-resaving it preserves both queues and the unknown predecessor.
+resaving it preserves both queues and the unknown predecessor. When the newer
+save retains that ambiguity, live opening leaves both slots intact even if the
+older slot can be played.
 [Incoming checks](../../tests/incoming_mail.py) cover default/custom retention,
 interleaved order, delivery-time grants, rollback, saved Player settlement and
 reopening. Private caught/rating candidates compose this delivery. Saved type-6
