@@ -209,6 +209,10 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
                 revelationReleased(content, live) && victory.date == defeat.date && victory.sequence > defeat.sequence,
             "The issued program did not add the twentieth host and queue victory behind the tied defeat");
 
+    auto &events = live.worldSchedule->events;
+    std::erase_if(events, [](const auto &event) { return event.kind == WorldEventKind::MembershipFee; });
+    live.worldSchedule->insert(WorldEventKind::MembershipFee, defeat.date);
+
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(live), "The generated tie or infection changed on reopen");
@@ -224,6 +228,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     ++world.date;
     world.worldNextUpdate = world.date - 1;
     const auto balance = world.account.balance;
+    const auto firstEndingMessage = world.mail->nextMessageId;
     const auto awards = world.progress->legacySpecialMask();
     const auto uplinkScore = world.mail->uplinkScore;
     const auto neuromancerScore = world.mail->neuromancerScore;
@@ -251,20 +256,25 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     game.acknowledgeAutosave(snapshot.generation);
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
+    expectedQueue.insert(WorldEventKind::MembershipFee, defeat.date + 30 * 86400);
     require(world.obituary && world.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
                 world.plotPhase == PlotScene{5, 7} && world.speed == 0 && world.plotRecoveryGate == true &&
                 world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&
-                world.obituary->specialMissions == (awards | 1 << 9) && world.account.balance == balance + 50000 &&
+                world.obituary->specialMissions == (awards | 1 << 9) && world.account.balance == balance + 50000 - 300 &&
                 std::ranges::none_of(world.missions, [](const auto &mission) { return mission.specialMission == 9; }) &&
                 world.worldSchedule == expectedQueue && campaignEvent(world, {5, 5}) == nextOutbreak,
             "The tied endings lost the final victory, single award or remaining outbreak");
     require(world.mail->uplinkScore == uplinkScore + 20 && world.mail->neuromancerScore == neuromancerScore - 20,
             "The tied endings changed the GrandTour score award");
-    require(world.obituary->money == world.account.balance &&
+    require(std::ranges::count_if(world.messages, [&](const auto &message) {
+                return message.id >= firstEndingMessage && message.date == world.date &&
+                       message.subject.key == "org.hackerelite.base:membership-fee.subject";
+            }) == 1, "The tied membership fee did not retain its receipt");
+    require(world.obituary->money == balance + 50000 &&
                 world.obituary->uplink == static_cast<std::int32_t>(world.uplinkRating) &&
                 world.obituary->neuromancer == static_cast<std::int32_t>(world.neuromancerRating) &&
                 world.obituary->date == world.date,
-            "The terminal report did not capture the settled world");
+            "The terminal report did not capture the world at the victory callback");
     const auto saved = storage.load(world.profile, content);
     require(saved && saved->state.sameWorld(world), "The generated tie's terminal report changed on reopen");
     auto terminal = prepareTerminalSession(storage, content, world.profile);

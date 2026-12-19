@@ -1388,6 +1388,11 @@ settles GrandTour and records victory. A twentieth tracked infection
 ten seconds before the ARC deadline produces a tie with defeat first.
 [Generated ending tie](../evidence/ordinary-missions.md#tied-endings-from-launch-and-infection)
 
+In the [saved ending check](../../tests/session_startup_campaign_endings.cpp),
+a monthly membership fee follows victory at the same deadline. The terminal
+save retains the fee and its recurring successor. The obituary keeps the
+balance captured when victory ran.
+
 Other selected endings use their authored captions. The caption starts
 when the presentation clock's whole-second reading advances by more than
 four. The reveal duration uses 50 ms per byte and keeps UTF-8 characters
