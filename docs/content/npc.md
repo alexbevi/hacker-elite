@@ -381,6 +381,10 @@ inbox is known empty before appending: every existing submission then precedes
 the new notice. It rejects unknown mixed order for a nonempty inbox. No timestamp
 comparison or guessed sorting repairs old mixed history. Structural decoding
 never supplies an ordering value.
+The [legacy continuation check](../../tests/session_record.cpp) opens a
+body-42 save with a pending submission and a known empty inbox. A new notice
+at the same game date records the submission's zero predecessor. Reopening
+preserves that proven order, and the two updates consume one head each.
 
 On the existing shared world-update gate, SessionMail visits the captured actor
 cohort in order. If a submission's predecessor is still in its incoming list,

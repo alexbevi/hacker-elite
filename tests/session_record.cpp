@@ -18,6 +18,7 @@
 #include "game/session_log_target.h"
 #include "game/log_deleter.h"
 #include "game/game_session.h"
+#include "game/session_mail.h"
 #include "profiles/onboarding_profile.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -394,8 +395,8 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     auto expectedOrder = ordered;
     for (auto &queued : expectedOrder.mail->pending) queued.afterIncoming.reset();
     const auto legacySlot = home / "Agent.state0";
-    const auto writeLegacySlot = [&](const auto &bytes) {
-        std::ofstream output(legacySlot, std::ios::binary);
+    const auto writeLegacySlot = [](const auto &path, const auto &bytes) {
+        std::ofstream output(path, std::ios::binary);
         output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         output.close();
         require(bool(output), "Cannot write body-42 inbox fixture");
@@ -408,7 +409,7 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     const auto separateBytes = encodeSessionRecord(separate, content);
     const auto separateBody = Json::parse(separateBytes.begin() + 8, separateBytes.end() - 4);
     const auto separateLegacy = body42(separateBody);
-    writeLegacySlot(separateLegacy);
+    writeLegacySlot(legacySlot, separateLegacy);
     const auto separateInspected = storage.load(separate.profile, content);
     require(separateInspected && separateInspected->state.sameWorld(separate) &&
                 !separateInspected->state.mail->pending.back().afterIncoming,
@@ -423,7 +424,50 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
     storage.verifyCurrent(separate.profile, content, *separateInspected);
     require(std::filesystem::last_write_time(legacySlot) == separateModified && !std::filesystem::exists(home / "Agent.state1"),
             "Preparing separate body-42 queues changed their saves");
-    writeLegacySlot(priorOrder);
+    auto emptyInbox = orderedBody;
+    emptyInbox["state"]["population"]["people"][0]["incoming_mail"]["messages"] = Json::array();
+    auto emptyHome = home;
+    emptyHome += "-empty-inbox";
+    std::filesystem::copy(home, emptyHome, std::filesystem::copy_options::recursive);
+    writeLegacySlot(emptyHome / legacySlot.filename(), body42(std::move(emptyInbox)));
+    const SessionStorage emptyStorage(emptyHome);
+    const auto emptyOpening = prepareSession(emptyStorage, content, ordered.profile, {});
+    const auto &pending = *emptyOpening.state();
+    const SessionActorReference recipient = PersonActor{pending.population->people[0].id};
+    const auto recipientInbox = [&](const SessionState &value) -> const SessionIncomingMail & {
+        return value.findIncomingMail(recipient)->value();
+    };
+    require(recipientInbox(pending).messages.empty() && recipientInbox(pending).nextMessageId == 8 &&
+                pending.mail->pending == expectedOrder.mail->pending &&
+                !pending.mail->pending.back().afterIncoming,
+            "Reopening a known-empty body-42 inbox lost the submission or invented a predecessor");
+    SessionMail dispatcher(content);
+    auto queued = dispatcher.prepareNotice(pending, recipient, {message.sender, message.from, message.subject, message.body});
+    auto captured = pending.mail->pending.back();
+    captured.afterIncoming = 0;
+    require(queued.mail->pending == std::vector{captured} && recipientInbox(queued).messages.size() == 1,
+            "The new notice did not preserve the earlier same-date submission");
+    const auto notice = recipientInbox(queued).messages.front();
+    require(notice.id == 8 && notice.date == captured.date && recipientInbox(queued).nextMessageId == 9,
+            "The new notice did not retain the equal date or advance the inbox cursor");
+    const auto reopenEmpty = [&](SessionState &value) {
+        emptyStorage.save(value, content);
+        auto opening = prepareSession(emptyStorage, content, ordered.profile, {});
+        require(opening.state()->sameWorld(value) && opening.state()->generation == value.generation,
+                "Known-empty legacy inbox continuation changed on reopen");
+        return *opening.state();
+    };
+    auto resumed = reopenEmpty(queued);
+    auto submitted = dispatcher.prepare(resumed).state;
+    require(submitted.mail->pending.empty() && recipientInbox(submitted).messages == std::vector{notice},
+            "The later notice bypassed the legacy submission or was consumed with it");
+    resumed = reopenEmpty(submitted);
+    auto drained = dispatcher.prepare(resumed).state;
+    require(drained.mail->pending.empty() && recipientInbox(drained).messages.empty() && recipientInbox(drained).nextMessageId == 9,
+            "The next update did not consume just the later notice");
+    (void)reopenEmpty(drained);
+
+    writeLegacySlot(legacySlot, priorOrder);
     const auto inspected = storage.load(ordered.profile, content);
     require(inspected && inspected->state.sameWorld(expectedOrder) && inspected->record == priorOrder,
             "Body-42 inspection changed the queues or supplied a submission predecessor");
@@ -448,7 +492,7 @@ void incomingMailRecords(SessionState state, const ContentSet &content, const st
             "Resaving an inspected body-42 history changed the queues or supplied a predecessor");
     require(resaved->slot == 1 && resaved->state.generation > separate.generation,
             "Canonical resave did not select the newer slot");
-    writeLegacySlot(separateLegacy);
+    writeLegacySlot(legacySlot, separateLegacy);
     const auto selected = storage.load(ordered.profile, content);
     require(selected && selected->slot == resaved->slot && selected->state.generation == resaved->state.generation &&
                 selected->record == resaved->record,
