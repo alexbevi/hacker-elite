@@ -278,7 +278,7 @@ end}''')
         assert result.returncode == 0, result.stderr
         cases = [json.loads(line) for line in result.stdout.splitlines()]
         no_offers = [case for case in cases if 'no_offer' in case]
-        assert [case['no_offer'] for case in no_offers] == ['default', 'custom']
+        assert [case['no_offer'] for case in no_offers] == ['default', 'custom', 'missing-cohort']
         for case in no_offers:
             seed = case['input']
             if case['no_offer'] == 'default':
@@ -288,6 +288,14 @@ end}''')
                     assert not attempt['offers']
                     seed = attempt['seed']
                     wanted.append(seed)
+            elif case['no_offer'] == 'missing-cohort':
+                random = Random(seed)
+                wanted = []
+                # Rank 9 assigns tickets 5..44 to framing and 75..99 to Remove User.
+                for ticket, employer in ((37, 0), (91, 1)):
+                    assert random.scaled(100) == ticket
+                    assert random.scaled(2) == employer
+                    wanted.append(random.state)
             else:
                 assert expected(seed, case['date'] + 1, 1, live=True)['offers']
                 random = Random(seed)

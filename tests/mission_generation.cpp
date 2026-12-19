@@ -239,11 +239,18 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
     }
 }
 void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const bool custom : {false, true}) {
+    struct Case {
+        std::string_view name;
+        std::uint32_t seed, rank;
+    };
+    for (const auto &[name, seed, rank] : {Case{"default", 2, 1}, Case{"custom", 54, 1},
+                                         Case{"missing-cohort", 8, 9}}) {
+        const bool custom = name == "custom";
+        const bool missingCohort = name == "missing-cohort";
         std::vector packs{base};
         if (custom) packs.push_back(root / "no-offer");
         const auto content = ContentSet::load(packs, &data);
-        const auto home = root / (custom ? "custom-no-offer-profiles" : "default-no-offer-profiles");
+        const auto home = root / (std::string(name) + "-no-offer-profiles");
         fs::create_directory(home);
         OnboardingProfile profile{{"Agent", "generation-private-key"}, {3, true},
             OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
@@ -253,7 +260,8 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
         const SessionStorage storage(home);
         auto fixture = world(content, profile);
         fixture.generation = 0;
-        fixture.randomSeed = custom ? 54 : 2;
+        fixture.randomSeed = seed;
+        fixture.uplinkRating = rank;
         const auto start = fixture.date;
         const auto later = start + 1000000;
         fixture.worldSchedule = WorldSchedule{};
@@ -273,14 +281,17 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
         auto seeds = Json::array();
         for (unsigned i = 0; i < 2; ++i) {
             auto &state = *session.state();
+            if (missingCohort)
+                require(!state.population && !state.actorWorld && !state.npcWorld,
+                        "The saved no-offer fixture unexpectedly acquired actor history");
             state.bootComplete = true;
             state.date = deadline;
             state.worldNextUpdate = deadline - 1;
             const auto queue = *state.worldSchedule;
-            const auto seed = state.randomSeed;
+            const auto beforeDraws = state.randomSeed;
             auto equality = session.prepareWorldUpdate();
             session.commitSecurity(equality);
-            require(state.worldSchedule == queue && state.randomSeed == seed, "Generation ran at deadline equality");
+            require(state.worldSchedule == queue && state.randomSeed == beforeDraws, "Generation ran at deadline equality");
 
             state.date = deadline + 1;
             state.worldNextUpdate = deadline;
@@ -314,7 +325,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                 session.publish(restored, content);
             }
         }
-        if (!custom) {
+        if (name == "default") {
             // Match the two single-tick seeds checked by the Python oracle.
             const auto expectedSeed = seeds.back().get<std::uint32_t>();
             const auto backlogHome = root / "overdue-no-offer-profiles";
@@ -349,7 +360,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                         restored.state()->worldSchedule == expectedQueue,
                     "Restore lost or replayed the overdue third generation event");
         }
-        std::cout << Json{{"no_offer", custom ? "custom" : "default"}, {"input", std::get<std::uint32_t>(fixture.randomSeed.value())},
+        std::cout << Json{{"no_offer", name}, {"input", seed},
                           {"date", start}, {"seeds", std::move(seeds)}} << '\n';
     }
 }

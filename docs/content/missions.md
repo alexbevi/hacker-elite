@@ -1684,9 +1684,11 @@ successor, just as a published offer does. Multiple pending events and their
 successors use ordinary queue capacity and retain independent insertion IDs.
 The [generation check](../../tests/mission_generation.py) exercises consecutive
 no-offer attempts across save and reload with both the default and a replacement
-rule. It also compares dispatch from the same pending world before and after
-reopening with the Linux-compatible stream. Two preparations from
-the same deadline produce equivalent candidates.
+rule. With unknown actor history, the weighted framing and Remove User attempts
+consume the type and employer draws, preserve the board, and leave the history
+unknown across the next saved deadline. The check also compares dispatch from
+the same pending world before and after reopening with the Linux-compatible
+stream. Two preparations from the same deadline produce equivalent candidates.
 Publishing one makes the other stale, so a duplicate commit cannot advance the
 RNG or add another successor. If the second of two tied callbacks exhausts
 event insertion IDs, preparation discards the staged offer, RNG advances and
