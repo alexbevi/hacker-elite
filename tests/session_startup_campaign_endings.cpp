@@ -7,6 +7,7 @@
 #include "game/computer_activity.h"
 #include "game/game_session.h"
 #include "game/plot.h"
+#include "game/terminal_session.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -231,6 +232,23 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::World)});
     auto ending = game.prepareWorldUpdate();
     Debug::configure({});
+    auto snapshot = world;
+    storage.save(snapshot, content);
+    const auto autosaved = storage.load(world.profile, content);
+    require(autosaved && autosaved->state.generation == snapshot.generation && !autosaved->state.obituary,
+            "The in-flight autosave did not select the playable snapshot");
+    bool stale = false;
+    try {
+        (void)game.completeTerminal(ending, storage, content);
+    } catch (const SessionStorageError &error) {
+        if (error.code() != SessionStorageCode::Stale) throw;
+        stale = true;
+    }
+    const auto afterFailure = storage.load(world.profile, content);
+    require(stale && world.sameWorld(snapshot) && world.generation + 1 == snapshot.generation &&
+                afterFailure && afterFailure->record == autosaved->record,
+            "A stale terminal publication changed the live world or selected save");
+    game.acknowledgeAutosave(snapshot.generation);
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
     require(world.obituary && world.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
@@ -249,6 +267,11 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
             "The terminal report did not capture the settled world");
     const auto saved = storage.load(world.profile, content);
     require(saved && saved->state.sameWorld(world), "The generated tie's terminal report changed on reopen");
+    auto terminal = prepareTerminalSession(storage, content, world.profile);
+    require(terminal && terminal->obituary() == world.obituary && terminal->generation() == snapshot.generation + 1 &&
+                world.generation == terminal->generation(),
+            "The terminal opening did not select the next generation");
+    terminal->verifyCurrent(content);
 }
 
 void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,

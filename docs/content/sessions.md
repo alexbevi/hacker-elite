@@ -1396,7 +1396,9 @@ from reveal start,
 regardless of reveal completion. Return opens Login. Reopening the
 terminal save opens its [frozen report](#saved-obituary-presentation).
 Scene failure, presentation failure or a rejected save keep the live
-session and queue.
+session and queue. Terminal publication checks the current save generation.
+Once a completed autosave is acknowledged, the same prepared ending can be
+retried if its gameplay inputs are still current.
 [ARC defeat](#revelation-deadline-and-counterattack-recovery) and
 [GrandTour victory](#grandtour-victory) both use this path.
 [Native ending control flow](../evidence/ordinary-missions.md#campaign-endings)
