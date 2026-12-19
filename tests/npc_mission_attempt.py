@@ -54,7 +54,8 @@ if __name__=="__main__":
                 assert 'NPC attempt committed' in result.stderr and 'NPC trace lookup' in result.stderr,result.stderr
                 assert all('outcome='+value in result.stderr for value in ['caught','admission-skipped','exhausted','empty']),result.stderr
                 attempts = re.findall(r'NPC attempt committed .*?outcome=(\S+).*? event=(\d+)', result.stderr)
-                assert len(attempts) == 19, result.stderr
+                assert len(attempts) == 21, result.stderr
+                assert [outcome for outcome, _ in attempts[-2:]] == ['ignored', 'ignored']
                 first = next(i for i, (outcome, _) in enumerate(attempts) if outcome == 'ignored')
                 assert [outcome for outcome, _ in attempts[first:first + 3]] == ['ignored', 'caught', 'empty']
                 sequences = [int(sequence) for _, sequence in attempts[first:first + 3]]

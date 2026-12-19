@@ -779,7 +779,10 @@ commands produce no committed trace diagnostics. The live Player operation uses
 prepared security progress and returns its pre-teardown trace snapshot for
 committed hop/retirement diagnostics. New-session warm-up dispatches due
 attempts. Reopening retains the saved queues and pending attempts for the
-next eligible world update. Checked uptake supplies new named attempts.
+next eligible world update. The [staggered attempt check](../../tests/npc_mission_attempt.cpp)
+reopens between two deadlines and checks that the later event still waits for
+its own due tick and resolves the remaining queue head. Checked uptake supplies
+new named attempts.
 [Warm-up and first-save evidence](../evidence/session-start-date.md#comparing-npc-attempts-during-warm-up).
 ALL-file, bank-transfer and shutdown execution are described below.
 Active tracing composes the same caught phases without

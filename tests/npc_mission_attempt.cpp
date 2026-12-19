@@ -108,6 +108,61 @@ void privateChecks(const ContentSet &content,const Resources::Reader &reader) {
                 financialAttempt.observation.mission == traceTransfer.id && financialAttempt.state.sameWorld(expected),
             "TraceTransfer changed the world beyond dropping the NPC queue head");
 }
+void staggered(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    fs::create_directories(home);
+    const auto p = profile(content);
+    auto checkpoint = p;
+    checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+    OnboardingProfiles profiles(home);
+    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(), "Cannot create staggered profile");
+    SessionStorage storage(home);
+    auto initial = fixture(content);
+    auto &missions = initial.npcWorld->people[1].missions;
+    missions.clear();
+    for (int i = 0; i < 2; ++i) {
+        auto mission = initial.missions.front();
+        mission.id = initial.missionBoard->nextMissionId++;
+        missions.push_back(std::move(mission));
+    }
+    const auto heads = missions;
+    initial.loanInterestNext = initial.date + 100000;
+    for (auto &event : initial.worldSchedule->events) event.date = *initial.loanInterestNext;
+    const auto firstDeadline = initial.date + 10;
+    const auto secondDeadline = initial.date + 20;
+    const auto &investigator = initial.population->people[1].name;
+    initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, firstDeadline, investigator);
+    initial.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, secondDeadline, investigator);
+    initial.generation = 0;
+    storage.save(initial, content);
+    auto opening = prepareSession(storage, content, p, {}, {}, nullptr, reader);
+    GameSession game;
+    game.publish(opening, content);
+    auto expectedQueue = *game.state()->worldSchedule;
+    const auto run = [&](std::uint32_t now, std::size_t consumed) {
+        auto &state = *game.state();
+        state.date = now;
+        state.worldNextUpdate = now - 1;
+        auto pending = game.prepareWorldUpdate();
+        require(pending.state().worldSchedule == expectedQueue &&
+                    std::ranges::equal(pending.state().npcWorld->people[1].missions, heads | std::views::drop(consumed)),
+                "Staggered attempt changed the queue at the wrong deadline");
+        game.commitSecurity(pending);
+    };
+    const auto seed = game.state()->randomSeed;
+    const auto account = game.state()->account;
+    run(firstDeadline, 0);
+    expectedQueue.events.erase(expectedQueue.events.begin());
+    run(firstDeadline + 1, 1);
+    game.save(storage, content);
+    auto restore = prepareSession(storage, content, p, {}, {}, nullptr, reader);
+    require(restore.state()->sameWorld(*game.state()), "Reopening changed the remaining head or event");
+    game.publish(restore, content);
+    run(secondDeadline, 1);
+    expectedQueue.events.erase(expectedQueue.events.begin());
+    run(secondDeadline + 1, 2);
+    require(game.state()->randomSeed == seed && game.state()->account == account,
+            "Staggered no-op attempts changed finances or RNG");
+}
 enum class PlayerRoute { None, Connected, Tracing, Draft };
 struct LiveOptions {
     int action=31;
@@ -263,6 +318,7 @@ int main(int argc,char **argv) {
         live(player,reader,root/argv[4]/"attributed-player");
         const auto retained=ContentSet::load({base,root/"retained"},&data);
         live(retained,reader,root/argv[4]/"retained-caught",{.action=2,.retained=true});
+        staggered(content,reader,root/argv[4]/"staggered");
         if(argc==5) {
             auto model=ContentSet::load({base,root/"late"},&data);
             live(model,reader,root/"late-run",{.fail=true});
