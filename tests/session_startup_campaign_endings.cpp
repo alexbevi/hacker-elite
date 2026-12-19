@@ -263,6 +263,68 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
     }
 }
 
+void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                             const SessionState &partialRecovery) {
+    constexpr PlotScene outbreakScene{5, 5};
+    constexpr auto stopFlag = "skip-outbreak-tick";
+    for (const bool plotFirst : {true, false}) {
+        auto fixture = partialRecovery;
+        const auto outbreak = campaignEvent(fixture, outbreakScene);
+        const auto due = outbreak.date;
+        auto &schedule = *fixture.worldSchedule;
+        std::erase_if(schedule.events, [&](const auto &event) {
+            return event.sequence == outbreak.sequence ||
+                   std::ranges::find(ordinaryNotificationKinds, event.kind) != ordinaryNotificationKinds.end();
+        });
+        schedule.missionDueEnabled = true;
+        fixture.loanInterestNext = due;
+        if (plotFirst) schedule.insertPlotScene(due, outbreakScene);
+        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, due);
+        if (!plotFirst) schedule.insertPlotScene(due, outbreakScene);
+        auto control = fixture;
+        std::erase_if(control.worldSchedule->events, [outbreakScene](const auto &event) { return event.plot == outbreakScene; });
+        const auto run = [&](SessionState state, std::string_view name) {
+            const auto expected = *state.worldSchedule;
+            const auto storage = saveCampaignBranch(content, std::move(state), name);
+            auto opening = prepareSession(storage, content, partialRecovery.profile, {}, {}, nullptr, reader);
+            require(*opening.state()->worldSchedule == expected, "Outbreak queue changed on reopen");
+            GameSession game;
+            game.publish(opening, content);
+            const auto tick = [&](std::uint32_t date) {
+                game.state()->date = date;
+                game.state()->worldNextUpdate = date - 1;
+                auto update = game.prepareWorldUpdate();
+                game.commitSecurity(update);
+            };
+            tick(due);
+            require(*game.state()->worldSchedule == expected &&
+                        game.state()->campaignState.get(baseCampaignOwner, stopFlag) == 1 &&
+                        game.state()->plotInfections == partialRecovery.plotInfections,
+                    "Outbreak batch ran at deadline equality");
+            tick(due + 1);
+            const auto &result = *game.state();
+            const auto &events = result.worldSchedule->events;
+            for (auto kind : ordinaryNotificationKinds) {
+                const auto successor = std::ranges::find(events, kind, &WorldEvent::kind);
+                require(successor != events.end() && successor->date > result.date &&
+                            successor->sequence >= expected.nextSequence &&
+                            std::ranges::count(events, kind, &WorldEvent::kind) == 1,
+                        "Outbreak batch lost an ordinary successor");
+            }
+            game.save(storage, content);
+            auto reopened = prepareSession(storage, content, partialRecovery.profile, {}, {}, nullptr, reader);
+            require(reopened.state()->sameWorld(result) && reopened.state()->generation == result.generation,
+                    "Outbreak batch changed on reopen");
+            return result;
+        };
+        const auto actual = run(std::move(fixture), plotFirst ? "outbreak-stop-first" : "outbreak-stop-last");
+        auto expected = run(std::move(control), plotFirst ? "outbreak-control-first" : "outbreak-control-last");
+        expected.plotPhase = outbreakScene;
+        expected.campaignState.set(baseCampaignOwner, stopFlag, 0);
+        require(actual.sameWorld(expected), "Stopped outbreak changed the ordinary batch or recovery outcome");
+    }
+}
+
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave) {
     auto fixture = firstSave;

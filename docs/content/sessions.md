@@ -1167,6 +1167,10 @@ assignment through the save, then checks the award when the last infection
 clears. The focused replay also consumes the raid's stop flag before the
 remaining cleanup. Reopening with the flag cleared keeps recovery armed and
 leaves the award pending until the last infection clears.
+Separate copies of the partial recovery tie the outbreak to all nine ordinary
+notifications in both saved orders. The outbreak clears the stop flag and
+advances the plot phase. Against a control that runs only the ordinary
+notifications, the resulting world and RNG are otherwise identical.
 The base scene uses the existing terminal message and checked save.
 ARC defeat opens the [campaign interstitial](#selected-campaign-endings).
 The campaign startup checks reopen both a paired launch and a separate

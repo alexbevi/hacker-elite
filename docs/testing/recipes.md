@@ -813,9 +813,9 @@ Set `HE_COUNTERATTACK_FIXTURE` to a new directory path when running the full
 campaign group or `grand-tour-journey` to retain the earned Arunmor save after
 the raid. Reuse that path with `counterattack-resume` to check the partial
 cleanup, final award and aftermath, with the raid's stop flag consumed before
-or after settlement. It also checks the containment report before and after the
-nine ordinary callbacks at the same saved deadline. The resume case works on
-temporary copies.
+or after settlement. It also checks the outbreak stop and the containment report
+before and after the nine ordinary callbacks at the same saved deadline. The
+resume case works on temporary copies.
 
 ```sh
 export HE_COUNTERATTACK_FIXTURE="$PWD/evidence-local/counterattack-raid"

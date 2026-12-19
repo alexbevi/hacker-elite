@@ -41,6 +41,8 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
                                           const SessionState &firstSave);
 void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                                    const SessionState &recovered);
+void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                             const SessionState &partialRecovery);
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave);
 void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,

@@ -57,6 +57,7 @@ using Test::StartupCampaign::verifyArcLaunchOrdinaryNotifications;
 using Test::StartupCampaign::verifyContainmentReportOrdinaryNotifications;
 using Test::StartupCampaign::verifyCounterAttackLaunchRelease;
 using Test::StartupCampaign::verifyGeneratedArcEndingTie;
+using Test::StartupCampaign::verifyOutbreakStopOrdinaryNotifications;
 using Test::StartupCampaign::verifySignedOutbreakHandoff;
 namespace fs = std::filesystem;
 void check(bool value) {
@@ -5929,6 +5930,8 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
                         partial.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
                         campaignEvent(partial, {5, 5}) == outbreak,
                     "The first Faith cleanup changed the outstanding recovery or outbreak");
+            if (order == OutbreakCleanupOrder::AfterCleanup)
+                verifyOutbreakStopOrdinaryNotifications(content, reader, partial);
             if (order == OutbreakCleanupOrder::DuringCleanup) {
                 dispatch({5, 5});
                 const auto &consumed = *game.state();
