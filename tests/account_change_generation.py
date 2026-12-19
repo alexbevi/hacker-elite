@@ -191,6 +191,9 @@ if __name__ == '__main__':
                          for seed in [1, 3, 12345] for live in [False, True])
         for phase in ['unknown', 'empty']:
             cases.append(dict(seed=1, live=False, balances=[3000, 10001, 20000], phase=phase))
+        admission = next(case for case in cases if case['seed'] == 6772 and case['live']
+                         and case['balances'] == [3000, 10001, 20000])
+        admission['admission'] = True
         write_json(root / 'cases.json', cases)
         result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True, text=True, timeout=180)
         assert 'generation-private-marker' not in result.stdout + result.stderr

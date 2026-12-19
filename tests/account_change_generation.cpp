@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
 #include "fixtures/financial_bank_birth.h"
+#include "software_market_world_fixture.h"
 #include "game/company_world.h"
 #include "game/game_session.h"
 #include "game/mission_generation.h"
@@ -64,6 +65,78 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId}, {"offers", offers}};
 }
+
+void admitGeneratedOffer(const ContentSet &content, SessionState checkpoint, const fs::path &root) {
+    constexpr auto market = "128.185.0.8";
+    require(checkpoint.missionBoard->offers.size() == 1, "Admission fixture needs one generated account-change offer");
+    const auto offer = checkpoint.missionBoard->offers.front();
+    const auto &mission = offer.mission;
+    require(mission.accountChange && mission.accountChange->source != mission.accountChange->destination &&
+                offer.minimumRating < offer.acceptRating,
+            "Admission fixture needs distinct accounts and viewing and acceptance ranks");
+    Test::addUplinkInternalServices(checkpoint);
+    checkpoint.generation = 0;
+    checkpoint.bootComplete = true;
+    checkpoint.playerConvictions = "None";
+    std::erase(checkpoint.links, mission.target);
+    std::ranges::find(checkpoint.hosts, mission.target, &SessionHost::address)->display = 0;
+    const auto &profile = checkpoint.profile;
+    auto registration = profile;
+    registration.stage = OnboardingProfile::Stage::GatewaySelected;
+    for (const bool contact : {false, true}) {
+        const auto home = root / (contact ? "generated-account-contact" : "generated-account-accept");
+        fs::create_directory(home);
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
+                "Cannot create the account-change admission profile");
+        const SessionStorage storage(home);
+        auto input = checkpoint;
+        input.uplinkRating = contact ? offer.minimumRating : offer.acceptRating;
+        storage.save(input, content);
+        auto opening = prepareSession(storage, content, profile, {});
+        GameSession game;
+        game.publish(opening, content);
+        auto &live = *game.state();
+        auto connection = game.prepareConnection({"127.0.0.1", market}, true, content);
+        game.commitConnection(connection);
+        auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
+        require(bool(login), "Could not authenticate to the restored account-change board");
+        game.commitAuthentication(*login);
+        require(live.missionBoard == input.missionBoard && live.uplinkRating == input.uplinkRating &&
+                    game.missionOfferVisible(mission.id),
+                "The saved generated offer or its viewing rank changed");
+        const auto before = live;
+        auto admission = game.prepareMissionAdmission(mission.id, content);
+        require(admission.outcome() == (contact ? MissionAdmissionOutcome::InsufficientRating :
+                                                MissionAdmissionOutcome::Accepted) && live.sameWorld(before),
+                "Automatic admission used the wrong threshold or changed the world before commit");
+        game.commitMissionAdmission(admission);
+        if (contact) {
+            require(live.sameWorld(before), "Rank refusal changed the original offer or world");
+            auto conversation = game.prepareMissionContact(mission.id, content);
+            require(conversation.outcome() == MissionContactOutcome::Eligible, "Default Contact rejected the viewing rank");
+            game.commitMissionContact(conversation);
+            auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            require(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(before),
+                    "Default Contact did not prepare a clean agreement");
+            game.commitMissionContact(agreement);
+        }
+        auto expectedLinks = before.links;
+        expectedLinks.insert(expectedLinks.begin(), mission.target);
+        require(live.missions.size() == before.missions.size() + 1 && live.missions.back() == mission &&
+                    live.missionBoard->offers.empty() && live.missionBoard->nextMissionId == before.missionBoard->nextMissionId &&
+                    live.links == expectedLinks && live.findHost(mission.target)->display > 0 &&
+                    live.financial == before.financial && live.account == before.account && live.codes == before.codes,
+                "Account-change admission lost its original terms or published unrelated effects");
+        auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(leave);
+        game.save(storage, content);
+        auto restored = prepareSession(storage, content, profile, {});
+        require(restored.state()->sameWorld(live) && restored.state()->generation == live.generation,
+                "The generated account-change assignment changed on reopen");
+    }
+}
+
 void scheduledEmptyBank(const ContentSet &content, SessionState initial, const SessionState &expected,
                         std::string_view bank, const fs::path &root, unsigned missionType) {
     Resources resources;
@@ -344,6 +417,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto saved = encodeSessionRecord(result, content);
         require(encodeSessionRecord(decodeSessionRecord(saved, state.profile, content), content) == saved,
             "Generated account-change offers changed on restore");
+        if (test.value("admission", false)) admitGeneratedOffer(content, result, root);
         std::cout << Json{{"date", state.date}, {"result", summary(result, content)}} << '\n';
     }
     const auto custom = ContentSet::load({base, root / "custom"}, &data);

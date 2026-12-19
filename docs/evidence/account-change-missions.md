@@ -728,6 +728,13 @@ offer/session checks are complemented by [default generation](#selected-ordinary
 and the generated paid UI continuation below. Physical input, audible output
 and original-game board admission remain unverified.
 
+The [generation contract](../../tests/account_change_generation.py) reopens
+copies of the same default offer with different viewing and acceptance ranks.
+At the viewing threshold, automatic admission declines and Contact can agree
+to the original offer. A second copy uses Accept at the acceptance rank. Both
+assignments preserve the generated ID, terms, and source link after reopening,
+with the captured bank accounts and Player money unchanged.
+
 ## Generated paid UI continuation
 
 Fresh read-only recovery of IsMissionComplete_ChangeAccount and
