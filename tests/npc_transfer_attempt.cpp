@@ -126,10 +126,135 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     require(state.findHost(request.source.bank)==host&&state.findPerson(actor)==person&&state.findComputer(request.source.bank)==bank,"NPC transfer moved borrowed owners");
     f.game.save(SessionStorage(home),content);const auto bytes=record(state,content);std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';
 }
-void generatedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+enum class GeneratedOfferOrder { UptakeOnly, ExpiryFirst, UptakeFirst };
+
+void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
+                          SessionState offered, GeneratedOfferOrder order) {
     phase = "generated transfer uptake";
+    constexpr auto expiry = WorldEventKind::OfferExpiry;
     constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto day = 86400;
+    const auto offer = offered.missionBoard->offers.front();
+    const auto request = *offer.mission.accountChange;
+    const bool tied = order != GeneratedOfferOrder::UptakeOnly;
+    const auto dueDate = offer.date + (tied ? 31 : 7) * day;
+    std::vector<SessionMissionOffer> survivors;
+    if (tied) {
+        phase = order == GeneratedOfferOrder::ExpiryFirst ? "generated transfer expiry-first" :
+                                                           "generated transfer uptake-first";
+        auto control = offer;
+        control.mission.id = static_cast<std::uint32_t>(offered.missionBoard->nextMissionId++);
+        control.minimumRating = 99;
+        // Expiry skips the first board entry. Keep it beyond the investigator's rank as a control.
+        offered.missionBoard->offers.insert(offered.missionBoard->offers.begin(), control);
+        survivors.push_back(std::move(control));
+    }
+    Fixture fixture(content, reader, home, std::move(offered));
+    auto &game = fixture.game;
+    auto &schedule = *game.state()->worldSchedule;
+    std::erase_if(schedule.events, [tied](const auto &event) {
+        return event.kind == uptake || (tied && event.kind == expiry);
+    });
+    const auto deferred = dueDate + 1000000;
+    for (auto &event : schedule.events) event.date = deferred;
+    std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
+    if (!tied) schedule.insert(uptake, dueDate - 1);
+    if (order == GeneratedOfferOrder::ExpiryFirst) schedule.insert(expiry, dueDate);
+    schedule.insert(uptake, dueDate);
+    if (order == GeneratedOfferOrder::UptakeFirst) schedule.insert(expiry, dueDate);
+    game.state()->loanInterestNext = deferred;
+    auto expected = schedule;
+    const SessionStorage storage(home);
+    const auto reopen = [&] {
+        auto &live = *game.state();
+        game.save(storage, content);
+        auto opening = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
+        require(opening.state()->sameWorld(live) && opening.state()->generation == live.generation,
+                "Generated transfer checkpoint changed on reopen");
+        game.publish(opening, content);
+    };
+    const auto sweep = [&](std::uint32_t date) {
+        auto &live = *game.state();
+        live.date = date;
+        live.worldNextUpdate = date - 1;
+        const auto before = live;
+        auto update = game.prepareWorldUpdate();
+        require(live.sameWorld(before), "Generated transfer world update published during preparation");
+        game.commitSecurity(update);
+    };
+
+    reopen();
+    const auto beforeUptake = *game.state();
+    sweep(dueDate);
+    require(game.state()->missionBoard->offers == beforeUptake.missionBoard->offers && queue(*game.state()).missions.empty(),
+            "The generated offer left its board at the exact deadline");
+    if (tied)
+        require(game.state()->worldSchedule == expected && game.state()->randomSeed == beforeUptake.randomSeed,
+                "Tied expiry or dispatch ran at equality");
+    else
+        require(game.state()->randomSeed != beforeUptake.randomSeed,
+                "The seven-day dispatch did not inspect the generated offer");
+
+    sweep(dueDate + 1);
+    const auto &assigned = *game.state();
+    require(assigned.missionBoard->offers == survivors &&
+                assigned.missionBoard->nextMissionId == beforeUptake.missionBoard->nextMissionId &&
+                assigned.financial == beforeUptake.financial && assigned.account == beforeUptake.account,
+            "Expiry or dispatch lost the cursor or changed accounts before settlement");
+    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, &WorldEvent::kind);
+    if (order == GeneratedOfferOrder::ExpiryFirst) {
+        require(queue(assigned).missions.empty() && event == assigned.worldSchedule->events.end(),
+                "Expiry-first sent the retired offer to an NPC");
+        (void)expected.detachDue(dueDate + 1);
+        expected.insert(expiry, dueDate + 7 * day);
+        expected.insert(uptake, dueDate + 28800);
+        require(assigned.worldSchedule == expected, "Expiry-first lost a recurring successor");
+        reopen();
+        sweep(dueDate + 7201);
+        const auto &after = *game.state();
+        require(after.financial == beforeUptake.financial && after.account == beforeUptake.account &&
+                    after.missionBoard->offers == survivors && queue(after).missions.empty() && after.worldSchedule == expected,
+                "The expired generated offer returned or changed accounts after reopening");
+        reopen();
+        return;
+    }
+    require(queue(assigned).missions == std::vector{offer.mission} &&
+                event != assigned.worldSchedule->events.end() && event->agent == assigned.findPerson(actor)->name,
+            "Generated transfer lost its identity, objective or named attempt");
+    const auto attemptDate = event->date;
+    if (tied) {
+        require(attemptDate == dueDate + 3600 || attemptDate == dueDate + 7200,
+                "Uptake-first scheduled the attempt at the wrong deadline");
+        (void)expected.detachDue(dueDate + 1);
+        expected.insert(attempt, attemptDate, event->agent);
+        expected.insert(uptake, dueDate + 28800);
+        expected.insert(expiry, dueDate + 7 * day);
+        require(assigned.worldSchedule == expected, "Uptake-first lost its attempt or successor order");
+    }
+
+    phase = "generated transfer settlement";
+    reopen();
+    sweep(attemptDate);
+    require(queue(*game.state()).missions == std::vector{offer.mission} &&
+                game.state()->financial == beforeUptake.financial,
+            "Transfer ran at the exact attempt deadline");
+    const auto before = *game.state();
+    const auto source = before.financialAccount(request.source)->balance;
+    const auto destination = before.financialAccount(request.destination)->balance;
+    sweep(attemptDate + 1);
+    const auto &after = *game.state();
+    require(after.financialAccount(request.source)->balance == source - request.amount &&
+                after.financialAccount(request.destination)->balance == destination + request.amount &&
+                extent(after, request.source) == extent(before, request.source) + 1 &&
+                extent(after, request.destination) == extent(before, request.destination) + 1 &&
+                queue(after).missions.empty() && after.account == before.account && after.missions == before.missions,
+            "Generated transfer lost its settlement, receipts or mission removal");
+    reopen();
+}
+
+void generatedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    phase = "generated transfer uptake";
     auto initial = model(content);
     for (auto &owner : initial.npcWorld->people) {
         owner.missions.clear();
@@ -156,64 +281,11 @@ void generatedUptake(const ContentSet &content, const Resources::Reader &reader,
     require(request.source != request.destination && request.amount > 0,
             "The settlement fixture needs distinct NPC accounts and a positive amount");
 
-    const auto dueDate = offer.date + 7 * 86400;
-    Fixture fixture(content, reader, home, std::move(offered));
-    auto &game = fixture.game;
-    auto &schedule = *game.state()->worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return event.kind == uptake; });
-    const auto deferred = dueDate + 1000000;
-    for (auto &event : schedule.events) event.date = deferred;
-    std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insert(uptake, dueDate - 1);
-    schedule.insert(uptake, dueDate);
-    game.state()->loanInterestNext = deferred;
-    const SessionStorage storage(home);
-    const auto reopen = [&] {
-        auto &live = *game.state();
-        game.save(storage, content);
-        auto opening = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
-        require(opening.state()->sameWorld(live), "Generated transfer checkpoint changed on reopen");
-        game.publish(opening, content);
-    };
-    const auto sweep = [&](std::uint32_t date) {
-        auto &live = *game.state();
-        live.date = date;
-        live.worldNextUpdate = date - 1;
-        auto update = game.prepareWorldUpdate();
-        game.commitSecurity(update);
-    };
-
-    reopen();
-    const auto seed = game.state()->randomSeed;
-    sweep(dueDate);
-    require(game.state()->missionBoard->offers == std::vector{offer} && queue(*game.state()).missions.empty() &&
-                game.state()->randomSeed != seed,
-            "NPC dispatch did not leave the generated offer on the board at seven days");
-    sweep(dueDate + 1);
-    const auto &assigned = *game.state();
-    const auto event = std::ranges::find(assigned.worldSchedule->events, attempt, &WorldEvent::kind);
-    require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
-                event != assigned.worldSchedule->events.end() && event->agent == assigned.findPerson(actor)->name,
-            "Generated transfer lost its identity, objective or named attempt");
-    const auto attemptDate = event->date;
-
-    phase = "generated transfer settlement";
-    reopen();
-    sweep(attemptDate);
-    require(queue(*game.state()).missions == std::vector{offer.mission}, "Transfer ran at exact deadline");
-    const auto before = *game.state();
-    const auto source = before.financialAccount(request.source)->balance;
-    const auto destination = before.financialAccount(request.destination)->balance;
-    sweep(attemptDate + 1);
-    const auto &after = *game.state();
-    require(after.financialAccount(request.source)->balance == source - request.amount &&
-                after.financialAccount(request.destination)->balance == destination + request.amount &&
-                extent(after, request.source) == extent(before, request.source) + 1 &&
-                extent(after, request.destination) == extent(before, request.destination) + 1 &&
-                queue(after).missions.empty() && after.account == before.account && after.missions == before.missions,
-            "Generated transfer lost its settlement, receipts or mission removal");
-    reopen();
+    settleGeneratedOffer(content, reader, home, offered, GeneratedOfferOrder::UptakeOnly);
+    settleGeneratedOffer(content, reader, home / "expiry-first", offered, GeneratedOfferOrder::ExpiryFirst);
+    settleGeneratedOffer(content, reader, home / "uptake-first", std::move(offered), GeneratedOfferOrder::UptakeFirst);
 }
+
 enum class InvestigationEvidence { SuspiciousConnection, OrdinaryConnection, ReceiptsOnly };
 
 void chain(const ContentSet &content, const Resources::Reader &reader, const fs::path &home, InvestigationEvidence evidence) {

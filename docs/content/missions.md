@@ -242,7 +242,10 @@ bank, consumed RNG and successor deadline publish together and survive reopen.
 The [NPC transfer check](../../tests/npc_transfer_attempt.cpp) follows a
 generated account-change offer through age-based uptake, saved assignment and
 settlement. Reopening preserves the selected accounts, transfer amount and
-receipt histories.
+receipt histories. When expiry and NPC dispatch share a deadline, expiry first
+retires the generated offer without changing either account. Dispatch first
+keeps the assignment in the NPC queue. The reopened attempt transfers the
+captured amount and writes the two receipts.
 
 [Native arithmetic/order](../evidence/account-change-missions.md#generation-and-arithmetic)
 and [independent default/custom checks](../../tests/account_change_generation.py)
