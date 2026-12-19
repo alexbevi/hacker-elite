@@ -582,6 +582,10 @@ the assignment and the new Agent when the pool was empty. Both callback
 orders queue exactly one dispatch successor eight hours after its original
 deadline and one scene 7 successor five days plus a whole-hour draw from
 the dispatch time. The check verifies both deadlines after reopening.
+The standalone replay also places the loss scene on either side of the full
+ordinary notification batch with only the lead eligible. It checks the existing
+or newly registered investigator, retention of the original offer ID in the
+assignment, and the order of all successors after reopening.
 
 #### macOS ARC mainframe and home handoff
 

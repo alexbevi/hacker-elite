@@ -6940,7 +6940,11 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
 enum class InquiryInvestigators { LeadAndReserve, LeadOnly };
 
 void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &reader,
-                            const SessionState &checkpoint, InquiryInvestigators investigators) {
+                            const SessionState &checkpoint, InquiryInvestigators investigators,
+                            std::span<const WorldEventKind> notifications = {}) {
+    constexpr std::array dispatchOnly{WorldEventKind::NpcMissionDispatch};
+    if (notifications.empty()) notifications = dispatchOnly;
+    const bool ordinaryBatch = notifications.size() > 1;
     auto fixture = checkpoint;
     const auto lead = fixture.plotAgents.at("opening-lead");
     const auto reserve = fixture.plotAgents.at("opening-runner-up");
@@ -6994,18 +6998,24 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
     fixture.missionBoard->offers = {{ordinary, fixture.date, ordinary.details, 0, 0}};
 
     auto &queue = *fixture.worldSchedule;
-    std::erase_if(queue.events, [](const auto &event) {
-        return event.kind == WorldEventKind::PlotScene || event.kind == WorldEventKind::NpcMissionDispatch;
+    std::erase_if(queue.events, [&](const auto &event) {
+        return event.kind == WorldEventKind::PlotScene ||
+               std::ranges::find(notifications, event.kind) != notifications.end();
     });
     queue.pendingPlots.clear();
+    if (ordinaryBatch) {
+        fixture.loanInterestNext = deadline;
+        queue.missionDueEnabled = true;
+    }
     for (const bool sceneFirst : {true, false}) {
         auto branch = fixture;
         auto &schedule = *branch.worldSchedule;
         if (sceneFirst) schedule.insertPlotScene(deadline, loss);
-        schedule.insert(WorldEventKind::NpcMissionDispatch, deadline);
+        for (const auto kind : notifications) schedule.insert(kind, deadline);
         if (!sceneFirst) schedule.insertPlotScene(deadline, loss);
 
-        const auto branchName = hasReserve ? "inquiry-two-eligible" : "inquiry-one-eligible";
+        const auto branchName = ordinaryBatch ? "inquiry-loss-ordinary-batch" :
+            hasReserve ? "inquiry-two-eligible" : "inquiry-one-eligible";
         const auto scenario = std::string(branchName) + (sceneFirst ? "-status-first" : "-dispatch-first");
         const auto storage = saveCampaignBranch(content, branch, scenario);
         auto opened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -7039,8 +7049,11 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         require(state.plotPhase == loss && state.actorFacts(PersonActor{lead})->status == 2 &&
                     state.population->people.size() == expectedPeople,
                 (scenario + " did not publish the inquiry status and population").c_str());
-        require(state.missionBoard->offers.empty() && assigned != state.npcWorld->people.end() &&
-                    std::ranges::count(assigned->missions, ordinary.id, &SessionMission::id) == 1,
+        require((ordinaryBatch || state.missionBoard->offers.empty()) &&
+                    std::ranges::none_of(state.missionBoard->offers, [&](const auto &offer) {
+                        return offer.mission.id == ordinary.id;
+                    }) && assigned != state.npcWorld->people.end() &&
+                    std::ranges::count(assigned->missions, ordinary) == 1,
                 (scenario + " did not transfer the offer to one investigator").c_str());
         if (expectsBirth) {
             const auto *investigator = state.findPerson(assigned->person);
@@ -7064,11 +7077,19 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
             require(dispatch.date == deadline + 480 * 60 && delay >= 5 * 86400 &&
                         delay <= 5 * 86400 + 11 * 3600 && delay % 3600 == 0,
                     "The inquiry tie queued a successor at the wrong deadline");
+            for (const auto kind : notifications) {
+                const auto next = std::ranges::find(events, kind, &WorldEvent::kind);
+                require(next != events.end() && next->date > result.date && next->sequence >= schedule.nextSequence &&
+                            std::ranges::count(events, kind, &WorldEvent::kind) == 1 &&
+                            (sceneFirst ? next->sequence > followup.sequence : next->sequence < followup.sequence),
+                        "Inquiry notification successor missing or out of insertion order");
+            }
         };
         verifySuccessors(state);
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
-        require(reopened.state()->sameWorld(state), "Reopening lost the inquiry status or investigator assignment");
+        require(reopened.state()->sameWorld(state) && reopened.state()->generation == state.generation,
+                "Reopening lost the inquiry status or investigator assignment");
         verifySuccessors(*reopened.state());
     }
 }
@@ -7503,6 +7524,8 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     game.publish(reopened, content);
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadAndReserve);
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly);
+    verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly,
+                           Test::StartupCampaign::ordinaryNotificationKinds);
     if (scope != StartupScope::InquiryTie)
         verifyInquiryLoss(game, content, storage, reader, address);
 }
