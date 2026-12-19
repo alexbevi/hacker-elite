@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "game/world_schedule.h"
 #include "resources/resources.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
@@ -15,9 +17,13 @@ class SessionRandom;
 class SessionStorage;
 struct PlotScene;
 struct SessionState;
-struct WorldEvent;
 
 namespace Test::StartupCampaign {
+
+inline constexpr std::array ordinaryNotificationKinds{WorldEventKind::CompanyGrowth, WorldEventKind::MissionGeneration,
+    WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck,
+    WorldEventKind::NpcMissionDispatch, WorldEventKind::MembershipFee, WorldEventKind::OfferExpiry,
+    WorldEventKind::LoanInterest};
 
 inline void require(bool value, const char *why) {
     if (!value)

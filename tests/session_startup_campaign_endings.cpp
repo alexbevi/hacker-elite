@@ -146,11 +146,6 @@ void verifySignedOutbreakHandoff(const ContentSet &content, const Resources::Rea
 
 void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                           const SessionState &firstSave) {
-    constexpr std::array kinds{WorldEventKind::CompanyGrowth, WorldEventKind::MissionGeneration,
-                            WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
-                            WorldEventKind::RecentHackCheck, WorldEventKind::NpcMissionDispatch,
-                            WorldEventKind::MembershipFee, WorldEventKind::OfferExpiry,
-                            WorldEventKind::LoanInterest};
     for (const bool plotFirst : {true, false}) {
         auto fixture = firstSave;
         isolateComputerActivity(fixture);
@@ -160,12 +155,12 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
         const auto due = fixture.date;
         auto &schedule = *fixture.worldSchedule;
         std::erase_if(schedule.events, [&](const auto &event) {
-            return std::ranges::find(kinds, event.kind) != kinds.end();
+            return std::ranges::find(ordinaryNotificationKinds, event.kind) != ordinaryNotificationKinds.end();
         });
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
         if (plotFirst) schedule.insertPlotScene(due, {5, 2});
-        for (auto kind : kinds) schedule.insert(kind, due);
+        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, due);
         if (!plotFirst) schedule.insertPlotScene(due, {5, 2});
         const auto pending = schedule;
         const auto firstSuccessor = schedule.nextSequence;
@@ -193,7 +188,7 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
                     repeat.sequence >= firstSuccessor && ending.sequence > repeat.sequence &&
                     std::ranges::count(world.missions, std::optional{9u}, &SessionMission::specialMission) == 1,
                 "The ARC launch lost its GrandTour handoff or successors");
-        for (auto kind : kinds) {
+        for (auto kind : ordinaryNotificationKinds) {
             const auto &events = world.worldSchedule->events;
             const auto successor = std::ranges::find(events, kind, &WorldEvent::kind);
             if (successor == events.end() || successor->date <= world.date ||

@@ -7135,8 +7135,9 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcLaunchNotifications, ArcEndingTie, GrandTourJourney, GrandTourResume };
 
-void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Reader &reader,
-                                 const SessionState &checkpoint, const std::string &mainframe) {
+void verifyInquiryNotificationTies(const ContentSet &content, const Resources::Reader &reader,
+                                   const SessionState &checkpoint, const std::string &mainframe,
+                                   std::span<const WorldEventKind> kinds) {
     const PlotScene response{1, 4};
     constexpr auto day = 86400;
     const auto deadline = campaignEvent(checkpoint, response).date;
@@ -7151,20 +7152,24 @@ void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Re
     require(target != fixture.companyWorld->computers.end(), "Missing mainframe in the housekeeping fixture");
     target->logs = AccessLogBank::restore({{agedLog, agedLog}, {retainedLog, retainedLog}});
     auto &queue = *fixture.worldSchedule;
-    std::erase_if(queue.events, [](const auto &event) {
-        return event.kind == WorldEventKind::PlotScene || event.kind == WorldEventKind::OfferExpiry;
+    std::erase_if(queue.events, [&](const auto &event) {
+        return event.kind == WorldEventKind::PlotScene || std::ranges::find(kinds, event.kind) != kinds.end();
     });
     queue.pendingPlots.clear();
+    if (std::ranges::find(kinds, WorldEventKind::LoanInterest) != kinds.end()) fixture.loanInterestNext = deadline;
+    if (std::ranges::find(kinds, WorldEventKind::MissionDueCheck) != kinds.end()) queue.missionDueEnabled = true;
 
+    const bool housekeepingOnly = kinds.size() == 1;
     std::optional<AccessLogBank> firstLogs;
     for (const bool sceneFirst : {true, false}) {
         auto branch = fixture;
         auto &schedule = *branch.worldSchedule;
         if (sceneFirst) schedule.insertPlotScene(deadline, response);
-        schedule.insert(WorldEventKind::OfferExpiry, deadline);
+        for (auto kind : kinds) schedule.insert(kind, deadline);
         if (!sceneFirst) schedule.insertPlotScene(deadline, response);
         const auto storage = saveCampaignBranch(content, branch,
-            sceneFirst ? "inquiry-before-housekeeping" : "housekeeping-before-inquiry");
+            housekeepingOnly ? (sceneFirst ? "inquiry-before-housekeeping" : "housekeeping-before-inquiry") :
+                               (sceneFirst ? "inquiry-before-batch" : "batch-before-inquiry"));
         auto opened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
         GameSession game;
         game.publish(opened, content);
@@ -7195,14 +7200,24 @@ void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Re
                         return pair.visible && pair.visible == pair.original && pair.visible->date == state.date;
                     }),
                 "The tied callbacks lost the retained log or one of the three new pairs");
-        if (firstLogs)
+        if (housekeepingOnly && firstLogs)
             require(logs == *firstLogs, "The two callback orders produced different paired logs");
-        else
+        else if (housekeepingOnly)
             firstLogs = logs;
         require(state.plotPhase == response && state.campaignProgramVersion("revelation") == 0.7f &&
                     campaignEvent(state, {1, 5}).date >= state.date + 7 * day &&
                     state.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == deadline + 7 * day,
                 "The tied callbacks lost the inquiry response or a successor");
+        const auto successor = campaignEvent(state, {1, 5});
+        const auto &events = state.worldSchedule->events;
+        for (auto kind : kinds) {
+            const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+            if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                event->date <= state.date || event->sequence < schedule.nextSequence ||
+                (sceneFirst ? event->sequence <= successor.sequence : event->sequence >= successor.sequence))
+                throw std::runtime_error("The inquiry lost or reordered its successor against " +
+                                         std::string(worldEventKindName(kind)));
+        }
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
         require(reopened.state()->sameWorld(state), "Reopening lost the saved news and log results of the tie");
@@ -7218,7 +7233,9 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     const auto target = std::ranges::find(computers, "ARC Central Mainframe", &SessionComputer::name);
     require(target != computers.end() && target->logs, "The generated ARC mainframe lacks a log bank");
     const auto address = target->address;
-    verifyInquiryHousekeepingTie(content, reader, world, address);
+    constexpr std::array housekeeping{WorldEventKind::OfferExpiry};
+    verifyInquiryNotificationTies(content, reader, world, address, housekeeping);
+    verifyInquiryNotificationTies(content, reader, world, address, Test::StartupCampaign::ordinaryNotificationKinds);
     const auto roles = world.plotAgents;
     const auto lead = world.findPerson(roles.at("opening-lead"))->agent->handle;
     const auto runner = world.findPerson(roles.at("opening-runner-up"))->agent->handle;

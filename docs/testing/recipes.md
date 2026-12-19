@@ -782,11 +782,13 @@ This starts from the generated first save and stages the ARC ending deadlines.
 It checks the GrandTour grant, event order, award and terminal reload.
 Use `arc-launch-notifications` to check both saved orders of GrandTour launch
 against the batch of nine ordinary callbacks. Use `directory-tie` for
-Directory retirement and Agent creation or `inquiry-tie`
-for the inquiry callback orders. Use `grand-tour-journey` for the existing
-standalone journey from the generated first save through the inquiry, earned
-ARC assignments and GrandTour terminal save. It also runs the Arunmor branch
-checks that share that opening. Omit `--case` for the complete campaign group.
+Directory retirement and Agent creation. Use `inquiry-tie` for both saved
+orders of the inquiry response against housekeeping alone and the full batch
+of ordinary callbacks, plus the inquiry's investigator selection. Use
+`grand-tour-journey` for the standalone journey from the generated first save
+through the inquiry, earned ARC assignments and GrandTour terminal save. It
+also runs the Arunmor branch checks that share that opening. Omit `--case`
+for the complete campaign group.
 
 Set `HE_GRAND_TOUR_FIXTURE` to a new directory path when running
 `grand-tour-journey` to retain the generated save after the paid ShinyHammer
