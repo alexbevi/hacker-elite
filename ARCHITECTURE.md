@@ -50,6 +50,8 @@ per-session stream, including the xorshift stream in older saves.
 The [Links and Records ADR](docs/adr/0001-links-and-records-publication.md)
 records their borrowed lifetimes and the order of session and view publication.
 
+### Session commands and presentation
+
 [Session commands](src/game/session_command.h) are the Desktop entry point for
 speed and pause, world dispatch, draft storage, mail submission, abandonment and document
 delivery. A command owns its inputs. Preparation returns a move-only result tied
@@ -84,6 +86,8 @@ task window. The window owns its controls, animation and editor. Selection,
 close and log-edit commands return through the session's revision and task
 identity checks. Task results still preflight captions and affected world
 views on the SDL thread before publishing their gameplay changes.
+
+### Opening and world preparation
 
 New-world preparation gives the selected opening calendar access to the shared
 recipient, event and starter-mission commands on one disconnected candidate.
@@ -121,6 +125,8 @@ owned world result. New-session news capture is selected policy; known history
 skips initialization. The due-event dispatcher publishes complete legal candidates
 with queue removal.
 
+### Orders, tools and scheduled effects
+
 Hardware orders use the selected `hardware.market` policy for offers, eligibility,
 warning and installation. C++ retains the Internal Services grant and publishes
 the charge and queue together. World dispatch applies checked hardware and mail
@@ -155,6 +161,8 @@ and before credential rotation. Lua owns the category draw and selected news
 query; C++ stages the captured bank flag, news and RNG in the same guarded world.
 Refilling a bank preserves its pending flag until accepted news consumes it.
 [Contract](docs/content/security.md#all-deletion-news-candidates).
+
+### Boot and restore
 
 Opening and boot completion reserve bounded canonical storage before views borrow
 it, so checked births append without moving existing host/computer/actor owners.
@@ -194,6 +202,8 @@ Restore rebuilds transient owners from saved facts.
 Callback retirement follows the owner lifetime; closed/replaced views cannot
 publish through old callbacks. C++ owns navigation and presentation clocks;
 game clocks and recurring schedules belong to game rules and saved world state.
+
+### Authentication and identity
 
 Authentication tracks entry scope separately from a principal's name and level.
 Configured high-security password/cypher identities remain partial and cannot
@@ -327,6 +337,8 @@ Account Number. Duplicate bank Names retain record order through saves.
 [The bank record contract](docs/content/records.md#bank-administration-records)
 defines its saved-field ordering adaptation and the distinct login/account keys.
 
+### Actor history and population
+
 Actor-history opening phases share one private candidate and validate its complete
 world before and after ratings, connections and incoming-mail preparation.
 Standalone domain calls retain their copied-candidate contract.
@@ -430,6 +442,8 @@ scoped records, captures empty grants/queues and appends its canonical actor.
 Existing status, player facts and actor order remain intact. The caller still
 owns live eligibility, assignment and atomic publication.
 
+### Storage, quicksaves and terminal reports
+
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,
 RNG draws or writes. Selected opening preparation fills only missing facts;
@@ -505,6 +519,8 @@ Missing historical facts remain unknown by default. The original C++ creation-ti
 high-security-count zero remains separate extraction work.
 [Preparation contract](docs/content/sessions.md#player-runtime-preparation-and-gateway-value).
 
+### Access logs and bank transfers
+
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank
 keeps unknown distinct from captured empty state. The codec preserves both owners
@@ -575,6 +591,8 @@ bank investigation atomically. Default mission generation now chooses the bank
 accounts and terms in Lua; its narrow host captures canonical references and both
 balances into that same objective without transferring money.
 [Generation contract](docs/content/missions.md#account-change-generation).
+
+### Log tools and investigations
 
 LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered
@@ -686,6 +704,8 @@ temporary records, trace offers and RNG through the same checked world boundary;
 [the contract](docs/content/missions.md#all-deletion-investigation-admission) keeps
 this path separate from breach admission.
 
+### Mission claims and generation
+
 ALL theft has a separate selected read-only delivery query. Lua owns byte-prefix
 matching, physical duplicate selection, acceptance and partial-payment arithmetic;
 C++ supplies immutable source-company/delivery-bank captures and validates the
@@ -787,6 +807,8 @@ candidate may add one offer and change RNG, with all other world facts retained.
 It neither settles the transfer nor records a computer breach. Live completion
 publication remains separate. [Contract](docs/content/missions.md#money-transfer-investigation-candidates).
 
+### NPC dispatch and uptake
+
 NpcMissionDispatchRule controls investigator and mission choices from the complete
 Player/population/mailbox cohort and board facts. Lua owns tree-order eligibility,
 priority, age/difficulty selection and game-time deadlines. C++ validates captured
@@ -829,6 +851,8 @@ and validates complete coverage before opening publication. Unknown owner domain
 remain unknown; pure decoding activates no rules.
 The [dispatch contract](docs/content/npc.md#checked-npc-uptake) defines checked
 uptake, native operation order and the remaining actor/attempt limits.
+
+### Financial accounts and robbery events
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

@@ -9,7 +9,8 @@ and [runtime inventory](docs/runtime-inventory.md) describe the implemented boun
 
 ## Start here
 
-- Read [ARCHITECTURE.md](ARCHITECTURE.md) for standalone decisions. Read the
+- Read the ownership overview and affected sections of
+  [ARCHITECTURE.md](ARCHITECTURE.md) for standalone decisions. Read the
   relevant sections of [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) for native
   contracts linked from its native-evidence index.
 - For rules, script APIs, catalogs, loading or saves, read the affected contract
@@ -70,20 +71,24 @@ before changing behavior. Existing code is a starting point, not proof of native
 behavior. Record uncertainty and
 explicitly unsupported operations rather than inventing constants or success.
 
-Update architecture decisions when dependencies, ownership, build contracts or
-the C++/script boundary change. Update the Uplink document when native findings,
-runtime order or source mappings change. Keep investigation transcripts out of
-both documents; link a focused evidence record when needed.
-Update the existing owner of a changed contract and remove superseded text
-in the same slice. Add a document only if it answers a durable question that
-no existing page can own. Link each new document from the relevant index.
+## Keep documentation focused
 
-Keep native findings, deliberate adaptations and unresolved questions in the
-Uplink architecture or linked `docs/evidence` records. Keep independent test
-expectations in `tests/fixtures`. Use STATUS and active plans for open work and
-Git for completed work and check transcripts. Preserve copied-code and license
-attribution in NOTICE. Avoid pack-side provenance, duplicate API descriptions
-and per-string hashes.
+Edit a page only when a reader needs a different decision, instruction or
+expectation. Give each fact one home and link to it where needed.
+
+- Architecture owns boundaries, dependencies and build decisions. Domain
+  contracts own current behavior and APIs. Change an index when navigation
+  changes.
+- Put new native observations, adaptations and uncertainties in the relevant
+  evidence record. Keep the build, inputs, result and limits needed to check
+  the claim. Keep independent expectations in `tests/fixtures`.
+- STATUS lists open acceptance and priorities. Active plans give the next
+  action, acceptance criterion and any blocker. Remove resolved items. Keep
+  completed work and check results in Git and the handoff.
+- Before adding a page, identify a durable question no existing page answers.
+  Link it from its index. When pruning, preserve unresolved issues, source
+  references, external anchors and attribution. Keep copied-code and license
+  attribution in NOTICE. Avoid pack-side provenance and per-string hashes.
 
 ## Map Ghidra findings to content packs
 
@@ -110,8 +115,7 @@ For each recovered game-logic slice:
 5. Check default-pack behavior against the native contract and test custom
    replacement separately where the slice changes an extension point. Preserve
    numeric/RNG/order semantics in the default provider; label custom differences.
-   Update `docs/CONTENT_PACKS.md`, evidence/source mappings and affected status
-   with what is implemented, checked and still unsupported.
+   Update the affected contract and its source mapping when they change.
 
 Keep retail resource precedence separate from pack selection. Follow the
 [save contract](docs/content/sessions.md#saves-and-compatibility) for state schemas
@@ -205,8 +209,7 @@ open acceptance changes. For delivered capability changes, update affected
 Recount Done/Partial/Open and the rounded `100 × Done / total` percentage; preserve
 the checklist scope and give unfinished or partial work no completion credit.
 Slices without capability changes need no audit edit.
-Git records per-slice results; do not create another
-progress diary. Stop at that checkpoint unless the user requested further slices.
+Stop at that checkpoint unless the user requested further slices.
 Do not commit failing or unfinished work just to reach a checkpoint. Do not amend
 unrelated history.
 

@@ -45,13 +45,10 @@ coding tasks use separate worktrees.
    For direct driver runs, preserve CTest's environment and working directory.
    Check fixture assumptions and setup cost before broadening a failing run.
    Once the focused check passes, run the affected registered checks, including
-   integration or custom-provider coverage where relevant. Record native findings
-   once in the evidence owner. Update the plan when the next action, blocker or
-   acceptance criterion changes. Remove completed rows. Update STATUS for scope
-   or acceptance changes and AUDIT for delivered capabilities. Link to evidence
-   instead of repeating replay results. Remove superseded contract text.
-   A new doc needs a durable question and a link from the active index. Keep
-   current verification in the handoff and completed work in Git.
+   integration or custom-provider coverage where relevant. Apply the [documentation rules](../../../AGENTS.md#keep-documentation-focused).
+   Review added prose for repeated results and superseded instructions. Keep
+   test-only changes in the tests unless the documented contract or coverage
+   changes. Update AUDIT for delivered capabilities.
 4. **Integrate.** Stage only this slice, inspect the staged diff, run
    `git diff --cached --check`, and commit verified work with a short Conventional
    Commit subject. Check the main checkout before integrating. After a fix or
