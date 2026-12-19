@@ -783,11 +783,12 @@ For a focused iteration on a configured Release build, run
 This starts from the generated first save and stages the ARC ending deadlines.
 It checks the GrandTour grant, event order, award and terminal reload.
 Use `arc-launch-notifications` to check both saved orders of GrandTour launch
-against the batch of nine ordinary callbacks. Use `directory-tie` for
-Directory retirement and Agent creation. Use `inquiry-tie` for both saved
-orders of the inquiry response against housekeeping alone and the full batch
-of ordinary callbacks. It also ties investigator selection at the inquiry loss
-to NPC dispatch alone and to the full batch. Use
+against the batch of nine ordinary callbacks. Use `act3-findings-notifications`
+for the saved findings bulletin and its order relative to that batch. Use
+`directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
+for both saved orders of the inquiry response against housekeeping alone and
+the full batch of ordinary callbacks. It also ties investigator selection at
+the inquiry loss to NPC dispatch alone and to the full batch. Use
 `grand-tour-journey` for the standalone journey from the generated first save
 through the inquiry, earned ARC assignments and GrandTour terminal save. It
 also runs the Arunmor branch checks that share that opening. Omit `--case`

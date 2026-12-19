@@ -717,6 +717,10 @@ article describes the agents already working on the response. The other paths
 mention planned board work and the remaining 48-hour window on the 25,000c
 reward. The scene schedules Act 3 scene 4 for two days and one drawn hour from 0
 through 11. The bulletin and successor publish in the same world update.
+The saved callback replay ties findings with all nine ordinary notifications.
+When findings runs first, housekeeping removes the aged story that the new
+bulletin displaced. When housekeeping runs first, it retains that story. Both
+orders preserve the bulletin and the federal investigation deadline on reopen.
 [Native scene](../evidence/ordinary-missions.md#act-3-findings-bulletin)
 
 ### Federal investigation bulletin

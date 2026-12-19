@@ -106,10 +106,11 @@ callback checks can continue with the existing standalone fixtures.
   and plot outcomes. Observe replies, grants, Agent status at investigator
   selection and birth, and scene-appended logs. For each new plot callback,
   check equal-date ordering against the nine ordinary notifications across reload.
-  The inquiry response, investigator selection at the inquiry loss, GrandTour
-  launch, CounterAttack outbreak stop and containment report already have both
-  saved orders. The [focused recovery replay](testing/recipes.md#counterattack-resume) checks
-  the two CounterAttack callbacks from the earned raid save.
+  The inquiry response, investigator selection at the inquiry loss, Arunmor
+  findings, GrandTour launch, CounterAttack outbreak stop and containment
+  report already have both saved orders. The
+  [focused recovery replay](testing/recipes.md#counterattack-resume) checks the
+  two CounterAttack callbacks from the earned raid save.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
   [parallel deadlines](content/sessions.md#campaign-scene-queue) and
   [investigator selection](evidence/ordinary-missions.md#investigator-selection-at-the-inquiry-loss-deadline).
