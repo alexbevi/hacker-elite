@@ -451,6 +451,10 @@ It uses the resulting computer directly. The birth, including files, logs,
 credentials and RNG, is retained when it has the employer's owner or when
 its security prevents an offer. The candidate has no extra target draw or
 same-owner redraw. The separate starter path still redraws a same-owner pair.
+[The scheduled generation check](../../tests/mission_generation.cpp)
+reopens a same-owner single-file decline with its newborn Internal Services
+computer, saved RNG and successor, then dispatches the next generation
+attempt from that checkpoint.
 
 An attempt ends without a birth if the full index is empty or every computer
 in a populated mask-2 pool is ineligible. This bounds the native rejection

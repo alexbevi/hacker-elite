@@ -14,6 +14,7 @@
 #include <iostream>
 #include <map>
 #include <source_location>
+#include <tuple>
 #include <nlohmann/json.hpp>
 
 namespace {
@@ -685,41 +686,43 @@ void emptySingleFilePool(const ContentSet &content, const SessionState &initial,
             "An occupied high-security pool was treated as empty");
 }
 
-void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &initial,
-                               const CompanyWorldSource &source, const fs::path &root) {
+void scheduledSameOwnerFileBirth(const ContentSet &content, const SessionState &initial,
+                                 const CompanyWorldSource &source, const fs::path &root) {
     Resources resources;
     resources.load(root / "all-file-resources", ResourceVariant::MacOS);
     const auto reader = resources.reader();
-    // Rank 1 seeds that choose ALL deletion and theft, respectively, then the employer's own company.
-    for (const auto [seed, kind] : {std::pair{43u, 2}, std::pair{25u, 1}}) {
+    // Cover both file families with deletion and theft draws whose fallback owner is the employer.
+    for (const auto [seed, kind, allFiles] : {std::tuple{43u, 2, true}, std::tuple{25u, 1, true},
+                                             std::tuple{6u, 2, false}, std::tuple{12u, 1, false}}) {
         auto input = initial;
-        require(input.uplinkRating == 1, "ALL-file fallback fixture requires registered rank");
+        require(input.uplinkRating == 1, "File fallback fixture requires registered rank");
         input.randomSeed = seed;
         for (auto &computer : input.companyWorld->computers)
-            if ((computer.security.type & 0x46) != 0) computer.running = false;
+            if (allFiles ? (computer.security.type & 0x46) != 0 : (computer.security.type & 2) != 0)
+                computer.running = false;
 
         SessionRandom random(seed);
         const auto ticket = (std::uint64_t(random.draw(0, INT32_MAX)) * 100) >> 31;
         require((kind == 1 ? ticket < 40 : ticket >= 40 && ticket < 80), "Expected a file mission draw");
         const auto employer = scaled(random, 2);
-        require(scaled(random, 2) == 1 && scaled(random, 2) == employer,
-                "Expected the ALL-file branch and a same-owner birth");
+        require(scaled(random, 2) == (allFiles ? 1u : 0u) && scaled(random, 2) == employer,
+                "The file fallback fixture drew the wrong branch or owner");
         auto childInput = input;
         childInput.randomSeed = random.state();
         const auto expected = prepareInternalServices(content, childInput,
             input.companyWorld->companies[employer].name, source);
         require(expected.state.hosts.size() == input.hosts.size() + 1 &&
                     expected.state.findComputer(expected.address)->security.type == 2,
-                "Expected the empty ALL-file pool to create Internal Services");
+                "Expected the empty file pool to create Internal Services");
 
         const auto before = encodeSessionRecord(input, content);
         const auto actual = MissionGeneration(content).generate(input, false, &source);
         require(encodeSessionRecord(input, content) == before && actual.sameWorld(expected.state),
-                "An ALL-file same-owner decline lost the birth, rerolled, or staged an offer");
+                "A same-owner decline lost the birth, rerolled, or staged an offer");
         require(decodeSessionRecord(encodeSessionRecord(actual, content), input.profile, content).sameWorld(actual),
-                "The ALL-file same-owner birth or its RNG changed on reload");
+                "The same-owner birth or its RNG changed on reload");
 
-        const auto home = root / ("all-file-decline-" + std::to_string(kind));
+        const auto home = root / ("file-decline-" + std::to_string(seed));
         fs::copy(root / "profiles", home, fs::copy_options::recursive);
         const SessionStorage storage(home);
         const auto due = input.date;
@@ -745,7 +748,7 @@ void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &in
         game.commitSecurity(equality);
         require(world.worldSchedule == queue && world.missionBoard == beforeEquality.missionBoard &&
                     world.companyWorld == beforeEquality.companyWorld && world.randomSeed == seed,
-                "ALL-file generation ran at deadline equality");
+                "File generation ran at deadline equality");
 
         world.date = due + 1;
         world.worldNextUpdate = due;
@@ -760,13 +763,30 @@ void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &in
         scheduledBirth.state.worldSchedule = queue;
         scheduledBirth.state.worldNextUpdate = pending.state().worldNextUpdate;
         require(world.sameWorld(beforeUpdate) && pending.state().sameWorld(scheduledBirth.state),
-                "An ALL-file decline lost the scheduled birth, allocated an offer or used extra draws");
+                "The decline lost the scheduled birth, allocated an offer or used extra draws");
         game.commitSecurity(pending);
-        require(world.sameWorld(scheduledBirth.state), "The scheduled ALL-file birth changed during publication");
+        require(world.sameWorld(scheduledBirth.state), "The scheduled file birth changed during publication");
 
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, input.profile, {}, {}, nullptr, reader);
-        require(reopened.state()->sameWorld(world), "The saved ALL-file decline lost its birth, RNG or successor");
+        require(reopened.state()->sameWorld(world) && reopened.state()->generation == world.generation,
+                "The saved decline lost its birth, RNG or successor");
+        GameSession resumed;
+        resumed.publish(reopened, content);
+        const auto nextDue = due + 43200;
+        world.date = nextDue + 1;
+        world.worldNextUpdate = nextDue;
+        resumed.state()->date = nextDue + 1;
+        resumed.state()->worldNextUpdate = nextDue;
+        auto uninterrupted = game.prepareWorldUpdate();
+        auto afterReload = resumed.prepareWorldUpdate();
+        require(afterReload.state().worldSchedule->firstDeadline(WorldEventKind::MissionGeneration) ==
+                    nextDue + 43200 && afterReload.state().findComputer(scheduledBirth.address) &&
+                    uninterrupted.state().sameWorld(afterReload.state()),
+                "The next saved generation lost the newborn or diverged from uninterrupted dispatch");
+        game.commitSecurity(uninterrupted);
+        resumed.commitSecurity(afterReload);
+        require(world.sameWorld(*resumed.state()), "The resumed successor changed during publication");
     }
 }
 
@@ -1063,7 +1083,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     emptySingleFilePool(content, initial, source);
     scheduledTargetWithBypasses(content, initial, root / "bypass-profiles");
     generationAtSecurityReset(content, initial, root);
-    emptyAllFilePoolSameOwner(content, initial, source, root);
+    scheduledSameOwnerFileBirth(content, initial, source, root);
     nativeFileDeclines(content, initial, source);
     indexedCompanies(content, initial, source);
     {
