@@ -218,6 +218,10 @@ scenes 1 through 5, 7 and 8, Act 2 scenes 1 through 3, Act 3 scenes 1 through 4,
 Act 4 scenes 1 through 15, Act 5 scenes 1 through 7, Act 6 scenes 1 through 3,
 the directory assignment (12, 1) and its follow-up (13, 1).
 
+When a provider declares multiple scene versions, its highest supported
+version determines the cumulative host surface and phase behavior. Optional
+features still require their own declarations.
+
 The selected stateless `run(date, act, scene) -> nil` receives the current
 world date and the scheduled IDs. It runs in the scheduler's strictly due
 prefix. New deadlines go before the first queued event with a later date.

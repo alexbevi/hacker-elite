@@ -37,7 +37,7 @@ def prepare(root, base):
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'] += ['plot-scene-v41', 'plot-reply-v2', 'campaign-agent-home-effects-v1',
+    manifest['requires'] += ['plot-scene-v25', 'plot-scene-v41', 'plot-reply-v2', 'campaign-agent-home-effects-v1',
                              'plot-scene-try-agent-file-v1']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'

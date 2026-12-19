@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/plot.h"
+#include "content/plot_scene_version.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/company_administrators.h"
@@ -295,27 +296,7 @@ void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule)
         return;
     }
     const auto &requirements = content.behavior(plotSceneTarget).requirements;
-    const bool runnable = requirements.contains("plot-scene-v1") || requirements.contains("plot-scene-v2") ||
-        requirements.contains("plot-scene-v3") || requirements.contains("plot-scene-v4") ||
-        requirements.contains("plot-scene-v5") || requirements.contains("plot-scene-v6") ||
-        requirements.contains("plot-scene-v7") || requirements.contains("plot-scene-v8") ||
-        requirements.contains("plot-scene-v9") || requirements.contains("plot-scene-v10") ||
-        requirements.contains("plot-scene-v11") || requirements.contains("plot-scene-v12") ||
-        requirements.contains("plot-scene-v13") || requirements.contains("plot-scene-v14") ||
-        requirements.contains("plot-scene-v15") || requirements.contains("plot-scene-v16") ||
-        requirements.contains("plot-scene-v17") || requirements.contains("plot-scene-v18") ||
-        requirements.contains("plot-scene-v19") || requirements.contains("plot-scene-v20") ||
-        requirements.contains("plot-scene-v21") || requirements.contains("plot-scene-v22") ||
-        requirements.contains("plot-scene-v23") || requirements.contains("plot-scene-v24") ||
-        requirements.contains("plot-scene-v25") || requirements.contains("plot-scene-v26") ||
-        requirements.contains("plot-scene-v27") || requirements.contains("plot-scene-v28") ||
-        requirements.contains("plot-scene-v29") || requirements.contains("plot-scene-v30") ||
-        requirements.contains("plot-scene-v31") || requirements.contains("plot-scene-v32") ||
-        requirements.contains("plot-scene-v33") || requirements.contains("plot-scene-v34") ||
-        requirements.contains("plot-scene-v35") || requirements.contains("plot-scene-v36") ||
-        requirements.contains("plot-scene-v37") || requirements.contains("plot-scene-v38") ||
-        requirements.contains("plot-scene-v39") || requirements.contains("plot-scene-v40") ||
-        requirements.contains("plot-scene-v41");
+    const bool runnable = plotSceneVersion(requirements) != 0;
     if (!runnable || !requirements.contains("plot-scene-admission-v1")) {
         schedule.selectPlotScenes([runnable](PlotScene) { return runnable; });
         return;
@@ -2519,48 +2500,11 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     const auto selected = content.behavior(plotSceneTarget);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
-    const bool sceneLaunchPreparation = selected.requirements.contains("plot-scene-v41");
-    const bool sceneFaithDispatch = sceneLaunchPreparation && selected.requirements.contains("plot-scene-faith-v1");
-    const bool offlineDeliveryAccount = sceneLaunchPreparation || selected.requirements.contains("plot-scene-v40");
-    const bool scenePersonAssignment = offlineDeliveryAccount || selected.requirements.contains("plot-scene-v39");
-    const bool credentialedProgramDelivery = scenePersonAssignment || selected.requirements.contains("plot-scene-v38");
-    const bool sceneFileDeposit = credentialedProgramDelivery || selected.requirements.contains("plot-scene-v37");
-    const bool expireSpecialOffer = sceneFileDeposit || selected.requirements.contains("plot-scene-v36");
-    const bool specialProgramDelivery = expireSpecialOffer || selected.requirements.contains("plot-scene-v35");
-    const bool publishVersionReport = specialProgramDelivery || selected.requirements.contains("plot-scene-v34");
-    const bool sceneInfectionNews = publishVersionReport || selected.requirements.contains("plot-scene-v33");
-    const bool closeAgentHome = sceneInfectionNews || selected.requirements.contains("plot-scene-v32");
-    const bool agentPersonalDelivery = closeAgentHome || selected.requirements.contains("plot-scene-v31");
-    const bool agentPersonalAddress = agentPersonalDelivery || selected.requirements.contains("plot-scene-v30");
-    const bool inquiryLogs = agentPersonalAddress || selected.requirements.contains("plot-scene-v29");
-    const bool agentNews = inquiryLogs || selected.requirements.contains("plot-scene-v28");
-    const bool inspectAgentHome = agentNews || selected.requirements.contains("plot-scene-v27");
-    const bool specialDelivery = inspectAgentHome || selected.requirements.contains("plot-scene-v26");
-    const bool readSpecialAssignment = specialDelivery || selected.requirements.contains("plot-scene-v25");
-    const bool randomPersonStatus = readSpecialAssignment || selected.requirements.contains("plot-scene-v24");
-    const bool sceneInfectionTarget = randomPersonStatus || selected.requirements.contains("plot-scene-v23");
-    const bool sceneInfectionLaunch = sceneInfectionTarget || selected.requirements.contains("plot-scene-v22");
-    const bool recoveryGate = sceneInfectionLaunch || selected.requirements.contains("plot-scene-v21");
-    const bool recordVictory = recoveryGate || selected.requirements.contains("plot-scene-v20");
-    const bool endCampaign = recordVictory || selected.requirements.contains("plot-scene-v19");
-    const bool phase = endCampaign || selected.requirements.contains("plot-scene-v18");
-    const bool faction = phase || selected.requirements.contains("plot-scene-v17");
-    const bool noticePrograms = faction || selected.requirements.contains("plot-scene-v16");
-    const bool versions = noticePrograms || selected.requirements.contains("plot-scene-v15");
-    const bool specialExpiry = versions || selected.requirements.contains("plot-scene-v14");
-    const bool mailDelivery = specialExpiry || selected.requirements.contains("plot-scene-v13");
-    const bool actions = mailDelivery || selected.requirements.contains("plot-scene-v12");
-    const bool mail = actions || selected.requirements.contains("plot-scene-v11");
-    const bool logs = mail || selected.requirements.contains("plot-scene-v10");
-    const bool status = logs || selected.requirements.contains("plot-scene-v9");
-    const bool offers = status || selected.requirements.contains("plot-scene-v8");
-    const bool special = offers || selected.requirements.contains("plot-scene-v7");
-    const bool delivery = special || selected.requirements.contains("plot-scene-v6");
-    const bool infections = delivery || selected.requirements.contains("plot-scene-v5");
-    const bool roles = infections || selected.requirements.contains("plot-scene-v4");
-    const bool notices = roles || selected.requirements.contains("plot-scene-v3");
-    const bool personalComputers = notices || selected.requirements.contains("plot-scene-v2");
-    require((personalComputers || selected.requirements.contains("plot-scene-v1")) && !selected.declaration.stateSchema &&
+    const auto sceneVersion = plotSceneVersion(selected.requirements);
+    const bool specialDelivery = sceneVersion >= 26;
+    const bool recoveryGate = sceneVersion >= 21;
+    const bool sceneLaunchPreparation = sceneVersion >= 41;
+    require(sceneVersion != 0 && !selected.declaration.stateSchema &&
             exports.size() == 1 && exports.contains("run") &&
             exports.at("run").arguments == std::vector{Integer, Integer, Integer} && exports.at("run").result == Nil,
             "Plot scene requires stateless run(date, act, scene) -> nil");
@@ -2568,40 +2512,64 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
     if (!specialDelivery) candidate.plotPhase = scene;
     const auto nextSequence = schedule.nextSequence;
     auto result = runPlot(content, plotSceneTarget, "run", candidate, schedule, args,
-                   {.personalComputers = personalComputers, .notices = notices, .roles = roles, .infections = infections,
-                    .sceneSource = delivery ? &source : nullptr, .specialAssignments = special, .specialOffers = offers,
-                    .agentStatusChanges = status, .computerLogs = logs, .personalMail = mail, .agentActions = actions,
+                   {.personalComputers = sceneVersion >= 2,
+                    .notices = sceneVersion >= 3,
+                    .roles = sceneVersion >= 4,
+                    .infections = sceneVersion >= 5,
+                    .sceneSource = sceneVersion >= 6 ? &source : nullptr,
+                    .specialAssignments = sceneVersion >= 7,
+                    .specialOffers = sceneVersion >= 8,
+                    .agentStatusChanges = sceneVersion >= 9,
+                    .computerLogs = sceneVersion >= 10,
+                    .personalMail = sceneVersion >= 11,
+                    .agentActions = sceneVersion >= 12,
                     .optionalAgentFileDeposit = selected.requirements.contains("plot-scene-try-agent-file-v1"),
-                    .personalMailDelivery = mailDelivery, .specialExpiry = specialExpiry, .campaignVersions = versions,
-                    .noticePrograms = noticePrograms, .readFaction = faction, .readPhase = phase,
-                    .setPhase = specialDelivery, .endCampaign = endCampaign, .recordVictory = recordVictory,
-                    .readRecoveryGate = recoveryGate, .armRecoveryGate = recoveryGate,
-                    .sceneInfectionLaunch = sceneInfectionLaunch, .sceneInfectionTarget = sceneInfectionTarget,
-                    .randomPersonStatus = randomPersonStatus, .readSpecialAssignment = readSpecialAssignment,
+                    .personalMailDelivery = sceneVersion >= 13,
+                    .specialExpiry = sceneVersion >= 14,
+                    .campaignVersions = sceneVersion >= 15,
+                    .noticePrograms = sceneVersion >= 16,
+                    .readFaction = sceneVersion >= 17,
+                    .readPhase = sceneVersion >= 18,
+                    .setPhase = specialDelivery,
+                    .endCampaign = sceneVersion >= 19,
+                    .recordVictory = sceneVersion >= 20,
+                    .readRecoveryGate = recoveryGate,
+                    .armRecoveryGate = recoveryGate,
+                    .sceneInfectionLaunch = sceneVersion >= 22,
+                    .sceneInfectionTarget = sceneVersion >= 23,
+                    .randomPersonStatus = sceneVersion >= 24,
+                    .readSpecialAssignment = sceneVersion >= 25,
                     .readSettlementContact = sceneLaunchPreparation && selected.requirements.contains("special-assignment-contact-v1"),
-                    .specialDelivery = specialDelivery, .inspectAgentHome = inspectAgentHome, .agentNews = agentNews,
+                    .specialDelivery = specialDelivery,
+                    .inspectAgentHome = sceneVersion >= 27,
+                    .agentNews = sceneVersion >= 28,
                     .agentNameNews = selected.requirements.contains("plot-scene-agent-name-news-v1"),
                     .snapshotAgentNames = selected.requirements.contains("plot-agent-name-snapshot-v1"),
                     .savedPersonNames = selected.requirements.contains("plot-person-name-v1"),
                     .savedAgentAliases = selected.requirements.contains("saved-agent-alias-v1"),
-                    .inquiryLogs = inquiryLogs, .agentPersonalAddress = agentPersonalAddress,
-                    .agentPersonalDelivery = agentPersonalDelivery, .closeAgentHome = closeAgentHome,
+                    .inquiryLogs = sceneVersion >= 29,
+                    .agentPersonalAddress = sceneVersion >= 30,
+                    .agentPersonalDelivery = sceneVersion >= 31,
+                    .closeAgentHome = sceneVersion >= 32,
                     .agentHomeEffects = selected.requirements.contains("campaign-agent-home-effects-v1"),
                     .savedAgentHome = selected.requirements.contains("saved-agent-home-v1"),
                     .retainHomeTracking = selected.requirements.contains("saved-agent-home-v2"),
-                    .sceneInfectionNews = sceneInfectionNews,
+                    .sceneInfectionNews = sceneVersion >= 33,
                     .explicitInfectionEffects = selected.requirements.contains("campaign-infection-effects-v1"),
                     .infectionHeadlines = selected.requirements.contains("campaign-infection-headlines-v1"),
-                    .publishVersionReport = publishVersionReport, .specialProgramDelivery = specialProgramDelivery,
+                    .publishVersionReport = sceneVersion >= 34,
+                    .specialProgramDelivery = sceneVersion >= 35,
                     .repeatableProgramDelivery = selected.requirements.contains("repeatable-program-delivery-v1"),
-                    .expireSpecialOffer = expireSpecialOffer, .sceneFileDeposit = sceneFileDeposit,
-                    .credentialedProgramDelivery = credentialedProgramDelivery, .scenePersonAssignment = scenePersonAssignment,
-                    .offlineDeliveryAccount = offlineDeliveryAccount,
+                    .expireSpecialOffer = sceneVersion >= 36,
+                    .sceneFileDeposit = sceneVersion >= 37,
+                    .credentialedProgramDelivery = sceneVersion >= 38,
+                    .scenePersonAssignment = sceneVersion >= 39,
+                    .offlineDeliveryAccount = sceneVersion >= 40,
                     .offlineDeliveryServer = selected.requirements.contains("plot-scene-offline-delivery-v1"),
                     .sceneLaunchPreparation = sceneLaunchPreparation,
                     .repeatablePlayerAssignment = selected.requirements.contains("repeatable-special-v1"),
                     .sceneRepeatableSettlement = selected.requirements.contains("plot-scene-repeatable-award-v1"),
-                    .sceneFaithDispatch = sceneFaithDispatch,
+                    .sceneFaithDispatch = sceneLaunchPreparation && selected.requirements.contains("plot-scene-faith-v1"),
                     .calendarDate = selected.requirements.contains("plot-scene-calendar-v1")},
                    std::move(cancellation));
     if (schedule.nextSequence != nextSequence && selected.requirements.contains("plot-scene-admission-v1"))

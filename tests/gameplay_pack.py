@@ -146,6 +146,28 @@ class GameplayPack(unittest.TestCase):
         )
         self.selected()
 
+    def test_plot_scene_feature_prerequisites(self):
+        self.manifest["requires"] += ["plot-scene-v35", "plot-scene-v1", "repeatable-program-delivery-v1"]
+        self.selected()
+
+        self.manifest["requires"].remove("plot-scene-v35")
+        self.rejected("repeatable-program-delivery-v1 requires behaviors-v1 and plot-scene-v35 or later")
+
+        self.manifest["requires"] += ["plot-scene-v42", "plot-scene-v41"]
+        self.rejected("unsupported or duplicate required feature 'plot-scene-v42'")
+
+    def test_plot_scene_gameplay_diagnostic_order(self):
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+
+        self.manifest["requires"] = ["catalogs-v1", "plot-scene-v21", "plot-scene-v40",
+                                     "plot-scene-v20", "plot-scene-v24"]
+        for version in (20, 40, 21):
+            feature = f"plot-scene-v{version}"
+            self.rejected(f"{feature} requires behaviors-v1")
+            self.manifest["requires"].remove(feature)
+        self.selected()
+
     def test_bad_declarations(self):
         original = copy.deepcopy(self.manifest)
         mutations = [

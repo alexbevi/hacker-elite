@@ -2,6 +2,7 @@
 
 #include "content/content_pack.h"
 #include "content/json_detail.h"
+#include "content/plot_scene_version.h"
 #include "content/sha256.h"
 #include "resources/detail.h"
 #include "debug/log.h"
@@ -23,6 +24,51 @@ using Json = nlohmann::json;
 constexpr std::size_t maxManifestBytes = 1024 * 1024;
 constexpr std::size_t maxCatalogBytes = 8 * 1024 * 1024;
 constexpr std::size_t maxPackBytes = 64 * 1024 * 1024;
+
+// Keep the feature names in version order so the index identifies the version.
+constexpr auto plotSceneFeatures = std::to_array<std::string_view>({
+    "plot-scene-v1",
+    "plot-scene-v2",
+    "plot-scene-v3",
+    "plot-scene-v4",
+    "plot-scene-v5",
+    "plot-scene-v6",
+    "plot-scene-v7",
+    "plot-scene-v8",
+    "plot-scene-v9",
+    "plot-scene-v10",
+    "plot-scene-v11",
+    "plot-scene-v12",
+    "plot-scene-v13",
+    "plot-scene-v14",
+    "plot-scene-v15",
+    "plot-scene-v16",
+    "plot-scene-v17",
+    "plot-scene-v18",
+    "plot-scene-v19",
+    "plot-scene-v20",
+    "plot-scene-v21",
+    "plot-scene-v22",
+    "plot-scene-v23",
+    "plot-scene-v24",
+    "plot-scene-v25",
+    "plot-scene-v26",
+    "plot-scene-v27",
+    "plot-scene-v28",
+    "plot-scene-v29",
+    "plot-scene-v30",
+    "plot-scene-v31",
+    "plot-scene-v32",
+    "plot-scene-v33",
+    "plot-scene-v34",
+    "plot-scene-v35",
+    "plot-scene-v36",
+    "plot-scene-v37",
+    "plot-scene-v38",
+    "plot-scene-v39",
+    "plot-scene-v40",
+    "plot-scene-v41",
+});
 
 constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     // Manifest and catalogs
@@ -219,47 +265,6 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "plot-reply-v20",
     "plot-reply-v21",
     "plot-reply-v22",
-    "plot-scene-v1",
-    "plot-scene-v2",
-    "plot-scene-v3",
-    "plot-scene-v4",
-    "plot-scene-v5",
-    "plot-scene-v6",
-    "plot-scene-v7",
-    "plot-scene-v8",
-    "plot-scene-v9",
-    "plot-scene-v10",
-    "plot-scene-v11",
-    "plot-scene-v12",
-    "plot-scene-v13",
-    "plot-scene-v14",
-    "plot-scene-v15",
-    "plot-scene-v16",
-    "plot-scene-v17",
-    "plot-scene-v18",
-    "plot-scene-v19",
-    "plot-scene-v20",
-    "plot-scene-v21",
-    "plot-scene-v22",
-    "plot-scene-v23",
-    "plot-scene-v24",
-    "plot-scene-v25",
-    "plot-scene-v26",
-    "plot-scene-v27",
-    "plot-scene-v28",
-    "plot-scene-v29",
-    "plot-scene-v30",
-    "plot-scene-v31",
-    "plot-scene-v32",
-    "plot-scene-v33",
-    "plot-scene-v34",
-    "plot-scene-v35",
-    "plot-scene-v36",
-    "plot-scene-v37",
-    "plot-scene-v38",
-    "plot-scene-v39",
-    "plot-scene-v40",
-    "plot-scene-v41",
     "plot-scene-admission-v1",
     "plot-scene-agent-name-news-v1",
     "plot-scene-calendar-v1",
@@ -343,6 +348,15 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
 
 [[noreturn]] void fail(const std::string &context, const std::string &message) {
     throw std::runtime_error(context + ": " + message);
+}
+
+void requirePlotSceneGameplay(const std::set<std::string> &features, const std::string &context,
+                              std::size_t first, std::size_t last) {
+    for (std::size_t version = first; version <= last; ++version) {
+        const auto feature = std::string(plotSceneFeatures[version - 1]);
+        if (features.contains(feature))
+            fail(context, feature + " requires behaviors-v1");
+    }
 }
 
 bool lower(char c) { return c >= 'a' && c <= 'z'; }
@@ -606,6 +620,14 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
 
 } // namespace
 
+std::size_t plotSceneVersion(const std::set<std::string> &features) {
+    for (std::size_t version = plotSceneFeatures.size(); version > 0; --version) {
+        if (features.contains(std::string(plotSceneFeatures[version - 1])))
+            return version;
+    }
+    return 0;
+}
+
 bool validContentPackId(std::string_view id) { return identifier(id, true); }
 
 ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuData *icuData) {
@@ -621,8 +643,9 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if (std::ranges::find(supportedPackFeatures, feature) == supportedPackFeatures.end() ||
-            !features.insert(feature).second)
+        const bool supported = std::ranges::find(supportedPackFeatures, feature) != supportedPackFeatures.end() ||
+                               std::ranges::find(plotSceneFeatures, feature) != plotSceneFeatures.end();
+        if (!supported || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -683,20 +706,17 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("authored-main-server-security-v1") && !features.contains("authored-lan-opening-v1"))
         fail(context, "authored-main-server-security-v1 requires authored-lan-opening-v1");
     if (features.contains("plot-companies-v1") && !gameplay) fail(context, "plot-companies-v1 requires behaviors-v1");
-    if (features.contains("campaign-agent-home-effects-v1") && (!gameplay ||
-        !(features.contains("plot-scene-v32") || features.contains("plot-scene-v33") ||
-          features.contains("plot-scene-v34") || features.contains("plot-scene-v35") || features.contains("plot-scene-v36") || features.contains("plot-scene-v37") || features.contains("plot-scene-v38") || features.contains("plot-scene-v39") || features.contains("plot-scene-v40") || features.contains("plot-scene-v41"))))
+    const auto sceneVersion = plotSceneVersion(features);
+    const bool sceneVersion41 = features.contains("plot-scene-v41");
+    if (features.contains("campaign-agent-home-effects-v1") && (!gameplay || sceneVersion < 32))
         fail(context, "campaign-agent-home-effects-v1 requires behaviors-v1 and plot-scene-v32 or later");
     if (features.contains("repeatable-special-v1") &&
-        (!gameplay || !(features.contains("plot-reply-v22") || features.contains("plot-scene-v41"))))
+        (!gameplay || (!features.contains("plot-reply-v22") && !sceneVersion41)))
         fail(context, "repeatable-special-v1 requires behaviors-v1 and plot-reply-v22 or plot-scene-v41");
-    if (features.contains("repeatable-program-delivery-v1") &&
-        (!gameplay || !(features.contains("plot-scene-v35") || features.contains("plot-scene-v36") ||
-          features.contains("plot-scene-v37") || features.contains("plot-scene-v38") || features.contains("plot-scene-v39") ||
-          features.contains("plot-scene-v40") || features.contains("plot-scene-v41"))))
+    if (features.contains("repeatable-program-delivery-v1") && (!gameplay || sceneVersion < 35))
         fail(context, "repeatable-program-delivery-v1 requires behaviors-v1 and plot-scene-v35 or later");
     if (features.contains("plot-opening-v1") && !gameplay) fail(context, "plot-opening-v1 requires behaviors-v1");
-    if (features.contains("campaign-version-report-v1") && !(gameplay && (features.contains("plot-scene-v34") || features.contains("plot-scene-v35") || features.contains("plot-scene-v36") || features.contains("plot-scene-v37") || features.contains("plot-scene-v38") || features.contains("plot-scene-v39") || features.contains("plot-scene-v40") || features.contains("plot-scene-v41"))))
+    if (features.contains("campaign-version-report-v1") && (!gameplay || sceneVersion < 34))
         fail(context, "campaign-version-report-v1 requires behaviors-v1 and plot-scene-v34 or later");
     if ((features.contains("special-objectives-v1") || features.contains("protovision-completion-v2")) && !gameplay)
         fail(context, "Campaign objective features require behaviors-v1");
@@ -709,45 +729,26 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if ((features.contains("plot-opening-v2") || features.contains("plot-opening-v3") || features.contains("plot-opening-v4")) &&
         !(gameplay && features.contains("campaign-state-v1")))
         fail(context, "Pack-owned plot opening requires behaviors-v1 and campaign-state-v1");
-    if (features.contains("plot-scene-v1") && !gameplay) fail(context, "plot-scene-v1 requires behaviors-v1");
-    if (features.contains("plot-scene-v2") && !gameplay) fail(context, "plot-scene-v2 requires behaviors-v1");
-    if (features.contains("plot-scene-v3") && !gameplay) fail(context, "plot-scene-v3 requires behaviors-v1");
-    if (features.contains("plot-scene-v4") && !gameplay) fail(context, "plot-scene-v4 requires behaviors-v1");
-    if (features.contains("plot-scene-v5") && !gameplay) fail(context, "plot-scene-v5 requires behaviors-v1");
-    if (features.contains("plot-scene-v6") && !gameplay) fail(context, "plot-scene-v6 requires behaviors-v1");
-    if (features.contains("plot-scene-v7") && !gameplay) fail(context, "plot-scene-v7 requires behaviors-v1");
-    if (features.contains("plot-scene-v8") && !gameplay) fail(context, "plot-scene-v8 requires behaviors-v1");
-    if (features.contains("plot-scene-v9") && !gameplay) fail(context, "plot-scene-v9 requires behaviors-v1");
-    if (features.contains("plot-scene-v10") && !gameplay) fail(context, "plot-scene-v10 requires behaviors-v1");
-    if (features.contains("plot-scene-v11") && !gameplay) fail(context, "plot-scene-v11 requires behaviors-v1");
-    if (features.contains("plot-scene-v12") && !gameplay) fail(context, "plot-scene-v12 requires behaviors-v1");
-    if (features.contains("plot-scene-v13") && !gameplay) fail(context, "plot-scene-v13 requires behaviors-v1");
-    if (features.contains("plot-scene-v14") && !gameplay) fail(context, "plot-scene-v14 requires behaviors-v1");
-    if (features.contains("plot-scene-v15") && !gameplay) fail(context, "plot-scene-v15 requires behaviors-v1");
-    if (features.contains("plot-scene-v16") && !gameplay) fail(context, "plot-scene-v16 requires behaviors-v1");
-    if (features.contains("plot-scene-v17") && !gameplay) fail(context, "plot-scene-v17 requires behaviors-v1");
-    if (features.contains("plot-scene-v18") && !gameplay) fail(context, "plot-scene-v18 requires behaviors-v1");
-    if (features.contains("plot-scene-v19") && !gameplay) fail(context, "plot-scene-v19 requires behaviors-v1");
-    if (features.contains("plot-scene-v20") && !gameplay) fail(context, "plot-scene-v20 requires behaviors-v1");
-    if (features.contains("plot-scene-v39") && !gameplay) fail(context, "plot-scene-v39 requires behaviors-v1");
-    if (features.contains("plot-scene-v40") && !gameplay) fail(context, "plot-scene-v40 requires behaviors-v1");
-    if (features.contains("plot-scene-v41") && !gameplay) fail(context, "plot-scene-v41 requires behaviors-v1");
-    if (features.contains("plot-scene-faith-v1") && !features.contains("plot-scene-v41"))
+    if (!gameplay) {
+        requirePlotSceneGameplay(features, context, 1, 20);
+        requirePlotSceneGameplay(features, context, 39, 41);
+    }
+    if (features.contains("plot-scene-faith-v1") && !sceneVersion41)
         fail(context, "plot-scene-faith-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-try-agent-file-v1") && !features.contains("plot-scene-v41"))
+    if (features.contains("plot-scene-try-agent-file-v1") && !sceneVersion41)
         fail(context, "plot-scene-try-agent-file-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-repeatable-award-v1") && !features.contains("plot-scene-v41"))
+    if (features.contains("plot-scene-repeatable-award-v1") && !sceneVersion41)
         fail(context, "plot-scene-repeatable-award-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-calendar-v1") && !features.contains("plot-scene-v41"))
+    if (features.contains("plot-scene-calendar-v1") && !sceneVersion41)
         fail(context, "plot-scene-calendar-v1 requires plot-scene-v41");
-    if (features.contains("plot-scene-agent-name-news-v1") && !features.contains("plot-scene-v41"))
+    if (features.contains("plot-scene-agent-name-news-v1") && !sceneVersion41)
         fail(context, "plot-scene-agent-name-news-v1 requires plot-scene-v41");
     if (features.contains("plot-agent-name-snapshot-v1") && !features.contains("plot-scene-agent-name-news-v1"))
         fail(context, "plot-agent-name-snapshot-v1 requires plot-scene-agent-name-news-v1");
     if (features.contains("saved-agent-alias-v1") && !features.contains("plot-agent-name-snapshot-v1"))
         fail(context, "saved-agent-alias-v1 requires plot-agent-name-snapshot-v1");
     if (features.contains("plot-person-name-v1") &&
-        !(features.contains("plot-scene-v41") || features.contains("plot-reply-v22")))
+        !sceneVersion41 && !features.contains("plot-reply-v22"))
         fail(context, "plot-person-name-v1 requires plot-scene-v41 or plot-reply-v22");
     if (features.contains("saved-agent-home-v1") &&
         !(features.contains("plot-agent-name-snapshot-v1") && features.contains("campaign-agent-home-effects-v1")))
@@ -755,16 +756,15 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("saved-agent-home-v2") && !features.contains("saved-agent-home-v1"))
         fail(context, "saved-agent-home-v2 requires saved-agent-home-v1");
     if (features.contains("special-assignment-contact-v1") &&
-        !features.contains("plot-scene-v41") && !features.contains("plot-recovery-v6"))
+        !sceneVersion41 && !features.contains("plot-recovery-v6"))
         fail(context, "special-assignment-contact-v1 requires plot-scene-v41 or plot-recovery-v6");
-    if (features.contains("plot-scene-offline-delivery-v1") && !features.contains("plot-scene-v41"))
+    if (features.contains("plot-scene-offline-delivery-v1") && !sceneVersion41)
         fail(context, "plot-scene-offline-delivery-v1 requires plot-scene-v41");
     if (features.contains("campaign-infection-headlines-v1") &&
-        !features.contains("plot-program-v4") && !features.contains("plot-scene-v41"))
+        !features.contains("plot-program-v4") && !sceneVersion41)
         fail(context, "campaign-infection-headlines-v1 requires plot-program-v4 or plot-scene-v41");
-    if (features.contains("plot-scene-v21") && !gameplay) fail(context, "plot-scene-v21 requires behaviors-v1");
-    if (features.contains("plot-scene-v22") && !gameplay) fail(context, "plot-scene-v22 requires behaviors-v1");
-    if (features.contains("plot-scene-v23") && !gameplay) fail(context, "plot-scene-v23 requires behaviors-v1");
+    if (!gameplay)
+        requirePlotSceneGameplay(features, context, 21, 23);
     if (features.contains("plot-reply-v1") && !gameplay) fail(context, "plot-reply-v1 requires behaviors-v1");
     if (features.contains("plot-reply-v2") && !gameplay) fail(context, "plot-reply-v2 requires behaviors-v1");
     if (features.contains("plot-reply-v3") && !gameplay) fail(context, "plot-reply-v3 requires behaviors-v1");
