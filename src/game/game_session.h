@@ -812,6 +812,7 @@ public:
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.
     SessionOpenResult publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation = {});
+    SessionOpenResult publishLogin(SessionOpening &opening, const ContentSet &content);
     SessionOpenResult recoverQuicksave(SessionOpening &opening, const TerminalSessionOpening &terminal,
                                      const ContentSet &content);
     // Destination preparation sees a completed copy; the active boot stays unchanged.

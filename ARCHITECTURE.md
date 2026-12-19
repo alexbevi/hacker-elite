@@ -187,7 +187,10 @@ Tasks, connection grants, tool windows and tutorial cursors are transient.
 Restore shares one decoded storage snapshot between terminal/live routing and
 session preparation. Publication re-reads slot bytes and decodes only changed
 records, retaining generation, recovery and same-generation edit checks.
-Restore rebuilds these owners rather than serializing widgets or VM memory.
+After a successful Login restore, [GameSession::publishLogin](src/game/game_session.cpp)
+resets the world update cursor so the next eligible tick can run immediately.
+Direct publication and quickload retain the prepared cursor.
+Restore rebuilds transient owners from saved facts.
 Callback retirement follows the owner lifetime; closed/replaced views cannot
 publish through old callbacks. C++ owns navigation and presentation clocks;
 game clocks and recurring schedules belong to game rules and saved world state.

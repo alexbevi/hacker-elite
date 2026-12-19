@@ -460,6 +460,12 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     return publishOpening(opening, content, std::move(cancellation), nullptr);
 }
+SessionOpenResult GameSession::publishLogin(SessionOpening &opening, const ContentSet &content) {
+    const auto result = publish(opening, content);
+    if (result.origin == SessionOrigin::Restored)
+        _state->worldNextUpdate = 0;
+    return result;
+}
 SessionOpenResult GameSession::recoverQuicksave(SessionOpening &opening, const TerminalSessionOpening &terminal,
                                               const ContentSet &content) {
     return publishOpening(opening, content, {}, &terminal);
