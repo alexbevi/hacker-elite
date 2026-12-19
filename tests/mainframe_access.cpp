@@ -16,6 +16,7 @@
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <iostream>
+#include <ranges>
 #include <tuple>
 
 namespace {
@@ -1499,10 +1500,18 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto &computers = game.state()->companyWorld->computers;
     auto &topology = *std::ranges::find(computers, f.address, &SessionComputer::address)->lanTopology;
     constexpr unsigned fileServer = 5;
+    constexpr unsigned partialNode = 6;
     if (!restore) {
         topology.nodes.push_back({fileServer, LanNodeKind::FileServer, 600, 100, 2});
         topology.links.push_back({4, fileServer, 3});
+        topology.nodes.push_back({partialNode, LanNodeKind::Hub, 750, 100, 2});
+        topology.links.push_back({fileServer, partialNode, 1});
+        topology.links.push_back({fileServer, partialNode, 2});
     }
+    const std::array partialLinks{LanLink{fileServer, partialNode, 1}, LanLink{fileServer, partialNode, 2}};
+    const auto isPartialHop = [](const LanLink &link) { return link.from == fileServer && link.to == partialNode; };
+    require(std::ranges::equal(topology.links | std::views::filter(isPartialHop), partialLinks),
+            "The saved parallel partial links lost their distinct visibility");
     const auto *captured = topology.find(fileServer);
     require(captured && captured->kind == LanNodeKind::FileServer && !captured->passwordChallenge,
             "The save lost the page-less File Server node");
@@ -1545,6 +1554,14 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto overlay = t.button("lan_title");
     require(game.currentLanNode()->id == 4 && std::ranges::equal(game.lanPath(), staged),
             "Staging a File Server changed the active node or lost the route");
+    const auto checkPartialHop = [&] {
+        t.click("lansystem " + std::to_string(partialNode), 13, 42);
+        require(t.button("lan_node_preview")->caption == "Hub" &&
+                    game.currentLanNode()->id == 4 && std::ranges::equal(game.lanPath(), staged) &&
+                    subtitle->caption == "Fax Printer" && read() == "Network fax and print service.",
+                "Parallel partial links promoted a staged hop or changed the active page");
+    };
+    checkPartialHop();
     t.click("lan_title");
     require(overlay->bounds.w == 0 && subtitle->bounds.w > 0 && subtitle->caption == "Fax Printer" &&
                 read() == "Network fax and print service." && game.currentLanNode()->id == 4 &&
@@ -1554,6 +1571,7 @@ void lanStatusNodesJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     require(overlay->bounds.w > 0 && game.currentLanNode()->id == 4 &&
                 t.button("lan_node_preview")->caption == "Fax Printer" && std::ranges::equal(game.lanPath(), staged),
             "Reopening LAN View lost the active node preview or staged route");
+    checkPartialHop();
     t.click(file, 13, 42);
     t.click("lan_connect");
     require(game.currentLanNode()->id == fileServer && game.lanPath().back() == fileServer &&

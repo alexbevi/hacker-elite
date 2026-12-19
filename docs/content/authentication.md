@@ -1049,6 +1049,9 @@ when the previous page was a password challenge. Hub entry starts the same
 two-second caption reveal and stays at Guest authority on the existing
 physical connection. Disconnect discards the current path. The catalog text
 uses the router prefix under `.hub` and `.view`.
+[The saved status-node check](../../tests/mainframe_access.cpp) keeps both
+partial links distinct after reload. Inspecting their visible destination before
+and after closing LAN View leaves the active page and staged route in place.
 [Native traversal mapping](../evidence/ordinary-missions.md#staged-lan-paths)
 
 [LAN Scan](tasks.md#lan-scan) can reveal nodes with captured

@@ -137,8 +137,8 @@ if __name__ == '__main__':
             lan = next(computer['lan_topology'] for computer in wire['state']['company_world']['computers']
                        if computer['address'] == '77.8.9.10')
             assert wire['version'] == 135
-            assert [node['kind'] for node in lan['nodes']][-4:] == [
-                'session-key-server', 'fax-printer', 'fax-printer', 'file-server']
+            assert [node['kind'] for node in lan['nodes']][-5:] == [
+                'session-key-server', 'fax-printer', 'fax-printer', 'file-server', 'hub']
             catalog['messages'][key] = message('Revised shift note: Réseau review at 10:30.')
             write_json(catalog_path, catalog)
             run(name + '-restore')
