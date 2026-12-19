@@ -197,7 +197,10 @@ record fields and raw samples.
 The standalone generation contracts compare the board, next ID and
 RNG against independent vectors for Player records in all three
 families. They also check the retained record banks and reopen the
-generated state through the save codec.
+generated state through the save codec. The scheduled academic fixture uses
+two due generation events. The first selects the Player's record and declines.
+The second sees the resulting RNG state and issues one offer for the other
+record. Both successor events and the single offer survive reopening.
 
 ### Plot-company opening
 

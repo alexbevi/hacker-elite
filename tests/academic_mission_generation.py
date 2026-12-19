@@ -22,7 +22,7 @@ REASONS = ['We really need this qualification', 'This qualification will be very
            'We really dont like the target', 'This qualification is needed to gain entry']
 
 
-def expected(case, date):
+def expected(case, date, selected_records=None):
     state, offers, next_id = case['seed'], [], 2
 
     def draw(low, high):
@@ -89,6 +89,8 @@ def expected(case, date):
         if not matches:
             continue
         person = matches[scaled(len(matches))]['Name']
+        if selected_records is not None:
+            selected_records.append(person)
         if person == 'Agent':
             continue
         first, second = [('','1'),('1','1'),('3','3'),(qualification,qualification)][subtype]
@@ -196,9 +198,23 @@ if __name__ == '__main__':
         cases.append({'seed':12345,'rank':3,'live':False,'records':mixed,'role':False})
         cases.append({'seed':3,'rank':3,'live':True,'records':mixed,'role':False})
         (root/'cases.json').write_text(json.dumps(cases))
+        scheduled_case = {'seed': 13944, 'rank': 3, 'live': True, 'records': [
+            {'Name': 'Agent', 'Other': 'X'}, {'Name': 'Synthetic Record', 'Other': 'X'}]}
+        (root / 'scheduled-case.json').write_text(json.dumps(scheduled_case))
         result=subprocess.run([str(binary),str(data),str(base),str(root)],capture_output=True,text=True,timeout=220)
         assert result.returncode == 0,result.stderr
         vectors=[json.loads(line) for line in result.stdout.splitlines()]
+        scheduled, = [vector for vector in vectors if vector.get('scheduled')]
+        vectors = [vector for vector in vectors if not vector.get('scheduled')]
+        selected_records = []
+        first = expected(scheduled_case, scheduled['date'], selected_records)
+        assert selected_records == ['Agent']
+        assert first == {'seed': 2891740189, 'next': 2, 'offers': []}
+        second = expected(dict(scheduled_case, seed=first['seed']), scheduled['date'])
+        assert second['seed'] == 884131600 and second['next'] == 3
+        offer, = second['offers']
+        assert (offer['record'], offer['payment'], offer['id']) == ('Synthetic Record', 3300, 2)
+        assert scheduled['result'] == second, scheduled
         assert len(vectors)==len(cases)
         for case,vector in zip(cases,vectors):
             wanted=expected(case,vector['date'])

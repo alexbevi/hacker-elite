@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -64,6 +65,58 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
 }
+void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
+    Json scenario;
+    std::ifstream(root / "scheduled-case.json") >> scenario;
+    auto initial = world(content, scenario.at("records"));
+    initial.randomSeed = scenario.at("seed").get<std::uint32_t>();
+    initial.uplinkRating = scenario.at("rank").get<std::uint32_t>();
+    initial.generation = 0;
+    initial.bootComplete = true;
+    initial.speed = 1;
+    const auto deadline = initial.date - 1;
+    const auto later = initial.date + 100000;
+    initial.worldNextUpdate = deadline;
+    initial.loanInterestNext = later;
+    initial.worldSchedule.emplace();
+    initial.worldSchedule->missionDueEnabled = false;
+    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+    initial.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
+        initial.worldSchedule->insert(kind, later);
+
+    const auto home = root / "scheduled-academic";
+    fs::create_directory(home);
+    auto profile = initial.profile;
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Cannot create scheduled academic profile");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    const SessionStorage storage(home);
+    storage.save(initial, content);
+    GameSession game;
+    auto opening = prepareSession(storage, content, profile, {});
+    game.publish(opening, content);
+    const auto before = *game.state();
+    auto expectedQueue = *before.worldSchedule;
+    expectedQueue.events.erase(expectedQueue.events.begin(), expectedQueue.events.begin() + 2);
+    for (int i = 0; i < 2; ++i) expectedQueue.insert(WorldEventKind::MissionGeneration, deadline + 43200);
+
+    auto update = game.prepareLiveWorldUpdate();
+    require(game.state()->sameWorld(before), "Academic batch published before commit");
+    game.commitSecurity(update);
+    const auto &after = *game.state();
+    require(after.worldSchedule == expectedQueue && after.missionBoard->offers.size() == 1 &&
+                after.companyWorld == before.companyWorld && after.missions == before.missions &&
+                after.account == before.account,
+            "Academic batch lost a successor or changed records, assignments or balance");
+    game.save(storage, content);
+    const auto reopened = prepareSession(storage, content, profile, {});
+    require(reopened.state()->sameWorld(after), "Academic batch changed across reopening");
+    std::cout << Json{{"scheduled", true}, {"date", after.date}, {"result", summary(*reopened.state(), content)}} << '\n';
+}
+
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
@@ -87,6 +140,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 "Generated academic offer changed across codec round trip");
         std::cout << Json{{"date",input.date},{"result",summary(generated,content)}} << '\n';
     }
+    scheduledAfterDecline(content, root);
     const auto initial = world(content, Json::array({{{"Name","Zoë Person"},{"University","None"},{"Other","None"}}}));
     const auto custom = ContentSet::load({base,root/"custom"}, &data);
     auto changed = prepareInitialMissionOffers(custom,initial);
