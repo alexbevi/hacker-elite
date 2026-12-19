@@ -65,27 +65,9 @@ and articles preserve literal text or resolve their saved recipes through the
 active catalog. Missing history, an empty list and a missing article each
 have a distinct state. Reading leaves the save, world and RNG untouched.
 
-In the pinned Linux x86 reference at revision `1792877132011:57ded7a6:15`,
-`WorldGenerator::GenerateUplinkInternalServicesSystem` at `0x0815f5e0`
-links the security-10 News menu row to page 11. `NewsScreenInterface::ExitClick`
-at `0x080a6f30` runs the screen's saved next page, page 1, on the same computer.
-`NewsScreenInterface::Create` at `0x080a6b60` registers Date and Subject,
-places the archive scrollbar beside the headline rows, then puts the article
-and Exit News below them. It starts with no selection and calculates its row
-count from the scaled height. The draw callback at `0x080a7400` adds the archive
-offset to the row index and draws the first line of multi-line articles below
-the subject. It swaps `DarkPanelA` and `DarkPanelB` at each successive archive
-index and uses `PanelHighlightA/B` for the selected row. `DrawDetails` at
-`0x080a7130` paints `PanelBackgroundA/B` and `PanelBorder` before wrapping the
-current caption. `create_stextbox` at `0x08054d30` includes the scrollbar in
-the supplied width. `NewsScreenInterface::Create` subtracts the scaled
-70-unit exit width from that right edge and places the 15-unit button one
-unit below the article. Click at `0x080a7930` resets the article scrollbar,
-measures the full text and registers a 2,000 ms caption change.
-`EclRegisterAnimation` at `0x08178450` cancels a
-previous caption change on the same control. `CompanyUplink::CreateNews` at
-`0x08103730` prepends stories. Hacker Elite uses its own desktop spacing and
-reveals whole graphemes to preserve Unicode.
+The [native news reader](../evidence/internal-services-entry.md#news-reader)
+scales the row count to the screen height. Hacker Elite uses ten rows and
+reveals whole graphemes.
 
 The `news-reader-contract` fixture opens saved deletion reports after the
 default and replacement [recent-hack rules](security.md#scheduled-recent-hack-updates).
@@ -305,20 +287,17 @@ evidence](../evidence/hardware-market.md#security-device-drivers)
 
 ## Gateway catalogue recovery
 
-T12a3a's [native contract](../evidence/gateway-catalogue.md) and
-[resource ledger](../../tests/fixtures/gateway-catalogue.json) establish the page, ordered
-definitions, current-gateway lookup, price and description behavior. T12a3b1 now
-retains costs, upgrade capacities and raw legacy descriptions in the C++ resource
-catalogue/probe. It preserves source order, resource precedence and image indices;
-it performs no semantic description correction, quote or catalogue admission.
-The same-line description is bounded to 255 bytes, independently of translations.
-There is no new pack API, catalog entry, saved field or provider in that slice.
-Base 0.119.0/runtime v118, sixteen providers and body 8 stay unchanged.
+The C++ [gateway catalogue](../evidence/gateway-catalogue.md) preserves source
+order, resource precedence, image indices, costs, upgrade capacities and raw
+legacy descriptions. Same-line descriptions are limited to 255 bytes regardless
+of translation. The parser does not correct descriptions, decide admission or
+quote prices. The [fixture](../../tests/fixtures/gateway-catalogue.json)
+records the native definitions and expected behavior.
 
 ### Gateway catalogue contract
 
-T12a3b2 introduces gateway-catalogue-v1 and the stateless selected target
-org.hackerelite.base:gateway.catalogue. It uses ContentSet::activate for defaults
+The stateless target `org.hackerelite.base:gateway.catalogue` uses
+`gateway-catalogue-v1` and `ContentSet::activate` for defaults
 and explicit replacements. It declares exactly these exports:
 
 | Export | Arguments | Result |

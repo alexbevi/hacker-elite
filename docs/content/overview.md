@@ -27,16 +27,7 @@ lists active exports, host capabilities, state and test fixtures. The
 [ownership decision](../script-boundary.md) records their required boundary.
 
 Development verification follows the [local macOS policy](../../ARCHITECTURE.md#development-verification).
-
-The runtime inventory identifies current providers and features. C++ owns
-presentation and navigation; add no UX Lua behavior or presentation host.
-[Saves and compatibility](sessions.md#saves-and-compatibility) defines current restore policy.
-
-For new Ghidra work, map game decisions to selected default/custom providers,
-validated game operations and owned narrative/catalog IDs. Map UI flow to the
-C++ controller and catalogs. Split mixed responsibilities so UI code does not
-absorb game rules. Removing a UX behavior must preserve UI translation lookup,
-retire its public hosts and version affected gameplay/save identity.
+[Saves and compatibility](sessions.md#saves-and-compatibility) defines restore policy.
 
 Provider-owned persistent state remains unsupported. The required bounded
 [recurring gameplay acceptance](../evidence/recurring-interest.md) now passes locally
@@ -49,28 +40,12 @@ providers or establish physical-input, audible or full native gameplay parity.
 
 [ARCHITECTURE.md](../../ARCHITECTURE.md) owns engine boundaries and library choices.
 [UPLINK-ARCHITECTURE.md](../../UPLINK-ARCHITECTURE.md) owns native findings and their
-implementation mappings. This file owns pack structure, selection, script APIs,
-text ownership and compatibility. [The runtime inventory](../runtime-inventory.md)
-identifies active providers and hosts; [STATUS](../STATUS.md) records remaining
-acceptance and future work. Maintain current contracts in place; Git retains
-retired APIs, release history and per-slice checks.
-Keep native investigation details in focused evidence rather than copying them
-here. Update the owning contract when behavior changes.
+implementation mappings. The [pack guide](../CONTENT_PACKS.md) indexes public
+contracts. [STATUS](../STATUS.md) tracks open acceptance.
 
 ## Mapping recovered behavior into packs
 
-For each Ghidra-backed slice, record the mapping in the Uplink architecture or
-a linked `docs/evidence/` record:
-
-| Record | Required detail |
-| --- | --- |
-| Native contract | Exact binary identity, qualified functions/addresses, trigger, branches, state reads/writes, timing, resource use and error paths. |
-| Ownership | Policy in the default pack, mechanism/validation in C++, declarative data in the pack, display text in its catalogs. Explain temporary C++ policy. |
-| Public identity | Pack ID, behavior/mission ID, script entry/module, host operations/events and persistent-state schema if applicable. |
-| Text | Qualified string IDs, original use/encoding and named arguments. Keep resource paths and protocol constants separate. |
-| Verification | Checks and revision, default-pack native comparison, extension checks, intentional differences and unresolved evidence. |
-
-There need not be one Lua function per native function. Choose a complete
-observable behavior with explicit inputs/outcomes. Preserve verified branch,
-numeric, RNG and callback order in the default provider. Keep reference tests
-able to identify that provider. Custom variants remain explicitly custom.
+Follow the [recovery checklist](../../AGENTS.md#map-ghidra-findings-to-content-packs).
+Retain original text encoding and use sites alongside native evidence.
+Document the public API in the owning contract and keep independent expectations
+in `tests/fixtures`.

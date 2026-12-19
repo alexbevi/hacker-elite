@@ -106,10 +106,7 @@ allocation budget. Parsing/resolution stages a new owned snapshot. Failure
 preserves the caller's existing selection; lookup reads no files. An unresolved
 ContentPack candidate with dependencies/contributions rejects direct lookup.
 
-This is catalog selection only. There is no Lua VM, behavior registry, live
-reload, gameplay fingerprint or save-compatibility implementation. Exact catalog
-dependencies do not define the future saved-game compatibility policy. M5/M9
-must keep translation-only selection separate from gameplay identity.
+Translation-only changes do not affect [gameplay identity](runtime.md#implemented-m5b2-selection-and-activation).
 [Selection evidence](../evidence/catalog-selection.md) records checks and limits.
 
 ## M4c1 formatter boundary
@@ -159,8 +156,7 @@ ICU data is a trusted engine installation resource, separate from catalog paths.
 Packs cannot replace it or initialize their own ICU runtime. Compiled messages
 retain their data owner and copies share immutable pattern/signature storage;
 format calls serialize access to ICU's internal caches. Detailed sources and
-checks are in [formatting evidence](../evidence/message-formatting.md). Unicode
-rendering, shaping/bidi, editing/reveal and the GUI remain later slices.
+checks are in [formatting evidence](../evidence/message-formatting.md).
 
 ## Implemented M4c2 formatted catalogs
 
@@ -254,8 +250,7 @@ base strings with the preview.
 
 Catalog/formatter output remains UTF-8. The C++ TextBuffer now supplies extended
 grapheme boundaries, editing and reveal for that output. This adds no catalog
-field, required capability, Lua binding or pack-selected Unicode data. Default
-and custom content will use this same mechanism when the UI integration lands.
+field, required capability, Lua binding or pack-selected Unicode data.
 
 A buffer owns its text and logical caret, retains the pinned IcuData runtime and
 preserves bytes without normalization. All caret/edit/reveal positions are
@@ -300,13 +295,10 @@ TextBuffer's boundaries and coordinate with later layout/reshaping.
 The initial coverage policy rejects missing required glyphs. Default-ignorable
 characters follow HarfBuzz removal rules; unsupported presentation selectors do
 not establish color/emoji support. There is no platform-font discovery, automatic
-fallback or UI claim for a whole language. Font selection, wrapping, drawing and
-Drawing checks still follow. Existing preview text remains on the native
-legacy-byte path.
+fallback or UI claim for a whole language at the run level.
 
 [Run-shaping evidence](../evidence/run-shaping.md) records the pinned library, original
 Latin/Greek/Arabic fixture, explicit properties and remaining support limits.
-No recovered game strings, rule providers or gameplay-save identities changed.
 
 ## M4c3b2 paragraph boundary
 
@@ -322,13 +314,8 @@ deterministic common/ambiguous-script rules and limits.
 The selected catalog entry's language and an explicit Font feed shaping. Full
 paragraph context reaches HarfBuzz for each byte range; clusters stay relative
 to the original UTF-8 text. Missing required glyphs fail the candidate, without
-silently retrying the owner default or using system fonts. Default/custom packs
-will share this mechanism when preview integration lands. No pack field, font
-manifest, Lua operation or saved gameplay identity was added.
-
-These are unwrapped paragraph results, not caret stops. M4c3b3 adds the line
-mechanism below. Font fallback and positioned drawing
-remain pending.
+silently retrying the owner default or using system fonts. Paragraph results
+are unwrapped and do not define caret stops.
 
 ## M4c3b3 wrapped text boundary
 
@@ -348,9 +335,7 @@ returns no partial layout and does not select another catalog or provider.
 Discretionary hyphen insertion, hard-block splitting, alignment,
 positioned UI drawing and visual caret/IME behavior are not supplied here.
 [Wrapping evidence](../evidence/text-wrapping.md) specifies the greedy policy, resource
-limits, original fixtures and actual checks. Default/custom packs will share
-this mechanism when preview integration lands. No catalog field, pack font
-manifest, Lua operation or gameplay-save identity changed.
+limits and fixtures.
 
 ## M4c3b4 font fallback boundary
 
@@ -365,17 +350,14 @@ remain errors. Language still comes from the selected catalog entry.
 This mechanism adds no pack font manifest, Lua binding or automatic retail/system
 font search. The C++ caller supplies files/order; pack-declared font ownership,
 licensed distribution and selection will need an explicit future schema. The
-existing catalog schema rejects undeclared fields. Default/custom packs will use
-the same resolver when UI integration lands.
+existing catalog schema rejects undeclared fields.
 
 Results contain numeric positions and transient font slots, interpreted only
 with that exact retained cascade. Slots are never string IDs, behavior IDs or
-save keys. Future font-only presentation changes must remain independent of
-gameplay fingerprints, like translation-only changes; that persistence contract
-is still scheduled for M9. Equal point sizes do not establish equal ink bounds
-or usable typography. [Fallback evidence](../evidence/font-fallback.md) records
-coverage/work limits and original fixture checks. Positioned drawing is required
-before claiming UI support.
+save keys. Font selection is independent of gameplay identity. Equal point
+sizes do not establish equal ink bounds or usable typography.
+[Fallback evidence](../evidence/font-fallback.md) records coverage, work limits
+and fixture checks.
 
 ## M4c3b5 drawing boundary
 

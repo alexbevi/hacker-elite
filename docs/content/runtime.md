@@ -46,66 +46,22 @@ not add mission acceptance, generation or campaign progression.
 
 ## Selection and replacement
 
-Resolve one explicit enabled-pack selection before starting a session:
+[ContentSet](#implemented-m5b2-selection-and-activation) resolves providers
+before play. Keep the selection fixed for the session. A provider error must
+never silently invoke the default rule.
 
-1. Read manifests without executing scripts. Validate identities, versions,
-   contained paths and dependencies. Reject missing or cyclic dependencies with
-   the affected pack IDs.
-2. Build the contribution registry in dependency order with a documented stable
-   tie-break. Reject duplicate contribution IDs. Build replacement mappings only
-   for declared targets whose public contract the provider satisfies.
-3. Reject multiple replacements for the same target. The player must disable a
-   contender or select one explicitly. Filesystem enumeration and Lua execution
-   order must not choose a winner. Initially allow one direct replacement per
-   target; replacement chains and global monkey-patching are unsupported.
-4. Validate scripts/catalogs and stage registration before activation. Discovery
-   and registration must not mutate a live game. If activation fails, report
-   the pack, contribution and cause without partially changing active content.
-5. Freeze the resolved gameplay selection for the session. All calls use the
-   selected provider. Provider errors must not silently call the default rule.
-   Changes apply to a new session or an explicit supported load/migration, not
-   midway through a running mission.
-
-An added mission can register `org.example.training:first-job`. A different
-provider could explicitly replace `org.hackerelite.base:login.help`. These are
-distinct actions: publishing a similarly named Lua file does not override an
-ID. Record exact registration syntax and callback signatures when M5 implements
-them.
-
-Keep this resolver separate from `Resources` and native archive precedence.
-Packs request retail resources through host APIs. They do not gain arbitrary
-filesystem access or override every retail member by appearing later in a
-search path. Future asset replacement needs its own declared contract.
-M2 implements retail dataset mounts and loose-file overrides through the C++
-`Resources` owner. That API does not discover packs or select behavior/catalog
-providers. CatalogSet resolves text separately; script behavior resolution
-remains M5 work.
-
-M12a1a adds the C++ retail gateway definition catalog for inspection metadata.
-`data/gatewaydefs.txt` follows Resources precedence, independently of selected
-packs. Padded legacy definition names remain resource identities, not catalog
-text. The probe exposes no script host or replacement provider. Base 0.47.0,
-runtime org.hackerelite.lua-5.5.1.v47 and resolved gameplay identity stay fixed.
-The hardware pane must introduce its own selected behavior/text mapping in a
-later slice; this parser does not install a C++ game rule.
-
-The live login resolves the selected catalog directly. Static application
-previews and their temporary developer text input are retired.
+`CatalogSet` resolves text. C++ `Resources` handles retail archives and loose
+files independently of pack order. For example, padded names in
+[gateway definitions](../evidence/gateway-definitions.md) are resource keys,
+not display strings. Packs access resources only through declared host operations.
 
 ## Host API and mission lifecycle
 
 C++ owns session state, validation, persistence, devices and resources. Scripts
 receive stable IDs/checked handles, query supported state and request validated
-operations. Keep globals and module caches isolated between packs. M5a now uses
-an independent VM per execution owner. Do not expose internal structs as a public
-writable API.
-
-Mission authors will need eligibility/offering, acceptance, ordered progress
-events, completion, failure/cancellation and rewards. Add each event/operation
-when its underlying mechanic exists. Document payloads, delivery order,
-re-entrancy, numeric semantics and state changes. Obtain time and RNG from the
-session host. Keep queries free of side effects and stage compound mutations
-so a failed callback cannot leave a half-awarded reward.
+operations. Isolate globals and module caches per execution owner. Obtain
+time and RNG from the session host. Keep queries free of side effects and
+stage compound mutations so a failed callback cannot leave a partial reward.
 
 Give each mission instance its own namespaced serializable state. Cancellation
 or owner teardown removes pending work and callbacks. Save stable state and
@@ -113,13 +69,10 @@ scheduled-event descriptions where needed; reconstruct execution on load.
 Do not serialize closures, VM stacks, object pointers or arbitrary Lua objects.
 Record API/state migrations before changing persisted contracts.
 
-An API addition needs an actual recovered or authoring use case and focused
-checks. Do not build a speculative mission framework during the help-flow slice.
-
 ## Implemented M5a execution boundary
 
-[ScriptProgram](../../src/scripts/program.h) owns one isolated VM per execution owner;
-pack/session orchestration remains M5b. Source modules return a table of named
+[ScriptProgram](../../src/scripts/program.h) owns one isolated VM per
+execution owner. Source modules return a table of named
 exports; host calls are unavailable during initialization. Synchronous export
 calls accept up to 16 primitive values and return one primitive. Bindings declare
 exact kinds/arity and expose no Lua state or C++ object pointers. Strings preserve
@@ -132,15 +85,8 @@ of prior host effects, coroutine serialization or live reload. Stage compound
 mutations in the relevant host operation. Time/RNG are absent from the script
 surface; gameplay ordering must not depend on unspecified `pairs` order.
 
-Lua 5.5.1 plus the two pinned upstream numeric fixes is part of the future
-execution/fingerprint contract, not a user-selected system library. The probe
-is a mechanism harness, not a behavior provider. No manifest/script API version,
-base-pack script or new pack capability is declared in M5a. M5b must add explicit
-behavior registration/resolution, immutable source snapshots, compatible host API
-versions and gameplay fingerprints. M5c then maps the recovered help trigger,
-strings, timing, results and owner cancellation through the selected provider.
-Default/custom flows must use the same dispatch path; completing the VM does not
-complete M5 or establish native gameplay parity.
+The pinned Lua 5.5.1 build and its two upstream numeric fixes are part of
+the [runtime contract](../../src/scripts/contract.h) used in gameplay fingerprints.
 
 ## Implemented M5b1 behavior candidates
 
@@ -193,9 +139,9 @@ calling an omitted operation fails without falling back. Omitted and false
 markers normalize identically; true is part of the gameplay digest.
 
 `state_schema` is required: null for stateless declarations, otherwise a positive
-32-bit schema version. This is identity metadata; saved-state transport,
-validation and migration remain M9. Optional `limits` requires all three keys:
-`heap_bytes`, `instructions`, `host_calls`, using M5a's supported ranges/defaults.
+32-bit schema version. This is identity metadata. See [save compatibility](sessions.md#saves-and-compatibility)
+for persistence limits. Optional `limits` requires all three keys,
+`heap_bytes`, `instructions` and `host_calls`, within the VM's supported ranges.
 Normalization records defaults explicitly in the digest. Host APIs must still
 bound C/host work; these limits do not promise a wall-clock deadline.
 
@@ -208,9 +154,8 @@ Lua or select a live provider. No lazy filesystem reads or module search paths.
 `replacements` maps qualified targets to owned local behavior IDs. For example,
 `"org.example.original:demo.echo": "custom.echo"` requires a direct dependency on
 `org.example.original` and a local `custom.echo` declaration. There are at most
-256 mappings. Target existence, public-contract compatibility, competition
-and replacement-chain policy remain M5b2. Discovery alone does not authorize a
-replacement or mutate the current session.
+256 mappings. Selection validates targets and compatibility. Discovery alone
+cannot authorize replacement or mutate a session.
 
 [Candidate evidence](../evidence/gameplay-pack-candidates.md) defines the canonical
 per-pack record and SHA-256 encoding. Catalogs, locales, release/display metadata,

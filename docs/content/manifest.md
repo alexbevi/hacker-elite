@@ -21,52 +21,17 @@ from intentional custom changes.
 
 ## Structure and manifest
 
-Start with local directories and a JSON `manifest.json`. A later ZIP packaging
-slice must preserve the same logical paths and behavior. Online distribution,
-subscriptions and hot reload are deferred. Planned repository layout:
-
-```text
-packs/org.hackerelite.base/
-    manifest.json
-    scripts/
-    locales/
-```
-
-User packs live in a separate configured content directory. Do not modify the
-installed default pack or retail archives. Create repository pack files only
-when their first implementation lands.
-
-The manifest must describe these fields. This is a logical contract; M4/M5 will
-define and validate the versioned JSON schema and exact field names before
-accepting user packs.
-
-| Field | Contract |
-| --- | --- |
-| Manifest format | Supported format version; reject unsupported versions and unknown required features. |
-| Identity | Stable pack ID, release version and title. Duplicate pack IDs are errors, including attempts to shadow the installed default pack's identity. |
-| Script API | Required host API version and compatible Lua language version for packs containing code. These are separate from the pack's release version. |
-| Dependencies | Required pack IDs and version constraints, including dependencies used for replacement targets or borrowed text. Define constraint syntax with the loader. |
-| Contributions | Behavior/mission IDs, script entry points and declarative gameplay data they require. |
-| Replacements | Explicit target ID to provider ID declarations. Dependencies alone do not authorize replacement. |
-| Catalogs | Supported locales, default locale, catalog paths and namespaces the pack contributes to. |
-| Persistent state | Schema versions for persistent behaviors/missions and supported migrations. Stateless contributions need no saved state. |
-| Provenance | Authorship, license and origin of shipped scripts/text/data. Native evidence can link to repository evidence records. |
-
-Use lowercase dotted pack IDs, such as `org.example.custom-help`. Qualify
-behavior, mission and string IDs with their owning pack, for example
-`org.hackerelite.base:login.help` and `org.hackerelite.base:login.help.body`.
-Paths remain relative to the pack root with `/` separators. Reject paths that
-escape the root and path/case collisions that cannot load consistently across
-Linux, Windows and macOS. Restrict module lookup to declared pack content.
+Each pack has a root `manifest.json`. See the [base pack](../../packs/org.hackerelite.base/manifest.json)
+for a complete example. Paths use `/` and stay within the pack root.
+Declare [translations and dependencies](catalogs.md#implemented-m4b-translation-selection)
+and [behavior providers](runtime.md#implemented-m5b1-behavior-candidates)
+explicitly. A dependency alone does not authorize replacement.
 
 ## Implemented M4a manifest and plain catalogs
 
-The probe accepts one explicitly selected directory. It reads `manifest.json`
-and all declared catalogs before publishing a text snapshot. It does not scan
-for enabled packs, select competing providers or load Lua. The fields below are
-the implemented subset of the broader manifest design above. Unknown fields,
-format versions and required features fail. M5 must version any incompatible
-change when it freezes the script/manifest contract.
+The catalog probe reads one directory and validates every declared catalog
+before publishing a text snapshot. It neither scans for packs nor runs Lua.
+Unknown fields, unsupported format versions and unknown required features fail.
 
 An original example manifest, containing no recovered game content:
 
@@ -90,8 +55,8 @@ An original example manifest, containing no recovered game content:
 }
 ```
 
-All shown fields are required. A pack using only M4a fields declares `requires`
-as `["catalogs-v1"]`; the M4b extension below enables two additional fields.
+All shown fields are required. A plain catalog pack declares `requires`
+as `["catalogs-v1"]`.
 `format_version` is integer 1, not a string,
 float or boolean. The reader validates provenance fields as nonempty text; it
 does not independently verify authorship or redistribution rights.
@@ -196,9 +161,5 @@ and text. Exit 0 means the selected pack validated and the lookup succeeded;
 errors exit 1 and usage errors exit 2. A missing or broken
 declared catalog fails even when the requested locale would not need it.
 
-M4b adds translation contributions, explicit catalog replacement/conflicts and
-dependencies below. Named arguments, plurals and GUI text remain later M4 slices.
-There is no shipped base pack yet. Native caption extraction must still record
-use-site evidence, qualified IDs and distribution provenance before replacing
-M3's temporary text file. [Catalog evidence](../evidence/catalogs.md) records the
-dependency choice and validation limits.
+[Catalog evidence](../evidence/catalogs.md) records the dependency choice
+and validation limits.

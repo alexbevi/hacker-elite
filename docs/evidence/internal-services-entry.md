@@ -1,9 +1,7 @@
 # Internal Services entry
 
-T6a1 records the native login, known-code and main-menu contract before adding
-the standalone authentication model. T6a2 below adds that backend; T6a3 adds the
-UserID/main-menu route. Chapter-two progression and later remote operations
-remain separate work.
+See the [news reader contract](../content/services.md#internal-services-news-reader)
+for standalone behavior and test coverage.
 
 ## Reference
 
@@ -14,7 +12,8 @@ base 0x08048000, SHA-256
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Saved revision is `1792877132011:770c9b27:3`, unsaved false. No annotation or
 native executable run was performed. Decompiler output, not retail execution,
-establishes the contracts below.
+establishes the login and main-menu contracts. The news reader uses the later
+revision identified below.
 
 ## Account and connection
 
@@ -89,6 +88,30 @@ both icon and text. Eight rows use successive 125 ms arrival intervals.
 then calls RunScreen; labels are not lookup keys. The existing
 [C++ bank/public menu evidence](bank-menu.md) records shared geometry/art.
 This UI gate alone must not be the authority for future game operations.
+
+## News reader
+
+In the pinned Linux x86 reference at revision `1792877132011:57ded7a6:15`,
+`WorldGenerator::GenerateUplinkInternalServicesSystem` at `0x0815f5e0`
+links the security-10 News menu row to page 11. `NewsScreenInterface::ExitClick`
+at `0x080a6f30` runs the screen's saved next page, page 1, on the same computer.
+`NewsScreenInterface::Create` at `0x080a6b60` registers Date and Subject,
+places the archive scrollbar beside the headline rows, then puts the article
+and Exit News below them. It starts with no selection and calculates its row
+count from the scaled height. The draw callback at `0x080a7400` adds the archive
+offset to the row index and draws the first line of multi-line articles below
+the subject. It swaps `DarkPanelA` and `DarkPanelB` at each successive archive
+index and uses `PanelHighlightA/B` for the selected row. `DrawDetails` at
+`0x080a7130` paints `PanelBackgroundA/B` and `PanelBorder` before wrapping the
+current caption. `create_stextbox` at `0x08054d30` includes the scrollbar in
+the supplied width. `NewsScreenInterface::Create` subtracts the scaled
+70-unit exit width from that right edge and places the 15-unit button one
+unit below the article. Click at `0x080a7930` resets the article scrollbar,
+measures the full text and registers a 2,000 ms caption change.
+`EclRegisterAnimation` at `0x08178450` cancels a
+previous caption change on the same control. `CompanyUplink::CreateNews` at
+`0x08103730` prepends stories. Hacker Elite uses its own desktop spacing and
+reveals whole graphemes to preserve Unicode.
 
 ## Standalone implementation boundary
 
