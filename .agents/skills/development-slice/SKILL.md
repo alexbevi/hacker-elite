@@ -5,7 +5,11 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
 
 # Complete one development slice
 
-[AGENTS.md](../../../AGENTS.md) owns project policy.
+[AGENTS.md](../../../AGENTS.md) owns project policy and mission-specific
+delegation rules. When delegation is explicitly authorized within one slice,
+workers may edit disjoint files in the assigned task worktree. The coordinator
+owns the build and test queue, reviews the combined diff and commits. Independent
+coding tasks use separate worktrees.
 
 1. **Resume from evidence.** Check the worktree path, Git status, HEAD and diff.
    Identify the observable change, the invariant to preserve and its owner.
@@ -20,7 +24,10 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
    Use `python3 tools/check.py --list --json TEST_NAME` for an unfamiliar check.
    Batch ready checks so they share one build. For a selectable scenario use
    `python3 tools/check.py TEST_NAME --case CASE`. Run its registered group
-   once for acceptance after the relevant edits settle.
+   once for acceptance after the relevant edits settle. Start extended checks
+   once their inputs settle. Use the
+   [played-save benchmark](../../../docs/TESTING.md#played-save-benchmark)
+   for session performance comparisons.
 
    For long campaign journeys prefer an existing Release build with
    `--build-dir build/release`. Check the [recipe](../../../docs/testing/recipes.md)
