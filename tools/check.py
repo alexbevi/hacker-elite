@@ -29,7 +29,16 @@ def cache_value(build: Path, name: str) -> str | None:
     return None
 
 
-def inventory(build: Path, config: str | None) -> tuple[dict, dict]:
+def registered_commands(build: Path, config: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="he-check-") as temporary:
+        output = Path(temporary) / "commands.json"
+        capture(["cmake", f"-DBUILD={build}", f"-DOUTPUT={output}",
+                 f"-DCTEST_CONFIGURATION_TYPE={config}",
+                 "-P", str(ROOT / "cmake/CheckCommands.cmake")])
+        return json.loads(output.read_text())
+
+
+def inventory(build: Path, config: str | None, names: set[str]) -> tuple[dict, dict]:
     if not (build / "CMakeCache.txt").is_file():
         raise RuntimeError(f"Configure first: cmake -S {ROOT} -B {build}")
     if Path(cache_value(build, "CMAKE_HOME_DIRECTORY") or "").resolve() != ROOT:
@@ -59,13 +68,17 @@ def inventory(build: Path, config: str | None) -> tuple[dict, dict]:
     ctest = ["ctest", "--test-dir", str(build)]
     if config:
         ctest += ["-C", config]
-    tests = json.loads(capture(ctest + ["--show-only=json-v1"]))["tests"]
-    with tempfile.TemporaryDirectory(prefix="he-check-") as temporary:
-        output = Path(temporary) / "commands.json"
-        capture(["cmake", f"-DBUILD={build}", f"-DOUTPUT={output}",
-                 f"-DCTEST_CONFIGURATION_TYPE={config or matches[0]['name']}",
-                 "-P", str(ROOT / "cmake/CheckCommands.cmake")])
-        commands = json.loads(output.read_text())
+    selection = []
+    if names:
+        pattern = "^(" + "|".join(re.escape(name) for name in sorted(names)) + ")$"
+        selection = ["-R", pattern]
+    tests = json.loads(capture(ctest + selection + ["--show-only=json-v1"]))["tests"]
+    # CTest may add fixture setup and cleanup tests to a filtered listing.
+    if names:
+        tests = [test for test in tests if test["name"] in names]
+    commands = {}
+    if any("command" not in test for test in tests):
+        commands = registered_commands(build, config or matches[0]["name"])
     result = {}
     properties = {}
     for test in tests:
@@ -79,7 +92,7 @@ def inventory(build: Path, config: str | None) -> tuple[dict, dict]:
         properties[name] = {p["name"]: p["value"] for p in test.get("properties", [])}
         labels = properties[name].get("LABELS", [])
         result[name] = {"targets": sorted(targets), "labels": labels, "command": command}
-    return result, {"ctest": ctest, "properties": properties}
+    return result, {"ctest": ctest + selection, "properties": properties}
 
 
 def main() -> int:
@@ -98,7 +111,7 @@ def main() -> int:
     if args.case is not None and (len(args.names) != 1 or args.list or not args.case):
         parser.error("--case requires one test name and one case name")
     try:
-        tests, commands = inventory(args.build_dir.resolve(), args.config)
+        tests, commands = inventory(args.build_dir.resolve(), args.config, set(args.names))
         missing = set(args.names) - tests.keys()
         if missing:
             raise RuntimeError("Unknown tests: " + ", ".join(sorted(missing)))
@@ -136,8 +149,7 @@ def main() -> int:
                                   cwd=properties["WORKING_DIRECTORY"],
                                   timeout=properties.get("TIMEOUT") or None).returncode
         # Preserve CTest's authored environment, timeouts and working directory.
-        pattern = "^(" + "|".join(re.escape(name) for name in selected) + ")$"
-        return subprocess.run(commands["ctest"] + ["--output-on-failure", "-R", pattern]).returncode
+        return subprocess.run(commands["ctest"] + ["--output-on-failure"]).returncode
     except (OSError, KeyError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         print(f"check: {error}", file=sys.stderr)
         return 1

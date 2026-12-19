@@ -7,28 +7,29 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
 
 [AGENTS.md](../../../AGENTS.md) owns project policy.
 
-1. **Scope.** Check Git status and reuse the assigned worktree and its build.
-   Create a task worktree when starting in the shared checkout. When resuming,
-   verify the worktree path, HEAD and working diff against the last verified
-   checkpoint. Carry forward passing checks whose inputs match that checkpoint.
-   State one observable outcome and the invariant it must preserve. Read
-   [STATUS](../../../docs/STATUS.md) and use the [runtime inventory](../../../docs/runtime-inventory.md)
-   to find the owning code and relevant [architecture](../../../ARCHITECTURE.md)
-   or [pack contract](../../../docs/CONTENT_PACKS.md). For native behavior, link
-   the evidence covering the changed path and use [ghidra-uplink](../ghidra-uplink/SKILL.md)
-   to close any gaps before editing. For internal work, name the existing contract.
-2. **Smallest proof.** Identify what each selected check proves. When local
-   verification needs an unconfigured build, start the cold configure while
-   reading code or fixtures if the build inputs are settled. If CMake test or
-   target registrations changed, reconfigure before looking up checks. For a
-   configured build with unchanged registrations, run
-   `python3 tools/check.py TEST_NAME` directly. Batch ready checks in one
-   invocation so the helper builds their target union once. For a
-   `case-selectable` check, use
-   `python3 tools/check.py TEST_NAME --case CASE` during iteration and omit
-   `--case` for group acceptance. Use `--list --json` to inspect the registered targets
-   and command. Follow [test selection](../../../docs/TESTING.md) and the
-   [domain recipes](../../../docs/testing/recipes.md) for details.
+1. **Resume from evidence.** Check the worktree path, Git status, HEAD and diff.
+   Identify the observable change, the invariant to preserve and its owner.
+   Start with the open rows in [STATUS](../../../docs/STATUS.md), then follow the
+   relevant [inventory](../../../docs/runtime-inventory.md) entry to its contract,
+   source and checks. Within a continuing task, reread changed sections and new
+   dependencies. For native behavior, use the existing evidence and close gaps
+   with [ghidra-uplink](../ghidra-uplink/SKILL.md).
+2. **Get the first result early.** Name the contract, commands and what they
+   prove. Reuse this worktree's configured build. Start a necessary cold
+   configure while inspecting fixtures. Reconfigure after registration changes.
+   Use `python3 tools/check.py --list --json TEST_NAME` for an unfamiliar check.
+   Batch ready checks so they share one build. For a selectable scenario use
+   `python3 tools/check.py TEST_NAME --case CASE`. Run its registered group
+   once for acceptance after the relevant edits settle.
+
+   For long campaign journeys prefer an existing Release build with
+   `--build-dir build/release`. Check the [recipe](../../../docs/testing/recipes.md)
+   for cases. Keep Debug for assertion-sensitive work. Before starting a long
+   [replay](../../../docs/TESTING.md#background-mission-replays), inspect the
+   previous job's request, result and trace. Reuse passing results only when
+   the command and relevant inputs still match. Wait on a running job. Keep
+   its checkpoint, sources, pack and fixtures stable while reviewing independent
+   evidence. A changed input invalidates the result even if CTest passed.
 3. **Implement and verify.** Update the owning code and current contract. Run
    the smallest check likely to expose a defect first. Use fixtures that prepare
    only the state the check needs. When diagnosing a failed journey, rerun its

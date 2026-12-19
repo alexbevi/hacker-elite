@@ -65,6 +65,9 @@ set_tests_properties(wrapped PROPERTIES ENVIRONMENT HE_CHECK_TEST=present
                               text=True, capture_output=True)
 
     def test_map_before_build_and_preserve_ctest_properties(self):
+        result = self.run_check("--list", "--json", "direct.test", "wrapped")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(json.loads(result.stdout)), {"direct.test", "wrapped"})
         result = self.run_check("--list", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         mapping = json.loads(result.stdout)
@@ -85,6 +88,8 @@ set_tests_properties(wrapped PROPERTIES ENVIRONMENT HE_CHECK_TEST=present
         self.assertFalse((self.build / "unselected").exists())
 
     def test_python_only_and_failure_propagation(self):
+        # A resolved selection must not need the fallback for unrelated unbuilt targets.
+        (self.source / "cmake/CheckCommands.cmake").unlink()
         result = self.run_check("python-only")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertFalse((self.build / "direct").exists())
