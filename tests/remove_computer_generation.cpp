@@ -714,7 +714,6 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     }
     std::ofstream(root / (caseName + "-observed.json")) << observed.dump();
     const auto runNpcAttempt = [&](GameSession &session) {
-        if (birth) return;
         auto &world = *session.state();
         auto npcMission = mission;
         npcMission.id = world.missionBoard->nextMissionId++;
@@ -730,102 +729,79 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         expectedAttempt.npcWorld->people.front().missions.clear();
         expectedAttempt.worldSchedule->detachDue(world.date);
         expectedAttempt.worldNextUpdate = world.worldNextUpdate;
-        require(world.sameWorld(expectedAttempt), "The NPC attempt did more than consume the Remove User head");
+        require(world.sameWorld(expectedAttempt), "The NPC attempt did more than consume the Frame User head");
     };
-    if (!framing) {
-        game.save(storage, content);
-        const auto checkpoint = state;
-        if (mode == "--user") {
-            const auto deniedHome = root / (caseName + "-denied-profiles");
-            fs::copy(home, deniedHome, fs::copy_options::recursive);
-            verifyGeneratedRemoveUserRankGate(content, resources.reader(), SessionStorage(deniedHome), checkpoint);
-            const auto npcHome = root / (caseName + "-npc-profiles");
-            fs::copy(home, npcHome, fs::copy_options::recursive);
-            verifyGeneratedRemoveUserNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint);
-            const auto expiryHome = root / (caseName + "-expiry-profiles");
-            fs::copy(home, expiryHome, fs::copy_options::recursive);
-            verifyGeneratedRemoveUserExpiry(content, resources.reader(), SessionStorage(expiryHome), checkpoint);
-        }
-        auto contactHome = home;
-        contactHome += "-saved-contact";
-        fs::copy(home, contactHome, fs::copy_options::recursive);
-        const auto admitSaved = [&](const SessionStorage &branchStorage, bool negotiate) {
-            auto reopened = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
-            require(reopened.state()->sameWorld(checkpoint) && reopened.state()->generation == checkpoint.generation,
-                    "Remove User board changed on reopen");
-            GameSession branch;
-            branch.publish(reopened, content);
-            auto &live = *branch.state();
-            auto connection = branch.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
-            branch.commitConnection(connection);
-            auto authentication = branch.prepareAuthentication(profile.registration.name, profile.registration.password);
-            require(bool(authentication), "Cannot authenticate to reopened Internal Services");
-            branch.commitAuthentication(*authentication);
-            const auto beforeAdmission = live;
-            if (negotiate) {
-                auto chat = branch.prepareMissionContact(mission.id, content);
-                require(chat.outcome() == MissionContactOutcome::Eligible && live.sameWorld(beforeAdmission),
-                        "Saved Remove User Contact eligibility changed the world");
-                branch.commitMissionContact(chat);
-                const auto beforeAgreement = live;
-                auto agreement = branch.prepareMissionContactQuestion(MissionContactQuestion::Agree);
-                require(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(beforeAgreement),
-                        "Saved Remove User agreement published early");
-                branch.commitMissionContact(agreement);
-            } else {
-                auto admission = branch.prepareMissionAdmission(mission.id, content);
-                require(admission.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(beforeAdmission),
-                        "Saved Remove User admission published early");
-                branch.commitMissionAdmission(admission);
-            }
-            require(live.missions.size() == beforeAdmission.missions.size() + 1 &&
-                    live.missions.back() == mission && live.missionBoard->offers.empty() &&
-                    live.links == beforeAdmission.links && live.codes == beforeAdmission.codes &&
-                    live.account.balance == beforeAdmission.account.balance,
-                    "Saved Remove User assignment changed its identity, terms or grants");
-            auto leaveBranch = branch.prepareConnection({"127.0.0.1"}, false, content);
-            branch.commitConnection(leaveBranch);
-            branch.save(branchStorage, content);
-            auto restored = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
-            require(restored.state()->sameWorld(live) && restored.state()->generation == live.generation &&
-                    restored.state()->missions.back() == mission,
-                    "Saved Remove User assignment changed on reload");
-        };
-        admitSaved(storage, false);
-        admitSaved(SessionStorage(contactHome), true);
-        return;
-    }
-    auto route = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
-    game.commitConnection(route);
-    auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
-    require(bool(login), "Cannot authenticate to Internal Services");
-    game.commitAuthentication(*login);
-    const auto links = state.links;
-    const auto codes = state.codes;
-    auto admission = game.prepareMissionAdmission(mission.id, content);
-    require(admission.outcome() == MissionAdmissionOutcome::Accepted, "Automatic Remove User admission failed");
-    game.commitMissionAdmission(admission);
-    auto expectedLinks = links;
-    for (const auto &address : mission.links)
-        if (std::ranges::find(expectedLinks, address) == expectedLinks.end()) expectedLinks.insert(expectedLinks.begin(), address);
-    require(state.missions.back() == mission && state.links == expectedLinks && state.codes == codes,
-            "Person offer admission lost the captured grants or changed the objective");
-    auto contact = offer;
-    contact.mission.id = state.missionBoard->nextMissionId++;
-    contact.acceptRating = -1;
-    state.missionBoard->offers.push_back(contact);
-    auto chat = game.prepareMissionContact(contact.mission.id, content);
-    require(chat.outcome() == MissionContactOutcome::Eligible, "Remove User Contact eligibility failed");
-    game.commitMissionContact(chat);
-    auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
-    require(agreement.outcome() == MissionContactOutcome::Agreed, "Remove User Contact agreement failed");
-    game.commitMissionContact(agreement);
-    require(state.missions.back() == contact.mission && state.missionBoard->offers.empty() &&
-            state.links == expectedLinks && state.codes == codes, "Contact lost the captured person or grants");
-    auto leave = game.prepareConnection({"127.0.0.1"},false,content);
-    game.commitConnection(leave);
-    runNpcAttempt(game);
     game.save(storage, content);
+    const auto checkpoint = state;
+    if (mode == "--user") {
+        const auto deniedHome = root / (caseName + "-denied-profiles");
+        fs::copy(home, deniedHome, fs::copy_options::recursive);
+        verifyGeneratedRemoveUserRankGate(content, resources.reader(), SessionStorage(deniedHome), checkpoint);
+        const auto npcHome = root / (caseName + "-npc-profiles");
+        fs::copy(home, npcHome, fs::copy_options::recursive);
+        verifyGeneratedRemoveUserNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint);
+        const auto expiryHome = root / (caseName + "-expiry-profiles");
+        fs::copy(home, expiryHome, fs::copy_options::recursive);
+        verifyGeneratedRemoveUserExpiry(content, resources.reader(), SessionStorage(expiryHome), checkpoint);
+    }
+    auto contactHome = home;
+    contactHome += "-saved-contact";
+    fs::copy(home, contactHome, fs::copy_options::recursive);
+    const auto admitSaved = [&](const SessionStorage &branchStorage, bool negotiate) {
+        auto reopened = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
+        require(reopened.state()->sameWorld(checkpoint) && reopened.state()->generation == checkpoint.generation,
+                "Person mission board changed on reopen");
+        GameSession branch;
+        branch.publish(reopened, content);
+        auto &live = *branch.state();
+        auto connection = branch.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+        branch.commitConnection(connection);
+        auto authentication = branch.prepareAuthentication(profile.registration.name, profile.registration.password);
+        require(bool(authentication), "Cannot authenticate to reopened Internal Services");
+        branch.commitAuthentication(*authentication);
+        require(branch.missionOfferVisible(mission.id), "Saved person offer was hidden at the fixture rank");
+        const auto beforeAdmission = live;
+        if (negotiate) {
+            auto chat = branch.prepareMissionContact(mission.id, content);
+            require(chat.outcome() == MissionContactOutcome::Eligible && live.sameWorld(beforeAdmission),
+                    "Saved person mission Contact eligibility changed the world");
+            branch.commitMissionContact(chat);
+            const auto beforeAgreement = live;
+            auto agreement = branch.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            require(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(beforeAgreement),
+                    "Saved person mission agreement published early");
+            branch.commitMissionContact(agreement);
+        } else {
+            auto admission = branch.prepareMissionAdmission(mission.id, content);
+            require(admission.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(beforeAdmission),
+                    "Saved person mission admission published early");
+            branch.commitMissionAdmission(admission);
+        }
+        auto expectedLinks = beforeAdmission.links;
+        for (const auto &address : mission.links)
+            if (std::ranges::find(expectedLinks, address) == expectedLinks.end())
+                expectedLinks.insert(expectedLinks.begin(), address);
+        require(live.missions.size() == beforeAdmission.missions.size() + 1 &&
+                live.missions.back() == mission && live.missionBoard->offers.empty() &&
+                live.links == expectedLinks && live.codes == beforeAdmission.codes &&
+                live.missionBoard->nextMissionId == beforeAdmission.missionBoard->nextMissionId &&
+                live.account.balance == beforeAdmission.account.balance,
+                "Saved person mission assignment changed its identity, terms or grants");
+        auto leaveBranch = branch.prepareConnection({"127.0.0.1"}, false, content);
+        branch.commitConnection(leaveBranch);
+        branch.save(branchStorage, content);
+        auto restored = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
+        require(restored.state()->sameWorld(live) && restored.state()->generation == live.generation &&
+                restored.state()->missions.back() == mission,
+                "Saved person mission assignment changed on reload");
+        if (framing && !birth && !negotiate) {
+            branch.publish(restored, content);
+            runNpcAttempt(branch);
+            branch.save(branchStorage, content);
+        }
+    };
+    admitSaved(storage, false);
+    admitSaved(SessionStorage(contactHome), true);
 }
 } // namespace
 int main(int argc,char **argv){

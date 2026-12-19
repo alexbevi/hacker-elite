@@ -90,7 +90,10 @@ Contact preserve the typed objective and payment terms, reveal its links and
 grant no codes. If both links point to the same address, the assignment keeps
 both entries and the shared address is revealed once. Offer, birth, RNG and
 successor use one checked world publication. The body 62 claim shape remains
-the same. [Native recovery](../evidence/ordinary-missions.md#frame-user-offer-factory).
+the same. [Generation checks](../../tests/frame_user_generation.py) reopen
+separate copies of each generated offer for Accept and Contact, then reopen
+the assignments with their original IDs, terms and access grants.
+[Native recovery](../evidence/ordinary-missions.md#frame-user-offer-factory).
 
 ### Remove-user generation
 

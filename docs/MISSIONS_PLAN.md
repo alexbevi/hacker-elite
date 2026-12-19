@@ -69,11 +69,9 @@ callback checks can continue with the existing standalone fixtures.
   and the next saved boundary. Preserve the scope limits of the
   [account-change journey](evidence/account-change-missions.md#generated-paid-ui-continuation)
   and [career checks](testing/recipes.md#career-progression).
-  Start with [Frame User](content/missions.md#frame-user-generation). Its current
-  Contact check assigns an edited copy with a new ID. Branch from the generated
-  offer's save before either admission path and follow the original ID, objective,
-  access grants and terms through assignment and reopening in both copies.
-  Use `frame-user-generation-contract`.
+  The [Frame User check](content/missions.md#frame-user-generation) covers
+  Accept and Contact from copies of the same generated offer through the
+  saved assignment.
 
 ## Native fidelity gates
 
