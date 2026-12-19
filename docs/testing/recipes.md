@@ -792,13 +792,16 @@ through the inquiry, earned ARC assignments and GrandTour terminal save. It
 also runs the Arunmor branch checks that share that opening. Omit `--case`
 for the complete campaign group.
 
+<a id="grand-tour-resume"></a>
+
 Set `HE_GRAND_TOUR_FIXTURE` to a new directory path when running
 `grand-tour-journey` to retain the generated save after the paid ShinyHammer
 bulletin. With the same path, `grand-tour-resume` opens a temporary copy and runs
 both endings from the earned launch. The victory path checks player-operated
 infections and the award. A separate save branch lets the deadline expire and
-checks that the assignment and balance survive the defeat. Both paths reopen
-their terminal save.
+checks that the assignment and balance survive the defeat. A branch with only
+one free 3 Gq run at launch verifies that Tracker installs and both attachments
+survive reload before the defeat deadline. Each path reopens its terminal save.
 
 ```sh
 export HE_GRAND_TOUR_FIXTURE="$PWD/evidence-local/paid-shiny-hammer"

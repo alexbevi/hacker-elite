@@ -5538,9 +5538,60 @@ void reopenEarnedCampaignSave(GameSession &game, const ContentSet &content, cons
     game.publish(saved, content);
 }
 
+void verifyEarnedGrandTourWithOneProgramSlot(const ContentSet &content, const Resources::Reader &reader,
+                                            SessionState checkpoint) {
+    const auto launch = campaignEvent(checkpoint, {5, 2});
+    const auto profile = checkpoint.profile;
+    const auto capacity = static_cast<std::int32_t>(checkpoint.gateway.memory);
+    require(capacity > 3, "GrandTour capacity fixture needs a gateway larger than one program");
+    auto &files = checkpoint.gateway.files;
+    files = FileBank(capacity);
+    require(files.insert({"Reserved gateway data", 0, capacity - 3}, 0).has_value(),
+            "Could not leave one free program slot in the earned gateway");
+    const auto storage = saveCampaignBranch(content, checkpoint, "earned-grandtour-one-program-slot");
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(checkpoint), "The constrained GrandTour checkpoint changed on reopen");
+    GameSession game;
+    game.publish(opening, content);
+
+    sweepCampaign(game, launch.date);
+    auto before = *game.state();
+    require(campaignEvent(before, {5, 2}) == launch && before.gateway.files == files,
+            "The constrained launch ran at the equal-date tick");
+    sweepCampaign(game, launch.date + 1);
+    const auto &launched = *game.state();
+    const FileData tracker{"Revelation_Tracker", 2, 3, 0, 0, 1.0f, 10};
+    const FileData revelation{"Revelation", 2, 3, 0, 0, *before.campaignProgramVersion("revelation"), 10};
+    auto installed = before.gateway.files;
+    require(installed.insert(tracker, capacity - tracker.size).has_value() && launched.gateway.files == installed,
+            "The last free gateway run did not install just the tracker");
+    require(launched.messages.size() == before.messages.size() + 2 &&
+                launched.messages[before.messages.size()].attachment == tracker &&
+                launched.messages.back().attachment == revelation,
+            "The constrained launch lost the attachments or changed their order");
+    const auto assignment = std::ranges::find(launched.missions, std::optional{9u}, &SessionMission::specialMission);
+    require(launched.plotPhase == PlotScene{5, 2} && assignment != launched.missions.end() &&
+                assignment->id == before.missionBoard->nextMissionId && assignment->payment == 50000 &&
+                std::ranges::count(launched.missions, std::optional{9u}, &SessionMission::specialMission) == 1 &&
+                launched.account == before.account && launched.progress == before.progress &&
+                campaignEvent(launched, {5, 5}).date == launched.date + 120,
+            "The constrained launch lost its assignment or outbreak deadline");
+    const auto defeat = campaignEvent(launched, {5, 6});
+    require(defeat.date == launched.date + 900, "The constrained launch changed the defeat deadline");
+    const auto mission = *assignment;
+    reopenEarnedCampaignSave(game, content, reader, storage);
+    verifyArcDefeatFromLaunch(game, content, storage, defeat, std::nullopt);
+    const auto &defeated = *game.state();
+    require(defeated.account == before.account && defeated.progress == before.progress &&
+                std::ranges::find(defeated.missions, mission) != defeated.missions.end() &&
+                defeated.gateway.files == installed && defeated.messages.back().attachment == revelation,
+            "Constrained GrandTour defeat paid, removed the assignment or lost the undelivered program");
+}
+
 void continueEarnedGrandTour(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
                             const SessionStorage &storage) {
     advanceEarnedArcTo(game, {5, 1});
+    verifyEarnedGrandTourWithOneProgramSlot(content, reader, *game.state());
     const auto launch = campaignEvent(*game.state(), {5, 2});
     const auto gatewayBefore = game.state()->gateway.files;
     sweepCampaign(game, launch.date);

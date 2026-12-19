@@ -1041,6 +1041,10 @@ The [launch notification check](../../tests/session_startup_campaign_endings.cpp
 reopens a saved launch before and after the batch of nine equal-date ordinary
 callbacks. Both cases retain the GrandTour assignment and the insertion order
 of the campaign and recurring successors.
+The [earned GrandTour replay](../testing/recipes.md#grand-tour-resume) also
+opens a branch with one free 3 Gq run immediately before launch. It retains
+both attachments, the installed tracker and the unfinished assignment through
+reopening and the defeat deadline.
 
 Arunmor allies use the existing File Server. The scene formats its bank,
 tries to place the tracker and known Faith executable in that order,
