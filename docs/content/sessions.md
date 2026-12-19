@@ -747,6 +747,10 @@ retain their original catalog key and argument.
 Both paths draw one hour from 0 through 11 and schedule Act 4 scene 1 for
 that offset after two days. Each saved findings or investigation deadline
 publishes its own bulletin and successor, including equal-date findings.
+The investigation replay also ties the scene with all nine ordinary
+notifications. The report uses the captured name even when its Person role
+is absent. Both callback orders retain the report and the Tracer deadline
+on reopen.
 [Paired deadline check](../evidence/ordinary-missions.md#paired-findings-and-federal-investigation-deadlines)
 
 [Linux scene](../evidence/ordinary-missions.md#act-3-federal-investigation) ·

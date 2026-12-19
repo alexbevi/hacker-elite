@@ -274,7 +274,7 @@ if __name__ == "__main__":
     scope = sys.argv[4:]
     cases = ("directory-tie", "inquiry-tie", "arc-launch-notifications", "arc-ending-tie",
              "grand-tour-journey", "grand-tour-resume", "counterattack-resume",
-             "act3-findings-notifications")
+             "act3-findings-notifications", "act3-investigation-notifications")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
     timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320}

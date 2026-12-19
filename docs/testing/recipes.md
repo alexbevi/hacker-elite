@@ -784,7 +784,8 @@ This starts from the generated first save and stages the ARC ending deadlines.
 It checks the GrandTour grant, event order, award and terminal reload.
 Use `arc-launch-notifications` to check both saved orders of GrandTour launch
 against the batch of nine ordinary callbacks. Use `act3-findings-notifications`
-for the saved findings bulletin and its order relative to that batch. Use
+for the saved findings bulletin. Use `act3-investigation-notifications` for
+the named federal report and Tracer deadline in both orders. Use
 `directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
 for both saved orders of the inquiry response against housekeeping alone and
 the full batch of ordinary callbacks. It also ties investigator selection at
