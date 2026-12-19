@@ -172,6 +172,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(session.remotePrincipal() && session.permitsRemote(RemoteOperation::ListMissions),
                 "Login did not grant board permission");
         const auto menu = button("menuscreentext 1 4 128.185.0.8");
+        if (test == "expiry") {
+            auto &offers = session.state()->missionBoard->offers;
+            offers[0].date = offers[1].date;
+        }
         const auto beforeEntry = snapshot();
         click(menu->id());
         if (test == "bad-entry" || test == "rule-error") {
@@ -284,6 +288,18 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     try { (void)session.prepareMissionAdmission(expiredId, *shared->content); }
                     catch (const std::exception &) { rejected = true; }
                     require(rejected, "Expired captured ID was admitted");
+                    const auto survivingId = session.state()->missionBoard->offers[0].mission.id;
+                    session.state()->uplinkRating = 3;
+                    advance(1);
+                    click("BBmessage 0");
+                    advance(2000);
+                    require(button("bbs_details")->caption == expected,
+                            "The surviving expired offer did not retain its details");
+                    click("bbs_accept");
+                    require(!desktop.messages().visible() && session.state()->missions.size() == assigned.size() + 1 &&
+                                session.state()->missions.back().id == survivingId &&
+                                session.state()->missionBoard->offers.empty(),
+                            "Surviving offer could not be selected and accepted");
                 }
                 require(diskSnapshot(home) == disk, "Expiry wrote storage without an explicit save");
                 continue;
