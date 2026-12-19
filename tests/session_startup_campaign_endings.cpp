@@ -202,6 +202,67 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
     }
 }
 
+void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                                   const SessionState &recovered) {
+    for (const bool plotFirst : {true, false}) {
+        auto fixture = recovered;
+        const auto containment = campaignEvent(fixture, {5, 3});
+        const auto due = containment.date;
+        auto &schedule = *fixture.worldSchedule;
+        std::erase_if(schedule.events, [&](const auto &event) {
+            return event.sequence == containment.sequence ||
+                   std::ranges::find(ordinaryNotificationKinds, event.kind) != ordinaryNotificationKinds.end();
+        });
+        schedule.missionDueEnabled = true;
+        fixture.loanInterestNext = due;
+        if (plotFirst) schedule.insertPlotScene(due, {5, 3});
+        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, due);
+        if (!plotFirst) schedule.insertPlotScene(due, {5, 3});
+        const auto pending = schedule;
+        const auto firstSuccessor = schedule.nextSequence;
+        const auto storage = saveCampaignBranch(content, std::move(fixture),
+            plotFirst ? "containment-notifications-first" : "containment-notifications-last");
+        auto opening = prepareSession(storage, content, recovered.profile, {}, {}, nullptr, reader);
+        require(*opening.state()->worldSchedule == pending, "Containment queue changed on reopen");
+        GameSession game;
+        game.publish(opening, content);
+        const auto tick = [&](std::uint32_t date) {
+            game.state()->date = date;
+            game.state()->worldNextUpdate = date - 1;
+            auto update = game.prepareWorldUpdate();
+            game.commitSecurity(update);
+        };
+        tick(due);
+        require(*game.state()->worldSchedule == pending, "Containment batch ran at deadline equality");
+        tick(due + 1);
+        const auto &world = *game.state();
+        const auto &events = world.worldSchedule->events;
+        const auto &successor = campaignEvent(world, {6, 1});
+        require(world.plotPhase == PlotScene{5, 3} && world.plotVictory == recovered.plotVictory &&
+                    world.progress == recovered.progress && world.account.balance == recovered.account.balance - 300 &&
+                    std::ranges::none_of(world.missions, [](const auto &mission) { return mission.specialMission == 4; }) &&
+                    successor.date >= world.date + 2 * 86400 && successor.date <= world.date + 2 * 86400 + 11 * 3600 &&
+                    std::ranges::count(events, std::optional{PlotScene{6, 1}}, &WorldEvent::plot) == 1,
+                "Containment lost its settled outcome or investigation successor");
+        require(std::ranges::count_if(*world.news, [&](const auto &story) {
+            const auto *title = std::get_if<SessionText>(&story.headline);
+            return story.type == 0 && story.date == world.date && title &&
+                   title->key == "org.hackerelite.base:plot.revelation-launch.contained-headline";
+        }) == 1, "Containment did not publish one report");
+        for (auto kind : ordinaryNotificationKinds) {
+            const auto ordinary = std::ranges::find(events, kind, &WorldEvent::kind);
+            require(ordinary != events.end() && ordinary->date > world.date && ordinary->sequence >= firstSuccessor &&
+                        std::ranges::count(events, kind, &WorldEvent::kind) == 1 &&
+                        (plotFirst ? ordinary->sequence > successor.sequence : ordinary->sequence < successor.sequence),
+                    "Containment notification successor missing or misordered");
+        }
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, recovered.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world) && reopened.state()->generation == world.generation,
+                "Containment batch changed on reopen");
+    }
+}
+
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave) {
     auto fixture = firstSave;

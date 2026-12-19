@@ -1144,7 +1144,9 @@ infection state to the rules that scheduled them.
 
 The unaligned launch schedules scene 4. The
 [CounterAttack recovery](#revelation-deadline-and-counterattack-recovery)
-schedules scene 3.
+schedules scene 3. The earned recovery check reopens separate saves with the
+containment report before and after the nine ordinary notifications at the same
+deadline. It checks the report, successor order and retained victory after reload.
 
 [Native aftermath dispatch](../evidence/ordinary-missions.md#revelation-aftermath)
 

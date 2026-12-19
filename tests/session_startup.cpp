@@ -54,6 +54,7 @@ using Test::StartupCampaign::require;
 using Test::StartupCampaign::saveCampaignBranch;
 using Test::StartupCampaign::scaledCampaignDraw;
 using Test::StartupCampaign::verifyArcLaunchOrdinaryNotifications;
+using Test::StartupCampaign::verifyContainmentReportOrdinaryNotifications;
 using Test::StartupCampaign::verifyCounterAttackLaunchRelease;
 using Test::StartupCampaign::verifyGeneratedArcEndingTie;
 using Test::StartupCampaign::verifySignedOutbreakHandoff;
@@ -5965,6 +5966,8 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
                 std::ranges::none_of(game.state()->worldSchedule->events, [](const auto &event) {
                     return event.plot == PlotScene{5, 5};
                 }), "The completed recovery kept a pending outbreak or stop flag");
+    if (order == OutbreakCleanupOrder::AfterCleanup)
+        verifyContainmentReportOrdinaryNotifications(content, reader, *game.state());
     for (const auto scene : {PlotScene{5, 3}, PlotScene{6, 1}, PlotScene{6, 2}, PlotScene{6, 3}})
         dispatch(scene);
     const auto &aftermath = *game.state();

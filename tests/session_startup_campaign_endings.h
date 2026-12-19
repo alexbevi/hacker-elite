@@ -39,6 +39,8 @@ void verifySignedOutbreakHandoff(const ContentSet &content, const Resources::Rea
                                 const SessionState &firstSave);
 void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                           const SessionState &firstSave);
+void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                                   const SessionState &recovered);
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave);
 void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,
