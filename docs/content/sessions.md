@@ -774,6 +774,10 @@ after the board-only draw when both apply. Scene 7 runs the
 [Darwin branch](#darwin-assignment). A missing ARC computer leaves the delivery
 setup already performed and publishes the two compatibility notices.
 The assignment, grants and deadlines use their existing saved forms.
+The Tracer replay ties the scene with all nine ordinary notifications. Both
+orders retain the delivery account and Darwin deadline on reopen. The ally
+keeps the assignment and access grants. The board offer keeps its private
+grant and separate expiry deadline.
 
 `plot-scene-v35` inherits version 34 and exposes `campaign_computer_address`
 and two delivery hosts in runtime v423.

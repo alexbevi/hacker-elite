@@ -3526,10 +3526,137 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     verifyDarwinIssue(game, content, storage, reader);
 }
 
+void checkTracerMission(const SessionState &candidate, const SessionMission &mission,
+                        const std::string &targetAddress, const FileBank *unchangedBank = nullptr) {
+    require(mission.type == 0 && mission.difficulty == 10 && mission.payment == 10000 &&
+                mission.contact == "internal@Arunmor.net" && mission.contactTerms && mission.contactTerms->maximumPayment == 11000 &&
+                mission.links.size() == 2 && mission.links[0] == targetAddress && mission.codes.size() == 1 &&
+                mission.codes.front().address == mission.links[1] &&
+                mission.details.arguments == MessageArguments{{"contact", mission.contact}, {"source", mission.links[1]},
+                    {"target", targetAddress}, {"computer", "ARC Internal Services Machine"}},
+            "Tracer lost its target, source grant, terms or briefing");
+    const auto &server = mission.links[1];
+    const auto *computer = candidate.findComputer(server);
+    const auto *host = candidate.findHost(server);
+    require(computer && computer->layout == ComputerLayout::FileServer && computer->company == "Arunmor" &&
+                host && host->files, "Tracer lost its delivery bank");
+    if (unchangedBank) {
+        require(*host->files == *unchangedBank, "Tracer changed the full delivery bank");
+        return;
+    }
+    require(std::ranges::any_of(host->files->entries(), [](const auto &file) {
+                return file && file->data == FileData{"RevelationTracer", 2, 3, 0, 0, 1.0f, 0};
+            }), "Tracer did not put the executable into its delivery bank");
+}
+
+void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                       SessionState checkpoint, std::uint32_t deadline) {
+    constexpr PlotScene issue{4, 1}, darwin{4, 7}, offerExpiry{4, 13};
+    constexpr auto objective = std::optional{1u};
+    constexpr std::uint32_t hour = 3600;
+    constexpr std::uint32_t day = 24 * hour;
+    const auto target = std::ranges::find(checkpoint.companyWorld->computers, "ARC Internal Services Machine",
+                                          &SessionComputer::name);
+    require(target != checkpoint.companyWorld->computers.end(), "The tied Tracer branch needs the ARC target");
+    const auto targetAddress = target->address;
+    isolateComputerActivity(checkpoint);
+    checkpoint.bootComplete = true;
+    checkpoint.date = deadline;
+    checkpoint.worldNextUpdate = deadline - 1;
+    checkpoint.loanInterestNext = deadline;
+    checkpoint.worldSchedule->events.clear();
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+
+    for (const bool allied : {false, true}) {
+        for (const bool tracerFirst : {true, false}) {
+            auto branch = checkpoint;
+            branch.campaignState.set(baseCampaignOwner, campaignFactionKey, allied ? 1 : 0);
+            auto &schedule = *branch.worldSchedule;
+            if (tracerFirst) schedule.insertPlotScene(deadline, issue);
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+            if (!tracerFirst) schedule.insertPlotScene(deadline, issue);
+            const auto storage = saveCampaignBranch(content, branch,
+                std::string(allied ? "allied-tracer" : "tracer-offer") + (tracerFirst ? "-first" : "-last"));
+
+            auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+            GameSession game;
+            game.publish(opening, content);
+            auto &world = *game.state();
+            require(world.worldSchedule == schedule && world.missions == branch.missions && world.missionBoard == branch.missionBoard,
+                    "Reopening altered the tied Tracer checkpoint");
+            auto equal = game.prepareWorldUpdate();
+            require(equal.dispatchesWorld(), "The Tracer equality check did not reach the world scheduler");
+            game.commitSecurity(equal);
+            require(world.worldSchedule == schedule && world.missions == branch.missions && world.missionBoard == branch.missionBoard,
+                    "The Tracer batch ran at deadline equality");
+
+            world.date = deadline + 1;
+            world.worldNextUpdate = deadline;
+            const auto before = world;
+            auto due = game.prepareWorldUpdate();
+            require(world.sameWorld(before), "The tied Tracer handoff published before commit");
+            game.commitSecurity(due);
+            const auto &offers = world.missionBoard->offers;
+            const auto offer = std::ranges::find_if(offers, [&](const auto &row) { return row.mission.specialMission == objective; });
+            const auto assigned = std::ranges::find(world.missions, objective, &SessionMission::specialMission);
+            require(world.plotPhase == issue &&
+                        std::ranges::count(world.missions, objective, &SessionMission::specialMission) == (allied ? 1 : 0) &&
+                        std::ranges::count_if(offers, [&](const auto &row) { return row.mission.specialMission == objective; }) == (allied ? 0 : 1),
+                    "The Tracer batch issued the wrong assignment or board offer");
+            const auto &mission = allied ? *assigned : offer->mission;
+            checkTracerMission(world, mission, targetAddress);
+            require(allied || (offer->date == world.date && offer->minimumRating == 10 && offer->acceptRating == 99),
+                    "The tied Tracer offer changed its date or admission ranks");
+            const auto &grant = mission.codes.front();
+            const auto access = parseAccessCode(grant.value);
+            const auto *account = access ? world.findComputer(grant.address)->records.first("Name", access->key) : nullptr;
+            require(account && account->field("Password") && *account->field("Password") == access->code &&
+                        account->field("Security") && *account->field("Security") == "3" &&
+                        (std::ranges::find(world.codes, grant) != world.codes.end()) == allied &&
+                        (std::ranges::find(world.links, grant.address) != world.links.end()) == allied &&
+                        (!allied || std::ranges::find(world.links, targetAddress) != world.links.end()),
+                    "The Tracer batch lost the delivery account or published access to the wrong faction");
+
+            const auto &events = world.worldSchedule->events;
+            require(std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }) &&
+                        std::ranges::count(events, std::optional{darwin}, &WorldEvent::plot) == 1 &&
+                        std::ranges::count(events, std::optional{offerExpiry}, &WorldEvent::plot) == (allied ? 0 : 1),
+                    "The Tracer batch lost or duplicated a plot successor");
+            const auto &darwinEvent = campaignEvent(world, darwin);
+            const auto checkDate = [&](const WorldEvent &event, std::uint32_t earliest, std::uint32_t hours) {
+                return event.date >= earliest && event.date < earliest + hours * hour &&
+                    (event.date - earliest) % hour == 0 && event.sequence >= schedule.nextSequence;
+            };
+            require(checkDate(darwinEvent, world.date + 4 * day, 5), "The tied Tracer lost the Darwin deadline");
+            auto firstPlotSequence = darwinEvent.sequence;
+            if (!allied) {
+                const auto &expiryEvent = campaignEvent(world, offerExpiry);
+                require(checkDate(expiryEvent, world.date + 7 * day, 2) &&
+                            expiryEvent.sequence + 1 == darwinEvent.sequence,
+                        "The tied Tracer offer lost its expiry before Darwin");
+                firstPlotSequence = expiryEvent.sequence;
+            }
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+                const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+                if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                    event->date <= world.date || event->sequence < schedule.nextSequence ||
+                    (tracerFirst ? event->sequence <= darwinEvent.sequence : event->sequence >= firstPlotSequence))
+                    throw std::runtime_error("The Tracer batch lost or reordered the successor for " +
+                                             std::string(worldEventKindName(kind)));
+            }
+            game.save(storage, content);
+            auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+            require(reopened.state()->sameWorld(world), "Reopening changed the tied Tracer handoff");
+        }
+    }
+}
+
 void verifyTracerIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {4, 1});
+    verifyTracerOrdinaryNotifications(content, reader, world, deadline.date);
     const auto target = std::ranges::find(world.companyWorld->computers, "ARC Internal Services Machine", &SessionComputer::name);
     require(target != world.companyWorld->computers.end(), "The Tracer fixture has no ARC target");
     const auto targetAddress = target->address;
@@ -3541,28 +3668,6 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     };
     const auto assignmentFor = [=](const SessionState &candidate) {
         return std::ranges::find(candidate.missions, objective, &SessionMission::specialMission);
-    };
-    const auto checkMission = [&](const SessionState &candidate, const SessionMission &mission,
-                                  const FileBank *unchangedBank = nullptr) {
-        require(mission.type == 0 && mission.difficulty == 10 && mission.payment == 10000 &&
-                    mission.contact == "internal@Arunmor.net" && mission.contactTerms && mission.contactTerms->maximumPayment == 11000 &&
-                    mission.links.size() == 2 && mission.links[0] == targetAddress && mission.codes.size() == 1 &&
-                    mission.codes.front().address == mission.links[1] &&
-                    mission.details.arguments == MessageArguments{{"contact", mission.contact}, {"source", mission.links[1]},
-                        {"target", targetAddress}, {"computer", "ARC Internal Services Machine"}},
-                "Tracer lost its target, source grant, terms or briefing");
-        const auto &server = mission.links[1];
-        const auto *computer = candidate.findComputer(server);
-        const auto *host = candidate.findHost(server);
-        require(computer && computer->layout == ComputerLayout::FileServer && computer->company == "Arunmor" &&
-                    host && host->files, "Tracer lost its delivery bank");
-        if (unchangedBank) {
-            require(*host->files == *unchangedBank, "Tracer changed the full delivery bank");
-            return;
-        }
-        require(std::ranges::any_of(host->files->entries(), [](const auto &file) {
-                    return file && file->data == FileData{"RevelationTracer", 2, 3, 0, 0, 1.0f, 0};
-                }), "Tracer did not put the executable into its delivery bank");
     };
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;
@@ -3618,7 +3723,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
                     (offer != candidate.missionBoard->offers.end()) != direct && effects.playerGrants == direct,
                 "Tracer was sent to the wrong faction destination");
         const auto &mission = direct ? *assignment : offer->mission;
-        checkMission(candidate, mission, bank == Full ? &fullBank : nullptr);
+        checkTracerMission(candidate, mission, targetAddress, bank == Full ? &fullBank : nullptr);
         SessionRandom random(preparedServer.state.randomSeed);
         std::string login = "tempaaaa";
         for (auto i = login.size(); i-- > 4;) login[i] = static_cast<char>('a' + scaledCampaignDraw(random, 26));
@@ -3659,8 +3764,8 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto end = repeated.missionBoard->offers.end();
     require(firstOffer != end && std::next(firstOffer) != end, "Both Tracer offers are required");
     const auto second = *std::next(firstOffer);
-    checkMission(repeated, first.mission);
-    checkMission(repeated, second.mission);
+    checkTracerMission(repeated, first.mission, targetAddress);
+    checkTracerMission(repeated, second.mission, targetAddress);
     const auto *deliverySite = repeated.findComputer(preparedServer.address);
     const auto &bank = *repeated.findHost(preparedServer.address)->files;
     require(*offerFor(repeated) == first && second.date == first.date && second.mission.specialMission == objective &&
@@ -3720,7 +3825,7 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto offer = offerFor(world);
     require(world.plotPhase == PlotScene{4, 1} && offer != world.missionBoard->offers.end(), "The Act 4 deadline did not issue Tracer");
     verifyArunmorExpiry(content, world, 1, 13, 4, "tracer-resolved", 1.0f, true);
-    checkMission(world, offer->mission);
+    checkTracerMission(world, offer->mission, targetAddress);
     const auto mission = offer->mission;
 
     auto uptake = world;
@@ -7414,7 +7519,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 }
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
-                          Act3InvestigationNotifications,
+                          Act3InvestigationNotifications, Act4TracerNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -8475,6 +8580,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 3 investigation and ordinary notification orders passed\n";
             return;
         }
+        if (scope == StartupScope::Act4TracerNotifications) {
+            verifyTracerOrdinaryNotifications(*shared->content, shared->resources->reader(), state, state.date);
+            std::cout << "Saved Act 4 Tracer and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcLaunchNotifications) {
             verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             std::cout << "ARC launch and ordinary notification orders passed\n";
@@ -9134,6 +9244,7 @@ int main(int argc, char **argv) {
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
             else if (option == "--act3-findings-notifications") scope = StartupScope::Act3FindingsNotifications;
             else if (option == "--act3-investigation-notifications") scope = StartupScope::Act3InvestigationNotifications;
+            else if (option == "--act4-tracer-notifications") scope = StartupScope::Act4TracerNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
