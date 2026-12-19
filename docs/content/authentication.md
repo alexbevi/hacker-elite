@@ -1461,6 +1461,10 @@ and the separately saved lock flags. The [native evidence](../evidence/ordinary-
 maps the command and the factory's level-zero choice 3. The
 [generated modem](../evidence/ordinary-missions.md#generated-lan-modem) exercises
 the same reset at a dial-up location.
+The [bridge replay](../../tests/mainframe_access.cpp) reopens with the first
+approach locked, follows the alternate route, and uses Disable to reopen the
+original approach on the same connection. The replay leaves the saved profile
+and lock state on disk intact.
 
 ### InterNIC directory
 

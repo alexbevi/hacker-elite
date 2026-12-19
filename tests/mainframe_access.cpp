@@ -4596,9 +4596,47 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto slots = network().find(bridge)->isolationBridge->locks;
     const auto first = slots[0].value(), second = slots[1].value();
     const auto lockEnabled = [&](unsigned id) { return network().find(id)->lock->enabled; };
+    const auto restoreOriginalApproach = [&](Tour &t) {
+        const auto route = game.state()->route;
+        const auto epoch = game.lanConnectionEpoch();
+        const auto clickNode = [&](unsigned id) { t.click("lansystem " + std::to_string(id)); };
+        clickNode(hub);
+        clickNode(first);
+        require(std::ranges::equal(game.lanPath(), std::array{router, hub}),
+                "Enabled bridge left the original approach open");
+        for (auto node : {terminal, second, bridge}) clickNode(node);
+        t.click("lan_connect");
+        const std::array alternate{router, hub, terminal, second, bridge};
+        require(game.currentLanNode()->id == bridge && std::ranges::equal(game.lanPath(), alternate),
+                "Bridge did not admit the alternate route");
+        t.click("lan_enable_bridge");
+        require(t.desktop.messages().visible() && game.currentLanNode()->id == bridge &&
+                    std::ranges::equal(game.lanPath(), alternate),
+                "Bridge reset a route that did not use the lock it closed");
+        t.click("msgbox_close");
+        t.click("lan_disable_bridge");
+        require(t.desktop.messages().visible() && !lockEnabled(first) && lockEnabled(second) &&
+                    game.currentLanNode()->id == router && std::ranges::equal(game.lanPath(), std::array{router}) &&
+                    t.button("lan_title")->bounds.w > 0 && game.state()->route == route && game.lanConnectionEpoch() == epoch,
+                "Disabling the bridge lost the original locks, entry or physical connection");
+        t.click("msgbox_close");
+        clickNode(hub);
+        clickNode(first);
+        const std::array original{router, hub, first};
+        require(std::ranges::equal(game.lanPath(), original), "The reopened original approach could not be staged");
+        t.click("lan_title");
+        require(t.button("lan_title")->bounds.w == 0 && game.currentLanNode()->id == router &&
+                    std::ranges::equal(game.lanPath(), original) && game.state()->route == route &&
+                    game.lanConnectionEpoch() == epoch && !game.remoteIdentity(),
+                "Closing LAN View changed the router, staged path or connection");
+    };
     if (restore) {
         require(lockEnabled(first) && !lockEnabled(second) && !game.currentLanNode(),
                 "Saved bridge locks or transient traversal differed");
+        Tour t(f, renderer);
+        t.dial("messagescreen_message");
+        t.click("hud_lanview");
+        restoreOriginalApproach(t);
         return;
     }
     require(!lockEnabled(first) && lockEnabled(second), "Generated bridge began with reversed locks");
@@ -4715,22 +4753,7 @@ void lanBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     auto stopTrace = game.prepareSecurity(SecurityEvent::EndTrace);
     game.commitSecurity(stopTrace);
     game.save(*f.shared->sessions, *f.shared->content);
-    clickNode(hub);
-    clickNode(first);
-    require(game.lanPath().back() == hub, "Enabled bridge left the original approach open");
-    clickNode(terminal);
-    clickNode(second);
-    clickNode(bridge);
-    t.click("lan_connect");
-    require(game.currentLanNode()->id == bridge, "Bridge did not admit the alternate route");
-    t.click("lan_enable_bridge");
-    require(t.desktop.messages().visible() && game.currentLanNode()->id == bridge &&
-            game.lanPath().back() == bridge, "Bridge reset a route that did not use the lock it closed");
-    t.click("msgbox_close");
-    t.click("lan_disable_bridge");
-    require(!lockEnabled(first) && lockEnabled(second) && game.currentLanNode()->id == router &&
-            game.lanPath().size() == 1 && t.button("lan_title")->bounds.w > 0,
-            "Disabling the bridge did not restore the locks and reset the second route");
+    restoreOriginalApproach(t);
 }
 
 void lanStagedBridgeJourney(Fixture &f, SDL_Renderer &renderer, bool stageClosingLock) {

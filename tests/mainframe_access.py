@@ -408,6 +408,14 @@ if __name__ == '__main__':
                                         text=True, capture_output=True, timeout=120)
                 assert result.returncode == 0, result.stderr
                 assert 'fixture-bridge-private' not in result.stdout + result.stderr
+                profiles = root / 'lan-bridge-default-profiles'
+                files = {path.name: (path.read_bytes(), path.stat().st_mtime_ns)
+                         for path in profiles.iterdir() if path.is_file()}
+                if mode == 'lan-bridge':
+                    assert any(name.startswith('Agent.state') for name in files)
+                    saved = files
+                else:
+                    assert files == saved
             sys.exit(0)
         if '--lan-terminal' in sys.argv:
             def run(mode):
