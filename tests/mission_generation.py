@@ -12,6 +12,16 @@ from archive_probe import archive
 from tiff_probe import tiff
 
 
+def prepare_generation_resources(resources):
+    resources.mkdir()
+    dataset = {
+        'data': [('data/wordlist.txt', b'alpha beta gamma\n')],
+        'graphics': [('graphics/worldmaplarge_mask_defcon.tif', tiff(594, 315, 3, b'\xff' * (594 * 315 * 3)))],
+    }
+    for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
+        (resources / (name + '.dat')).write_bytes(archive(dataset.get(name, [])))
+
+
 def binary32(value):
     return F(struct.unpack('<f', struct.pack('<f', float(value)))[0])
 
@@ -259,14 +269,7 @@ end}''')
         for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
             (resources / (name + '.dat')).write_bytes(archive([]))
         (resources / 'data/wordlist.txt').write_text('alpha ' * 100)
-        resources = root / 'all-file-resources'
-        resources.mkdir()
-        dataset = {
-            'data': [('data/wordlist.txt', b'alpha beta gamma\n')],
-            'graphics': [('graphics/worldmaplarge_mask_defcon.tif', tiff(594, 315, 3, b'\xff' * (594 * 315 * 3)))],
-        }
-        for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
-            (resources / (name + '.dat')).write_bytes(archive(dataset.get(name, [])))
+        prepare_generation_resources(root / 'all-file-resources')
         result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True,
                                 text=True, check=False, timeout=90)
         assert 'generation-private-key' not in result.stdout + result.stderr

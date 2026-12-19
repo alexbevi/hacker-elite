@@ -10,7 +10,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
-from mission_generation import binary32
+from mission_generation import binary32, prepare_generation_resources
 
 WEIGHTS = {
     0: [0, 30, 30, 15, 25],
@@ -255,6 +255,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite financial generation ") as directory:
         root = Path(directory)
         fixtures(root, base)
+        prepare_generation_resources(root / "scheduled-resources")
         cases = [{"seed": seed, "rank": rank, "live": live} for seed in [1, 12345, 24680, 0xdeadbeef, 0xffffffff]
                  for rank in [0, 1, 3, 7, 10] for live in [False, True]]
         # This standalone draw stream distinguishes direct truncation from a binary32 payment store.

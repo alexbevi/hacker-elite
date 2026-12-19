@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "financial_world_fixture.h"
 #include "game/mission_generation.h"
+#include "game/game_session.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
@@ -136,6 +137,81 @@ Json summary(const SessionState &state, const ContentSet &content) {
     return {{"seed", std::get<std::uint32_t>(state.randomSeed.value())}, {"next", state.missionBoard->nextMissionId}, {"offers", offers},
             {"financial", wire["state"]["financial"]}};
 }
+void scheduledDecline(const ContentSet &content, const fs::path &root) {
+    Resources resources;
+    resources.load(root / "scheduled-resources", ResourceVariant::MacOS);
+    const auto reader = resources.reader();
+    const CompanyWorldSource source{
+        [reader] { return loadSessionMask(reader, true); },
+        [reader](std::string_view key) { return reader.read(key); }};
+    const auto home = root / "financial-scheduled-profiles";
+    fs::create_directory(home);
+    OnboardingProfile profile{{"Agent", "financial-generation-private-key"}, {3, true},
+        OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
+    OnboardingProfiles profiles(home);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Cannot create financial schedule profile");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    const SessionStorage storage(home);
+    auto fixture = configure(world(content), Json{{"seed", 72}, {"rank", 3}, {"empty_extra_bank", true}});
+    fixture.profile = profile;
+    fixture.generation = 0;
+    auto deadline = fixture.date;
+    const auto later = deadline + 1000000;
+    fixture.worldSchedule = WorldSchedule{};
+    fixture.worldSchedule->missionDueEnabled = false;
+    fixture.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
+                            WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
+        fixture.worldSchedule->insert(kind, later);
+    fixture.loanInterestNext = later;
+    storage.save(fixture, content);
+    GameSession session;
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    session.publish(opening, content);
+    auto &events = session.state()->worldSchedule->events;
+    // Opening can restore other recurring phases on this older fixture.
+    for (auto &event : events)
+        if (event.kind != WorldEventKind::MissionGeneration) event.date = later;
+    std::ranges::sort(events, {}, [](const WorldEvent &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    for (unsigned i = 0; i < 2; ++i) {
+        auto &state = *session.state();
+        state.bootComplete = true;
+        state.date = deadline;
+        state.worldNextUpdate = deadline - 1;
+        const auto queue = *state.worldSchedule;
+        const auto seed = state.randomSeed;
+        auto equality = session.prepareWorldUpdate();
+        session.commitSecurity(equality);
+        require(state.worldSchedule == queue && state.randomSeed == seed,
+                "Financial generation ran at deadline equality");
+        state.date = deadline + 1;
+        state.worldNextUpdate = deadline;
+        const auto before = state;
+        auto pending = session.prepareWorldUpdate();
+        auto expected = MissionGeneration(content).generate(before, false, &source);
+        expected.worldNextUpdate = pending.state().worldNextUpdate;
+        (void)expected.worldSchedule->detachDue(state.date);
+        deadline += 43200;
+        expected.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline);
+        require(pending.state().sameWorld(expected),
+                "Scheduled financial generation differs from direct generation or cadence");
+        if (i == 0)
+            require(pending.state().financial == before.financial &&
+                        pending.state().missionBoard == before.missionBoard &&
+                        pending.state().randomSeed == 1966556444u,
+                    "Declined trace changed the ledger or board, or used extra draws");
+        session.commitSecurity(pending);
+        if (i == 0) {
+            storage.save(state, content);
+            auto restored = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+            require(restored.state()->sameWorld(state), "Financial decline did not survive reopening");
+            session.publish(restored, content);
+        }
+    }
+}
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
     const auto content = ContentSet::load({base, root / "financial-parent"}, &data);
@@ -164,6 +240,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         std::cout << Json{{"date", state.date}, {"initial_financial", originalBody["state"]["financial"]},
                          {"result", summary(generated, content)}} << '\n';
     }
+    stage = "scheduled financial decline";
+    scheduledDecline(ContentSet::load({base}, &data), root);
     stage = "custom";
     const auto custom = ContentSet::load({base, root / "custom"}, &data);
     auto input = original;
