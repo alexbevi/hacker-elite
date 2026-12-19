@@ -7368,7 +7368,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie };
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcEndingTie };
 
 void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &checkpoint, const std::string &mainframe) {
@@ -8388,6 +8388,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        if (scope == StartupScope::ArcEndingTie) {
+            verifyGeneratedArcEndingTie(*shared->content, shared->resources->reader(), state);
+            std::cout << "Generated ARC ending tie passed\n";
+            return;
+        }
         if (scope == StartupScope::InquiryTie) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << "Saved inquiry callback orders passed\n";
@@ -9026,14 +9031,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        const auto option = argc == 6 ? std::string_view(argv[5]) : std::string_view{};
-        if (argc != 5 && option != "--authored-lan" && option != "--campaign" &&
-            option != "--directory-tie" && option != "--inquiry-tie")
-            throw std::invalid_argument("Expected ROOT DATA BASE FONT [--authored-lan | --campaign | --directory-tie | --inquiry-tie]");
-        const auto scope = option == "--authored-lan" ? StartupScope::AuthoredLan :
-            option == "--campaign" ? StartupScope::Campaign :
-            option == "--directory-tie" ? StartupScope::DirectoryTie :
-            option == "--inquiry-tie" ? StartupScope::InquiryTie : StartupScope::Full;
+        StartupScope scope = StartupScope::Full;
+        if (argc == 6) {
+            const std::string_view option(argv[5]);
+            if (option == "--authored-lan") scope = StartupScope::AuthoredLan;
+            else if (option == "--campaign") scope = StartupScope::Campaign;
+            else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
+            else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
+            else throw std::invalid_argument("Unknown startup scenario: " + std::string(option));
+        } else if (argc != 5) {
+            throw std::invalid_argument("Expected ROOT DATA BASE FONT [SCENARIO]");
+        }
         const auto path = [](const char *value) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));

@@ -776,8 +776,13 @@ first-save retry. Select session-startup-contract for Frontend publication and a
 paid ordinary mission journey when new world phases change target/RNG/offer
 ordering. Select campaign-startup-contract for the shipped campaign from the
 generated first save through its scheduled scenes, mailbox replies and reopening.
-The expanded campaign run took about 18 minutes on the local macOS Release
-build. Its driver allows 22 minutes.
+For a focused iteration on a configured Release build, run
+`python3 tools/check.py --build-dir build/release campaign-startup-contract --case arc-ending-tie`.
+This starts from the generated first save and stages the ARC ending deadlines.
+It checks the GrandTour grant, event order, award and terminal reload.
+Use `directory-tie` for Directory retirement and Agent creation or `inquiry-tie`
+for the inquiry callback orders. Omit `--case` for the complete campaign group.
+The driver allows seven minutes per selected case and 22 minutes for the group.
 Playable customer-account acceptance remains separate.
 
 For financial world/reference changes, financial-record-contract selects the
