@@ -162,7 +162,9 @@ board comparison for individual offer contents.
 `python3 tools/replay_job.py compare NATIVE_LOG STANDALONE_LOG` checks existing
 logs without launching either replay. A divergence names the last matching
 stage and callback, the first observed differing field and both RNG cursors.
-It exits nonzero, as does an incomplete or unsupported trace. Use
+If a trace stops early, comparison can still report a divergence in the
+completed stages shared by both logs. An incomplete matching prefix remains
+an error. Divergent, incomplete and unsupported traces exit nonzero. Use
 `--through STAGE` on either command for a bounded comparison ending at the
 next stage header or the producer's completion marker. Reproduce the first
 difference from the nearest validated input save. After correcting the

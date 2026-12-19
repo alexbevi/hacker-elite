@@ -103,10 +103,12 @@ def parse(path, native, through):
                     else:
                         raise ValueError('unexpected standalone start cursor')
                 elif native and line == 'NATIVE ARUNMOR ENDING SAVED':
+                    if not stage or stage.name != STAGES[-1]:
+                        raise ValueError('unexpected ending marker')
                     finished = True
                 elif not native and line.startswith('ARUNMOR ENDING SAVED'):
                     marker = re.fullmatch(r'ARUNMOR ENDING SAVED balance=(-?\d+) rng=(\d+)', line)
-                    if not marker or not stage or (int(marker[1]), int(marker[2])) != (
+                    if not marker or not stage or stage.name != STAGES[-1] or (int(marker[1]), int(marker[2])) != (
                             stage.result.get('balance'), stage.result.get('rng')):
                         raise ValueError('ending marker disagrees with final result')
                     finished = True
@@ -132,17 +134,17 @@ def parse(path, native, through):
     except (AttributeError, IndexError, ValueError) as error:
         raise ValueError(f'{path}:{number}: {error}') from error
     expected = STAGES[:STAGES.index(through) + 1] if through else STAGES
-    if tuple(s.name for s in stages) != expected or not (next_stage_seen or (finished and expected == STAGES)):
-        raise ValueError(f'{path}: incomplete or unsupported ending trace')
-    for stage in stages:
+    complete = tuple(s.name for s in stages) == expected and (next_stage_seen or (finished and expected == STAGES))
+    completed = stages if complete else stages[:-1]
+    for stage in completed:
         if stage.rng is None or not stage.result or not stage.callbacks or not stage.pending:
             raise ValueError(f'{path}: incomplete stage {stage.name}')
-    return stages
+    return completed, complete
 
 
 def compare(native_path: Path, standalone_path: Path, through=None):
-    native = parse(native_path, True, through)
-    standalone = parse(standalone_path, False, through)
+    native, native_complete = parse(native_path, True, through)
+    standalone, standalone_complete = parse(standalone_path, False, through)
     last_stage = last_callback = None
     callbacks = pending = 0
     for left, right in zip(native, standalone):
@@ -168,6 +170,9 @@ def compare(native_path: Path, standalone_path: Path, through=None):
                 elif kind == 'pending':
                     pending += 1
         last_stage = left.name
+    if not native_complete or not standalone_complete:
+        path = native_path if not native_complete else standalone_path
+        raise ValueError(f'{path}: incomplete or unsupported ending trace')
     return dict(state='matched', checkpoint=last_stage, stages=len(native), callbacks=callbacks, pending=pending)
 
 

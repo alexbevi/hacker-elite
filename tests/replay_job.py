@@ -88,6 +88,28 @@ class ReplayJob(unittest.TestCase):
         reference.write_text(reference.read_text().split('COUNTEROFFER STAGE outbreak')[0])
         self.assertEqual(self.result('wait', compare_job(), 1)['state'], 'failed')
 
+    def test_partial_trace_compares_only_completed_stages(self):
+        fixtures = Path(__file__).parent / 'fixtures/replay'
+        native = fixtures / 'launch-native.txt'
+        reference = self.root / 'standalone'
+        original = (fixtures / 'launch-standalone.txt').read_text()
+
+        def compare(trace):
+            reference.write_text(trace)
+            result = subprocess.run([sys.executable, TOOL, 'compare', native, reference],
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            return result
+
+        changed = original.replace(' 0 1 2211615597', ' 0 1 31')
+        difference = json.loads(compare(changed).stdout)
+        self.assertEqual((difference['state'], difference['stage'], difference['field']),
+                         ('diverged', 'launch', 'rng'))
+        self.assertIn('incomplete', compare(original).stderr)
+        undelimited = changed.split('COUNTEROFFER STAGE outbreak')[0]
+        self.assertIn('incomplete', compare(undelimited).stderr)
+        self.assertIn('ending marker', compare(undelimited + 'ARUNMOR ENDING SAVED balance=25 rng=2211615597\n').stderr)
+
     def test_calibration_before_launch(self):
         probe = self.root / 'calibration.log'
         marker = 'INFO  LinuxSeed7CriminalDifficultyIsolated.java> RECORD DIFFICULTY PROVED '
