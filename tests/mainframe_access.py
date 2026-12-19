@@ -230,13 +230,18 @@ if __name__ == '__main__':
                                     text=True, capture_output=True, timeout=120)
             assert result.returncode == 0, result.stderr
             profiles = root / (name + '-profiles')
+
+            def replay(suffix):
+                saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
+                restored = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name + suffix],
+                                          text=True, capture_output=True, timeout=120)
+                assert restored.returncode == 0, restored.stderr
+                assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
+
+            replay('-open-restore')
             profiles.rename(root / (name + '-profiles-all-open'))
             (root / (name + '-profiles-one-guard')).rename(profiles)
-            saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
-            restored = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name + '-restore'],
-                                      text=True, capture_output=True, timeout=120)
-            assert restored.returncode == 0, restored.stderr
-            assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
+            replay('-restore')
             sys.exit(0)
         if '--lan-radio' in sys.argv:
             factory = """

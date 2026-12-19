@@ -3741,7 +3741,7 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     require(saved && saved->state.findComputer(f.address)->lanTopology == network(), "Guard slots or lock state failed to round trip");
 }
 
-void guardedMainServerResume(Fixture &f, SDL_Renderer &renderer) {
+void guardedMainServerResume(Fixture &f, SDL_Renderer &renderer, bool allOpen) {
     auto &game = f.session;
     constexpr unsigned router = 0, hub = 1, main = 2, firstLock = 4, secondLock = 6;
     const auto &network = *game.state()->findComputer(f.address)->lanTopology;
@@ -3751,9 +3751,10 @@ void guardedMainServerResume(Fixture &f, SDL_Renderer &renderer) {
     });
     require(network.find(main)->visibility == 2 && network.find(main)->mainServerGuards == guards &&
                 network.find(firstLock)->lock == LanLock{false, false} &&
-                network.find(secondLock)->lock == LanLock{true, true} && network.find(secondLock)->visibility == 0 &&
+                network.find(secondLock)->lock == LanLock{!allOpen, true} &&
+                network.find(secondLock)->visibility == (allOpen ? 2u : 0u) &&
                 approach != network.links.end() && approach->visibility == 3,
-            "Reopening changed the mixed guard state, known server or fully revealed approach");
+            "Reopening changed the guard state, known server or fully revealed approach");
     require(!game.state()->connected && !game.currentLanNode() && game.lanPath().empty() &&
                 !game.remoteIdentity() && !game.lanPasswordNode(),
             "Reopening carried a LAN route, page or access into the new session");
@@ -3767,6 +3768,28 @@ void guardedMainServerResume(Fixture &f, SDL_Renderer &renderer) {
     t.click("lansystem " + std::to_string(hub), 13, 42);
     constexpr std::array staged{router, hub};
     const auto overlay = t.button("lan_title");
+    if (allOpen) {
+        t.click("lansystem " + std::to_string(main), 13, 42);
+        constexpr std::array mainPath{router, hub, main};
+        require(game.currentLanNode()->id == router && std::ranges::equal(game.lanPath(), mainPath) &&
+                    !game.remoteIdentity() && !game.lanPasswordNode(),
+                "Open guards did not stage the known server without granting access");
+        t.click("lan_connect");
+        require(game.atLanMainServer() && !game.remoteIdentity() &&
+                    !game.permitsRemote(RemoteOperation::ListFiles) &&
+                    game.lanConnectionEpoch() == connection && t.button("lan_main_server_ok")->bounds.w,
+                "Open guards did not enter the welcome on the same connection");
+        t.click("hud_lanview");
+        require(overlay->bounds.w > 0 && game.currentLanNode()->id == main &&
+                    std::ranges::equal(game.lanPath(), mainPath) && !game.remoteIdentity(),
+                "Opening LAN View changed the active main server");
+        t.click("lan_title");
+        require(overlay->bounds.w == 0 && game.currentLanNode()->id == main &&
+                    std::ranges::equal(game.lanPath(), mainPath) && game.lanConnectionEpoch() == connection &&
+                    !game.remoteIdentity() && t.button("lan_main_server_ok")->bounds.w,
+                "Closing LAN View did not retain the main-server welcome");
+        return;
+    }
     const auto inspectMain = [&] {
         t.click("lansystem " + std::to_string(main), 13, 42);
         require(t.button("lan_node_preview")->caption == "Main Server" &&
@@ -5407,10 +5430,11 @@ int main(int argc,char **argv) {
             lanLogServerJourney(f, *renderer, resuming);
             return 0;
         }
-        if (mode == "lan-main-server-guard" || mode == "lan-main-server-guard-restore") {
-            const bool resuming = mode.ends_with("-restore");
+        const bool allGuardsOpen = mode == "lan-main-server-guard-open-restore";
+        if (mode == "lan-main-server-guard" || mode == "lan-main-server-guard-restore" || allGuardsOpen) {
+            const bool resuming = mode != "lan-main-server-guard";
             Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-main-server-guard", resuming);
-            if (resuming) guardedMainServerResume(f, *renderer);
+            if (resuming) guardedMainServerResume(f, *renderer, allGuardsOpen);
             else guardedMainServerJourney(f, *renderer);
             return 0;
         }
