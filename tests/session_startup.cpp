@@ -6829,9 +6829,25 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
             require(assigned->person == (sceneFirst ? reserve : lead),
                     "The dispatch selected the wrong existing Agent at the inquiry deadline");
         }
+        const auto verifySuccessors = [&](const SessionState &result) {
+            const auto &events = result.worldSchedule->events;
+            const auto npc = [&](const auto &event) { return event.kind == WorldEventKind::NpcMissionDispatch; };
+            const auto scene = [&](const auto &event) { return event.plot == PlotScene{1, 7}; };
+            require(std::ranges::count_if(events, npc) == 1 && std::ranges::count_if(events, scene) == 1 &&
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == loss; }),
+                    "The inquiry tie did not consume both events and queue both successors");
+            const auto &dispatch = *std::ranges::find_if(events, npc);
+            const auto &followup = campaignEvent(result, {1, 7});
+            const auto delay = followup.date - result.date;
+            require(dispatch.date == deadline + 480 * 60 && delay >= 5 * 86400 &&
+                        delay <= 5 * 86400 + 11 * 3600 && delay % 3600 == 0,
+                    "The inquiry tie queued a successor at the wrong deadline");
+        };
+        verifySuccessors(state);
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
         require(reopened.state()->sameWorld(state), "Reopening lost the inquiry status or investigator assignment");
+        verifySuccessors(*reopened.state());
     }
 }
 

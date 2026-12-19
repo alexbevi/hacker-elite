@@ -578,7 +578,10 @@ The standalone `inquiry-tie` case in `campaign-startup-contract` reopens each
 order with each pool size before dispatch. It places an ordinary priority
 offer on the board so the choice is visible in the investigator's
 assignments. It checks the strict deadline and reopens the lead's status,
-the assignment and the new Agent when the pool was empty.
+the assignment and the new Agent when the pool was empty. Both callback
+orders queue exactly one dispatch successor eight hours after its original
+deadline and one scene 7 successor five days plus a whole-hour draw from
+the dispatch time. The check verifies both deadlines after reopening.
 
 #### macOS ARC mainframe and home handoff
 
