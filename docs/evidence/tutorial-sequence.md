@@ -63,8 +63,7 @@ No Ghidra mutation or native runtime execution was performed.
 
 The combined public contract passes Dev and ASAN/UBSAN. Installed content and
 both retail resource layouts pass on macOS/Cocoa/Metal with dummy audio.
-English/pseudo CPU-lesson captures show the row with Finance open. Exact checks
-and limits are recorded in [historical slice log](../STATUS.md#historical-checks).
+English/pseudo CPU-lesson captures show the row with Finance open.
 Physical input/listening, the supplied missing-row failure, native raster/runtime
 parity and other-OS
 execution remain separate acceptance gates. The two retail layouts are resource

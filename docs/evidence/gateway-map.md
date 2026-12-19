@@ -100,8 +100,7 @@ outside marker bounds under a contrasting theme, hit edges, keyboard/passive
 behavior, caption timing, selected custom replacement, rollback, cancellation,
 CLI validation, resource-error retry and owned draft disposal. Optional retail
 checks use original resources with disposable storage and save captures outside
-Git. [historical slice log](../STATUS.md#historical-checks) records executed configurations, checks and remaining platform,
-rendering, audio, language and persistence limits.
+Git.
 
 Installed asset-probe checks identify Linux DEFCON as 259288 encoded bytes,
 CRC32 e023534b, decoded 512x512 RGBA CRC32 25edcf0e. macOS original is 197068

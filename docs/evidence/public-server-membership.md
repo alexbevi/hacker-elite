@@ -88,7 +88,6 @@ check confirms the onboarding image bundle is released on Return to login. Loadi
 regressions now reach membership, Cancel/reentry and pending registration. The app
 driver confirms unused membership modules do not execute during ordinary login.
 
-Installed and platform results are recorded in [historical slice log](../STATUS.md#historical-checks).
 These checks do not establish original-runtime raster/timing or audible parity,
 whole-language typography, registration completion, native world generation,
 financial state, persistence or other-platform execution. Retail captures/assets

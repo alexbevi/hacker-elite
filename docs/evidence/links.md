@@ -171,8 +171,7 @@ row/icon pixels, hover versus press, reserved slots, candidate isolation, defaul
 protected deletion/display cycling, selected replacement/suppression/failure,
 scoped mutations, explicit save round-trip, modal/cancellation ownership and
 publication freshness. A catalog-only long combining-name contribution exercises
-localization without changing gameplay identity. Exact build/install/backend
-results are recorded in [historical slice log](../STATUS.md#historical-checks).
+localization without changing gameplay identity.
 
 Native OpenGL/font parity, full language coverage, scrolling/filtering, actual
 connection/navigation, desktop entry, audio and gameplay remain unverified or

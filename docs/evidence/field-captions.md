@@ -91,8 +91,7 @@ no initial focus/value change, live typing and Proceed snapshots, independent
 completion, zero/empty/disabled behavior, replacement/cancellation, rejected-pair
 rollback, stale/dead owners, removed/recreated controls, IME cancellation and
 combining-grapheme Code masks. Actual SDL windows render partial/full Name and
-compare masked Code pixels. [historical slice log](../STATUS.md#historical-checks) records executed
-presets, installed-data checks and regressions.
+compare masked Code pixels.
 
 These are controlled clocks and queued SDL data, not OS input injection or native
 interactive parity. Roster rendering/selection, legacy filename decoding, profile

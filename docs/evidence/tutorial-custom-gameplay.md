@@ -50,5 +50,4 @@ saved-field change. Base 0.121.0/runtime v120 and body 8 remain.
 This is one mission result, not persistent Lua-provider state or recurring
 simulation. L3's uninterrupted-versus-restored recurring-gameplay proof is still
 required. Physical input/listening, missing-row diagnosis, native runtime/raster,
-hosted CI and other-OS acceptance remain separate gates. Exact checks are in
-[historical slice log](../STATUS.md#historical-checks).
+hosted CI and other-OS acceptance remain separate gates.

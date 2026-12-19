@@ -84,14 +84,12 @@ suppressed defaults, host/feature/export failures, invocation budgets, invalid
 layout/glyphs, staged rollback, Return and cancellation. Session/open/storage checks
 remain independent prerequisites. Tests read no retail assets or personal saves.
 
-Local toolchain/platform results and exact commands are in
-[historical slice log](../STATUS.md#historical-checks). CI also runs this contract against installed
+CI also runs this contract against installed
 base/ICU data using its built harness; that harness is not installed as a product.
 Configured Linux/GCC and Windows/MSVC jobs are not execution results. This slice
 establishes selected presentation, not native raster/audio/runtime parity, completed
 onboarding startup or desktop gameplay. done.wav is intentionally pending M10;
 there is no fabricated audio-success callback or extra audio owner.
-
 
 ## Additional native disassembly
 

@@ -88,7 +88,6 @@ Custom suppression, redirect, Unicode notice and all preparation/error boundarie
 are separate from default behavior. Failed acknowledgement retains the accepted
 notice/expanded map and freezes reveal without fallback. Installed checks use
 installed ICU/base separately from the installed application's asset-free smoke.
-Exact commands/results are in [historical slice log](../STATUS.md#historical-checks).
 
 Tests start from a valid authored connected SessionState; ordinary gameplay cannot
 yet establish that state through Connect. Native access logs, trace/security/LAN

@@ -88,7 +88,7 @@ audio wake while still checking save deadlines and unchanged state.
 CTest uses dummy audio throughout, including pre-existing frontend contracts;
 shared login fixtures now include an authored bluevalley UN05. CI includes the
 installed driver, but configured jobs are not evidence of another OS passing.
-[historical slice log](../STATUS.md#historical-checks) records exact build/test/install results. Physical
+Physical
 playback/listening, native loop seams, hotplug, scheduling under sustained stalls
 and other-platform execution remain unverified. Effects and persisted audio
 settings remain subsequent M10 slices.

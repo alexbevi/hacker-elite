@@ -95,7 +95,7 @@ unchanged. POSIX filesystem byte cases and permission/link setup are conditional
 on host capabilities. APFS here rejects invalid UTF-8 filenames at creation, so
 that filesystem case is skipped; the invalid-byte JSON contract is tested directly.
 
-Executed presets/install checks are in [historical slice log](../STATUS.md#historical-checks). No retail
+No retail
 save was used or changed. No mid-iteration failure was deterministically injected,
 and concurrent mutation, Windows/Linux execution, native-profile decoding,
 retirement, roster rendering, selection animation and supported resume remain

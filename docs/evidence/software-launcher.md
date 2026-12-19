@@ -104,6 +104,5 @@ defines the new API rather than treating native functions as an authoring API.
 [Authored contracts](../../tests/software_launcher.cpp) cover grouping, duplicates,
 motion, hover deadlines/name retention/pause, selection revalidation, sibling and
 dialog lifetime, custom providers, translation and failed preparation/invocation.
-[historical slice log](../STATUS.md#historical-checks) records actual build, sanitizer and installed
-checks. These do not prove native visual/audio parity, retail playthrough, an
+These do not prove native visual/audio parity, retail playthrough, an
 arbitrary software catalogue, purchases, task execution or untested platforms.

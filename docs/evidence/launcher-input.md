@@ -66,6 +66,6 @@ blank motion, direct/keyboard feedback, live name reuse, stale owners, replaceme
 rollback/Retain, lifecycle clearing and inclusive hit queries. Affected map,
 link and notification drivers check their custom hover integration; memory hover
 checks that group highlighting does not change the current name.
-[historical slice log](../STATUS.md#historical-checks) records actual builds and execution. These
+These
 contracts do not implement software menus or prove native visual/audio parity,
 task execution or runtime behavior on untested platforms.

@@ -11414,7 +11414,7 @@ compares six seeds with an independent Python expectation, checks native date bo
 custom policy, February 30, selected-provider errors, eager host restrictions,
 types/ranges, resource limits, capability/export rejection and translation-only
 invariance. CI runs the same driver against installed ICU/base and the installed
-session probe. See [historical slice log](../STATUS.md#historical-checks) for final counts/platforms.
+session probe.
 
 The date probe takes an explicit seed. Normal session creation acquires a
 portable seed and saves the resulting RNG state after the warm-up. Restore

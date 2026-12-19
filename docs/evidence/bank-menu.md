@@ -97,7 +97,6 @@ failed preparation/action and foreign-control rollback. A frame check verifies
 that the bank heading survives the normal Desktop clear/draw pass. Profile bytes
 and mtimes remain unchanged. [Frontend checks](../../tests/desktop.cpp) drive the
 real financial row, dial completion, shared command consumption and bank handoff.
-[historical slice log](../STATUS.md#historical-checks) records exact builds, checks and installed execution.
 
 These checks are not native interactive, visual, font/OpenGL, audible, physical
 device, numeric/RNG/save or other-platform parity. Missing/corrupt native world

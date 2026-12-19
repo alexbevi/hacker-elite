@@ -78,7 +78,6 @@ numbers, quoting, literal argument values and corrupt/missing data. It sets an
 absent `ICU_DATA` and C host locale so they cannot supply the selected resources.
 Installed tests repeat these groups outside the checkout, with explicit data.
 
-[historical slice log](../STATUS.md#historical-checks) records actual builds, sanitizers, offline/install
-checks and platform limits. These checks establish formatting and ownership.
+These checks establish formatting and ownership.
 They do not establish translated catalog compatibility, native strings, UI
 shaping/bidi/font fallback, Unicode editing/reveal or original-game parity.

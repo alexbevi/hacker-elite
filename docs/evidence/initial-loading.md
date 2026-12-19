@@ -106,7 +106,6 @@ failure and rollback of a staged replacement. Return remains usable after failur
 Failed/suppressed New User requests preserve login. The app driver separately
 checks that unused loading modules do not execute during ordinary login smoke.
 
-Installed/native checks, captures, exact matrix results and remaining platform
-limits are recorded in [historical slice log](../STATUS.md#historical-checks). These contracts do not
+These contracts do not
 establish whole-language typography, native interactive parity, audible behavior,
 preferences, world/session creation, save compatibility or full onboarding.

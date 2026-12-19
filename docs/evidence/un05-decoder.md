@@ -90,7 +90,6 @@ prefixes. The archive remains unchanged; extracted modules/PCM stay outside Git.
 Only two-second prefixes were checked, not complete songs, listening or a native
 SDL_mixer capture. macOS/Windows resource variants were not rechecked here.
 
-Local build/test/install results and exact commands are in [historical slice log](../STATUS.md#historical-checks).
 Linux/GCC, Windows/MSVC and macOS CI are configured, not remotely executed by this
 slice. Intel macOS is the only locally tested platform. No SDL audio device,
 effect/voice pool, playlist, gain/mute, Lua host operation, pack behavior, catalog

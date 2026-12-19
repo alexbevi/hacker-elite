@@ -93,10 +93,9 @@ The registration contract exercises native ASCII rules/order/bounds, Unicode
 prefixes, directory preflight, custom replacement and rollback, cancellation,
 real frontend handoff/Return, visible field pixels and unchanged disposable
 storage. Existing input
-contracts cover grapheme masking, IME and palette pixels. Build/contract results
-are recorded in [historical slice log](../STATUS.md#historical-checks). Native runtime raster/timing, audible parity, full
+contracts cover grapheme masking, IME and palette pixels. Native runtime
+raster/timing, audible parity, full
 language coverage and other operating systems remain unverified.
-
 
 ## Additional native disassembly
 

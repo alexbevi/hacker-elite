@@ -278,7 +278,6 @@ full-locale check caught the earlier inconsistent accents and oversized feedback
 No Lua UX host, API/schema, provider, numeric patch, runtime/base version or body
 change is added. v118, sixteen providers and body 8 remain.
 
-Focused synthetic and retail rendering results are recorded in [historical slice log](../STATUS.md#historical-checks).
 No native execution, native raster/audio parity, Accept/Contact implementation,
 startup/recurring generation or physical/listening acceptance is implied.
 Chapter-three observations and the other Internal Services pages follow.

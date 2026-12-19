@@ -111,4 +111,3 @@ The existing test-machine driver now checks rendered background pixels outside
 the caption for default, custom-account and localized paths. The focused default
 case fails before the fix and passes afterward. The same check can use optional
 retail resources; no proprietary images or profiles are added to public fixtures.
-Executed checks and their limits are recorded in [historical slice log](../STATUS.md#historical-checks).

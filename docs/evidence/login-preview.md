@@ -104,8 +104,7 @@ errors. No retail assets are required by CTest or CI.
 Local software captures with both retail datasets were visually inspected. They
 show the supplied Linux-reference captions, including its supplied version, for
 both resource variants; this does not establish macOS executable behavior.
-[historical slice log](../STATUS.md#historical-checks) records the backends and installed lifecycle
-checks. Original framebuffer/rasterizer parity, interactive login, animation,
+Original framebuffer/rasterizer parity, interactive login, animation,
 profiles, audio, Unicode shaping and unexecuted platforms remain outside M3.
 
 See [catalog rendering evidence](catalog-login-preview.md) for catalog selection

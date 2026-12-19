@@ -94,4 +94,3 @@ extreme-coordinate safety, reduces a crowded layout, verifies seeded copies and
 termination, and checks temporary updates during/after annealing. Fake-clock
 checks prove one-batch timeout continuation and exact 1500ms wraparound rejection.
 Rejected input must retain both placement and future UI random choices.
-Exact local builds/check counts are recorded in [historical slice log](../STATUS.md#historical-checks).

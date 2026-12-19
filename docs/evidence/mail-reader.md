@@ -82,11 +82,10 @@ runtime/content; catalog-only contributions preserve gameplay identity. The
 [Authored checks](../../tests/mail_reader.cpp) cover reader opening/replacement,
 headers, body sections, scrolling, identity polling, deletion/record round-trip,
 custom providers, translation, failed publication and scoped cancellation.
-[historical slice log](../STATUS.md#historical-checks) records terminal build/test/install results.
+
 Native visual/audio parity, retail playthrough and other-platform execution
 remain separate. Composer/reply handoff, pickers, sending and incoming attached
 data remain later slices.
-
 
 ## Additional native disassembly
 

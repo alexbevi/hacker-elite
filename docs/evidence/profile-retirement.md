@@ -110,7 +110,6 @@ bytes are explicit. Permission tests skip privileged users; POSIX cases skip on
 Windows. No fake general filesystem or production fault hook is introduced.
 
 These checks do not force independent close-only or post-profile session-unlink
-faults, concurrent mutation or storage crashes. Local preset/installed results
-and platform limits are recorded in [historical slice log](../STATUS.md#historical-checks). They do not
+faults, concurrent mutation or storage crashes. They do not
 prove native interactive parity, profile decoding/loading or the pending
 default/custom retirement UI flow.

@@ -83,8 +83,7 @@ checks the actual CLI's lines, glyphs, bidi levels, overflow and failure output.
 The [original font](../../tests/fixtures/README.md) adds NBSP/two Han aliases;
 it does not supply readable CJK typography or prove a language's coverage.
 
-[historical slice log](../STATUS.md#historical-checks) records local builds, sanitizers, installed runs,
-source integrity and platform limits. No full LineBreakTest or CSS suite is claimed.
+No full LineBreakTest or CSS suite is claimed.
 Existing grapheme/bidi vectors remain regression checks for their stated scope.
 Next is explicit fallback-font selection, then positioned drawing/pseudo-locales
 and native base-catalog/preview integration. Hard-block composition, discretionary

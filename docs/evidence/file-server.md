@@ -105,7 +105,7 @@ future page/target slice must retain that limit explicitly rather than reuse
 purchase logs or fabricate entries. Projection checks cover native default
 intervals, sparse/reversed file order, free-run merging, duplicate titles,
 replacement IDs, formatting, zero-sized entries and maximum capacity, without
-retail assets or a window. [historical slice log](../STATUS.md#historical-checks) records executed builds/checks. No
+retail assets or a window. No
 file-server UI, task targeting, visual/audio or native runtime parity is claimed.
 
 ## T9a2a selected file-target permission
@@ -201,4 +201,4 @@ reconnect/grant epochs and failed page/modal preparation. Real market rules
 purchase the ignored tools used by its target checks. Disposable profile bytes
 and times stay unchanged. Renderer captures/checks establish the implemented
 layout only; native execution/raster, physical input and listening remain
-unverified. [historical slice log](../STATUS.md#historical-checks) records exact executed checks and platform scope.
+unverified.

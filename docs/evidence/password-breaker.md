@@ -286,7 +286,7 @@ retirement. A late-quantum failure preserves caller progress/RNG. VM heap rollba
 is not promised; providers keep authoritative progress in supplied values, and
 failed or abandoned custom contexts cannot be retried as if they never ran.
 The two-unit custom example deliberately changes cracking speed and consumes
-no random values. Executed checks and installation limits are in [historical slice log](../STATUS.md#historical-checks).
+no random values.
 
 ## T8a3b task ownership and checked discovery
 
@@ -374,7 +374,6 @@ and rules, three target controls, retained waiting text, Code reveal timing,
 Close, visible body glyphs/bitmap pixels, prepared-input failure/lifetime and
 mixed task stacking. The pixel check catches a title clip left active across
 body/Close drawing. The missing-art route verifies failed-window cleanup and
-retry. [historical slice log](../STATUS.md#historical-checks) records executed
-runs and their resource/platform limits. Shared trace/security remains T8b;
+retry. Shared trace/security remains T8b;
 password-only screens, mutable account banks and native raster/audio parity stay
 unsupported or unverified. No Lua UI host or VM/save identity change is added.

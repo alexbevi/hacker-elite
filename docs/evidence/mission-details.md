@@ -109,4 +109,4 @@ view/reply preparation.
 The replay reaches the actual mission view through the selected Lua lesson,
 closes it and finishes the default chapter-one path at the chapter menu.
 Missing-mail/mission UI branches and complete installed walkthrough acceptance
-remain T5. [historical slice log](../STATUS.md#historical-checks) records exact commands, renderers and limits.
+remain T5.

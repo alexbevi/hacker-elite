@@ -63,8 +63,7 @@ is destroyed. Runtime cleanup/reinitialization is checked too.
 public operations plus Hangul Jamo, Indic conjuncts, keycaps/variation selectors,
 whole-cluster reveals, malformed/truncated/overlong/surrogate UTF-8 and bad inputs.
 
-[historical slice log](../STATUS.md#historical-checks) records actual builds, sanitizers, installed runs,
-source integrity and configured-versus-tested platforms. These checks establish
+These checks establish
 logical boundaries and ownership. They do not establish measured glyph layout,
 shaping, bidi visual movement, font coverage, wrapping, IME, native input/timing,
 credential/profile/file encodings or rendered parity. M4c3b and M6 retain those

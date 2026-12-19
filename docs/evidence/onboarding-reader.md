@@ -106,7 +106,6 @@ usage statuses, password omission and unchanged file contents. The C++ contract
 checks owned decoded values, failed-output preservation and fresh companion reads.
 Platform-specific filesystem checks report skips when unavailable.
 
-[historical slice log](../STATUS.md#historical-checks) records executed builds, regression selection,
-installed/native checks and platform limits. These fixtures do not prove reading
+These fixtures do not prove reading
 every backend/cloud-save variant, concurrent access, retail world-save support,
 GUI loading, gameplay compatibility, restart restoration or native gameplay parity.

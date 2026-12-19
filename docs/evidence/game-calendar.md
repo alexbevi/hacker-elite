@@ -81,9 +81,7 @@ representable day's endpoints, all twelve month rollovers and invalid fields.
 native English formatting, all month names, pseudo text, reordered selected
 French patterns, missing-month fallback and host-locale/timezone independence.
 `message-probe` checks ungrouped/padded styles, explicit Arabic numbering-system
-digits, nontruncation and continued rejection of unsupported styles. See
-[historical slice log](../STATUS.md#historical-checks)
-for final build/install counts and actual platforms tested.
+digits, nontruncation and continued rejection of unsupported styles.
 
 The installed probe needs no retail files. Raw encode/decode needs no ICU data
 file or pack; formatting takes explicit installed ICU data and enabled pack

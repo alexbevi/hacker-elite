@@ -91,8 +91,7 @@ fallback. Application subprocesses independently check written JSON and that an
 explicit login override preserves its bytes/timestamps. All profiles/settings are
 disposable; no retail assets or personal configuration are used.
 
-Exact build, installed-content/backend and CI results are in
-[historical slice log](../STATUS.md#historical-checks). Default OS directory lookup is compiled but not
+Default OS directory lookup is compiled but not
 executed against personal configuration during local checks. Injected SDL events,
 synthetic art and authored text do not establish native executable, audible,
 interactive OS or visual parity. Linux/Windows jobs are configured separately from

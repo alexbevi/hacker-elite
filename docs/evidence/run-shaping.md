@@ -80,8 +80,6 @@ destruction. [shape_probe.py](../../tests/shape_probe.py) exercises the real CLI
 including bitmap CRCs, language features and empty/space advances. The fixture's
 feature source defines independent expected values; regeneration is byte-identical.
 
-[historical slice log](../STATUS.md#historical-checks) records actual builds, sanitizers, installed runs,
-notices, offline acquisition checks, source integrity and platform limits.
 M4c3b2 still needs paragraph bidi/script runs and shaping context. Font selection,
 line breaking/reshaping, positioned drawing, pseudo-locales, visual caret/IME and
 native-frame checks remain separate work. Synthetic rectangles establish backend

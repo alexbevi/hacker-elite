@@ -128,8 +128,7 @@ hover, clipping/state restoration, factor-two strict cadence/pause/no-catch-up,
 request freshness, modal blocking, retirement, cancellation and owned resources.
 Custom packs cover suppression, redirection, presentation replacement, accented
 reveal and failed/invalid providers without effects or fallback. Layout checks
-independently cover measured height. Full counts, presets, installed inputs and
-actual renderers are recorded in [historical slice log](../STATUS.md#historical-checks).
+independently cover measured height.
 
 Desktop still reports expansion unavailable. M11b1c must prepare a control
 registration transition, retain camera/phase across modes, and explicitly retain

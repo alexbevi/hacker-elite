@@ -133,5 +133,5 @@ normal and subnormal ranges, midpoint sides, even/odd ties and overflow. The x87
 oracle independently uses FLDT/FSTPS under control word 0x037f. Fixed checks
 cover a double-rounding counterexample, signed zero, gradual underflow,
 rejection/source preservation, hardware-rounding independence and thread-local
-mode/flag isolation. [historical slice log](../STATUS.md#historical-checks) records checks and platforms. This validates
+mode/flag isolation. This validates
 the numeric profile, not the retail process's ambient mode, libc RNG or gameplay.

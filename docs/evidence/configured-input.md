@@ -70,6 +70,6 @@ glyph/border. It also checks rejected duplicate construction alongside an active
 owner and safe rejection of the two-target animation API on three fields.
 
 Existing login/input, caption, lifetime and affected UI checks cover regressions.
-Installed/native results are in [historical slice log](../STATUS.md#historical-checks). These checks do
+These checks do
 not establish native executable raster parity, whole-language IME behavior,
 registration validation/submission, profile creation or other-platform execution.

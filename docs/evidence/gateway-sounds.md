@@ -100,8 +100,7 @@ handoff, prepared boot silence on a rejected save, explicit publication retry,
 completion-save retry without replay and queued Return cancellation. POSIX write
 limits fail an actual first save after boot preparation; the Windows branch uses
 an occupied slot and checks earlier rejection. Installed shell startup/close is
-separate from the contract's direct Frontend navigation. [historical slice log](../STATUS.md#historical-checks)
-records exact executed commands and platforms.
+separate from the contract's direct Frontend navigation.
 
 Physical/listening, native sample/mix/latency parity, scheduling under sustained
 stalls and other OS execution remain unverified. Other UI sound consumers and

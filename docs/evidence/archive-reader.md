@@ -72,7 +72,6 @@ physical-order duplicates with reversed central-directory order, UTF-8 paths,
 long names, missing/corrupt data, unsupported features and declared size limits.
 Returned data is used after the temporary reader is destroyed by the probe.
 
-Retail checks, build configurations and remaining platform limits are recorded
-in [historical slice log](../STATUS.md#historical-checks). Synthetic fixtures contain no retail data.
+Synthetic fixtures contain no retail data.
 Successful byte reads do not establish image/font decoding, resource precedence,
 native executable replay, UI or gameplay parity.

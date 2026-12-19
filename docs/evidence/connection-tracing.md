@@ -367,7 +367,7 @@ version 5 remain unchanged. The practice provider deliberately waits 90 seconds
 before every hop and consumes no RNG. Neither candidate evaluator executes a
 live disconnect, persists counters, applies legal effects or satisfies L3.
 Those consequences and session authority remain T8b2b/c, followed by the C++
-tracker and installed route acceptance. [historical slice log](../STATUS.md#historical-checks) records executed checks.
+tracker and installed route acceptance.
 
 ## T8b2b session authority and durable counters
 
@@ -487,7 +487,7 @@ security-before-cracking RNG. Existing login/target contracts check unpublished
 and rejected triggers. These are standalone mechanism and default/custom rule
 checks; installed route, physical input, audio and native raster acceptance
 retain their separate gates. Body 6 is unchanged and restore still drops all
-transient security timing. [historical slice log](../STATUS.md#historical-checks) records executed commands and results.
+transient security timing.
 
 Final UI recovery also rechecks WorldGenerator::GenerateLocalMachine at
 0x081557a0 and DisconnectedScreenInterface::Create/Click at

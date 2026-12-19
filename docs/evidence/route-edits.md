@@ -96,6 +96,6 @@ custom reset/load/Unicode/cues, feature/scope errors, queue limits, provider err
 and preparation failure. Existing expanded-map checks retain snapshot/zoom/reveal
 coverage. Desktop checks exercise route/reset/load and forward addlink to the real
 Frontend audio consumer with authored WAVs. Installed checks distinguish the app
-from built test executables using installed content. Exact commands/results are
-in [historical slice log](../STATUS.md#historical-checks). These checks do not establish native execution, physical input/
+from built test executables using installed content. These checks do not
+establish native execution, physical input/
 listening, full font/GL/random parity or other-platform acceptance.

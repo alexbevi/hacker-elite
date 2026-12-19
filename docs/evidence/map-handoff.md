@@ -147,8 +147,7 @@ scope/type/budget errors and missing/corrupt assets retain the active map withou
 cues. The existing Desktop frontend check verifies real event routing and loading
 of the published authored close sample by the shared playback owner.
 
-Exact build/test counts, installed inputs, renderers and compatibility results
-are in [historical slice log](../STATUS.md#historical-checks). Native GL/font/random parity, physical
+Native GL/font/random parity, physical
 input/listening, other OS/architectures and later local-pane collapse exceptions
 remain unverified or unsupported. A successful dummy-device or render check is
 not audible or gameplay parity.

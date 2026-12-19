@@ -85,5 +85,4 @@ not establish native executable/raster parity, multi-account economics, full
 world simulation, physical input/listening or another platform. Public checks
 use synthetic assets and dummy audio; retail assets and personal profiles are
 not opened. L4's current inventory and remaining M14/T13c/T5b gates still prevent
-retiring either full plan. Exact builds, installed checks and results are in
-[historical slice log](../STATUS.md#historical-checks).
+retiring either full plan.

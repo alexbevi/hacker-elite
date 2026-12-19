@@ -102,7 +102,6 @@ loading handoffs deliver no destination. Pseudo-locale presentation/reveal/drawi
 and unchanged disposable profile bytes are checked. The app driver separately
 proves that an unused About module does not execute during ordinary login.
 
-Installed/native results and captures are recorded in [historical slice log](../STATUS.md#historical-checks).
 These checks do not establish original-runtime raster/timing parity, audible
 behavior, whole-language typography, native world generation, menu/registration
 completion, profile persistence or other-platform execution. Retail assets and

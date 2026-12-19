@@ -161,8 +161,7 @@ prepares the whole report before printing; rejected input has no partial report.
 Synthetic checks cover high-bit bytes, whitespace, empty/bounded/oversized
 descriptions, numeric bounds, retained old entries and both dataset precedences.
 Retail checks compare all ten entries against the committed ledger, including
-the uncorrected VIRTUANET description. Exact commands/results and limitations
-are recorded in [historical slice log](../STATUS.md#historical-checks).
+the uncorrected VIRTUANET description.
 
 No original implementation or retail files are imported. No new dependency,
 Lua API/host, provider, catalog entry, saved field or gameplay identity is added.
@@ -207,7 +206,7 @@ Numeric patches and body 8 are unchanged; no catalogue cursor, VM or quote is
 saved. No additional source implementation or retail files are imported. This
 headless contract does not implement interface type 32, prove native rendering
 or satisfy chapter three. T12a3c, exchange/dynamic discovery and both plans remain
-open. Exact local/installed/sanitizer checks are recorded in [historical slice log](../STATUS.md#historical-checks).
+open.
 
 ## T12a3c authenticated page
 

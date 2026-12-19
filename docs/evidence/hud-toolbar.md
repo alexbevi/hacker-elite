@@ -95,15 +95,13 @@ actions, instruction budget, bad duration/range/type, module/duration host scope
 missing feature and incompatible export signatures. Duplicate IDs, late missing
 image and cancellation check preparation/ownership.
 
-Exact builds, suites, installed-content/renderer checks and platform limits are
-recorded in [historical slice log](../STATUS.md#historical-checks). CI configures the built toolbar
+CI configures the built toolbar
 harness against installed base/ICU on its existing three platforms; remote jobs
 were not run. Public checks use authored images/fonts/data, no retail assets or
 personal saves. Native raster/timing/audio/gameplay parity, notification rows,
 CPU/tasks, actual panes/launcher, compact map, Links, frontend desktop entry,
 startup save/retry and checked logoff remain outside this result. The original
 checkout and captured source bytes remain unchanged.
-
 
 ## Additional native disassembly
 

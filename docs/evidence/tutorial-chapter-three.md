@@ -75,8 +75,7 @@ from the Lua implementation.
 Dev/sanitizer and installed-content checks pass on Intel macOS. Both retail
 resource layouts run through Cocoa/Metal with synthetic input and dummy audio.
 English/pseudo final-frame readbacks show the complete final narrative, actual
-catalogue and task rows. Exact commands/results are in
-[historical slice log](../STATUS.md#historical-checks).
+catalogue and task rows.
 No physical/listening, other-OS or native runtime/raster parity is established.
 T13's combined sequence/custom consequence and T5b/L3/L4/M14 gates remain open;
 both full plans stay in place.

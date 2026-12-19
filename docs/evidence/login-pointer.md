@@ -105,4 +105,4 @@ outside the checkout. `--native` selects the host video/renderer. These are queu
 SDL events, not OS mouse injection into a separately launched application.
 Installed live-help checks exercise startup, provider selection and close paths.
 They do not prove keyboard/IME, tooltip animation, audio, game actions or native
-interactive parity. Actual preset/backend coverage is in [historical slice log](../STATUS.md#historical-checks).
+interactive parity.

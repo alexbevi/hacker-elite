@@ -105,7 +105,6 @@ the check. File hashes are verified before and after; public tests contain no
 retail executable or image bytes. Python/Unicorn/pyelftools are optional validation
 dependencies only.
 
-Executed configurations, native comparison counts and remaining platform limits
-are recorded in [historical slice log](../STATUS.md#historical-checks). These checks do not establish
+These checks do not establish
 original OpenGL output, live process behavior, every scaling ratio, large-image
 roundoff, other native versions, font/layout or gameplay parity.

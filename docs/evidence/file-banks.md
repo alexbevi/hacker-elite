@@ -201,8 +201,7 @@ or consume RNG. Persisted attachment copies are an explicit standalone extension
 
 Focused checks cover storage failure atomicity, hole reuse/stale IDs, malformed
 restore, native menu order and duplicate selection, custom initialization and
-old-record conversion. Exact runs and remaining native/physical/platform limits
-are recorded in [historical slice log](../STATUS.md#historical-checks). No remote bank or runnable copy/purchase operation
+old-record conversion. No remote bank or runnable copy/purchase operation
 is implemented by this gateway migration.
 
 ## T7a3 remote bank mapping

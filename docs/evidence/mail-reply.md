@@ -94,6 +94,6 @@ selected suppression and failed reply publication. [Composer checks](../../tests
 cover independent native deadlines, typed overwrite/completion, partial storage,
 attachment retention, Clear/retirement, custom consumer/navigation errors and
 localized framing/truncation. Fixtures are authored without retail assets.
-[historical slice log](../STATUS.md#historical-checks) records terminal results. Native visual/audio parity,
+Native visual/audio parity,
 OS-level IME usability, retail playthrough and other-platform execution remain
 separate acceptance work.

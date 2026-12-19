@@ -105,7 +105,6 @@ checks continue to exercise real POSIX partial-write failures.
 Python independently constructs saved values and checks lazy mask/seed handling,
 one initial delivery, locale-independent state, route reset/recovery, hard errors
 before creation and custom startup modules that throw without being executed.
-See [historical slice log](../STATUS.md#historical-checks) for exact final builds/install checks and tested
-platforms. Next wire the stable owner and retained preparation into frontend boot,
+Next wire the stable owner and retained preparation into frontend boot,
 then M7c3 resume routing. Clock advancement, autosave/logoff, native world side
 effects, tutorial/task execution and desktop consumers remain subsequent work.

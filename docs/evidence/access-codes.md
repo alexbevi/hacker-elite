@@ -82,5 +82,5 @@ The focused contract checks parsing, native cross-kind key collisions,
 erase/append order, duplicate/full-bank behavior, failure atomicity, UTF-8,
 version-4 conversion and version-5 player/message round-trips. UserID integration
 checks save/reopen with two accounts at the same host, independent prefill and
-no grant before Proceed. [historical slice log](../STATUS.md#historical-checks) records executed commands and results.
+no grant before Proceed.
 No native runtime, full tutorial, audible or other-platform parity is claimed.

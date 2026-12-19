@@ -89,12 +89,10 @@ cover retained localized messages, suppression, redirected intents, duplicate
 staging, wrong types/scope, budget exhaustion, module calls and missing features.
 Related notification checks cover RNG draws and same-agent republication.
 
-Build/install/backend/retail-resource results and exact commands are recorded in
-[historical slice log](../STATUS.md#historical-checks). CI configuration is not platform execution.
+CI configuration is not platform execution.
 Native diagonal GL rasterization, trace/revelation/upgrades, actual expansion/
 disconnection, audio, desktop entry and full gameplay remain unimplemented or
 unverified. Resource checks do not prove native runtime or retail-font parity.
-
 
 ## Additional native disassembly
 

@@ -93,7 +93,6 @@ pixels are generated independently of libtiff and compared by dimensions/CRC.
 [check_images.py](../../tools/check_images.py) is an optional read-only corpus
 check using tifffile/imagecodecs, with reference palette/bilevel conversion and
 before/after archive hashes. It needs external retail files and separate Python
-packages; neither is required by normal CTest or the application. Actual counts,
-tool versions and platform limits are recorded in [historical slice log](../STATUS.md#historical-checks).
+packages; neither is required by normal CTest or the application.
 Pixel CRC comparisons do not establish native OpenGL, alpha blending, UI or
 gameplay parity.

@@ -91,6 +91,5 @@ contributions retain gameplay identity. See the
 [Authored checks](../../tests/mail_address_book.cpp) cover geometry, duplicate/
 snapshot order, movement deadlines, empty/toggle behavior, selected/default/custom
 outcomes, sibling reveals, translation, failed publication and scoped teardown.
-Fixtures use no retail assets. [historical slice log](../STATUS.md#historical-checks) records terminal
-build/test/install results. Native visual/audio parity, OS-level IME usability,
+Fixtures use no retail assets. Native visual/audio parity, OS-level IME usability,
 retail playthrough and other-platform execution remain separate acceptance work.

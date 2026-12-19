@@ -88,8 +88,7 @@ checks REDSHIRT input, hex output and both synthetic dataset manifests, includin
 loose/earlier-archive precedence and malformed override failure without fallback.
 Fixtures are authored and require no retail files.
 
-Local Debug/Release and fatal ASan/UBSan resource checks are recorded in
-[historical slice log](../STATUS.md#historical-checks). Optional Linux and macOS retail dataset reads
+Optional Linux and macOS retail dataset reads
 on the macOS host each return ten definitions, ordered indices 0..9, matching
 padded first name and first bandwidth 1. Installed-probe checks run outside the
 checkout. These are data/parser checks, not native gameplay, UI, image or audio

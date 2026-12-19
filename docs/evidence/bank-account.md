@@ -80,7 +80,6 @@ shared local lifetime and full-frame painting in English/en-xa. Frontend checks
 exercise actual delivery and unchanged profile bytes/mtimes. Default/native
 comparisons remain separate from deliberate custom 17% APR behavior.
 
-[historical slice log](../STATUS.md#historical-checks) records completed checks and platform limits.
 Native interactive, font/OpenGL raster, physical/audible and other-platform parity
 remain unverified. Main bank menu, statements/transfers/loan management, interest,
 arbitrary accounts/authentication, native world effects and allocation/GPU fault

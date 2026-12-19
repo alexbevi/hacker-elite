@@ -136,6 +136,5 @@ physical-input/audio parity. No rules, catalogs, saved state or runtime API chan
 movement, empty/toggle behavior, current/captured lookup, retained fields and
 metadata, sibling pickers/reveals, custom/translated outcomes and staged failures.
 Existing address/composer/reader/Desktop checks cover shared owners. Fixtures
-use no retail assets. [historical slice log](../STATUS.md#historical-checks) records actual build/test/install
-results. Native file-index/copy semantics, visual/audio parity, OS-level IME
+use no retail assets. Native file-index/copy semantics, visual/audio parity, OS-level IME
 usability, retail playthrough and other-platform execution remain acceptance gaps.

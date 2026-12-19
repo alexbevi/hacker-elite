@@ -16,8 +16,8 @@ The [pack guide](../CONTENT_PACKS.md) owns public APIs; the
 Git retains retired APIs, migration bookkeeping and source comparisons.
 Copied-code attribution remains in [NOTICE](../../NOTICE).
 Historical next-slice and acceptance statements apply to their recorded revision;
-[STATUS](../STATUS.md) owns the current open checks. Links to the historical slice
-log explain how to retrieve its exact commands and results from Git.
+[STATUS](../STATUS.md) owns the current open checks. For commands, build results and platform
+coverage from the migration, see [historical checks](../STATUS.md#historical-checks).
 
 Independent text expectations used by tests remain in
 [login-strings.json](../../tests/fixtures/login-strings.json) and the

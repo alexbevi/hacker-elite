@@ -97,8 +97,7 @@ retained controls, cancellation, missing ownership/assets and foreign conflicts.
 Custom, silent and immediate providers are separate from default behavior.
 Provider errors, host scope/types/ranges, queue bounds and failed completion
 check discarded changes and no retries. Existing initial/gateway loading checks
-cover the shared presentation. Exact build/install/results are in
-[historical slice log](../STATUS.md#historical-checks).
+cover the shared presentation.
 
 This prepared owner is not wired into normal Desktop events, audio draining or
 session routing yet. Singleton replacement, remote-page preservation, supported

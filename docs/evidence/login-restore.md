@@ -92,8 +92,7 @@ asset-free app lifecycle passed. A v21 session created by the preceding installa
 fails v22 compatibility before missing-mask/invalid-seed work and preserves bytes
 and timestamps. Base/example bytes and all three installed NOTICE copies match.
 The configured Linux/GCC, Windows/MSVC and macOS/AppleClang CI now includes this
-installed-content contract; remote jobs were not run. Exact suite results and local
-toolchain versions are recorded in [historical slice log](../STATUS.md#historical-checks).
+installed-content contract; remote jobs were not run.
 
 These checks establish supported state/ownership and rendered execution, not native
 raster, timing, audible, gameplay or whole-language parity. Linux, Windows, arm64

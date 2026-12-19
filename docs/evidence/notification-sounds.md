@@ -90,6 +90,5 @@ reach the shared executor; dummy-device postmix observes the sum of two quarter-
 gain cues from authored constant PCM. The real Frontend path checks failed boot
 completion, explicit retry, immediate service, no duplicate refresh and new-control
 cues after restoration. The existing gateway-sound regression now expects those
-two Desktop cues. [historical slice log](../STATUS.md#historical-checks) records exact builds/tests/install
-results and compatibility checks. Physical/audible output, native runtime/raster
+two Desktop cues. Physical/audible output, native runtime/raster
 parity, allocation fault injection and other-platform execution remain separate.

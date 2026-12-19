@@ -236,8 +236,7 @@ state and preserves stored files. These fixtures do not perform an actual hack.
 The replay driver checks both chapter-two menu labels, complete English/en-xa
 welcome reveal, Skip/menu cleanup and chapter-three feedback. The existing
 default/custom chapter-one and transient restore checks remain. Static timing
-and catalog checks compare the ledger/ELF with the implemented mapping. Exact
-build/sanitizer/installed checks and their limits are in [historical slice log](../STATUS.md#historical-checks).
+and catalog checks compare the ledger/ELF with the implemented mapping.
 T11c does not close T11d's real purchase/direct-failure/bounced-success/copy/Send
 walkthrough, T5b's physical/listening/missing-row report, L3/L4/M14 or either plan.
 
@@ -296,5 +295,5 @@ it changes no production implementation, catalog, API, provider, runtime identit
 or saved format. The driver draws real frames but uses synthetic input/dummy
 audio. It does not prove physical input, listening, native raster parity, another
 OS, hosted CI, the supplied missing CPU-row failure or recurring-gameplay L3.
-Exact local checks are recorded in [historical slice log](../STATUS.md#historical-checks). Chapter 3/T12, T13 and the older
+Chapter 3/T12, T13 and the older
 migration gates remain open; keep both full plans.

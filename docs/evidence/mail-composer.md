@@ -95,7 +95,6 @@ IME preview/cancel/commit, focus/input handoff, occupied attachment slots, Clear
 local replacement, record round-trip, selected custom providers and failed
 publication/cancellation. [Desktop checks](../../tests/desktop.cpp) capture visible
 fields before real frontend autosave, exit and failed-logoff retry. Fixtures are
-authored and use no retail assets. [historical slice log](../STATUS.md#historical-checks) records terminal
-build/test/install results and platform scope. Native visual/audio parity,
+authored and use no retail assets. Native visual/audio parity,
 retail playthrough, OS-level IME usability and other-platform execution remain
 separate acceptance work.

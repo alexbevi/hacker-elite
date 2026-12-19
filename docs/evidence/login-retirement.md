@@ -112,6 +112,5 @@ state, staging rollback, bad results, scope/budget failures and no fallback.
 Pseudo and shipped French dry-run dialogs use explicit synthetic fallback fonts;
 they establish layout/data flow, not readable typography or complete language
 coverage. [App cases](../../tests/login_retirement.py) cover configuration and
-read-only smoke. Executed presets, installed results and platform limits are in
-[historical slice log](../STATUS.md#historical-checks). Native interactive parity, profile loading,
+read-only smoke. Native interactive parity, profile loading,
 concurrent storage/crash recovery and other-platform execution remain unverified.
