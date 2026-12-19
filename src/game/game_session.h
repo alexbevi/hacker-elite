@@ -89,6 +89,7 @@ struct SessionOpenResult {
     bool recovered;
     std::error_code cleanup;
 };
+using InitialOfferObserver = std::function<void(const SessionState &)>;
 using NewSessionFactory = std::function<NewSessionCandidate(ScriptCancellation)>;
 class SessionOpening {
 public:
@@ -109,9 +110,9 @@ private:
     friend class GameSession;
 
     friend SessionOpening prepareLoadedSession(const SessionStorage &, const ContentSet &,
-        const OnboardingProfile &, std::optional<StoredSession>, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *, Resources::Reader);
+        const OnboardingProfile &, std::optional<StoredSession>, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *, Resources::Reader, const InitialOfferObserver &);
     friend SessionOpening prepareUnregisteredOpening(const SessionStorage &, const ContentSet &,
-        bool, SessionRandom, const Resources::Reader &, std::uint32_t);
+        bool, SessionRandom, const Resources::Reader &, std::uint32_t, const InitialOfferObserver &);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::optional<StoredSession> stored, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
@@ -141,7 +142,7 @@ private:
 // The preparation cannot be published until it has the connected checkpoint.
 SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const ContentSet &content,
     bool defcon, SessionRandom random,
-    const Resources::Reader &resources, std::uint32_t now);
+    const Resources::Reader &resources, std::uint32_t now, const InitialOfferObserver &beforeInitialOffers = {});
 class TerminalSessionOpening;
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. A supplied world source also prepares missing
@@ -159,7 +160,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
 SessionOpening prepareLoadedSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, std::optional<StoredSession> stored, const NewSessionFactory &makeNew,
     ScriptCancellation cancellation = {}, const CompanyWorldSource *worldSource = nullptr,
-    Resources::Reader runtimeResources = {});
+    Resources::Reader runtimeResources = {}, const InitialOfferObserver &beforeInitialOffers = {});
 class SessionCompletion {
 public:
     SessionCompletion(const SessionCompletion &) = delete;

@@ -183,6 +183,15 @@ revision that generated it. [Darwin conversion evidence](evidence/session-start-
 
 ### Compare opening generation requests
 
+To observe a new standalone game at the same boundary, use a mounted resource
+set and an explicit seed. The probe uses the New Game Linux-compatible stream
+and captures the prepared world before initial offers, registration and warm-up.
+It creates no profiles or save slots. Use `defcon` or `original` to select the map.
+
+```sh
+hacker-elite-session-probe --observe-new-opening macos RESOURCES defcon SEED ICU_DATA PACK
+```
+
 Given a prepared standalone record from before initial offer generation and its
 matching profile, run the session probe with the same selected packs and mounted
 resource variant for each observation.
@@ -192,16 +201,18 @@ hacker-elite-session-probe --restore RECORD PROFILES NAME ICU_DATA PACK \
     --observe-initial-offers macos RESOURCES
 ```
 
-The probe runs the initial batch at the saved date, rank and random state.
-It reports the SHA-256 digest of the exact input record without writing the
-record or profile. The output lists resulting offers and retains up to 128
+The restore mode runs the initial batch at the saved date, rank and random
+state. It reports the SHA-256 digest of the exact input record without writing
+the record or profile. Both modes list resulting offers and retain up to 128
 parent RNG requests and 128 preorder index requests in call order. Separate
 limits keep index setup from exhausting the RNG trace. `first` and `second`
 are inclusive bounds for `random` and `random31`. For `company_index` and
 `computer_index` they are the requested one-based position and the index extent.
-The result is the returned sample or canonical index. Child factory requests
-and the rest of opening are outside this trace. Align company and bank facts
-and the sample stream before attributing a mismatch to a constructor.
+The result is the returned sample or canonical index. Both modes include
+company registration order and the known banks with their account counts.
+Child factory requests and the rest of opening are outside this trace. Align
+company and bank facts and the sample stream before attributing a mismatch to
+a constructor.
 
 ## Finish verification
 

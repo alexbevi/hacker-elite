@@ -76,8 +76,9 @@ changes. Put new native observations in the linked evidence record.
   The retained type-only substitution differs at the first employer sample
   and cannot locate a differing constructor request. The
   [opening generation probe](TESTING.md#compare-opening-generation-requests)
-  identifies the standalone checkpoint and retains parent RNG requests
-  separately from the preorder setup budget. The retained macOS comparison
+  observes either a saved checkpoint or the New Game boundary before initial
+  generation. It retains parent RNG requests separately from the preorder
+  setup budget. The retained macOS comparison
   gives the draw span for the first attempt. A matching checkpoint and
   per-request bounds under a shared stream remain open.
 - **Callback effects.** Check person and computer updates, notification triggers

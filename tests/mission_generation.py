@@ -10,6 +10,7 @@ import sys
 import tempfile
 
 from archive_probe import archive
+from session_startup import fixtures as prepare_startup_resources
 from tiff_probe import tiff
 
 
@@ -351,6 +352,18 @@ end}''')
         assert wide['requests'][128:] == draws
         assert wide['initial_random_state'] == observation['initial_random_state']
         assert wide['random_state'] == observation['random_state'] and wide['offers'] == observation['offers']
+        resources = root / 'standalone-opening'
+        resources.mkdir()
+        prepare_startup_resources(resources, base)
+        mounted_files = {path: path.stat().st_mtime_ns for path in resources.rglob('*') if path.is_file()}
+        command = [str(probe), '--observe-new-opening', 'macos', str(resources), 'defcon', '7', str(data), str(base)]
+        opened = subprocess.run(command, capture_output=True, text=True, check=True, timeout=90)
+        fresh = json.loads(opened.stdout)
+        assert fresh['opening_seed'] == 7 and fresh['rank'] == 0 and fresh['map'] == 'defcon'
+        assert fresh['companies'] and any(bank['account_count'] for bank in fresh['financial_banks'])
+        draws = [row for row in fresh['requests'] if row['operation'] in ('random', 'random31')]
+        assert draws and fresh['initial_random_state'] != fresh['random_state'] and fresh['offers']
+        assert {path: path.stat().st_mtime_ns for path in resources.rglob('*') if path.is_file()} == mounted_files
         assert {o['type'] for v in vectors for o in v['result']['offers']} == {1, 2}
         assert any(o['type'] == 2 and o['title'] == 'ALL' for v in vectors for o in v['result']['offers'])
         assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)

@@ -2,6 +2,7 @@
 
 #include "content/sha256.h"
 #include "game/company_world.h"
+#include "game/game_session.h"
 #include "game/mission_generation.h"
 #include "game/session_start_date.h"
 #include "game/session_creation.h"
@@ -44,10 +45,20 @@ nlohmann::json openingOfferObservation(const HackerElite::SessionState &world, c
             offers.push_back({{"id", mission.id}, {"type", mission.type}, {"date", offer.date},
                               {"payment", mission.payment}, {"difficulty", mission.difficulty}});
     }
+    auto companies = nlohmann::json::array();
+    if (world.companyWorld) for (const auto &company : world.companyWorld->companies)
+        companies.push_back({{"name", company.nativeName()}, {"type", company.type}});
+    nlohmann::json banks;
+    if (world.financial) {
+        banks = nlohmann::json::array();
+        for (const auto &bank : world.financial->banks)
+            banks.push_back({{"address", bank.host}, {"account_count", bank.accounts.entries().size()}});
+    }
     return {{"provider", rule.provider()}, {"gameplay_sha256", content.sha256()},
             {"date", world.date}, {"rank", world.uplinkRating},
             {"initial_random_state", sessionRandomStateJson(world.randomSeed)},
             {"random_state", sessionRandomStateJson(candidate.randomSeed)},
+            {"companies", std::move(companies)}, {"financial_banks", std::move(banks)},
             {"requests", std::move(requests)}, {"offers", std::move(offers)}};
 }
 
@@ -65,27 +76,29 @@ int main(int argc, char *argv[]) {
         const bool create=argc>1 && argument(1)=="--create";
         const bool retail=argc>1 && argument(1)=="--create-retail";
         const bool restore=argc>1 && argument(1)=="--restore";
+        const bool newOpening=argc>1 && argument(1)=="--observe-new-opening";
         const int packsAt=restore?6:start?4:retail?8:7,seedAt=start?2:retail?6:5;
-        if ((!start && !create && !retail && !restore) || argc<=packsAt) {
+        if ((!start && !create && !retail && !restore && !newOpening) || argc<=packsAt) {
             std::cerr << "Usage: hacker-elite-session-probe --start-date SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "       hacker-elite-session-probe --create PROFILE_DIRECTORY NAME MASK_TIFF SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "       hacker-elite-session-probe --create-retail RESOURCE_VARIANT RESOURCE_DIRECTORY PROFILE_DIRECTORY NAME SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "       hacker-elite-session-probe --restore RECORD PROFILE_DIRECTORY NAME ICU_DATA_FILE PACK_DIRECTORY...\n"
+                         "       hacker-elite-session-probe --observe-new-opening RESOURCE_VARIANT RESOURCE_DIRECTORY MAP SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "Creation also accepts auto for SEED. Add --locale LOCALE after pack directories for inspection.\n"
                          "With --restore, add --observe-initial-offers RESOURCE_VARIANT RESOURCE_DIRECTORY for a read-only generation trace.\n";
             return 2;
         }
         SessionRandom random(0);
+        std::uint32_t seed{};
         if (!restore) {
             const auto text = argument(seedAt);
-            if (!start && text == "auto") {
+            if (!start && !newOpening && text == "auto") {
                 random = acquireSessionRandom();
             } else {
-                std::uint32_t seed{};
                 const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), seed);
                 if (error != std::errc{} || end != text.data() + text.size())
                     throw std::runtime_error("Invalid unsigned 32-bit seed");
-                random = SessionRandom(seed);
+                random = newOpening ? SessionRandom::fromLinuxSeed(seed) : SessionRandom(seed);
             }
         }
         const IcuData data{std::filesystem::path(argv[restore?5:seedAt+1])};
@@ -104,6 +117,27 @@ int main(int argc, char *argv[]) {
             } else directories.emplace_back(argv[i]);
         }
         const auto content = ContentSet::load(directories, &data);
+        if (newOpening) {
+            const auto map = argument(4);
+            if (map != "defcon" && map != "original")
+                throw std::runtime_error("Opening observation map must be defcon or original");
+            const auto variant = argument(2);
+            const std::filesystem::path directory(argv[3]);
+            Resources resources;
+            resources.load(directory, resourceVariant(variant));
+            nlohmann::json observation;
+            (void)prepareUnregisteredOpening(SessionStorage(directory), content, map == "defcon", random,
+                resources.reader(), 0, [&](const SessionState &world) {
+                    observation = openingOfferObservation(world, content, resources.reader());
+                });
+            if (observation.is_null())
+                throw std::runtime_error("The selected opening did not prepare initial offers");
+            observation["opening_seed"] = seed;
+            observation["map"] = map;
+            observation["resource_variant"] = variant;
+            std::cout << observation.dump(2) << '\n';
+            return 0;
+        }
         if(restore) {
             OnboardingProfile expected;
             const auto read=OnboardingProfiles(std::filesystem::path(argv[3])).load(argument(4),expected);

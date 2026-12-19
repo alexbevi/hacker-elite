@@ -225,7 +225,7 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
       _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
 SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const ContentSet &content,
     bool defcon, SessionRandom random,
-    const Resources::Reader &resources, std::uint32_t now) {
+    const Resources::Reader &resources, std::uint32_t now, const InitialOfferObserver &beforeInitialOffers) {
     if (!supportsOpeningBeforeGatewaySelection(content))
         throw std::logic_error("The selected initializer needs the gateway choice");
     const OnboardingProfile profile{{std::string(SessionState::unregisteredPlayerName), {}}, {0, defcon},
@@ -237,7 +237,7 @@ SessionOpening prepareUnregisteredOpening(const SessionStorage &storage, const C
     }, [read = resources](std::string_view path) { return read.read(path); }};
     auto opening = prepareLoadedSession(storage, content, profile, {}, [&](ScriptCancellation cancellation) {
         return createOpeningSession(content, profile, source.mask(), random, std::move(cancellation));
-    }, {}, &source, resources);
+    }, {}, &source, resources, beforeInitialOffers);
     opening._clock->rebase(now);
     opening._menuResources = resources;
     return opening;
@@ -300,7 +300,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
 }
 SessionOpening prepareLoadedSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, std::optional<StoredSession> stored, const NewSessionFactory &makeNew,
-    ScriptCancellation cancellation, const CompanyWorldSource *worldSource, Resources::Reader runtimeResources) {
+    ScriptCancellation cancellation, const CompanyWorldSource *worldSource, Resources::Reader runtimeResources,
+    const InitialOfferObserver &beforeInitialOffers) {
     checkCancellation(cancellation);
     const auto started = std::chrono::steady_clock::now();
     auto state = std::make_unique<SessionState>();
@@ -397,6 +398,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
             if (!mask) mask = loadSessionMask(runtimeResources, state->profile.gateway.defcon);
             return *mask;
         }, [read = runtimeResources](std::string_view key) { return read.read(key); }};
+        if (beforeInitialOffers) beforeInitialOffers(*state);
         *state = prepareInitialMissionOffers(content, *state, cancellation, worldSource ? worldSource : &generationSource);
     }
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
