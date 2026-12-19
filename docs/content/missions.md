@@ -1462,6 +1462,10 @@ The [scheduled generation check](../../tests/academic_mission_generation.cpp)
 reopens copies of one generated offer. At rank 3 it is visible and Contact can
 assign it after Accept declines. At rank 4, Accept assigns it directly. Both
 paths preserve its objective and terms across another save and reopen.
+An expiry branch preserves the generated offer at exactly 30 days. The next
+weekly sweep removes it from the second board row and leaves the first row
+intact. A prepared Accept cannot restore the expired offer, and the removal
+and next sweep persist across reopening.
 The [MS8c5c paid journey](../evidence/academic-records.md#ms8c5c-paid-academic-journey)
 checks default/custom generation through existing Desktop controllers, real
 qualification edits, incomplete retry, payment and Finance/Status. A test-only

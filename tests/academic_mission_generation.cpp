@@ -66,6 +66,14 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
 }
+void authenticateToBoard(GameSession &game, const ContentSet &content, const OnboardingProfile &profile) {
+    auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+    game.commitConnection(connection);
+    auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
+    require(login.has_value(), "Cannot authenticate to the restored academic offer board");
+    game.commitAuthentication(*login);
+}
+
 void admitScheduledOffer(const ContentSet &content, SessionState checkpoint, const fs::path &root) {
     const auto offer = checkpoint.missionBoard->offers.front();
     const auto &mission = offer.mission;
@@ -91,11 +99,7 @@ void admitScheduledOffer(const ContentSet &content, SessionState checkpoint, con
         GameSession game;
         auto opening = prepareSession(storage, content, profile, {});
         game.publish(opening, content);
-        auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
-        game.commitConnection(connection);
-        auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
-        require(login.has_value(), "Cannot authenticate to the restored academic offer board");
-        game.commitAuthentication(*login);
+        authenticateToBoard(game, content, profile);
 
         const auto &live = *game.state();
         require(live.missionBoard == checkpoint.missionBoard && game.missionOfferVisible(mission.id),
@@ -133,6 +137,79 @@ void admitScheduledOffer(const ContentSet &content, SessionState checkpoint, con
         require(restored.state()->sameWorld(live) && restored.state()->generation == live.generation,
                 "The generated academic assignment changed on reopen");
     }
+}
+
+void expireScheduledOffer(GameSession &game, const ContentSet &content, const SessionStorage &storage) {
+    constexpr std::uint32_t day = 86400;
+    constexpr std::uint32_t week = 7 * day;
+    auto &checkpoint = *game.state();
+    checkpoint.initializedWorld.emplace();
+    Test::addUplinkInternalServices(checkpoint);
+    const auto profile = checkpoint.profile;
+
+    auto &board = *checkpoint.missionBoard;
+    const auto offer = board.offers.front();
+    auto first = offer;
+    first.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+    // The first row is exempt from expiry. Preserve the generated offer's date and put it second.
+    board.offers.insert(board.offers.begin(), first);
+    const auto cutoff = offer.date + 30 * day;
+    checkpoint.uplinkRating = offer.acceptRating;
+    checkpoint.date = cutoff;
+    checkpoint.worldNextUpdate = cutoff - 1;
+    checkpoint.loanInterestNext = cutoff + 2 * week;
+    for (auto &event : checkpoint.worldSchedule->events)
+        event.date = event.kind == WorldEventKind::OfferExpiry ? cutoff - 1 : *checkpoint.loanInterestNext;
+    std::ranges::sort(checkpoint.worldSchedule->events, {}, [](const WorldEvent &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    game.save(storage, content);
+
+    GameSession atCutoff;
+    auto opening = prepareSession(storage, content, profile, {});
+    atCutoff.publish(opening, content);
+    auto sweep = atCutoff.prepareLiveWorldUpdate();
+    atCutoff.commitSecurity(sweep);
+    auto &afterCutoff = *atCutoff.state();
+    require(afterCutoff.missionBoard->offers == std::vector{first, offer} &&
+                afterCutoff.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == cutoff - 1 + week,
+            "The exact 30-day cutoff removed the academic offer or changed the expiry cadence");
+    afterCutoff.date = cutoff + week;
+    afterCutoff.worldNextUpdate = afterCutoff.date - 1;
+    atCutoff.save(storage, content);
+
+    GameSession later;
+    auto next = prepareSession(storage, content, profile, {});
+    later.publish(next, content);
+    authenticateToBoard(later, content, profile);
+    const auto &live = *later.state();
+    const auto before = live;
+    auto accept = later.prepareMissionAdmission(offer.mission.id, content);
+    require(accept.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(before),
+            "The generated academic offer should remain admissible until the scheduled sweep");
+    auto expiry = later.prepareLiveWorldUpdate();
+    later.commitSecurity(expiry);
+    require(live.missionBoard->offers == std::vector{first} &&
+                live.missionBoard->nextMissionId == before.missionBoard->nextMissionId &&
+                live.missions == before.missions && live.account == before.account &&
+                live.companyWorld == before.companyWorld && live.randomSeed == before.randomSeed &&
+                live.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == cutoff - 1 + 2 * week,
+            "The weekly sweep removed the wrong offer or changed unrelated academic state");
+    const auto expired = live;
+    bool stale = false;
+    try {
+        later.commitMissionAdmission(accept);
+    } catch (const std::logic_error &) {
+        stale = true;
+    }
+    require(stale && live.sameWorld(expired), "A prepared Accept revived the expired academic offer");
+
+    auto leave = later.prepareConnection({"127.0.0.1"}, false, content);
+    later.commitConnection(leave);
+    later.save(storage, content);
+    const auto reopened = prepareSession(storage, content, profile, {});
+    require(reopened.state()->sameWorld(live) && reopened.state()->generation == live.generation,
+            "The expired academic offer or its next sweep changed on reopen");
 }
 
 void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
@@ -186,6 +263,7 @@ void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
     require(reopened.state()->sameWorld(after), "Academic batch changed across reopening");
     std::cout << Json{{"scheduled", true}, {"date", after.date}, {"result", summary(*reopened.state(), content)}} << '\n';
     admitScheduledOffer(content, *reopened.state(), root);
+    expireScheduledOffer(game, content, storage);
 }
 
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
