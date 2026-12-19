@@ -16,6 +16,11 @@ from public_service_entry import prepare
 from tiff_probe import tiff
 
 
+def voice_analyser_controls(root):
+    for suffix in ['', '_h', '_c']:
+        (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
+
+
 def selected_lan_cases(arguments):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False,
                                      usage='%(prog)s BINARY DATA BASE (--lan-force | --lan-subnet) [--case CASE]')
@@ -190,6 +195,7 @@ if __name__ == '__main__':
             sys.exit(0)
         if '--lan-main-server-guard' in sys.argv:
             name = 'lan-main-server-guard'
+            voice_analyser_controls(root)
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
             replacement(root, base, name, [('world.lan', 'lan-factory-v1', """
                 return {lan_computer=function(company)
@@ -323,8 +329,7 @@ if __name__ == '__main__':
                 messages={key: message('invalid\ncaption')}, replaces=[key])
             manifest['dependencies'] = {'org.hackerelite.base': model['version']}
             write_json(root / name / 'manifest.json', manifest)
-        for suffix in ['', '_h', '_c']:
-            (root / f'graphics/software/play{suffix}.tif').write_bytes(tiff(15, 15, 3, bytes([50, 120, 130]) * 225))
+        voice_analyser_controls(root)
         if any(flag in sys.argv for flag in ('--lan', '--lan-locks', '--lan-generated')):
             (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([20, 120, 200]) * 300))
         if '--lan-locks' in sys.argv:

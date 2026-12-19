@@ -3788,6 +3788,34 @@ void guardedMainServerResume(Fixture &f, SDL_Renderer &renderer, bool allOpen) {
                     std::ranges::equal(game.lanPath(), mainPath) && game.lanConnectionEpoch() == connection &&
                     !game.remoteIdentity() && t.button("lan_main_server_ok")->bounds.w,
                 "Closing LAN View did not retain the main-server welcome");
+        game.state()->speed = 1;
+        t.click("lan_main_server_ok");
+        t.row(SecurityChallengeKind::Password);
+        t.button("passwordscreen_password")->caption = "server-code";
+        t.frames(5);
+        require(f.level(SecurityChallengeKind::Password) == 1, "Saved main server did not accept its fixture password");
+        t.click("highsecurity_proceed");
+        require(!game.remotePrincipal() && !game.permitsRemote(RemoteOperation::ListFiles),
+                "Password alone granted Files access");
+        t.voice();
+        t.click("highsecurity_proceed");
+        t.frames(10);
+        require(game.currentLanNode()->id == main && game.lanConnectionEpoch() == connection &&
+                    game.permitsRemote(RemoteOperation::ListFiles),
+                "Completed checks did not grant Files at the main server");
+        t.click(t.menu(0));
+        t.frames(10);
+        require(t.button("fileserverscreen_maintitle")->caption == "Main Server", "Files did not open");
+        t.click("fileserverscreen_click 3 " + f.address);
+        t.frames(10);
+        require(t.desktop.buttons().get(t.menu(0)) != nullptr, "Files did not return to the menu");
+        t.click("hud_lanview");
+        t.click("lan_back");
+        require(game.currentLanNode()->id == main && std::ranges::equal(game.lanPath(), staged) &&
+                    game.permitsRemote(RemoteOperation::ListFiles), "Staged Back changed active authority");
+        t.click("lan_connect");
+        require(game.currentLanNode()->id == hub && game.lanConnectionEpoch() == connection &&
+                    !game.permitsRemote(RemoteOperation::ListFiles), "Entering the hub retained main-server authority");
         return;
     }
     const auto inspectMain = [&] {

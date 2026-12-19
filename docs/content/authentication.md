@@ -1149,7 +1149,9 @@ same fully discovered approach with one guard enabled and with both guards
 open. The remaining guard blocks staging and keeps the router page. The
 all-open save admits the main server's welcome on the existing connection
 with authentication still pending. Closing and reopening LAN View keeps the
-active page and staged route in both cases.
+active page and staged route in both cases. The all-open replay completes the
+two challenges, opens Files, and closes it back to the main-server menu.
+Returning to the hub on the same connection drops the main-server grant.
 [Native mapping](../evidence/ordinary-missions.md#main-server-guard-locks)
 · [Force and Probe timing](../evidence/ordinary-missions.md#force-and-probe-in-one-cpu-cycle)
 
