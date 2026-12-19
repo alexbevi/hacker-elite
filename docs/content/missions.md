@@ -1605,6 +1605,10 @@ terms come from the single-file builder. The candidate retains its new file,
 Contact terms, board position and consumed RNG. The C++ host checks the
 kind and permits at most one offer per gate. The [opening calendar](sessions.md#session-starting-date-and-world-warm-up)
 sets the gates and controls their order relative to the scheduler.
+[The generation check](../../tests/mission_generation.cpp) drives the final
+warm-up iteration with same-owner pairs for theft and deletion. It verifies the
+redrawn pair's offer and file, along with the RNG state, after the resulting
+world is saved and reopened.
 
 ## Scheduled world events
 

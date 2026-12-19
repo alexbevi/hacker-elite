@@ -4,8 +4,10 @@
 #include "content/sha256.h"
 #include "resources/detail.h"
 #include "debug/log.h"
+#include "game/game_date.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
+#include "game/session_security.h"
 #include "profiles/onboarding_identity.h"
 #include "mission_generation_world_fixture.h"
 #include <algorithm>
@@ -1030,6 +1032,70 @@ void indexedCompanies(const ContentSet &content, const SessionState &initial, co
     }
 }
 
+void verifyWarmupStarterRedraw(const ContentSet &content, const SessionState &initial,
+                               const CompanyWorldSource &source, const fs::path &root) {
+    constexpr auto generation = WorldEventKind::MissionGeneration;
+    Resources resources;
+    resources.load(root / "all-file-resources", ResourceVariant::MacOS);
+    const auto reader = resources.reader();
+    const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0});
+    require(cutoff.has_value(), "Missing warm-up cutoff date");
+    for (const auto [seed, deletion] : {std::pair{10u, false}, std::pair{1u, true}}) {
+        auto world = initial;
+        world.generation = 0;
+        world.bootComplete = false;
+        world.date = cutoff->seconds();
+        world.worldNextUpdate = world.date + 86400;
+        world.randomSeed = seed;
+        world.companyWorld->computers[3].running = false;
+        world.worldSchedule = WorldSchedule{};
+        world.worldSchedule->missionDueEnabled = false;
+        const auto later = world.date + 1000000;
+        for (auto kind : {generation, WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
+                          WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
+            world.worldSchedule->insert(kind, later);
+        world.loanInterestNext = later;
+
+        auto expected = world;
+        SessionRandom calendar(seed);
+        const auto hours = static_cast<int>(scaled(calendar, 12)) - 6;
+        const auto minutes = scaled(calendar, 60);
+        expected.date = static_cast<std::uint32_t>(std::int64_t(world.date) + 86401 + hours * 3600 + minutes * 60);
+        expected.randomSeed = calendar.state();
+        MissionGeneration rule(content);
+        for (const bool deleteFiles : {false, true}) {
+            SessionRandom gate(expected.randomSeed);
+            const bool selected = scaled(gate, 5) == 0;
+            if (deleteFiles == deletion) {
+                require(selected && scaled(gate, 2) == 0 && scaled(gate, 1) == 0,
+                        "The selected warm-up gate did not draw a same-owner pair");
+            }
+            expected.randomSeed = gate.state();
+            if (selected) expected = rule.starter(expected, deleteFiles, source);
+        }
+        SessionSecurity security(content, world, {}, reader);
+        security.warmUp(world, source);
+        require(world.sameWorld(expected), "Warm-up skipped a starter redraw or changed its file, RNG or schedule");
+        const auto offer = std::ranges::find(world.missionBoard->offers, deletion ? 2u : 1u,
+                                            [](const auto &row) { return row.mission.type; });
+        require(offer != world.missionBoard->offers.end() && offer->date == world.date && offer->minimumRating == 2 &&
+                    offer->mission.contact == "jobs@Another" && offer->mission.target == Test::companyInternal,
+                "The warm-up redraw lost its target, viewing rank or employer");
+        (void)summary(world, content);
+
+        const auto home = root / (deletion ? "starter-deletion-save" : "starter-theft-save");
+        fs::copy(root / "profiles", home, fs::copy_options::recursive);
+        const SessionStorage storage(home);
+        storage.save(world, content);
+        auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
+        require(saved.state()->generation == world.generation && saved.state()->randomSeed == world.randomSeed &&
+                    saved.state()->missionBoard == world.missionBoard &&
+                    saved.state()->findHost(Test::companyInternal)->files == world.findHost(Test::companyInternal)->files &&
+                    saved.state()->worldSchedule == world.worldSchedule,
+                "Reopening the warm-up save changed the starter offer, file or saved continuation");
+    }
+}
+
 void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     IcuData data(dataFile);
     const auto content = ContentSet::load({base}, &data);
@@ -1084,6 +1150,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     scheduledTargetWithBypasses(content, initial, root / "bypass-profiles");
     generationAtSecurityReset(content, initial, root);
     scheduledSameOwnerFileBirth(content, initial, source, root);
+    verifyWarmupStarterRedraw(content, initial, source, root);
     nativeFileDeclines(content, initial, source);
     indexedCompanies(content, initial, source);
     {
