@@ -87,12 +87,35 @@ def inspect(job, wait):
         return json.loads(result.read_text())
 
 
+def find_jobs(jobs, checkpoint):
+    checkpoint = checkpoint.resolve(strict=True)
+    current = digest(checkpoint)
+    matches = []
+    for path in jobs.glob('replay-*/request.json'):
+        job = path.parent
+        # A concurrent launch writes the request before opening its worker lock.
+        if not (job / 'active.lock').exists():
+            continue
+        request = json.loads(path.read_text())
+        if request['checkpoint'] != str(checkpoint):
+            continue
+        result = inspect(job, wait=False)
+        matches.append((path.stat().st_mtime_ns, {
+            'job': str(job.resolve()), 'state': result['state'],
+            'checkpoint_matches': request['sha256'] == current,
+        }))
+    matches.sort(key=lambda entry: entry[0], reverse=True)
+    return [entry for _, entry in matches]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
     launch = actions.add_parser('start')
-    launch.add_argument('--jobs', type=Path, default=ROOT / 'evidence-local/replays')
-    launch.add_argument('--checkpoint', type=Path, required=True)
+    lookup = actions.add_parser('find', help='list jobs for a checkpoint path, newest first')
+    for action in (launch, lookup):
+        action.add_argument('--jobs', type=Path, default=ROOT / 'evidence-local/replays')
+        action.add_argument('--checkpoint', type=Path, required=True)
     launch.add_argument('--against', type=Path, help='completed standalone Arunmor ending trace')
     launch.add_argument('--through', choices=STAGES, help='compare through this completed stage')
     launch.add_argument('--calibration', type=Path, help='isolated criminal-difficulty calibration log')
@@ -106,6 +129,9 @@ def main():
     for action in ('status', 'wait'):
         actions.add_parser(action).add_argument('job', type=Path)
     args = parser.parse_args()
+    if args.action == 'find':
+        print(json.dumps(find_jobs(args.jobs, args.checkpoint), indent=2))
+        return 0
     if args.action == 'start':
         return start(args)
     if args.action == 'calibrate':

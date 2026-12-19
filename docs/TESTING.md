@@ -110,6 +110,13 @@ directory. From the working directory the command expects, run
 Use a separate output save for the replay. The printed path is the job ID.
 Keep it in the current handoff while other independent work runs.
 
+To recover a job ID, run `python3 tools/replay_job.py find --checkpoint INPUT`.
+This lists jobs for that resolved path newest first, including running jobs and
+failures. `checkpoint_matches` compares the current bytes with the launch digest.
+Check the command and working directory in `request.json` and verify the relevant
+source, binary, pack and fixture revisions before relying on an earlier result.
+The lookup checks one input file and never launches a replay.
+
 `python3 tools/replay_job.py wait JOB` blocks until the worker exits and returns
 its result and trace path. Use `status JOB` for a single nonblocking inspection
 when resuming. The job retains its command, working directory and input SHA-256

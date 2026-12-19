@@ -28,13 +28,34 @@ class ReplayJob(unittest.TestCase):
         self.assertEqual(run.returncode, code, run.stdout + run.stderr)
         return json.loads(run.stdout)
 
+    def find(self, checkpoint=None):
+        return json.loads(subprocess.check_output([sys.executable, TOOL, 'find', '--jobs', self.root,
+                                                   '--checkpoint', checkpoint or self.checkpoint], timeout=10))
+
+    def test_find_distinguishes_paths_and_changed_checkpoints(self):
+        first = self.start('pass')
+        self.result('wait', first)
+        other = self.root / 'other'
+        other.write_bytes(self.checkpoint.read_bytes())
+        self.assertEqual(self.find(other), [])
+        self.checkpoint.write_bytes(b'next')
+        second = self.start('raise SystemExit(7)')
+        self.result('wait', second, 1)
+        self.assertEqual(self.find(), [
+            {'job': str(second), 'state': 'failed', 'checkpoint_matches': True},
+            {'job': str(first), 'state': 'finished', 'checkpoint_matches': False},
+        ])
+
     def test_background_completion(self):
         import os
         gate = self.root / 'gate'
         os.mkfifo(gate)
         job = self.start('import sys; print(open(sys.argv[1]).read())', gate)
         self.assertEqual(self.result('status', job)['state'], 'running')
-        gate.write_text('finished replay')
+        try:
+            self.assertEqual(self.find()[0]['state'], 'running')
+        finally:
+            gate.write_text('finished replay')
         self.assertEqual(self.result('wait', job)['state'], 'finished')
         self.assertEqual((job / 'trace.log').read_text().strip(), 'finished replay')
 

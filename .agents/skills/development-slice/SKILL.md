@@ -26,7 +26,8 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
    `--build-dir build/release`. Check the [recipe](../../../docs/testing/recipes.md)
    for cases. Keep Debug for assertion-sensitive work. Before starting a long
    [replay](../../../docs/TESTING.md#background-mission-replays), inspect the
-   previous job's request, result and trace. Reuse passing results only when
+   previous job's request, result and trace. Recover a missing job ID with
+   `python3 tools/replay_job.py find --checkpoint INPUT`. Reuse passing results only when
    the command and relevant inputs still match. Wait on a running job. Keep
    its checkpoint, sources, pack and fixtures stable while reviewing independent
    evidence. A changed input invalidates the result even if CTest passed.
@@ -37,9 +38,11 @@ description: Implement, verify and locally commit one bounded Hacker Elite chang
    For direct driver runs, preserve CTest's environment and working directory.
    Check fixture assumptions and setup cost before broadening a failing run.
    Once the focused check passes, run the affected registered checks, including
-   integration or custom-provider coverage where relevant. Update STATUS and
-   AUDIT when their tracked scope changes and remove completed plan rows. At
-   diff review, identify any updated contract and check for superseded prose.
+   integration or custom-provider coverage where relevant. Record native findings
+   once in the evidence owner. Update the plan when the next action, blocker or
+   acceptance criterion changes. Remove completed rows. Update STATUS for scope
+   or acceptance changes and AUDIT for delivered capabilities. Link to evidence
+   instead of repeating replay results. Remove superseded contract text.
    A new doc needs a durable question and a link from the active index. Keep
    current verification in the handoff and completed work in Git.
 4. **Integrate.** Stage only this slice, inspect the staged diff, run
