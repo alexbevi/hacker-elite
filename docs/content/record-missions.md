@@ -442,6 +442,9 @@ is a separate policy and does not fabricate those answers.
 The [authored record mission check](../../tests/record_mission.cpp) reopens
 assignments admitted through both paths. The offer ID, objective and authored
 terms survive, including any accepted change to payment and payment status.
+It also follows an authored record offer through the scheduled 30-day cutoff
+and the next weekly expiry sweep. After reopening, the expired ID is unavailable
+to Accept and the surviving offer remains admissible.
 
 world.mail gains record_result(index: integer) -> string during process. It
 requires a remaining type-4 assignment and captured claim. C++ snapshots canonical

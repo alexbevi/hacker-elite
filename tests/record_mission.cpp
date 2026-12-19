@@ -229,6 +229,70 @@ void offers(const ContentSet &content, const fs::path &root) {
             failed.state().mail->neuromancerScore == 0 && failed.state().findComputer(target)->records == bank,
             "Record abandonment changed records, refunded payment or applied completion score"); abandon.session.commitMailSend(failed);
 }
+void offerExpiry(const ContentSet &content, const fs::path &root) {
+    Fixture expiry(content, root / "record-expiry");
+    auto &initial = *expiry.session.state();
+    initial.missions.clear();
+    auto &board = *initial.missionBoard;
+
+    constexpr std::uint32_t day = 86400;
+    constexpr std::uint32_t week = 7 * day;
+    const auto deadline = initial.date;
+    board.offers.front().date = deadline + 1 - 30 * day;
+    const auto candidate = board.offers.front();
+    auto survivor = candidate;
+    survivor.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+    survivor.date = deadline - 40 * day;
+    // Keep a separate first entry so the record offer is subject to expiry.
+    board.offers.insert(board.offers.begin(), survivor);
+    initial.loanInterestNext = deadline + 100 * week;
+    for (auto &event : initial.worldSchedule->events)
+        event.date = event.kind == WorldEventKind::OfferExpiry ? deadline : *initial.loanInterestNext;
+    std::ranges::sort(initial.worldSchedule->events, {}, [](const WorldEvent &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    const SessionStorage storage(expiry.home);
+    expiry.session.save(storage, content);
+
+    const auto advance = [](GameSession &game, std::uint32_t now) {
+        auto &world = *game.state();
+        world.date = now;
+        world.worldNextUpdate = now - 1;
+        auto update = game.prepareWorldUpdate();
+        game.commitSecurity(update);
+    };
+    Fixture boundary(content, expiry.home, true);
+    advance(boundary.session, deadline + 1);
+    const auto &atCutoff = *boundary.session.state();
+    require(atCutoff.missionBoard->offers == std::vector{survivor, candidate} &&
+                atCutoff.worldSchedule->firstDeadline(WorldEventKind::OfferExpiry) == deadline + week,
+            "The cutoff sweep changed the record offer or lost the next expiry");
+    boundary.session.save(storage, content);
+
+    Fixture later(content, expiry.home, true);
+    const auto accountBefore = later.session.state()->account;
+    advance(later.session, deadline + week + 1);
+    const auto &after = *later.session.state();
+    require(after.missionBoard->offers == std::vector{survivor} &&
+                after.missions.empty() && after.account == accountBefore,
+            "Scheduled expiry changed the wrong offer, assignment or account");
+    later.session.save(storage, content);
+
+    Fixture expired(content, expiry.home, true);
+    expired.authenticate();
+    const auto available = expired.session.prepareMissionAdmission(survivor.mission.id, content);
+    require(available.outcome() == MissionAdmissionOutcome::Accepted, "The surviving offer was not admissible");
+    bool missing = false;
+    try {
+        (void)expired.session.prepareMissionAdmission(candidate.mission.id, content);
+    } catch (const std::invalid_argument &) {
+        missing = true;
+    }
+    const auto &reopened = *expired.session.state();
+    require(missing && reopened.missionBoard->offers == std::vector{survivor} &&
+                reopened.missions.empty() && reopened.account == accountBefore,
+            "Expired record offer remained admissible or changed unrelated state");
+}
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
     const IcuData icu(data);
     const auto load = [&](std::vector<fs::path> extra) { extra.insert(extra.begin(),base); return ContentSet::load(extra,&icu); };
@@ -239,6 +303,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const auto broken = load({root/"initial",root/"predicates/failure"}), rewardError = load({root/"initial",root/"reward-error"});
     failures(content,broken,rewardError,root);
     const auto board = load({root/"initial",root/"board"}); offers(board,root);
+    offerExpiry(board, root);
     for (const auto kind : {"initial","board"})
         for (const auto variant : {"missing-objective","duplicate-objective","duplicate-contact","duplicate-text",
                 "phase-objective","unknown-id","long-record","contact-overflow","wrong-family","late-error","old-feature"})
@@ -248,7 +313,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 createSession(selected,p,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
             });
     rejects([&] { load({root/"retired-mail"}); });
-    std::cout << "Authored record missions/offers, retry/payment, Contact, abandonment and deferred rollback passed\n";
+    std::cout << "Authored record missions/offers, retry/payment, Contact, expiry, abandonment and deferred rollback passed\n";
 }
 }
 #ifdef _WIN32
