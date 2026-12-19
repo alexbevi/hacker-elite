@@ -781,7 +781,10 @@ For a focused iteration on a configured Release build, run
 This starts from the generated first save and stages the ARC ending deadlines.
 It checks the GrandTour grant, event order, award and terminal reload.
 Use `directory-tie` for Directory retirement and Agent creation or `inquiry-tie`
-for the inquiry callback orders. Omit `--case` for the complete campaign group.
+for the inquiry callback orders. Use `grand-tour-journey` for the existing
+standalone journey from the generated first save through the inquiry, earned
+ARC assignments and GrandTour terminal save. It also runs the Arunmor branch
+checks that share that opening. Omit `--case` for the complete campaign group.
 The driver allows seven minutes per selected case and 22 minutes for the group.
 Playable customer-account acceptance remains separate.
 

@@ -7073,7 +7073,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcEndingTie };
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcEndingTie, GrandTourJourney };
 
 void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &checkpoint, const std::string &mainframe) {
@@ -8098,9 +8098,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Generated ARC ending tie passed\n";
             return;
         }
-        if (scope == StartupScope::InquiryTie) {
+        if (scope == StartupScope::GrandTourJourney || scope == StartupScope::InquiryTie) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
-            std::cout << "Saved inquiry callback orders passed\n";
+            std::cout << (scope == StartupScope::GrandTourJourney ? "GrandTour journeys passed\n" :
+                                                                 "Saved inquiry callback orders passed\n");
             return;
         }
         if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryTie) {
@@ -8744,6 +8745,7 @@ int main(int argc, char **argv) {
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
+            else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
             else throw std::invalid_argument("Unknown startup scenario: " + std::string(option));
         } else if (argc != 5) {
             throw std::invalid_argument("Expected ROOT DATA BASE FONT [SCENARIO]");

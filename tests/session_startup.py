@@ -271,7 +271,7 @@ end}}''')
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
-    cases = ("directory-tie", "inquiry-tie", "arc-ending-tie")
+    cases = ("directory-tie", "inquiry-tie", "arc-ending-tie", "grand-tour-journey")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
     timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320}
