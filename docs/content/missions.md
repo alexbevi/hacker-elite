@@ -1458,6 +1458,10 @@ Subject/qualification pools, filtering and reuse belong to Lua, independently of
 the population rule's distinct qualification pool. C++ does not parse degree classes.
 English academic briefs and Contact answers use the missions.academic catalog
 family. Record and fragment identities remain separate Lua data.
+The [scheduled generation check](../../tests/academic_mission_generation.cpp)
+reopens copies of one generated offer. At rank 3 it is visible and Contact can
+assign it after Accept declines. At rank 4, Accept assigns it directly. Both
+paths preserve its objective and terms across another save and reopen.
 The [MS8c5c paid journey](../evidence/academic-records.md#ms8c5c-paid-academic-journey)
 checks default/custom generation through existing Desktop controllers, real
 qualification edits, incomplete retry, payment and Finance/Status. A test-only

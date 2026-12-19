@@ -5,6 +5,7 @@
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
+#include "software_market_world_fixture.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -65,6 +66,75 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
 }
+void admitScheduledOffer(const ContentSet &content, SessionState checkpoint, const fs::path &root) {
+    const auto offer = checkpoint.missionBoard->offers.front();
+    const auto &mission = offer.mission;
+    require(offer.minimumRating == 3 && offer.acceptRating == 4 && mission.recordChange,
+            "Scheduled offer lacks the expected academic objective and separate rank thresholds");
+    checkpoint.initializedWorld.emplace();
+    Test::addUplinkInternalServices(checkpoint);
+    const auto profile = checkpoint.profile;
+    auto registration = profile;
+    registration.stage = OnboardingProfile::Stage::GatewaySelected;
+    for (const bool contact : {false, true}) {
+        const auto home = root / (contact ? "scheduled-academic-contact" : "scheduled-academic-accept");
+        fs::create_directory(home);
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
+                "Cannot create generated academic admission profile");
+        const SessionStorage storage(home);
+        auto input = checkpoint;
+        input.generation = 0;
+        input.uplinkRating = contact ? 3 : 4;
+        storage.save(input, content);
+
+        GameSession game;
+        auto opening = prepareSession(storage, content, profile, {});
+        game.publish(opening, content);
+        auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+        game.commitConnection(connection);
+        auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
+        require(login.has_value(), "Cannot authenticate to the restored academic offer board");
+        game.commitAuthentication(*login);
+
+        const auto &live = *game.state();
+        require(live.missionBoard == checkpoint.missionBoard && game.missionOfferVisible(mission.id),
+                "The generated academic offer changed or was hidden after reopening");
+        const auto before = live;
+        auto admission = game.prepareMissionAdmission(mission.id, content);
+        require(live.sameWorld(before) &&
+                    admission.outcome() == (contact ? MissionAdmissionOutcome::InsufficientRating :
+                                                       MissionAdmissionOutcome::Accepted),
+                "Academic automatic admission used the wrong rank or published before commit");
+        game.commitMissionAdmission(admission);
+        if (contact) {
+            require(live.sameWorld(before), "Refusing automatic admission changed the academic offer");
+            auto conversation = game.prepareMissionContact(mission.id, content);
+            require(conversation.outcome() == MissionContactOutcome::Eligible,
+                    "Contact did not open at the academic viewing threshold");
+            game.commitMissionContact(conversation);
+            auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            require(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(before),
+                    "Academic Contact changed the offer before agreement was committed");
+            game.commitMissionContact(agreement);
+        }
+
+        auto assignments = before.missions;
+        assignments.push_back(mission);
+        require(live.missions == assignments && live.missionBoard->offers.empty() &&
+                    live.missionBoard->nextMissionId == before.missionBoard->nextMissionId &&
+                    live.account == before.account && live.companyWorld == before.companyWorld &&
+                    live.worldSchedule == before.worldSchedule && live.randomSeed == before.randomSeed,
+                "Academic admission changed terms, balance, records or the scheduled continuation");
+        auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(leave);
+        game.save(storage, content);
+        const auto restored = prepareSession(storage, content, profile, {});
+        require(restored.state()->sameWorld(live) && restored.state()->generation == live.generation,
+                "The generated academic assignment changed on reopen");
+    }
+}
+
 void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
     Json scenario;
     std::ifstream(root / "scheduled-case.json") >> scenario;
@@ -115,6 +185,7 @@ void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
     const auto reopened = prepareSession(storage, content, profile, {});
     require(reopened.state()->sameWorld(after), "Academic batch changed across reopening");
     std::cout << Json{{"scheduled", true}, {"date", after.date}, {"result", summary(*reopened.state(), content)}} << '\n';
+    admitScheduledOffer(content, *reopened.state(), root);
 }
 
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {

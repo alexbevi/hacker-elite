@@ -213,7 +213,8 @@ if __name__ == '__main__':
         second = expected(dict(scheduled_case, seed=first['seed']), scheduled['date'])
         assert second['seed'] == 884131600 and second['next'] == 3
         offer, = second['offers']
-        assert (offer['record'], offer['payment'], offer['id']) == ('Synthetic Record', 3300, 2)
+        assert (offer['record'], offer['payment'], offer['id'], offer['minimum'], offer['accept']) == (
+            'Synthetic Record', 3300, 2, 3, 4)
         assert scheduled['result'] == second, scheduled
         assert len(vectors)==len(cases)
         for case,vector in zip(cases,vectors):
