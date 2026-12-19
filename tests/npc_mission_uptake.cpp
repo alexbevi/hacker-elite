@@ -293,7 +293,9 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
         reopen();
     }
 }
-void admissionRace(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+enum class AdmissionWinner { Player, Npc };
+void admissionRace(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
+                   AdmissionWinner winner) {
     Fixture f(content, reader, home, {.boardAccess = true});
     auto &state = *f.game.state();
     auto &offer = state.missionBoard->offers.front();
@@ -301,6 +303,11 @@ void admissionRace(const ContentSet &content, const Resources::Reader &reader, c
     offer.mission = state.missions.front();
     offer.mission.id = id;
     offer.mission.npcPriority = true;
+    constexpr auto payment = 100;
+    if (winner == AdmissionWinner::Player) {
+        offer.mission.payment = payment;
+        offer.mission.paymentStatus = 1;
+    }
     offer.minimumRating = 0;
     offer.acceptRating = 0;
     auto connection = f.game.prepareConnection({"127.0.0.1", Test::companyPublic}, true, content);
@@ -316,6 +323,40 @@ void admissionRace(const ContentSet &content, const Resources::Reader &reader, c
     const auto codes = state.codes;
     auto update = f.game.prepareWorldUpdate();
     require(update.dispatchesWorld(), "Race did not dispatch the due event");
+    if (winner == AdmissionWinner::Player) {
+        f.game.commitMissionAdmission(admission);
+        require(state.account.balance == account.balance + payment / 2 &&
+                    state.missionBoard->offers.empty() && state.missions.size() == missions.size() + 1 &&
+                    state.missions.back().id == id,
+                "Player admission did not pay the advance or transfer the offer");
+        const auto accepted = encodeSessionRecord(state, content);
+        const auto acceptedAccount = state.account;
+        const auto acceptedMissions = state.missions;
+        const auto acceptedLinks = state.links;
+        const auto acceptedCodes = state.codes;
+        bool rejected = false;
+        try { f.game.commitSecurity(update); } catch (...) { rejected = true; }
+        require(rejected && encodeSessionRecord(state, content) == accepted,
+                "Stale NPC update changed the Player admission");
+        auto retry = f.game.prepareWorldUpdate();
+        require(retry.dispatchesWorld(), "Retry did not dispatch the due event");
+        f.game.commitSecurity(retry);
+        require(state.missionBoard->offers.empty() &&
+                std::ranges::none_of(state.npcWorld->people, [id](const auto &person) {
+                    return std::ranges::any_of(person.missions, [id](const auto &mission) { return mission.id == id; });
+                }), "Retry assigned the Player mission to an NPC");
+        require(state.account == acceptedAccount && state.missions == acceptedMissions &&
+                state.links == acceptedLinks && state.codes == acceptedCodes,
+                "Retry changed Player admission effects");
+        const auto successor = std::ranges::find(state.worldSchedule->events, WorldEventKind::NpcMissionDispatch, &WorldEvent::kind);
+        require(successor != state.worldSchedule->events.end() && successor->date == f.notified + 28800 &&
+                    std::ranges::count(state.worldSchedule->events, WorldEventKind::NpcMissionDispatch, &WorldEvent::kind) == 1 &&
+                    std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
+                        return event.kind == WorldEventKind::NpcMissionAttempt;
+                    }),
+                "Retry did not schedule exactly one NPC successor without an attempt");
+        return;
+    }
     f.game.commitSecurity(update);
     require(state.missionBoard->offers.empty() && queue(state, f.investigator).missions.size() == 1 &&
                 queue(state, f.investigator).missions.front().id == id,
@@ -472,7 +513,8 @@ int main(int argc,char **argv) {
             failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
             boundaries(content,resources.reader(),root/"boundaries");
             pairedUptake(content, resources.reader(), root / "paired");
-            admissionRace(content, resources.reader(), root / "admission-race");
+            admissionRace(content, resources.reader(), root / "admission-npc-first", AdmissionWinner::Npc);
+            admissionRace(content, resources.reader(), root / "admission-player-first", AdmissionWinner::Player);
             Fixture cancelled(content,resources.reader(),root/"cancelled");const auto before=hash(*cancelled.game.state(),content);
             auto prepared=cancelled.game.prepareWorldUpdate();cancelled.cancellation->store(true);bool rejected=false;
             try{cancelled.game.commitSecurity(prepared);}catch(...){rejected=true;}
