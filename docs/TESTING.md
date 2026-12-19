@@ -159,6 +159,10 @@ ending cursor, balance, board count and news count. It checks both ending
 markers. Use the separate save-readback check for persisted fields and the
 board comparison for individual offer contents.
 
+A failed paired replay keeps its producer exit code. If the input checkpoint
+still matches and the completed stages establish a mismatch, its result also
+includes the first `divergence`.
+
 `python3 tools/replay_job.py compare NATIVE_LOG STANDALONE_LOG` checks existing
 logs without launching either replay. A divergence names the last matching
 stage and callback, the first observed differing field and both RNG cursors.

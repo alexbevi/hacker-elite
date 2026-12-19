@@ -88,6 +88,38 @@ class ReplayJob(unittest.TestCase):
         reference.write_text(reference.read_text().split('COUNTEROFFER STAGE outbreak')[0])
         self.assertEqual(self.result('wait', compare_job(), 1)['state'], 'failed')
 
+    def test_failed_paired_replay_retains_only_proven_divergence(self):
+        fixtures = Path(__file__).parent / 'fixtures/replay'
+        native = fixtures / 'launch-native.txt'
+        reference = self.root / 'standalone'
+        original = (fixtures / 'launch-standalone.txt').read_text()
+        reference.write_text(original.replace(' 0 1 2211615597', ' 0 1 31'))
+
+        def launch(script):
+            args = [sys.executable, TOOL, 'start', '--jobs', self.root, '--checkpoint', self.checkpoint,
+                    '--against', reference, '--', sys.executable, '-c', script, native, self.checkpoint]
+            return self.result('wait', Path(subprocess.check_output(args, text=True).strip()), 1)
+
+        output = 'import sys; print(open(sys.argv[1]).read()); '
+        result = launch(output + 'raise SystemExit(7)')
+        self.assertEqual((result['state'], result['exit_code']), ('failed', 7))
+        self.assertEqual((result['divergence']['state'], result['divergence']['field']), ('diverged', 'rng'))
+        self.assertEqual(result['divergence']['last_matching_callback']['index'], 1)
+        result = launch(output + 'open(sys.argv[2], "w").write("changed"); raise SystemExit(7)')
+        self.assertEqual(result['exit_code'], 7)
+        self.assertIn('checkpoint changed', result['error'])
+        self.assertNotIn('divergence', result)
+        reference.write_text(original)
+        for script in ('print("Fixture.java> PASS 3 draws=0 cursor=0"); raise SystemExit(7)',
+                       output + 'raise SystemExit(7)'):
+            result = launch(script)
+            self.assertEqual(result['exit_code'], 7)
+            self.assertNotIn('divergence', result)
+        result = launch('import os, sys; os.remove(sys.argv[2]); raise SystemExit(7)')
+        self.assertEqual(result['exit_code'], 7)
+        self.assertIn('checkpoint unavailable', result['error'])
+        self.assertNotIn('divergence', result)
+
     def test_partial_trace_compares_only_completed_stages(self):
         fixtures = Path(__file__).parent / 'fixtures/replay'
         native = fixtures / 'launch-native.txt'

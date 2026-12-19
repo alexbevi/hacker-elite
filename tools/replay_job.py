@@ -37,7 +37,21 @@ def run(job):
         process = subprocess.run(request['command'], cwd=request['cwd'], stdin=subprocess.DEVNULL,
                                  stdout=output, stderr=subprocess.STDOUT)
     if process.returncode:
-        return {'state': 'failed', 'exit_code': process.returncode}
+        result = {'state': 'failed', 'exit_code': process.returncode}
+        if request.get('against'):
+            try:
+                unchanged = digest(checkpoint) == request['sha256']
+            except OSError:
+                return {**result, 'error': 'Input checkpoint unavailable after replay'}
+            if not unchanged:
+                return {**result, 'error': 'Input checkpoint changed during replay'}
+            try:
+                comparison = compare(job / 'trace.log', job / 'standalone.log', request.get('through'))
+            except (OSError, ValueError):
+                return result
+            if comparison['state'] == 'diverged':
+                result['divergence'] = comparison
+        return result
     if digest(checkpoint) != request['sha256']:
         return {'state': 'failed', 'error': 'Input checkpoint changed during replay'}
     if request.get('against'):
