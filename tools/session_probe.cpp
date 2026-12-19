@@ -48,6 +48,14 @@ nlohmann::json openingOfferObservation(const HackerElite::SessionState &world, c
     auto companies = nlohmann::json::array();
     if (world.companyWorld) for (const auto &company : world.companyWorld->companies)
         companies.push_back({{"name", company.nativeName()}, {"type", company.type}});
+    auto computers = nlohmann::json::array();
+    if (world.companyWorld) for (const auto &computer : world.companyWorld->computers) {
+        const auto *host = world.findHost(computer.address);
+        computers.push_back({{"address", computer.address}, {"name", computer.name},
+                             {"company", std::string(world.nativeCompanyName(computer.company))},
+                             {"type", computer.security.type}, {"running", computer.running},
+                             {"targetable", host && host->targetable.value_or(false)}});
+    }
     nlohmann::json banks;
     nlohmann::json accountOrder;
     if (world.financial) {
@@ -65,7 +73,8 @@ nlohmann::json openingOfferObservation(const HackerElite::SessionState &world, c
             {"date", world.date}, {"rank", world.uplinkRating},
             {"initial_random_state", sessionRandomStateJson(world.randomSeed)},
             {"random_state", sessionRandomStateJson(candidate.randomSeed)},
-            {"companies", std::move(companies)}, {"financial_banks", std::move(banks)},
+            {"companies", std::move(companies)}, {"computers", std::move(computers)},
+            {"financial_banks", std::move(banks)},
             {"financial_account_order", std::move(accountOrder)},
             {"requests", std::move(requests)}, {"offers", std::move(offers)}};
 }

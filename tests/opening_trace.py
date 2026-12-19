@@ -94,6 +94,25 @@ class OpeningTrace(unittest.TestCase):
         self.left.write_text(json.dumps(report))
         self.run_compare(report, 0)
 
+    def test_first_computer_slot_mismatch_precedes_request_mismatch(self):
+        bank = dict(address="fixture-bank", name="Fixture Bank", company="Fixture Services",
+                    type=8, running=True, targetable=True)
+        report = dict(self.report, computers=[dict(bank, address="control"), bank])
+        self.left.write_text(json.dumps(report))
+        self.assertEqual(json.loads(self.run_compare(report, 0).stdout)["status"], "observed-equal")
+        report["computers"][1]["targetable"] = False
+        report["requests"][2]["second"] = 3
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["field"], result["slot"]), ("input-mismatch", "computers", 2))
+        self.assertTrue(result["left"]["targetable"])
+        self.assertFalse(result["right"]["targetable"])
+        report["computers"][1]["targetable"] = 0
+        self.run_compare(report, 2)
+
+    def test_older_report_omits_computer_inputs(self):
+        result = json.loads(self.run_compare(dict(self.report, computers=[]), 0).stdout)
+        self.assertIn("omitted computer registration inputs", result["note"])
+
     def test_first_changed_request_is_numbered_within_its_category(self):
         report = copy.deepcopy(self.report)
         report["requests"][2]["second"] = 3

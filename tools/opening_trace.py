@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Compare the captured portions of two opening-offer diagnostic reports."""
 import argparse
+from itertools import zip_longest
 import json
 from pathlib import Path
 import sys
 
-INPUTS = ("provider", "gameplay_sha256", "date", "rank", "initial_random_state", "companies",
+INPUTS = ("provider", "gameplay_sha256", "date", "rank", "initial_random_state", "companies", "computers",
           "financial_banks", "financial_account_order")
 OPTIONAL = ("checkpoint_sha256", "opening_seed", "map", "resource_variant")
 LANES = {"random": "rng", "random31": "rng", "company_index": "index", "computer_index": "index"}
@@ -67,6 +68,9 @@ def validate(report):
     for key, check in checks.items():
         if key not in report or not check(report[key]):
             raise ValueError(f"invalid or missing {key}")
+    if "computers" in report and not rows(report["computers"], address=str, name=str, company=str,
+                                         type=int, running=bool, targetable=bool):
+        raise ValueError("invalid computers")
     if ("financial_account_order" in report
             and not account_order(report["financial_account_order"], report["financial_banks"])):
         raise ValueError("invalid financial_account_order")
@@ -93,6 +97,11 @@ def load(path):
 def compare(left, right, left_lanes, right_lanes):
     for key in INPUTS + OPTIONAL:
         if key in left and key in right and left[key] != right[key]:
+            if key == "computers":
+                for slot, (before, after) in enumerate(zip_longest(left[key], right[key]), 1):
+                    if before != after:
+                        return {"status": "input-mismatch", "field": key, "slot": slot, "left": before, "right": after,
+                                "note": "Computer registration inputs differ before initial offers."}
             return {"status": "input-mismatch", "field": key, "left": left[key], "right": right[key],
                     "note": "Captured inputs differ; no constructor inference is possible."}
     for lane in ("rng", "index"):
@@ -117,6 +126,8 @@ def compare(left, right, left_lanes, right_lanes):
               "note": "Captured observations only; unobserved calls are not compared."}
     if "financial_account_order" not in left or "financial_account_order" not in right:
         result["note"] += " At least one report omitted financial account order."
+    if "computers" not in left or "computers" not in right:
+        result["note"] += " At least one report omitted computer registration inputs."
     return result
 
 

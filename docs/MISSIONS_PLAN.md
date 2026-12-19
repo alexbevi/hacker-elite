@@ -93,8 +93,8 @@ callback checks can continue with the existing standalone fixtures.
   [opening generation probe](TESTING.md#compare-opening-generation-requests)
   observes either a saved checkpoint or the New Game boundary before initial
   generation. It retains parent RNG requests separately from the preorder
-  setup budget. Its report comparison flags different captured inputs, including
-  account order within each bank, before checking the requests. The retained
+  setup budget. Its report comparison checks the computer roster and the
+  account order within each bank before checking the requests. The retained
   macOS comparison gives the draw span for the first attempt. The comparison
   needs a pre-attempt capture with ordered
   employer slots and canonical bank/account state, plus the ordered request

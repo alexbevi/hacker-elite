@@ -341,6 +341,18 @@ end}''')
         assert accounts['financial_account_order'][0] == {
             'address': '10.20.30.41', 'account_numbers': [50, 3, 6],
         }
+        for report, path in ((observation, record), (wide, wide_record), (accounts, accounts_record)):
+            state = json.loads(before[path][0][8:-4])['state']
+            world = state['company_world']
+            companies = {company['name']: company.get('native_name', company['name'])
+                         for company in world['companies']}
+            targetable = {host['address']: host['targetable'] is True for host in state['hosts']}
+            assert report['computers'] == [
+                dict(address=row['address'], name=row['name'], company=companies[row['company']],
+                     type=row['security']['type'], running=row['running'], targetable=targetable[row['address']])
+                for row in world['computers']
+            ]
+        assert len(wide['computers']) > 128 and not wide['computers'][-1]['targetable']
         assert observation['checkpoint_sha256'] == sha256(before[record][0]).hexdigest()
         assert wide['checkpoint_sha256'] == sha256(before[wide_record][0]).hexdigest()
         reference = vectors[1]['result']
@@ -381,6 +393,9 @@ end}''')
             dict(address=row['address'], account_count=len(row['account_numbers']))
             for row in fresh['financial_account_order']
         ]
+        assert {bank['address'] for bank in fresh['financial_banks']} <= {
+            computer['address'] for computer in fresh['computers']
+        }
         draws = [row for row in fresh['requests'] if row['operation'] in ('random', 'random31')]
         assert draws and fresh['initial_random_state'] != fresh['random_state'] and fresh['offers']
         assert {path: path.stat().st_mtime_ns for path in resources.rglob('*') if path.is_file()} == mounted_files
