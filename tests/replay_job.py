@@ -17,9 +17,10 @@ class ReplayJob(unittest.TestCase):
         self.checkpoint = self.root / 'input checkpoint'
         self.checkpoint.write_bytes(b'original')
 
-    def start(self, script, *arguments):
+    def start(self, script, *arguments, inputs=()):
+        input_options = [value for path in inputs for value in ('--input', path)]
         output = subprocess.check_output([sys.executable, TOOL, 'start', '--jobs', self.root,
-                                          '--checkpoint', self.checkpoint, '--', sys.executable,
+                                          '--checkpoint', self.checkpoint, *input_options, '--', sys.executable,
                                           '-c', script, *arguments], text=True)
         return Path(output.strip())
 
@@ -65,6 +66,49 @@ class ReplayJob(unittest.TestCase):
         job = self.start('from pathlib import Path; import sys; Path(sys.argv[1]).write_text("new")', self.checkpoint)
         self.assertIn('checkpoint changed', self.result('wait', job, 1)['error'])
 
+    def test_find_checks_declared_inputs_independently_of_checkpoint(self):
+        binary = self.root / 'replay binary'
+        pack = self.root / 'selected pack'
+        binary.write_bytes(b'old binary')
+        pack.write_bytes(b'unchanged pack')
+        job = self.start('pass', inputs=(binary, pack))
+        self.result('wait', job)
+        self.assertTrue(self.find()[0]['inputs_match'])
+        binary.write_bytes(b'new binary')
+        with self.subTest(change='binary edited'):
+            self.assertEqual(self.find()[0], {
+                'job': str(job), 'state': 'finished', 'checkpoint_matches': True, 'inputs_match': False,
+            })
+        binary.write_bytes(b'old binary')
+        pack.unlink()
+        with self.subTest(change='pack removed'):
+            self.assertFalse(self.find()[0]['inputs_match'])
+
+    def test_changed_declared_input_fails_replay_and_retains_exit_code(self):
+        pack = self.root / 'selected pack'
+        change = 'from pathlib import Path; import sys; Path(sys.argv[1]).write_text("changed")'
+        for code in (0, 7):
+            with self.subTest(code=code):
+                pack.write_bytes(b'original')
+                job = self.start(f'{change}; raise SystemExit({code})', pack, inputs=(pack,))
+                result = self.result('wait', job, 1)
+                self.assertEqual(result['state'], 'failed')
+                self.assertIn('changed', result['error'])
+                self.assertEqual(result.get('exit_code'), code or None)
+                self.assertNotIn('divergence', result)
+
+    def test_find_detects_retargeted_declared_input(self):
+        original, replacement, selected = (self.root / name for name in ('original', 'replacement', 'selected'))
+        original.write_bytes(b'original executable')
+        replacement.write_bytes(b'different executable')
+        selected.symlink_to(original)
+        job = self.start('pass', inputs=(selected,))
+        self.result('wait', job)
+        self.assertTrue(self.find()[0]['inputs_match'])
+        selected.unlink()
+        selected.symlink_to(replacement)
+        self.assertFalse(self.find()[0]['inputs_match'])
+
     def test_paired_trace_and_first_difference(self):
         fixtures = Path(__file__).parent / 'fixtures/replay'
         native = fixtures / 'launch-native.txt'
@@ -78,9 +122,11 @@ class ReplayJob(unittest.TestCase):
             return Path(subprocess.check_output(args, text=True).strip())
 
         matched = compare_job()
+        self.assertTrue(self.find()[0]['reference_matches'])
         reference.write_text(reference.read_text().replace(' 0 1 2211615597', ' 0 1 31'))
         result = self.result('wait', matched)
         self.assertEqual((result['state'], result['callbacks'], result['pending']), ('matched', 2, 1))
+        self.assertFalse(self.find()[0]['reference_matches'])
         difference = self.result('wait', compare_job(), 1)
         self.assertEqual((difference['record'], difference['index'], difference['field']), ('callback', 2, 'rng'))
         self.assertEqual(difference['last_matching_callback']['index'], 1)

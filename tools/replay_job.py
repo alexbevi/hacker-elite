@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,19 @@ def digest(path):
     return value.hexdigest()
 
 
+def regular_digest(path):
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ValueError(f"Input is not a regular file: {path}")
+    return digest(path)
+
+
+def digest_matches(path, expected):
+    try:
+        return regular_digest(Path(path)) == expected
+    except (OSError, ValueError):
+        return False
+
+
 def publish(job, result):
     temporary = job / 'result.tmp'
     temporary.write_text(json.dumps(result, indent=2) + '\n')
@@ -36,27 +50,29 @@ def run(job):
     with (job / 'trace.log').open('wb') as output:
         process = subprocess.run(request['command'], cwd=request['cwd'], stdin=subprocess.DEVNULL,
                                  stdout=output, stderr=subprocess.STDOUT)
-    if process.returncode:
-        result = {'state': 'failed', 'exit_code': process.returncode}
-        if request.get('against'):
-            try:
-                unchanged = digest(checkpoint) == request['sha256']
-            except OSError:
-                return {**result, 'error': 'Input checkpoint unavailable after replay'}
-            if not unchanged:
-                return {**result, 'error': 'Input checkpoint changed during replay'}
-            try:
-                comparison = compare(job / 'trace.log', job / 'standalone.log', request.get('through'))
-            except (OSError, ValueError):
+    result = {'state': 'failed', 'exit_code': process.returncode} if process.returncode else {'state': 'finished'}
+    try:
+        unchanged = regular_digest(checkpoint) == request['sha256']
+    except (OSError, ValueError):
+        return {**result, 'state': 'failed', 'error': 'Input checkpoint unavailable after replay'}
+    if not unchanged:
+        return {**result, 'state': 'failed', 'error': 'Input checkpoint changed during replay'}
+    for item in request.get('inputs', []):
+        if not digest_matches(item['path'], item['sha256']):
+            return {**result, 'state': 'failed', 'error': f"Declared input changed or unavailable after replay: {item['path']}"}
+    if request.get('against'):
+        try:
+            comparison = compare(job / 'trace.log', job / 'standalone.log', request.get('through'))
+        except (OSError, ValueError):
+            if process.returncode:
                 return result
+            raise
+        if process.returncode:
             if comparison['state'] == 'diverged':
                 result['divergence'] = comparison
-        return result
-    if digest(checkpoint) != request['sha256']:
-        return {'state': 'failed', 'error': 'Input checkpoint changed during replay'}
-    if request.get('against'):
-        return compare(job / 'trace.log', job / 'standalone.log', request.get('through'))
-    return {'state': 'finished'}
+            return result
+        return comparison
+    return result
 
 
 def start(args):
@@ -66,8 +82,11 @@ def start(args):
     if not command:
         raise ValueError('Supply the foreground replay command after --')
     checkpoint = args.checkpoint.resolve(strict=True)
-    request = {'checkpoint': str(checkpoint), 'sha256': digest(checkpoint),
+    request = {'checkpoint': str(checkpoint), 'sha256': regular_digest(checkpoint),
                'cwd': str(Path.cwd()), 'command': command}
+    if args.input:
+        inputs = [path.absolute() for path in args.input]
+        request['inputs'] = [{'path': str(path), 'sha256': regular_digest(path)} for path in inputs]
     if args.through and not args.against:
         raise ValueError('--through requires --against')
     if args.calibration:
@@ -75,7 +94,7 @@ def start(args):
     args.jobs.mkdir(parents=True, exist_ok=True)
     job = Path(tempfile.mkdtemp(prefix='replay-', dir=args.jobs)).resolve()
     if args.against:
-        reference = args.against.resolve(strict=True)
+        reference = args.against.absolute()
         shutil.copyfile(reference, job / 'standalone.log')
         request.update(against=str(reference), reference_sha256=digest(job / 'standalone.log'), through=args.through)
     (job / 'request.json').write_text(json.dumps(request, indent=2) + '\n')
@@ -103,7 +122,7 @@ def inspect(job, wait):
 
 def find_jobs(jobs, checkpoint):
     checkpoint = checkpoint.resolve(strict=True)
-    current = digest(checkpoint)
+    current = regular_digest(checkpoint)
     matches = []
     for path in jobs.glob('replay-*/request.json'):
         job = path.parent
@@ -114,10 +133,15 @@ def find_jobs(jobs, checkpoint):
         if request['checkpoint'] != str(checkpoint):
             continue
         result = inspect(job, wait=False)
-        matches.append((path.stat().st_mtime_ns, {
+        entry = {
             'job': str(job.resolve()), 'state': result['state'],
             'checkpoint_matches': request['sha256'] == current,
-        }))
+        }
+        if 'inputs' in request:
+            entry['inputs_match'] = all(digest_matches(item['path'], item['sha256']) for item in request['inputs'])
+        if request.get('against'):
+            entry['reference_matches'] = digest_matches(request['against'], request['reference_sha256'])
+        matches.append((path.stat().st_mtime_ns, entry))
     matches.sort(key=lambda entry: entry[0], reverse=True)
     return [entry for _, entry in matches]
 
@@ -130,6 +154,7 @@ def main():
     for action in (launch, lookup):
         action.add_argument('--jobs', type=Path, default=ROOT / 'evidence-local/replays')
         action.add_argument('--checkpoint', type=Path, required=True)
+    launch.add_argument('--input', type=Path, action='append', help='additional replay input to fingerprint')
     launch.add_argument('--against', type=Path, help='completed standalone Arunmor ending trace')
     launch.add_argument('--through', choices=STAGES, help='compare through this completed stage')
     launch.add_argument('--calibration', type=Path, help='isolated criminal-difficulty calibration log')

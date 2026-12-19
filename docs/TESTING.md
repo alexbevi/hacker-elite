@@ -141,15 +141,19 @@ This lists jobs for that resolved path newest first, including running jobs and
 failures. `checkpoint_matches` compares the current bytes with the launch digest.
 Check the command and working directory in `request.json` and verify the relevant
 source, binary, pack and fixture revisions before relying on an earlier result.
-The lookup checks one input file and never launches a replay.
+Use repeatable `--input FILE` options before `--` to capture additional files
+such as the built executable, a selected pack script, or a fixture. Lookup
+reports `inputs_match` for jobs with declared files and `reference_matches`
+for paired jobs. Match flags cover the recorded files. Lookup never launches
+a replay.
 
 `python3 tools/replay_job.py wait JOB` blocks until the worker exits and returns
 its result and trace path. Use `status JOB` for a single nonblocking inspection
 when resuming. The job retains its command, working directory and input SHA-256
 in `request.json` and combined output in `trace.log` under ignored
-`evidence-local/replays/`. A nonzero exit, lost worker, or changed input fails
-the job. A finished producer still needs its output checked against the
-independent expectation.
+`evidence-local/replays/`. A nonzero exit, lost worker, or changed checkpoint
+or declared input fails the job. Check the finished producer’s output against
+the independent expectation.
 
 For the Linux seed-7 native and standalone Arunmor ending probes, add
 `--against STANDALONE_LOG` before `--`. The worker snapshots that completed
