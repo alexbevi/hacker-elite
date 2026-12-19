@@ -5,11 +5,11 @@
 #include "game/session_record.h"
 #include "game/session_random_json.h"
 #include "content/content_set.h"
-#include "content/json_detail.h"
 #include "debug/session_encoding.h"
 #include "profiles/onboarding_detail.h"
 #include "profiles/onboarding_identity.h"
 #include <miniz.h>
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -24,6 +24,29 @@ thread_local std::uint64_t recordEncodes = 0;
 constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
 [[noreturn]] void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
 void require(bool condition) { if (!condition) fail(); }
+Json parseWireJson(std::span<const std::uint8_t> bytes) {
+    constexpr int maxDepth = 32;
+    std::array<std::size_t, maxDepth + 1> memberCounts{};
+    using Event = Json::parse_event_t;
+    return Json::parse(bytes.begin(), bytes.end(), [&](int depth, Event event, Json &parsed) {
+        require(depth <= maxDepth);
+        switch (event) {
+        case Event::object_start:
+            memberCounts[depth] = 0;
+            break;
+        case Event::key:
+            ++memberCounts[depth - 1];
+            break;
+        case Event::object_end:
+            // The JSON object retains one member per decoded key.
+            require(parsed.size() == memberCounts[depth]);
+            break;
+        default:
+            break;
+        }
+        return true;
+    });
+}
 template<class... OptionalKeys>
 void fields(const Json &value, std::initializer_list<const char *> keys, OptionalKeys... optionalKeys) {
     const std::array<const char *, sizeof...(OptionalKeys)> extras{optionalKeys...};
@@ -1860,7 +1883,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
     try {
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
-        const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
+        auto profile = parseWireJson(std::span(onboarding).subspan(8, onboarding.size() - 12));
         const bool pendingHardware = value.worldSchedule && std::ranges::any_of(value.worldSchedule->events,
             [](const auto &event) { return event.hardware.has_value(); });
         unsigned version = pendingHardware ? 64 : 62;
@@ -2059,9 +2082,12 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
                 [](const auto &company) { return company.repeatedName.has_value(); })) version = 139;
         if (std::holds_alternative<SessionRandomState::Linux>(value.randomSeed.value())) version = 140;
-        const Json body{
-            {"version", version}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value, version)}};
-        auto bytes = envelope(magic, body.dump());
+        std::vector<std::uint8_t> bytes;
+        {
+            const Json body{{"version", version}, {"encoding", "UTF-8"},
+                            {"profile", std::move(profile)}, {"state", stateJson(value, version)}};
+            bytes = envelope(magic, body.dump());
+        }
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
         (void)decodeSessionRecord(bytes, value.profile, content);
@@ -2078,7 +2104,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         require(bytes.size() >= 14);
         if (little32(bytes.data() + bytes.size() - 4) != static_cast<std::uint32_t>(mz_crc32(MZ_CRC32_INIT, bytes.data(), bytes.size() - 4)))
             fail(SessionRecordCode::Checksum);
-        const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
+        const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
         if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 140))

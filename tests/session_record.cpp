@@ -41,14 +41,16 @@ template<class F> void rejects(F operation, SessionRecordCode expected) {
     throw std::runtime_error("Expected session record rejection");
 }
 using Json = nlohmann::json;
-std::vector<std::uint8_t> wireFrame(const Json &body) {
-    const auto text = body.dump();
+std::vector<std::uint8_t> wireTextFrame(std::string_view text) {
     std::vector<std::uint8_t> bytes{'H', 'E', 'S', 'E', 'S', 'S', '0', '1'};
     bytes.insert(bytes.end(), text.begin(), text.end());
     const std::uint32_t checksum = mz_crc32(MZ_CRC32_INIT, bytes.data(), bytes.size());
     for (unsigned shift = 0; shift < 32; shift += 8)
         bytes.push_back(static_cast<std::uint8_t>(checksum >> shift));
     return bytes;
+}
+std::vector<std::uint8_t> wireFrame(const Json &body) {
+    return wireTextFrame(body.dump());
 }
 // Only explicit fixture downgrades discard fields added after their target body.
 void stripAccessLogs(Json &body) {
@@ -549,7 +551,17 @@ void wireRejections(SessionState state, const ContentSet &content) {
     moved["state"]["gateway"]["files"]["memory"][18] = -1;
     moved["state"]["gateway"]["files"]["memory"][21] = 2;
     reject(moved, SessionRecordCode::InvalidFields);
-    std::cout << "Checked " << cases.size() + 1 << " malformed wire cases\n";
+    auto duplicate = body.dump();
+    duplicate.insert(1, R"("encoding":"UTF-8",)");
+    rejects([&] { decodeSessionRecord(wireTextFrame(duplicate), state.profile, content); }, SessionRecordCode::InvalidFields);
+
+    duplicate = body.dump();
+    constexpr std::string_view profileObject = R"("profile":{)";
+    const auto profile = duplicate.find(profileObject);
+    require(profile != duplicate.npos, "Expected nested profile object");
+    duplicate.insert(profile + profileObject.size(), R"("st\u0061ge":2,)");
+    rejects([&] { decodeSessionRecord(wireTextFrame(duplicate), state.profile, content); }, SessionRecordCode::InvalidFields);
+    std::cout << "Checked " << cases.size() + 3 << " malformed wire cases\n";
 }
 void playerFinancialRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
