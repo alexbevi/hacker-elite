@@ -229,6 +229,14 @@ if __name__ == '__main__':
             result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name],
                                     text=True, capture_output=True, timeout=120)
             assert result.returncode == 0, result.stderr
+            profiles = root / (name + '-profiles')
+            profiles.rename(root / (name + '-profiles-all-open'))
+            (root / (name + '-profiles-one-guard')).rename(profiles)
+            saved = {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()}
+            restored = subprocess.run([str(binary), str(data), str(base), str(root), str(font), name + '-restore'],
+                                      text=True, capture_output=True, timeout=120)
+            assert restored.returncode == 0, restored.stderr
+            assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
             sys.exit(0)
         if '--lan-radio' in sys.argv:
             factory = """

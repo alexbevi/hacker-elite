@@ -1144,6 +1144,10 @@ pending authentication result. The servers share the physical computer's
 files, logs and console. Single-server topologies can still use the computer's
 stored password and requirements. Guards, lock state, node-local requirements
 and remembered codes survive saving.
+[The synthetic restore check](../../tests/mainframe_access.cpp) reopens a
+layout with one guard enabled and the main-server link fully discovered. The
+guard still blocks staging the server. Closing and reopening LAN View keeps
+the active router page and the staged approach to the hub.
 [Native mapping](../evidence/ordinary-missions.md#main-server-guard-locks)
 · [Force and Probe timing](../evidence/ordinary-missions.md#force-and-probe-in-one-cpu-cycle)
 

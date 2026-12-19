@@ -3656,6 +3656,10 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     checkGuardMarkers(true);
     unlock(firstAuth, firstLock);
     require(!lock(firstLock).enabled && lock(secondLock).enabled, "First unlock changed the other guard");
+    game.save(*f.shared->sessions, *f.shared->content);
+    auto guardedHome = f.home;
+    guardedHome += "-one-guard";
+    fs::copy(f.home, guardedHome, fs::copy_options::recursive);
     probeMain(false);
     unlock(secondAuth, secondLock);
     require(!lock(secondLock).enabled && lock(secondLock).auxiliary, "Second unlock modified its auxiliary lock state");
@@ -3736,6 +3740,53 @@ void guardedMainServerJourney(Fixture &f, SDL_Renderer &renderer) {
     const auto saved = f.shared->sessions->load(profile, *f.shared->content);
     require(saved && saved->state.findComputer(f.address)->lanTopology == network(), "Guard slots or lock state failed to round trip");
 }
+
+void guardedMainServerResume(Fixture &f, SDL_Renderer &renderer) {
+    auto &game = f.session;
+    constexpr unsigned router = 0, hub = 1, main = 2, firstLock = 4, secondLock = 6;
+    const auto &network = *game.state()->findComputer(f.address)->lanTopology;
+    const std::array<std::optional<std::uint32_t>, 3> guards{firstLock, std::nullopt, secondLock};
+    const auto approach = std::ranges::find_if(network.links, [](const auto &link) {
+        return link.from == hub && link.to == main;
+    });
+    require(network.find(main)->visibility == 2 && network.find(main)->mainServerGuards == guards &&
+                network.find(firstLock)->lock == LanLock{false, false} &&
+                network.find(secondLock)->lock == LanLock{true, true} && network.find(secondLock)->visibility == 0 &&
+                approach != network.links.end() && approach->visibility == 3,
+            "Reopening changed the mixed guard state, known server or fully revealed approach");
+    require(!game.state()->connected && !game.currentLanNode() && game.lanPath().empty() &&
+                !game.remoteIdentity() && !game.lanPasswordNode(),
+            "Reopening carried a LAN route, page or access into the new session");
+
+    Tour t(f, renderer);
+    t.dial("messagescreen_message");
+    const auto status = t.button("messagescreen_subtitle");
+    const auto statusTitle = status->caption;
+    const auto connection = game.lanConnectionEpoch();
+    t.click("hud_lanview");
+    t.click("lansystem " + std::to_string(hub), 13, 42);
+    constexpr std::array staged{router, hub};
+    const auto overlay = t.button("lan_title");
+    const auto inspectMain = [&] {
+        t.click("lansystem " + std::to_string(main), 13, 42);
+        require(t.button("lan_node_preview")->caption == "Main Server" &&
+                    game.currentLanNode()->id == router && std::ranges::equal(game.lanPath(), staged) &&
+                    !game.lanPasswordNode() && !game.remoteIdentity(),
+                "The saved active guard admitted the visible main server or changed the retained router");
+    };
+    inspectMain();
+    t.click("lan_title");
+    require(overlay->bounds.w == 0 && status->bounds.w > 0 && status->caption == statusTitle &&
+                game.lanConnectionEpoch() == connection && game.currentLanNode()->id == router &&
+                std::ranges::equal(game.lanPath(), staged),
+            "Closing the guarded view changed the retained router page, connection or staged approach");
+    t.click("hud_lanview");
+    require(overlay->bounds.w > 0 && game.currentLanNode()->id == router &&
+                std::ranges::equal(game.lanPath(), staged),
+            "Reopening the guarded view lost the active router or the staged approach");
+    inspectMain();
+}
+
 void generatedMultiStageLanJourney(Fixture &f, SDL_Renderer &renderer) {
     auto &game = f.session;
     const auto network = [&]() -> const LanTopology & { return *game.state()->findComputer(f.address)->lanTopology; };
@@ -5356,9 +5407,11 @@ int main(int argc,char **argv) {
             lanLogServerJourney(f, *renderer, resuming);
             return 0;
         }
-        if (mode == "lan-main-server-guard") {
-            Fixture f(argv[3], argv[1], argv[2], argv[4], std::string(mode));
-            guardedMainServerJourney(f, *renderer);
+        if (mode == "lan-main-server-guard" || mode == "lan-main-server-guard-restore") {
+            const bool resuming = mode.ends_with("-restore");
+            Fixture f(argv[3], argv[1], argv[2], argv[4], "lan-main-server-guard", resuming);
+            if (resuming) guardedMainServerResume(f, *renderer);
+            else guardedMainServerJourney(f, *renderer);
             return 0;
         }
         if (std::ranges::find(researchMissions, mode, &ResearchMission::mode) != std::end(researchMissions)) {
