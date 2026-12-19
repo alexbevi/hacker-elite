@@ -523,6 +523,78 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         observed["birth"] = wire(isolated.state, content);
     }
     std::ofstream(root / (caseName + "-observed.json")) << observed.dump();
+    const auto runNpcAttempt = [&](GameSession &session) {
+        if (birth) return;
+        auto &world = *session.state();
+        auto npcMission = mission;
+        npcMission.id = world.missionBoard->nextMissionId++;
+        world.npcWorld->people.front().missions.push_back(npcMission);
+        const auto person = world.population->people.front().name;
+        world.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, world.date, person);
+        world.date += 1;
+        world.worldNextUpdate = world.date - 2;
+        const auto beforeAttempt = world;
+        auto attempt = session.prepareWorldUpdate();
+        session.commitSecurity(attempt);
+        auto expectedAttempt = beforeAttempt;
+        expectedAttempt.npcWorld->people.front().missions.clear();
+        expectedAttempt.worldSchedule->detachDue(world.date);
+        expectedAttempt.worldNextUpdate = world.worldNextUpdate;
+        require(world.sameWorld(expectedAttempt), "The NPC attempt did more than consume the Remove User head");
+    };
+    if (!framing) {
+        game.save(storage, content);
+        const auto checkpoint = state;
+        auto contactHome = home;
+        contactHome += "-saved-contact";
+        fs::copy(home, contactHome, fs::copy_options::recursive);
+        const auto admitSaved = [&](const SessionStorage &branchStorage, bool negotiate) {
+            auto reopened = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
+            require(reopened.state()->sameWorld(checkpoint) && reopened.state()->generation == checkpoint.generation,
+                    "Remove User board changed on reopen");
+            GameSession branch;
+            branch.publish(reopened, content);
+            auto &live = *branch.state();
+            auto connection = branch.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+            branch.commitConnection(connection);
+            auto authentication = branch.prepareAuthentication(profile.registration.name, profile.registration.password);
+            require(bool(authentication), "Cannot authenticate to reopened Internal Services");
+            branch.commitAuthentication(*authentication);
+            const auto beforeAdmission = live;
+            if (negotiate) {
+                auto chat = branch.prepareMissionContact(mission.id, content);
+                require(chat.outcome() == MissionContactOutcome::Eligible && live.sameWorld(beforeAdmission),
+                        "Saved Remove User Contact eligibility changed the world");
+                branch.commitMissionContact(chat);
+                const auto beforeAgreement = live;
+                auto agreement = branch.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+                require(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(beforeAgreement),
+                        "Saved Remove User agreement published early");
+                branch.commitMissionContact(agreement);
+            } else {
+                auto admission = branch.prepareMissionAdmission(mission.id, content);
+                require(admission.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(beforeAdmission),
+                        "Saved Remove User admission published early");
+                branch.commitMissionAdmission(admission);
+            }
+            require(live.missions.size() == beforeAdmission.missions.size() + 1 &&
+                    live.missions.back() == mission && live.missionBoard->offers.empty() &&
+                    live.links == beforeAdmission.links && live.codes == beforeAdmission.codes &&
+                    live.account.balance == beforeAdmission.account.balance,
+                    "Saved Remove User assignment changed its identity, terms or grants");
+            auto leaveBranch = branch.prepareConnection({"127.0.0.1"}, false, content);
+            branch.commitConnection(leaveBranch);
+            if (!negotiate) runNpcAttempt(branch);
+            branch.save(branchStorage, content);
+            auto restored = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
+            require(restored.state()->sameWorld(live) && restored.state()->generation == live.generation &&
+                    restored.state()->missions.back() == mission,
+                    "Saved Remove User assignment changed on reload");
+        };
+        admitSaved(storage, false);
+        admitSaved(SessionStorage(contactHome), true);
+        return;
+    }
     auto route = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
     game.commitConnection(route);
     auto login = game.prepareAuthentication(profile.registration.name, profile.registration.password);
@@ -552,23 +624,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
             state.links == expectedLinks && state.codes == codes, "Contact lost the captured person or grants");
     auto leave = game.prepareConnection({"127.0.0.1"},false,content);
     game.commitConnection(leave);
-    if (!birth) {
-        auto npcMission = mission;
-        npcMission.id = state.missionBoard->nextMissionId++;
-        state.npcWorld->people.front().missions.push_back(npcMission);
-        const auto person = state.population->people.front().name;
-        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, state.date, person);
-        state.date += 1;
-        state.worldNextUpdate = state.date - 2;
-        const auto beforeAttempt = state;
-        auto attempt = game.prepareWorldUpdate();
-        game.commitSecurity(attempt);
-        auto expectedAttempt = beforeAttempt;
-        expectedAttempt.npcWorld->people.front().missions.clear();
-        expectedAttempt.worldSchedule->detachDue(state.date);
-        expectedAttempt.worldNextUpdate = state.worldNextUpdate;
-        require(state.sameWorld(expectedAttempt), "The NPC attempt did more than consume the Remove User head");
-    }
+    runNpcAttempt(game);
     game.save(storage, content);
 }
 } // namespace

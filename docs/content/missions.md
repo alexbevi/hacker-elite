@@ -124,9 +124,11 @@ The offer, person birth, authorities, RNG and successor share one checked world
 publication. Preparation and restore retain the existing rollback and selection
 rules. Runtime v279 adds these hosts, and saves retain the existing type-10
 shape in body 61. [Generation and admission checks](../../tests/remove_user_generation.py)
-cover the ordered target pool, selected birth, live publication and reopening.
-The empty-pool check compares the scheduled birth to an isolated factory call
-and reopens the assigned objective and new character in a fresh process.
+cover the ordered target pool, selected birth and live publication. Accept and
+Contact reopen separate copies of the same generated offer and preserve its ID,
+target name and terms across assignment and reload. The empty-pool check compares
+the scheduled birth to an isolated factory call and reopens the assigned
+objective and new character in a fresh process.
 Remove User can use a known mailbox actor whose residence is unknown.
 The [paired check](../evidence/ordinary-missions.md#remove-user-with-an-unknown-residence)
 verifies this at the next saved deadline after framing declines that actor.
