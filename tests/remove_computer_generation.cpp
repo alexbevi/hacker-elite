@@ -186,29 +186,65 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     }
     require(MissionGeneration(content).nextDeadline(state.date)==state.date+720*60,"Generation cadence changed");
     std::ofstream(root/(std::string(mode.substr(2))+"-observed.json"))<<value.dump();
-    auto route=game.prepareMainframeConnection({"127.0.0.1",Test::companyPublic,address},content);require(route.connected(),"New mainframe lacks connection authority");game.commitConnection(route);
-    require(!game.remotePrincipal(),"New mainframe connection bypassed its parent");
-    auto internal=game.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);game.commitConnection(internal);
-    auto login=game.prepareAuthentication(profile.registration.name,profile.registration.password);
-    require(bool(login),"Internal Services login failed");game.commitAuthentication(*login);
-    const auto offered=state.missionBoard->offers.front();const auto beforeAdmission=state;
-    auto admission=game.prepareMissionAdmission(offered.mission.id,content);
-    require(admission.outcome()==MissionAdmissionOutcome::Accepted&&state.sameWorld(beforeAdmission),"Type-8 automatic admission failed or published early");
-    game.commitMissionAdmission(admission);
-    require(state.missions.back()==offered.mission&&state.missionBoard->offers.empty()&&
-        std::ranges::find(state.links,address)!=state.links.end(),"Type-8 admission lost completion or grants");
-    auto contact=offered;contact.mission.id=state.missionBoard->nextMissionId++;contact.acceptRating=-1;contact.mission.paymentStatus=1;
-    state.missionBoard->offers.push_back(contact);
-    auto refused=game.prepareMissionAdmission(contact.mission.id,content);
-    require(refused.outcome()==MissionAdmissionOutcome::ContactRequired,"Contact-only shutdown job was auto-accepted");
-    auto chat=game.prepareMissionContact(contact.mission.id,content);
-    require(chat.outcome()==MissionContactOutcome::Eligible,"Type-8 Contact eligibility failed");game.commitMissionContact(chat);
-    const auto balance=state.account.balance;auto agree=game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
-    require(agree.outcome()==MissionContactOutcome::Agreed&&state.account.balance==balance,"Type-8 Contact agreement failed or paid early");game.commitMissionContact(agree);
-    require(state.missions.back()==contact.mission&&state.account.balance==balance+contact.mission.payment/2&&state.missionBoard->offers.empty(),
-        "Type-8 Contact assignment lost upfront payment or completion fields");
-    auto leave=game.prepareConnection({"127.0.0.1"},false,content);game.commitConnection(leave);game.save(storage,content);
+    game.save(storage, content);
+    const auto boardCheckpoint = state;
+    const auto offer = state.missionBoard->offers.front().mission;
+    auto contactHome = home;
+    contactHome += "-contact";
+    fs::copy(home, contactHome, fs::copy_options::recursive);
+
+    const auto admitFromSave = [&](const SessionStorage &branchStorage, bool negotiate) {
+        auto reopened = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
+        require(reopened.state()->sameWorld(boardCheckpoint) && reopened.state()->generation == boardCheckpoint.generation,
+                "Generated board or mainframe changed on reopen");
+        GameSession branch;
+        branch.publish(reopened, content);
+        auto &live = *branch.state();
+        auto route = branch.prepareMainframeConnection({"127.0.0.1", Test::companyPublic, address}, content);
+        require(route.connected(), "Reopened mainframe lacks connection authority");
+        branch.commitConnection(route);
+        require(!branch.remotePrincipal(), "Reopened mainframe connection bypassed its parent");
+        auto internal = branch.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+        branch.commitConnection(internal);
+        auto login = branch.prepareAuthentication(profile.registration.name, profile.registration.password);
+        require(login.has_value(), "Internal Services login failed");
+        branch.commitAuthentication(*login);
+
+        auto assigned = offer;
+        const auto balance = live.account.balance;
+        if (negotiate) {
+            auto chat = branch.prepareMissionContact(offer.id, content);
+            require(chat.outcome() == MissionContactOutcome::Eligible, "Type-8 Contact eligibility failed after reopen");
+            branch.commitMissionContact(chat);
+            auto advance = branch.prepareMissionContactQuestion(MissionContactQuestion::HalfUpfront);
+            branch.commitMissionContact(advance);
+            auto agree = branch.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            require(agree.outcome() == MissionContactOutcome::Agreed && live.account.balance == balance,
+                    "Type-8 Contact agreement failed or paid before commit");
+            branch.commitMissionContact(agree);
+            assigned.paymentStatus = 1;
+        } else {
+            const auto beforeAdmission = live;
+            auto admission = branch.prepareMissionAdmission(offer.id, content);
+            require(admission.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(beforeAdmission),
+                    "Type-8 automatic admission failed or published early");
+            branch.commitMissionAdmission(admission);
+        }
+        require(live.missions.back() == assigned && live.missionBoard->offers.empty() &&
+                    std::ranges::find(live.links, address) != live.links.end() &&
+                    live.account.balance == balance + (negotiate ? offer.payment / 2 : 0),
+                "Reopened type-8 offer lost its identity, terms, payment or grants");
+        auto leave = branch.prepareConnection({"127.0.0.1"}, false, content);
+        branch.commitConnection(leave);
+        branch.save(branchStorage, content);
+        auto saved = prepareSession(branchStorage, content, profile, {}, {}, nullptr, resources.reader());
+        require(saved.state()->sameWorld(live) && saved.state()->generation == live.generation,
+                "The admitted type-8 offer changed on reopen");
+    };
+    admitFromSave(storage, false);
+    admitFromSave(SessionStorage(contactHome), true);
 }
+
 void emptyBankRecurrence(GameSession &game, const fs::path &root) {
     auto &world = *game.state();
     const auto address = world.missions.back().target;

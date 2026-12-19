@@ -77,7 +77,9 @@ def expected(case, before):
             assert pool and all(c['company'] == 'Fixture Company' for c in pool)
             random.scaled(len(pool))
         elif kind == 4:
-            random.draw(0,2)
+            family = random.scaled(3)
+            # Each record constructor draws difficulty before checking for its service.
+            random.normal(3 + family, 2)
         elif kind == 8:
             pool = computer_pool(computers, hosts, 4)
             if pool:
