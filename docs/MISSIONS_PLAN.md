@@ -69,8 +69,10 @@ changes. Put new native observations in the linked evidence record.
   remain open. The [seed-7 first-offer comparison](evidence/session-start-date.md#seed-7-initial-board-and-first-tracetransfer)
   separates the unadapted opening from the captured-input board comparison.
   The equal numeric seed produces different streams from draw one. To isolate
-  a remaining constructor difference, compare the first differing request on
-  a shared input stream and state snapshot before extending the sweep.
+  a remaining constructor difference, align the pre-attempt employer slots
+  and bank state and compare request bounds under a shared sample stream.
+  The retained type-only substitution differs at the first employer sample
+  and cannot locate a differing constructor request.
 - **Callback effects.** Check person and computer updates, notification triggers
   and plot outcomes. Observe replies, grants, Agent status at investigator
   selection and birth, and scene-appended logs. For each new plot callback,

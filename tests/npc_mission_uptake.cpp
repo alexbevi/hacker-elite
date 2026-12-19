@@ -312,6 +312,81 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
         reopen();
     }
 }
+void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &root) {
+    constexpr auto expiry = WorldEventKind::OfferExpiry;
+    constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
+    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr std::uint32_t day = 86400;
+    for (const bool expiryFirst : {true, false}) {
+        const auto home = root / (expiryFirst ? "expiry-first" : "uptake-first");
+        Fixture fixture(content, reader, home, {.status = 1});
+        auto &initial = *fixture.game.state();
+        const auto due = initial.date + 1;
+        auto &board = *initial.missionBoard;
+        board.offers.front().date = due - 31 * day;
+        const auto contested = board.offers.front();
+        auto survivor = contested;
+        survivor.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+        survivor.minimumRating = 99;
+        // The first offer survives expiry and is beyond the investigator's rating.
+        board.offers.insert(board.offers.begin(), survivor);
+        const auto investigator = initial.findPerson(fixture.investigator)->name;
+        const auto balance = [](const SessionState &world) {
+            return std::get<OwnedFinancialAccount>(world.financial->banks.front().accounts.find(50)->value).balance;
+        };
+        const auto startingBalance = balance(initial);
+        quiet(content, initial, due);
+        auto &schedule = *initial.worldSchedule;
+        std::erase_if(schedule.events, [](const auto &event) { return event.kind == expiry || event.kind == uptake; });
+        schedule.insert(expiryFirst ? expiry : uptake, due);
+        schedule.insert(expiryFirst ? uptake : expiry, due);
+        auto expected = schedule;
+        const SessionStorage storage(home);
+        const auto reopen = [&] {
+            fixture.game.save(storage, content);
+            auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
+            require(opening.state()->sameWorld(*fixture.game.state()), "Tied expiry and uptake changed across reload");
+            fixture.game.publish(opening, content);
+        };
+        const auto advance = [&](std::uint32_t now) -> const SessionState & {
+            auto &world = *fixture.game.state();
+            world.date = now;
+            world.worldNextUpdate = now - 1;
+            auto update = fixture.game.prepareWorldUpdate();
+            fixture.game.commitSecurity(update);
+            return *fixture.game.state();
+        };
+
+        reopen();
+        const auto &atDeadline = advance(due);
+        require(atDeadline.worldSchedule == expected && atDeadline.missionBoard->offers == std::vector{survivor, contested} &&
+                    queue(atDeadline, fixture.investigator).missions.empty() && balance(atDeadline) == startingBalance,
+                "Expiry or uptake ran at deadline equality");
+
+        const auto &after = advance(due + 1);
+        require(after.missionBoard->offers == std::vector{survivor} &&
+                    queue(after, fixture.investigator).missions ==
+                        (expiryFirst ? std::vector<SessionMission>{} : std::vector{contested.mission}) &&
+                    balance(after) == startingBalance + (expiryFirst ? 0 : contested.mission.payment / 2),
+                "Tied expiry and uptake did not respect their saved callback order");
+
+        expected.events.erase(expected.events.begin(), expected.events.begin() + 2);
+        if (expiryFirst) {
+            expected.insert(expiry, due + 7 * day);
+            expected.insert(uptake, due + 28800);
+        } else {
+            const auto event = std::ranges::find(after.worldSchedule->events, attempt, &WorldEvent::kind);
+            require(event != after.worldSchedule->events.end() && event->agent == investigator &&
+                        (event->date == due + 3600 || event->date == due + 7200),
+                    "Uptake did not schedule a named attempt relative to its notification");
+            expected.insert(attempt, event->date, investigator);
+            expected.insert(uptake, due + 28800);
+            expected.insert(expiry, due + 7 * day);
+        }
+        require(after.worldSchedule == expected, "Tied expiry and uptake lost successor insertion order");
+        reopen();
+    }
+}
 void recordUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
     Fixture fixture(content, reader, home, {.status = 1});
     auto &state = *fixture.game.state();
@@ -570,6 +645,7 @@ int main(int argc,char **argv) {
             failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
             boundaries(content,resources.reader(),root/"boundaries");
             pairedUptake(content, resources.reader(), root / "paired");
+            tiedExpiryAndUptake(content, resources.reader(), root / "expiry-uptake");
             recordUptake(content, resources.reader(), root / "record-uptake");
             admissionRace(content, resources.reader(), root / "admission-npc-first", AdmissionWinner::Npc);
             admissionRace(content, resources.reader(), root / "admission-player-first", AdmissionWinner::Player);

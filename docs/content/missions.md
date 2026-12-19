@@ -1728,6 +1728,12 @@ change the age, first-entry policy and cadence, or choose no removals. Opening t
 board does not run expiry. C++ preflights open board rows and clears selection and
 details when the selected ID disappears; a stale Accept cannot transfer a new job.
 
+The [NPC uptake check](../../tests/npc_mission_uptake.cpp) reopens with expiry
+and uptake due together. Expiry first removes the contested offer before
+uptake can assign it. Uptake first moves it to the NPC queue and stages its
+advance and named attempt before expiry. Both orders preserve the first board
+entry and their recurring successor sequence across another reopen.
+
 ### Type-8 housekeeping
 
 Runtime v317 exposes two additional hosts to expiry providers that declare
