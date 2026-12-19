@@ -5522,18 +5522,70 @@ void advanceEarnedArcTo(GameSession &game, PlotScene scene) {
     require(game.state()->plotPhase == scene, "The earned ARC route did not reach its next assignment");
 }
 
+constexpr auto paidShinyHammerFixture = "paid-shiny-hammer";
+
+void reopenEarnedShinyHammer(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                            const SessionStorage &storage) {
+    const auto before = *game.state();
+    game.save(storage, content);
+    auto saved = prepareSession(storage, content, before.profile, {}, {}, nullptr, reader);
+    require(saved.state()->sameWorld(before), "The earned ShinyHammer branch changed on reopen");
+    game.publish(saved, content);
+}
+
+void continueEarnedGrandTour(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                            const SessionStorage &storage) {
+    advanceEarnedArcTo(game, {5, 1});
+    const auto launch = campaignEvent(*game.state(), {5, 2});
+    const auto gatewayBefore = game.state()->gateway.files;
+    sweepCampaign(game, launch.date);
+    require(campaignEvent(*game.state(), {5, 2}) == launch, "GrandTour ran at its exact deadline");
+    sweepCampaign(game, launch.date + 1);
+    const auto &launched = *game.state();
+    require(launched.plotPhase == PlotScene{5, 2} &&
+                launched.campaignProgramVersion("faith") == 3.0f && launched.campaignProgramVersion("revelation") == 2.0f &&
+                campaignEvent(launched, {5, 5}).date == launched.date + 120 &&
+                campaignEvent(launched, {5, 6}).date == launched.date + 900,
+            "The paid ARC assignments did not carry their program versions into GrandTour");
+    reopenEarnedShinyHammer(game, content, reader, storage);
+    finishEarnedGrandTour(game, content, reader, storage, gatewayBefore);
+}
+
+bool hasShinyHammerBulletin(const SessionState &state) {
+    if (!state.news || state.news->empty()) return false;
+    const auto &story = state.news->front();
+    const auto *headline = std::get_if<SessionText>(&story.headline);
+    return story.type == 0 && headline && headline->key == "org.hackerelite.base:plot.shiny-hammer.news-headline";
+}
+
+void verifyGrandTourResume(const fs::path &root, const ContentSet &content, const Resources::Reader &reader) {
+    const auto directory = root / paidShinyHammerFixture;
+    OnboardingProfile profile;
+    require(OnboardingProfiles(directory).load("Fresh", profile).succeeded(),
+            "Could not open the generated paid ShinyHammer profile");
+    const SessionStorage storage(directory);
+    auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
+    const auto &checkpoint = *opening.state();
+    require(checkpoint.plotPhase == PlotScene{4, 12} && hasShinyHammerBulletin(checkpoint) && checkpoint.progress &&
+                checkpoint.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
+                checkpoint.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1 &&
+                std::ranges::all_of(std::views::iota(5u, 9u), [&](auto objective) {
+                    return checkpoint.progress->completedObjectives.contains(objective);
+                }) &&
+                !checkpoint.progress->completedObjectives.contains(9),
+            "Expected the earned ARC checkpoint after the paid ShinyHammer bulletin");
+
+    GameSession game;
+    game.publish(opening, content);
+    continueEarnedGrandTour(game, content, reader, storage);
+}
+
 void verifyEarnedShinyHammer(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
     const auto profile = game.state()->profile;
     const auto storage = saveCampaignBranch(content, *game.state(), "earned-shiny-hammer");
     auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
     game.publish(opening, content);
-    const auto reopen = [&] {
-        const auto before = *game.state();
-        game.save(storage, content);
-        auto saved = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
-        require(saved.state()->sameWorld(before), "The earned ShinyHammer branch changed on reopen");
-        game.publish(saved, content);
-    };
+    const auto reopen = [&] { reopenEarnedShinyHammer(game, content, reader, storage); };
 
     advanceEarnedArcTo(game, {4, 9});
     auto &issued = *game.state();
@@ -5582,27 +5634,13 @@ void verifyEarnedShinyHammer(GameSession &game, const ContentSet &content, const
     require(campaignEvent(*game.state(), {4, 12}) == bulletin, "The ShinyHammer bulletin ran at its exact deadline");
     sweepCampaign(game, bulletin.date + 1);
     const auto &reported = *game.state();
-    const auto &story = reported.news->front();
-    const auto *headline = std::get_if<SessionText>(&story.headline);
-    require(reported.plotPhase == PlotScene{4, 12} && story.type == 0 && headline &&
-                headline->key == "org.hackerelite.base:plot.shiny-hammer.news-headline",
+    require(reported.plotPhase == PlotScene{4, 12} && hasShinyHammerBulletin(reported),
             "The saved ShinyHammer bulletin did not publish");
     reopen();
 
-    advanceEarnedArcTo(game, {5, 1});
-    const auto launch = campaignEvent(*game.state(), {5, 2});
-    const auto gatewayBefore = game.state()->gateway.files;
-    sweepCampaign(game, launch.date);
-    require(campaignEvent(*game.state(), {5, 2}) == launch, "GrandTour ran at its exact deadline");
-    sweepCampaign(game, launch.date + 1);
-    const auto &launched = *game.state();
-    require(launched.plotPhase == PlotScene{5, 2} &&
-                launched.campaignProgramVersion("faith") == 3.0f && launched.campaignProgramVersion("revelation") == 2.0f &&
-                campaignEvent(launched, {5, 5}).date == launched.date + 120 &&
-                campaignEvent(launched, {5, 6}).date == launched.date + 900,
-            "The paid ARC assignments did not carry their program versions into GrandTour");
-    reopen();
-    finishEarnedGrandTour(game, content, reader, storage, gatewayBefore);
+    if (std::getenv("HE_CAPTURE_PAID_SHINY_HAMMER"))
+        fs::copy("earned-shiny-hammer", paidShinyHammerFixture, fs::copy_options::recursive);
+    continueEarnedGrandTour(game, content, reader, storage);
 }
 
 void verifyEarnedJury(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
@@ -7073,7 +7111,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcEndingTie, GrandTourJourney };
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, ArcEndingTie, GrandTourJourney, GrandTourResume };
 
 void verifyInquiryHousekeepingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &checkpoint, const std::string &mainframe) {
@@ -8024,6 +8062,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         mountAuthored();
         auto shared = sharedData();
+        if (scope == StartupScope::GrandTourResume) {
+            verifyGrandTourResume(root, *shared->content, shared->resources->reader());
+            std::cout << "GrandTour passed from the paid ShinyHammer checkpoint\n";
+            return;
+        }
         if (scope == StartupScope::Full || scope == StartupScope::AuthoredLan) {
             const auto activity = ContentSet::load({base, root / "boot-fixtures/activity-custom"}, &shared->data);
             const auto failedActivity = ContentSet::load({base, root / "boot-fixtures/activity-error"}, &shared->data);
@@ -8746,6 +8789,7 @@ int main(int argc, char **argv) {
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
+            else if (option == "--grand-tour-resume") scope = StartupScope::GrandTourResume;
             else throw std::invalid_argument("Unknown startup scenario: " + std::string(option));
         } else if (argc != 5) {
             throw std::invalid_argument("Expected ROOT DATA BASE FONT [SCENARIO]");

@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -271,13 +272,24 @@ end}}''')
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
-    cases = ("directory-tie", "inquiry-tie", "arc-ending-tie", "grand-tour-journey")
+    cases = ("directory-tie", "inquiry-tie", "arc-ending-tie", "grand-tour-journey", "grand-tour-resume")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
     timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320}
     timeouts.update({("--" + case,): 420 for case in cases})
     if tuple(scope) not in timeouts:
         raise SystemExit(f"Expected CONTRACT DATA BASE [--authored-lan | --campaign [--case {'|'.join(cases)}]]")
+    fixture = os.environ.get("HE_GRAND_TOUR_FIXTURE")
+    child_env = os.environ.copy()
+    child_env.pop("HE_CAPTURE_PAID_SHINY_HAMMER", None)
+    if scope == ["--grand-tour-resume"]:
+        if not fixture or not Path(fixture).is_dir():
+            raise SystemExit("HE_GRAND_TOUR_FIXTURE must name an existing fixture directory for resume")
+    elif scope == ["--grand-tour-journey"] and fixture:
+        destination = Path(fixture)
+        if destination.exists() or destination.is_symlink() or not destination.parent.is_dir():
+            raise SystemExit("HE_GRAND_TOUR_FIXTURE must name a new path in an existing directory")
+        child_env["HE_CAPTURE_PAID_SHINY_HAMMER"] = "1"
     with tempfile.TemporaryDirectory(prefix="hacker élite session startup ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))
@@ -315,6 +327,8 @@ if __name__ == "__main__":
     return nil
 end}
 ''')
+        if scope == ["--grand-tour-resume"]:
+            shutil.copytree(fixture, root / "paid-shiny-hammer")
         result = subprocess.run(
             [
                 contract,
@@ -325,6 +339,7 @@ end}
                 *scope,
             ],
             cwd=root,
+            env=child_env,
             capture_output=True,
             encoding="utf-8",
             timeout=timeouts[tuple(scope)],
@@ -334,6 +349,8 @@ end}
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if scope == ["--grand-tour-journey"] and fixture:
+            shutil.copytree(root / "paid-shiny-hammer", destination)
         if tuple(scope) in (("--arc-ending-tie",), ("--campaign",)):
             candidates = re.findall(r"Campaign ending candidate act=(\d+) scene=(\d+) date=(\d+)",
                                     result.stderr)
