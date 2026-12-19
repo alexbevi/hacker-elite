@@ -78,9 +78,10 @@ changes. Put new native observations in the linked evidence record.
   [opening generation probe](TESTING.md#compare-opening-generation-requests)
   observes either a saved checkpoint or the New Game boundary before initial
   generation. It retains parent RNG requests separately from the preorder
-  setup budget. The retained macOS comparison
-  gives the draw span for the first attempt. A matching checkpoint and
-  per-request bounds under a shared stream remain open.
+  setup budget. Its report comparison flags different captured inputs before
+  checking the requests. The retained macOS comparison gives the draw span for
+  the first attempt. A matching checkpoint and per-request bounds under a
+  shared stream remain open.
 - **Callback effects.** Check person and computer updates, notification triggers
   and plot outcomes. Observe replies, grants, Agent status at investigator
   selection and birth, and scene-appended logs. For each new plot callback,

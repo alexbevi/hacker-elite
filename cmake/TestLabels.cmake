@@ -484,6 +484,7 @@ set_property(TEST
 # New tests need an owning domain before they enter the default registry.
 set_property(TEST compiler-cache-tooling APPEND PROPERTY LABELS domain:tooling)
 set_property(TEST developer-check-tooling APPEND PROPERTY LABELS domain:tooling)
+set_property(TEST opening-trace-tooling APPEND PROPERTY LABELS domain:tooling)
 if(TEST replay-job-tooling)
     set_property(TEST replay-job-tooling APPEND PROPERTY LABELS domain:tooling)
 endif()

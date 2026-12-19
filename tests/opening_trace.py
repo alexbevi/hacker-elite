@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check reports from the standalone opening observer."""
+
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+
+TOOL = Path(__file__).resolve().parents[1] / "tools" / "opening_trace.py"
+
+
+class OpeningTrace(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory(prefix="he opening trace ")
+        self.addCleanup(work.cleanup)
+        self.left = Path(work.name) / "left.json"
+        self.right = Path(work.name) / "right.json"
+        self.report = {
+            "provider": "org.example.fixture",
+            "gameplay_sha256": "a" * 64,
+            "date": 12345,
+            "rank": 0,
+            "initial_random_state": 7,
+            "companies": [{"name": "Fixture Services", "type": 2}],
+            "financial_banks": [{"address": "fixture-bank", "account_count": 2}],
+            "requests": [
+                {"operation": "company_index", "first": 1, "second": 1, "result": 1},
+                {"operation": "random31", "first": 0, "second": 2147483647, "result": 41},
+                {"operation": "random", "first": 0, "second": 2, "result": 2},
+            ],
+            "random_state": 10,
+            "offers": [{"id": 2, "type": 3, "date": 12340, "payment": 500, "difficulty": 5}],
+        }
+        self.left.write_text(json.dumps(self.report))
+
+    def run_compare(self, report, code):
+        self.right.write_text(json.dumps(report))
+        result = subprocess.run([sys.executable, str(TOOL), str(self.left), str(self.right)],
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, code, result.stderr or result.stdout)
+        return result
+
+    def test_reports_equal_only_for_recorded_requests(self):
+        report = copy.deepcopy(self.report)
+        report["requests"] = report["requests"][:1] + [report["requests"][1]] * 128
+        self.left.write_text(json.dumps(report))
+        result = json.loads(self.run_compare(report, 0).stdout)
+        self.assertEqual(result["status"], "observed-equal")
+        self.assertEqual(result["counts"], {"rng": 128, "index": 1})
+
+    def test_captured_inputs_take_precedence_over_requests(self):
+        report = copy.deepcopy(self.report)
+        report["financial_banks"][0]["account_count"] += 1
+        report["requests"][2]["second"] = 3
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual(result["status"], "input-mismatch")
+        self.assertEqual(result["field"], "financial_banks")
+
+    def test_checkpoint_digest_takes_precedence_when_present_on_both_sides(self):
+        report = dict(self.report, checkpoint_sha256="a" * 64)
+        self.left.write_text(json.dumps(report))
+        result = json.loads(self.run_compare(dict(report, checkpoint_sha256="b" * 64), 1).stdout)
+        self.assertEqual(result["status"], "input-mismatch")
+        self.assertEqual(result["field"], "checkpoint_sha256")
+
+    def test_first_changed_request_is_numbered_within_its_category(self):
+        report = copy.deepcopy(self.report)
+        report["requests"][2]["second"] = 3
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["lane"], result["index"]), ("request-mismatch", "rng", 2))
+
+    def test_result_changes_are_distinct_from_bounds(self):
+        report = copy.deepcopy(self.report)
+        report["requests"][1]["result"] = 42
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["lane"], result["index"]), ("result-mismatch", "rng", 1))
+
+    def test_different_interleaving_of_identical_categories_is_detected(self):
+        one, two, three = self.report["requests"]
+        report = dict(self.report, requests=[two, one, three])
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["index"]), ("order-mismatch", 1))
+
+    def test_shorter_prefix_and_changed_outcome_are_distinct(self):
+        report = dict(self.report, requests=self.report["requests"][:-1])
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["lane"]), ("prefix-length-mismatch", "rng"))
+        report = dict(self.report, random_state=11)
+        result = json.loads(self.run_compare(report, 1).stdout)
+        self.assertEqual((result["status"], result["field"]), ("outcome-mismatch", "random_state"))
+
+    def test_missing_field_and_unknown_requests_reject(self):
+        report = copy.deepcopy(self.report)
+        del report["companies"]
+        self.run_compare(report, 2)
+        report = copy.deepcopy(self.report)
+        report["requests"][0]["operation"] = "unknown"
+        self.run_compare(report, 2)
+
+    def test_linux_compatible_state_reports(self):
+        state = {"algorithm": "linux-glibc", "oldest": 30, "words": [1] * 31}
+        report = dict(self.report, initial_random_state=state, random_state=dict(state, oldest=0))
+        self.left.write_text(json.dumps(report))
+        self.run_compare(report, 0)
+        self.run_compare(dict(report, random_state=dict(state, oldest=31)), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -214,6 +214,17 @@ Child factory requests and the rest of opening are outside this trace. Align
 company and bank facts and the sample stream before attributing a mismatch to
 a constructor.
 
+Save two probe outputs as JSON to compare their recorded inputs and requests.
+
+```sh
+python3 tools/opening_trace.py LEFT_JSON RIGHT_JSON
+```
+
+The comparison checks recorded inputs first, then compares request bounds and
+results by position within each request category. It also checks their
+interleaving, the offers and final RNG state. Equal observed prefixes cover
+only the recorded requests.
+
 ## Finish verification
 
 Stop after the selected checks pass. Run another check only for a new change,
