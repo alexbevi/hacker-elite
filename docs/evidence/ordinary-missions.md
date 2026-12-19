@@ -8053,8 +8053,10 @@ assignment scan, draw, award or scheduler insertion.
 
 The fixture supplied the campaign phase, clock and world lookups and used
 in-memory file I/O for the native Person payloads. The standalone
-`incoming-mail-contract` passed on macOS. It checks the three Player reports
-across the standalone submission queue and saved inbox head.
+`incoming-mail-contract` checks the three Player reports across the standalone
+submission queue and saved inbox head, with a non-Player copy of the final
+claim in between. Both faction cases round-trip the record after each delivery
+and check that retiring the copy produces no reply or other world effect.
 
 ##### Act 4 settlement with completion already recorded
 

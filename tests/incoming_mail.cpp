@@ -548,6 +548,8 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
         send(twoClaims + "\n" + description(0));
         auto &inbox = **world.findIncomingMail(mailbox);
         inbox.messages.push_back({inbox.nextMessageId++, world.date, contact, authoredMailText("Agent"),
+            authoredMailText("External contract update"), authoredMailText(last), {}, {}, "OTHER"});
+        inbox.messages.push_back({inbox.nextMessageId++, world.date, contact, authoredMailText("Agent"),
             authoredMailText(subject), authoredMailText(twoClaims), {}, {}, "PLAYER"});
         send(last);
         const auto reopen = [&](const SessionState &state) {
@@ -557,15 +559,18 @@ void actFourClaimOrder(const ContentSet &content, SessionState input) {
             return saved;
         };
         auto saved = reopen(world);
-        for (std::size_t i = 0; i < resolved.size(); ++i) {
+        // Submit the first Player report, then consume the non-Player copy and saved Player head.
+        for (const bool fromInbox : {false, true, true}) {
             auto expected = saved;
-            if (i == 0)
+            if (fromInbox) {
+                auto &messages = (**expected.findIncomingMail(mailbox)).messages;
+                messages.erase(messages.begin());
+            } else {
                 expected.mail->pending.erase(expected.mail->pending.begin());
-            else
-                (**expected.findIncomingMail(mailbox)).messages.clear();
+            }
             auto delivered = mail.prepare(saved);
             require(delivered.completed == 0 && delivered.state.sameWorld(expected),
-                    "An Act 4 reply advanced past its first matching resolved objective");
+                    "An Act 4 mailbox update consumed the wrong head or published an early effect");
             saved = reopen(delivered.state);
         }
         if (faction == -1) {
