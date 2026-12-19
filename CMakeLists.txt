@@ -1616,7 +1616,9 @@ if(BUILD_TESTING)
     add_executable(login-restore-contract tests/login_restore.cpp)
     target_link_libraries(login-restore-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets login-restore-contract)
-    add_executable(session-startup-contract tests/session_startup.cpp)
+    add_executable(session-startup-contract
+        tests/session_startup.cpp
+        tests/session_startup_campaign_endings.cpp)
     target_link_libraries(session-startup-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets session-startup-contract)
     add_executable(gateway-boot-contract tests/gateway_boot.cpp)
