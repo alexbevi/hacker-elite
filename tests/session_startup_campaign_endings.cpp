@@ -2,6 +2,7 @@
 
 #include "session_startup_campaign_endings.h"
 
+#include "debug/log.h"
 #include "game/company_world.h"
 #include "game/computer_activity.h"
 #include "game/game_session.h"
@@ -227,7 +228,9 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     const auto neuromancerScore = world.mail->neuromancerScore;
     require(uplinkScore >= 2 - 20 && uplinkScore <= INT32_MAX - 20 && neuromancerScore >= INT32_MIN + 20,
             "The tie fixture ratings cannot represent the native award");
+    Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::World)});
     auto ending = game.prepareWorldUpdate();
+    Debug::configure({});
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
     require(world.obituary && world.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&

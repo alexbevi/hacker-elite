@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -333,3 +334,8 @@ end}
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if tuple(scope) in (("--arc-ending-tie",), ("--campaign",)):
+            candidates = re.findall(r"Campaign ending candidate act=(\d+) scene=(\d+) date=(\d+)",
+                                    result.stderr)
+            assert [row[:2] for row in candidates] == [("5", "6"), ("5", "7")], candidates
+            assert candidates[0][2] == candidates[1][2], candidates

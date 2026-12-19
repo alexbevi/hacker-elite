@@ -79,7 +79,7 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 | tracing | Active trace progress, access-log evidence and deletion outcomes as each mechanism exists. |
 | tasks | Task launch, CPU share, callback failures and retirement reasons. Decrypter reports bound targets and final results at v1, and ignored targets at v2. Voice Analyser v2 logs committed phase/count transitions. Waveform and caption reveal stay quiet. |
 | tutorial | Chapter/lesson transitions, objectives, replay and cleanup. |
-| world | Initialization, time changes, purchases, mail and recurring interest. |
+| world | Initialization, time changes, purchases, mail and recurring interest. Level 3 records which scene prepared a campaign ending and its game date. A later scene can replace that candidate in the same update. |
 | mission | Admission, Contact negotiation, assignment, progress, outcomes and stats. |
 
 Successful texture uploads stay quiet at every verbosity. If SDL fails a

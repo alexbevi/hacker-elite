@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/plot.h"
 #include "content/plot_scene_version.h"
+#include "debug/log.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/company_administrators.h"
@@ -361,7 +362,7 @@ struct PlotHosts {
     bool setPhase = false;
     bool inspectInfection = false;
     bool inspectDisruption = false;
-    bool endCampaign = false;
+    std::optional<PlotScene> endingScene;
     bool recordVictory = false;
     bool readRecoveryGate = false;
     bool armRecoveryGate = false;
@@ -616,11 +617,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }});
         }
     }
-    if (capabilities.endCampaign) {
+    if (capabilities.endingScene) {
         hosts.push_back({"end_campaign", {String}, Nil, [&](auto args) -> ScriptValue {
             active();
             require(candidate.bootComplete, "Campaign ending requires a live session");
             candidate.obituary = captureObituary(content, candidate, sceneText(args[0], 16383), cancellation);
+            HE_DEBUG(3, Debug::Component::World, "Campaign ending candidate act=%u scene=%u date=%u",
+                     static_cast<unsigned>(capabilities.endingScene->act),
+                     static_cast<unsigned>(capabilities.endingScene->scene), static_cast<unsigned>(candidate.date));
             return {};
         }});
     }
@@ -2531,7 +2535,7 @@ PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, Wor
                     .readFaction = sceneVersion >= 17,
                     .readPhase = sceneVersion >= 18,
                     .setPhase = specialDelivery,
-                    .endCampaign = sceneVersion >= 19,
+                    .endingScene = sceneVersion >= 19 ? std::optional{scene} : std::nullopt,
                     .recordVictory = sceneVersion >= 20,
                     .readRecoveryGate = recoveryGate,
                     .armRecoveryGate = recoveryGate,

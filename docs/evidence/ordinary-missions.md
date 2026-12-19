@@ -10986,7 +10986,9 @@ session path.
 
 Both schedulers kept the tied entries at exactly 16:15:20 and ran
 defeat then victory at 16:15:21. The native trace recorded both
-obituary reasons in that order. Both builds kept the recovery gate
+obituary reasons in that order. The standalone check records both candidate
+reports by dispatch scene at the same game date, before the final report is
+published. Both builds kept the recovery gate
 and the later outbreak, removed GrandTour, and recorded a single
 50,000-credit award with +20 Uplink, -20 Neuromancer and objective 9.
 Fresh processes reopened both terminal reports with the victory reason,
