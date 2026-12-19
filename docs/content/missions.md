@@ -374,6 +374,10 @@ constructor effects, generated Data, one source-only offer and shared RNG publis
 in the existing checked opening/recurring transaction. Deletion creates no
 unrelated delivery server/account/code. A captured source needs no resource
 reader from this child; source birth still uses its selected constructor/resources.
+The [scheduled generation check](../../tests/mission_generation.cpp) exercises
+this decline for both ALL theft and ALL deletion. Reopening retains the
+newborn source, consumed RNG and recurring deadline with the board and its
+next offer ID intact.
 
 Source and board changes remain private until complete-world, storage-capacity
 and authentication preflight succeeds. Failure in the selected constructor,

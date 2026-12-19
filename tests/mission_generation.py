@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 from archive_probe import archive
+from tiff_probe import tiff
 
 
 def binary32(value):
@@ -258,6 +259,14 @@ end}''')
         for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
             (resources / (name + '.dat')).write_bytes(archive([]))
         (resources / 'data/wordlist.txt').write_text('alpha ' * 100)
+        resources = root / 'all-file-resources'
+        resources.mkdir()
+        dataset = {
+            'data': [('data/wordlist.txt', b'alpha beta gamma\n')],
+            'graphics': [('graphics/worldmaplarge_mask_defcon.tif', tiff(594, 315, 3, b'\xff' * (594 * 315 * 3)))],
+        }
+        for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
+            (resources / (name + '.dat')).write_bytes(archive(dataset.get(name, [])))
         result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True,
                                 text=True, check=False, timeout=90)
         assert 'generation-private-key' not in result.stdout + result.stderr

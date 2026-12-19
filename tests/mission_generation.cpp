@@ -685,7 +685,10 @@ void emptySingleFilePool(const ContentSet &content, const SessionState &initial,
 }
 
 void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &initial,
-                               const CompanyWorldSource &source) {
+                               const CompanyWorldSource &source, const fs::path &root) {
+    Resources resources;
+    resources.load(root / "all-file-resources", ResourceVariant::MacOS);
+    const auto reader = resources.reader();
     // Rank 1 seeds that choose ALL deletion and theft, respectively, then the employer's own company.
     for (const auto [seed, kind] : {std::pair{43u, 2}, std::pair{25u, 1}}) {
         auto input = initial;
@@ -714,6 +717,55 @@ void emptyAllFilePoolSameOwner(const ContentSet &content, const SessionState &in
                 "An ALL-file same-owner decline lost the birth, rerolled, or staged an offer");
         require(decodeSessionRecord(encodeSessionRecord(actual, content), input.profile, content).sameWorld(actual),
                 "The ALL-file same-owner birth or its RNG changed on reload");
+
+        const auto home = root / ("all-file-decline-" + std::to_string(kind));
+        fs::copy(root / "profiles", home, fs::copy_options::recursive);
+        const SessionStorage storage(home);
+        const auto due = input.date;
+        const auto deferred = due + 1000000;
+        input.generation = 0;
+        input.bootComplete = true;
+        input.worldSchedule.emplace();
+        input.worldSchedule->missionDueEnabled = false;
+        input.worldSchedule->insert(WorldEventKind::MissionGeneration, due);
+        for (const auto event : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
+                                 WorldEventKind::RecentHackCheck})
+            input.worldSchedule->insert(event, deferred);
+        input.loanInterestNext = deferred;
+        storage.save(input, content);
+        auto opening = prepareSession(storage, content, input.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &world = *game.state();
+        auto queue = *world.worldSchedule;
+        world.worldNextUpdate = due - 1;
+        const auto beforeEquality = world;
+        auto equality = game.prepareWorldUpdate();
+        game.commitSecurity(equality);
+        require(world.worldSchedule == queue && world.missionBoard == beforeEquality.missionBoard &&
+                    world.companyWorld == beforeEquality.companyWorld && world.randomSeed == seed,
+                "ALL-file generation ran at deadline equality");
+
+        world.date = due + 1;
+        world.worldNextUpdate = due;
+        childInput = world;
+        childInput.randomSeed = random.state();
+        auto scheduledBirth = prepareInternalServices(content, childInput,
+            input.companyWorld->companies[employer].name, source);
+        queue.detachDue(world.date);
+        queue.insert(WorldEventKind::MissionGeneration, due + 43200);
+        const auto beforeUpdate = world;
+        auto pending = game.prepareWorldUpdate();
+        scheduledBirth.state.worldSchedule = queue;
+        scheduledBirth.state.worldNextUpdate = pending.state().worldNextUpdate;
+        require(world.sameWorld(beforeUpdate) && pending.state().sameWorld(scheduledBirth.state),
+                "An ALL-file decline lost the scheduled birth, allocated an offer or used extra draws");
+        game.commitSecurity(pending);
+        require(world.sameWorld(scheduledBirth.state), "The scheduled ALL-file birth changed during publication");
+
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, input.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world), "The saved ALL-file decline lost its birth, RNG or successor");
     }
 }
 
@@ -986,7 +1038,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     emptySingleFilePool(content, initial, source);
     scheduledTargetWithBypasses(content, initial, root / "bypass-profiles");
     generationAtSecurityReset(content, initial, root);
-    emptyAllFilePoolSameOwner(content, initial, source);
+    emptyAllFilePoolSameOwner(content, initial, source, root);
     nativeFileDeclines(content, initial, source);
     indexedCompanies(content, initial, source);
     {
