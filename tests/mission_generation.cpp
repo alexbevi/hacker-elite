@@ -405,6 +405,35 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
     rejects([&] { (void)session.prepareWorldUpdate(); });
     require(encodeSessionRecord(state, content) == beforeFailure,
             "Failed paired generation changed the live queue, RNG or board");
+
+    initial.generation = state.generation;
+    initial.randomSeed = SessionRandom::fromLinuxSeed(9).state();
+    initial.worldSchedule->events.erase(initial.worldSchedule->events.begin() + 1);
+    auto linuxQueue = *initial.worldSchedule;
+    linuxQueue.events.erase(linuxQueue.events.begin());
+    linuxQueue.insert(WorldEventKind::MissionGeneration, due + 43200);
+    storage.save(initial, content);
+    auto linuxOpening = prepareSession(storage, content, profile, {});
+    session.publish(linuxOpening, content);
+    auto &linuxState = *session.state();
+    linuxState.date = due + 1;
+    linuxState.worldNextUpdate = due;
+    auto checkpoint = linuxState;
+    storage.save(checkpoint, content);
+    auto restored = prepareSession(storage, content, profile, {});
+    require(restored.state()->sameWorld(linuxState), "Reopening changed the due queue, world or Linux random stream");
+
+    GameSession resumed;
+    resumed.publish(restored, content);
+    auto uninterrupted = session.prepareLiveWorldUpdate();
+    auto replay = resumed.prepareLiveWorldUpdate();
+    require(replay.state().sameWorld(uninterrupted.state()), "Linux generation prepared different effects after reopen");
+    require(replay.state().missionBoard->offers.size() == 1 && replay.state().worldSchedule == linuxQueue &&
+                replay.state().randomSeed != checkpoint.randomSeed,
+            "Linux generation did not publish an offer, advance RNG and schedule its successor");
+    session.commitSecurity(uninterrupted);
+    resumed.commitSecurity(replay);
+    require(resumed.state()->sameWorld(linuxState), "Linux generation published a different world after reopen");
 }
 
 auto savedFiles(const fs::path &root) {
