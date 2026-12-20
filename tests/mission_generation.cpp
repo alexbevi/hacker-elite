@@ -1502,6 +1502,10 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
                 altered.findHost("10.20.30.43")->files->at(0)->data.size == 3 &&
                 altered.findHost("10.20.30.43")->files->memory().size() == 8,
             "Custom generation fell back or separated the file from its offer");
+    const auto multiple = ContentSet::load({base, root / "multiple-features"}, &data);
+    const auto latest = initialOffers(multiple, initial);
+    require(latest.missionBoard->offers.size() == 1 && latest.missionBoard->offers[0].mission.payment == 777,
+            "Multiple generation feature declarations did not select the newest bindings");
     const auto deletion = ContentSet::load({base, root / "custom-deletion"}, &data);
     const auto deletionWorld = initialOffers(deletion, initial);
     require(deletionWorld.missionBoard->offers.size() == 1 &&

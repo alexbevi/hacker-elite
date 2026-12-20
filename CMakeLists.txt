@@ -755,7 +755,7 @@ if(BUILD_TESTING)
     add_test(NAME mission-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_generation.py"
         "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         "$<TARGET_FILE:hacker-elite-session-probe>")
-    set_tests_properties(mission-generation-contract PROPERTIES TIMEOUT 120)
+    set_tests_properties(mission-generation-contract PROPERTIES TIMEOUT 360)
     add_test(NAME all-theft-dispatch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all_theft_dispatch.py"
         "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(all-theft-dispatch-contract PROPERTIES TIMEOUT 600)

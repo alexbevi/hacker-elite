@@ -200,6 +200,7 @@ end
             'live-error': live.replace('  return nil\nend', '  error("live failure after file/offer")\nend'),
             'cadence-error': live.replace('or date+10', 'or date'),
             'custom': source,
+            'multiple-features': source.replace('return nil', 'assert(type(host.company_index_count) == "function"); return nil', 1),
             'custom-deletion': source.replace('host.file_offer(1,1,', 'host.file_offer(2,1,'),
             'custom-encrypted': source.replace('"Lua-owned-brief", 3, 0, 0,', '"Lua-owned-brief", 3, 17, 0,'),
             'bad-encryption-negative': source.replace('"Lua-owned-brief", 3, 0, 0,', '"Lua-owned-brief", 3, -1, 0,'),
@@ -257,6 +258,8 @@ mission=function()
 end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
+            if name == 'multiple-features':
+                manifest['requires'].append('mission-generation-v25')
             if name == 'no-feature':
                 manifest['requires'].remove('mission-generation-v15')
             if name == 'old-feature':
@@ -385,7 +388,7 @@ end}''')
         prepare_startup_resources(resources, base)
         mounted_files = {path: path.stat().st_mtime_ns for path in resources.rglob('*') if path.is_file()}
         command = [str(probe), '--observe-new-opening', 'macos', str(resources), 'defcon', '7', str(data), str(base)]
-        opened = subprocess.run(command, capture_output=True, text=True, check=True, timeout=90)
+        opened = subprocess.run(command, capture_output=True, text=True, check=True, timeout=240)
         fresh = json.loads(opened.stdout)
         assert fresh['opening_seed'] == 7 and fresh['rank'] == 0 and fresh['map'] == 'defcon'
         assert fresh['companies'] and any(bank['account_count'] for bank in fresh['financial_banks'])

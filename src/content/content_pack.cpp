@@ -2,6 +2,7 @@
 
 #include "content/content_pack.h"
 #include "content/json_detail.h"
+#include "content/mission_generation_version.h"
 #include "content/plot_scene_version.h"
 #include "content/sha256.h"
 #include "resources/detail.h"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -201,17 +203,6 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "mission-contact-v2",
     "mission-contact-facts-v1",
     "mission-expiry-v1",
-    "mission-generation-v15",
-    "mission-generation-v16",
-    "mission-generation-v17",
-    "mission-generation-v18",
-    "mission-generation-v19",
-    "mission-generation-v20",
-    "mission-generation-v21",
-    "mission-generation-v22",
-    "mission-generation-v23",
-    "mission-generation-v24",
-    "mission-generation-v25",
     "npc-connection-v1",
     "npc-connection-v2",
     "npc-mission-assignment-v1",
@@ -675,7 +666,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
         const bool supported = std::ranges::find(supportedPackFeatures, feature) != supportedPackFeatures.end() ||
-                               std::ranges::find(plotSceneFeatures, feature) != plotSceneFeatures.end();
+                               std::ranges::find(plotSceneFeatures, feature) != plotSceneFeatures.end() ||
+                               std::ranges::find(missionGenerationFeatures, feature) != missionGenerationFeatures.end();
         if (!supported || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
@@ -719,14 +711,11 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("caught-response-v3") && !gameplay) fail(context, "caught-response-v3 requires behaviors-v1");
     if (features.contains("caught-legal-v1") && !gameplay) fail(context, "caught-legal-v1 requires behaviors-v1");
     if (features.contains("gateway-seizure-v2") && !gameplay) fail(context, "gateway-seizure-v2 requires behaviors-v1");
-    if (features.contains("mission-generation-v15") && !gameplay) fail(context, "mission-generation-v15 requires behaviors-v1");
-    if (features.contains("mission-generation-v16") && !gameplay) fail(context, "mission-generation-v16 requires behaviors-v1");
-    if (features.contains("mission-generation-v17") && !gameplay) fail(context, "mission-generation-v17 requires behaviors-v1");
-    if (features.contains("mission-generation-v18") && !gameplay) fail(context, "mission-generation-v18 requires behaviors-v1");
-    if (features.contains("mission-generation-v20") && !gameplay) fail(context, "mission-generation-v20 requires behaviors-v1");
-    for (const auto feature : {"mission-generation-v21", "mission-generation-v22", "mission-generation-v23", "mission-generation-v24"})
-        if (features.contains(feature) && !gameplay) fail(context, std::string(feature) + " requires behaviors-v1");
-    if (features.contains("mission-generation-v19") && !gameplay) fail(context, "mission-generation-v19 requires behaviors-v1");
+    if (!gameplay) {
+        // Preserve the existing allowance for a catalog-only pack declaring v25 alone.
+        for (const auto feature : std::span(missionGenerationFeatures).first(missionGenerationFeatures.size() - 1))
+            if (features.contains(std::string(feature))) fail(context, std::string(feature) + " requires behaviors-v1");
+    }
     if (features.contains("all-theft-generation-v1") && !gameplay) fail(context, "all-theft-generation-v1 requires behaviors-v1");
     if (features.contains("all-deletion-generation-v1") && !gameplay) fail(context, "all-deletion-generation-v1 requires behaviors-v1");
     if (features.contains("computer-destruction-news-v1") && !gameplay) fail(context, "computer-destruction-news-v1 requires behaviors-v1");

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_name_index.h"
 #include "game/mission_generation.h"
+#include "content/mission_generation_version.h"
 #include "game/all_file_generation.h"
 #include "game/bank_transfer.h"
 #include "game/access_codes.h"
@@ -90,18 +91,19 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : missionGenerationTarget;
     const auto selected = content.behavior(targetBehavior);
     const auto operation = selected.declaration.exports.find("initialize");
-    const bool nativeCompanyIndex = selected.requirements.contains("mission-generation-v25");
-    const bool liveSecurity = nativeCompanyIndex || selected.requirements.contains("mission-generation-v24");
+    const auto version = missionGenerationVersion(selected.requirements);
+    const bool nativeCompanyIndex = version >= 25;
+    const bool liveSecurity = version >= 24;
+    const bool indexedCompanies = version >= 23;
+    const bool financialTargets = version >= 22;
+    const bool frameUser = version >= 21;
+    const bool removeUser = version >= 20;
+    const bool removeComputer = version >= 19;
+    const bool accountChange = version >= 18;
+    const bool allDeletion = version >= 17;
+    const bool targetCreation = version >= 16;
     const auto connectedAddress = candidate.connected && !request.connectedSystems.empty()
         ? std::string(candidate.computerAddressAt(candidate.route.back())) : std::string{};
-    const bool indexedCompanies = liveSecurity || selected.requirements.contains("mission-generation-v23");
-    const bool financialTargets = indexedCompanies || selected.requirements.contains("mission-generation-v22");
-    const bool frameUser = financialTargets || selected.requirements.contains("mission-generation-v21");
-    const bool removeUser = frameUser || selected.requirements.contains("mission-generation-v20");
-    const bool removeComputer = removeUser || selected.requirements.contains("mission-generation-v19");
-    const bool accountChange = removeComputer || selected.requirements.contains("mission-generation-v18");
-    const bool allDeletion = accountChange || selected.requirements.contains("mission-generation-v17");
-    const bool targetCreation = allDeletion || selected.requirements.contains("mission-generation-v16");
     if (lanCaught) {
         require(selected.requirements.contains("lan-pursuit-v1") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 1, "Invalid LAN investigation contract");
@@ -111,7 +113,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 selected.declaration.exports.size() == 1 && command != selected.declaration.exports.end() &&
                 command->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Boolean} &&
                 command->second.result == ScriptKind::Nil, "Invalid starter-missions-v1 contract");
-    } else require((targetCreation || selected.requirements.contains("mission-generation-v15")) && !selected.declaration.stateSchema &&
+    } else require(version != 0 && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 6 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
@@ -1215,10 +1217,7 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    const auto supported = {"mission-generation-v15", "mission-generation-v16", "mission-generation-v17",
-        "mission-generation-v18", "mission-generation-v19", "mission-generation-v20", "mission-generation-v21",
-        "mission-generation-v22", "mission-generation-v23", "mission-generation-v24", "mission-generation-v25"};
-    require(std::ranges::any_of(supported, [&](const char *feature) { return selected.requirements.contains(feature); }) &&
+    require(missionGenerationVersion(selected.requirements) != 0 &&
             !selected.declaration.stateSchema &&
             exports.size() == 6 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
@@ -1226,7 +1225,7 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
             matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String) &&
             matches("money_transferred", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::String) &&
             matches("file_completed", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
-            "Invalid mission-generation-v15 through v23 provider");
+            "Invalid mission-generation-v15 through v25 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
