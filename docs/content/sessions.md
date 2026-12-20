@@ -707,6 +707,9 @@ notice. A failed repeat keeps earlier report entries, row definitions and
 findings deadlines. The scheduler consumes the failed scene without drawing
 or adding another deadline. On success the event removal, stories, entry and
 successor publish in the same world update.
+The saved callback replay places the report on either side of the nine
+ordinary notifications. Both orders preserve the two stories, the ordered
+Faith and Revelation rows, and one findings deadline across reopening.
 The [Internal Services page](services.md#campaign-program-version-report) displays
 the saved versions on entry. [Native scene](../evidence/ordinary-missions.md#act-3-services-update)
 
