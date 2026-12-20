@@ -93,6 +93,12 @@ successor use one checked world publication. The body 62 claim shape remains
 the same. [Generation checks](../../tests/frame_user_generation.py) reopen
 separate copies of each generated offer for Accept and Contact, then reopen
 the assignments with their original IDs, terms and access grants.
+Separate saves follow the generated destruction offer whose two links share
+one address. The NPC dispatch leaves it on the board at exactly seven days,
+then assigns the same objective with one access grant and no payment. The
+reopened attempt consumes the queue head without changing the target. The expiry
+branch retains the offer at exactly 30 days, then removes it and invalidates a
+prepared Accept. Reopening preserves the removal and its successor deadline.
 [Native recovery](../evidence/ordinary-missions.md#frame-user-offer-factory).
 
 ### Remove-user generation

@@ -70,8 +70,8 @@ callback checks can continue with the existing standalone fixtures.
   [account-change journey](evidence/account-change-missions.md#generated-paid-ui-continuation)
   and [career checks](testing/recipes.md#career-progression).
   The [Frame User check](content/missions.md#frame-user-generation) covers
-  Accept and Contact from copies of the same generated offer through the
-  saved assignment.
+  Accept, Contact, expiry and a saved NPC attempt from copies of the same
+  generated offer. Check expiry of a generated Remove Computer offer next.
   The [generated record-offer checks](content/missions.md#ordinary-generation-context)
   cover expiry and saved NPC attempts for academic, Social Security and
   criminal-record offers.
