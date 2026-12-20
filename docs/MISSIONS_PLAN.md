@@ -9,9 +9,11 @@ changes. Put new native observations in the linked evidence record.
 
 ## Open work
 
-The retail campaign, stock LAN and opening comparisons each need a missing
-input. Legacy inbox ordering needs its own arrival record. Mission-family and
-callback checks can continue with the existing standalone fixtures.
+Four comparisons are waiting for evidence: the player-operated retail
+GrandTour run, an unstaged kind-7 LAN save with an assigned entry page, the
+aligned opening-generation capture and the legacy inbox arrival record. The
+generated-offer and saved callback checks below describe the standalone
+coverage available while those inputs are missing.
 
 1. **Built-in campaign.** The [standalone Console journey](evidence/ordinary-missions.md#macos-grandtour-victory)
    exercises player-operated GrandTour through the terminal save. The
