@@ -43,6 +43,20 @@ declarations enter the pack gameplay record and affect the resolved gameplay
 fingerprint through the pack digest. The pack probe lists resolved missions
 alongside the gameplay record when contributions are selected.
 
+### Validate before play
+
+Run `hacker-elite-pack-probe --validate-missions DATE PACK_DIRECTORY...
+--icu ICU_DATA_FILE` with the same pack directories you plan to enable. Use a
+representative unsigned game timestamp for `DATE`. The command reports each
+qualified mission, its selected behavior provider and script file, and whether
+`offer` supplied a candidate at that date.
+
+The probe checks the declared claim and optional deadline signatures. Lua
+activation verifies the exported functions, then the probe runs `offer` and
+formats the submitted catalog keys with the same arguments as the game. Test
+additional dates for conditional offers. The probe has no session world, so
+verify real targets, mailbox delivery, progress and deadlines in play.
+
 ## Implemented M4a manifest and plain catalogs
 
 The catalog probe reads one directory and validates every declared catalog

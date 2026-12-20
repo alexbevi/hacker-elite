@@ -12,6 +12,7 @@ import unittest
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import SOURCE, gameplay_pack
+from mission_packs import authored_pack
 
 
 class GameplayPack(unittest.TestCase):
@@ -40,6 +41,43 @@ class GameplayPack(unittest.TestCase):
         result = self.invoke()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn(message, result.stderr)
+
+    def test_validate_mission(self):
+        pack = self.root / "relay"
+        authored_pack(pack, "probe", 71)
+        manifest_path = pack / "manifest.json"
+        script = pack / "scripts/flow.lua"
+        source = script.read_text()
+
+        def probe(*errors):
+            result = subprocess.run(
+                [PROBE, "--validate-missions", "123", str(pack), "--icu", ICU_DATA],
+                capture_output=True, encoding="utf-8", timeout=60,
+            )
+            if not errors:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return json.loads(result.stdout)
+            self.assertEqual(result.returncode, 1, result.stdout)
+            for text in ("org.example.probe:relay", "scripts/flow.lua", *errors):
+                self.assertIn(text, result.stderr)
+
+        self.assertEqual(probe(), {"date": 123, "missions": [{
+            "mission": "org.example.probe:relay", "provider": "org.example.probe:sample.flow",
+            "script": "scripts/flow.lua", "offered": True,
+        }]})
+        script.write_text(source.replace("assert(date > 0)", "if date == 123 then return nil end"))
+        self.assertFalse(probe()["missions"][0]["offered"])
+        script.write_text("return {")
+        probe("org.example.probe:sample.flow")
+        script.write_text(source.replace('prefix .. "title"', 'prefix .. "unknown"'))
+        probe("org.example.probe:unknown")
+        script.write_text(source.replace("evaluate = function", "other = function"))
+        probe("evaluate")
+        script.write_text(source)
+        manifest = json.loads(manifest_path.read_text())
+        del manifest["behaviors"]["sample.flow"]["exports"]["evaluate"]
+        write_json(manifest_path, manifest)
+        probe("Invalid evaluate export")
 
     def test_canonical_bytes_and_source_hashes(self):
         result = self.selected()["gameplay"]
@@ -324,4 +362,5 @@ end}
             assert result.returncode == 0, result.stderr
             assert result.stderr.count("Compiled script provider=org.example.flow:sample.flow script=") == 1, result.stderr
     else:
+        ICU_DATA = sys.argv.pop(1)
         unittest.main()

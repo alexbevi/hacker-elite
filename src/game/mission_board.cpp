@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_board.h"
+#include "content/mission_offer.h"
 #include "game/mission_contact_facts.h"
 #include "game/player_balance_change.h"
 #include "game/game_session.h"
@@ -262,51 +263,27 @@ SessionState prepareMissionContributions(const ContentSet &content, const Sessio
     require(state.missionBoard.has_value(), "Mission contributions require a prepared board");
     auto candidate = state;
     auto &board = *candidate.missionBoard;
-    using enum ScriptKind;
     for (const auto &[id, behavior] : content.missions()) {
-        const auto selected = content.behavior(behavior);
-        const auto operation = selected.declaration.exports.find("offer");
-        if (selected.declaration.stateSchema || operation == selected.declaration.exports.end() ||
-            operation->second.arguments != std::vector{Integer} || operation->second.result != Nil)
-            throw std::runtime_error("Invalid offer export for mission '" + id + "'");
-        bool offered = false;
-        auto instance = content.activate(behavior, {
-            {"file_offer", {String, String, String, String, String, String, String, Integer, Integer, Integer}, Nil,
-             [&](std::span<const ScriptValue> args) -> ScriptValue {
-                 require(!offered, "Mission already supplied an initial offer");
-                 require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
-                         "Mission board is full or its ID space is exhausted");
-                 const auto &target = std::get<std::string>(args[0]);
-                 const auto &file = std::get<std::string>(args[1]);
-                 const auto &contact = std::get<std::string>(args[2]);
-                 require(state.findHost(target) && !file.empty() && file != "ALL" && !contact.empty(),
-                         "Invalid file mission target or contact");
-                 const auto text = [&](std::size_t index) {
-                     return SessionText{behavior, std::get<std::string>(args[index]), {}};
-                 };
-                 SessionMission mission{};
-                 mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
-                 mission.type = 1;
-                 mission.payment = static_cast<std::int32_t>(integer(args[9], INT32_MAX));
-                 mission.employer = text(3);
-                 mission.description = text(4);
-                 mission.details = text(6);
-                 mission.details.arguments = {{"contact", contact}, {"target_file", file}};
-                 mission.contact = contact;
-                 mission.target = target;
-                 mission.data = file;
-                 mission.displayFile = file;
-                 mission.links = {target};
-                 mission.definition = id;
-                 board.offers.push_back({std::move(mission), state.date, text(5),
-                     static_cast<std::int32_t>(integer(args[7], 65535)),
-                     static_cast<std::int32_t>(integer(args[8], 65535))});
-                 offered = true;
-                 return {};
-             }},
-        }, cancellation);
-        const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
-        instance->invoke("offer", args, cancellation);
+        const auto offer = evaluateAuthoredOffer(content, behavior, state.date, cancellation);
+        if (!offer) continue;
+        require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
+                "Mission board is full or its ID space is exhausted");
+        require(state.findHost(offer->target), "Invalid file mission target");
+        SessionMission mission{};
+        mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+        mission.type = 1;
+        mission.payment = offer->payment;
+        mission.employer = {behavior, offer->employer, {}};
+        mission.description = {behavior, offer->title, {}};
+        mission.details = {behavior, offer->briefing, {{"contact", offer->contact}, {"target_file", offer->file}}};
+        mission.contact = offer->contact;
+        mission.target = offer->target;
+        mission.data = offer->file;
+        mission.displayFile = offer->file;
+        mission.links = {offer->target};
+        mission.definition = id;
+        board.offers.push_back({std::move(mission), state.date, {behavior, offer->publicDetails, {}},
+                               offer->visibleRank, offer->acceptRank});
     }
     return prepareMissionContactFacts(content, std::move(candidate), cancellation);
 }
@@ -402,12 +379,7 @@ void assignMissionOffer(const ContentSet &content, SessionState &state, std::uin
         const auto definition = content.missions().find(*mission.definition);
         require(definition != content.missions().end(), "Missing mission definition during assignment");
         const auto selected = content.behavior(definition->second);
-        if (const auto deadline = selected.declaration.exports.find("deadline");
-            deadline != selected.declaration.exports.end()) {
-            using enum ScriptKind;
-            require(!selected.declaration.stateSchema &&
-                        deadline->second.arguments == std::vector{Integer} && deadline->second.result == Integer,
-                    "Invalid mission deadline export");
+        if (hasAuthoredDeadline(selected.declaration)) {
             auto instance = content.activate(definition->second, {}, cancellation);
             const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
             const auto time = std::get<std::int64_t>(instance->invoke("deadline", args, cancellation));

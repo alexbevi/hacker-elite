@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_mail.h"
+#include "content/mission_offer.h"
 #include "game/fine_failure.h"
 #include "game/player_balance_change.h"
 #include "debug/log.h"
@@ -275,16 +276,11 @@ ContributionEvaluation evaluateMissionContribution(const ContentSet &content, co
     if (entry == content.missions().end()) throw MissingMissionDefinition(*mission.definition);
     const auto &behavior = entry->second;
     const auto selected = content.behavior(behavior);
-    const bool stateful = selected.declaration.exports.contains("evaluate_progress");
-    const std::string_view name = stateful ? "evaluate_progress" : "evaluate";
-    const auto operation = selected.declaration.exports.find(name);
+    const auto name = authoredClaimExport(selected.declaration);
+    const bool stateful = name == "evaluate_progress";
+    if (!stateful && mission.ruleState)
+        throw std::runtime_error("Mission progress requires evaluate_progress");
     using enum ScriptKind;
-    const auto signature = stateful ? std::vector{String, String, Boolean, Integer}
-                                    : std::vector{String, String, Boolean};
-    if (selected.declaration.stateSchema || (!stateful && mission.ruleState) ||
-        operation == selected.declaration.exports.end() || operation->second.arguments != signature ||
-        operation->second.result != Boolean)
-        throw std::runtime_error("Invalid evaluate export for mission '" + *mission.definition + "'");
 
     const auto &attachment = submission.draft.attachment;
     const std::array<ScriptValue, 4> args{mission.data, attachment ? attachment->title : std::string{},
@@ -298,7 +294,7 @@ ContributionEvaluation evaluateMissionContribution(const ContentSet &content, co
             return {};
         }});
     auto instance = content.activate(behavior, std::move(hosts), cancellation);
-    result.claim = std::get<bool>(instance->invoke(name, std::span(args).first(signature.size()), cancellation))
+    result.claim = std::get<bool>(instance->invoke(name, std::span(args).first(stateful ? 4 : 3), cancellation))
         ? ContributionClaim::Complete : ContributionClaim::Incomplete;
     return result;
 }
