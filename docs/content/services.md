@@ -13,8 +13,9 @@ search/scan and checked result owner with a SocialSecurity kind. Desktop resolve
 the saved social_security.host role, including custom Lua addresses and raw
 names, through RemoteComputerPage welcome, UserID and the two-option menu.
 The social screen title is catalog text, independently of raw computer identity.
-View Logs uses the [shared computer view](logs.md#remote-computer-logs). The separate
-generic Records screen remains unavailable.
+View Logs uses the [shared computer view](logs.md#remote-computer-logs). The
+[retail menu](../evidence/social-security.md#generic-records-reachability) offers
+Search Records and View Logs. It has no entry for the separate generic Records page.
 
 The bank-order scan, strict over-100-ms presentation gate, ASCII-only comparison,
 127-byte whole-grapheme query capture and unknown-person photo0 fallback follow

@@ -85,9 +85,9 @@ The welcome title is Social Security Database, with subtitle Unauthorised
 Access will be punished. Page 0 goes to UserID page 1, then Main Menu page 2.
 Search Records enters page 5 at security threshold 3; View Logs enters page 4 at
 threshold 1. The search dialog has a single name field, Return-bound OK calling
-script 17, and Escape-bound Cancel returning to page 2. Generic page 6 uses
-screen type 21, subtitle View record and next page 2. Page 3 is a separate
-generic Records screen; this recovery does not enable it or View Logs.
+script 17, and Escape-bound Cancel returning to page 2. Script 17 opens page
+6, screen type 21, with subtitle View record and next page 2. The search
+result's Close and Escape follow that next-page value.
 
 The visible scan presents each candidate before comparing its lowercased Name
 with the query. A match stops scanning. Exhaustion clears the query on the next
@@ -112,6 +112,22 @@ then presents Success / Social Security Record updated. It does not change Name,
 re-sort the bank, validate dates/status vocabularies or emit a mission result.
 The Proxy predicate includes enabled and bypassed state, as in the
 [academic commit contract](academic-records.md#ms8c3a-academic-edit-kernel).
+
+### Generic Records reachability
+
+The Linux constructor (`0x0815dbe0`) registers Records at page 3 with screen
+type 11 and a return destination of page 2. Its main menu registers only
+Search Records (page 5, threshold 3) and View Logs (page 4, threshold 1).
+`MenuScreenInterface::ClickMenuScreenOption` (`0x080a5060`) dispatches the
+selected option's page. The configured login, search and logs flow exposes
+no entry to page 3.
+
+The macOS retail constructor at `0x100130380` registers the same destinations
+and thresholds, including the separate page 3. This static check used
+`/Linux/uplink.bin.x86` at Ghidra revision `1792877132011:0c9fe5fc:15` and
+`/macOS/Uplink` at revision `1792887617858:aebc3458:3`, SHA-256
+`05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+The configured flow was inspected without executing either binary.
 
 ### Ordinary offers and completion
 
