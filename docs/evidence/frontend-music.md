@@ -50,10 +50,11 @@ uses real device/control-thread progress and does not use session date, speed or
 RNG. Paused sessions and modal screens still pump. Screen changes retain the same
 owner and default track.
 
-waitTimeout returns 16 ms while the selected music instance is active, including
-a silent custom provider. This lets custom rules observe completion and requests
-without input events and keeps queues refilled. The value is a wake target, not
-a latency or underrun guarantee. Official SDL documents
+The main loop still wakes every 16 ms for music service. On Login and its
+Options screen, a timeout with no animation skips the next draw and present.
+Every SDL event triggers a redraw, including window exposure and resize.
+Checking animation before the update preserves its final frame. The interval
+is a wake target, not a latency or underrun guarantee. Official SDL documents
 [main-thread timed waits](https://wiki.libsdl.org/SDL3/SDL_WaitEventTimeout) and
 warns that scheduling can exceed the requested timeout. Playback begins through
 [checked logical-device resume](https://wiki.libsdl.org/SDL3/SDL_ResumeAudioDevice).

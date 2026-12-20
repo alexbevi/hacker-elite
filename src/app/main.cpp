@@ -124,14 +124,17 @@ int runApp(int argc, char *argv[]) {
     bool smokeExitSent = false;
     bool smokeRosterSent = false;
     bool running = true;
+    bool redraw = true;
     FramePhase draw("draw"), present("present"), input("input"), update("update");
     while (running) {
         const auto loginScreen = frontend ? frontend->login() : nullptr;
-        if (frontend) draw.run([&] { frontend->draw(static_cast<std::int64_t>(std::time(nullptr))); });
-        else if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255) || !SDL_RenderClear(renderer.get()))
-            return fail("Clear frame");
-        if (!present.run([&] { return SDL_RenderPresent(renderer.get()); }))
-            return fail("Present frame");
+        if (redraw) {
+            if (frontend) draw.run([&] { frontend->draw(static_cast<std::int64_t>(std::time(nullptr))); });
+            else if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255) || !SDL_RenderClear(renderer.get()))
+                return fail("Clear frame");
+            if (!present.run([&] { return SDL_RenderPresent(renderer.get()); }))
+                return fail("Present frame");
+        }
 
         if (smokeTest && !closeRequested && (!loginScreen || (!loginScreen->help.active()
             && !loginScreen->controls.messages.animating() && !loginScreen->roster.animating()))) {
@@ -171,6 +174,8 @@ int runApp(int argc, char *argv[]) {
             received = SDL_WaitEvent(&event);
             if (!received) return fail("Wait for event");
         }
+        // Check before update so the last frame of a Login or Options animation is presented.
+        redraw = received || !loginScreen || frontend->animating();
         if (received) input.run([&] {
             while (received && running) {
                 if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))
