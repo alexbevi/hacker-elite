@@ -1,6 +1,6 @@
 # Lua and mission authoring plan
 
-**Start with M2.** The goal is to add original missions alongside the base
+**Start with M3.** The goal is to add original missions alongside the base
 campaign without replacing shared rules. The [mission plan](MISSIONS_PLAN.md)
 covers native gameplay. This plan covers the authoring interface. Proposed
 features below become contracts only when implemented in the
@@ -51,12 +51,12 @@ currently shares a provider with visibility and admission. The
 [survey fixture](../tests/incoming_mail.py) prepares a mailbox and replaces the
 campaign reply handler. Run it with
 `python3 tools/check.py incoming-mail-contract --case survey`. Keep explicit
-replacement for changing policy. Route each job to the owner of its assignment.
+replacement for changing policy. Use [qualified mission declarations](content/manifest.md#mission-declarations)
+to identify each job and its behavior.
 
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
-| M2. Discover contributions | — | In [ContentSet](../src/content/content_set.cpp), resolve declared mission entries by pack ID and local name. In `behavior-selection`, reverse two packs, reject duplicate local definitions and unknown entry points, and retain competing-replacement errors. Verify the gameplay digest covers contributions. |
-| M3. Save identity | M2 | In [session storage](content/sessions.md#saves-and-compatibility), associate the qualified definition with the engine-assigned instance ID. Round-trip two instances of one definition in `session-record-contract`. Old jobs retain their existing IDs and meaning. Never derive identity from captions or reuse a global campaign objective number. |
+| M3. Save identity | — | In [session storage](content/sessions.md#saves-and-compatibility), associate the qualified definition with the engine-assigned instance ID. Round-trip two instances of one definition in `session-record-contract`. Old jobs retain their existing IDs and meaning. Never derive identity from captions or reuse a global campaign objective number. |
 | M4. Handle missing definitions | M3 | Load a save with a required mission pack absent or incompatible. In `session-opening-contract`, require a diagnostic naming the unresolved definition, unchanged files and a successful retry after restoring the pack. A changed fingerprint alone must not block load. |
 | M5. Add one offer | M3 | Use a selected contributor to append one file job at a defined new-game boundary after base offers. Check stable order, capacity rollback and no regeneration on reload in `mission-board-contract`. With no contributions, match the base offers, RNG and schedule. |
 | M6. Accept the offer | M5 | Through [board admission](../src/game/mission_board.cpp), apply existing visibility and acceptance rules. In `mission-board-page-contract`, verify denial leaves the offer intact and acceptance moves its identity, links and text to the mission pane exactly once. |
@@ -89,7 +89,7 @@ it removes a concrete burden without weakening validation. Avoid a bulk rewrite.
 | --- | --- | --- |
 | C1. Audit one API family | — | Trace [mission generation](../src/game/mission_generation.cpp) feature versions to shipped providers, fixtures, documented support and save readers. Identify a retained version and any retirement candidate with source references. Unknown external use remains an explicit risk. No removals. |
 | C2. Simplify one version check | C1 | Consolidate repeated version checks for that family. Exercise oldest supported, current, missing and conflicting declarations in `gameplay-pack-contract` and `mission-generation-contract`. Preserve supported combinations and the distinction between scripting API versions, pack releases, runtime fingerprints and save formats. Retire a version separately only after deciding its support policy and testing affected saves. |
-| T1. Validate a mission pack | M2 | Extend the [pack probe](../tools/pack_probe.cpp) to check declared mission exports and catalog references before play. Test a valid pack, broken Lua, missing export and unknown key in `gameplay-pack-probe`. Report pack, mission and file. Distinguish static checks from executed callbacks. |
+| T1. Validate a mission pack | — | Extend the [pack probe](../tools/pack_probe.cpp) to check declared mission exports and catalog references before play. Test a valid pack, broken Lua, missing export and unknown key in `gameplay-pack-probe`. Report pack, mission and file. Distinguish static checks from executed callbacks. |
 | T2. Report translation gaps | — | Extend the [catalog probe](../tools/catalog_probe.cpp) to list missing and fallback keys by namespace. In `catalog-selection` and `catalog-format`, check partial translations, named argument mismatches and unchanged selection behavior. |
 | T3. Test translated play | M8 | In `mission-journey-contract`, change locale between acceptance and reply. Check expanded text in the board and mail views, fallback and a successful claim. Preserve native wording-dependent cases. New mission routing uses IDs. |
 | T4. Write the author walkthrough | M13, T1, T2 | Link one short path from the [pack guide](CONTENT_PACKS.md). Recreate a test job using the documented files and commands, validate it, translate one message and reopen it after a save. Link to the tested fixture for the complete example. |

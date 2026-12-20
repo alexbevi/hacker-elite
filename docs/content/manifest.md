@@ -27,6 +27,21 @@ Declare [translations and dependencies](catalogs.md#implemented-m4b-translation-
 and [behavior providers](runtime.md#implemented-m5b1-behavior-candidates)
 explicitly. A dependency alone does not authorize replacement.
 
+## Mission declarations
+
+Add `mission-contributions-v1` to `requires` alongside `behaviors-v1` and
+declare a `missions` object with 1 to 256 entries. Each key is a local mission
+ID using the behavior ID rules. Each value names a behavior declared in the
+same manifest. For example, `"missions": {"survey": "survey-job"}` refers to
+the local `survey-job` behavior.
+
+The selection qualifies both IDs with the pack ID. Two packs can declare
+`survey` independently. Duplicate local IDs and missing behaviors fail at
+load. Registration only resolves declarations. It leaves Lua activation and
+gameplay dispatch to the caller and adds no playable offers. Mission
+declarations enter the pack and selection gameplay records. Records for
+packs and selections without contributions retain their existing shape.
+
 ## Implemented M4a manifest and plain catalogs
 
 The catalog probe reads one directory and validates every declared catalog

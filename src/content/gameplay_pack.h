@@ -35,6 +35,7 @@ struct GameplayPack {
     std::map<std::string, BehaviorDeclaration, std::less<>> behaviors;
     std::map<std::string, ScriptSnapshot, std::less<>> scripts;
     std::map<std::string, std::string, std::less<>> replacements;
+    std::map<std::string, std::string, std::less<>> missions;
     // This pack's canonical record/digest. Resolved selection identity is a separate layer.
     std::string canonical, sha256;
 };

@@ -76,6 +76,45 @@ class BehaviorSelection(unittest.TestCase):
             ["org.example.flow"],
         )
 
+    def test_missions_are_qualified_and_change_gameplay_identity(self):
+        self.custom["replacements"] = {}
+        write_json(self.root / "custom/manifest.json", self.custom)
+        baseline = self.selected()
+        self.assertNotIn("missions", baseline["record"])
+        for folder, manifest in zip(self.directories, (self.owner, self.custom)):
+            manifest["requires"].append("mission-contributions-v1")
+            manifest["missions"] = {"survey": "sample.flow"}
+            write_json(folder / "manifest.json", manifest)
+        selection = self.selected()
+        self.assertEqual(selection, self.selected(directories=self.directories[::-1]))
+        self.assertEqual(selection["record"]["missions"], {
+            "org.example.custom:survey": CUSTOM,
+            "org.example.flow:survey": OWNER,
+        })
+        self.assertEqual(selection["providers"], baseline["providers"])
+        self.assertNotEqual(selection["sha256"], baseline["sha256"])
+        self.owner["missions"]["relay"] = self.owner["missions"].pop("survey")
+        write_json(self.root / "owner/manifest.json", self.owner)
+        renamed = self.selected()
+        self.assertNotEqual(renamed["record"]["packs"]["org.example.flow"]["sha256"],
+                            selection["record"]["packs"]["org.example.flow"]["sha256"])
+
+    def test_mission_declarations_reject_unknown_and_duplicate_entries(self):
+        path = self.root / "custom/manifest.json"
+        self.custom["missions"] = {"survey": "sample.flow"}
+        write_json(path, self.custom)
+        self.rejected("mission-contributions-v1")
+        self.custom["requires"].append("mission-contributions-v1")
+        self.custom["missions"]["survey"] = "missing"
+        write_json(path, self.custom)
+        self.rejected("unknown local mission behavior")
+        self.custom["missions"]["survey"] = "sample.flow"
+        raw = json.dumps(self.custom).replace(
+            '"survey": "sample.flow"', '"survey": "sample.flow", "survey": "sample.flow"'
+        )
+        path.write_text(raw, encoding="utf-8")
+        self.rejected("duplicate JSON key 'survey'")
+
     def test_optional_exports_preserve_legacy_providers_without_fallback(self):
         self.owner["requires"].append("optional-exports-v1")
         exports = self.owner["behaviors"]["sample.flow"]["exports"]

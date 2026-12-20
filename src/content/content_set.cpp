@@ -44,6 +44,8 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
             if (result._catalogs._packs.at(dependency).gameplay()) dependencies.push_back(dependency);
         }
         packs[id] = {{"sha256", gameplay.sha256}, {"dependencies", std::move(dependencies)}};
+        for (const auto &[name, behavior] : gameplay.missions)
+            result._missions.emplace(id + ":" + name, id + ":" + behavior);
         for (const auto &[name, declaration] : gameplay.behaviors) {
             const auto qualified = id + ":" + name;
             declarations.emplace(qualified, &declaration);
@@ -71,8 +73,9 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
         (void)target;
         if (!result._chunks.contains(provider)) result._chunks.emplace(provider, ScriptProgram::newSelectedChunk());
     }
-    const nlohmann::json record{{"kind", "hacker-elite.gameplay-selection.v1"}, {"runtime_contract", scriptRuntimeContract},
+    nlohmann::json record{{"kind", "hacker-elite.gameplay-selection.v1"}, {"runtime_contract", scriptRuntimeContract},
                                {"packs", std::move(packs)}, {"providers", result._providers}};
+    if (!result._missions.empty()) record["missions"] = result._missions;
     result._canonical = record.dump();
     result._sha256 = ContentDetail::sha256(result._canonical);
     HE_DEBUG(1, Debug::Component::Content, "Gameplay selection ready targets=%zu replacements=%zu",

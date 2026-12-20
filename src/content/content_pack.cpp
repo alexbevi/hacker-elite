@@ -71,6 +71,7 @@ constexpr auto plotSceneFeatures = std::to_array<std::string_view>({
 });
 
 constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
+    "mission-contributions-v1",
     // Manifest and catalogs
     "behaviors-v1",
     "catalogs-v1",
@@ -615,12 +616,25 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         if (!result.behaviors.contains(local)) fail(context, "unknown local replacement provider '" + local + "'");
         result.replacements.emplace(target, local);
     }
+    if (manifest.contains("missions")) {
+        const auto &missions = manifest.at("missions");
+        if (!missions.is_object() || missions.empty() || missions.size() > 256)
+            fail(context, "expected 1..256 mission declarations");
+        for (const auto &[id, entry] : missions.items()) {
+            const auto label = context + " mission '" + id + "'";
+            if (!identifier(id, false)) fail(label, "invalid local mission id");
+            const auto local = text(entry, label + " behavior", 128);
+            if (!result.behaviors.contains(local)) fail(label, "unknown local mission behavior '" + local + "'");
+            result.missions.emplace(id, local);
+        }
+    }
     auto gameplayFeatures = Json::array();
     for (const auto &feature : features)
         if (feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1") gameplayFeatures.push_back(feature);
-    const Json record{{"kind", "hacker-elite.pack-gameplay.v1"}, {"pack_id", identity.id}, {"runtime_contract", scriptRuntimeContract},
+    Json record{{"kind", "hacker-elite.pack-gameplay.v1"}, {"pack_id", identity.id}, {"runtime_contract", scriptRuntimeContract},
         {"script_api", 1}, {"lua", "5.5"}, {"requires", std::move(gameplayFeatures)}, {"behaviors", std::move(normalized)},
         {"scripts", std::move(modules)}, {"replacements", replacements}};
+    if (!result.missions.empty()) record["missions"] = result.missions;
     result.canonical = record.dump();
     result.sha256 = ContentDetail::sha256(result.canonical);
     return result;
@@ -643,7 +657,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::size_t total = 0;
     const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
     const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements"});
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions"});
     version(manifest.at("format_version"), context);
     const auto &requirements = manifest.at("requires");
     if (!requirements.is_array() || requirements.empty())
@@ -660,6 +674,9 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         fail(context, "requires must include catalogs-v1");
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
+    const bool missionContributions = features.contains("mission-contributions-v1");
+    if (manifest.contains("missions") != missionContributions || (missionContributions && !gameplay))
+        fail(context, "missions and mission-contributions-v1 require each other and behaviors-v1");
     if (features.contains("optional-exports-v1") && !gameplay) fail(context, "optional-exports-v1 requires behaviors-v1");
     if (features.contains("mission-contact-v2") && !gameplay) fail(context, "mission-contact-v2 requires behaviors-v1");
     if (features.contains("mission-contact-facts-v1") && !gameplay) fail(context, "mission-contact-facts-v1 requires behaviors-v1");
