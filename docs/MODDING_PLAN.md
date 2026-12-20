@@ -1,6 +1,6 @@
 # Lua and mission authoring plan
 
-**Start with M10.** The goal is to add original missions alongside the base
+**Start with M11.** The goal is to add original missions alongside the base
 campaign without replacing shared rules. The [mission plan](MISSIONS_PLAN.md)
 covers native gameplay. This plan covers the authoring interface. Proposed
 features below become contracts only when implemented in the
@@ -56,8 +56,7 @@ to identify each job and its behavior.
 
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
-| M10. Require two reports | — | Expose the counter to its owning Lua callback. In `incoming-mail-contract`, advance one instance, reload and pay only on its second valid report. A failed callback discards its writes. Use a variant of the first pack for this check. |
-| M11. Schedule expiry | M10 | Let Lua choose a deadline through the [world scheduler](../src/game/world_schedule.cpp). In a focused scheduler case, cross the deadline with and without a restart. Verify equal-time ordering and one expiry. A completed job cannot expire again. Check base expiry with `mission-expiry-contract`. |
+| M11. Schedule expiry | — | Let Lua choose a deadline through the [world scheduler](../src/game/world_schedule.cpp). In a focused scheduler case, cross the deadline with and without a restart. Verify equal-time ordering and one expiry. A completed job cannot expire again. Check base expiry with `mission-expiry-contract`. |
 | M12. Abandon a job | M11 | Use the existing abandonment path. In `mission-pane-contract`, abandon one of two jobs, reload and advance past its deadline. No orphan callback, reward or loss of the other job's progress. |
 | M13. Prove coexistence | M12, T3 | Add the second pack and register the [acceptance journey](#acceptance). Run each pack alone, both together and the base-only control. Compare the two-pack runs to each other and check the base control for regressions. Keep any engine fix in a preceding focused slice. |
 

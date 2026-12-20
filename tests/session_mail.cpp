@@ -57,7 +57,7 @@ void contributionClaims(const ContentSet &content) {
         {plain.contact, "Report", "Identical captions", FileData{"survey.dat", 1, 2},
          {{plain.id, "Identical caption"}}}};
     const auto evaluate = [&](const SessionMission &mission) {
-        return evaluateMissionContribution(content, mission, submission);
+        return evaluateMissionContribution(content, mission, submission).claim;
     };
     require(evaluate(plain) == ContributionClaim::Complete && evaluate(sealed) == ContributionClaim::Unrelated,
             "The same mailbox and wording routed the reply to the wrong instance");

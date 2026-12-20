@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "game/mission_contribution.h"
 #include "game/all_file_theft.h"
 #include "game/account_change_mission.h"
 #include "game/file_delete_mission.h"
@@ -82,6 +83,7 @@ struct MailEvaluation {
     std::vector<SessionText> logs; // Captions of pay requests already applied by the mechanism.
     std::vector<MailResponse> responses;
     std::vector<std::uint32_t> failed;
+    std::vector<std::pair<std::uint32_t, std::int64_t>> contributionStates{};
 };
 
 // Candidate evaluation only. ContentSet outlives this owner. Dispatch/publication
@@ -125,6 +127,7 @@ class MailRule {
     std::set<std::uint32_t> _transferConsequences;
     std::set<std::uint32_t> _traceAccepted, _livesRuined, _traceConsequences;
     std::map<std::uint32_t, MissionNewsOutcome> _newsResults;
+    std::map<std::uint32_t, ContributionEvaluation> _contributionClaims;
     std::set<std::uint32_t> _destructions;
     std::vector<std::string> _mailboxes;
     bool _knownPerson = false;

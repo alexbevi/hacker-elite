@@ -213,6 +213,54 @@ void contributedMissionPayment(const ContentSet &content, const SessionState &se
             "A repeated authored claim paid again after reopening");
 }
 
+void contributedReportProgress(const ContentSet &content, const SessionState &seed, bool lateFailure) {
+    auto state = seed;
+    state.bootComplete = true;
+    state = prepareMissionContributions(content, state);
+    auto &board = *state.missionBoard;
+    const auto first = board.offers.front().mission.id;
+    if (!lateFailure) {
+        auto copy = board.offers.front();
+        copy.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+        board.offers.push_back(std::move(copy));
+    }
+    const auto second = board.offers.back().mission.id;
+    for (const auto id : {first, second}) assignMissionOffer(content, state, id, std::nullopt, {});
+
+    const auto send = [&](SessionMail &mail, const SessionState &world, const char *file) {
+        SessionDraft draft{"internal@Uplink.net", "Report", "Attached", FileData{file, 1, 2},
+                           {{first, "Authored report"}}};
+        if (lateFailure) draft.claims.push_back({second, "Related report"});
+        return mail.prepareSend(world, std::move(draft), "en").state;
+    };
+    SessionMail mail(content);
+    if (lateFailure) {
+        const auto queued = send(mail, state, "two-reports.dat");
+        const auto saved = encodeSessionRecord(queued, content);
+        bool rejected = false;
+        try { (void)mail.prepare(queued); }
+        catch (const ScriptError &error) { rejected = error.reason == ScriptFailure::Instructions; }
+        require(rejected && encodeSessionRecord(queued, content) == saved,
+                "A failed second evaluator published the first assignment's progress");
+        return;
+    }
+    const auto incomplete = mail.prepare(send(mail, state, "two-reports.dat"));
+    require(incomplete.completed == 0 && incomplete.state.account.balance == state.account.balance &&
+                incomplete.state.missions[incomplete.state.missions.size() - 2].ruleState == 1 &&
+                !incomplete.state.missions.back().ruleState,
+            "The first report earned payment or changed another instance");
+    const auto resumed = decodeSessionRecord(encodeSessionRecord(incomplete.state, content), state.profile, content);
+    SessionMail reopened(content);
+    const auto wrong = reopened.prepare(send(reopened, resumed, "wrong.dat"));
+    require(wrong.completed == 0 && wrong.state.missions == resumed.missions &&
+                wrong.state.account.balance == state.account.balance,
+            "The wrong file advanced the saved counter");
+    const auto paid = reopened.prepare(send(reopened, wrong.state, "two-reports.dat"));
+    require(paid.completed == 1 && paid.state.account.balance == state.account.balance + 71 &&
+                paid.state.missions.back().id == second && !paid.state.missions.back().ruleState,
+            "The second valid report did not settle only the restored assignment");
+}
+
 void campaignMailFallback(const ContentSet &content, SessionState input) {
     constexpr auto arc = "internal@ARC.net";
     constexpr auto arunmor = "internal@Arunmor.net";
@@ -1708,6 +1756,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     if (surveyOnly) return;
     contributedMissionPayment(selected("paid-relay"), known, false);
     contributedMissionPayment(ContentSet::load({base, root / "paid-relay", root / "zzz-failure"}, &icu), known, true);
+    contributedReportProgress(selected("two-reports"), known, false);
+    contributedReportProgress(ContentSet::load({base, root / "two-reports", root / "zzz-failure"}, &icu), known, true);
     recipientPreorder(content, known);
     recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", false);
     recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", true);

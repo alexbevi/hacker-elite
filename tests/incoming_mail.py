@@ -46,21 +46,30 @@ def fixtures(root, base, case):
 def contribution_fixtures(root):
     for name, evaluator in {
         "paid-relay": "return submitted == requested and not encrypted",
+        "two-reports": """if submitted ~= requested or encrypted then return false end
+            if progress == 0 then host.set_progress(1); return false end
+            return progress == 1""",
         "zzz-failure": "while true do end",
     }.items():
         folder = root / name
         mission_pack(folder, name)
         manifest_path = folder / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
-        manifest["behaviors"]["sample.flow"]["exports"]["evaluate"] = {
-            "function": "evaluate",
-            "arguments": ["string", "string", "boolean"],
+        operation = "evaluate_progress" if name == "two-reports" else "evaluate"
+        arguments = ["string", "string", "boolean"]
+        parameters = "requested, submitted, encrypted"
+        if operation == "evaluate_progress":
+            arguments.append("integer")
+            parameters += ", progress"
+        manifest["behaviors"]["sample.flow"]["exports"][operation] = {
+            "function": operation,
+            "arguments": arguments,
             "result": "boolean",
         }
         write_json(manifest_path, manifest)
         script = folder / "scripts/flow.lua"
         script.write_text(script.read_text().rstrip().removesuffix("}") +
-                          ", evaluate = function(requested, submitted, encrypted) " + evaluator + " end }\n")
+                          ", " + operation + " = function(" + parameters + ") " + evaluator + " end }\n")
 
 
 def survey_fixture(root, model):

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "game/mission_contribution.h"
 #include "game/mail_rule.h"
 #include "game/session_account.h"
 #include <algorithm>
@@ -307,9 +306,15 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              require(found != claims.end());
              if (m.definition) {
                  try {
-                     const auto evaluated = evaluateMissionContribution(*_content, m, _input->submission, _cancellation);
-                     if (evaluated == ContributionClaim::Complete) return std::string("completed");
-                     if (evaluated == ContributionClaim::Incomplete) return std::string("missing-file");
+                     auto result = _contributionClaims.find(m.id);
+                     if (result == _contributionClaims.end()) {
+                         const auto evaluated = evaluateMissionContribution(*_content, m, _input->submission, _cancellation);
+                         if (evaluated.ruleState) _pending->contributionStates.emplace_back(m.id, *evaluated.ruleState);
+                         result = _contributionClaims.emplace(m.id, evaluated).first;
+                     }
+                     if (result->second.claim == ContributionClaim::Complete) return std::string("completed");
+                     if (result->second.claim == ContributionClaim::Incomplete && !result->second.ruleState)
+                         return std::string("missing-file");
                      return std::string("unmatched");
                  } catch (const ScriptError &error) {
                      _nestedFailure = error.reason;
@@ -559,6 +564,7 @@ void MailRule::idle() noexcept {
     _livesRuined.clear();
     _traceConsequences.clear();
     _newsResults.clear();
+    _contributionClaims.clear();
     _destructions.clear();
 }
 void MailRule::fail() noexcept {

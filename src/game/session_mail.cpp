@@ -144,11 +144,12 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
     return input;
 }
 struct AppliedMail {
-    std::size_t hidden = 0, completed = 0, failed = 0;
+    std::size_t hidden = 0, completed = 0, failed = 0, contributionStates = 0;
 };
 void applyMailEffects(SessionState &after, const MailEvaluation &result, AppliedMail &applied) {
     if (after.account.balance != result.balance || applied.hidden > result.hidden.size() ||
-        applied.completed > result.completed.size() || applied.failed > result.failed.size())
+        applied.completed > result.completed.size() || applied.failed > result.failed.size() ||
+        applied.contributionStates > result.contributionStates.size())
         throw std::runtime_error("Mail effects changed an applied result");
     auto &mail = *after.mail;
     mail.uplinkScore = result.ratings.uplinkScore;
@@ -164,6 +165,14 @@ void applyMailEffects(SessionState &after, const MailEvaluation &result, Applied
             throw std::runtime_error("Mail result cannot hide this location");
         host->display = 0;
     }
+    for (auto i = applied.contributionStates; i < result.contributionStates.size(); ++i) {
+        const auto &[id, progress] = result.contributionStates[i];
+        const auto mission = std::ranges::find(after.missions, id, &SessionMission::id);
+        if (mission == after.missions.end() || !mission->definition)
+            throw std::runtime_error("Mission progress has no active authored assignment");
+        mission->ruleState = progress;
+    }
+    applied.contributionStates = result.contributionStates.size();
     std::set<std::uint32_t> removedIds(result.completed.begin() + applied.completed, result.completed.end());
     for (auto i = applied.failed; i < result.failed.size(); ++i) {
         const auto id = result.failed[i];
@@ -252,28 +261,42 @@ MailRecipientOrder captureMailRecipientOrder(const SessionState &state) {
     for (const auto &name : legacyRecipients) result.recipients.push_back({name, std::nullopt});
     return result;
 }
-ContributionClaim evaluateMissionContribution(const ContentSet &content, const SessionMission &mission,
+ContributionEvaluation evaluateMissionContribution(const ContentSet &content, const SessionMission &mission,
                                                 const MailSubmission &submission, ScriptCancellation cancellation) {
     if (!mission.definition || submission.sender != "PLAYER" || submission.mailbox != mission.contact ||
         std::ranges::find(submission.draft.claims, mission.id, &MissionClaim::mission) == submission.draft.claims.end())
-        return ContributionClaim::Unrelated;
+        return {};
 
     const auto entry = content.missions().find(*mission.definition);
     if (entry == content.missions().end()) throw MissingMissionDefinition(*mission.definition);
     const auto &behavior = entry->second;
     const auto selected = content.behavior(behavior);
-    const auto operation = selected.declaration.exports.find("evaluate");
+    const bool stateful = selected.declaration.exports.contains("evaluate_progress");
+    const std::string_view name = stateful ? "evaluate_progress" : "evaluate";
+    const auto operation = selected.declaration.exports.find(name);
     using enum ScriptKind;
-    if (selected.declaration.stateSchema || operation == selected.declaration.exports.end() ||
-        operation->second.arguments != std::vector{String, String, Boolean} || operation->second.result != Boolean)
+    const auto signature = stateful ? std::vector{String, String, Boolean, Integer}
+                                    : std::vector{String, String, Boolean};
+    if (selected.declaration.stateSchema || (!stateful && mission.ruleState) ||
+        operation == selected.declaration.exports.end() || operation->second.arguments != signature ||
+        operation->second.result != Boolean)
         throw std::runtime_error("Invalid evaluate export for mission '" + *mission.definition + "'");
 
     const auto &attachment = submission.draft.attachment;
-    const std::array<ScriptValue, 3> args{mission.data, attachment ? attachment->title : std::string{},
-                                          attachment && attachment->encrypted != 0};
-    auto instance = content.activate(behavior, {}, cancellation);
-    return std::get<bool>(instance->invoke("evaluate", args, cancellation))
+    const std::array<ScriptValue, 4> args{mission.data, attachment ? attachment->title : std::string{},
+                                          attachment && attachment->encrypted != 0, mission.ruleState.value_or(0)};
+    ContributionEvaluation result;
+    std::vector<ScriptHostFunction> hosts;
+    if (stateful)
+        hosts.push_back({"set_progress", {Integer}, Nil, [&](std::span<const ScriptValue> values) -> ScriptValue {
+            if (result.ruleState) throw std::runtime_error("Mission callback already set its progress");
+            result.ruleState = std::get<std::int64_t>(values[0]);
+            return {};
+        }});
+    auto instance = content.activate(behavior, std::move(hosts), cancellation);
+    result.claim = std::get<bool>(instance->invoke(name, std::span(args).first(signature.size()), cancellation))
         ? ContributionClaim::Complete : ContributionClaim::Incomplete;
+    return result;
 }
 
 MailDispatch SessionMail::prepare(const SessionState &state, const MissionCompletionCallback &completion,

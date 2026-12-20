@@ -1512,7 +1512,15 @@ instance ID and checks the Player sender and destination mailbox before
 dispatch. A [mission contribution](missions.md#mission-contribution-offer-preparation)
 exports `evaluate(requested_file, submitted_file, encrypted) -> boolean`.
 The file arguments are strings. A missing attachment supplies an empty name.
-The restricted callback has no mutation hosts. A successful evaluation uses
+For a job with persistent progress, export
+`evaluate_progress(requested_file, submitted_file, encrypted, progress) -> boolean`.
+The callback receives the saved integer or zero for unknown progress.
+`host.set_progress(value)` stages one replacement integer. An incomplete
+evaluation that updates progress leaves the assignment active without a
+missing-file reply. Evaluation runs once per claimed instance in a submission.
+A failed callback discards its writes with the rest of the mail candidate.
+
+A successful evaluation uses
 the existing file-job award and confirmation path. A refusal leaves the
 assignment active. The queue, rewards, notices and mission removal publish
 together. An ordinary message without an explicit claim cannot infer an
