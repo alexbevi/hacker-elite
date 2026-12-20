@@ -616,6 +616,12 @@ mainframe produces an inquiry notice before delivery.
 An unavailable home produces the notice after delivery. Compatibility
 failures exit before the successor draw.
 
+The saved scene 7 replay starts with the pending warning from the inquiry
+loss. It checks delivery and cancellation on either side of the nine ordinary
+notifications. Delivery consumes one warning and grants the ARC link and
+lead-derived code. Cancellation keeps the cancelled row. Both paths retain
+unrelated messages and one scene 8 deadline after reopening.
+
 Scene 8 reads the same saved cancellation. An uncancelled warning produces
 one dated bulletin. Both branches draw one hour from 0 through 11 and
 schedule Act 2 scene 1 at the current date plus three days and that hour.

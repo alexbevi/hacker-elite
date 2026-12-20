@@ -4613,6 +4613,7 @@ struct BulletinExpectation {
     bool immediateSuccessorWhenFirst = false;
     std::vector<SessionState::CampaignVersionRow> versionReport{};
     std::optional<PlotScene> retainedScene{};
+    std::uint32_t successorHours = 0;
 };
 
 using BulletinEffectsCheck = std::function<void(const SessionState &published, const SessionState &ordinary)>;
@@ -4683,7 +4684,8 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
             if (checkEffects)
                 require(equal.state().missions == checkpoint.missions && equal.state().messages == state.messages &&
                             equal.state().personalMail == state.personalMail && equal.state().plotAgents == state.plotAgents &&
-                            equal.state().plotPersonNames == state.plotPersonNames && equal.state().campaignState == state.campaignState,
+                            equal.state().plotPersonNames == state.plotPersonNames && equal.state().campaignState == state.campaignState &&
+                            equal.state().links == state.links && equal.state().codes == state.codes,
                         "A tied campaign callback changed assignments, mail or roles at deadline equality");
             // Keep the saved seed for the replay that stages an immediate launch.
             if (!immediate) {
@@ -4757,7 +4759,7 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         const WorldEvent *next = nullptr;
         if (expected.successor) {
             next = &campaignEvent(state, *expected.successor);
-            const auto earliest = deadline + 1 + expected.successorDays * day;
+            const auto earliest = deadline + 1 + expected.successorDays * day + expected.successorHours * hour;
             require(next->date >= earliest && next->date < earliest + expected.successorHourChoices * hour &&
                         (!immediate || next->date == state.date) &&
                         (next->date - earliest) % hour == 0 && next->sequence >= schedule.nextSequence &&
@@ -7926,6 +7928,73 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
             "A repeated inquiry closure changed on reopening");
 }
 
+void verifyInquiryWarningOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                               const SessionState &checkpoint, const std::string &mainframe) {
+    const auto deadline = campaignEvent(checkpoint, {1, 7}).date;
+    const auto lead = checkpoint.plotAgents.at("opening-lead");
+    const auto &person = *checkpoint.findPerson(lead);
+    const auto &alias = person.agent->handle;
+    const SessionCode code{mainframe, userIdAccessCode(alias, "relayarchive")};
+    const auto warningAtHome = [&](const SessionPersonalMail &row) {
+        return row.computer == person.localHost && row.id == 2;
+    };
+    const auto isWarning = [](const SessionMessage &message) {
+        return message.subject.key == "org.hackerelite.base:plot.inquiry.warning-subject";
+    };
+
+    for (const bool cancelled : {false, true}) {
+        auto branch = checkpoint;
+        const auto row = std::ranges::find_if(branch.personalMail, warningAtHome);
+        require(row != branch.personalMail.end() && row->status == SessionPersonalMail::Status::Pending &&
+                    row->additionalPending == 0,
+                "Warning replay needs one pending copy at the lead's home");
+        if (cancelled)
+            row->retirePending(SessionPersonalMail::Status::Cancelled);
+        const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary) {
+            auto expectedMail = ordinary.personalMail;
+            auto expectedLinks = ordinary.links;
+            auto expectedCodes = ordinary.codes;
+            auto messages = published.messages;
+            require(std::ranges::none_of(ordinary.messages, isWarning) &&
+                        std::ranges::count_if(messages, isWarning) == (cancelled ? 0 : 1),
+                    "The tied scene lost or duplicated a warning or ignored its cancellation");
+            if (!cancelled) {
+                const auto notice = std::ranges::find_if(messages, isWarning);
+                require(notice->date == deadline + 1 && notice->to == "PLAYER" && notice->sender == "Agent " + alias &&
+                            notice->from.key == "org.hackerelite.base:plot.inquiry.warning-sender" &&
+                            notice->from.arguments == MessageArguments{{"alias", alias}} &&
+                            notice->body.key == "org.hackerelite.base:plot.inquiry.warning-body" &&
+                            notice->links == std::vector{mainframe} && notice->codes == std::vector{code} && !notice->attachment,
+                        "The tied warning lost its sender, ARC link or lead-derived code");
+                const auto pending = std::ranges::find_if(expectedMail, warningAtHome);
+                require(pending != expectedMail.end() && pending->pending(), "Ordinary notifications retired the warning row");
+                pending->status = SessionPersonalMail::Status::Sent;
+                if (std::ranges::find(expectedLinks, mainframe) == expectedLinks.end())
+                    expectedLinks.insert(expectedLinks.begin(), mainframe);
+                require(std::ranges::find(expectedCodes, mainframe, &SessionCode::address) == expectedCodes.end(),
+                        "The warning fixture already has an ARC mainframe code");
+                expectedCodes.push_back(code);
+                // Messages published after the warning receive the following IDs.
+                const auto next = messages.erase(notice);
+                for (auto message = next; message != messages.end(); ++message)
+                    --message->id;
+            }
+            require(published.personalMail == expectedMail && published.links == expectedLinks &&
+                        published.codes == expectedCodes && messages == ordinary.messages &&
+                        published.mail->nextMessageId == ordinary.mail->nextMessageId + (cancelled ? 0u : 1u) &&
+                        published.account == ordinary.account && published.progress == ordinary.progress &&
+                        published.missions == ordinary.missions && published.plotAgents == ordinary.plotAgents &&
+                        published.plotPersonNames == ordinary.plotPersonNames && published.campaignState == ordinary.campaignState,
+                    "The warning changed unrelated mail, grants, rewards or campaign state");
+        };
+        verifyBulletinOrdinaryNotifications(content, reader, std::move(branch), deadline,
+            {.scene = {1, 7}, .successor = PlotScene{1, 8},
+             .scope = cancelled ? "inquiry-cancelled-delivery" : "inquiry-warning-delivery",
+             .newestFirst = {}, .successorDays = 0, .successorHourChoices = 12, .successorHours = 2},
+            checkEffects);
+    }
+}
+
 void verifyInquiryWarning(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, const std::string &mainframe) {
     auto &world = *game.state();
@@ -8205,7 +8274,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
 }
 
 void verifyInquiryLoss(GameSession &game, const ContentSet &content, const SessionStorage &storage,
-                       const Resources::Reader &reader, const std::string &mainframe) {
+                       const Resources::Reader &reader, const std::string &mainframe, bool warningTiesOnly) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {1, 5});
     const auto lead = world.plotAgents.at("opening-lead");
@@ -8415,10 +8484,12 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The lead's connection, manifest, mail or deadline changed on reopen");
     game.publish(reopened, content);
-    verifyInquiryWarning(game, content, storage, reader, mainframe);
+    verifyInquiryWarningOrdinaryNotifications(content, reader, *game.state(), mainframe);
+    if (!warningTiesOnly)
+        verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -8641,7 +8712,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly,
                            Test::StartupCampaign::ordinaryNotificationKinds);
     if (scope != StartupScope::InquiryTie)
-        verifyInquiryLoss(game, content, storage, reader, address);
+        verifyInquiryLoss(game, content, storage, reader, address, scope == StartupScope::InquiryWarningNotifications);
 }
 
 void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
@@ -9584,6 +9655,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Generated ARC ending tie passed\n";
             return;
         }
+        if (scope == StartupScope::InquiryWarningNotifications) {
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
+            std::cout << "Saved inquiry warning and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::GrandTourJourney || scope == StartupScope::InquiryTie) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << (scope == StartupScope::GrandTourJourney ? "GrandTour journeys passed\n" :
@@ -10231,6 +10307,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--act1-inquiry-warning-notifications") scope = StartupScope::InquiryWarningNotifications;
             else if (option == "--act1-inquiry-report-notifications") scope = StartupScope::Act1InquiryReportNotifications;
             else if (option == "--act3-incident-notifications") scope = StartupScope::Act3IncidentNotifications;
             else if (option == "--act3-version-report-notifications") scope = StartupScope::Act3VersionReportNotifications;
