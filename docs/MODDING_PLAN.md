@@ -1,6 +1,6 @@
 # Lua and mission authoring plan
 
-**Start with M12.** The goal is to add original missions alongside the base
+**Start with M12a.** The goal is to add original missions alongside the base
 campaign without replacing shared rules. The [mission plan](MISSIONS_PLAN.md)
 covers native gameplay. This plan covers the authoring interface. Proposed
 features below become contracts only when implemented in the
@@ -56,8 +56,7 @@ to identify each job and its behavior.
 
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
-| M12. Abandon a job | — | Use the existing abandonment path. In `mission-pane-contract`, abandon one of two jobs, reload and advance past its deadline. No orphan callback, reward or loss of the other job's progress. |
-| M12a. Enable offers in new games | M12 | Prepare contributions after opening warm-up. In `session-opening-contract`, check appended offers, unchanged base-only setup and read-only reload. Keep contributed Player jobs out of NPC dispatch and cover the base dispatch contract. |
+| M12a. Enable offers in new games | — | Prepare contributions after opening warm-up. In `session-opening-contract`, check appended offers, unchanged base-only setup and read-only reload. Keep contributed Player jobs out of NPC dispatch and cover the base dispatch contract. |
 | M13. Prove coexistence | M12a, T3 | Add the second pack and register the [acceptance journey](#acceptance). Run each pack alone, both together and the base-only control. Compare the two-pack runs to each other and check the base control for regressions. Keep any engine fix in a preceding focused slice. |
 
 ## Simplify the engine independently

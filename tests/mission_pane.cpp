@@ -157,6 +157,63 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         return;
     }
     {
+        auto shared = load("timed");
+        const auto &content = *shared->content;
+        GameSession session;
+        prepare(*shared, session);
+        auto &state = *session.state();
+        state = prepareMissionContributions(content, state);
+        auto copy = state.missionBoard->offers.back();
+        const auto abandoned = copy.mission.id;
+        copy.mission.id = static_cast<std::uint32_t>(state.missionBoard->nextMissionId++);
+        const auto survivor = copy.mission.id;
+        state.missionBoard->offers.push_back(std::move(copy));
+        assignMissionOffer(content, state, abandoned, std::nullopt, {});
+        const auto retiredDeadline = state.date + 5;
+        ++state.date;
+        assignMissionOffer(content, state, survivor, std::nullopt, {});
+        state.missions.back().ruleState = 7;
+        {
+            Desktop desktop(*renderer, *shared, session, state, 0, Desktop::Entry::Restored);
+            desktop.start(0);
+            click(desktop, "okbutton 0 0 127.0.0.1", 1);
+            desktop.update(1000);
+            click(desktop, "hud_mission 1", 1001);
+            desktop.update(1100);
+            click(desktop, "mission_abandon", 1101);
+            require(desktop.buttons().get("mission_abandon")->caption == "! ABANDON !" &&
+                        state.missions.size() == 3,
+                    "Authored abandonment skipped confirmation");
+            click(desktop, "mission_abandon", 1102);
+            require(state.missions.size() == 2 && state.missions.back().id == survivor &&
+                        state.missions.back().ruleState == 7,
+                    "Abandonment removed or reset the other authored assignment");
+        }
+        const auto deadline = [&](const SessionState &current, std::uint32_t id) {
+            return std::ranges::any_of(current.worldSchedule->events,
+                [id](const auto &event) { return event.mission == id; });
+        };
+        require(!deadline(state, abandoned) && deadline(state, survivor),
+                "Abandonment did not retire only the abandoned assignment's callback");
+        const auto profile = state.profile;
+        session.save(*shared->sessions, content);
+        auto opening = prepareSession(*shared->sessions, content, profile, {});
+        GameSession reopened;
+        reopened.publish(opening, content);
+        auto &resumed = *reopened.state();
+        const auto balance = resumed.account.balance;
+        const auto notices = resumed.messages.size();
+        resumed.date = retiredDeadline + 1;
+        resumed.worldNextUpdate = retiredDeadline;
+        auto update = reopened.prepareWorldUpdate();
+        reopened.commitSecurity(update);
+        require(resumed.missions.size() == 2 && resumed.missions.back().id == survivor &&
+                    resumed.missions.back().ruleState == 7 && deadline(resumed, survivor) &&
+                    !deadline(resumed, abandoned) && resumed.account.balance == balance &&
+                    resumed.messages.size() == notices,
+                "A retired deadline fired after reopening or changed the surviving job");
+    }
+    {
         auto shared = load();
         shared->assets->theme.load(
             "NAME: Mission footer\nAUTHOR: Tests\nCOMMENT: Distinct button states\n"

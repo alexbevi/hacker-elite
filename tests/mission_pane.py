@@ -11,11 +11,13 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from world_mail import fixtures as mail_fixtures
+from mission_expiry import timed_pack
 
 
 def mission_fixtures(root, base):
     fixtures(root, base)
     mail_fixtures(root / "failure-rules", base)
+    timed_pack(root / "mission-timed")
     messages = json.loads((base / "locales/en.json").read_text())["messages"]
     for name, replacements in [
         ("translation", {
