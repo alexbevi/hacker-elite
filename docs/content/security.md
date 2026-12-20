@@ -959,6 +959,11 @@ errors, malformed outcomes, resource failures, budgets and observed cancellation
 retire the owner without exposing script/resource error text or falling back.
 The default limits are 4 MiB heap, 4,000,000 instructions and 65,536 host calls.
 
+The bundled sweep can skip a child VM for a running computer with known logs,
+no visible suspicion, no pending deletion and all systems enabled. It bounds
+that scan to keep even a linear name tree within the parent host-call budget.
+Larger scans and uncertain cases use the full isolated check.
+
 The default reconstructs native name-tree insertion and preorder traversal,
 resets running computers with any disabled system, and uses the recovered
 disconnect cursor/half-route order without an active-trace gate. It enables all

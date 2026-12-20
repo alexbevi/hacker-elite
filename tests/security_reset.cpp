@@ -180,6 +180,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(changed.passwords.size()==1&&changed.passwords[0].computer==maxWorldHosts-1&&changed.passwords[0].record==77,
             "Large-world direct reset could not address the last computer");
     }
+    {
+        const AccessLog clean{100,"relay","NPC",2,0,{}};
+        const auto logs = AccessLogBank::restore(std::vector<AccessLogPair>(16, {clean, clean}));
+        std::vector<SecurityResetComputer> chain;
+        for (unsigned i = 0; i < 320; ++i)
+            chain.push_back({"bank-" + std::to_string(i), "Same name", "", 8, true, true, {}, {}, logs});
+        chain.front().logs = AccessLogBank{};
+        chain.front().systems.push_back({4, 2, false, false});
+        chain.back().logs->setSuspicious(15, 1);
+        const auto result = rule.sweep(chain, 12345);
+        require(result.enabled == std::vector<SecurityEnableChange>{{0, 0}} && result.randomSeed == 12345 &&
+                    result.logs.size() == 1 && result.logs.front().computer == 319 &&
+                    result.logs.front().bank.entries().back().visible->suspicious == 2,
+                "Deep sweep lost a disabled system or the last suspicious log");
+    }
     breachRules(content,cs[0],source);
     const auto variant=[&](const char *name){return ContentSet::load({base,root/name},&data);};
     const auto custom=variant("custom"); SecurityResetRule selected(custom);

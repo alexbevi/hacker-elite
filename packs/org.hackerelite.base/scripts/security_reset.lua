@@ -56,6 +56,13 @@ local function reset(i)
 end
 local report, acknowledge_deletion, untrack, notify, clear_infection = 1, 2, 4, 8, 16
 
+local function has_disabled_system(i, count)
+    for s = 0, count - 1 do
+        if not host.system_enabled(i, s) then return true end
+    end
+    return false
+end
+
 local function check(i)
     if not host.computer_running(i) then
         if not host.revelation_known(i) then error("Unknown Revelation history") end
@@ -98,16 +105,25 @@ local function check(i)
         host.deleted(i, categories[scaled_draw(#categories) + 1])
         detected = true
     end
-    local disabled = false
-    for s = 0, host.system_count(i) - 1 do
-        if not host.system_enabled(i, s) then disabled = true; break end
-    end
+    local disabled = has_disabled_system(i, host.system_count(i))
     if detected or disabled then reset(i) end
     return nil
 end
+
+local function unchanged(i)
+    if not host.computer_running(i) or not host.logs_known(i) or host.files_deleted(i) then return false end
+    local slots, systems = host.log_extent(i), host.system_count(i)
+    if 2 * slots + systems > 32 then return false end
+    for slot = 0, slots - 1 do
+        if host.log_populated(i, slot) and host.log_suspicion(i, slot) ~= 0 then return false end
+    end
+    return not has_disabled_system(i, systems)
+end
+
 local function sweep()
+    local count = host.computer_count()
     local root
-    for i = 0, host.computer_count() - 1 do
+    for i = 0, count - 1 do
         local node = {index=i}
         if not root then root = node
         else
@@ -122,7 +138,8 @@ local function sweep()
     local function visit(node)
         if not node then return end
         local i = node.index
-        host.check_computer(i)
+        -- Even a linear tree fits the parent budget: 1 + 320*319/2 comparisons + 320*(5+32+1) calls.
+        if count > 320 or not unchanged(i) then host.check_computer(i) end
         visit(node.left); visit(node.right)
     end
     visit(root)
