@@ -242,26 +242,14 @@ local function finish_darwin(date, body)
     return true
 end
 
-local function jury_bank()
-    local address = {}
-    for chunk = 1, 4 do
-        local bytes = host.campaign_state_get("jury-bank-" .. chunk, 0)
-        for shift = 0, 40, 8 do
-            local byte = (bytes >> shift) & 255
-            if byte == 0 then return table.concat(address) end
-            address[#address + 1] = string.char(byte)
-        end
-    end
-    return table.concat(address)
-end
-
 local function finish_jury(date, body)
     if not claims_assignment(body, 7, jury .. "assignment") then return false end
     if host.campaign_state_get("jury-resolved", 0) ~= 0 then return true end
     local id = host.campaign_saved_person("jury-target", host.campaign_state_get("jury-target", 0))
     local person = id > 0 and host.campaign_person_text(id, "name") or ""
     local home = person ~= "" and host.campaign_person_text(id, "home") or ""
-    local bank = jury_bank()
+    local bank = host.campaign_state_get_text("jury-bank", "")
+    if bank == "" then bank = host.legacy_jury_bank() end
     local slots = host.campaign_log_count(bank)
     if home == "" or slots < 0 then
         compatibility_notice()

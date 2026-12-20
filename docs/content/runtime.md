@@ -75,7 +75,9 @@ Record API/state migrations before changing persisted contracts.
 execution owner. Source modules return a table of named
 exports; host calls are unavailable during initialization. Synchronous export
 calls accept up to 16 primitive values and return one primitive. Bindings declare
-exact kinds/arity and expose no Lua state or C++ object pointers. Strings preserve
+exact kinds/arity and expose no Lua state or C++ object pointers. Each context
+accepts at most 160 host functions. Per-invocation host-call budgets apply
+independently. Strings preserve
 bytes; future host operations must validate text/IDs and catalog ownership.
 
 [Runtime evidence](../evidence/lua-runtime.md) defines limits, supported libraries,

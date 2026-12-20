@@ -1390,6 +1390,24 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         }});
     }
     if (capabilities.campaignTraceEvidence) {
+        const auto selected = content.behavior(behavior);
+        if (selected.requirements.contains("campaign-state-text-v1")) {
+            const auto owner = selected.provider.substr(0, selected.provider.find(':'));
+            hosts.push_back({"legacy_jury_bank", {}, String, [&, owner](auto) -> ScriptValue {
+                active();
+                std::string address;
+                for (unsigned part = 1; part <= 4; ++part) {
+                    const auto bytes = static_cast<std::uint64_t>(
+                        candidate.campaignState.get(owner, "jury-bank-" + std::to_string(part)).value_or(0));
+                    for (unsigned shift = 0; shift < 48; shift += 8) {
+                        const auto byte = static_cast<char>((bytes >> shift) & 0xff);
+                        if (byte == 0) return address;
+                        address.push_back(byte);
+                    }
+                }
+                return address;
+            }});
+        }
         const auto logBank = [&](const ScriptValue &value) -> AccessLogBank * {
             active();
             if (!candidate.companyWorld) return nullptr;
@@ -1564,18 +1582,20 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto *host = candidate.findHost(entry.address);
             return entry.running && host && host->targetable == true;
         }});
-        hosts.push_back({"scene_address_chunk", {String, Integer}, Integer, [&, grantAddress](auto args) -> ScriptValue {
-            active();
-            const auto &address = grantAddress(args[0]);
-            const auto chunk = positive(args[1]);
-            require(chunk <= 4, "Unknown scene address chunk");
-            constexpr std::size_t chunkSize = 6;
-            const auto start = (chunk - 1) * chunkSize;
-            std::int64_t value = 0;
-            for (std::size_t i = 0; i < chunkSize && start + i < address.size(); ++i)
-                value |= std::int64_t(static_cast<unsigned char>(address[start + i])) << (8 * i);
-            return value;
-        }});
+        if (!content.behavior(behavior).requirements.contains("campaign-state-text-v1")) {
+            hosts.push_back({"scene_address_chunk", {String, Integer}, Integer, [&, grantAddress](auto args) -> ScriptValue {
+                active();
+                const auto &address = grantAddress(args[0]);
+                const auto chunk = positive(args[1]);
+                require(chunk <= 4, "Unknown scene address chunk");
+                constexpr std::size_t chunkSize = 6;
+                const auto start = (chunk - 1) * chunkSize;
+                std::int64_t value = 0;
+                for (std::size_t i = 0; i < chunkSize && start + i < address.size(); ++i)
+                    value |= std::int64_t(static_cast<unsigned char>(address[start + i])) << (8 * i);
+                return value;
+            }});
+        }
         hosts.push_back({"create_scene_public_bank", {String}, String, [&](auto args) -> ScriptValue {
             active();
             candidate.randomSeed = random.state();

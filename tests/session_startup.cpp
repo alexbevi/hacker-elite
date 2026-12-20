@@ -2594,13 +2594,7 @@ SessionMission checkJuryAssignment(const SessionState &state, PersonId id, std::
     });
     const auto &person = *state.findPerson(id);
     const auto &bank = *state.findComputer(address);
-    std::string savedBank;
-    for (int part = 1; part <= 4; ++part) {
-        auto value = state.campaignState.get(baseCampaignOwner, "jury-bank-" + std::to_string(part));
-        require(value && *value >= 0, "The jury bank has a missing or invalid address chunk");
-        for (int byte = 0; byte < 6 && *value != 0; ++byte, *value >>= 8)
-            savedBank.push_back(static_cast<char>(*value & 0xff));
-    }
+    const auto savedBank = state.campaignState.getText(baseCampaignOwner, "jury-bank");
     const std::vector links{bank.address, person.localHost};
     const MessageArguments args{{"person", person.name}, {"home", person.localHost}, {"computer", bank.name},
                                 {"target", bank.address}, {"contact", std::string("internal@ARC.net")}};
@@ -2680,7 +2674,7 @@ void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources:
                         world.actorFacts(PersonActor{investigator->id})->status == 0,
                     "NPC dispatch did not birth an Agent after Jury created its zero-rank target");
         }
-        checkJuryAssignment(world, firstBirth, bank);
+        const auto mission = checkJuryAssignment(world, firstBirth, bank);
         const auto &next = campaignEvent(world, research);
         const auto earliest = world.date + 4 * 24 * hour;
         const auto &events = world.worldSchedule->events;
@@ -2701,6 +2695,34 @@ void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources:
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
         require(reopened.state()->sameWorld(world), "Reopening changed the Jury target, bank or deadline");
+
+        auto claimWorld = *reopened.state();
+        std::ranges::find(claimWorld.companyWorld->computers, bank, &SessionComputer::address)->logs.emplace();
+        claimWorld.news->push_back({claimWorld.date, 2, target->name, bank, "Reported arrest"});
+        const SessionDraft claim{mission.contact, "Bank evidence", formatSessionText(content, "en", mission.description), {}};
+        auto legacyClaim = claimWorld;
+        legacyClaim.campaignState = {};
+        for (const auto &[owner, values] : claimWorld.campaignState.owners())
+            for (const auto &[key, value] : values)
+                if (owner != baseCampaignOwner || key != "jury-bank") legacyClaim.campaignState.set(owner, key, value);
+        for (unsigned part = 0; part < 4; ++part) {
+            std::int64_t value = 0;
+            for (unsigned byte = 0; byte < 6 && part * 6 + byte < bank.size(); ++byte)
+                value |= static_cast<std::int64_t>(static_cast<unsigned char>(bank[part * 6 + byte])) << (8 * byte);
+            legacyClaim.campaignState.set(baseCampaignOwner, "jury-bank-" + std::to_string(part + 1), value);
+        }
+        legacyClaim = decodeSessionRecord(encodeSessionRecord(legacyClaim, content), legacyClaim.profile, content);
+        require(!legacyClaim.campaignState.getText(baseCampaignOwner, "jury-bank"),
+                "The legacy jury fixture already contained the new address field");
+        require(runPlotReply(content, legacyClaim, claim.to, claim).handled, "The legacy jury claim was not handled");
+        require(runPlotReply(content, claimWorld, claim.to, claim).handled &&
+                    claimWorld.account.balance == world.account.balance + mission.payment &&
+                    claimWorld.progress->completedObjectives.contains(7),
+                "The reopened Jury assignment did not settle its saved bank evidence");
+        require(legacyClaim.campaignState.get(baseCampaignOwner, "jury-resolved") == 1,
+                "The legacy jury claim did not settle");
+        legacyClaim.campaignState = claimWorld.campaignState;
+        require(legacyClaim.sameWorld(claimWorld), "The legacy address changed Jury settlement");
     }
 }
 
@@ -2817,9 +2839,8 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, world.findPerson(person)->localHost, &SessionComputer::address)->name =
         "Unavailable home";
-    constexpr std::array bankKeys{"jury-bank-1", "jury-bank-2", "jury-bank-3", "jury-bank-4"};
-    for (const auto key : bankKeys)
-        missing.campaignState.set(baseCampaignOwner, key, direct.campaignState.get(baseCampaignOwner, key).value());
+    const auto previousBank = direct.campaignState.getText(baseCampaignOwner, "jury-bank");
+    missing.campaignState.set(baseCampaignOwner, "jury-bank", *previousBank);
     auto remaining = *missing.worldSchedule;
     const auto due = remaining.detachDue(missing.date);
     require(std::ranges::count(due, deadline) == 1, "The pending jury failure has no due scene");
@@ -2831,10 +2852,8 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
                 missing.campaignState.get(baseCampaignOwner, "jury-target") == person &&
                 missing.plotPersonNames.at("jury-target") == world.findPerson(person)->name,
             "A missing jury home did not stop before the bank draw");
-    for (const auto key : bankKeys) {
-        require(missing.campaignState.get(baseCampaignOwner, key) == direct.campaignState.get(baseCampaignOwner, key),
-                "A missing jury home changed the prior bank address");
-    }
+    require(missing.campaignState.getText(baseCampaignOwner, "jury-bank") == previousBank,
+            "A missing jury home changed the prior bank address");
     require(missing.messages.size() == world.messages.size() + 1 &&
                 missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
                 missing.messages.back().date == missing.date,

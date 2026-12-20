@@ -972,8 +972,10 @@ The direct assignment pays 20,000 credits at difficulty 10 and grants links
 to the bank and home, in that order. It grants no access codes. The base
 provider captures the selected person's real name under `jury-target`
 before checking the home. It keeps the ID in the campaign state under the
-same key for compatibility. The bank's raw address bytes remain in
-`jury-bank-1` through `jury-bank-4` under `org.hackerelite.base`. Each successful
+same key for compatibility. The bank address is stored as text under
+`jury-bank` in the same namespace. The reply adapter can read older
+four-chunk captures (`jury-bank-1` through `jury-bank-4`). Earlier scene
+providers retain the `scene_address_chunk` host. Each successful
 dispatch appends an assignment with its own briefing, links and scene 3
 deadline. The [reply](mail.md#arcs-jury-reply) resolves the latest selection.
 The saved Jury replay ties the scene with all nine ordinary notifications

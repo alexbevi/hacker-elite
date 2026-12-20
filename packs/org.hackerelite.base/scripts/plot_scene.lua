@@ -422,9 +422,7 @@ local function issue_jury(date)
             inquiry_unavailable()
             return
         end
-        for chunk = 1, 4 do
-            host.campaign_state_set("jury-bank-" .. chunk, host.scene_address_chunk(bank, chunk))
-        end
+        host.campaign_state_set_text("jury-bank", bank)
         local jury = "org.hackerelite.base:plot.jury."
         host.assign_repeatable_special_person_at(7, 10, 20000, "internal@ARC.net", jury .. "employer",
             jury .. "assignment", jury .. "briefing", person, bank)
