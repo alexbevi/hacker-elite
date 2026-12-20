@@ -123,10 +123,10 @@ callback checks can continue with the existing standalone fixtures.
   the Arunmor controlled-test handoff and expiry, Jury target selection,
   Infiltration issue and expiry, ShinyHammer issue, the launch warning,
   GrandTour launch and victory, the outbreak report, the outbreak-window
-  closure, CounterAttack outbreak stop,
-  the containment report and the three Act 6 investigation reports already
-  have both saved orders. Check the six Act 4 result bulletins in both
-  orders next. The
+  closure, CounterAttack outbreak stop, the containment report, the six
+  [Act 4 result bulletins](content/sessions.md#current-campaign-phase) and the
+  three Act 6 investigation reports already have both saved orders. Check
+  the Act 1 inquiry doubts and warning report in both orders next. The
   [focused recovery replay](testing/recipes.md#counterattack-resume) checks the
   two CounterAttack callbacks from the earned raid save.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),

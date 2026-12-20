@@ -277,7 +277,7 @@ if __name__ == "__main__":
              "act3-incident-notifications", "act3-version-report-notifications",
              "act3-findings-notifications", "act3-investigation-notifications",
              "act4-tracer-notifications", "act4-darwin-notifications", "act4-jury-notifications",
-             "act4-infiltration-notifications", "act4-shinyhammer-notifications",
+             "act4-infiltration-notifications", "act4-shinyhammer-notifications", "act4-result-notifications",
              "act5-launch-warning-notifications", "act5-outbreak-report-notifications",
              "act5-close-window-notifications", "act6-investigation-notifications")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:

@@ -1369,6 +1369,13 @@ publish with the other effects. A failed callback or rejected publication
 leaves the saved phase, queue and other effects intact.
 [Native phase evidence](../evidence/ordinary-missions.md#campaign-phase)
 
+Act 4 scenes 4–6 and 10–12 publish the results of Tracer, Leader,
+Infiltration, Darwin, Jury and ShinyHammer. Each changes the phase and
+publishes one story without creating another plot deadline. The saved replay
+checks both orders against the nine ordinary notifications, with a later
+plot scene retained. It checks the dated story, phase and the unchanged
+later scene against the ordinary-only result, including the RNG state.
+
 ### Pack-owned campaign state
 
 `campaign-state-v1` adds `campaign_state_get(key, default) -> integer` and

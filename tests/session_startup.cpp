@@ -4612,6 +4612,7 @@ struct BulletinExpectation {
     std::uint32_t successorHourChoices;
     bool immediateSuccessorWhenFirst = false;
     std::vector<SessionState::CampaignVersionRow> versionReport{};
+    std::optional<PlotScene> retainedScene{};
 };
 
 using BulletinEffectsCheck = std::function<void(const SessionState &published, const SessionState &ordinary)>;
@@ -4631,6 +4632,8 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
     checkpoint.worldSchedule->pendingPlots.clear();
     checkpoint.worldSchedule->missionDueEnabled = true;
     checkpoint.loanInterestNext = deadline;
+    if (expected.retainedScene)
+        checkpoint.worldSchedule->insertPlotScene(deadline + day, *expected.retainedScene);
 
     for (const bool bulletinFirst : {true, false}) {
         auto branch = checkpoint;
@@ -4758,8 +4761,11 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
                         std::ranges::none_of(events, [&](const auto &event) { return event.plot == expected.scene; }),
                     "The tied campaign bulletin lost or duplicated its plot successor");
         } else {
-            require(std::ranges::none_of(events, [](const auto &event) { return event.plot.has_value(); }),
-                    "The final bulletin left a plot deadline");
+            auto pending = events | std::views::filter([](const WorldEvent &event) { return event.plot.has_value(); });
+            auto retained = schedule.events | std::views::filter([deadline](const WorldEvent &event) {
+                return event.plot.has_value() && event.date > deadline;
+            });
+            require(std::ranges::equal(pending, retained), "The final bulletin changed the retained plot deadlines");
         }
         for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
             const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
@@ -4824,6 +4830,29 @@ void verifyActSixReportOrdinaryNotifications(const ContentSet &content, const Re
     const auto report = std::ranges::find(reports, scene, &BulletinExpectation::scene);
     require(report != reports.end(), "Unknown Act 6 investigation report");
     verifyBulletinOrdinaryNotifications(content, reader, checkpoint, campaignEvent(checkpoint, scene).date, *report);
+}
+
+void verifyAct4ResultOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                            const SessionState &checkpoint) {
+    struct Result {
+        std::uint32_t scene;
+        std::string_view name;
+        PlotScene later;
+    };
+    constexpr std::array results{
+        Result{4, "tracer", {4, 7}}, Result{5, "leader", {4, 7}}, Result{6, "infiltration", {4, 7}},
+        Result{10, "darwin", {4, 2}}, Result{11, "jury", {4, 9}}, Result{12, "shiny-hammer", {5, 1}},
+    };
+    for (const auto &result : results) {
+        const auto scope = "act4-result-" + std::string(result.name);
+        const auto prefix = "org.hackerelite.base:plot." + std::string(result.name);
+        const auto headline = prefix + ".news-headline";
+        const auto details = prefix + ".news-details";
+        verifyBulletinOrdinaryNotifications(content, reader, checkpoint, checkpoint.date,
+            {.scene = {4, result.scene}, .successor = std::nullopt, .scope = scope,
+             .newestFirst = {{headline, details, {}}}, .successorDays = 0,
+             .successorHourChoices = 0, .retainedScene = result.later});
+    }
 }
 
 void verifyVersionReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
@@ -8352,7 +8381,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
-                          Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
+                          Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
@@ -9458,6 +9487,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 4 ShinyHammer and ordinary notification orders passed\n";
             return;
         }
+        if (scope == StartupScope::Act4ResultNotifications || scope == StartupScope::Campaign) {
+            verifyAct4ResultOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
+            if (scope == StartupScope::Act4ResultNotifications) {
+                std::cout << "Saved Act 4 result bulletins and ordinary notification orders passed\n";
+                return;
+            }
+        }
         if (scope == StartupScope::Act5LaunchWarningNotifications) {
             verifyLaunchWarningOrdinaryNotifications(*shared->content, shared->resources->reader(), state, state.date);
             std::cout << "Saved Act 5 launch warning and ordinary notification orders passed\n";
@@ -10158,6 +10194,7 @@ int main(int argc, char **argv) {
             else if (option == "--act4-jury-notifications") scope = StartupScope::Act4JuryNotifications;
             else if (option == "--act4-infiltration-notifications") scope = StartupScope::Act4InfiltrationNotifications;
             else if (option == "--act4-shinyhammer-notifications") scope = StartupScope::Act4ShinyHammerNotifications;
+            else if (option == "--act4-result-notifications") scope = StartupScope::Act4ResultNotifications;
             else if (option == "--act5-launch-warning-notifications") scope = StartupScope::Act5LaunchWarningNotifications;
             else if (option == "--act5-outbreak-report-notifications") scope = StartupScope::Act5OutbreakReportNotifications;
             else if (option == "--act6-investigation-notifications") scope = StartupScope::Act6InvestigationNotifications;
