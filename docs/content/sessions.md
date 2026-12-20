@@ -841,6 +841,10 @@ paths then schedule `(4, 2)` four days later plus scaled R(12) hours. The [ARC d
 queues its own scene 10 deadline after settlement. Scene 10 publishes the
 Digital Life research bulletin without drawing or scheduling another event.
 Scene 2 prepares the [Arunmor assignment](#arunmors-controlled-test).
+The saved Darwin replay ties issue with all nine ordinary notifications. In
+both orders the ARC branch retains the nine fragments, assignment and access
+grants. The Arunmor branch retains its Revelation update and research bulletin
+deadline. Both retain the controlled-test deadline across reopening.
 
 `plot-scene-v37` inherits version 36 and adds three hosts in runtime v425.
 

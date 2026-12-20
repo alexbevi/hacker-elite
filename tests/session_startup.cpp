@@ -3056,45 +3056,148 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
     verifyLeaderIssue(game, content, storage, reader);
 }
 
+const SessionMission &checkDarwinAssignment(const SessionState &candidate, const std::string &address,
+                                            const FileBank &oldBank, std::uint32_t previous = 0, int copies = 1) {
+    const auto found = std::ranges::find_if(candidate.missions, [&](const auto &mission) {
+        return mission.specialMission == 6 && mission.id != previous;
+    });
+    require(found != candidate.missions.end() && found->difficulty == 10 && found->payment == 15000 &&
+                found->contact == "internal@ARC.net" && found->links.size() == 2 && found->links.front() == address &&
+                found->codes.size() == 1 && found->codes.front().address == found->links[1] &&
+                std::ranges::all_of(found->links, [&](const auto &link) { return std::ranges::find(candidate.links, link) != candidate.links.end(); }) &&
+                std::ranges::find(candidate.codes, found->codes.front()) != candidate.codes.end(),
+            "Darwin did not issue the direct objective and its access grants");
+    const auto *server = candidate.findComputer(found->links[1]);
+    const auto code = parseAccessCode(found->codes.front().value);
+    const auto &bank = *candidate.findHost(address)->files;
+    require(server && server->layout == ComputerLayout::FileServer && server->company == "ARC" && code &&
+                code->hasName && code->code == "darwin" && server->records.first("Name", code->key) &&
+                found->details.arguments == MessageArguments{{"computer", "Darwin Research Associates Local Area Network"},
+                    {"target", address}, {"source_computer", server->name}, {"source", server->address},
+                    {"login", std::string(code->key)}, {"password", "darwin"}, {"contact", found->contact}},
+            "Darwin's delivery account or briefing is incomplete");
+    for (int part = 0; part < 9; ++part) {
+        const FileData fragment{"Darw-DARWIN " + std::to_string(part) + ".dat", 1, 10, 5, 0, 1.0f, 0};
+        require(std::ranges::count_if(bank.entries(), [&](const auto &file) { return file && file->data == fragment; }) == copies,
+                "Darwin did not deposit nine encrypted fragments per assignment");
+    }
+    require(std::ranges::all_of(oldBank.entries(), [&](const auto &file) {
+                return !file || (bank.find(file->id) && *bank.find(file->id) == *file);
+            }), "Darwin overwrote a pre-existing file");
+    return *found;
+}
+
+void verifyDarwinOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                       SessionState checkpoint, std::uint32_t deadline) {
+    constexpr PlotScene issue{4, 7}, controlledTest{4, 2}, research{4, 10};
+    constexpr auto objective = std::optional{6u};
+    constexpr std::uint32_t hour = 3600;
+    constexpr std::uint32_t day = 24 * hour;
+    const auto target = std::ranges::find(checkpoint.companyWorld->computers,
+        "Darwin Research Associates Local Area Network", &SessionComputer::name);
+    require(target != checkpoint.companyWorld->computers.end(), "The tied Darwin branch needs its research LAN");
+    const auto address = target->address;
+    const auto *site = checkpoint.findHost(address);
+    require(site && site->files, "The tied Darwin branch needs the research LAN file bank");
+    const auto oldBank = *site->files;
+    if (!checkpoint.campaignProgramVersion("revelation"))
+        checkpoint.setCampaignProgramVersion("revelation", 1.0f);
+    const auto revelation = *checkpoint.campaignProgramVersion("revelation");
+    isolateComputerActivity(checkpoint);
+    checkpoint.bootComplete = true;
+    checkpoint.date = deadline;
+    checkpoint.worldNextUpdate = deadline - 1;
+    checkpoint.loanInterestNext = deadline;
+    checkpoint.worldSchedule->events.clear();
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+
+    for (const bool arc : {false, true}) {
+        for (const bool darwinFirst : {true, false}) {
+            auto branch = checkpoint;
+            branch.campaignState.set(baseCampaignOwner, campaignFactionKey, arc ? -1 : 1);
+            auto &schedule = *branch.worldSchedule;
+            if (darwinFirst) schedule.insertPlotScene(deadline, issue);
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+            if (!darwinFirst) schedule.insertPlotScene(deadline, issue);
+            const auto storage = saveCampaignBranch(content, branch,
+                std::string(arc ? "arc-darwin" : "arunmor-darwin") + (darwinFirst ? "-first" : "-last"));
+
+            auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+            GameSession game;
+            game.publish(opening, content);
+            auto &world = *game.state();
+            auto equal = game.prepareWorldUpdate();
+            require(equal.dispatchesWorld(), "The Darwin equality check did not reach the scheduler");
+            game.commitSecurity(equal);
+            require(world.worldSchedule == schedule && world.missions == branch.missions &&
+                        *world.findHost(address)->files == oldBank && world.campaignProgramVersion("revelation") == revelation,
+                    "The Darwin batch ran at deadline equality");
+
+            world.date = deadline + 1;
+            world.worldNextUpdate = deadline;
+            const auto before = world;
+            auto due = game.prepareWorldUpdate();
+            require(world.sameWorld(before), "The tied Darwin handoff published before commit");
+            game.commitSecurity(due);
+            const auto &events = world.worldSchedule->events;
+            require(world.plotPhase == issue &&
+                        std::ranges::count(world.missions, objective, &SessionMission::specialMission) == (arc ? 1 : 0) &&
+                        std::ranges::count(events, std::optional{controlledTest}, &WorldEvent::plot) == 1 &&
+                        std::ranges::count(events, std::optional{research}, &WorldEvent::plot) == (arc ? 0 : 1) &&
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }),
+                    "The Darwin batch issued the wrong faction objective or deadlines");
+            const auto &controlled = campaignEvent(world, controlledTest);
+            const auto checkDate = [&](const WorldEvent &event, std::uint32_t earliest, std::uint32_t hours) {
+                return event.date >= earliest && event.date < earliest + hours * hour &&
+                    (event.date - earliest) % hour == 0 && event.sequence >= schedule.nextSequence;
+            };
+            require(checkDate(controlled, world.date + 4 * day, 12), "Darwin lost the controlled-test deadline");
+            auto firstPlotSequence = controlled.sequence;
+            if (arc) {
+                const auto &mission = checkDarwinAssignment(world, address, oldBank);
+                const auto access = parseAccessCode(mission.codes.front().value);
+                const auto *account = world.findComputer(mission.links.back())->records.first("Name", access->key);
+                require(account->field("Security") && *account->field("Security") == "3" &&
+                            account->field("Password") && *account->field("Password") == access->code &&
+                            world.campaignProgramVersion("revelation") == revelation &&
+                            world.campaignState.get(baseCampaignOwner, "darwin-resolved") ==
+                                before.campaignState.get(baseCampaignOwner, "darwin-resolved"),
+                        "The ARC Darwin batch changed its issued account or resolved the assignment");
+            } else {
+                const auto &report = campaignEvent(world, research);
+                require(checkDate(report, world.date, 6) && report.sequence + 1 == controlled.sequence &&
+                            world.campaignState.get(baseCampaignOwner, "darwin-resolved") == 1 &&
+                            world.campaignProgramVersion("revelation") == revelation + 2.0f &&
+                            world.missions == before.missions && *world.findHost(address)->files == oldBank,
+                        "The Arunmor Darwin batch lost its program update or research deadline");
+                firstPlotSequence = report.sequence;
+            }
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+                const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+                if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                    event->date <= world.date || event->sequence < schedule.nextSequence ||
+                    (darwinFirst ? event->sequence <= controlled.sequence : event->sequence >= firstPlotSequence))
+                    throw std::runtime_error("The Darwin batch lost or reordered the successor for " +
+                                             std::string(worldEventKindName(kind)));
+            }
+            game.save(storage, content);
+            auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+            require(reopened.state()->sameWorld(world), "Reopening changed the tied Darwin handoff");
+        }
+    }
+}
+
 void verifyDarwinIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {4, 7});
+    verifyDarwinOrdinaryNotifications(content, reader, world, deadline.date);
     const auto target = std::ranges::find(world.companyWorld->computers, "Darwin Research Associates Local Area Network", &SessionComputer::name);
     require(target != world.companyWorld->computers.end(), "The Darwin fixture lacks its LAN");
     const auto address = target->address;
     const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
-    const auto checkAssignment = [&](const SessionState &candidate, const FileBank &oldBank,
-                                     std::uint32_t previous = 0, int copies = 1) -> const SessionMission & {
-        const auto found = std::ranges::find_if(candidate.missions, [&](const auto &mission) {
-            return mission.specialMission == 6 && mission.id != previous;
-        });
-        require(found != candidate.missions.end() && found->difficulty == 10 && found->payment == 15000 &&
-                    found->contact == "internal@ARC.net" && found->links.size() == 2 && found->links.front() == address &&
-                    found->codes.size() == 1 && found->codes.front().address == found->links[1] &&
-                    std::ranges::all_of(found->links, [&](const auto &link) { return std::ranges::find(candidate.links, link) != candidate.links.end(); }) &&
-                    std::ranges::find(candidate.codes, found->codes.front()) != candidate.codes.end(),
-                "Darwin did not issue the direct objective and its access grants");
-        const auto *server = candidate.findComputer(found->links[1]);
-        const auto code = parseAccessCode(found->codes.front().value);
-        const auto &bank = *candidate.findHost(address)->files;
-        require(server && server->layout == ComputerLayout::FileServer && server->company == "ARC" && code &&
-                    code->hasName && code->code == "darwin" && server->records.first("Name", code->key) &&
-                    found->details.arguments == MessageArguments{{"computer", "Darwin Research Associates Local Area Network"},
-                        {"target", address}, {"source_computer", server->name}, {"source", server->address},
-                        {"login", std::string(code->key)}, {"password", "darwin"}, {"contact", found->contact}},
-                "Darwin's delivery account or briefing is incomplete");
-        for (int part = 0; part < 9; ++part) {
-            const FileData fragment{"Darw-DARWIN " + std::to_string(part) + ".dat", 1, 10, 5, 0, 1.0f, 0};
-            require(std::ranges::count_if(bank.entries(), [&](const auto &file) { return file && file->data == fragment; }) == copies,
-                    "Darwin did not deposit nine encrypted fragments per assignment");
-        }
-        require(std::ranges::all_of(oldBank.entries(), [&](const auto &file) {
-                    return !file || (bank.find(file->id) && *bank.find(file->id) == *file);
-                }), "Darwin overwrote a pre-existing file");
-        return *found;
-    };
     world.date = deadline.date;
     world.worldNextUpdate = deadline.date - 1;
     auto exact = game.prepareWorldUpdate();
@@ -3157,7 +3260,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     std::ranges::find(crowded.hosts, address, &SessionHost::address)->files = fragmentBank;
     const auto factory = prepareFileServer(content, crowded, "ARC", source);
     const auto schedule = run(crowded);
-    const auto &prepared = checkAssignment(crowded, fragmentBank);
+    const auto &prepared = checkDarwinAssignment(crowded, address, fragmentBank);
     require(crowded.findHost(address)->files->memory().size() == 109, "The Darwin bank did not grow by the fragment size at each miss");
     SessionRandom random(factory.state.randomSeed);
     std::string login = "tempaaaa";
@@ -3192,7 +3295,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
         };
         sameName = reload(sameName);
         sameName.worldSchedule = run(sameName);
-        const auto mission = checkAssignment(sameName, fragmentBank);
+        const auto mission = checkDarwinAssignment(sameName, address, fragmentBank);
         require(mission.links.back() == factory.address && !sameName.findComputer(factory.address)->running &&
                     sameName.findComputer(otherAddress)->records.entries().empty(),
                 "Darwin issued its grant to the later same-name server or modified the offline flag");
@@ -3224,7 +3327,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     for (auto i = repeatLogin.size(); i-- > 4;) repeatLogin[i] = static_cast<char>('a' + scaledCampaignDraw(random, 26));
     const auto repeatDate = paired.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     (void)runPlotScene(content, paired, pairedQueue, {4, 7}, source);
-    const auto repeat = checkAssignment(paired, *crowded.findHost(address)->files, prepared.id, 2);
+    const auto repeat = checkDarwinAssignment(paired, address, *crowded.findHost(address)->files, prepared.id, 2);
     require(paired.missions.size() == crowded.missions.size() + 1 &&
                 std::ranges::find(paired.missions, prepared) != paired.missions.end() &&
                 repeat.links == prepared.links && repeatLogin != login &&
@@ -3262,7 +3365,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     auto assigned = game.prepareWorldUpdate();
     require(world.sameWorld(before), "Darwin files or grants published before world commit");
     game.commitSecurity(assigned);
-    const auto mission = checkAssignment(world, *before.findHost(address)->files);
+    const auto mission = checkDarwinAssignment(world, address, *before.findHost(address)->files);
     require(world.plotPhase == PlotScene{4, 7} && campaignEvent(world, {4, 2}).date > world.date,
             "The world scheduler did not save the common Darwin successor");
     game.save(storage, content);
@@ -7614,7 +7717,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 }
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
-                          Act3InvestigationNotifications, Act4TracerNotifications,
+                          Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -8680,6 +8783,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 4 Tracer and ordinary notification orders passed\n";
             return;
         }
+        if (scope == StartupScope::Act4DarwinNotifications) {
+            verifyDarwinOrdinaryNotifications(*shared->content, shared->resources->reader(), state, state.date);
+            std::cout << "Saved Act 4 Darwin and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcLaunchNotifications) {
             verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             std::cout << "ARC launch and ordinary notification orders passed\n";
@@ -9340,6 +9448,7 @@ int main(int argc, char **argv) {
             else if (option == "--act3-findings-notifications") scope = StartupScope::Act3FindingsNotifications;
             else if (option == "--act3-investigation-notifications") scope = StartupScope::Act3InvestigationNotifications;
             else if (option == "--act4-tracer-notifications") scope = StartupScope::Act4TracerNotifications;
+            else if (option == "--act4-darwin-notifications") scope = StartupScope::Act4DarwinNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
