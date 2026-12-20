@@ -7,7 +7,16 @@ changes. Put new native observations in the linked evidence record.
 
 <a id="implementation-sequence"></a>
 
-## Open work
+## Gameplay priorities
+
+[Development status](STATUS.md#further-game-development) lists the next playable
+slice. When a mission change is ready, name the player action or defect, the
+expected result after saving and reopening when relevant, and any missing input.
+Keep evidence and regression checks with the behavior they establish.
+
+<a id="open-work"></a>
+
+## Open verification
 
 Four comparisons are waiting for evidence: the player-operated retail
 GrandTour run, an unstaged kind-7 LAN save with an assigned entry page, the
