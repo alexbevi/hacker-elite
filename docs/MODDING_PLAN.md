@@ -43,7 +43,6 @@ it removes a concrete burden without weakening validation. Avoid a bulk rewrite.
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
 | C2. Simplify one version check | — | Consolidate repeated version checks for that family. Exercise oldest supported, current, missing and conflicting declarations in `gameplay-pack-contract` and `mission-generation-contract`. Preserve supported combinations and the distinction between scripting API versions, pack releases, runtime fingerprints and save formats. Retire a version separately only after deciding its support policy and testing affected saves. |
-| T4. Write the author walkthrough | — | Link one short path from the [pack guide](CONTENT_PACKS.md). Recreate a test job using the documented files and commands, validate it, translate one message and reopen it after a save. Link to the tested fixture for the complete example. |
 
 Retire the plan once the journey and author walkthrough pass and each
 independent experiment has a recorded keep or stop decision. Keep lasting API

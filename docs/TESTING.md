@@ -257,7 +257,10 @@ input, audible output and native gameplay parity need their own evidence.
 Run `python3 tools/check.py mission-packs-journey-contract` to exercise the
 base starter job, each synthetic pack alone, both together, and a restart
 with reversed pack arguments and a different locale. Use `--case restart`
-for the restart alone. The packs share a local mission name and an employer.
+for the restart alone. Use `--case file` for the
+[author walkthrough](content/mission-authoring.md), including an accepted
+assignment reopened in French with an English briefing fallback. The packs
+share a local mission name and an employer.
 The journey uses the Desktop board, file tool, mission pane, mail and
 Finance. It checks partial progress, a rejected report, a single payment per
 job and byte-identical final saves between the two-pack runs. Run

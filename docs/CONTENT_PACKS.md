@@ -5,6 +5,8 @@ domain and owning code. [Runtime inventory](runtime-inventory.md) maps behaviors
 to code, evidence and checks. [Ownership](script-boundary.md) defines the C++/Lua
 boundary. Update the current contract in place rather than appending slice logs.
 
+To create and test your first original job, follow [Author a file mission](content/mission-authoring.md).
+
 | Topic | Contract |
 | --- | --- |
 | Ownership and recovery | [content/overview.md](content/overview.md) |

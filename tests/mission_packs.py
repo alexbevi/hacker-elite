@@ -45,6 +45,13 @@ if __name__ == "__main__":
         root = Path(directory)
         fixtures(root, base)
         authored_pack(root / "file", "file", 71)
+        file_manifest = root / "file/manifest.json"
+        file_pack = json.loads(file_manifest.read_text())
+        file_pack["catalogs"]["fr"] = "locales/fr.json"
+        write_json(file_manifest, file_pack)
+        write_json(root / "file/locales/fr.json", {
+            "format_version": 1, "locale": "fr", "messages": {"title": "Rapport du relais"},
+        })
         authored_pack(root / "reports", "reports", 113, progress=True)
         translation_fixture(
             root / "authored-translation", namespace="org.example.reports", locale="fr",

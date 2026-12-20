@@ -617,9 +617,15 @@ struct Tour {
         const auto index = found - missions.begin();
         const auto contact = found->contact;
         const auto description = formatSessionText(*shared.content, "en", found->description);
+        const auto localized = found->definition
+            ? std::optional(formatSessionText(*shared.content, shared.locale, found->description)) : std::nullopt;
         const auto balance = session.state()->account.balance;
         click("hud_mission " + std::to_string(index)); wait(15);
         click("mission_reply"); wait(35);
+        if (localized) {
+            until([&] { return button("sendmail_body box")->caption.find(*localized) != std::string::npos; },
+                  "The authored mail composer omitted the localized title");
+        }
         if (!answer.empty()) {
             click("sendmail_body box"); key(SDLK_ESCAPE); text(description + "\n" + std::string(answer));
         }
@@ -4848,6 +4854,7 @@ void authoredPacksJourney(const fs::path &root, const fs::path &data, const fs::
 
     std::optional<FileData> attachment;
     std::optional<SessionMissionOffer> file;
+    const bool walkthrough = mode == "file";
     std::optional<std::uint32_t> reports;
     int startBalance = 0;
     {
@@ -4871,6 +4878,7 @@ void authoredPacksJourney(const fs::path &root, const fs::path &data, const fs::
                 reports = offer.mission.id;
             }
         }
+        if (walkthrough && file) tour.accept(*file);
         tour.clockRuns = false;
         startBalance = fresh.state()->account.balance;
         if (reports) {
@@ -4888,11 +4896,11 @@ void authoredPacksJourney(const fs::path &root, const fs::path &data, const fs::
     const auto fingerprint = shared->content->sha256();
     GameSession reopened;
     GameSession *play = &fresh;
-    if (mode == "restart") {
+    if (mode == "restart" || walkthrough) {
         fresh.reset();
-        shared->content = std::make_unique<const ContentSet>(ContentSet::load(
-            {base, root / "reports", root / "file", root / "authored-translation", root / "authored-file-translation"},
-            &shared->data));
+        const auto packs = walkthrough ? std::vector{base, root / "file"}
+            : std::vector{base, root / "reports", root / "file", root / "authored-translation", root / "authored-file-translation"};
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         shared->locale = "fr";
         require(shared->content->sha256() == fingerprint, "Translation changed the gameplay fingerprint");
         auto saved = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -4900,19 +4908,30 @@ void authoredPacksJourney(const fs::path &root, const fs::path &data, const fs::
         play = &reopened;
     }
     Tour tour(*renderer, *shared, *play, {}, false);
+    const auto checkTitle = [&](std::uint32_t id) {
+        const auto current = std::ranges::find(play->state()->missions, id, &SessionMission::id);
+        require(current != play->state()->missions.end(), "Translated restore lost the accepted mission");
+        tour.click("hud_mission " + std::to_string(current - play->state()->missions.begin()));
+        tour.until([&] { return tour.button("mission_description")->caption == "Rapport du relais"; },
+                   "Mission pane did not show the translated description");
+        tour.click("mission_close");
+    };
     if (reports) {
-        if (mode == "restart") {
-            const auto current = std::ranges::find(play->state()->missions, *reports, &SessionMission::id);
-            require(current != play->state()->missions.end(), "Translated restore lost the accepted mission");
-            tour.click("hud_mission " + std::to_string(current - play->state()->missions.begin()));
-            tour.until([&] { return tour.button("mission_description")->caption == "Rapport du relais"; },
-                       "Mission pane did not show the translated description");
-            tour.click("mission_close");
-        }
+        if (mode == "restart") checkTitle(*reports);
         submit(tour, *reports, attachment);
         require(play->state()->account.balance == startBalance + 113, "Second report did not settle its assignment");
     }
-    if (file) {
+    if (walkthrough && file) {
+        checkTitle(file->mission.id);
+        require(formatSessionText(*shared->content, "fr", file->mission.details) ==
+                    formatSessionText(*shared->content, "en", file->mission.details),
+                "The accepted file mission lost its English briefing fallback");
+        submit(tour, file->mission.id, {});
+        require(play->state()->account.balance == startBalance &&
+                    std::ranges::find(play->state()->missions, file->mission.id, &SessionMission::id) != play->state()->missions.end(),
+                "An incomplete file claim paid or retired the saved assignment");
+        submit(tour, file->mission.id, attachment);
+    } else if (file) {
         const auto &offers = play->state()->missionBoard->offers;
         const auto current = std::ranges::find(offers, file->mission.id,
                                               [](const auto &offer) { return offer.mission.id; });
