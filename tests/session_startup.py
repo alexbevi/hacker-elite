@@ -275,7 +275,7 @@ if __name__ == "__main__":
     cases = ("directory-tie", "inquiry-tie", "arc-launch-notifications", "arc-ending-tie",
              "grand-tour-journey", "grand-tour-resume", "counterattack-resume",
              "act1-inquiry-warning-notifications", "act1-inquiry-report-notifications", "act2-inquiry-closure-notifications",
-             "act2-arunmor-launch-notifications",
+             "act2-arunmor-launch-notifications", "act2-counteroffer-notifications",
              "act3-incident-notifications", "act3-version-report-notifications",
              "act3-findings-notifications", "act3-investigation-notifications",
              "act4-tracer-notifications", "act4-darwin-notifications", "act4-jury-notifications",

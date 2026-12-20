@@ -4615,11 +4615,11 @@ struct BulletinExpectation {
     std::uint32_t successorHourChoices;
     bool immediateSuccessorWhenFirst = false;
     std::vector<SessionState::CampaignVersionRow> versionReport{};
-    std::optional<PlotScene> retainedScene{};
+    std::optional<WorldEvent> retainedEvent{};
     std::uint32_t successorHours = 0;
 };
 
-using BulletinEffectsCheck = std::function<void(const SessionState &published, const SessionState &ordinary)>;
+using BulletinEffectsCheck = std::function<void(const SessionState &published, const SessionState &ordinary, bool sceneFirst)>;
 
 void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                          SessionState checkpoint, std::uint32_t deadline,
@@ -4636,8 +4636,8 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
     checkpoint.worldSchedule->pendingPlots.clear();
     checkpoint.worldSchedule->missionDueEnabled = true;
     checkpoint.loanInterestNext = deadline;
-    if (expected.retainedScene)
-        checkpoint.worldSchedule->insertPlotScene(deadline + day, *expected.retainedScene);
+    if (expected.retainedEvent)
+        checkpoint.worldSchedule->events.push_back(*expected.retainedEvent);
 
     for (const bool bulletinFirst : {true, false}) {
         auto branch = checkpoint;
@@ -4751,8 +4751,8 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
             if (displacesAgedStory) std::erase(ordinaryNews, agedStory);
             require(surroundingNews == ordinaryNews, "The bulletin changed unrelated news in the ordinary batch");
             if (checkEffects)
-                checkEffects(state, *controlGame.state());
-            if (!expected.successor) {
+                checkEffects(state, *controlGame.state(), bulletinFirst);
+            else if (!expected.successor) {
                 auto ordinaryWorld = *controlGame.state();
                 ordinaryWorld.news = state.news;
                 ordinaryWorld.plotPhase = expected.scene;
@@ -4845,7 +4845,7 @@ void verifyActSixReportOrdinaryNotifications(const ContentSet &content, const Re
 
 void verifyAct1InquiryReportsOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                                     const SessionState &checkpoint) {
-    const auto verifyMailAndRoles = [](const SessionState &published, const SessionState &ordinary) {
+    const auto verifyMailAndRoles = [](const SessionState &published, const SessionState &ordinary, bool) {
         require(published.personalMail == ordinary.personalMail && published.messages == ordinary.messages &&
                     published.plotAgents == ordinary.plotAgents && published.plotPersonNames == ordinary.plotPersonNames &&
                     published.campaignState == ordinary.campaignState,
@@ -4894,10 +4894,15 @@ void verifyAct4ResultOrdinaryNotifications(const ContentSet &content, const Reso
         const auto prefix = "org.hackerelite.base:plot." + std::string(result.name);
         const auto headline = prefix + ".news-headline";
         const auto details = prefix + ".news-details";
-        verifyBulletinOrdinaryNotifications(content, reader, checkpoint, checkpoint.date,
+        auto branch = checkpoint;
+        const auto sequence = branch.worldSchedule->nextSequence;
+        branch.worldSchedule->insertPlotScene(checkpoint.date + 86400, result.later);
+        const auto retained = std::ranges::find(branch.worldSchedule->events, sequence, &WorldEvent::sequence);
+        require(retained != branch.worldSchedule->events.end(), "The result fixture lost its later scene");
+        verifyBulletinOrdinaryNotifications(content, reader, branch, checkpoint.date,
             {.scene = {4, result.scene}, .successor = std::nullopt, .scope = scope,
              .newestFirst = {{headline, details, {}}}, .successorDays = 0,
-             .successorHourChoices = 0, .retainedScene = result.later});
+             .successorHourChoices = 0, .retainedEvent = *retained});
     }
 }
 
@@ -5278,7 +5283,7 @@ void verifyAct3IncidentOrdinaryNotifications(const ContentSet &content, const Re
                       "org.hackerelite.base:plot.arunmor-incident.headline",
             aligned ? "org.hackerelite.base:plot.arunmor-incident.response-details" :
                       "org.hackerelite.base:plot.arunmor-incident.details", {}};
-        const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary) {
+        const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
             auto assignments = ordinary.missions;
             require(std::erase(assignments, objective) == 1 && published.missions == assignments &&
                         published.progress == ordinary.progress && published.account == ordinary.account &&
@@ -5402,7 +5407,7 @@ void verifyAct2LaunchOrdinaryNotifications(const ContentSet &content, const Reso
                 checkpoint.campaignState.get(baseCampaignOwner, campaignFactionKey) == 0,
             "The first launch needs a clean Arunmor target and an unaligned campaign");
     const auto target = site->address;
-    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary) {
+    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
         const auto &successor = campaignEvent(published, {3, 1});
         const auto reset = std::ranges::find(published.worldSchedule->events, WorldEventKind::SecurityReset, &WorldEvent::kind);
         require(reset != published.worldSchedule->events.end(), "The launch lost the security sweep successor");
@@ -7404,7 +7409,43 @@ void verifyEarnedArunmorCampaign(const ContentSet &content, const Resources::Rea
     verifyEarnedArunmorRecovery(game, content, reader, storage);
 }
 
-void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Resources::Reader &reader) {
+void verifyCounterofferOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                              const SessionState &checkpoint) {
+    const auto counteroffer = campaignEvent(checkpoint, {2, 3});
+    const auto launch = campaignEvent(checkpoint, {2, 2});
+    require(launch.date > counteroffer.date + 1, "The counteroffer needs a separate launch deadline");
+    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool sceneFirst) {
+        constexpr std::string_view subject = "org.hackerelite.base:plot.maiden-flight.counteroffer-subject";
+        const auto isCounteroffer = [&](const SessionMessage &message) { return message.subject.key == subject; };
+        auto actual = published;
+        auto notice = std::ranges::find_if(actual.messages, isCounteroffer);
+        const auto fee = std::ranges::find_if(actual.messages, [&](const SessionMessage &message) {
+            return message.id >= checkpoint.mail->nextMessageId &&
+                   message.subject.key == "org.hackerelite.base:membership-fee.subject";
+        });
+        require(notice != actual.messages.end() && std::ranges::count_if(actual.messages, isCounteroffer) == 1 &&
+                    fee != actual.messages.end() && (notice->id < fee->id) == sceneFirst &&
+                    notice->date == published.date && notice->sender == "internal@Arunmor.net" && notice->to == "PLAYER" &&
+                    notice->body.key == "org.hackerelite.base:plot.maiden-flight.counteroffer-body" &&
+                    notice->body.arguments == MessageArguments{{"player", checkpoint.profile.registration.name}} &&
+                    notice->links.empty() && notice->codes.empty() && !notice->attachment,
+                "The Arunmor counteroffer disappeared or lost its order relative to the membership notice");
+
+        const auto next = actual.messages.erase(notice);
+        for (auto message = next; message != actual.messages.end(); ++message)
+            --message->id;
+        --actual.mail->nextMessageId;
+        actual.plotPhase = ordinary.plotPhase;
+        require(actual.sameWorld(ordinary) && campaignEvent(actual, {2, 2}) == launch,
+                "The counteroffer changed the earned assignment, separate launch deadline or ordinary effects");
+    };
+    verifyBulletinOrdinaryNotifications(content, reader, checkpoint, counteroffer.date,
+        {.scene = {2, 3}, .successor = std::nullopt, .scope = "act2-maiden-flight-counteroffer",
+         .newestFirst = {}, .successorDays = 0, .successorHourChoices = 0, .retainedEvent = launch}, checkEffects);
+}
+
+void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
+                        bool counterofferTiesOnly = false) {
     auto &world = *game.state();
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
     const SessionDraft reply{"internal@ARC.net", "Inquiry reply", "I received your message.", {}};
@@ -7488,6 +7529,9 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
     selectPlotSceneDispatch(content, *restored.worldSchedule);
     require(restored.sameWorld(world) && campaignEvent(restored, {2, 3}) == deadline,
             "The Maiden Flight delivery or counteroffer deadline changed on reload");
+    verifyCounterofferOrdinaryNotifications(content, reader, restored);
+    if (counterofferTiesOnly)
+        return;
     verifyRepeatedMaidenFlight(content, restored, reply);
     verifyArcSettlement(content, reader, restored, program);
 
@@ -7817,7 +7861,7 @@ void verifyInquiryClosureOrdinaryNotifications(const ContentSet &content, const 
                 !checkpoint.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled") &&
                 checkpoint.findComputer(home)->revelationVersion > 0.0f,
             "Closure needs a cancelled warning row and an infected home before the marker is saved");
-    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary) {
+    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
         checkClosedInquiryHome(published, checkpoint, home);
         const auto *closed = published.findComputer(home);
         const auto *otherComputer = published.findComputer(otherAddress);
@@ -7864,7 +7908,7 @@ void verifyInquiryClosureOrdinaryNotifications(const ContentSet &content, const 
         {{2, 1}, PlotScene{2, 2}, "inquiry-home-closure", {}, 7, 12}, checkEffects);
 }
 
-enum class InquiryReplay { Full, WarningTies, ClosureTies, LaunchTies };
+enum class InquiryReplay { Full, WarningTies, ClosureTies, LaunchTies, CounterofferTies };
 
 void verifyInquiryCancellation(const ContentSet &content, const Resources::Reader &reader, const SessionState &source,
                                InquiryReplay replay = InquiryReplay::Full) {
@@ -7919,9 +7963,12 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     require(std::ranges::none_of(world.gateway.files.entries(), [](const auto &file) {
                 return file && file->data.title == inquiryManifest.title;
             }), "The cancellation branch needs an empty manifest result");
-    if (replay == InquiryReplay::LaunchTies) {
+    if (replay == InquiryReplay::LaunchTies || replay == InquiryReplay::CounterofferTies) {
         advance({2, 1});
-        verifyAct2LaunchOrdinaryNotifications(content, reader, world);
+        if (replay == InquiryReplay::LaunchTies)
+            verifyAct2LaunchOrdinaryNotifications(content, reader, world);
+        else
+            verifyMaidenFlight(game, content, reader, true);
         return;
     }
 
@@ -8072,7 +8119,7 @@ void verifyInquiryWarningOrdinaryNotifications(const ContentSet &content, const 
                 "Warning replay needs one pending copy at the lead's home");
         if (cancelled)
             row->retirePending(SessionPersonalMail::Status::Cancelled);
-        const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary) {
+        const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
             auto expectedMail = ordinary.personalMail;
             auto expectedLinks = ordinary.links;
             auto expectedCodes = ordinary.codes;
@@ -8606,7 +8653,8 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The lead's connection, manifest, mail or deadline changed on reopen");
     game.publish(reopened, content);
-    if (replay == InquiryReplay::ClosureTies || replay == InquiryReplay::LaunchTies) {
+    if (replay == InquiryReplay::ClosureTies || replay == InquiryReplay::LaunchTies ||
+        replay == InquiryReplay::CounterofferTies) {
         verifyInquiryCancellation(content, reader, *game.state(), replay);
         return;
     }
@@ -8615,7 +8663,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -8838,7 +8886,8 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly,
                            Test::StartupCampaign::ordinaryNotificationKinds);
     if (scope != StartupScope::InquiryTie) {
-        const auto replay = scope == StartupScope::Act2ArunmorLaunchNotifications ? InquiryReplay::LaunchTies :
+        const auto replay = scope == StartupScope::Act2CounterofferNotifications ? InquiryReplay::CounterofferTies :
+            scope == StartupScope::Act2ArunmorLaunchNotifications ? InquiryReplay::LaunchTies :
             scope == StartupScope::InquiryClosureNotifications ? InquiryReplay::ClosureTies :
             scope == StartupScope::InquiryWarningNotifications ? InquiryReplay::WarningTies : InquiryReplay::Full;
         verifyInquiryLoss(game, content, storage, reader, address, replay);
@@ -9785,6 +9834,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Generated ARC ending tie passed\n";
             return;
         }
+        if (scope == StartupScope::Act2CounterofferNotifications) {
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
+            std::cout << "Saved Maiden Flight counteroffer and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::Act2ArunmorLaunchNotifications) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << "Saved first Arunmor launch and ordinary notification orders passed\n";
@@ -10447,6 +10501,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--act2-counteroffer-notifications") scope = StartupScope::Act2CounterofferNotifications;
             else if (option == "--act2-arunmor-launch-notifications") scope = StartupScope::Act2ArunmorLaunchNotifications;
             else if (option == "--act2-inquiry-closure-notifications") scope = StartupScope::InquiryClosureNotifications;
             else if (option == "--act1-inquiry-warning-notifications") scope = StartupScope::InquiryWarningNotifications;

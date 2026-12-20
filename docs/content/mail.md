@@ -1030,8 +1030,13 @@ A missing Arunmor computer triggers the welcome, credit and both compatibility
 notices before passing the same message to ordinary mission evaluation through
 `continue_reply()`.
 
-Scene 3 sends the Player Arunmor's 15,000 credit offer. A reply during that
-scene qualifies when it carries a type-2 executable named exactly `Revelation`.
+Scene 3 sends the Player Arunmor's 15,000 credit offer. In the saved replay
+from an earned Maiden Flight assignment, the counteroffer and membership
+notices arrive in callback order. The assignment and existing scene 2 deadline
+keep their original IDs, and the counteroffer queues no successor.
+
+A reply during scene 3 qualifies when it carries a type-2 executable named
+exactly `Revelation`.
 Encryption and compression do not affect this check. Arunmor adopts its
 version for Faith even when it is lower than the saved version. Arunmor
 deposits the payment, adds 10 to each of the Player's Uplink and Neuromancer
