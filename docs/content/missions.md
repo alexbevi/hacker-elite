@@ -1572,9 +1572,11 @@ record editing and deferred rewards through the C++ UI. Fresh processes restore
 all four fields and match complete saved records and three controlled recurring
 world/RNG/queue projections without profile writes.
 The [generated Social Security offer check](../../tests/social_mission_generation.cpp)
-reopens a live offer and exercises the same [weekly expiry contract](#offer-ageing-and-expiry)
-as the academic fixture. The offer survives exactly 30 days, then the next sweep
-removes it and invalidates a prepared Accept. The removal persists on reopen.
+reopens separate saves for Accept and Contact. The pinned offer accepts at
+rank 5. At rank 4 it stays on the board after automatic refusal and can be
+accepted through Contact. Both assignments retain the ID, status objective,
+payment terms and target link on reopen. The same offer also exercises
+[weekly expiry](#offer-ageing-and-expiry) at the 30-day cutoff.
 The [generated NPC uptake check](npc.md#checked-npc-uptake) retains the Social
 Security offer's ID and typed status objective across assignment and reopen.
 The saved attempt consumes the queued mission without altering the record or

@@ -75,7 +75,10 @@ callback checks can continue with the existing standalone fixtures.
   also verifies expiry of a generated offer while retaining its mainframe.
   The [generated record-offer checks](content/missions.md#ordinary-generation-context)
   cover expiry and saved NPC attempts for academic, Social Security and
-  criminal-record offers. The [ALL-file theft](content/missions.md#live-all-theft-generation)
+  criminal-record offers, plus Accept and Contact for the academic and
+  Social Security offers. Check Accept and Contact on separate saves of the
+  same generated criminal-record offer next.
+  The [ALL-file theft](content/missions.md#live-all-theft-generation)
   and [deletion](content/missions.md#live-all-deletion-generation) checks
   verify expiry and saved NPC attempts for generated offers. The
   [financial-offer check](content/missions.md#ordinary-generation-context)
@@ -83,8 +86,7 @@ callback checks can continue with the existing standalone fixtures.
   Both paths preserve the settlement made when TraceTransfer was generated.
   The [single-file check](content/missions.md#single-file-target-selection)
   covers Accept, Contact, expiry and saved NPC attempts for generated theft
-  and deletion offers. Check Accept and Contact on separate saves of the
-  same generated Social Security offer next.
+  and deletion offers.
   The [Trace Hacker check](content/missions.md#offer-ageing-and-expiry)
   verifies both saved orders for tied expiry and NPC dispatch.
 

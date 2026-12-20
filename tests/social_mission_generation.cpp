@@ -89,8 +89,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         require(encodeSessionRecord(decodeSessionRecord(record,input.profile,content),content) == record,
                 "Generated social-security offer changed across codec round trip");
         std::cout << Json{{"date",input.date},{"result",summary(generated,content)}} << '\n';
-        if (test.value("verify_expiry", false))
+        if (test.value("verify_expiry", false)) {
+            Test::GeneratedRecordOffer::verifySavedAdmission(content, generated, root / "generated-social-admission");
             Test::GeneratedRecordOffer::verifySavedExpiry(content, generated, root / "generated-social-expiry");
+        }
     }
     const auto initial = world(content, Json::array({{{"Name","Zoë Person"},{"Personal Status","Employed"}}}));
     const auto custom = ContentSet::load({base,root/"custom"}, &data);

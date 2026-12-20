@@ -97,18 +97,22 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
             "The expired offer or its next sweep changed on reopen");
 }
 
-inline void verifySavedExpiry(const ContentSet &content, SessionState checkpoint,
-                              const std::filesystem::path &home) {
+inline void createOfferProfile(const OnboardingProfile &profile, const std::filesystem::path &home) {
     std::filesystem::create_directory(home);
-    auto registration = checkpoint.profile;
+    auto registration = profile;
     registration.stage = OnboardingProfile::Stage::GatewaySelected;
     const OnboardingProfiles profiles(home);
     check(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
-            "Cannot create generated record offer expiry profile");
+            "Cannot create generated record offer test profile");
+}
 
+inline void prepareSavedOffer(SessionState &checkpoint) {
     checkpoint.generation = 0;
     checkpoint.bootComplete = true;
     checkpoint.speed = 1;
+    if (checkpoint.worldSchedule)
+        return;
+
     checkpoint.worldNextUpdate = checkpoint.date - 1;
     checkpoint.loanInterestNext = checkpoint.date + 100000;
     checkpoint.worldSchedule.emplace();
@@ -116,6 +120,89 @@ inline void verifySavedExpiry(const ContentSet &content, SessionState checkpoint
     for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
                            WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
         checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
+}
+
+inline void verifySavedAdmission(const ContentSet &content, SessionState checkpoint, const std::filesystem::path &home) {
+    check(checkpoint.missionBoard && checkpoint.missionBoard->offers.size() == 1,
+            "Record admission needs one generated offer");
+    const auto &offer = checkpoint.missionBoard->offers.front();
+    const auto &mission = offer.mission;
+    check(mission.recordChange && mission.paymentStatus == 0 && offer.minimumRating < offer.acceptRating &&
+                mission.links == std::vector{mission.target} && mission.codes.empty(),
+            "Record admission needs an unpaid offer with distinct ranks and a target link");
+
+    prepareSavedOffer(checkpoint);
+    checkpoint.initializedWorld.emplace();
+    Test::addUplinkInternalServices(checkpoint);
+    checkpoint.playerConvictions = "None";
+    std::erase(checkpoint.links, mission.target);
+    auto target = std::ranges::find(checkpoint.hosts, mission.target, &SessionHost::address);
+    check(target != checkpoint.hosts.end(), "The generated record target is missing");
+    target->display = 0;
+
+    std::filesystem::create_directory(home);
+    for (const bool contact : {false, true}) {
+        auto input = checkpoint;
+        input.uplinkRating = contact ? offer.minimumRating : offer.acceptRating;
+        const auto branch = home / (contact ? "contact" : "accept");
+        createOfferProfile(input.profile, branch);
+        const SessionStorage storage(branch);
+        storage.save(input, content);
+
+        GameSession game;
+        auto opening = prepareSession(storage, content, input.profile, {});
+        const auto &restored = *opening.state();
+        const auto *restoredTarget = restored.findHost(mission.target);
+        const auto *restoredComputer = restored.findComputer(mission.target);
+        check(restored.missionBoard == input.missionBoard && restored.uplinkRating == input.uplinkRating &&
+                    restoredTarget && restoredTarget->files == target->files && restoredTarget->display == 0 &&
+                    restoredComputer && restoredComputer->records == input.findComputer(mission.target)->records &&
+                    std::ranges::find(restored.links, mission.target) == restored.links.end(),
+                "Reopening changed the saved offer, rank, target record or access");
+        game.publish(opening, content);
+        authenticateToBoard(game, content, input.profile);
+        check(game.missionOfferVisible(mission.id), "The generated offer was hidden at its admission rank");
+
+        const auto &live = *game.state();
+        const auto before = live;
+        auto admission = game.prepareMissionAdmission(mission.id, content);
+        const auto expectedOutcome = contact ? MissionAdmissionOutcome::InsufficientRating : MissionAdmissionOutcome::Accepted;
+        check(admission.outcome() == expectedOutcome && live.sameWorld(before),
+                "Accept used the wrong rank or published before commit");
+        game.commitMissionAdmission(admission);
+
+        if (contact) {
+            check(live.sameWorld(before), "Refusing Accept changed the generated offer");
+            auto conversation = game.prepareMissionContact(mission.id, content);
+            check(conversation.outcome() == MissionContactOutcome::Eligible && live.sameWorld(before),
+                    "Contact refused the generated offer at its viewing rank");
+            game.commitMissionContact(conversation);
+            auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            check(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(before),
+                    "The generated offer changed before Contact agreement");
+            game.commitMissionContact(agreement);
+        }
+
+        auto expected = before;
+        expected.missionBoard->offers.clear();
+        expected.missions.push_back(mission);
+        expected.links.insert(expected.links.begin(), mission.target);
+        std::ranges::find(expected.hosts, mission.target, &SessionHost::address)->display = 1;
+        check(live.sameWorld(expected), "Record admission changed the original terms, target record or scheduled continuation");
+
+        auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(leave);
+        game.save(storage, content);
+        const auto reopened = prepareSession(storage, content, input.profile, {});
+        check(reopened.state()->sameWorld(live) && reopened.state()->generation == live.generation,
+                "The generated record assignment changed on reopen");
+    }
+}
+
+inline void verifySavedExpiry(const ContentSet &content, SessionState checkpoint,
+                              const std::filesystem::path &home) {
+    createOfferProfile(checkpoint.profile, home);
+    prepareSavedOffer(checkpoint);
 
     const SessionStorage storage(home);
     storage.save(checkpoint, content);
