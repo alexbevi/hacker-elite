@@ -1270,6 +1270,10 @@ settle one assignment even after an earlier copy records completion. A
 copy without an assignment leaves the account and ratings alone. Scene 7
 records the victory using the `ARC` code prefix. The checked terminal save
 retains the victory, all settlements and the frozen report.
+The earned victory replay ties scene 7 with all nine ordinary notifications
+in both orders. It checks that the obituary captures the balance at the
+victory callback, while the terminal save retains the single award, the
+ordinary fee effects and the later outbreak and defeat deadlines.
 
 Each new deadline starts the [Revelation release task](tasks.md#revelation-release)
 when its insertion publishes. The terminal scene opens the

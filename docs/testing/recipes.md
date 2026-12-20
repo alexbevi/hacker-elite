@@ -820,6 +820,8 @@ the launch warning against the ordinary callbacks in both saved orders, and runs
 both endings from the earned launch. The victory path reopens after the
 nineteenth infection, uses the issued file in Console for the twentieth, and
 reopens again with the release queued before checking the award.
+It also checks the award and frozen terminal balance when the queued victory
+runs before and after all nine ordinary callbacks.
 A separate save branch lets the deadline expire and
 checks that the assignment and balance survive the defeat. It also ties the
 ARC closure with the ordinary callbacks in both orders. A branch with only

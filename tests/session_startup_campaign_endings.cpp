@@ -437,6 +437,112 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
     }
 }
 
+void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                                 SessionState checkpoint) {
+    constexpr PlotScene victory{5, 7}, defeat{5, 6}, recurrence{5, 5};
+    constexpr auto objective = std::optional{9u};
+    const auto deadline = campaignEvent(checkpoint, victory).date;
+    const auto laterDefeat = campaignEvent(checkpoint, defeat);
+    const auto laterOutbreak = campaignEvent(checkpoint, recurrence);
+    const auto assignment = std::ranges::find(checkpoint.missions, objective, &SessionMission::specialMission);
+    require(checkpoint.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 && assignment != checkpoint.missions.end() &&
+                !checkpoint.progress->completedObjectives.contains(*objective) && revelationReleased(content, checkpoint) &&
+                laterDefeat.date > deadline + 1 && laterOutbreak.date > deadline + 1,
+            "The GrandTour victory replay needs the earned release and its original pending deadlines");
+    const auto mission = *assignment;
+    isolateComputerActivity(checkpoint);
+    checkpoint.date = deadline;
+    checkpoint.worldNextUpdate = deadline - 1;
+    checkpoint.loanInterestNext = deadline;
+    checkpoint.worldSchedule->events = {laterDefeat, laterOutbreak};
+    std::ranges::sort(checkpoint.worldSchedule->events, {}, [](const auto &event) {
+        return std::pair{event.date, event.sequence};
+    });
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+
+    for (const bool victoryFirst : {true, false}) {
+        auto branch = checkpoint;
+        auto &schedule = *branch.worldSchedule;
+        if (victoryFirst) schedule.insertPlotScene(deadline, victory);
+        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        if (!victoryFirst) schedule.insertPlotScene(deadline, victory);
+        const auto name = std::string(victoryFirst ? "grandtour-victory-first" : "grandtour-victory-last");
+        const auto storage = saveCampaignBranch(content, branch, name);
+        auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &world = *game.state();
+        auto equal = game.prepareWorldUpdate();
+        require(equal.dispatchesWorld(), "The GrandTour victory equality tick did not reach the scheduler");
+        game.commitSecurity(equal);
+        require(world.worldSchedule == schedule && world.missions == branch.missions &&
+                    world.account == branch.account && !world.obituary && !world.plotVictory,
+                "GrandTour victory or ordinary notifications dispatched at equality");
+
+        world.date = deadline + 1;
+        world.worldNextUpdate = deadline;
+        const auto before = world;
+        auto ordinary = before;
+        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plot == victory; });
+        const auto controlStorage = saveCampaignBranch(content, ordinary, name + "-ordinary-only");
+        auto control = prepareSession(controlStorage, content, ordinary.profile, {}, {}, nullptr, reader);
+        GameSession controlGame;
+        controlGame.publish(control, content);
+        auto update = controlGame.prepareWorldUpdate();
+        controlGame.commitSecurity(update);
+        const auto &ordinaryResult = *controlGame.state();
+        require(ordinaryResult.account.balance < before.account.balance &&
+                    ordinaryResult.mail->uplinkScore == before.mail->uplinkScore &&
+                    ordinaryResult.mail->neuromancerScore == before.mail->neuromancerScore,
+                "The GrandTour victory replay needs a fee and no ordinary score change");
+
+        auto terminalChange = game.prepareWorldUpdate();
+        const auto &candidate = terminalChange.state();
+        require(world.sameWorld(before), "The tied GrandTour victory published before its terminal save");
+        auto remaining = ordinaryResult.missions;
+        std::erase(remaining, mission);
+        auto awards = ordinaryResult.progress->completedObjectives;
+        awards.insert(*objective);
+        const auto snapshotBalance = (victoryFirst ? before.account.balance : ordinaryResult.account.balance) + mission.payment;
+        require(candidate.plotPhase == victory && candidate.obituary && candidate.speed == 0 &&
+                    candidate.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+                    candidate.obituary->date == candidate.date && candidate.obituary->money == snapshotBalance &&
+                    candidate.plotVictory && candidate.plotVictory->code && candidate.plotVictory->code->starts_with("ARC") &&
+                    candidate.missions == remaining && candidate.progress->completedObjectives == awards &&
+                    candidate.account.balance == ordinaryResult.account.balance + mission.payment &&
+                    candidate.mail->uplinkScore == before.mail->uplinkScore + static_cast<int>(mission.difficulty) &&
+                    candidate.mail->neuromancerScore == before.mail->neuromancerScore - static_cast<int>(mission.difficulty),
+                "The tied GrandTour victory lost its single award or callback-time terminal balance");
+        const auto &receipts = candidate.account.logs.entries();
+        require(receipts.size() == ordinaryResult.account.logs.size() + 1 &&
+                    std::ranges::count_if(receipts, [&](const auto &entry) {
+                        const auto *log = entry.original ? std::get_if<SessionAccountLog>(&*entry.original) : nullptr;
+                        return log && log->date == candidate.date &&
+                            log->description.key == "org.hackerelite.base:plot.revelation-victory.receipt";
+                    }) == 1,
+                "The tied GrandTour victory did not retain exactly one dated award receipt");
+        const auto &events = candidate.worldSchedule->events;
+        require(campaignEvent(candidate, recurrence) == laterOutbreak && campaignEvent(candidate, defeat) == laterDefeat &&
+                    std::ranges::none_of(events, [&](const auto &event) { return event.plot == victory; }),
+                "The GrandTour terminal candidate changed the later campaign deadlines");
+        for (auto kind : ordinaryNotificationKinds) {
+            const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+            if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                event->date <= candidate.date || event->sequence < schedule.nextSequence)
+                throw std::runtime_error("The GrandTour victory lost the ordinary successor for " +
+                                         std::string(worldEventKindName(kind)));
+        }
+        (void)game.completeTerminal(terminalChange, storage, content);
+        const auto saved = storage.load(world.profile, content);
+        auto terminal = prepareTerminalSession(storage, content, world.profile);
+        require(saved && saved->state.sameWorld(world) && terminal &&
+                    terminal->obituary() == world.obituary && terminal->generation() == world.generation,
+                "Reopening lost the tied GrandTour victory or ordinary effects");
+        terminal->verifyCurrent(content);
+    }
+}
+
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave) {
     auto fixture = firstSave;

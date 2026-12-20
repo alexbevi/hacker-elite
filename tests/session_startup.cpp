@@ -58,6 +58,7 @@ using Test::StartupCampaign::verifyCloseWindowOrdinaryNotifications;
 using Test::StartupCampaign::verifyContainmentReportOrdinaryNotifications;
 using Test::StartupCampaign::verifyCounterAttackLaunchRelease;
 using Test::StartupCampaign::verifyGeneratedArcEndingTie;
+using Test::StartupCampaign::verifyGrandTourVictoryOrdinaryNotifications;
 using Test::StartupCampaign::verifyOutbreakStopOrdinaryNotifications;
 using Test::StartupCampaign::verifySignedOutbreakHandoff;
 namespace fs = std::filesystem;
@@ -6308,8 +6309,11 @@ void connectGeneratedCampaignConsole(GameSession &game, const ContentSet &conten
     game.commitHighSecurity(finish);
 }
 
+enum class GrandTourVictoryChecks { Settlement, OrdinaryNotifications };
+
 void finishEarnedGrandTour(GameSession &game, const ContentSet &content, const Resources::Reader &reader,
-                           const SessionStorage &storage, const FileBank &gatewayBefore) {
+                           const SessionStorage &storage, const FileBank &gatewayBefore,
+                           GrandTourVictoryChecks checks = GrandTourVictoryChecks::Settlement) {
     const auto &world = *game.state();
     const auto profile = world.profile;
     const auto assignment = std::ranges::find(world.missions, std::optional{9u}, &SessionMission::specialMission);
@@ -6409,6 +6413,8 @@ void finishEarnedGrandTour(GameSession &game, const ContentSet &content, const R
     game.save(storage, content);
     auto reopened = prepareSession(storage, content, profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(released), "GrandTour lost its earned twentieth infection or victory deadline on reopen");
+    if (checks == GrandTourVictoryChecks::OrdinaryNotifications)
+        verifyGrandTourVictoryOrdinaryNotifications(content, reader, *reopened.state());
     game.publish(reopened, content);
 
     sweepCampaign(game, victory.date);
@@ -6544,7 +6550,7 @@ void continueEarnedGrandTour(GameSession &game, const ContentSet &content, const
                     defeated.mail->neuromancerScore == before.mail->neuromancerScore,
                 "The earned defeat awarded or completed Objective 9");
     }
-    finishEarnedGrandTour(game, content, reader, storage, gatewayBefore);
+    finishEarnedGrandTour(game, content, reader, storage, gatewayBefore, GrandTourVictoryChecks::OrdinaryNotifications);
 }
 
 bool hasShinyHammerBulletin(const SessionState &state) {
