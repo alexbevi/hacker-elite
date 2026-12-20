@@ -183,7 +183,9 @@ std::uint32_t little32(const std::uint8_t *p) {
     return std::uint32_t{p[0]} | (std::uint32_t{p[1]} << 8) | (std::uint32_t{p[2]} << 16) | (std::uint32_t{p[3]} << 24);
 }
 std::vector<std::uint8_t> envelope(std::span<const std::uint8_t> header, std::string_view body) {
-    std::vector<std::uint8_t> result(header.begin(), header.end());
+    std::vector<std::uint8_t> result;
+    result.reserve(header.size() + body.size() + 4);
+    result.insert(result.end(), header.begin(), header.end());
     result.insert(result.end(), body.begin(), body.end());
     const auto crc = static_cast<std::uint32_t>(mz_crc32(MZ_CRC32_INIT, result.data(), result.size()));
     for (unsigned shift = 0; shift < 32; shift += 8) result.push_back(static_cast<std::uint8_t>(crc >> shift));
