@@ -794,7 +794,9 @@ Revelation update in both saved orders. Use `act4-jury-notifications` for
 Jury target selection and NPC births from both saved orders. Use
 `act4-infiltration-notifications` for the Infiltration fragments, access and
 ShinyHammer deadline in both saved orders. Use `act4-shinyhammer-notifications`
-for the Faith files, Arunmor report and launch warning in both orders. Use
+for the Faith files, Arunmor report and launch warning in both orders. The
+`act5-launch-warning-notifications` case also checks publication of the warning
+and retention of a zero-hour launch. Use
 `directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
 for both saved orders of the inquiry response against housekeeping alone and
 the full batch of ordinary callbacks. It also ties investigator selection at
@@ -808,7 +810,8 @@ for the complete campaign group.
 
 Set `HE_GRAND_TOUR_FIXTURE` to a new directory path when running
 `grand-tour-journey` to retain the generated save after the paid ShinyHammer
-bulletin. With the same path, `grand-tour-resume` opens a temporary copy and runs
+bulletin. With the same path, `grand-tour-resume` opens a temporary copy, checks
+the launch warning against the ordinary callbacks in both saved orders, and runs
 both endings from the earned launch. The victory path reopens after the
 nineteenth infection, uses the issued file in Console for the twentieth, and
 reopens again with the release queued before checking the award.

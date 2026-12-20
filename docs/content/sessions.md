@@ -1050,6 +1050,11 @@ Act 5 scene 1 advances the campaign phase and publishes one type-0
 article about a possible Revelation launch. It draws scaled R(6) hours and
 saves Act 5 scene 2 as a separate deadline. All factions
 follow the same path. Scene 2 starts the [faction-specific launch](#revelation-launch).
+The saved replay checks the warning before and after the nine ordinary
+notifications. When the warning runs first, housekeeping removes the aged
+story it displaced. When the warning runs last, the surrounding news matches
+an ordinary-only replay, including any recovery reports. A zero-hour launch
+remains pending at the warning tick and survives reopening.
 
 [Native warning and deadline](../evidence/ordinary-missions.md#revelation-launch-warning)
 
