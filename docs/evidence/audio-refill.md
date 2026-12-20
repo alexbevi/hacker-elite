@@ -24,8 +24,10 @@ policy recovery or pack/API identity.
 
 ## Ownership and scheduling
 
-AudioOutput owns one refill thread. While running, it services existing bounded
-100-ms source queues every 10 ms. Public commands, synchronous update and worker
+AudioOutput owns one refill thread. While playback is running with at least
+one bound stream, it services bounded 100-ms source queues every 10 ms. With
+no streams it sleeps until music or an effect starts, or shutdown begins.
+Muted streams still drain. Public commands, synchronous update and worker
 refill share one mutex, including MikMod's process-wide owner and effect cursors.
 SDL's audio thread still only consumes/converts/mixes streams. The worker never
 accesses Lua, game state, fonts, rendering or resource lookup. Resource loading

@@ -119,6 +119,12 @@ void run(const std::vector<std::uint8_t> &wav, const std::vector<std::uint8_t> &
         require(!output.playEffect("short"), "Decoded EOF released a still-queued voice");
         output.start();
         wait(output, [&] { return !output.effectActive(full.back()); }, "Queued one-shot effects did not drain");
+        SDL_Delay(50);
+        const auto restarted = play(output, "short");
+        const auto started = SDL_GetTicks();
+        while (output.effectActive(restarted) && SDL_GetTicks() - started < 5000)
+            SDL_Delay(2);
+        require(!output.effectActive(restarted), "Idle worker did not drain a new effect without UI updates");
         auto reused = play(output, "short");
         output.stopEffect(full[0]);
         require(output.effectActive(reused), "Stale stop cancelled queued replacement");
@@ -178,8 +184,8 @@ void run(const std::vector<std::uint8_t> &wav, const std::vector<std::uint8_t> &
         expectSignal(output, tap, 0.25f, -0.25f);
         output.stopEffects();
         output.setMusicGain(0.5f);
+        SDL_Delay(50);
         output.playMusic(uni, MusicRepeat::forever);
-        expectSignal(output, tap, 0, 0, true);
         // Let existing device/source buffers drain before measuring a UI stall.
         SDL_Delay(300);
         tap.expect(0, 0, true);
@@ -189,6 +195,7 @@ void run(const std::vector<std::uint8_t> &wav, const std::vector<std::uint8_t> &
             require(tap.signalBuffers >= 3 && tap.silentBuffers == 0,
                     "Music underruns while the UI thread is stalled");
         }
+        expectSignal(output, tap, 0, 0, true);
         output.stopMusic();
         output.setEffectGain(0);
         output.setMusicGain(0);

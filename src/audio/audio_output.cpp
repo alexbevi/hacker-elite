@@ -134,10 +134,13 @@ struct AudioOutput::State {
     void rethrowFailure() const {
         if (failure) std::rethrow_exception(failure);
     }
+    bool hasStreams() const {
+        return musicStream || std::ranges::any_of(voices, [](const auto &voice) { return voice.has_value(); });
+    }
     void feed() {
         std::unique_lock lock(mutex);
         while (!closing) {
-            wake.wait(lock, [this] { return closing || running; });
+            wake.wait(lock, [this] { return closing || (running && hasStreams()); });
             if (closing) break;
             try {
                 pump();
@@ -270,6 +273,7 @@ std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name, float 
         _state->fillEffect(*handle, *stream);
         _state->bind(*stream);
         _state->voices[handle->slot].emplace(State::EffectStream{*handle, std::move(stream), sampleGain});
+        _state->wake.notify_one();
     } catch (...) {
         _state->effects.stop(*handle);
         throw;
@@ -308,6 +312,7 @@ void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat, f
         _state->fillMusic(*stream);
         _state->bind(*stream);
         _state->musicStream = std::move(stream);
+        _state->wake.notify_one();
     } catch (...) {
         _state->stopMusic();
         lock.unlock();
