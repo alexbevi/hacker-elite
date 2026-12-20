@@ -11,6 +11,8 @@
 #include "profiles/onboarding_identity.h"
 #include "financial_world_fixture.h"
 #include "generated_offer_expiry_fixture.h"
+#include "generated_offer_npc_fixture.h"
+#include "software_market_world_fixture.h"
 #include "mission_generation_world_fixture.h"
 #include <algorithm>
 #include <array>
@@ -627,7 +629,49 @@ std::uint32_t scaled(SessionRandom &rng, std::uint32_t bound) {
     return (std::uint64_t(rng.draw(0, INT32_MAX)) * bound) >> 31;
 }
 
-void emptySingleFilePool(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source) {
+void verifySingleFileLifecycle(const ContentSet &content, SessionState checkpoint, const fs::path &root) {
+    const auto offer = checkpoint.missionBoard->offers.front();
+    const auto home = root / ("single-file-expiry-" + std::to_string(offer.mission.type));
+    fs::copy(root / "profiles", home, fs::copy_options::recursive);
+
+    constexpr PersonId investigator = 7;
+    checkpoint.population.emplace();
+    checkpoint.population->nextPersonId = investigator + 1;
+    checkpoint.population->people.push_back({investigator, "File investigator", Test::companyPublic,
+        Test::companyInternal, Test::companyPublic, 30, 0, 0, true, {}});
+    checkpoint.initializedWorld.emplace();
+    Test::addUplinkInternalServices(checkpoint);
+    checkpoint.uplinkRating = offer.acceptRating;
+    checkpoint.generation = 0;
+    checkpoint.bootComplete = true;
+    checkpoint.speed = 1;
+    checkpoint.worldNextUpdate = checkpoint.date - 1;
+    checkpoint.loanInterestNext = checkpoint.date + 100000;
+    checkpoint.worldSchedule.emplace();
+    checkpoint.worldSchedule->missionDueEnabled = false;
+    for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
+                           WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
+        checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
+
+    const SessionStorage storage(home);
+    storage.save(checkpoint, content);
+    GameSession game;
+    auto opening = prepareSession(storage, content, checkpoint.profile, {});
+    game.publish(opening, content);
+    const auto &reopened = *game.state();
+    require(reopened.missionBoard == checkpoint.missionBoard &&
+                reopened.findHost(offer.mission.target)->files == checkpoint.findHost(offer.mission.target)->files &&
+                reopened.randomSeed == checkpoint.randomSeed,
+            "Generated single-file offer or newborn file bank changed on reopen");
+    game.save(storage, content);
+    const auto npcHome = root / ("single-file-npc-" + std::to_string(offer.mission.type));
+    fs::copy(home, npcHome, fs::copy_options::recursive);
+    Test::verifyGeneratedOfferNpc(content, {}, SessionStorage(npcHome), reopened, investigator);
+    Test::verifyGeneratedOfferExpiry(content, {}, storage, reopened);
+}
+
+void emptySingleFilePool(const ContentSet &content, const SessionState &initial, const CompanyWorldSource &source,
+                         const fs::path &root) {
     struct Case {
         std::uint32_t seed, kind;
         bool sameOwner, protectedBirth;
@@ -681,6 +725,7 @@ void emptySingleFilePool(const ContentSet &content, const SessionState &initial,
             require(std::ranges::any_of(files.entries(), [&](const auto &entry) {
                         return entry && entry->data.title == mission.data && entry->data.type == 1;
                     }) && files != *target->files, "Single-file fallback failed to insert the mission file");
+            verifySingleFileLifecycle(content, actual, root);
         }
         require(decodeSessionRecord(encodeSessionRecord(actual, content), input.profile, content).sameWorld(actual),
                 "Single-file fallback facts changed on reload");
@@ -1174,7 +1219,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     const auto pairedHome = root / "paired-generation-profiles";
     fs::copy(home, pairedHome, fs::copy_options::recursive);
     pairedGeneration(content, initial, pairedHome);
-    emptySingleFilePool(content, initial, source);
+    emptySingleFilePool(content, initial, source, root);
     scheduledTargetWithBypasses(content, initial, root / "bypass-profiles");
     generationAtSecurityReset(content, initial, root);
     scheduledSameOwnerFileBirth(content, initial, source, root);

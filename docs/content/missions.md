@@ -476,7 +476,12 @@ same-owner redraw. The separate starter path still redraws a same-owner pair.
 [The scheduled generation check](../../tests/mission_generation.cpp)
 reopens a same-owner single-file decline with its newborn Internal Services
 computer, saved RNG and successor, then dispatches the next generation
-attempt from that checkpoint.
+attempt from that checkpoint. Separate saves follow successful single-file
+theft and deletion births. Each generated offer survives the 30-day cutoff,
+then expires and rejects a prepared Accept. The NPC branches retain the
+same offer and source through the seven-day cutoff and queue the named
+attempt. After reopening, the attempt consumes the queue entry after its
+deadline without modifying the generated file or its host.
 
 An attempt ends without a birth if the full index is empty or every computer
 in a populated mask-2 pool is ineligible. This bounds the native rejection

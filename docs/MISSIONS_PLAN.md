@@ -81,7 +81,9 @@ callback checks can continue with the existing standalone fixtures.
   [financial-offer check](content/missions.md#ordinary-generation-context)
   covers expiry and saved NPC attempts for Balance, Loan and TraceTransfer.
   Both paths preserve the settlement made when TraceTransfer was generated.
-  Check the saved lifecycle of generated single-file theft and deletion offers next.
+  The [single-file check](content/missions.md#single-file-target-selection)
+  covers expiry and saved NPC attempts for generated theft and deletion offers.
+  Check the expiry and dispatch order of a generated Trace Hacker offer next.
 
 ## Native fidelity gates
 
