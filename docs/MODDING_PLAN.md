@@ -1,31 +1,10 @@
 # Lua and mission authoring plan
 
-**Start with T3, then M13.** The goal is to add original missions alongside the base
-campaign without replacing shared rules. The [mission plan](MISSIONS_PLAN.md)
-covers native gameplay. This plan covers the authoring interface. Proposed
-features below become contracts only when implemented in the
-[pack guide](CONTENT_PACKS.md).
-
-## Acceptance
-
-Enable the base game and two independent synthetic packs. Both use the same
-local mission name and the same employer. One requests a file. The other
-requires two reports before a deadline. Give them different text and rewards.
-
-- From a new session, use the existing board, mission pane, mail and Finance
-  views to accept both jobs, make partial progress, save, restart and finish.
-  A wrong report earns nothing. Each success pays once. A base job still works.
-- Compare a continuous run with a restart and with reversed pack arguments.
-  For a fixed seed and inputs, match offer order, instance IDs, state, RNG,
-  deadlines, mail and balances. Switch the translation on restart without
-  changing the gameplay result. Exercise expiry in a separate branch.
-- As the final authoring check, add the second pack using only its manifest,
-  Lua and catalogs. Require no edits to the engine, base pack or first pack,
-  no copied base provider and no test-only injection of a mission or mailbox.
-
-Keep [fixture packs](../tests/fixtures/rule-packs/) in tests, outside the install.
-Use existing world contacts and file mechanisms first. Defer custom screens,
-new network services and general event subscriptions until a job needs them.
+Original missions can run alongside the base campaign through qualified
+pack declarations. The [Desktop checks](TESTING.md#authored-mission-packs)
+cover coexistence, save and restart, expiry, and a locale change. This plan
+tracks the remaining authoring tools and engine simplifications. The
+[mission plan](MISSIONS_PLAN.md) covers native gameplay.
 
 ## How to take a slice
 
@@ -43,20 +22,6 @@ Check native changes against the [evidence index](../UPLINK-ARCHITECTURE.md).
 Record new authoring choices in their owning contracts. Bump
 `scriptRuntimeContract` for exposed VM or binding changes. Test errors without
 fallback and keep failed work out of the published world and save.
-
-## Mission contributions
-
-[Board initialization](content/missions.md#mission-board-data-and-visibility)
-currently shares a provider with visibility and admission. The
-[survey fixture](../tests/incoming_mail.py) prepares a mailbox and replaces the
-campaign reply handler. Run it with
-`python3 tools/check.py incoming-mail-contract --case survey`. Keep explicit
-replacement for changing policy. Use [qualified mission declarations](content/manifest.md#mission-declarations)
-to identify each job and its behavior.
-
-| Slice | After | Change and acceptance |
-| --- | --- | --- |
-| M13. Prove coexistence | T3 | Add the second pack and register the [acceptance journey](#acceptance). Run each pack alone, both together and the base-only control. Compare the two-pack runs to each other and check the base control for regressions. Keep any engine fix in a preceding focused slice. |
 
 ## Simplify the engine independently
 
@@ -81,8 +46,7 @@ it removes a concrete burden without weakening validation. Avoid a bulk rewrite.
 | C2. Simplify one version check | C1 | Consolidate repeated version checks for that family. Exercise oldest supported, current, missing and conflicting declarations in `gameplay-pack-contract` and `mission-generation-contract`. Preserve supported combinations and the distinction between scripting API versions, pack releases, runtime fingerprints and save formats. Retire a version separately only after deciding its support policy and testing affected saves. |
 | T1. Validate a mission pack | — | Extend the [pack probe](../tools/pack_probe.cpp) to check declared mission exports and catalog references before play. Test a valid pack, broken Lua, missing export and unknown key in `gameplay-pack-probe`. Report pack, mission and file. Distinguish static checks from executed callbacks. |
 | T2. Report translation gaps | — | Extend the [catalog probe](../tools/catalog_probe.cpp) to list missing and fallback keys by namespace. In `catalog-selection` and `catalog-format`, check partial translations, named argument mismatches and unchanged selection behavior. |
-| T3. Test translated play | — | In `mission-journey-contract`, change locale between acceptance and reply. Check expanded text in the board and mail views, fallback and a successful claim. Preserve native wording-dependent cases. New mission routing uses IDs. |
-| T4. Write the author walkthrough | M13, T1, T2 | Link one short path from the [pack guide](CONTENT_PACKS.md). Recreate a test job using the documented files and commands, validate it, translate one message and reopen it after a save. Link to the tested fixture for the complete example. |
+| T4. Write the author walkthrough | T1, T2 | Link one short path from the [pack guide](CONTENT_PACKS.md). Recreate a test job using the documented files and commands, validate it, translate one message and reopen it after a save. Link to the tested fixture for the complete example. |
 
 Retire the plan once the journey and author walkthrough pass and each
 independent experiment has a recorded keep or stop decision. Keep lasting API

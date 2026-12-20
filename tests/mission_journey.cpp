@@ -488,7 +488,7 @@ struct Tour {
         require(opening || row < 12, "Scrolling to an offer requires a newly opened board");
         for (; row >= 12; --row) click("scrolldown bbs_scroll");
         click("BBmessage " + std::to_string(row));
-        until([&] { return button("bbs_details")->caption == formatSessionText(*shared.content, "en", job.publicDetails); }, "Job terms did not reveal");
+        until([&] { return button("bbs_details")->caption == formatSessionText(*shared.content, shared.locale, job.publicDetails); }, "Job terms did not reveal");
     }
     void accept(const SessionMissionOffer &job) {
         showOffer(job);
@@ -4797,6 +4797,148 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
               << ", mail UI and daily continuation passed\n";
 }
 
+void authoredPacksJourney(const fs::path &root, const fs::path &data, const fs::path &base,
+                          const fs::path &font, std::string_view mode) {
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    const auto home = root / (std::string(mode) + "-profiles");
+    fs::create_directory(home);
+    const auto load = [&] {
+        std::vector<std::string> arguments{
+            "test", "--login", "macos", utf8(root), utf8(data), utf8(base),
+            "--profiles", utf8(home), "--fallback", utf8(font), "--locale", "en"};
+        const auto add = [&](const char *pack) { arguments.insert(arguments.end(), {"--pack", utf8(root / pack)}); };
+        if (mode == "restart") { add("reports"); add("file"); }
+        else {
+            if (mode == "file" || mode == "both") add("file");
+            if (mode == "reports" || mode == "both") add("reports");
+        }
+        std::vector<char *> argv;
+        for (auto &arg : arguments) argv.push_back(arg.data());
+        return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
+    };
+    auto shared = load();
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("Authored missions", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+
+    OnboardingProfile profile{{"Agent", "authored-private-key"}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
+                              captureOnboardingIdentity(*shared->content)};
+    require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+            "Cannot create authored mission journey checkpoint");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    const Image mask{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)};
+    auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
+        return createSession(*shared->content, profile, mask, SessionRandom(12345), token);
+    });
+    GameSession fresh;
+    fresh.publish(opening, *shared->content);
+    fresh.state()->bootComplete = true;
+    fresh.state()->speed = 1;
+    const auto submit = [](Tour &tour, std::uint32_t id, const std::optional<FileData> &data) {
+        tour.submit(id, data, Tour::Submission::Queued);
+        auto &state = *tour.session.state();
+        state.date = state.worldNextUpdate + 1;
+        tour.until([&] { return state.mail->pending.empty(); }, "Authored claim was not processed");
+    };
+
+    std::optional<FileData> attachment;
+    std::optional<SessionMissionOffer> file;
+    std::optional<std::uint32_t> reports;
+    int startBalance = 0;
+    {
+        Tour tour(*renderer, *shared, fresh, {});
+        const auto starter = tour.starter();
+        const auto &entries = fresh.state()->gateway.files.entries();
+        const auto copy = std::ranges::find_if(entries, [&](const auto &entry) {
+            return entry && entry->data.title == starter.data;
+        });
+        require(copy != entries.end(), "The existing file tool did not retain the starter attachment");
+        attachment = (*copy)->data;
+        std::vector<SessionMissionOffer> authored;
+        for (const auto &offer : fresh.state()->missionBoard->offers)
+            if (offer.mission.definition) authored.push_back(offer);
+        const std::size_t expected = mode == "base" ? 0 : mode == "file" || mode == "reports" ? 1 : 2;
+        require(authored.size() == expected, "New-game mission selection did not publish each pack's own offer");
+        for (const auto &offer : authored) {
+            if (offer.mission.definition->starts_with("org.example.file:")) file = offer;
+            if (offer.mission.definition->starts_with("org.example.reports:")) {
+                tour.accept(offer);
+                reports = offer.mission.id;
+            }
+        }
+        tour.clockRuns = false;
+        startBalance = fresh.state()->account.balance;
+        if (reports) {
+            submit(tour, *reports, {});
+            const auto first = std::ranges::find(fresh.state()->missions, *reports, &SessionMission::id);
+            require(first != fresh.state()->missions.end() && !first->ruleState &&
+                        fresh.state()->account.balance == startBalance, "Wrong report advanced or paid a job");
+            submit(tour, *reports, attachment);
+            const auto pending = std::ranges::find(fresh.state()->missions, *reports, &SessionMission::id);
+            require(pending != fresh.state()->missions.end() && pending->ruleState == 1 &&
+                        fresh.state()->account.balance == startBalance, "First valid report did not retain progress");
+        }
+        fresh.save(*shared->sessions, *shared->content);
+    }
+    const auto fingerprint = shared->content->sha256();
+    GameSession reopened;
+    GameSession *play = &fresh;
+    if (mode == "restart") {
+        fresh.reset();
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load(
+            {base, root / "reports", root / "file", root / "authored-translation", root / "authored-file-translation"},
+            &shared->data));
+        shared->locale = "fr";
+        require(shared->content->sha256() == fingerprint, "Translation changed the gameplay fingerprint");
+        auto saved = prepareSession(*shared->sessions, *shared->content, profile, {});
+        reopened.publish(saved, *shared->content);
+        play = &reopened;
+    }
+    Tour tour(*renderer, *shared, *play, {}, false);
+    if (reports) {
+        if (mode == "restart") {
+            const auto current = std::ranges::find(play->state()->missions, *reports, &SessionMission::id);
+            require(current != play->state()->missions.end(), "Translated restore lost the accepted mission");
+            tour.click("hud_mission " + std::to_string(current - play->state()->missions.begin()));
+            tour.until([&] { return tour.button("mission_description")->caption == "Rapport du relais"; },
+                       "Mission pane did not show the translated description");
+            tour.click("mission_close");
+        }
+        submit(tour, *reports, attachment);
+        require(play->state()->account.balance == startBalance + 113, "Second report did not settle its assignment");
+    }
+    if (file) {
+        const auto &offers = play->state()->missionBoard->offers;
+        const auto current = std::ranges::find(offers, file->mission.id,
+                                              [](const auto &offer) { return offer.mission.id; });
+        require(current != offers.end() && current->mission.definition == file->mission.definition,
+                "The independent file offer lost its identity on reopening");
+        const auto restoredOffer = *current;
+        if (mode == "restart")
+            require(formatSessionText(*shared->content, shared->locale, restoredOffer.publicDetails).starts_with("Copiez"),
+                    "Report locale changed without applying the file offer translation");
+        tour.accept(restoredOffer);
+        submit(tour, file->mission.id, attachment);
+    }
+    const auto expectedBalance = startBalance + (reports ? 113 : 0) + (file ? 71 : 0);
+    require(play->state()->missions.empty() && play->state()->account.balance == expectedBalance,
+            "Independent jobs changed another assignment or paid the wrong total");
+    tour.click("hud_finance");
+    tour.until([&] {
+        return tour.button("finance_balance")->caption == "Balance : " + std::to_string(expectedBalance) + " credits";
+    }, "Finance did not present the authored rewards");
+    const auto bytes = encodeSessionRecord(*play->state(), *shared->content);
+    std::ofstream result(root / (std::string(mode) + ".result"), std::ios::binary);
+    result.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    require(bool(result), "Could not retain the journey state for comparison");
+    std::cout << mode << " authored mission journey passed\n";
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          std::string scenario, std::string_view mode, std::string variant, const fs::path &retail) {
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -5113,6 +5255,10 @@ int main(int argc, char **argv) {
             (std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Mission))});
         if(std::getenv("HE_MISSION_TASK_DEBUG"))Debug::configure({2,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tasks)});
         const auto mode=std::string_view(argv[6]);
+        if (std::string_view(argv[5]) == "authored-packs") {
+            authoredPacksJourney(argv[1], argv[2], argv[3], argv[4], mode);
+            return 0;
+        }
         if(std::string_view(argv[5]).starts_with("remove-computer-")) {removeComputerJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if(std::string_view(argv[5]).starts_with("remove-user-")) {removeUserJourney(argv[1],argv[2],argv[3],argv[4],argv[5],mode);return 0;}
         if (std::string_view(argv[5]).starts_with("frame-")) {

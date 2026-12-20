@@ -252,6 +252,19 @@ input, audible output and native gameplay parity need their own evidence.
 
 ## Domain recipes
 
+### Authored mission packs
+
+Run `python3 tools/check.py mission-packs-journey-contract` to exercise the
+base starter job, each synthetic pack alone, both together, and a restart
+with reversed pack arguments and a different locale. Use `--case restart`
+for the restart alone. The packs share a local mission name and an employer.
+The journey uses the Desktop board, file tool, mission pane, mail and
+Finance. It checks partial progress, a rejected report, a single payment per
+job and byte-identical final saves between the two-pack runs. Run
+`python3 tools/check.py mission-expiry-contract mission-pane-contract`
+to check expiry and abandonment.
+
+
 The [domain recipes](testing/recipes.md) cover fixture lifetime, controller
 assertions and owner-specific checks. Use the runtime inventory to find the
 affected owner before selecting a recipe.
