@@ -1486,6 +1486,10 @@ When closure discards a cancelled warning row, the base scene saves
 scene 7 or 8 can still suppress the warning or bulletin after reopening
 and schedule its own successor. Older saves with an already-closed home
 and no cancellation record supply no cancellation to these scenes.
+The saved cancellation replay ties closure with the nine ordinary notifications
+in both orders. It verifies the closed home, retained infection tracking, the
+cancellation marker and ARC reply, and the successor's scheduling window after
+reopening. It also checks that closure adds no news or grants.
 
 Body 122 saves the `site_notice` title, subtitle and body on the computer.
 The [notice view](authentication.md#closed-campaign-site) uses these saved

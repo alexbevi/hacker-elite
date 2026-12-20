@@ -126,8 +126,10 @@ callback checks can continue with the existing standalone fixtures.
   GrandTour launch and victory, the outbreak report, the outbreak-window
   closure, CounterAttack outbreak stop, the containment report, the six
   [Act 4 result bulletins](content/sessions.md#current-campaign-phase) and the
-  three Act 6 investigation reports already have both saved orders. Check
-  the inquiry home closure and its saved cancellation in both orders next. The
+  three Act 6 investigation reports already have both saved orders. The
+  [inquiry home closure](content/sessions.md#closing-the-inquiry-home) covers
+  both orders from the saved warning cancellation. Check the first unaligned
+  Arunmor launch and its Faith version update in both orders next. The
   [focused recovery replay](testing/recipes.md#counterattack-resume) checks the
   two CounterAttack callbacks from the earned raid save.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),

@@ -7547,6 +7547,23 @@ void verifyInquiryVisit(const ContentSet &content, const Resources::Reader &read
     require(closed.state()->sameWorld(world), "ARC's visit-only recruitment or the next scene changed on reopen");
 }
 
+void checkClosedInquiryHome(const SessionState &candidate, const SessionState &before, std::string_view home) {
+    const auto *computer = candidate.findComputer(home);
+    const auto *host = candidate.findHost(home);
+    const auto *previousComputer = before.findComputer(home);
+    const auto *previousHost = before.findHost(home);
+    require(computer && host && previousComputer && previousHost && computer->name == previousComputer->name &&
+                computer->company == previousComputer->company && host->location == previousHost->location &&
+                computer->security == SecurityComputer{16, 0, 1, {}} && computer->siteNotice &&
+                computer->siteNotice->body.key == "org.hackerelite.base:plot.inquiry.closed-body" &&
+                publicServiceKind(candidate, home) == PublicServiceKind::FixedNotice &&
+                !computer->layout && !computer->passwordChallenge && !computer->highSecurity &&
+                computer->records.entries().empty() && computer->logs && computer->logs->entries().empty() &&
+                host->targetable == false && host->files == FileBank{} && host->recentHacks == RecentHacks{} &&
+                std::ranges::none_of(candidate.personalMail, [&](const auto &row) { return row.computer == home; }),
+            "The inquiry transition did not replace the home in place with fresh banks and a notice");
+}
+
 void verifyAct2Transition(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                           const Resources::Reader &reader, FileId copiedManifest) {
     auto &world = *game.state();
@@ -7554,9 +7571,6 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     const auto lead = world.plotAgents.at("opening-lead");
     const auto home = world.findPerson(lead)->localHost;
     const auto alias = world.findPerson(lead)->agent->handle;
-    const auto homeName = world.findComputer(home)->name;
-    const auto owner = world.findComputer(home)->company;
-    const auto location = world.findHost(home)->location;
     const auto *bank = &*world.findHost(home)->files;
     const auto *copied = world.gateway.files.find(copiedManifest);
     require(copied && copied->data == inquiryManifest, "The encrypted manifest changed on reopen");
@@ -7570,19 +7584,6 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     world.date = deadline.date + 1;
     world.worldNextUpdate = deadline.date;
     std::ranges::find(world.hosts, home, &SessionHost::address)->recentHacks = {7, 3, 4};
-    const auto checkHome = [&](const SessionState &candidate) {
-        const auto *computer = candidate.findComputer(home);
-        const auto *host = candidate.findHost(home);
-        require(computer && host && computer->name == homeName && computer->company == owner && host->location == location &&
-                    computer->security == SecurityComputer{16, 0, 1, {}} && computer->siteNotice &&
-                    computer->siteNotice->body.key == "org.hackerelite.base:plot.inquiry.closed-body" &&
-                    publicServiceKind(candidate, home) == PublicServiceKind::FixedNotice &&
-                    !computer->layout && !computer->passwordChallenge && !computer->highSecurity &&
-                    computer->records.entries().empty() && computer->logs && computer->logs->entries().empty() &&
-                    host->targetable == false && host->files == FileBank{} && host->recentHacks == RecentHacks{} &&
-                    std::ranges::none_of(candidate.personalMail, [&](const auto &row) { return row.computer == home; }),
-                "The inquiry transition did not replace the home in place with fresh banks and a notice");
-    };
     const auto checkMail = [&](const SessionState &candidate, std::string_view branch) {
         require(candidate.messages.size() == world.messages.size() + (branch.empty() ? 0 : 1),
                 "The inquiry transition published the wrong number of notices");
@@ -7636,7 +7637,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         const auto date = candidate.date + 7 * 86400 + 3600 * scaledCampaignDraw(random, 12);
         const auto sequence = candidate.worldSchedule->nextSequence;
         const auto schedule = dispatch(candidate);
-        checkHome(candidate);
+        checkClosedInquiryHome(candidate, world, home);
         require(candidate.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled").has_value() == warningCancelled,
                 "Home closure did not preserve the cancellation independently of ARC's reply");
         if (branch == "cancelled" && binding == LeadBinding::MissingPerson) {
@@ -7669,7 +7670,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     auto pending = game.prepareWorldUpdate();
     require(world.sameWorld(before), "The inquiry home changed before world publication");
     game.commitSecurity(pending);
-    checkHome(world);
+    checkClosedInquiryHome(world, before, home);
     require(&*world.findHost(home)->files == bank && world.gateway.files == before.gateway.files &&
                 world.campaignProgramVersion("revelation") == 1.0f &&
                 world.messages.size() == before.messages.size() + 1 &&
@@ -7753,7 +7754,66 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
     verifyAct2Transition(game, content, storage, reader, copied);
 }
 
-void verifyInquiryCancellation(const ContentSet &content, const Resources::Reader &reader, const SessionState &source) {
+void verifyInquiryClosureOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                               const SessionState &checkpoint, const std::string &home,
+                                               const std::string &otherAddress, std::string_view alias) {
+    const auto deadline = campaignEvent(checkpoint, {2, 1}).date;
+    const auto cancelled = std::ranges::find_if(checkpoint.personalMail, [&](const SessionPersonalMail &row) {
+        return row.computer == home && row.id == 2 && row.status == SessionPersonalMail::Status::Cancelled;
+    });
+    require(cancelled != checkpoint.personalMail.end() &&
+                !checkpoint.campaignState.get(baseCampaignOwner, "inquiry-warning-cancelled") &&
+                checkpoint.findComputer(home)->revelationVersion > 0.0f,
+            "Closure needs a cancelled warning row and an infected home before the marker is saved");
+    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary) {
+        checkClosedInquiryHome(published, checkpoint, home);
+        const auto *closed = published.findComputer(home);
+        const auto *otherComputer = published.findComputer(otherAddress);
+        const auto *otherHost = published.findHost(otherAddress);
+        require(closed->revelationVersion == 0.0f && !closed->revelationDate && otherComputer && otherHost &&
+                    published.plotInfections == ordinary.plotInfections &&
+                    *otherComputer == *ordinary.findComputer(otherAddress) && *otherHost == *ordinary.findHost(otherAddress),
+                "The tied closure changed the retained infection history or another tracked computer");
+
+        auto expected = ordinary;
+        expected.campaignState.set(baseCampaignOwner, "inquiry-warning-cancelled", 1);
+        expected.setCampaignProgramVersion("revelation", 1.0f);
+        std::erase_if(expected.personalMail, [&](const SessionPersonalMail &row) { return row.computer == home; });
+        require(published.campaignState == expected.campaignState && published.campaignPrograms == expected.campaignPrograms &&
+                    published.personalMail == expected.personalMail && published.missions == expected.missions &&
+                    published.account == expected.account && published.progress == expected.progress &&
+                    published.gateway.files == expected.gateway.files && published.links == expected.links &&
+                    published.codes == expected.codes && published.plotAgents == expected.plotAgents &&
+                    published.plotPersonNames == expected.plotPersonNames &&
+                    published.mail->uplinkScore == expected.mail->uplinkScore &&
+                    published.mail->neuromancerScore == expected.mail->neuromancerScore,
+                "The closure lost the cancellation marker or changed unrelated campaign state");
+
+        auto messages = published.messages;
+        const auto isReply = [](const SessionMessage &message) {
+            return message.subject.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-subject";
+        };
+        require(std::ranges::count_if(messages, isReply) == 1, "Closure must publish one cancellation reply");
+        const auto notice = std::ranges::find_if(messages, isReply);
+        require(notice->date == deadline + 1 && notice->to == "PLAYER" && notice->sender == "internal@ARC.net" &&
+                    notice->body.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-body" &&
+                    notice->body.arguments == MessageArguments{{"player", checkpoint.profile.registration.name},
+                                                               {"alias", std::string(alias)}} &&
+                    notice->links.empty() && notice->codes.empty() && !notice->attachment,
+                "The tied closure lost ARC's cancellation reply or attached unexpected grants");
+        // Ordinary messages delivered after the closure carry IDs one higher.
+        const auto next = messages.erase(notice);
+        for (auto message = next; message != messages.end(); ++message)
+            --message->id;
+        require(messages == ordinary.messages && published.mail->nextMessageId == ordinary.mail->nextMessageId + 1,
+                "The tied closure changed unrelated mail");
+    };
+    verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
+        {{2, 1}, PlotScene{2, 2}, "inquiry-home-closure", {}, 7, 12}, checkEffects);
+}
+
+void verifyInquiryCancellation(const ContentSet &content, const Resources::Reader &reader, const SessionState &source,
+                               bool closureTiesOnly = false) {
     const auto storage = saveCampaignBranch(content, source, "inquiry-cancellation");
     auto opening = prepareSession(storage, content, source.profile, {}, {}, nullptr, reader);
     require(opening.state()->sameWorld(source), "The cancellation branch changed the saved inquiry");
@@ -7820,6 +7880,9 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     }
     const std::vector tracked{home, otherAddress};
     world.plotInfections = tracked;
+    verifyInquiryClosureOrdinaryNotifications(content, reader, world, home, otherAddress, alias);
+    if (closureTiesOnly)
+        return;
     advance({2, 1});
     require(world.messages.size() == messages.size() + 1 && world.messages.back().sender == "internal@ARC.net" &&
                 world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-subject" &&
@@ -8273,8 +8336,10 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
     }
 }
 
+enum class InquiryReplay { Full, WarningTies, ClosureTies };
+
 void verifyInquiryLoss(GameSession &game, const ContentSet &content, const SessionStorage &storage,
-                       const Resources::Reader &reader, const std::string &mainframe, bool warningTiesOnly) {
+                       const Resources::Reader &reader, const std::string &mainframe, InquiryReplay replay) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {1, 5});
     const auto lead = world.plotAgents.at("opening-lead");
@@ -8484,12 +8549,16 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The lead's connection, manifest, mail or deadline changed on reopen");
     game.publish(reopened, content);
+    if (replay == InquiryReplay::ClosureTies) {
+        verifyInquiryCancellation(content, reader, *game.state(), true);
+        return;
+    }
     verifyInquiryWarningOrdinaryNotifications(content, reader, *game.state(), mainframe);
-    if (!warningTiesOnly)
+    if (replay == InquiryReplay::Full)
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, InquiryClosureNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -8711,8 +8780,11 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly);
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly,
                            Test::StartupCampaign::ordinaryNotificationKinds);
-    if (scope != StartupScope::InquiryTie)
-        verifyInquiryLoss(game, content, storage, reader, address, scope == StartupScope::InquiryWarningNotifications);
+    if (scope != StartupScope::InquiryTie) {
+        const auto replay = scope == StartupScope::InquiryClosureNotifications ? InquiryReplay::ClosureTies :
+            scope == StartupScope::InquiryWarningNotifications ? InquiryReplay::WarningTies : InquiryReplay::Full;
+        verifyInquiryLoss(game, content, storage, reader, address, replay);
+    }
 }
 
 void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
@@ -9655,6 +9727,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Generated ARC ending tie passed\n";
             return;
         }
+        if (scope == StartupScope::InquiryClosureNotifications) {
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
+            std::cout << "Saved inquiry closure and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::InquiryWarningNotifications) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << "Saved inquiry warning and ordinary notification orders passed\n";
@@ -10307,6 +10384,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--act2-inquiry-closure-notifications") scope = StartupScope::InquiryClosureNotifications;
             else if (option == "--act1-inquiry-warning-notifications") scope = StartupScope::InquiryWarningNotifications;
             else if (option == "--act1-inquiry-report-notifications") scope = StartupScope::Act1InquiryReportNotifications;
             else if (option == "--act3-incident-notifications") scope = StartupScope::Act3IncidentNotifications;
