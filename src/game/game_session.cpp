@@ -348,7 +348,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         localHost.location = openingLocalhost;
     }
 
-    if (origin == SessionOrigin::Restored) *state = prepareRemoteFiles(content, *state, cancellation);
+    if (origin == SessionOrigin::Restored && !state->remoteFilesInitialized)
+        *state = prepareRemoteFiles(content, *state, cancellation);
     const bool newMailboxes = worldSource && !state->companyWorld;
     bool publicRouteOpened = false;
     if (worldSource) {
@@ -358,13 +359,19 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
             *state = std::move(world.state);
             publicRouteOpened = world.publicRouteOpened;
         } else {
-            *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
-            *state = preparePopulation(content, *state, *worldSource, cancellation);
+            if (!state->companyWorld)
+                *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
+            if (!state->population)
+                *state = preparePopulation(content, *state, *worldSource, cancellation);
         }
-        *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
-        *state = prepareInitializedComputers(content, *state, worldSource->read, origin == SessionOrigin::Created, cancellation);
-        *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);
-        *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
+        if (!state->socialSecurity)
+            *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
+        if (!state->initializedWorld)
+            *state = prepareInitializedComputers(content, *state, worldSource->read, origin == SessionOrigin::Created, cancellation);
+        if (!state->criminal)
+            *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);
+        if (!state->financial)
+            *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
         *state = preparePasswordChallenges(content, *state, worldSource->read, cancellation);
     }
     if (origin == SessionOrigin::Restored) {
@@ -376,7 +383,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     if (!state->pendingPlayerBank)
         *state = preparePlayerFinancial(content, *state, origin == SessionOrigin::Created, cancellation);
     *state = prepareAdministrationCypher(content, *state, cancellation);
-    *state = prepareNpcWorld(content, *state, cancellation, registeredRank.has_value() && newMailboxes);
+    if (!state->npcWorld && state->population)
+        *state = prepareNpcWorld(content, *state, cancellation, registeredRank.has_value() && newMailboxes);
     *state = prepareActorWorld(content, *state, cancellation, {.newMailboxes = newMailboxes});
     const auto actorStarted = std::chrono::steady_clock::now();
     ActorHistoryPreparation history(content, std::move(*state), cancellation);
@@ -410,8 +418,9 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     }
     if (origin == SessionOrigin::Restored)
         *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
-    *state = prepareLegalNews(content, *state, origin == SessionOrigin::Created, cancellation);
-    *state = prepareMissionContactFacts(content, *state, cancellation);
+    if (!state->news)
+        *state = prepareLegalNews(content, *state, origin == SessionOrigin::Created, cancellation);
+    *state = prepareMissionContactFacts(content, std::move(*state), cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
     if (newPlot) *state = prepareOpeningPlot(content, *state, cancellation);
