@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v505";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v506";
 
 namespace {
 
@@ -242,6 +242,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "plot-opening-v4",
     "plot-outbreak-v1",
     "plot-outbreak-v2",
+    "plot-outbreak-release-v1",
     "plot-person-name-v1",
     "plot-program-v1",
     "plot-program-v2",
@@ -822,6 +823,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("plot-recovery-v4") && !gameplay) fail(context, "plot-recovery-v4 requires behaviors-v1");
     if (features.contains("plot-recovery-v5") && !gameplay) fail(context, "plot-recovery-v5 requires behaviors-v1");
     if (features.contains("plot-recovery-v6") && !gameplay) fail(context, "plot-recovery-v6 requires behaviors-v1");
+    if (features.contains("plot-outbreak-release-v1") && !features.contains("plot-outbreak-v2"))
+        fail(context, "plot-outbreak-release-v1 requires plot-outbreak-v2");
     if (features.contains("plot-outbreak-v2") && !(gameplay && features.contains("campaign-state-v1")))
         fail(context, "plot-outbreak-v2 requires behaviors-v1 and campaign-state-v1");
     if (features.contains("plot-transmission-v1") && !gameplay) fail(context, "plot-transmission-v1 requires behaviors-v1");

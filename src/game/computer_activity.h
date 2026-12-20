@@ -27,6 +27,7 @@ public:
     ComputerActivity &operator=(ComputerActivity &&) noexcept;
     bool requested() const { return _requested; }
     bool changedLogs() const;
+    std::size_t revelationReleases() const { return _revelationReleases; }
     bool stoppedComputers() const { return bool(_shutdownWorld); }
     bool addedComputers() const;
     SessionRandomState randomSeed() const { return _randomSeed; }
@@ -48,7 +49,7 @@ private:
         std::optional<FileBank> files;
         std::optional<AccessLogBank> logs;
     };
-    std::size_t _locationCount = 0;
+    std::size_t _locationCount = 0, _revelationReleases = 0;
     std::vector<Observation> _observations;
     std::vector<Change> _changes;
     std::unique_ptr<SessionState> _shutdownWorld;

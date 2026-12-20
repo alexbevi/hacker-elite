@@ -574,6 +574,7 @@ public:
     // uses the separate live title/version admission below.
     // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
+    std::size_t takeRevelationReleases() noexcept;
     void startRevelationRelease(std::uint32_t now);
     // File Copier and Voice Analyser copy the supplied gateway catalog.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
@@ -947,6 +948,7 @@ private:
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
     friend class DetachedWorldUpdate;
     bool currentSecurity(const SessionSecurityChange &change) const;
+    std::size_t _revelationReleases = 0;
     class RevelationReleaseTask;
     std::optional<SessionSecurityChange> prepareGatewayReplacement(const ContentSet &content,
                                                                    std::optional<std::int64_t> revelationElapsed);

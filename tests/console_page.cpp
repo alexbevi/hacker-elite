@@ -1304,8 +1304,12 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
             require(unalignedOpening.state()->sameWorld(unaligned), "The unaligned outbreak checkpoint changed on reopen");
             GameSession outbreak;
             outbreak.publish(unalignedOpening, content);
-            auto next = prepareInfection(outbreak, target);
-            require(next.outcome() == ConsoleOutcome::Disconnected, "The unaligned outbreak could not run the twentieth infection");
+            {
+                auto rejected = prepareInfection(outbreak, target);
+                require(rejected.outcome() == ConsoleOutcome::Disconnected && outbreak.takeRevelationReleases() == 0,
+                        "An unpublished outbreak exposed a release outcome");
+            }
+            auto next = outbreak.prepareConsole(execute);
             outbreak.commitConsole(next);
             auto &pending = *outbreak.state();
             const auto &events = pending.worldSchedule->events;
@@ -1314,11 +1318,19 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                         std::ranges::count_if(events, victoryEvent) == 1 && !pending.obituary &&
                         pending.campaignState.get(baseCampaignOwner, "revelation-released") == 1,
                     "The release required an ARC affiliation or a GrandTour assignment");
+            auto second = prepareInfection(outbreak, "30.50.60.21");
+            outbreak.commitConsole(second);
+            require(outbreak.takeRevelationReleases() == 2 && outbreak.takeRevelationReleases() == 0 &&
+                        std::ranges::count_if(pending.worldSchedule->events, [&](const auto &event) {
+                            return victoryEvent(event) && event.date == deadline;
+                        }) == 2,
+                    "Two committed releases at the same deadline collapsed or replayed");
             outbreak.save(unalignedStorage, content);
             auto savedRelease = prepareSession(unalignedStorage, content, pending.profile, {}, {}, nullptr,
                                                fixture.shared->resources->reader());
             require(savedRelease.state()->sameWorld(pending), "The unaligned release deadline changed on reopen");
             outbreak.publish(savedRelease, content);
+            require(outbreak.takeRevelationReleases() == 0, "Restore emitted a release outcome");
             auto &resumed = *outbreak.state();
             resumed.date = deadline + 1;
             resumed.worldNextUpdate = deadline;

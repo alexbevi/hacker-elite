@@ -1586,6 +1586,7 @@ SessionConsoleChange GameSession::prepareConsole(ConsoleRequest request, ScriptC
                 trace = std::size_t(progress.cursor) == _state->route.size() - 1 ? PlotTrace::Traced : PlotTrace::Tracing;
             const auto program = runPlotProgram(*_security->_content, *data->after, address, file->data,
                                                 {trace, description}, cancellation);
+            data->plot.revelationReleases += program.revelationReleases;
             if (program.launchAttempted && _state->route.back() == address) {
                 data->terminalTrace = data->connection->snapshot;
                 lost = preparePlayerDisconnect(*data, *data->after, data->terminalTrace->progress);
@@ -2041,6 +2042,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         snapshot();
         data->changedComputerLogs = activity.changedLogs();
         activityStopped = activity.stoppedComputers();
+        data->plot.revelationReleases += activity.revelationReleases();
         data->generated = data->generated || activity.addedComputers();
         std::move(activity).apply(*data->after);
     };
@@ -2759,6 +2761,7 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                  d.completed, _state->missions.size(), _state->mail ? _state->mail->uplinkScore : 0,
                  _state->mail ? _state->mail->neuromancerScore : 0, _state->uplinkRating, _state->creditRating);
     }
+    if (!_state->obituary) _revelationReleases += d.plot.revelationReleases;
     change._data.reset();
 }
 } // namespace HackerElite

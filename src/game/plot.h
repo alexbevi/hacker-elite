@@ -21,6 +21,7 @@ struct PlotEffects {
     bool agentStatusChanged = false;
     bool agentConnectionsChanged = false;
     bool computerLogsChanged = false;
+    std::size_t revelationReleases = 0;
     std::vector<std::uint32_t> expiredSpecialAssignments;
     std::vector<PlotMailDelivery> personalMailDeliveries;
     void merge(const PlotEffects &other);
@@ -58,12 +59,13 @@ struct PlotSecurityContext {
     // Borrowed for the command. The active connection can have transient bypasses.
     const SecurityComputer *liveComputer = nullptr;
 };
-void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
+std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
                          const CompanyWorldSource *source, ScriptCancellation cancellation = {});
 struct PlotProgramResult {
     bool ran = false;
     bool launchAttempted = false;
     bool tracerInstalled = false;
+    std::size_t revelationReleases = 0;
 };
 PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candidate, std::string_view address,
                                  const FileData &program, PlotSecurityContext context, ScriptCancellation cancellation = {});

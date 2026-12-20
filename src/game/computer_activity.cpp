@@ -217,7 +217,8 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 if (mask & spread) {
                     require(!candidate.connected || bool(context.security), "Transmission requires captured Player security");
                     const auto security = candidate.connected ? context.security() : PlotSecurityContext{};
-                    runPlotTransmission(content, candidate, version, security, context.world, cancellation);
+                    result._revelationReleases +=
+                        runPlotTransmission(content, candidate, version, security, context.world, cancellation);
                 }
                 auto &stopped = candidate.companyWorld->computers[update.computer];
                 applyInfectionEffects(candidate, stopped, mask);

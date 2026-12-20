@@ -243,6 +243,11 @@ cursor at the loaded queue's next identity, so pending deadlines reopen
 without reviving their launch tasks or sounds. Teardown owns the tasks
 with the rest of the session.
 
+Selected `world.plot-outbreak` providers declaring `plot-outbreak-release-v1`
+and `plot-outbreak-v2` can request one `host.revelation_release()` per
+observation. Checked publication exposes each accepted release as a transient
+session outcome. Failed proposals and restored schedules publish no outcomes.
+
 The CPU label uses `org.hackerelite.base:revelation-release.ui.task.title`.
 This path recognizes scene 5/7 with the built-in outbreak and scene
 providers selected. The inspected Linux launch had a gated burst renderer

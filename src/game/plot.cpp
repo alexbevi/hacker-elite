@@ -48,7 +48,8 @@ struct PlotPropagation {
 };
 std::string runPlotTransmissionRule(const ContentSet &content, SessionState &candidate,
                                     std::variant<PlotPropagation, std::int32_t> action, SessionRandom &random,
-                                    const CompanyWorldSource *source, ScriptCancellation cancellation);
+                                    const CompanyWorldSource *source, ScriptCancellation cancellation,
+                                    std::size_t &releases);
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);
 }
@@ -348,6 +349,7 @@ struct PlotHosts {
     bool recoveryPhaseQuery = false;
     bool orderedRecoveryNotices = false;
     bool outbreakState = false;
+    bool revelationRelease = false;
     SessionComputer *programComputer = nullptr;
     const SecurityComputer *programSecurity = nullptr;
     bool recordTracer = false;
@@ -443,7 +445,7 @@ struct PlotProgramInvocation {
 };
 std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                                         const PlotProgramInvocation &invocation, ScriptCancellation cancellation);
-void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
+std::size_t observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation);
 PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::string_view operation,
                 SessionState &candidate, WorldSchedule &schedule, std::span<const ScriptValue> arguments,
@@ -1719,7 +1721,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 if (!succeeded) return;
                 recordInfection(candidate, *target, capabilities.launchVersion);
                 applyInfectionEffects(candidate, *target, mask);
-                observeInfection(content, candidate, &schedule, target->address, random, cancellation);
+                effects.revelationReleases += observeInfection(content, candidate, &schedule, target->address, random, cancellation);
                 effects.computersChanged = true;
             };
             if (capabilities.explicitInfectionEffects) {
@@ -1817,7 +1819,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                     "Plot infection requires a computer with a known version");
             const bool started = target->revelationVersion == 0.0f;
             recordInfection(candidate, *target, stored);
-            if (started) observeInfection(content, candidate, &schedule, address, random, cancellation);
+            if (started) effects.revelationReleases += observeInfection(content, candidate, &schedule, address, random, cancellation);
             effects.computersChanged = true;
             return {};
         }});
@@ -1846,7 +1848,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             recordInfection(candidate, *target, stored);
             applyInfectionEffects(candidate, *target, mask);
             effects.computerLogsChanged |= (mask & InfectionEffects::clearLogs) != 0;
-            observeInfection(content, candidate, &schedule, address, random, cancellation);
+            effects.revelationReleases += observeInfection(content, candidate, &schedule, address, random, cancellation);
             effects.computersChanged = true;
             return &*target;
         };
@@ -1879,7 +1881,8 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto mask = integer(args[0]);
             require(candidate.campaignPrograms && (mask == 2 || mask == 6),
                     "Invalid campaign infection target mask");
-            return runPlotTransmissionRule(content, candidate, mask, random, capabilities.sceneSource, cancellation);
+            return runPlotTransmissionRule(content, candidate, mask, random, capabilities.sceneSource, cancellation,
+                                           effects.revelationReleases);
         }});
     }
     if (capabilities.sceneFaithDispatch) {
@@ -2421,6 +2424,14 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         auto bindings = math->bindings();
         hosts.insert(hosts.end(), std::make_move_iterator(bindings.begin()), std::make_move_iterator(bindings.end()));
     }
+    if (capabilities.revelationRelease) {
+        hosts.push_back({"revelation_release", {}, Nil, [&](auto) -> ScriptValue {
+            active();
+            require(effects.revelationReleases == 0, "An outbreak observation already released Revelation");
+            ++effects.revelationReleases;
+            return {};
+        }});
+    }
     if (behavior == plotSceneTarget || behavior == replyTarget || capabilities.outbreakState)
         appendCampaignStateHosts(hosts, candidate.campaignState, content.behavior(behavior), active);
     auto instance = content.activate(behavior, std::move(hosts), cancellation);
@@ -2433,12 +2444,12 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     candidate.randomSeed = random.state();
     return {std::move(result), effects, launched, tracerInstalled};
 }
-void observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
+std::size_t observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation) {
-    if (!content.providers().contains(outbreakTarget)) return;
+    if (!content.providers().contains(outbreakTarget)) return 0;
     const auto selected = content.behavior(outbreakTarget);
     const bool outbreakState = selected.requirements.contains("plot-outbreak-v2");
-    if (!outbreakState && !selected.requirements.contains("plot-outbreak-v1")) return;
+    if (!outbreakState && !selected.requirements.contains("plot-outbreak-v1")) return 0;
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(schedule && !selected.declaration.stateSchema &&
@@ -2449,13 +2460,17 @@ void observeInfection(const ContentSet &content, SessionState &candidate, WorldS
         std::int64_t(candidate.plotInfections->size()),
         candidate.plotInfectionAttempts ? std::int64_t(*candidate.plotInfectionAttempts) : -1};
     candidate.randomSeed = random.state();
-    (void)runPlot(content, outbreakTarget, "observe", candidate, *schedule, args,
-                  {.outbreakState = outbreakState}, cancellation);
+    const auto result = runPlot(content, outbreakTarget, "observe", candidate, *schedule, args,
+                                {.outbreakState = outbreakState,
+                                 .revelationRelease = selected.requirements.contains("plot-outbreak-release-v1")},
+                                cancellation);
     selectPlotSceneDispatch(content, *schedule);
     random = SessionRandom(candidate.randomSeed);
+    return result.effects.revelationReleases;
 }
 }
 void PlotEffects::merge(const PlotEffects &other) {
+    revelationReleases += other.revelationReleases;
     computersChanged |= other.computersChanged;
     playerGrants |= other.playerGrants;
     agentGrants |= other.agentGrants;
@@ -2510,7 +2525,8 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
                                           std::move(cancellation));
     if (!result) return {};
     selectPlotSceneDispatch(content, *schedule);
-    return {.ran = true, .launchAttempted = result->launched, .tracerInstalled = result->tracerInstalled};
+    return {.ran = true, .launchAttempted = result->launched, .tracerInstalled = result->tracerInstalled,
+            .revelationReleases = result->effects.revelationReleases};
 }
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation) {
@@ -2750,7 +2766,8 @@ void runPlotRecovery(const ContentSet &content, SessionState &candidate, WorldSc
 namespace {
 std::string runPlotTransmissionRule(const ContentSet &content, SessionState &candidate,
                                     std::variant<PlotPropagation, std::int32_t> action, SessionRandom &random,
-                                    const CompanyWorldSource *source, ScriptCancellation cancellation) {
+                                    const CompanyWorldSource *source, ScriptCancellation cancellation,
+                                    std::size_t &releases) {
     require(candidate.companyWorld.has_value(), "Transmission requires a captured computer world");
     const auto *spread = std::get_if<PlotPropagation>(&action);
     require(!spread || (candidate.plotInfections && std::isfinite(spread->version) && spread->version > 0.0f),
@@ -2800,8 +2817,8 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
         if (candidate.plotInfectionAttempts) ++*candidate.plotInfectionAttempts;
         if (!infected) return;
         recordInfection(candidate, target, spread->version);
-        observeInfection(content, candidate, candidate.worldSchedule ? &*candidate.worldSchedule : nullptr,
-                         target.address, random, cancellation);
+        releases += observeInfection(content, candidate, candidate.worldSchedule ? &*candidate.worldSchedule : nullptr,
+                                     target.address, random, cancellation);
     };
     try {
         std::vector<ScriptHostFunction> hosts{
@@ -2882,12 +2899,14 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
     }
 }
 }
-void runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
+std::size_t runPlotTransmission(const ContentSet &content, SessionState &candidate, float version, PlotSecurityContext context,
                          const CompanyWorldSource *source, ScriptCancellation cancellation) {
     SessionRandom random(candidate.randomSeed);
     const auto destination = context.liveComputer && candidate.connected
         ? candidate.computerAddressAt(candidate.route.back()) : std::string_view{};
+    std::size_t releases = 0;
     (void)runPlotTransmissionRule(content, candidate, PlotPropagation{version, context, std::string(destination)},
-                                  random, source, std::move(cancellation));
+                                  random, source, std::move(cancellation), releases);
+    return releases;
 }
 }

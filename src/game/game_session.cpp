@@ -205,6 +205,7 @@ void GameSession::reset() {
     if (_tasks) _tasks->cancel();
     _tasks.reset();
     _taskObservation = {};
+    _revelationReleases = 0;
     _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
     resetLanTraversal();
     _lanPursuit = {};
@@ -526,6 +527,7 @@ SessionOpenResult GameSession::publishOpening(SessionOpening &opening, const Con
     }
     _security = std::move(opening._security);
     _state = std::move(opening._state);
+    _revelationReleases = 0;
     _gameplayFingerprint = std::move(opening._gameplayFingerprint);
     _clock = std::move(opening._clock);
     _autosave = std::move(opening._autosave);
@@ -1090,6 +1092,9 @@ TaskHandle GameSession::startTutorial(const ContentSet &content, std::string loc
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
     return _tasks->add("Tutorial", 1.0f, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
+std::size_t GameSession::takeRevelationReleases() noexcept {
+    return std::exchange(_revelationReleases, 0);
+}
 void GameSession::startRevelationRelease(std::uint32_t now) {
     if (!_state || !_state->bootComplete || _state->obituary || !_tasks)
         throw std::logic_error("Revelation release requires an active booted session");
@@ -1342,6 +1347,7 @@ SessionPublication GameSession::complete(SessionCompletion &completion, const Se
     completion._state->generation = _state->generation;
     const auto result = storage.save(*completion._state, content);
     _state = std::move(completion._state);
+    _revelationReleases = 0;
     revokeAuthentication();
     ++_revision;
     return result;
