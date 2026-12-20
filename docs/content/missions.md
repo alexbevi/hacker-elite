@@ -1627,6 +1627,10 @@ The [saved expiry check](../../tests/financial_mission_generation.py) follows
 generated Balance, Loan and TraceTransfer offers through the 30-day cutoff,
 rejects a prepared Accept after expiry and reopens the retired board. The
 TraceTransfer credit and paired ledger entries survive expiry and reopen.
+Separate copies follow the same three offers through NPC dispatch. Each stays
+on the board at exactly seven days and then moves to the investigator's queue.
+The reopened attempt consumes the queued offer after its deadline and leaves
+the accounts, including the existing TraceTransfer settlement, intact.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is

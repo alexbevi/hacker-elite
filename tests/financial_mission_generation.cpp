@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "generated_offer_expiry_fixture.h"
+#include "generated_offer_npc_fixture.h"
 #include "software_market_world_fixture.h"
 #include "game/mission_generation.h"
 #include "game/game_session.h"
@@ -225,12 +226,12 @@ void scheduledDecline(const ContentSet &content, const fs::path &root, const Jso
         }
     }
 }
-void verifyFinancialExpiry(const ContentSet &content, SessionState checkpoint, const fs::path &root,
+void verifyFinancialOfferLifecycle(const ContentSet &content, SessionState checkpoint, const fs::path &root,
                            std::string_view mode) {
     require(checkpoint.missionBoard->offers.size() == 1 &&
                 checkpoint.missionBoard->offers.front().mission.financialQuery &&
                 financialQueryModeName(checkpoint.missionBoard->offers.front().mission.financialQuery->mode) == mode,
-            "Expiry fixture must generate the expected financial offer");
+            "Lifecycle fixture must generate the expected financial offer");
 
     const auto home = root / ("financial-expiry-" + std::string(mode));
     fs::create_directory(home);
@@ -265,6 +266,9 @@ void verifyFinancialExpiry(const ContentSet &content, SessionState checkpoint, c
                 reopened.financial->people == checkpoint.financial->people && reopened.account == checkpoint.account,
             "Financial account state or generation settlement changed on reopen");
     game.save(storage, content);
+    const auto npcHome = root / ("financial-npc-" + std::string(mode));
+    fs::copy(home, npcHome, fs::copy_options::recursive);
+    Test::verifyGeneratedOfferNpc(content, {}, SessionStorage(npcHome), reopened, 9);
     Test::verifyGeneratedOfferExpiry(content, {}, storage, reopened);
 }
 
@@ -278,9 +282,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     for (std::size_t index = 0; index < cases.size(); ++index) {
         stage = "vector " + std::to_string(index);
         const auto &test = cases[index];
-        const bool verifyExpiry = test.contains("expiry_mode");
-        const auto &rules = verifyExpiry ? bundled : content;
-        auto state = configure(verifyExpiry ? world(rules) : original, test);
+        const bool verifyLifecycle = test.contains("lifecycle_mode");
+        const auto &rules = verifyLifecycle ? bundled : content;
+        auto state = configure(verifyLifecycle ? world(rules) : original, test);
         state.validate(rules);
         const auto before = encodeSessionRecord(state, rules);
         const auto generated = test.at("live").get<bool>() ? MissionGeneration(rules).generate(state)
@@ -298,8 +302,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto originalBody = Json::parse(before.begin() + 8, before.end() - 4);
         std::cout << Json{{"date", state.date}, {"initial_financial", originalBody["state"]["financial"]},
                          {"result", summary(generated, rules)}} << '\n';
-        if (verifyExpiry)
-            verifyFinancialExpiry(rules, generated, root, test.at("expiry_mode").get<std::string>());
+        if (verifyLifecycle)
+            verifyFinancialOfferLifecycle(rules, generated, root, test.at("lifecycle_mode").get<std::string>());
     }
     Json declines;
     std::ifstream(root / "scheduled-declines.json") >> declines;

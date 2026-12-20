@@ -258,7 +258,7 @@ if __name__ == "__main__":
         prepare_generation_resources(root / "scheduled-resources")
         cases = [{"seed": seed, "rank": rank, "live": live} for seed in [1, 12345, 24680, 0xdeadbeef, 0xffffffff]
                  for rank in [0, 1, 3, 7, 10] for live in [False, True]]
-        cases.extend(dict(seed=seed, rank=3, live=True, solvent=True, expiry_mode=mode)
+        cases.extend(dict(seed=seed, rank=3, live=True, solvent=True, lifecycle_mode=mode)
                      for seed, mode in [(21, "Balance"), (8, "Loan"), (34, "TraceTransfer")])
         # This standalone draw stream distinguishes direct truncation from a binary32 payment store.
         cases.extend({"seed": 2854037, "rank": 0, "live": live} for live in [False, True])
@@ -304,7 +304,7 @@ if __name__ == "__main__":
         for case, vector in zip(cases, vectors):
             wanted = expected(case, vector["date"], vector.get("initial_financial"), coverage)
             assert vector["result"] == wanted, (case, vector["result"], wanted)
-            if case.get("expiry_mode") == "TraceTransfer":
+            if case.get("lifecycle_mode") == "TraceTransfer":
                 before = vector["initial_financial"]["banks"][0]["accounts"]
                 after = wanted["financial"]["banks"][0]["accounts"]
                 assert [account["balance"] for account in after] == [1000, 1000, 1001000]

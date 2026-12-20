@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
 #include "generated_offer_expiry_fixture.h"
+#include "generated_offer_npc_fixture.h"
 #include "npc_trace_fixture.h"
 #include "game/company_world.h"
 #include "game/game_session.h"
@@ -301,93 +302,6 @@ void emptyBankRecurrence(GameSession &game, const fs::path &root) {
             "Next generation did not reuse the same bank for a financial framing offer");
 }
 
-void verifyGeneratedPersonOfferNpc(const ContentSet &content, const Resources::Reader &reader,
-                                  const SessionStorage &storage, const SessionState &checkpoint) {
-    constexpr PersonId investigator = 9;
-    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
-    const auto offer = checkpoint.missionBoard->offers.front();
-    require(!offer.mission.npcPriority && offer.mission.paymentStatus == 0,
-            "Person-offer NPC uptake requires an ordinary generated offer with no advance");
-    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
-    require(opening.state()->sameWorld(checkpoint) && opening.state()->generation == checkpoint.generation,
-            "The generated person offer changed on NPC reopen");
-    GameSession game;
-    game.publish(opening, content);
-    const auto queue = [investigator](auto &state) -> auto & {
-        return *std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person);
-    };
-    auto &world = *game.state();
-    for (auto &person : world.population->people) person.targetable = person.id == investigator;
-    for (auto &company : world.companyWorld->companies) company.mailboxTargetable = false;
-    world.findPerson(investigator)->ratings.uplink = 30;
-    const auto eligibleDate = offer.date + 7 * 86400;
-    const auto deferred = eligibleDate + 1000000;
-    auto &schedule = *world.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return event.kind == dispatch; });
-    for (auto &event : schedule.events) event.date = deferred;
-    std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insert(dispatch, eligibleDate - 1);
-    schedule.insert(dispatch, eligibleDate);
-    world.loanInterestNext = deferred;
-
-    const auto reopen = [&] {
-        const auto &live = *game.state();
-        game.save(storage, content);
-        auto saved = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
-        require(saved.state()->sameWorld(live) && saved.state()->generation == live.generation,
-                "The person-offer NPC checkpoint changed on reopen");
-        game.publish(saved, content);
-    };
-    const auto tick = [&](std::uint32_t date) {
-        auto &live = *game.state();
-        live.date = date;
-        live.worldNextUpdate = date - 1;
-        const auto before = live;
-        auto update = game.prepareWorldUpdate();
-        require(live.sameWorld(before), "Person-offer NPC preparation published early");
-        game.commitSecurity(update);
-    };
-    reopen();
-    tick(eligibleDate);
-    const auto &waiting = *game.state();
-    require(waiting.missionBoard->offers == std::vector{offer} && queue(waiting).missions.empty() &&
-                waiting.worldSchedule->firstDeadline(dispatch) == eligibleDate,
-            "NPC dispatch took the generated person offer at exactly seven days");
-    auto expectedLinks = queue(waiting).links;
-    for (const auto &address : offer.mission.links)
-        if (std::ranges::find(expectedLinks, address) == expectedLinks.end())
-            expectedLinks.insert(expectedLinks.begin(), address);
-    tick(eligibleDate + 1);
-    const auto &assigned = *game.state();
-    const auto &events = assigned.worldSchedule->events;
-    const auto pending = std::ranges::find(events, attempt, &WorldEvent::kind);
-    require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
-                assigned.missionBoard->nextMissionId == checkpoint.missionBoard->nextMissionId &&
-                queue(assigned).links == expectedLinks && assigned.missions == checkpoint.missions &&
-                assigned.account == checkpoint.account && assigned.financial == checkpoint.financial &&
-                pending != events.end() &&
-                pending->agent == assigned.findPerson(investigator)->name && pending->date > assigned.date,
-            "Generated person-offer uptake lost the assignment or its scheduled investigator");
-    const auto attemptDate = pending->date;
-
-    reopen();
-    tick(attemptDate);
-    const auto &before = *game.state();
-    require(queue(before).missions == std::vector{offer.mission} &&
-                before.worldSchedule->firstDeadline(attempt) == attemptDate,
-            "The reopened person-offer attempt ran at its exact deadline");
-    auto expected = before;
-    expected.date = attemptDate + 1;
-    expected.worldSchedule->detachDue(expected.date);
-    queue(expected).missions.clear();
-    tick(expected.date);
-    const auto &after = *game.state();
-    expected.worldNextUpdate = after.worldNextUpdate;
-    require(after.sameWorld(expected), "The person-offer attempt did more than consume its generated head");
-    reopen();
-}
-
 void verifyGeneratedRemoveUserRankGate(const ContentSet &content, const Resources::Reader &reader,
                                        const SessionStorage &storage, SessionState checkpoint) {
     const auto offer = checkpoint.missionBoard->offers.front();
@@ -680,7 +594,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     if (mode == "--user" || mode == "--frame-shared-site") {
         const auto npcHome = root / (caseName + "-npc-profiles");
         fs::copy(home, npcHome, fs::copy_options::recursive);
-        verifyGeneratedPersonOfferNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint);
+        Test::verifyGeneratedOfferNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint, 9);
         const auto expiryHome = root / (caseName + "-expiry-profiles");
         fs::copy(home, expiryHome, fs::copy_options::recursive);
         Test::verifyGeneratedOfferExpiry(content, resources.reader(), SessionStorage(expiryHome), checkpoint);
