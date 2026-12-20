@@ -58,6 +58,26 @@ class CatalogSelection(unittest.TestCase):
         self.assertIn(diagnostic, result.stderr)
         return result.stderr
 
+    def test_locale_coverage_lists_default_fallback_by_owner(self):
+        def coverage(locale, directories):
+            result = subprocess.run(
+                [PROBE, "--coverage", locale, *map(str, directories)],
+                capture_output=True, text=True, check=True, timeout=10,
+            )
+            return json.loads(result.stdout)
+
+        selected = coverage("fr", (self.owner, self.french))
+        english = set(self.english["messages"])
+        french = set(self.owner_french["messages"]) | set(self.translation["messages"])
+        expected = {"default_locale": "en", "total": len(english),
+                    "fallback": sorted(english - french)}
+        self.assertEqual(selected, {"requested_locale": "fr",
+                                    "namespaces": {"org.example.fixture": expected}})
+        self.assertEqual(coverage("fr", (self.french, self.owner)), selected)
+        regional = coverage("fr-ca", (self.owner, self.french))
+        self.assertEqual(regional["namespaces"]["org.example.fixture"]["fallback"], sorted(english))
+        self.assertEqual(coverage("en", (self.owner, self.french))["namespaces"]["org.example.fixture"]["fallback"], [])
+
     def test_translation_replacement_owner_fallback_and_order(self):
         result = self.selected()
         self.assertEqual(result["text"], "Traduction externe é 👩🏽‍💻")

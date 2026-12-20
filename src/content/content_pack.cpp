@@ -651,6 +651,7 @@ std::size_t plotSceneVersion(const std::set<std::string> &features) {
 }
 
 bool validContentPackId(std::string_view id) { return identifier(id, true); }
+bool validCatalogLocale(std::string_view locale) { return localeId(locale); }
 
 bool validMissionDefinitionId(std::string_view id) {
     const auto colon = id.find(':');

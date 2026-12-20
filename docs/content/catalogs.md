@@ -373,6 +373,22 @@ the selected entry's locale. Font/coverage errors never switch catalog/provider.
 [Drawing evidence](../evidence/unicode-drawing.md) records pixel/lifetime checks and
 limits. Explicit text inspection uses the developer shape/wrap probes.
 
+## Translation coverage
+
+Run the catalog probe with the same selected directories as the game.
+
+```sh
+hacker-elite-catalog-probe --coverage fr BASE_PACK TRANSLATION_PACK --icu ICU_DATA_FILE
+```
+
+The report groups each owner's default catalog keys by namespace. The total
+counts default keys. The fallback list contains keys still missing at the
+requested exact locale after contributions are applied. These keys display the
+owner's default locale. A regional locale follows the same exact-locale lookup
+as the game. Only formatted catalogs need the ICU data argument. The probe
+validates catalog signatures without rendering messages or requiring sample
+arguments.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

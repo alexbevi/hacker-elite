@@ -149,6 +149,26 @@ CatalogSelection CatalogSet::resolve(std::string_view locale, std::string_view q
     return {std::move(message), owner->first, std::move(provider)};
 }
 
+std::map<std::string, CatalogCoverage, std::less<>> CatalogSet::coverage(std::string_view locale) const {
+    if (!validCatalogLocale(locale)) fail("invalid requested locale '" + std::string(locale) + "'");
+    std::map<std::string, CatalogCoverage, std::less<>> result;
+    for (const auto &[owner, pack] : _packs) {
+        if (pack._catalogs.empty()) continue;
+        const auto &defaultLocale = pack.identity().defaultLocale;
+        const auto &defaults = pack._catalogs.at(defaultLocale);
+        const auto requested = pack._catalogs.find(locale);
+        auto &entry = result[owner];
+        entry.defaultLocale = defaultLocale;
+        entry.total = defaults.size();
+        for (const auto &[key, message] : defaults) {
+            (void)message;
+            if (requested == pack._catalogs.end() || !requested->second.contains(key))
+                entry.fallback.push_back(key);
+        }
+    }
+    return result;
+}
+
 const PackIdentity &CatalogSet::identity(std::string_view id) const {
     const auto found = _packs.find(id);
     if (found == _packs.end())

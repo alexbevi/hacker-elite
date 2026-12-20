@@ -11,6 +11,12 @@ struct CatalogSelection {
     std::string owner, provider;
 };
 
+struct CatalogCoverage {
+    std::string defaultLocale;
+    std::size_t total = 0;
+    std::vector<std::string> fallback;
+};
+
 class CatalogSet {
 public:
     // Explicit enabled directories. Validate dependencies/contributions before publication.
@@ -19,6 +25,7 @@ public:
     CatalogSelection lookup(std::string_view locale, std::string_view qualifiedId) const;
     CatalogSelection format(std::string_view locale, std::string_view qualifiedId,
                             const MessageArguments &arguments) const;
+    std::map<std::string, CatalogCoverage, std::less<>> coverage(std::string_view locale) const;
     const PackIdentity &identity(std::string_view id) const;
     // Dependency order, with lexical pack IDs breaking ties. Borrowed until replacement/destruction.
     const std::vector<std::string> &order() const { return _order; }

@@ -29,6 +29,19 @@ class CatalogFormat(unittest.TestCase):
         self.arguments = self.root / "arguments.json"
         write_json(self.arguments, {"count": 0})
 
+    def test_locale_coverage_validates_patterns_without_rendering_them(self):
+        command = [PROBE, "--coverage", "fr", str(self.owner), str(self.french), "--icu", str(DATA)]
+        good = subprocess.run(command, capture_output=True, text=True, check=True, timeout=15)
+        coverage = json.loads(good.stdout)["namespaces"]["org.example.fixture"]
+        self.assertNotIn("sample.greeting", coverage["fallback"])
+        self.translation["messages"]["sample.greeting"] = formatted(
+            "{other,number}", {"other": "integer"}
+        )
+        write_json(self.french / "locales/fr.json", self.translation)
+        bad = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("format/signature differs", bad.stderr)
+
     def invoke(self, locale="fr", key="sample.greeting", directories=None):
         return subprocess.run(
             [
