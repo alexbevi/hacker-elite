@@ -8663,7 +8663,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, DirectoryAssignmentNotifications, InquiryTie, QueuedOpeningNotifications, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, DirectoryAssignmentNotifications, DirectoryRetirementNotifications, InquiryTie, QueuedOpeningNotifications, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -9163,8 +9163,12 @@ void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, c
     }
 }
 
+enum class DirectoryFollowUpBatch { AgentAttempt, OrdinaryNotifications };
+
 void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const SessionState &firstSave,
-                                            const Resources::Reader &reader, bool retirementFirst) {
+                                            const Resources::Reader &reader, bool retirementFirst,
+                                            DirectoryFollowUpBatch batch = DirectoryFollowUpBatch::AgentAttempt) {
+    const bool withOrdinary = batch == DirectoryFollowUpBatch::OrdinaryNotifications;
     auto candidate = firstSave;
     const auto canBeSelected = [&](const SessionPerson &person) {
         return person.targetable && person.ratings.uplink.value_or(0) > 0 &&
@@ -9191,6 +9195,14 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     }
     require(eligibleBanks.size() == 2, "The Directory fixture needs two running eligible banks");
     const auto &target = eligibleBanks.front();
+    if (withOrdinary) {
+        auto &bank = *std::ranges::find(candidate.hosts, target, &SessionHost::address);
+        // Recovery needs a captured file history even for an empty bank.
+        if (!bank.files)
+            bank.files.emplace(0);
+        for (auto &company : candidate.companyWorld->companies)
+            company.mailboxTargetable = false;
+    }
 
     auto &npc = *std::ranges::find(candidate.npcWorld->people, last, &SessionNpcPerson::person);
     const auto remaining = npc.missions;
@@ -9201,17 +9213,33 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     npc.missions.insert(npc.missions.begin(), std::move(shutdown));
 
     auto &queue = *candidate.worldSchedule;
-    std::erase_if(queue.events, [](const WorldEvent &event) {
-        return event.kind == WorldEventKind::PlotScene || event.kind == WorldEventKind::NpcMissionAttempt;
+    std::erase_if(queue.events, [&](const WorldEvent &event) {
+        return withOrdinary || event.kind == WorldEventKind::PlotScene || event.kind == WorldEventKind::NpcMissionAttempt;
     });
     queue.pendingPlots.clear();
+    if (withOrdinary) {
+        candidate.missionBoard->offers.clear();
+        candidate.loanInterestNext = deadline;
+        queue.missionDueEnabled = true;
+    }
+    const auto addOrdinary = [&] {
+        // Let the dispatcher select an investigator before generation adds offers.
+        queue.insert(WorldEventKind::NpcMissionDispatch, deadline);
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
+            if (kind != WorldEventKind::NpcMissionDispatch)
+                queue.insert(kind, deadline);
+    };
+    if (withOrdinary && !retirementFirst) addOrdinary();
     if (retirementFirst) queue.insertPlotScene(deadline, followUp);
     queue.insert(WorldEventKind::NpcMissionAttempt, deadline, candidate.findPerson(last)->name);
     if (!retirementFirst) queue.insertPlotScene(deadline, followUp);
+    if (withOrdinary && retirementFirst) addOrdinary();
     queue.insertPlotScene(deadline + 86400, {1, 2});
+    const auto retained = campaignEvent(candidate, {1, 2});
 
     const auto storage = saveCampaignBranch(content, candidate,
-        retirementFirst ? "directory-retirement-first" : "directory-attempt-first");
+        std::string(retirementFirst ? "directory-retirement-first" : "directory-attempt-first") +
+            (withOrdinary ? "-ordinary" : ""));
     auto opening = prepareSession(storage, content, candidate.profile, {}, {}, nullptr, reader);
     GameSession game;
     game.publish(opening, content);
@@ -9236,31 +9264,63 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     const auto retired = [](const SessionState &world) {
         return std::ranges::count(world.npcWorld->people, 2, &SessionNpcPerson::status);
     };
-    require(people.size() == before.population->people.size() + 4 &&
+    const auto dispatchBirth = withOrdinary && retirementFirst ? 1 : 0;
+    require(people.size() == before.population->people.size() + 4 + dispatchBirth &&
                 retired(state) == retired(before) + 5 && state.actorFacts(PersonActor{last})->status == 2 &&
                 std::ranges::all_of(people, [&](const SessionPerson &person) {
-                    return before.findPerson(person.id) || (person.agent && state.actorFacts(PersonActor{person.id})->status == 2);
+                    return before.findPerson(person.id) || person.agent.has_value();
                 }),
-            "The Directory follow-up did not retire the last eligible Agent and four new Agents");
+            "The Directory follow-up or ordinary dispatch changed the expected retirement and birth counts");
+    require(std::ranges::count_if(people, [&](const SessionPerson &person) {
+                return !before.findPerson(person.id) && state.actorFacts(PersonActor{person.id})->status == 2;
+            }) == 4, "The Directory follow-up did not retire four newborn Agents");
     const auto &attempted = *std::ranges::find(state.npcWorld->people, last, &SessionNpcPerson::person);
-    require(attempted.missions == remaining && !state.findComputer(target)->running,
-            "The Agent's due attempt did not shut down its target and consume the saved head");
+    const bool recovered = withOrdinary && retirementFirst;
+    require(attempted.missions == remaining && state.findComputer(target)->running == recovered,
+            "The Agent's due attempt did not consume its saved head or the security sweep recovered out of order");
     const auto newbornAccountsAtTarget = std::ranges::count_if(state.financial->people, [&](const auto &person) {
-        return !before.findPerson(person.person) && std::ranges::any_of(person.accounts, [&](const auto &account) {
+        return !before.findPerson(person.person) && state.actorFacts(PersonActor{person.person})->status == 2 &&
+            std::ranges::any_of(person.accounts, [&](const auto &account) {
             return account.bank == target;
         });
     });
     require((newbornAccountsAtTarget > 0) == retirementFirst,
             retirementFirst ? "The Directory births never selected the running target bank" :
                               "A Directory birth selected the bank after the queued shutdown");
-    require(state.news->size() == before.news->size() + 1 && state.news->front().date == state.date &&
-                state.news->front().type == 0 &&
-                std::get<SessionText>(state.news->front().headline).key == "org.hackerelite.base:plot.directory.losses-headline" &&
-                state.plotPhase == before.plotPhase && state.progress == before.progress &&
-                state.missions == before.missions && state.account == before.account &&
-                std::ranges::equal(state.worldSchedule->events, queue.events | std::views::drop(2)) &&
-                state.worldSchedule->nextSequence == queue.nextSequence,
+    const auto losses = [&](const SessionNews &story) {
+        const auto *headline = std::get_if<SessionText>(&story.headline);
+        return story.date == state.date && story.type == 0 && headline &&
+            headline->key == "org.hackerelite.base:plot.directory.losses-headline";
+    };
+    require(std::ranges::count_if(*state.news, losses) == 1 && state.plotPhase == before.plotPhase &&
+                state.progress == before.progress && state.missions == before.missions &&
+                campaignEvent(state, {1, 2}) == retained,
             "The Directory follow-up changed progression or lost the bulletin or unrelated deadline");
+    const auto &events = state.worldSchedule->events;
+    if (withOrdinary) {
+        const auto recovery = [&](const SessionNews &story) {
+            const auto *headline = std::get_if<SessionText>(&story.headline);
+            return story.date == state.date && story.type == 5 && story.data1 == target && headline &&
+                headline->key == "org.hackerelite.base:news.computer-destruction.headline";
+        };
+        require(std::ranges::count_if(*state.news, recovery) == recovered &&
+                    state.account.balance == before.account.balance - 300 &&
+                    state.account.loan == before.account.loan + 50 &&
+                    std::ranges::none_of(events, [&](const WorldEvent &event) {
+                        return event.plot == followUp || event.kind == WorldEventKind::NpcMissionAttempt;
+                    }), "The full Directory batch lost a recovery, ordinary charge or due callback");
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+            const auto next = std::ranges::find(events, kind, &WorldEvent::kind);
+            require(next != events.end() && std::ranges::count(events, kind, &WorldEvent::kind) == 1 &&
+                        next->date > state.date && next->sequence >= queue.nextSequence,
+                    "The full Directory batch lost an ordinary successor");
+        }
+    } else {
+        require(state.news->size() == before.news->size() + 1 && losses(state.news->front()) &&
+                    state.account == before.account && std::ranges::equal(events, queue.events | std::views::drop(2)) &&
+                    state.worldSchedule->nextSequence == queue.nextSequence,
+                "The two Directory callbacks changed an unrelated result or deadline");
+    }
     game.save(storage, content);
     auto saved = prepareSession(storage, content, candidate.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(state), "Directory retirements, shutdown or bulletin changed on reopen");
@@ -10133,6 +10193,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 return;
             }
         }
+        if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryRetirementNotifications) {
+            for (const bool retirementFirst : {true, false})
+                verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader(), retirementFirst,
+                                                       DirectoryFollowUpBatch::OrdinaryNotifications);
+            if (scope == StartupScope::DirectoryRetirementNotifications) {
+                std::cout << "Saved Directory retirement and ordinary notification orders passed\n";
+                return;
+            }
+        }
         if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryTie) {
             for (const bool retirementFirst : {true, false})
                 verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader(), retirementFirst);
@@ -10773,6 +10842,7 @@ int main(int argc, char **argv) {
             if (option == "--authored-lan") scope = StartupScope::AuthoredLan;
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
+            else if (option == "--directory-retirement-notifications") scope = StartupScope::DirectoryRetirementNotifications;
             else if (option == "--directory-assignment-notifications") scope = StartupScope::DirectoryAssignmentNotifications;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
             else if (option == "--act1-queued-opening-notifications") scope = StartupScope::QueuedOpeningNotifications;

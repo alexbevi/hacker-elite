@@ -83,6 +83,8 @@ callback checks can continue with the existing standalone fixtures.
   Both paths preserve the settlement made when TraceTransfer was generated.
   The [single-file check](content/missions.md#single-file-target-selection)
   covers expiry and saved NPC attempts for generated theft and deletion offers.
+  The next admission check is Accept and Contact on separate saves of those
+  same generated single-file offers.
   The [Trace Hacker check](content/missions.md#offer-ageing-and-expiry)
   verifies both saved orders for tied expiry and NPC dispatch.
 
@@ -139,8 +141,9 @@ callback checks can continue with the existing standalone fixtures.
   both scene 2 deadlines in each saved order. The
   [Agent Directory launch replay](content/tasks.md#agent-directory-launch-rule)
   checks both orders from two saved launches and verifies the issued
-  assignment against its delivery account. Check the Directory retirement
-  follow-up alongside the full ordinary batch next. The
+  assignment against its delivery account. The [Directory retirement
+  replay](content/sessions.md#campaign-agent-status) also covers both orders
+  with the Agent attempt and all nine ordinary notifications. The
   [focused recovery replay](testing/recipes.md#counterattack-resume) checks the
   two CounterAttack callbacks from the earned raid save.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),

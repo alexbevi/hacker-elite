@@ -518,6 +518,13 @@ An already queued mission attempt can still execute for the retired Agent.
 When it shares a deadline with the Directory follow-up, the scheduler uses
 their saved insertion order. [Tied Directory callbacks](../evidence/ordinary-missions.md#directory-and-agent-attempt-at-one-deadline)
 
+The full batch replay adds all nine ordinary notifications and supplies known
+file history for the target bank. When retirement runs first, its newborn
+Agents can open accounts at the still-running bank.
+The due Agent attempt then stops the bank and the security sweep recovers it.
+When the sweep and attempt come first, the bank stays offline during the
+births. Both saved orders retain the Directory award and retirement bulletin.
+
 ### Campaign computer logs
 
 `plot-scene-v10` inherits version 9 and adds these hosts.
