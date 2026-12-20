@@ -8663,7 +8663,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -9061,6 +9061,52 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     require(saved.state()->sameWorld(state), "Directory retirements, shutdown or bulletin changed on reopen");
 }
 
+void verifyOpeningInquiryOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                              const SessionState &checkpoint, std::uint32_t deadline,
+                                              PersonId lead, PersonId runnerUp) {
+    const auto *leadPerson = checkpoint.findPerson(lead);
+    const auto *runnerPerson = checkpoint.findPerson(runnerUp);
+    require(leadPerson && runnerPerson && checkpoint.plotAgents.empty() && checkpoint.plotPersonNames.empty(),
+            "The opening inquiry replay needs two candidates before any roles have been saved");
+    const auto &home = leadPerson->localHost;
+    const auto &runnerHome = runnerPerson->localHost;
+    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
+        auto agents = ordinary.plotAgents;
+        agents.emplace("opening-lead", lead);
+        agents.emplace("opening-runner-up", runnerUp);
+        auto names = ordinary.plotPersonNames;
+        names.emplace("opening-lead", leadPerson->name);
+        names.emplace("opening-runner-up", runnerPerson->name);
+        require(published.plotAgents == agents && published.plotPersonNames == names,
+                "The tied opening inquiry lost the ranking or the investigators' saved names");
+
+        const auto *computer = published.findComputer(home);
+        const auto *host = published.findHost(home);
+        const auto *ordinaryComputer = ordinary.findComputer(home);
+        const auto *ordinaryHost = ordinary.findHost(home);
+        const auto *runnerComputer = published.findComputer(runnerHome);
+        const auto *ordinaryRunner = ordinary.findComputer(runnerHome);
+        require(computer && host && ordinaryComputer && ordinaryHost && runnerComputer && ordinaryRunner,
+                "The tied opening inquiry lost an investigator's home");
+        auto protectedComputer = *ordinaryComputer;
+        protectedComputer.layout = ComputerLayout::PlotPersonal;
+        protectedComputer.passwordChallenge = SessionPasswordChallenge{"relayarchive", 50};
+        auto protectedHost = *ordinaryHost;
+        if (!protectedHost.files)
+            protectedHost.files.emplace(0);
+        require(*computer == protectedComputer && *host == protectedHost && *runnerComputer == *ordinaryRunner,
+                "The tied opening inquiry changed the home bank or protected the wrong site");
+        require(published.messages == ordinary.messages && published.personalMail == ordinary.personalMail &&
+                    published.campaignPrograms == ordinary.campaignPrograms &&
+                    published.account == ordinary.account && published.missions == ordinary.missions &&
+                    published.links == ordinary.links && published.codes == ordinary.codes,
+                "The tied opening inquiry changed unrelated mail, programs, assignments or grants");
+    };
+    verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
+        {{1, 2}, PlotScene{1, 3}, "opening-inquiry",
+         {{"org.hackerelite.base:plot.inquiry.headline", "org.hackerelite.base:plot.inquiry.details", {}}}, 4, 12}, checkEffects);
+}
+
 void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
                              const Resources::Reader &reader, StartupScope scope) {
     const auto deadline = campaignEvent(firstSave, {1, 2});
@@ -9112,6 +9158,11 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
     const auto topScore = *world.findPerson(rank.front())->ratings.uplinkScore + 1;
     tiedWorld.findPerson(tiedLead)->ratings.uplinkScore = topScore;
     tiedWorld.findPerson(tiedRunnerUp)->ratings.uplinkScore = topScore;
+    if (scope == StartupScope::Campaign || scope == StartupScope::OpeningInquiryNotifications) {
+        verifyOpeningInquiryOrdinaryNotifications(content, reader, tiedWorld, deadline.date, tiedLead, tiedRunnerUp);
+        if (scope == StartupScope::OpeningInquiryNotifications)
+            return;
+    }
     auto tiedSchedule = std::move(*tiedWorld.worldSchedule);
     tiedWorld.worldSchedule.reset();
     (void)tiedSchedule.detachDue(tiedWorld.date);
@@ -9834,6 +9885,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Generated ARC ending tie passed\n";
             return;
         }
+        if (scope == StartupScope::OpeningInquiryNotifications) {
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
+            std::cout << "Saved opening inquiry and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::Act2CounterofferNotifications) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << "Saved Maiden Flight counteroffer and ordinary notification orders passed\n";
@@ -10501,6 +10557,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--act1-opening-inquiry-notifications") scope = StartupScope::OpeningInquiryNotifications;
             else if (option == "--act2-counteroffer-notifications") scope = StartupScope::Act2CounterofferNotifications;
             else if (option == "--act2-arunmor-launch-notifications") scope = StartupScope::Act2ArunmorLaunchNotifications;
             else if (option == "--act2-inquiry-closure-notifications") scope = StartupScope::InquiryClosureNotifications;

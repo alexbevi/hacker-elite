@@ -180,6 +180,10 @@ successor draw. A short cohort also receives the notice. Runtime v401 adds
 the availability query. The standalone bulletin, notice and fixed home
 password use original content.
 
+The saved opening inquiry replay ties scene 2 with the nine ordinary
+notifications in both orders. It checks the equal-score ranking, both saved
+names, the lead's home layout and file bank, and the scene 3 deadline on reopen.
+
 `plot-scene-v28` inherits version 27 and adds
 `agent_news(type, headline_key, details_key, saved_role) -> boolean`.
 It resolves a saved role and captures the current Agent alias in the

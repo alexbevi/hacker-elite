@@ -132,9 +132,10 @@ callback checks can continue with the existing standalone fixtures.
   [first unaligned Arunmor launch](content/sessions.md#campaign-scene-infection-launches)
   covers recovery when the security sweep follows the launch. The
   [earned Maiden Flight counteroffer](content/mail.md#maiden-flight-contact-and-counteroffer)
-  covers both saved orders and retains the separate launch deadline. Check the
-  opening inquiry's lead and runner-up selection and home protection in both
-  saved orders next. The
+  covers both saved orders and retains the separate launch deadline. The
+  [opening inquiry](content/sessions.md#first-campaign-scene) checks the
+  equal-score ranking and lead's home in both saved orders. Check the queued
+  Act 1 scene 1 and its parallel scene 2 deadlines in both orders next. The
   [focused recovery replay](testing/recipes.md#counterattack-resume) checks the
   two CounterAttack callbacks from the earned raid save.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
