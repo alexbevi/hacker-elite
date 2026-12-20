@@ -272,7 +272,7 @@ end}}''')
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
-    cases = ("directory-tie", "inquiry-tie", "arc-launch-notifications", "arc-ending-tie",
+    cases = ("directory-tie", "directory-assignment-notifications", "inquiry-tie", "arc-launch-notifications", "arc-ending-tie",
              "grand-tour-journey", "grand-tour-resume", "counterattack-resume",
              "act1-queued-opening-notifications", "act1-opening-inquiry-notifications",
              "act1-inquiry-warning-notifications", "act1-inquiry-report-notifications", "act2-inquiry-closure-notifications",

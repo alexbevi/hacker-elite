@@ -8663,7 +8663,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, QueuedOpeningNotifications, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, DirectoryAssignmentNotifications, InquiryTie, QueuedOpeningNotifications, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -9044,6 +9044,123 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
                 std::ranges::find(events, openingSequence, &WorldEvent::sequence) == events.end() &&
                 std::ranges::find(events, original) != events.end() && std::ranges::count(events, original.plot, &WorldEvent::plot) == 2,
             "Act 1 scene 1 lost its phase, isolated Revelation reset or parallel scene 2 deadline");
+}
+
+void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                                     SessionState checkpoint) {
+    constexpr PlotScene directory{12, 1};
+    const auto due = checkpoint.date + 7 * 86400;
+    const auto isAssignment = [](const SessionMission &mission) { return mission.specialMission == 10; };
+    isolateComputerActivity(checkpoint);
+    checkpoint.worldSchedule->events.clear();
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+    const auto &internal = checkpoint.initializedWorld->roles.at(InitializedComputerRole::UplinkInternal);
+    const auto *executable = checkpoint.findHost(internal)->files->at(0);
+    require(executable && executable->data.title == agentDirectoryProgram &&
+                std::ranges::none_of(checkpoint.missions, isAssignment) &&
+                !checkpoint.progress->completedObjectives.contains(10),
+            "The Directory replay needs its executable and an unissued delivery objective");
+    const auto version = executable->data.version;
+    require(checkpoint.gateway.files.insert(executable->data).has_value(),
+            "The Directory executable does not fit in the replay gateway");
+
+    for (const bool directoryFirst : {true, false}) {
+        auto branch = checkpoint;
+        const auto scheduleOrdinary = [&](SessionState &state, std::uint32_t date) {
+            for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
+                state.worldSchedule->insert(kind, date);
+            state.loanInterestNext = date;
+        };
+        scheduleOrdinary(branch, directoryFirst ? due + 86400 : due);
+        const auto storage = saveCampaignBranch(content, branch,
+            directoryFirst ? "directory-assignment-before-notifications" : "directory-assignment-after-notifications");
+        auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &launchState = *game.state();
+        const auto sequence = launchState.worldSchedule->nextSequence;
+        const auto seed = launchState.randomSeed;
+        for (int launch = 0; launch < 2; ++launch) {
+            const auto task = game.runInstalledSoftware(agentDirectoryProgram, version, content, "en");
+            require(task.has_value(), "The Directory executable did not launch from the gateway");
+            game.openAgentDirectory(*task, content);
+            require(game.tasks()->remove(*task), "The Directory task could not be closed between launches");
+        }
+        const auto &launched = *launchState.worldSchedule;
+        const auto isLaunch = [&](const WorldEvent &event) { return event.plot == directory; };
+        require(launchState.randomSeed == seed && launched.nextSequence == sequence + 2 &&
+                    std::ranges::count_if(launched.events, isLaunch) == 2 &&
+                    std::ranges::all_of(launched.events | std::views::filter(isLaunch), [&](const auto &event) {
+                        return event.date == due && event.sequence >= sequence && event.sequence <= sequence + 1;
+                    }), "Opening the Directory twice did not earn two deadlines at the same date");
+        if (directoryFirst) {
+            std::erase_if(launchState.worldSchedule->events, [&](const auto &event) { return !isLaunch(event); });
+            scheduleOrdinary(launchState, due);
+        }
+        launchState.date = due;
+        launchState.worldNextUpdate = due - 1;
+        const auto expectedQueue = *launchState.worldSchedule;
+        game.save(storage, content);
+        auto saved = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        require(saved.state()->sameWorld(launchState), "The earned Directory deadlines changed on reopen");
+        game.publish(saved, content);
+        auto &world = *game.state();
+        auto equal = game.prepareWorldUpdate();
+        game.commitSecurity(equal);
+        require(world.worldSchedule == expectedQueue && std::ranges::none_of(world.missions, isAssignment),
+                "The Directory assignment ran at deadline equality");
+
+        world.date = due + 1;
+        world.worldNextUpdate = due;
+        const auto before = world;
+        auto update = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "The Directory assignment published before commit");
+        game.commitSecurity(update);
+        require(std::ranges::count_if(world.missions, isAssignment) == 1 &&
+                    world.plotPhase == before.plotPhase && world.progress == before.progress &&
+                    world.campaignPrograms == before.campaignPrograms &&
+                    std::ranges::none_of(world.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }),
+                "The tied Directory deadlines issued an extra assignment or changed campaign progression");
+        const auto &mission = *std::ranges::find_if(world.missions, isAssignment);
+        require(mission.difficulty == 0 && mission.payment == 10 && mission.links == std::vector{mission.target} &&
+                    mission.codes.size() == 1 && mission.codes.front().address == mission.target &&
+                    std::ranges::find(world.links, mission.target) != world.links.end() &&
+                    std::ranges::find(world.codes, mission.codes.front()) != world.codes.end() &&
+                    (directoryFirst ? mission.id == before.missionBoard->nextMissionId
+                                    : mission.id + 1 == world.missionBoard->nextMissionId),
+                "The tied Directory assignment lost its terms, grants or place in mission ID order");
+
+        const auto *computer = world.findComputer(mission.target);
+        const auto *host = world.findHost(mission.target);
+        require(computer && computer->layout == ComputerLayout::FileServer &&
+                    mission.contact == "internal@" + computer->company + ".net" && host && host->files,
+                "The tied Directory assignment did not identify its employer's delivery server");
+        const auto *previous = before.findHost(mission.target);
+        require(previous ? previous->files == host->files : *host->files == FileBank{100},
+                "The tied Directory callback changed an existing delivery bank or populated a new one");
+
+        const auto access = parseAccessCode(mission.codes.front().value);
+        const auto accounts = computer->accounts();
+        require(access && std::ranges::count_if(accounts, [&](const auto &account) {
+                    return account.name == access->key && account.password == access->code && account.security == 3;
+                }) == 1, "The tied Directory grant does not identify one saved delivery account");
+        require(mission.details.key == "org.hackerelite.base:plot.directory.credentialed-briefing" &&
+                    mission.details.arguments == MessageArguments{{"address", mission.target}, {"contact", mission.contact},
+                        {"login", std::string(access->key)}, {"password", std::string(access->code)}},
+                "The Directory briefing does not match the issued grant");
+
+        const auto &events = world.worldSchedule->events;
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+            const auto next = std::ranges::find(events, kind, &WorldEvent::kind);
+            require(next != events.end() && std::ranges::count(events, kind, &WorldEvent::kind) == 1 &&
+                        next->date > world.date && next->sequence >= expectedQueue.nextSequence,
+                    "The tied Directory assignment lost an ordinary successor");
+        }
+        game.save(storage, content);
+        const auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world), "The Directory assignment or delivery account changed on reopen");
+    }
 }
 
 void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const SessionState &firstSave,
@@ -10009,6 +10126,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                                  "Saved inquiry callback orders passed\n");
             return;
         }
+        if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryAssignmentNotifications) {
+            verifyDirectoryAssignmentOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
+            if (scope == StartupScope::DirectoryAssignmentNotifications) {
+                std::cout << "Earned Directory assignment and ordinary notification orders passed\n";
+                return;
+            }
+        }
         if (scope == StartupScope::Campaign || scope == StartupScope::DirectoryTie) {
             for (const bool retirementFirst : {true, false})
                 verifyDirectoryFollowUpWithAgentBirths(*shared->content, state, shared->resources->reader(), retirementFirst);
@@ -10649,6 +10773,7 @@ int main(int argc, char **argv) {
             if (option == "--authored-lan") scope = StartupScope::AuthoredLan;
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
+            else if (option == "--directory-assignment-notifications") scope = StartupScope::DirectoryAssignmentNotifications;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
             else if (option == "--act1-queued-opening-notifications") scope = StartupScope::QueuedOpeningNotifications;
             else if (option == "--act1-opening-inquiry-notifications") scope = StartupScope::OpeningInquiryNotifications;

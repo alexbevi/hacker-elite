@@ -320,6 +320,10 @@ It adds the assignment and grants the delivery server's link and credentials.
 Its briefing lists that same address, login and password, the 50,000-credit
 ceiling and the terms for partial delivery and abandonment. Later callbacks
 skip the employer draw if the assignment is already active or complete.
+The saved replay opens the Directory twice and ties both deadlines with the
+nine ordinary notifications. Both orders issue one assignment, and its
+briefing and grants identify the same saved File Server account.
+
 [Delivery settlement](mail.md#directory-delivery-claims)
 runs when the Player sends the employer a matching claim. The successful
 award schedules the [status and news follow-up](sessions.md#campaign-agent-status).
