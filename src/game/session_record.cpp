@@ -1879,6 +1879,9 @@ const char *sessionRecordCode(SessionRecordCode code) {
     return "invalid-fields";
 }
 SessionRecordError::SessionRecordError(SessionRecordCode code) : std::runtime_error(sessionRecordCode(code)), _code(code) {}
+MissingMissionDefinition::MissingMissionDefinition(std::string_view id)
+    : std::runtime_error("Missing saved mission definition '" + std::string(id) + "'") {}
+
 std::uint64_t Debug::sessionRecordEncodes() noexcept { return recordEncodes; }
 
 std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const ContentSet &content) {
@@ -2127,13 +2130,23 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         supported(profile);
         const auto version = unsigned32(body.at("version"));
         auto result = state(body.at("state"), std::move(profile), version);
+        const auto requireDefinition = [&](const SessionMission &mission) {
+            if (!mission.definition) return;
+            require(validMissionDefinitionId(*mission.definition));
+            if (!content.missions().contains(*mission.definition))
+                throw MissingMissionDefinition(*mission.definition);
+        };
+        for (const auto &mission : result.missions) requireDefinition(mission);
+        if (result.missionBoard)
+            for (const auto &offer : result.missionBoard->offers) requireDefinition(offer.mission);
         result.validate(content);
         if (version < 90 && result.initializedWorld) {
             const auto market = result.initializedWorld->roles.find(InitializedComputerRole::StockMarket);
             if (market != result.initializedWorld->roles.end()) (void)result.findComputer(market->second)->accounts();
         }
         return result;
-    } catch (const SessionRecordError &) { throw; }
+    } catch (const MissingMissionDefinition &) { throw; }
+    catch (const SessionRecordError &) { throw; }
     catch (const std::exception &) { fail(); }
 }
 }

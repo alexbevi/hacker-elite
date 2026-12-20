@@ -43,6 +43,7 @@ int main(int argc, char *argv[]) {
             } else {
                 output = {{"sha256", content.sha256()}, {"record", nlohmann::json::parse(content.canonical())},
                           {"providers", content.providers()}, {"packs", content.catalogs().order()}};
+                if (!content.missions().empty()) output["missions"] = content.missions();
             }
             std::cout << output.dump() << '\n';
             return 0;

@@ -87,7 +87,7 @@ class BehaviorSelection(unittest.TestCase):
             write_json(folder / "manifest.json", manifest)
         selection = self.selected()
         self.assertEqual(selection, self.selected(directories=self.directories[::-1]))
-        self.assertEqual(selection["record"]["missions"], {
+        self.assertEqual(selection["missions"], {
             "org.example.custom:survey": CUSTOM,
             "org.example.flow:survey": OWNER,
         })

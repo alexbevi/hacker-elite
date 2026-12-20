@@ -303,10 +303,13 @@ def legal_news_body(body):
     return body
 
 
-def custom(root, state_schema=None):
+def custom(root, state_schema=None, mission_fixture=False):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
     manifest["behaviors"]["initialize"]["state_schema"] = state_schema
+    if mission_fixture:
+        manifest["requires"].append("mission-contributions-v1")
+        manifest["missions"] = {"relay": "initialize"}
     write_json(root / "manifest.json", manifest)
     for locale in ["en", "fr"]:
         path = root / f"locales/{locale}.json"
@@ -2033,7 +2036,7 @@ if __name__ == "__main__":
             prefix="hacker élite record contract "
         ) as directory:
             root = Path(directory)
-            custom(root / "custom")
+            custom(root / "custom", mission_fixture=True)
             custom(root / "stateful", state_schema=1)
             path = root / "private.state0"
             scope = [flag for flag in ("--all-file-theft", "--financial-records", "--revelation") if flag in sys.argv]

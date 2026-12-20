@@ -116,6 +116,44 @@ class SessionOpening(unittest.TestCase):
         self.assertEqual(len(restored["messages"]), 1)
         self.assertEqual(len(restored["missions"]), 1)
 
+    def test_restore_requires_the_saved_mission_definition(self):
+        from gameplay_pack_fixture import gameplay_pack
+        from catalog_fixture import write_json
+
+        path = self.root / "survey-pack"
+        manifest = gameplay_pack(path)
+        manifest["id"] = "org.example.survey"
+        manifest["requires"].append("mission-contributions-v1")
+        manifest["missions"] = {"relay": "sample.flow"}
+        write_json(path / "manifest.json", manifest)
+
+        self.invoke()
+        saved = self.profiles / "Agent.state0"
+        body = json.loads(saved.read_bytes()[8:-4])
+        body["version"] = 141
+        body["state"]["generation"] += 1
+        mission = body["state"]["missions"][0]
+        mission["definition"] = "org.example.survey:relay"
+        mission["description"] = {
+            "behavior": "org.example.survey:sample.flow",
+            "key": "org.example.survey:sample.text",
+            "arguments": {},
+            "references": {},
+        }
+        (self.profiles / "Agent.state1").write_bytes(records.record(body))
+        self.invoke(readonly=True, error="org.example.survey:relay")
+
+        manifest["missions"] = {"another-job": "sample.flow"}
+        write_json(path / "manifest.json", manifest)
+        self.invoke(packs=[BASE, path], readonly=True, error="org.example.survey:relay")
+
+        manifest["missions"] = {"relay": "sample.flow"}
+        write_json(path / "manifest.json", manifest)
+        restored = self.invoke(packs=[BASE, path], readonly=True)
+        self.assertEqual(restored["opening"]["origin"], "restored")
+        self.assertEqual(restored["generation"], body["state"]["generation"])
+        self.assertEqual(restored["missions"][0]["id"], mission["id"])
+
     def test_selected_player_runtime_survives_restart_and_does_not_rewrite_slots(self):
         from gameplay_pack_fixture import gameplay_pack
         from catalog_fixture import write_json

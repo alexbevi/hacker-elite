@@ -2678,6 +2678,10 @@ Structural conversion accepts bodies 1 through 141. Body 141 can store
 [mission definition ID](manifest.md#mission-declarations) alongside the existing
 numeric instance ID. Multiple instances can use one definition. Older jobs
 have no definition field. Body 141 accepts either existing RNG representation.
+Restore requires each saved definition in the active selection. A missing ID
+rejects opening with the qualified name before resolving mission text. Restore
+the pack or a compatible release that declares the ID and retry. This failure
+does not recover an older slot or mutate the saved files.
 
 Body 140 stores
 `random_state` as an object with algorithm `linux-glibc`, ring index

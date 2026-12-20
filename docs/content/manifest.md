@@ -39,8 +39,9 @@ The selection qualifies both IDs with the pack ID. Two packs can declare
 `survey` independently. Duplicate local IDs and missing behaviors fail at
 load. Registration only resolves declarations. It leaves Lua activation and
 gameplay dispatch to the caller and adds no playable offers. Mission
-declarations enter the pack and selection gameplay records. Records for
-packs and selections without contributions retain their existing shape.
+declarations enter the pack gameplay record and affect the resolved gameplay
+fingerprint through the pack digest. The pack probe lists resolved missions
+alongside the gameplay record when contributions are selected.
 
 ## Implemented M4a manifest and plain catalogs
 

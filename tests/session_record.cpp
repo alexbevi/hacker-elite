@@ -1923,7 +1923,7 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
 void missionDefinitionRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto original = state;
-    state.missions.front().definition = "org.example.survey:relay";
+    state.missions.front().definition = "org.example.session:relay";
     auto offered = state.missions.front();
     offered.id = state.missionBoard->nextMissionId++;
     state.missionBoard->offers.push_back({offered, state.date, offered.description, 3, 4});

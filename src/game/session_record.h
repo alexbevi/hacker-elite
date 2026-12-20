@@ -18,6 +18,10 @@ public:
 private:
     SessionRecordCode _code;
 };
+class MissingMissionDefinition : public std::runtime_error {
+public:
+    explicit MissingMissionDefinition(std::string_view id);
+};
 // Records require a nonzero saved generation. Neither operation executes rules,
 // mutates caller state nor writes files. Record bytes contain private credentials.
 // Encoding also requires a prepared interest deadline. Older decoding retains
