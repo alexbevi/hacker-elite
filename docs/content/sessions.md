@@ -1035,6 +1035,10 @@ scaled R(12) hour draw. The [ShinyHammer reply](mail.md#shinyhammer-reply)
 can also queue scene 12. That scene advances the phase and publishes a
 type-0 report on the disruption at Arunmor's LAN. It schedules no successor.
 [Act 5 scene 1](#revelation-launch-warning) is a separate deadline.
+The saved ShinyHammer replay ties issue with all nine ordinary notifications.
+Both orders preserve the ARC assignment and its ten new Faith files, or the
+Arunmor Faith floor and report deadline. The launch warning and existing access
+survive reopening in all four branches.
 
 [Native scene and factory](../evidence/ordinary-missions.md#shiny-hammer-assignment)
 [Paired ShinyHammer assignments](../evidence/ordinary-missions.md#paired-shinyhammer-assignments)

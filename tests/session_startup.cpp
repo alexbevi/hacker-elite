@@ -1729,10 +1729,128 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
     verifyActFiveOpening(game, content, storage, reader);
 }
 
+void checkShinyHammerAssignment(const SessionMission &mission) {
+    require(mission.specialMission == 8 && mission.type == 0 && mission.difficulty == 15 &&
+                mission.payment == 30000 && mission.contact == "internal@ARC.net" && !mission.contactTerms &&
+                mission.links.empty() && mission.codes.empty(),
+            "ShinyHammer lost its direct assignment or attached an access grant");
+}
+
+void verifyShinyHammerOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                            SessionState checkpoint, std::uint32_t deadline) {
+    constexpr PlotScene issue{4, 9}, report{4, 12}, warning{5, 1};
+    constexpr auto objective = std::optional{8u};
+    constexpr std::uint32_t hour = 3600;
+    constexpr std::uint32_t day = 24 * hour;
+    const auto site = std::ranges::find(checkpoint.companyWorld->computers, "Arunmor Local Area Network", &SessionComputer::name);
+    require(site != checkpoint.companyWorld->computers.end(), "The ShinyHammer tie needs the Arunmor LAN");
+    const auto address = site->address;
+    const auto *host = checkpoint.findHost(address);
+    require(host && host->files, "The ShinyHammer tie needs the LAN file bank");
+    const auto oldBank = *host->files;
+    isolateComputerActivity(checkpoint);
+    checkpoint.setCampaignProgramVersion("faith", 0.5f);
+    checkpoint.bootComplete = true;
+    checkpoint.date = deadline;
+    checkpoint.worldNextUpdate = deadline - 1;
+    checkpoint.loanInterestNext = deadline;
+    checkpoint.worldSchedule->events.clear();
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+
+    for (const bool arc : {false, true}) {
+        for (const bool hammerFirst : {true, false}) {
+            auto branch = checkpoint;
+            branch.campaignState.set(baseCampaignOwner, campaignFactionKey, arc ? -1 : 1);
+            auto &schedule = *branch.worldSchedule;
+            if (hammerFirst) schedule.insertPlotScene(deadline, issue);
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+            if (!hammerFirst) schedule.insertPlotScene(deadline, issue);
+            const auto storage = saveCampaignBranch(content, branch,
+                std::string(arc ? "arc-shiny-hammer" : "arunmor-shiny-hammer") + (hammerFirst ? "-first" : "-last"));
+            auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+            GameSession game;
+            game.publish(opening, content);
+            auto &world = *game.state();
+            auto equal = game.prepareWorldUpdate();
+            require(equal.dispatchesWorld(), "The ShinyHammer equality check did not reach the scheduler");
+            game.commitSecurity(equal);
+            require(world.worldSchedule == schedule && world.missions == branch.missions &&
+                        *world.findHost(address)->files == oldBank && world.campaignProgramVersion("faith") == 0.5f,
+                    "ShinyHammer or an ordinary notification ran at deadline equality");
+
+            world.date = deadline + 1;
+            world.worldNextUpdate = deadline;
+            const auto before = world;
+            auto due = game.prepareWorldUpdate();
+            require(world.sameWorld(before), "The tied ShinyHammer issue published before commit");
+            game.commitSecurity(due);
+            const auto &events = world.worldSchedule->events;
+            const auto &files = *world.findHost(address)->files;
+            require(world.plotPhase == issue && world.codes == before.codes && world.links == before.links &&
+                        std::ranges::count(world.missions, objective, &SessionMission::specialMission) == (arc ? 1 : 0) &&
+                        std::ranges::none_of(world.missionBoard->offers, [&](const auto &offer) {
+                            return offer.mission.specialMission == objective;
+                        }) &&
+                        std::ranges::count(events, std::optional{warning}, &WorldEvent::plot) == 1 &&
+                        std::ranges::count(events, std::optional{report}, &WorldEvent::plot) == (arc ? 0 : 1) &&
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }),
+                    "The ShinyHammer batch changed access or published the wrong faction handoff");
+
+            const auto &launch = campaignEvent(world, warning);
+            const auto checkDate = [&](const WorldEvent &event, std::uint32_t earliest, std::uint32_t hours) {
+                return event.date >= earliest && event.date < earliest + hours * hour &&
+                    (event.date - earliest) % hour == 0 && event.sequence >= schedule.nextSequence;
+            };
+            require(checkDate(launch, world.date + 10 * day, 12), "ShinyHammer lost its launch warning");
+            auto firstPlotSequence = launch.sequence;
+            if (arc) {
+                checkShinyHammerAssignment(*std::ranges::find(world.missions, objective, &SessionMission::specialMission));
+                require(files.nextId() == oldBank.nextId() + 10 &&
+                            std::ranges::all_of(oldBank.entries(), [&](const auto &old) {
+                                return !old || (files.find(old->id) && *files.find(old->id) == *old);
+                            }) &&
+                            world.campaignProgramVersion("faith") == 0.5f &&
+                            world.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") ==
+                                before.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved"),
+                        "ARC ShinyHammer rewrote existing files or resolved its own assignment");
+                for (int index = 0; index < 10; ++index) {
+                    const auto name = "Arun-FAITH " + std::to_string(index) + ".dat";
+                    require(std::ranges::count_if(files.entries(), [&](const auto &row) {
+                        return row && row->id >= oldBank.nextId() && row->data.title == name && row->data.type == 1 &&
+                            row->data.size >= 1 && row->data.size <= 10 && row->data.encrypted >= 0 &&
+                            row->data.encrypted < 5;
+                    }) == 1, "The ARC ShinyHammer handoff lost a numbered Faith file");
+                }
+            } else {
+                const auto &outcome = campaignEvent(world, report);
+                require(checkDate(outcome, world.date, 3) && outcome.sequence + 1 == launch.sequence &&
+                            files == oldBank && world.missions == before.missions &&
+                            world.campaignProgramVersion("faith") == 0.2f &&
+                            world.campaignState.get(baseCampaignOwner, "shiny-hammer-resolved") == 1,
+                        "The Arunmor ShinyHammer handoff lost the Faith floor or report");
+                firstPlotSequence = outcome.sequence;
+            }
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+                const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+                if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                    event->date <= world.date || event->sequence < schedule.nextSequence ||
+                    (hammerFirst ? event->sequence <= launch.sequence : event->sequence >= firstPlotSequence))
+                    throw std::runtime_error("The ShinyHammer batch lost or reordered the successor for " +
+                                             std::string(worldEventKindName(kind)));
+            }
+            game.save(storage, content);
+            auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+            require(reopened.state()->sameWorld(world), "Reopening changed the tied ShinyHammer handoff");
+        }
+    }
+}
+
 void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                            const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {4, 9});
+    verifyShinyHammerOrdinaryNotifications(content, reader, world, deadline.date);
     const auto site = std::ranges::find(world.companyWorld->computers, "Arunmor Local Area Network", &SessionComputer::name);
     require(site != world.companyWorld->computers.end(), "The ShinyHammer fixture lacks the Arunmor LAN");
     const auto address = site->address;
@@ -1742,10 +1860,10 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
     };
     const auto checkAssignment = [&](const SessionState &state) {
         const auto mission = assignment(state);
-        require(mission != state.missions.end() && mission->type == 0 && mission->difficulty == 15 &&
-                    mission->payment == 30000 && mission->contact == "internal@ARC.net" && !mission->contactTerms &&
-                    mission->links.empty() && mission->codes.empty() && state.links == world.links && state.codes == world.codes,
-                "ShinyHammer lost its direct assignment or published unintended access");
+        require(mission != state.missions.end(), "ShinyHammer lost its direct assignment");
+        checkShinyHammerAssignment(*mission);
+        require(state.links == world.links && state.codes == world.codes,
+                "ShinyHammer published unintended access");
         require(std::ranges::none_of(state.missionBoard->offers, [](const auto &row) { return row.mission.specialMission == 8; }),
                 "ShinyHammer also published a board offer");
     };
@@ -7982,7 +8100,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
-                          Act4InfiltrationNotifications,
+                          Act4InfiltrationNotifications, Act4ShinyHammerNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -9068,6 +9186,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 4 Infiltration and ordinary notification orders passed\n";
             return;
         }
+        if (scope == StartupScope::Act4ShinyHammerNotifications) {
+            verifyShinyHammerOrdinaryNotifications(*shared->content, shared->resources->reader(), state, state.date);
+            std::cout << "Saved Act 4 ShinyHammer and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcLaunchNotifications) {
             verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             std::cout << "ARC launch and ordinary notification orders passed\n";
@@ -9731,6 +9854,7 @@ int main(int argc, char **argv) {
             else if (option == "--act4-darwin-notifications") scope = StartupScope::Act4DarwinNotifications;
             else if (option == "--act4-jury-notifications") scope = StartupScope::Act4JuryNotifications;
             else if (option == "--act4-infiltration-notifications") scope = StartupScope::Act4InfiltrationNotifications;
+            else if (option == "--act4-shinyhammer-notifications") scope = StartupScope::Act4ShinyHammerNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
