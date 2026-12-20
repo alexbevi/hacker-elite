@@ -1416,7 +1416,15 @@ retain 33 namespaces with up to 65 signed 64-bit integer values each. This
 allows migration of the legacy faction when the previous limits are full.
 A missing key returns the caller's default. Zero is a stored value.
 
-C++ saves the namespaces in body 125 and applies host writes to the same
+With `campaign-state-text-v1`, the same namespace also supports
+`campaign_state_get_text(key, default) -> string` and
+`campaign_state_set_text(key, value) -> nil`. Text and defaults are NUL-free
+UTF-8 up to 255 bytes. Empty text is a stored value. A key retains its
+original type. Reading or overwriting it with the other type fails the rule.
+Values share the same namespace and key limits as integers.
+
+Body 144 stores mixed text and integer values. Older bodies retain their
+integer-only representation. C++ applies host writes to the same
 private transaction as the rest of the callback. A failed transaction leaves
 saved values intact. Returning false from a site visit or from a version 14
 reply discards its writes. An inactive pack's values remain in the save and

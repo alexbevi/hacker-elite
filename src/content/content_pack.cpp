@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v504";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v505";
 
 namespace {
 
@@ -230,6 +230,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "campaign-infection-headlines-v1",
     "campaign-program-versions-v1",
     "campaign-state-v1",
+    "campaign-state-text-v1",
     "campaign-version-report-v1",
     "campaign-winning-code-v1",
     "faith-local-v1",
@@ -688,6 +689,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("mission-contact-v2") && !gameplay) fail(context, "mission-contact-v2 requires behaviors-v1");
     if (features.contains("mission-contact-facts-v1") && !gameplay) fail(context, "mission-contact-facts-v1 requires behaviors-v1");
     if (features.contains("mission-expiry-v1") && !gameplay) fail(context, "mission-expiry-v1 requires behaviors-v1");
+    if (features.contains("campaign-state-text-v1") && !(gameplay && features.contains("campaign-state-v1")))
+        fail(context, "campaign-state-text-v1 requires behaviors-v1 and campaign-state-v1");
     if (features.contains("world-housekeeping-v1") && !features.contains("mission-expiry-v1"))
         fail(context, "world-housekeeping-v1 requires mission-expiry-v1");
     if (features.contains("rating-change-v1") && !gameplay) fail(context, "rating-change-v1 requires behaviors-v1");

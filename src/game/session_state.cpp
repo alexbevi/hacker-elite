@@ -56,27 +56,47 @@ bool validPlotRole(std::string_view role) {
             (value >= '0' && value <= '9') || value == '.' || value == '_' || value == '-';
     });
 }
-std::optional<std::int64_t> CampaignState::get(std::string_view owner, std::string_view key) const {
+const CampaignState::Value *CampaignState::find(std::string_view owner, std::string_view key) const {
     if (!validPlotRole(key)) throw std::invalid_argument("Invalid campaign state key");
     const auto found = _owners.find(owner);
-    if (found == _owners.end()) return {};
+    if (found == _owners.end()) return nullptr;
     const auto entry = found->second.find(key);
-    if (entry == found->second.end()) return {};
-    return entry->second;
+    return entry == found->second.end() ? nullptr : &entry->second;
 }
-void CampaignState::set(std::string_view owner, std::string_view key, std::int64_t value) {
+std::optional<std::int64_t> CampaignState::get(std::string_view owner, std::string_view key) const {
+    if (const auto *value = find(owner, key)) return std::get<std::int64_t>(*value);
+    return {};
+}
+std::optional<std::string> CampaignState::getText(std::string_view owner, std::string_view key) const {
+    if (const auto *value = find(owner, key)) return std::get<std::string>(*value);
+    return {};
+}
+void CampaignState::set(std::string_view owner, std::string_view key, Value value) {
     if (!validContentPackId(owner) || !validPlotRole(key))
         throw std::invalid_argument("Invalid campaign state owner or key");
+    if (const auto *text = std::get_if<std::string>(&value);
+        text && (text->size() > maxTextBytes || text->find('\0') != text->npos || !validUtf8(*text)))
+        throw std::invalid_argument("Invalid campaign state text");
     auto found = _owners.find(owner);
     if (found == _owners.end()) {
         if (_owners.size() == maxOwners) throw std::length_error("Too many campaign state owners");
-        _owners.emplace(std::string(owner), Values{{std::string(key), value}});
+        _owners.emplace(std::string(owner), Values{{std::string(key), std::move(value)}});
         return;
     }
     auto &values = found->second;
-    if (values.size() == maxValuesPerOwner && !values.contains(key))
+    const auto entry = values.find(key);
+    if (entry != values.end() && entry->second.index() != value.index())
+        throw std::invalid_argument("Campaign state key already has a different type");
+    if (values.size() == maxValuesPerOwner && entry == values.end())
         throw std::length_error("Too many campaign state values");
-    values.insert_or_assign(std::string(key), value);
+    values.insert_or_assign(std::string(key), std::move(value));
+}
+bool CampaignState::hasText() const {
+    return std::ranges::any_of(_owners, [](const auto &owner) {
+        return std::ranges::any_of(owner.second, [](const auto &value) {
+            return std::holds_alternative<std::string>(value.second);
+        });
+    });
 }
 std::string_view personalMailStatusName(SessionPersonalMail::Status status) {
     switch (status) {

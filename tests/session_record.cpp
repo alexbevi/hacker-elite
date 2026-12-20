@@ -3521,6 +3521,29 @@ void campaignStateRecords(SessionState state, const ContentSet &content) {
                 decodeSessionRecord(bytes, state.profile, content).sameWorld(migrated),
             "Campaign state did not round trip with the legacy flag retired");
 
+    auto mixed = migrated;
+    mixed.campaignState.set("org.example.text", "clue", std::string("128.185.0.4"));
+    mixed.campaignState.set("org.example.text", "empty", std::string{});
+    const auto mixedBytes = encodeSessionRecord(mixed, content);
+    auto mixedBody = Json::parse(mixedBytes.begin() + 8, mixedBytes.end() - 4);
+    const auto decoded = decodeSessionRecord(mixedBytes, state.profile, content);
+    require(mixedBody["version"] == 144 && decoded.sameWorld(mixed) &&
+                decoded.campaignState.getText("org.example.text", "clue") == "128.185.0.4" &&
+                decoded.campaignState.getText("org.example.text", "empty") == "" &&
+                !decoded.campaignState.getText("org.example.other", "empty") &&
+                decoded.campaignState.get("org.example.other", "clue") == INT64_MAX,
+            "Campaign text changed an integer, namespace, or absent value on roundtrip");
+    try {
+        mixed.campaignState.set("org.example.text", "clue", 7);
+        require(false, "A stored string accepted an integer update");
+    } catch (const std::invalid_argument &) {}
+    mixedBody["version"] = 143;
+    rejects([&] { decodeSessionRecord(wireFrame(mixedBody), state.profile, content); }, SessionRecordCode::InvalidFields);
+    mixedBody["version"] = 144;
+    mixedBody["state"]["campaign_state"]["org.example.text"]["clue"] =
+        std::string(CampaignState::maxTextBytes + 1, 'x');
+    rejects([&] { decodeSessionRecord(wireFrame(mixedBody), state.profile, content); }, SessionRecordCode::InvalidFields);
+
     auto full = body;
     full["version"] = 124;
     full["state"]["plot_faction"] = -1;

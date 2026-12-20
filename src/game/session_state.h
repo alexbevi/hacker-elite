@@ -546,16 +546,21 @@ struct SessionCampaignVictory {
 
 class CampaignState {
 public:
-    using Values = std::map<std::string, std::int64_t, std::less<>>;
+    using Value = std::variant<std::int64_t, std::string>;
+    using Values = std::map<std::string, Value, std::less<>>;
     static constexpr std::size_t maxOwners = 33;
     static constexpr std::size_t maxValuesPerOwner = 65;
+    static constexpr std::size_t maxTextBytes = 255;
 
     std::optional<std::int64_t> get(std::string_view owner, std::string_view key) const;
-    void set(std::string_view owner, std::string_view key, std::int64_t value);
+    std::optional<std::string> getText(std::string_view owner, std::string_view key) const;
+    void set(std::string_view owner, std::string_view key, Value value);
+    bool hasText() const;
     const auto &owners() const { return _owners; }
     bool operator==(const CampaignState &) const = default;
 
 private:
+    const Value *find(std::string_view owner, std::string_view key) const;
     std::map<std::string, Values, std::less<>> _owners;
 };
 

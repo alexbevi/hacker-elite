@@ -69,6 +69,19 @@ void appendCampaignStateHosts(std::vector<ScriptHostFunction> &hosts, CampaignSt
         state.set(owner, std::get<std::string>(args[0]), std::get<std::int64_t>(args[1]));
         return {};
     }});
+    if (!selected.requirements.contains("campaign-state-text-v1")) return;
+    hosts.push_back({"campaign_state_get_text", {String, String}, String, [&state, owner, active](auto args) -> ScriptValue {
+        active();
+        const auto &fallback = std::get<std::string>(args[1]);
+        require(fallback.size() <= CampaignState::maxTextBytes && fallback.find('\0') == fallback.npos &&
+                    validUtf8(fallback), "Invalid campaign state text default");
+        return state.getText(owner, std::get<std::string>(args[0])).value_or(fallback);
+    }});
+    hosts.push_back({"campaign_state_set_text", {String, String}, Nil, [&state, owner, active](auto args) -> ScriptValue {
+        active();
+        state.set(owner, std::get<std::string>(args[0]), std::get<std::string>(args[1]));
+        return {};
+    }});
 }
 std::int32_t integer(const ScriptValue &value) {
     const auto number = std::get<std::int64_t>(value);

@@ -1527,7 +1527,9 @@ Json stateJson(const SessionState &state, unsigned version) {
         if (const auto stored = state.campaignProgramVersion("faith")) result["plot_faith_version"] = *stored;
     }
     if (state.plotPhase) result["plot_phase"] = {{"act", state.plotPhase->act}, {"scene", state.plotPhase->scene}};
-    if (!state.campaignState.owners().empty()) result["campaign_state"] = state.campaignState.owners();
+    for (const auto &[owner, values] : state.campaignState.owners())
+        for (const auto &[key, value] : values)
+            result["campaign_state"][owner][key] = std::visit([](const auto &entry) { return Json(entry); }, value);
     if (state.hasCampaignVersionReport()) {
         Json rows = Json::array();
         for (const auto &row : state.campaignVersionReport)
@@ -1662,7 +1664,10 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         require(owners.is_object() && !owners.empty() && owners.size() <= maxOwners);
         for (const auto &[owner, values] : owners.items()) {
             require(values.is_object() && !values.empty() && values.size() <= maxValues);
-            for (const auto &[key, value] : values.items()) result.campaignState.set(owner, key, signed64(value));
+            for (const auto &[key, value] : values.items()) {
+                if (version >= 144 && value.is_string()) result.campaignState.set(owner, key, string(value));
+                else result.campaignState.set(owner, key, signed64(value));
+            }
         }
     }
     if (version >= 110 && version < 125 && value.contains("plot_faction")) {
@@ -2103,6 +2108,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             version = 142;
         if (value.worldSchedule && value.worldSchedule->firstDeadline(WorldEventKind::MissionDeadline))
             version = 143;
+        if (value.campaignState.hasText()) version = 144;
         std::vector<std::uint8_t> bytes;
         {
             const Json body{{"version", version}, {"encoding", "UTF-8"},
@@ -2128,7 +2134,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 143))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 144))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
