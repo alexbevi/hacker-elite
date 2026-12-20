@@ -202,7 +202,9 @@ mechanism. [Claims](mail.md#remove-computer-completion-mail) remain tied to the
 selected news predicate. [Generation checks](../../tests/remove_computer_generation.py)
 retain independent numeric/birth coverage and reopen separate copies of the
 same generated offer for Accept and Contact. Both preserve the offer ID and
-mainframe target through assignment and reload. The
+mainframe target through assignment and reload. A separate saved board keeps
+the generated offer at exactly 30 days, then expires it and rejects a prepared
+Accept. Reopening preserves the expiry and the generated mainframe. The
 [NPC shutdown check](../../tests/npc_shutdown_attempt.cpp) follows a default
 generated offer through age-based uptake and a saved attempt against its
 captured target. The

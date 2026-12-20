@@ -129,6 +129,9 @@ void matrix(const fs::path &data,const fs::path &base,const fs::path &root){
     }
     std::ofstream(root/"observed.json")<<outputs.dump();
 }
+void verifyGeneratedOfferExpiry(const ContentSet &content, const Resources::Reader &reader,
+                                const SessionStorage &storage, const SessionState &checkpoint);
+
 void live(const fs::path &data,const fs::path &base,const fs::path &root,std::string_view mode){
     const bool restore = mode.starts_with("--restore");
     const bool collision = mode == "--offline-collision" || mode == "--restore-collision";
@@ -189,6 +192,11 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     game.save(storage, content);
     const auto boardCheckpoint = state;
     const auto offer = state.missionBoard->offers.front().mission;
+    if (mode == "--live") {
+        const auto expiryHome = root / "mainframe-expiry-profiles";
+        fs::copy(home, expiryHome, fs::copy_options::recursive);
+        verifyGeneratedOfferExpiry(content, resources.reader(), SessionStorage(expiryHome), boardCheckpoint);
+    }
     auto contactHome = home;
     contactHome += "-contact";
     fs::copy(home, contactHome, fs::copy_options::recursive);
@@ -418,8 +426,8 @@ void verifyGeneratedRemoveUserRankGate(const ContentSet &content, const Resource
             "Remove User rank denial changed on reload");
 }
 
-void verifyGeneratedPersonOfferExpiry(const ContentSet &content, const Resources::Reader &reader,
-                                     const SessionStorage &storage, const SessionState &checkpoint) {
+void verifyGeneratedOfferExpiry(const ContentSet &content, const Resources::Reader &reader,
+                                const SessionStorage &storage, const SessionState &checkpoint) {
     constexpr auto expiry = WorldEventKind::OfferExpiry;
     constexpr std::uint32_t day = 86400;
     auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
@@ -449,7 +457,7 @@ void verifyGeneratedPersonOfferExpiry(const ContentSet &content, const Resources
     auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
     game.commitConnection(connection);
     auto authentication = game.prepareAuthentication(live.profile.registration.name, live.profile.registration.password);
-    require(authentication.has_value(), "Cannot authenticate to the person-offer expiry board");
+    require(authentication.has_value(), "Cannot authenticate to the offer expiry board");
     game.commitAuthentication(*authentication);
 
     live.date = cutoff;
@@ -458,22 +466,25 @@ void verifyGeneratedPersonOfferExpiry(const ContentSet &content, const Resources
     game.commitSecurity(equal);
     require(live.missionBoard->offers == std::vector{first, offer} &&
                 live.worldSchedule->firstDeadline(expiry) == cutoff,
-            "Person-offer expiry retired the offer at exactly 30 days");
+            "Offer expiry retired the offer at exactly 30 days");
 
     live.date = cutoff + 1;
     live.worldNextUpdate = cutoff;
     const auto before = live;
     auto admission = game.prepareMissionAdmission(offer.mission.id, content);
     require(admission.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(before),
-            "Preparing person-offer Accept failed or published before expiry");
+            "Preparing Accept failed or published before expiry");
     auto removal = game.prepareWorldUpdate();
-    require(live.sameWorld(before), "Preparing person-offer expiry changed the board");
+    require(live.sameWorld(before), "Preparing offer expiry changed the board");
     game.commitSecurity(removal);
     require(live.missionBoard->offers == std::vector{first} && live.missionBoard->nextMissionId == nextId &&
                 live.missions == before.missions && live.npcWorld == before.npcWorld &&
-                live.account == before.account && live.worldSchedule->firstDeadline(expiry) == cutoff - 1 + 7 * day &&
+                live.account == before.account && live.financial == before.financial &&
+                live.companyWorld == before.companyWorld && live.hosts == before.hosts &&
+                live.randomSeed == before.randomSeed &&
+                live.worldSchedule->firstDeadline(expiry) == cutoff - 1 + 7 * day &&
                 game.permitsRemote(RemoteOperation::ListMissions),
-            "Person-offer expiry changed an unrelated offer, queue, balance or board access");
+            "Offer expiry changed the target, retained board entry, queues, finances, RNG or board access");
 
     const auto retired = live;
     bool stale = false;
@@ -483,13 +494,13 @@ void verifyGeneratedPersonOfferExpiry(const ContentSet &content, const Resources
     try { (void)game.prepareMissionAdmission(offer.mission.id, content); }
     catch (const std::invalid_argument &) { missing = true; }
     require(stale && missing && live.sameWorld(retired),
-            "A stale Accept changed the board after person-offer expiry");
+            "A stale Accept changed the board after offer expiry");
     auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
     game.commitConnection(leave);
     game.save(storage, content);
     auto saved = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(live) && saved.state()->generation == live.generation,
-            "Reopening lost the person-offer expiry or its successor");
+            "Reopening lost the offer expiry or its successor");
 }
 
 void personMission(const fs::path &data, const fs::path &base, const fs::path &root, std::string_view mode) {
@@ -751,7 +762,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         verifyGeneratedPersonOfferNpc(content, resources.reader(), SessionStorage(npcHome), checkpoint);
         const auto expiryHome = root / (caseName + "-expiry-profiles");
         fs::copy(home, expiryHome, fs::copy_options::recursive);
-        verifyGeneratedPersonOfferExpiry(content, resources.reader(), SessionStorage(expiryHome), checkpoint);
+        verifyGeneratedOfferExpiry(content, resources.reader(), SessionStorage(expiryHome), checkpoint);
     }
     auto contactHome = home;
     contactHome += "-saved-contact";

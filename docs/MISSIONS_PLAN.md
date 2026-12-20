@@ -71,10 +71,12 @@ callback checks can continue with the existing standalone fixtures.
   and [career checks](testing/recipes.md#career-progression).
   The [Frame User check](content/missions.md#frame-user-generation) covers
   Accept, Contact, expiry and a saved NPC attempt from copies of the same
-  generated offer. Check expiry of a generated Remove Computer offer next.
+  generated offer. The [Remove Computer check](content/missions.md#remove-computer-generation)
+  also verifies expiry of a generated offer while retaining its mainframe.
   The [generated record-offer checks](content/missions.md#ordinary-generation-context)
   cover expiry and saved NPC attempts for academic, Social Security and
-  criminal-record offers.
+  criminal-record offers. Check the same saved transitions for generated
+  ALL-file theft and deletion offers next.
 
 ## Native fidelity gates
 
