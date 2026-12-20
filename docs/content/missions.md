@@ -1623,6 +1623,10 @@ The financial generation observations/publication and default policy are defined
 TraceTransfer stages its silent credit and selected NPC settlement with the offer
 and RNG. The current-account alternative still binds the existing player account
 without copying money or logs; general Player transfers remain unavailable.
+The [saved expiry check](../../tests/financial_mission_generation.py) follows
+generated Balance, Loan and TraceTransfer offers through the 30-day cutoff,
+rejects a prepared Accept after expiry and reopens the retired board. The
+TraceTransfer credit and paired ledger entries survive expiry and reopen.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is

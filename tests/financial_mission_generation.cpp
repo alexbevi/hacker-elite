@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "financial_world_fixture.h"
+#include "generated_offer_expiry_fixture.h"
+#include "software_market_world_fixture.h"
 #include "game/mission_generation.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -224,37 +225,84 @@ void scheduledDecline(const ContentSet &content, const fs::path &root, const Jso
         }
     }
 }
+void verifyFinancialExpiry(const ContentSet &content, SessionState checkpoint, const fs::path &root,
+                           std::string_view mode) {
+    require(checkpoint.missionBoard->offers.size() == 1 &&
+                checkpoint.missionBoard->offers.front().mission.financialQuery &&
+                financialQueryModeName(checkpoint.missionBoard->offers.front().mission.financialQuery->mode) == mode,
+            "Expiry fixture must generate the expected financial offer");
+
+    const auto home = root / ("financial-expiry-" + std::string(mode));
+    fs::create_directory(home);
+    auto registration = checkpoint.profile;
+    registration.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    require(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
+            "Cannot create financial expiry profile");
+
+    Test::addUplinkInternalServices(checkpoint);
+    checkpoint.uplinkRating = checkpoint.missionBoard->offers.front().acceptRating;
+    checkpoint.generation = 0;
+    checkpoint.bootComplete = true;
+    checkpoint.speed = 1;
+    checkpoint.worldNextUpdate = checkpoint.date - 1;
+    checkpoint.loanInterestNext = checkpoint.date + 100000;
+    checkpoint.worldSchedule.emplace();
+    checkpoint.worldSchedule->missionDueEnabled = false;
+    for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
+                           WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
+        checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
+
+    const SessionStorage storage(home);
+    storage.save(checkpoint, content);
+    GameSession game;
+    auto opening = prepareSession(storage, content, checkpoint.profile, {});
+    game.publish(opening, content);
+    const auto &reopened = *game.state();
+    require(reopened.missionBoard == checkpoint.missionBoard && reopened.randomSeed == checkpoint.randomSeed,
+            "Financial offer or generation RNG changed on reopen");
+    require(reopened.financial && reopened.financial->banks == checkpoint.financial->banks &&
+                reopened.financial->people == checkpoint.financial->people && reopened.account == checkpoint.account,
+            "Financial account state or generation settlement changed on reopen");
+    game.save(storage, content);
+    Test::verifyGeneratedOfferExpiry(content, {}, storage, reopened);
+}
+
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
     const auto content = ContentSet::load({base, root / "financial-parent"}, &data);
     const auto original = world(content);
+    const auto bundled = ContentSet::load({base}, &data);
     Json cases;
     std::ifstream(root / "cases.json") >> cases;
     for (std::size_t index = 0; index < cases.size(); ++index) {
         stage = "vector " + std::to_string(index);
         const auto &test = cases[index];
-        auto state = configure(original, test);
-        state.validate(content);
-        const auto before = encodeSessionRecord(state, content);
-        const auto generated = test.at("live").get<bool>() ? MissionGeneration(content).generate(state)
-                                                           : prepareInitialMissionOffers(content, state);
-        require(encodeSessionRecord(state, content) == before, "Financial generator changed its caller");
+        const bool verifyExpiry = test.contains("expiry_mode");
+        const auto &rules = verifyExpiry ? bundled : content;
+        auto state = configure(verifyExpiry ? world(rules) : original, test);
+        state.validate(rules);
+        const auto before = encodeSessionRecord(state, rules);
+        const auto generated = test.at("live").get<bool>() ? MissionGeneration(rules).generate(state)
+                                                           : prepareInitialMissionOffers(rules, state);
+        require(encodeSessionRecord(state, rules) == before, "Financial generator changed its caller");
         auto normalized = generated;
         normalized.randomSeed = state.randomSeed;
         normalized.missionBoard = state.missionBoard;
         normalized.financial = state.financial;
         require(normalized.sameWorld(state),
                 "Financial generation changed world facts outside offers, raw bank values and RNG");
-        const auto encoded = encodeSessionRecord(generated, content);
-        require(encodeSessionRecord(decodeSessionRecord(encoded, state.profile, content), content) == encoded,
+        const auto encoded = encodeSessionRecord(generated, rules);
+        require(encodeSessionRecord(decodeSessionRecord(encoded, state.profile, rules), rules) == encoded,
                 "Generated financial offers changed during save/load");
         const auto originalBody = Json::parse(before.begin() + 8, before.end() - 4);
         std::cout << Json{{"date", state.date}, {"initial_financial", originalBody["state"]["financial"]},
-                         {"result", summary(generated, content)}} << '\n';
+                         {"result", summary(generated, rules)}} << '\n';
+        if (verifyExpiry)
+            verifyFinancialExpiry(rules, generated, root, test.at("expiry_mode").get<std::string>());
     }
     Json declines;
     std::ifstream(root / "scheduled-declines.json") >> declines;
-    const auto bundled = ContentSet::load({base}, &data);
     for (const auto &test : declines) {
         stage = "scheduled financial decline: " + test.at("name").get<std::string>();
         scheduledDecline(bundled, root, test);
