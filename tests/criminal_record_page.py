@@ -31,7 +31,14 @@ def packs(root, base):
             'return {can_edit=function(s)return true end,change=function(a,s,p,k,h,c) '
             'host.publish("allowed",true,'+value+');return nil end}')
         if name == 'custom':
-            m['requires'].append('translations-v1')
+            m['requires'] += ['translations-v1', 'criminal-arrest-v1']
+            arrest = copy.deepcopy(model['behaviors']['records.criminal-arrest'])
+            arrest['script'] = 'scripts/arrest.lua'
+            m['behaviors']['arrest'] = arrest
+            m['replacements']['org.hackerelite.base:records.criminal-arrest'] = 'arrest'
+            (folder/'scripts/arrest.lua').write_text(
+                'return {visible=function() return true end, authorise=function() '
+                'host.schedule(900,780);return "allowed" end}')
             m['translations'] = [{'namespace': 'org.hackerelite.base', 'locale': 'en',
                 'path': 'locales/text.json', 'replaces': ['remote.criminal.record.history']}]
             write_json(folder/'locales/text.json', {'format_version': 1, 'locale': 'en',

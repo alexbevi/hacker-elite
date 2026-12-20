@@ -91,6 +91,7 @@
     "high-security-v3",
     "decypher-v1",
     "criminal-edit-v1",
+    "criminal-arrest-v1",
     "financial-world-v2",
     "financial-opening-v1",
     "opening-company-name-pools-v1",
@@ -1822,6 +1823,18 @@
         "host_calls": 4096
       },
       "state_schema": null
+    },
+    "records.criminal-arrest": {
+      "script": "scripts/criminal_arrest.lua",
+      "state_schema": null,
+      "exports": {
+        "visible": {"function": "visible", "arguments": ["integer"], "result": "boolean"},
+        "authorise": {
+          "function": "authorise",
+          "arguments": ["integer", "boolean", "boolean", "string"],
+          "result": "string"
+        }
+      }
     },
     "records.criminal-edit": {
       "script": "scripts/criminal_edit.lua",

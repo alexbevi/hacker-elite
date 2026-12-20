@@ -772,6 +772,9 @@ public:
     SessionAcademicEdit prepareAcademicEdit(RecordId id, const AcademicQualifications &fields,
                                             const ContentSet &content, ScriptCancellation cancellation = {});
     void commitAcademicEdit(SessionAcademicEdit &edit, const ContentSet &content);
+    bool canAuthoriseArrest(const ContentSet &content);
+    SessionCriminalEdit prepareCriminalArrest(RecordId id, const ContentSet &content,
+                                               ScriptCancellation cancellation = {});
     bool canEditCriminalRecords(const ContentSet &content, ScriptCancellation cancellation = {});
     SessionCriminalEdit prepareCriminalEdit(RecordId id, CriminalEditAction action, const std::string &conviction,
                                            const ContentSet &content, ScriptCancellation cancellation = {});
@@ -922,6 +925,7 @@ private:
                                    const ContentSet &content);
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     void publishAuthentication(SessionAuthentication &authentication) noexcept;
+    std::unique_ptr<SessionCriminalEdit::Data> captureCriminalEdit(ScriptCancellation cancellation);
     std::optional<SessionSecurityChange> prepareSystemFlags(SecurityDisableRequest request,
         const SecuritySystemState *toggle, ScriptCancellation cancellation);
     SessionHighSecurityChange prepareSecurityPageChange(std::shared_ptr<HighSecurityPresentation> view,

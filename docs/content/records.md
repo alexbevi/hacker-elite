@@ -23,7 +23,7 @@ complete candidate once. Provider/source errors discard preparation without
 fallback or partial publication. Live authentication consumes the canonical role;
 password success alone remains a partial identity until both challenges finish.
 Criminal search/edit uses the controller below. Typed criminal offers use the
-existing selected generator and deferred mail path. Arrest remains unsupported.
+existing selected generator and deferred mail path.
 
 ### Canonical player criminal history
 
@@ -829,13 +829,14 @@ C++ owns search navigation/timing, selection, input clearing, refresh and dialog
 An accepted Add clears input even when no field was written; Clear does not clear
 input. Native success has no extra modal. These are controller responsibilities,
 not rule hosts. The controller below presents these operations; ordinary offers
-use missions.generate. Arrest remains unavailable.
+use missions.generate.
 [Native contract](../evidence/criminal-records.md#search-and-mutations).
 
 ### Criminal record presentation
 
 [CriminalRecordPage](../../src/app/criminal_record_page.h) owns the query dialog,
-record scan, photos, history and Add/Clear controls. Desktop replaces it with
+record scan, photos, history and the Add, Clear and Authorise Arrest controls.
+Desktop replaces it with
 the criminal menu on Cancel, Done or an unconsumed Escape. C++ owns navigation,
 input and drawing; Lua supplies can_edit and checked change outcomes through
 the existing rule above. There is no UI provider, new host or saved cursor.
@@ -863,14 +864,38 @@ missing-field no-op; Clear retains input. Success adds no modal. Proxy/permissio
 denial retains the bank and draft. Preparation failure or stale/retired controls
 cannot publish either. Page navigation reveals hidden task windows before later
 task work. Restore rebuilds disconnected without grants, tasks, search or draft;
-saved history appears after a new connection/search. Arrest, Logs and Security
-have explicit unavailable feedback without invented effects.
+saved history appears after a new connection/search.
 
 [The controller check](../../tests/criminal_record_page.py) covers default/custom
 policy and captions, actual Proxy work, preflight rollback, hidden/retired views,
 clipping pixels and separate-process saved captions without storage writes.
 Its entry fixture locks cypher cells through the existing C++ mechanism; the
 separate purchased-Decypher check owns that tool's full entry workflow.
+
+### Authorise Arrest
+
+The criminal record result shows Authorise Arrest when the selected
+`org.hackerelite.base:records.criminal-arrest` behavior permits it. The default
+requires security below 3. Clicking acts on the current mutation cursor. A
+running Proxy blocks the request. Without a Convictions field or with fewer
+than two line breaks or no literal `parole` or `Parole` substring, the request
+is denied. The record and schedule are unchanged on refusal.
+
+The behavior requires `criminal-arrest-v1` and a null state schema.
+`visible(security)` returns a boolean. `authorise(security, proxy, has_history,
+history)` returns `allowed`, `denied` or `proxy-denied`. Only `authorise`
+has a `schedule(arrest_delay, warning_delay)` host, taking relative game
+seconds. Acceptance supplies one request. C++ captures the raw record name,
+catalog reason and null address. It validates the schedule and active
+connection, then publishes after preparing the confirmation dialog. The dialog
+shows the queued arrest date.
+
+The default inserts the arrest at +180 minutes and its warning at +178.
+Both use the existing saved legal-event format. The warning is consumed
+without a visible message. When the arrest becomes due, the
+[legal event dispatcher](security.md#pending-person-legal-publication) updates
+the actor's status and publishes the news item.
+[Native behavior](../evidence/criminal-records.md#authorise-arrest).
 
 ### Bank administration records
 

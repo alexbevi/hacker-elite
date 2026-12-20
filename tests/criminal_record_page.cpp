@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "game/game_date_text.h"
 #include "company_world_fixture.h"
 #include "password_child_fixture.h"
 #include "game/session_creation.h"
@@ -150,8 +151,15 @@ void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSess
     buttons.activate("criminal_clear");
     require(*history(5) == "None" && buttons.get("criminal_newconvictiontext")->caption == "Keep",
             "Clear changed the draft");
+    auto &schedule = *game.state()->worldSchedule;
+    std::erase_if(schedule.events, [](const WorldEvent &event) {
+        return event.kind != WorldEventKind::LoanInterest;
+    });
+    schedule.missionDueEnabled = false;
+    const auto deniedQueue = game.state()->worldSchedule;
     buttons.activate("criminal_arrest");
-    require(messages.visible(), "Arrest fabricated success");
+    require(messages.visible() && !page->takeError(), "Arrest refusal dialog did not open");
+    require(game.state()->worldSchedule == deniedQueue, "Ineligible arrest changed the event queue");
     messages.close();
     page.reset();
     page = reset();
@@ -191,6 +199,9 @@ void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSess
     buttons.activate("criminal_newconvictionadd");
     require(bank() == exhausted && buttons.get("criminal_newconvictiontext")->caption == "Unselected",
             "Exhausted cursor edited the final displayed record");
+    buttons.activate("criminal_arrest");
+    require(!messages.visible() && game.state()->worldSchedule == deniedQueue,
+            "Exhausted cursor scheduled an arrest");
     page.reset();
     page = reset();
     page->start();
@@ -266,6 +277,75 @@ void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSess
     check(SDL_SaveBMP(image.get(), utf8(root / "clipped-records.bmp").c_str()));
     check(SDL_SetRenderClipRect(&renderer, nullptr));
     game.state()->speed = 1;
+    const auto searchForAgent = [&] {
+        page.reset();
+        page = reset();
+        page->start();
+        buttons.get("name 0 0")->caption = "Agent";
+        buttons.activate("OK 15 -1");
+        page->update(101);
+        page->update(202);
+    };
+    bank().setField(5, "Convictions", "First\nSecond\nPAROLE");
+    searchForAgent();
+    buttons.activate("criminal_arrest");
+    require(messages.visible() && game.state()->worldSchedule == deniedQueue,
+            "Uppercase PAROLE bypassed the case-sensitive gate");
+    messages.close();
+    bank().setField(5, "Convictions", "First\nSecond\nParole");
+    searchForAgent();
+    auto &state = *game.state();
+    require(state.worldSchedule.has_value(), "Arrest fixture has no event schedule");
+    const auto sequence = state.worldSchedule->nextSequence;
+    const auto now = state.date;
+    const auto records = bank();
+    buttons.activate("criminal_arrest");
+    require(messages.visible() && !page->takeError() && bank() == records &&
+                state.worldSchedule->nextSequence == sequence + 2,
+            "Authorised arrest changed records or failed to append both events");
+    const auto &events = state.worldSchedule->events;
+    const auto arrest = std::ranges::find(events, sequence, &WorldEvent::sequence);
+    const auto warning = std::ranges::find(events, sequence + 1, &WorldEvent::sequence);
+    require(arrest != events.end() && warning != events.end() && arrest->kind == WorldEventKind::Arrest &&
+                warning->kind == WorldEventKind::ArrestWarning && arrest->date == now + 180 * 60 &&
+                warning->date == now + 178 * 60 && arrest->legal && warning->legal &&
+                arrest->legal->name == "Agent" && warning->legal->name == arrest->legal->name &&
+                !arrest->legal->address && !warning->legal->address && !arrest->legal->wrappedDate &&
+                warning->legal->wrappedDate == arrest->date && warning->legal->reason == arrest->legal->reason &&
+                formatSessionText(*shared.content, "en", arrest->legal->reason) ==
+                    "Parole violation with two prior convictions.",
+            "Saved arrest payload lost raw identity, timing or warning linkage");
+    game.save(*shared.sessions, *shared.content);
+    const auto restored = shared.sessions->load(state.profile, *shared.content);
+    require(restored && restored->state.worldSchedule == state.worldSchedule,
+            "Criminal arrest event pair did not survive reopening");
+    GameSession continued;
+    auto reopening = prepareSession(*shared.sessions, *shared.content, state.profile,
+        [](ScriptCancellation) -> SessionState { throw std::runtime_error("Arrest checkpoint regenerated"); },
+        {}, nullptr, shared.resources->reader());
+    continued.publish(reopening, *shared.content);
+    auto &loaded = *continued.state();
+    const auto hasEvent = [&](std::uint64_t value) {
+        return std::ranges::find(loaded.worldSchedule->events, value, &WorldEvent::sequence) !=
+            loaded.worldSchedule->events.end();
+    };
+    const auto sweep = [&](std::uint32_t date) {
+        loaded.date = date;
+        auto update = continued.updateWorld();
+        if (update) continued.commitSecurity(*update);
+    };
+    require(loaded.news.has_value() && loaded.actorFacts(PlayerActor{}).has_value(),
+            "Restored arrest fixture lost status or news");
+    const auto beforeWarning = loaded.actorFacts(PlayerActor{})->status;
+    const auto newsCount = loaded.news->size();
+    sweep(warning->date + 1);
+    require(!hasEvent(sequence + 1) && hasEvent(sequence) &&
+                loaded.actorFacts(PlayerActor{})->status == beforeWarning && loaded.news->size() == newsCount,
+            "Saved arrest warning did not retire silently");
+    sweep(arrest->date + 1);
+    require(!hasEvent(sequence) && loaded.actorFacts(PlayerActor{})->status == 1 &&
+                loaded.news->size() == newsCount + 1 && loaded.news->front().type == 2,
+            "Saved arrest did not publish Player status and arrest news");
 }
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool restart,
          const fs::path &retail) {
@@ -326,6 +406,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                        {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                        SessionRandom(12345), token);
                 Test::addCompanyWorld(s);
+                if (name == "controller") {
+                    s.population = SessionPopulation{1, {}, {}};
+                    for (auto &company : s.companyWorld->companies) company.administrator = "";
+                }
                 auto &c = s.companyWorld->computers[1];
                 c.name = "Global Criminal Database";
                 c.records = Test::accountRecords(
@@ -427,6 +511,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         t.button("criminal_newconvictiontext")->caption == "Charge é",
                     "Proxy denial changed bank/draft");
             desktop->messages().close();
+            const auto schedule = game.state()->worldSchedule;
+            t.click("criminal_arrest");
+            require(desktop->messages().visible() && game.state()->worldSchedule == schedule,
+                    "Active Proxy disclosed or published an arrest result");
+            desktop->messages().close();
             const auto task = game.runInstalledSoftware("Proxy_Disable", 5, *shared->content, "en");
             require(bool(task), "Cannot launch actual Proxy work");
             // Native navigation reveals the newly launched window before task work.
@@ -456,6 +545,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                      {"Convictions", custom ? "Lua é:Charge é" : "Charge é"},
                                      {"Extra", "Preserve"}},
                 "Accepted edit differs or changed unrelated fields");
+        if (custom) {
+            const auto sequence = game.state()->worldSchedule->nextSequence;
+            const auto date = game.state()->date;
+            t.click("criminal_arrest");
+            t.advance(3000);
+            const auto &events = game.state()->worldSchedule->events;
+            const auto event = std::ranges::find(events, sequence, &WorldEvent::sequence);
+            require(event != events.end() && event->kind == WorldEventKind::Arrest &&
+                        event->date == date + 900 && event->legal->name == "Agent",
+                    "Selected arrest policy did not schedule its custom deadline");
+            const auto expected = formatGameDate(shared->content->catalogs(), "en", GameDate(event->date))
+                                      .longText.message.text;
+            require(desktop->messages().visible() && desktop->messages().text().find(expected) != std::string_view::npos,
+                    "Arrest confirmation did not show the selected deadline");
+            desktop->messages().close();
+        }
         t.capture(root / (name + "-records.bmp"));
         game.save(*shared->sessions, *shared->content);
         t.click("criminal_close");

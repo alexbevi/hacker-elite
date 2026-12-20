@@ -192,13 +192,29 @@ fixture locks cells through the C++ grid mechanism; purchased Decypher remains
 separately checked. These checks do not execute retail code or establish physical
 input, audio, paid criminal missions or full native parity.
 
-Arrest counts newline bytes in Convictions and accepts only more than one newline
-plus a substring parole or Parole. It schedules ArrestEvent for current time
-+180 minutes, reason breaking parole after 2 previous convictions, with a warning
-two minutes earlier. The UI says the man will be arrested in 3 hours. Otherwise
-it gives Arrest Not Authorised and the two-prior-convictions/parole explanation.
-Downstream NPC/player arrest, warning/news and saved event identity are not yet
-recovered here. Do not implement a success-only arrest button.
+### Authorise Arrest
+
+In the pinned Linux build, the Create callback registers Authorise Arrest for
+security values below 3. ArrestClick is inert when the mutation cursor is -1.
+It checks the criminal database Proxy before reading the selected row. A
+missing Convictions field rejects the request. The predicate counts raw LF
+bytes and requires more than one plus either literal substring `parole` or
+`Parole`. It does not inspect the displayed draft or parse individual charges.
+
+A successful click schedules the arrest at world time +180 minutes with the
+row's raw Name and reason `breaking parole after 2 previous convictions`.
+The constructor at `0x08167cc0` clears the address and the click never sets
+it. The warning is inserted second, at +178 minutes, with the wrapped
+arrest's date. The accepted dialog states the three-hour delay. A rejected
+predicate produces the parole explanation and inserts neither event.
+
+The [legal event runner](caught-legal-events.md#warning-and-due-execution)
+resolves the captured name when the arrest becomes due. World::GetPerson
+(`0x08170870`) checks for the registered Player handle before looking up
+the raw name. The warning calls the base no-op implementation. The terminal
+event updates status and produces arrest news. These paths were inspected
+read-only in `/Linux/uplink.bin.x86` at revision
+`1792877132011:0c9fe5fc:15`.
 
 ## Ordinary type-4 generation
 
@@ -580,4 +596,3 @@ new opening and known-world restore. Existing independent criminal vectors own
 native field/RNG comparisons; these checks do not establish native full-world
 RNG, physical-input, audible or full gameplay parity. Criminal record editing and
 ordinary offers use the controller, generator and paid journey contracts above.
-Arrest remains unsupported.

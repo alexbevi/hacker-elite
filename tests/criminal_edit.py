@@ -9,6 +9,7 @@ import sys
 import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
+from session_startup import fixtures as world_fixtures
 
 
 def fixtures(root, base):
@@ -59,6 +60,9 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite criminal edit ') as directory:
         root = Path(directory)
         fixtures(root, base)
+        runtime = root / 'runtime-resources'
+        runtime.mkdir()
+        world_fixtures(runtime, base)
         vectors = []
         for action, security, proxy, history, conviction in itertools.product(
                 ['add', 'clear'], [0, 1, 2, 3, 4, 10, 2147483647], [False, True],

@@ -193,6 +193,7 @@ if __name__=='__main__':
                for seed in (1,12345,2**32-1) for replacement in (False,True)]
         for actor in ('person','mailbox','player'):
             cases.append(dict(actor=actor,rank=0,replace=True))
+        cases.append(dict(actor='player', raw_player=True, rank=1, replace=True))
         for event in ('arrest-warning','shot-by-feds-warning','shot-by-feds'):
             cases.append(dict(event=event,status=2,missing_actor=event.endswith('warning'),unknown_news=True))
         cases += [dict(status=status) for status in (1,2,-(2**31),2**31-1)]

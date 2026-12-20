@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/criminal_record_page.h"
+#include "game/game_date_text.h"
 #include "ui/login_input.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
@@ -292,12 +293,14 @@ struct CriminalRecordPage::State {
                 mutation("criminal_newconvictionadd", "record.add", {360, 355, 30, 15},
                          CriminalEditAction::Add);
                 mutation("criminal_clear", "record.clear", {30, 315, 128, 15}, CriminalEditAction::Clear);
+            }
+            if (session.canAuthoriseArrest(*shared.content)) {
                 auto arrest = label(*f, "criminal_arrest", catalog("record.arrest"), RemoteTextStyle::Button,
                                     {30, 335, 128, 15}, Backdrop::Button);
                 tip(arrest, "record.arrest.tooltip");
                 action(arrest, token, [weak = self, token](Button &) {
                     if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                        s->unavailable();
+                        s->authoriseArrest();
                 });
             }
             auto done = label(*f, "criminal_close", catalog("record.done"), RemoteTextStyle::Button,
@@ -400,17 +403,20 @@ struct CriminalRecordPage::State {
             error = "Criminal scan presentation failed";
         }
     }
-    void modal(std::string_view key) {
+    void modal(std::string_view key, const std::function<void()> &publish = {}, const MessageArguments &args = {}) {
         bool opened = false;
         try {
             ButtonManager::Replacement rollback(buttons, std::span<const std::shared_ptr<Button>>{});
-            frame->controls.showError(catalog(std::string(key) + ".title"),
-                                      catalog(std::string(key) + ".body"), now);
+            const auto title = catalog(std::string(key) + ".title");
+            const auto body = catalog(std::string(key) + ".body", args);
+            if (publish) frame->controls.show(title, body, now);
+            else frame->controls.showError(title, body, now);
             opened = messages.visible();
             if (!opened)
                 throw std::runtime_error("Criminal result dialog unavailable");
             MessageBoxView view(renderer, shared.assets->fonts, shared.assets->theme);
             view.draw(messages);
+            if (publish) publish();
             rollback.commit(ButtonManager::Replacement::Interaction::Retain);
         } catch (...) {
             if (opened)
@@ -418,11 +424,31 @@ struct CriminalRecordPage::State {
             throw;
         }
     }
-    void unavailable() {
+    void authoriseArrest() {
+        if (!cursor || failed) return;
         try {
-            modal("unavailable");
+            if (bank() != captured) throw std::logic_error("Criminal arrest record bank changed");
+            const auto record = *cursor;
+            auto arrest = session.prepareCriminalArrest(record, *shared.content);
+            if (arrest.outcome() != RecordEditAccess::Allowed) {
+                modal(arrest.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "arrest.denied");
+                return;
+            }
+            const auto token = generation;
+            const auto &events = arrest.state()->worldSchedule->events;
+            const auto sequence = session.state()->worldSchedule->nextSequence;
+            const auto due = std::ranges::find(events, sequence, &WorldEvent::sequence);
+            if (due == events.end() || due->kind != WorldEventKind::Arrest)
+                throw std::logic_error("Arrest candidate has no scheduled deadline");
+            const auto scheduled = formatGameDate(shared.content->catalogs(), shared.locale, GameDate(due->date))
+                                       .longText.message.text;
+            modal("arrest.approved", [&] {
+                if (!live() || generation != token || cursor != record || bank() != captured)
+                    throw std::logic_error("Criminal arrest record changed during presentation");
+                session.commitCriminalEdit(arrest, *shared.content);
+            }, {{"scheduled", scheduled}});
         } catch (...) {
-            error = "Criminal unavailable dialog failed";
+            error = "Criminal arrest presentation failed";
         }
     }
     void change(CriminalEditAction action) {

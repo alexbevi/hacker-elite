@@ -38,7 +38,7 @@ void invoke(const ContentSet &content, std::string_view operation, std::span<con
     } catch (...) { running = false; throw std::runtime_error("Person legal policy failed: " + selected.provider); }
 }
 SessionActorReference resolve(const SessionState &state, std::string_view name) {
-    if (name == "PLAYER") return PlayerActor{};
+    if (name == "PLAYER" || name == state.profile.registration.name) return PlayerActor{};
     const auto actor = state.findActor(name); require(actor.has_value()); return *actor;
 }
 SessionState arrestNews(const ContentSet &content, const SessionState &state,

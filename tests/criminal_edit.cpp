@@ -51,6 +51,8 @@ struct Fixture {
         OnboardingProfiles profiles(home);
         require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
                 "Cannot create profile");
+        Resources resources;
+        resources.load(home.parent_path() / "runtime-resources", ResourceVariant::MacOS);
         auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
             auto state =
                 createSession(content, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
@@ -68,7 +70,7 @@ struct Fixture {
             computer.security = {0, 15, 3, {{1, 1, proxy, false}}};
             state.criminal = SessionCriminalDatabase{Test::companyInternal};
             return state;
-        });
+        }, {}, nullptr, resources.reader());
         game.publish(opening, content);
         game.state()->bootComplete = true;
         auto connection = game.prepareConnection({"127.0.0.1", Test::companyInternal}, true, content);
