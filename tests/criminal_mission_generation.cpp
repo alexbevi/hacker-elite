@@ -127,8 +127,17 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto reopened = decodeSessionRecord(record, input.profile, content);
         require(encodeSessionRecord(reopened, content) == record, "Criminal generation changed across save and reload");
         std::cout << Json{{"date", input.date}, {"result", summary(reopened, content)}} << '\n';
-        if (test.value("verify_expiry", false))
+        if (test.value("verify_lifecycle", false)) {
+            auto admission = reopened;
+            require(admission.criminal && admission.criminal->host && !admission.playerCriminalHistory(),
+                    "The admission fixture needs a canonical criminal bank without a Player record");
+            const auto bank = std::ranges::find(admission.companyWorld->computers, *admission.criminal->host,
+                                                &SessionComputer::address);
+            require(bank != admission.companyWorld->computers.end(), "The canonical criminal bank is missing");
+            bank->records.append({{"Name", admission.profile.registration.name}, {"Convictions", "None"}});
+            Test::GeneratedRecordOffer::verifySavedAdmission(content, admission, root / "generated-criminal-admission");
             Test::GeneratedRecordOffer::verifySavedExpiry(content, generated, root / "generated-criminal-expiry");
+        }
     }
     const auto input = world(content, Json::array({{{"Name", "Zoë Person"}, {"Convictions", "None"}}}));
     const auto custom = ContentSet::load({base, root / "custom"}, &data);

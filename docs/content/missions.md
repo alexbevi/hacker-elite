@@ -1610,9 +1610,12 @@ objectives through record_offer and preserves their IDs, terms, text recipes and
 fragments in body 22. Completion reuses the existing deferred record evaluator
 and mail rewards. [The focused generation check](../../tests/criminal_mission_generation.py)
 compares independent default numeric/RNG/filter/text vectors and selected custom
-terms, scoped failures and candidate rollback. The generated Robbery offer also
-survives the 30-day cutoff, expires on the next weekly sweep and rejects a stale
-Accept after expiry. A separate [NPC branch](npc.md#checked-npc-uptake) retains the
+terms, scoped failures and candidate rollback. Separate saves of the generated
+Robbery offer verify Accept at rank 6 and Contact at rank 5 with a known clean
+Player record. Both assignments keep the original offer ID, conviction objective,
+payment terms and target link on reopen. Admission leaves both records unchanged.
+The offer also survives the 30-day cutoff, expires on the next weekly sweep and
+rejects a stale Accept after expiry. A separate [NPC branch](npc.md#checked-npc-uptake) retains the
 generated objective across assignment and reopen, then consumes the attempt
 without editing the record or paying out. The
 [paid criminal journey](../evidence/criminal-records.md#paid-missions-and-saved-continuation)

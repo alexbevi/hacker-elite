@@ -162,7 +162,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite criminal offers ') as directory:
         root = Path(directory)
         fixtures(root, base)
-        cases = [{'seed': 1, 'rank': 3, 'live': True, 'verify_expiry': True,
+        cases = [{'seed': 1, 'rank': 3, 'live': True, 'verify_lifecycle': True,
                   'records': [{'Name': 'Expiry Person', 'Convictions': 'None'}]}]
         pinned = expected(cases[0], 0)['offers']
         assert len(pinned) == 1
