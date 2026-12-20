@@ -92,6 +92,7 @@
     "decypher-v1",
     "criminal-edit-v1",
     "criminal-arrest-v1",
+    "agent-rankings-v1",
     "financial-world-v2",
     "financial-opening-v1",
     "opening-company-name-pools-v1",
@@ -1823,6 +1824,14 @@
         "host_calls": 4096
       },
       "state_schema": null
+    },
+    "world.agent-rankings": {
+      "script": "scripts/agent_rankings.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},
+      "exports": {
+        "open": {"function": "open", "arguments": ["integer"], "result": "nil"}
+      }
     },
     "records.criminal-arrest": {
       "script": "scripts/criminal_arrest.lua",

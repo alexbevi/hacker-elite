@@ -27,6 +27,23 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"org.hackerelite.base":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    if not test_machine:
+        bad, _ = translation_fixture(root / "rankings-bad-caption", namespace="org.hackerelite.base", locale="en",
+            messages={"remote.internal.rankings.title": message("\U0010ffff")}, replaces=["remote.internal.rankings.title"])
+        bad["dependencies"] = {"org.hackerelite.base": model["version"]}
+        write_json(root / "rankings-bad-caption/manifest.json", bad)
+        folder = root / "rankings-custom"
+        pack = gameplay_pack(folder)
+        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["requires"].append("agent-rankings-v1")
+        rule = copy.deepcopy(model["behaviors"]["world.agent-rankings"])
+        rule["script"] = "scripts/rankings.lua"
+        pack["behaviors"] = {"rankings": rule}
+        pack["replacements"] = {"org.hackerelite.base:world.agent-rankings": "rankings"}
+        write_json(folder / "manifest.json", pack)
+        source = (base / "scripts/agent_rankings.lua").read_text()
+        source = source.replace("index * 3 + host.draw(20) + 1", "77")
+        (folder / "scripts/rankings.lua").write_text(source)
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
         namespace="org.hackerelite.base", locale="en",

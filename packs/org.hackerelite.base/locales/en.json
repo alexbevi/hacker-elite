@@ -1567,6 +1567,31 @@
     "remote.internal.versions.unknown": "Unknown",
     "remote.internal.versions.body": "This report lists the known versions of both programs. Check back after new releases.",
     "remote.internal.versions.close": "Close",
+    "remote.internal.rankings.title": "Agent standings",
+    "remote.internal.rankings.rank": "Rank",
+    "remote.internal.rankings.agent": "Agent",
+    "remote.internal.rankings.status": "Status",
+    "remote.internal.rankings.active": "Active",
+    "remote.internal.rankings.in-jail": "In jail",
+    "remote.internal.rankings.deceased": "Deceased",
+    "remote.internal.rankings.unknown": "Unknown",
+    "remote.internal.rankings.exit": "Back to menu",
+    "remote.internal.rankings.your-standing": "Your standing",
+    "remote.internal.rankings.rank-value": {
+      "format": "icu-mf1",
+      "text": "{rank,number,::precision-integer group-off}",
+      "arguments": {"rank": "integer"}
+    },
+    "remote.internal.rankings.agent-value": {
+      "format": "icu-mf1",
+      "text": "{handle}",
+      "arguments": {"handle": "string"}
+    },
+    "remote.internal.rankings.player-value": {
+      "format": "icu-mf1",
+      "text": "{handle} (you)",
+      "arguments": {"handle": "string"}
+    },
     "remote.internal.menu.rankings.label": "Rankings",
     "remote.internal.menu.rankings.tooltip": "View the scores of the finest Uplink agents",
     "remote.internal.menu.help.label": "Help",

@@ -146,6 +146,7 @@ private:
         Gateways,
         RemoteMenu,
         CampaignVersions,
+        Rankings,
         RemoteSecurity,
         Administration,
         Files,

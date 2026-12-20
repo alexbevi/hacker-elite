@@ -89,6 +89,34 @@ then calls RunScreen; labels are not lookup keys. The existing
 [C++ bank/public menu evidence](bank-menu.md) records shared geometry/art.
 This UI gate alone must not be the authority for future game operations.
 
+## Agent Rankings
+
+The Linux x86 retail constructor at `0x0815f5e0` registers Rankings on page 12
+with access threshold 10. The page uses screen type 19 and returns to page 1.
+`RankingScreenInterface::ExitClick` at `0x080ac180` passes that destination
+and the current computer to RunScreen.
+
+`RankingScreenInterface::Create` at `0x080ab600` snapshots the standings.
+It enumerates the Person tree in root-left-right order via `0x080ac930` and
+`0x080ac8b0`. It includes Agents and the Player regardless of status.
+Descending order uses the signed raw score at Person+0x210. Insertion before
+an equal score puts the later visited actor first. Labels use the handles at
+Person+0x260. The first ten positions display one-based ordinals. Status
+values 0, 1 and 2 display active, jailed and deceased states. Other values
+use an unknown state. The Player's row is highlighted when it appears there.
+
+Outside the first ten, the Player gets a separate row marked active.
+Let i be the Player's zero-based position in the full ranking. Uplink
+rating at Player+0x20c changes the displayed ordinal to i*3 + R(20) + 1
+at rating 1 or i*2 + R(10) + 1 at rating 2. In all other cases the ordinal
+is i + 1. The two adjusted cases take exactly one draw on Create through
+`NumberGenerator::RandomNumber` at `0x08143e80` with the
+[Linux scaled conversion](session-start-date.md#bounded-draw-arithmetic-across-builds).
+The callback takes no draw for a Player listed in the first ten.
+
+This static comparison used `/Linux/uplink.bin.x86` at Ghidra revision
+`1792877132011:0c9fe5fc:15`.
+
 ## News reader
 
 In the pinned Linux x86 reference at revision `1792877132011:57ded7a6:15`,

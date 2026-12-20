@@ -68,6 +68,101 @@ std::vector<AgentDirectoryRow> readDirectory(const SessionState &world) {
 }
 } // namespace
 
+AgentRankings prepareAgentRankings(const ContentSet &content, const SessionState &state) {
+    const auto require = [](bool value) {
+        if (!value) throw std::runtime_error("Invalid or unavailable Agent rankings");
+    };
+    require(state.actorWorld.has_value());
+    struct Entry {
+        AgentRankingRow row;
+        std::int32_t score;
+    };
+    std::vector<Entry> cohort;
+    std::optional<std::int32_t> playerRank;
+    const auto &actors = state.actorWorld->order;
+    const auto traversal = namePreorder(actors.size(), [&](std::size_t index) -> std::string_view {
+        const auto facts = state.actorFacts(actors[index]);
+        require(facts.has_value());
+        return facts->name;
+    });
+    for (const auto index : traversal) {
+        const auto &actor = actors[index];
+        const auto facts = state.actorFacts(actor);
+        require(facts.has_value());
+        if (std::holds_alternative<PlayerActor>(actor)) {
+            require(!playerRank && facts->ratings.uplink && facts->ratings.uplinkScore);
+            playerRank = facts->ratings.uplink;
+            cohort.push_back({{state.profile.registration.name, facts->status, 0, true}, *facts->ratings.uplinkScore});
+        } else if (const auto *reference = std::get_if<PersonActor>(&actor)) {
+            const auto *person = state.findPerson(reference->person);
+            require(person);
+            if (!person->agent) continue;
+            require(facts->ratings.uplinkScore.has_value());
+            cohort.push_back({{person->agent->handle, facts->status, 0, false}, *facts->ratings.uplinkScore});
+        }
+    }
+    require(playerRank.has_value() && cohort.size() <= 257);
+
+    constexpr auto target = "org.hackerelite.base:world.agent-rankings";
+    const auto selected = content.behavior(target);
+    using enum ScriptKind;
+    const auto &exports = selected.declaration.exports;
+    require(selected.requirements.contains("agent-rankings-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("open") &&
+            exports.at("open").arguments == std::vector{Integer} && exports.at("open").result == Nil);
+    const auto leaderCount = std::min<std::size_t>(10, cohort.size());
+    AgentRankings result;
+    SessionRandom random(state.randomSeed);
+    std::vector<bool> published(cohort.size());
+    bool invoking = false, drawn = false, playerShown = false;
+    const auto ordinal = [&](const ScriptValue &value) {
+        const auto index = std::get<std::int64_t>(value);
+        require(invoking && index >= 0 && std::uint64_t(index) < cohort.size());
+        return static_cast<std::size_t>(index);
+    };
+    auto rule = content.activate(target, {
+        {"count", {}, Integer, [&](auto) -> ScriptValue {
+            require(invoking); return std::int64_t(cohort.size());
+        }},
+        {"score", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            return std::int64_t(cohort[ordinal(args[0])].score);
+        }},
+        {"player", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            return cohort[ordinal(args[0])].row.player;
+        }},
+        {"draw", {Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto bound = std::get<std::int64_t>(args[0]);
+            require(invoking && !drawn && bound > 0 && bound <= INT32_MAX);
+            drawn = true;
+            return (std::int64_t(random.draw(0, INT32_MAX)) * bound) >> 31;
+        }},
+        {"row", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto index = ordinal(args[0]);
+            const auto rank = std::get<std::int64_t>(args[1]);
+            const bool leader = result.leaders.size() < leaderCount;
+            auto row = cohort[index].row;
+            require(!published[index] && rank <= INT32_MAX &&
+                    (leader ? rank == std::int64_t(result.leaders.size() + 1) :
+                              row.player && !result.outsidePlayer && rank > std::int64_t(leaderCount)));
+            published[index] = true;
+            playerShown |= row.player;
+            row.rank = static_cast<std::int32_t>(rank);
+            if (leader) result.leaders.push_back(std::move(row));
+            else {
+                row.status = 0;
+                result.outsidePlayer.emplace(std::move(row));
+            }
+            return {};
+        }}
+    });
+    invoking = true;
+    const std::array<ScriptValue, 1> args{std::int64_t(*playerRank)};
+    (void)rule->invoke("open", args);
+    require(playerShown && result.leaders.size() == leaderCount && (!drawn || result.outsidePlayer));
+    result.random = random.state();
+    return result;
+}
+
 class GameSession::AgentDirectoryTask final : public Task {
 public:
     explicit AgentDirectoryTask(const SessionState &world) : rows(readDirectory(world)) {}

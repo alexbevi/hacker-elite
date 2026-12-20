@@ -54,7 +54,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-stale", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
+    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale",
                                 "connection-offline",
@@ -116,6 +116,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-caught-fallback"}) {
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
+        const std::string_view caseName(scenario);
+        const bool rankings = caseName.starts_with("rankings");
+        if (rankings && testMachine) continue;
         const bool administration = std::string_view(scenario).starts_with("administration");
         if (administration && (testMachine || only.empty())) continue;
         const bool logs = std::string_view(scenario).starts_with("logs");
@@ -185,6 +188,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                std::string_view(scenario) == "connection-error" ||
                                std::string_view(scenario) == "connection-view-failure"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (rankings && caseName != "rankings")
+            args.insert(args.end(), {"--pack", utf8(root / scenario)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -218,6 +223,34 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
             state.companyWorld->computers.front().logs.emplace();
             require(bool(state.gateway.files.insert({"Decypher",2,1,0,0,1.f,4})), "Cannot prepare installed Decypher");
+        }
+        if (rankings) {
+            state.companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
+                {address, "Uplink Internal Services", "Uplink", {0, 0, 0, {}}, 30, true, true,
+                    Test::accountRecords({{"Agent", std::string(secret), 5}})}}};
+            state.initializedWorld.emplace();
+            state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, address);
+            std::ranges::find(state.hosts, address, &SessionHost::address)->targetable = false;
+            state.population.emplace();
+            state.actorWorld.emplace();
+            state.actorWorld->order.push_back(PlayerActor{});
+            state.npcWorld.emplace();
+            state.npcWorld->playerStatus = 2;
+            for (unsigned index = 0; index < 11; ++index) {
+                const auto id = state.population->nextPersonId++;
+                const std::string name = "Real name " + std::string(1, static_cast<char>('A' + index));
+                SessionPerson person{id, name, address, address, address, 30, 0, 0, false,
+                                     SessionAgentFacts{std::string("Handle ") + static_cast<char>('A' + index)}};
+                person.ratings.uplink = 3;
+                person.ratings.uplinkScore = -5;
+                state.population->people.push_back(std::move(person));
+                state.actorWorld->order.push_back(PersonActor{id});
+                state.npcWorld->people.push_back({id, index == 10 ? 1 : index == 9 ? 2 : 7, {}, {}, {}});
+            }
+            require(state.mail.has_value(), "Rankings fixture has no saved Player score");
+            state.mail->uplinkScore = -10;
+            state.uplinkRating = 1;
+            state.randomSeed = SessionRandom::fromLinuxSeed(12345).state();
         }
         if (logTask) {
             require(bool(state.gateway.files.insert({recovery ? "Log_UnDeleter" : "Log_Deleter",2,1,0,0,std::string_view(scenario)=="logs-deleter-v4" ? 4.f : 1.f,3})),
@@ -1245,6 +1278,70 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       }) == 1,
                 "Successful login did not publish exactly one native-gain cue");
         const auto firstMenuId = "menuscreentext 0 " + std::string(testMachine ? "4 " : "11 ") + address;
+        if (rankings) {
+            desktop.update(now += 1100);
+            const std::string menu = "menuscreentext 5 12 128.185.0.8";
+            const auto original = session.state()->randomSeed;
+            SessionRandom expected(original);
+            const auto sample = std::int64_t(expected.draw(0, INT32_MAX));
+            const auto principal = *session.remotePrincipal();
+            const auto epoch = session.remoteAccessEpoch();
+            click(menu);
+            if (caseName == "rankings-bad-caption") {
+                require(!desktop.buttons().get("rankings-close") && desktop.buttons().get(menu) &&
+                            session.state()->randomSeed == original && desktop.messages().visible(),
+                        "Failed Rankings presentation changed menu or RNG");
+                continue;
+            }
+            const auto caption = [&](std::string_view id) {
+                const auto button = desktop.buttons().get(id);
+                if (!button)
+                    throw std::runtime_error("Missing Rankings control " + std::string(id) + ": " +
+                                             desktop.takeError().value_or("no desktop error"));
+                return button->caption;
+            };
+            require(caption("rankings-agent-1") == "Handle K" && caption("rankings-status-1") == "In jail" &&
+                        caption("rankings-agent-2") == "Handle J" && caption("rankings-status-2") == "Deceased" &&
+                        caption("rankings-status-3") == "Unknown",
+                    "Rankings changed signed tie order, inactive Agents or their public handles");
+            const auto rank = caseName == "rankings-custom" ? 77 : 34 + ((sample * 20) >> 31);
+            require(caption("rankings-agent-player") == "Agent (you)" &&
+                        caption("rankings-status-player") == "Active" &&
+                        caption("rankings-rank-player") == std::to_string(rank),
+                    "Rankings did not publish the separate Player standing");
+            const auto accepted = caseName == "rankings-custom" ? original : expected.state();
+            require(session.state()->randomSeed == accepted, "Rankings consumed the wrong saved random draw");
+            desktop.draw();
+            desktop.draw();
+            require(session.state()->randomSeed == accepted, "Drawing Rankings consumed RNG");
+            click("rankings-close");
+            require(desktop.buttons().get(menu) && !desktop.buttons().get("rankings-close") &&
+                        *session.remotePrincipal() == principal && session.remoteAccessEpoch() == epoch &&
+                        session.state()->randomSeed == accepted,
+                    "Rankings exit changed the grant, menu or saved random stream");
+            if (caseName == "rankings-custom") continue;
+            desktop.update(now += 1100);
+            session.state()->uplinkRating = 2;
+            SessionRandom rankTwo(session.state()->randomSeed);
+            const auto rankTwoSample = std::int64_t(rankTwo.draw(0, INT32_MAX));
+            click(menu);
+            require(caption("rankings-rank-player") == std::to_string(23 + ((rankTwoSample * 10) >> 31)) &&
+                        session.state()->randomSeed == rankTwo.state(),
+                    "Rank-two Player fallback did not consume exactly one scaled draw");
+            click("rankings-close");
+            desktop.update(now += 1100);
+            session.state()->mail->uplinkScore = -4;
+            const auto beforeLeader = session.state()->randomSeed;
+            click(menu);
+            require(caption("rankings-agent-1") == "Agent (you)" && caption("rankings-status-1") == "Deceased" &&
+                        !desktop.buttons().get("rankings-agent-player") && session.state()->randomSeed == beforeLeader,
+                    "Player leader row did not show actual status or avoid a random draw");
+            session.save(*shared->sessions, *shared->content);
+            const auto restored = shared->sessions->load(profile, *shared->content);
+            require(restored && restored->state.randomSeed == beforeLeader,
+                    "Save/reload lost the post-Rankings random stream");
+            continue;
+        }
         if (testMachine && std::string_view(scenario) == "default") {
             const auto started = now;
             const std::array rowIds{firstMenuId, std::string("menuscreentext 1 3 128.185.0.4"),

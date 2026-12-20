@@ -769,7 +769,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect=Effect::Remote;
             }
         } else if (action == "main-menu" &&
-                   (_computer->isAdministration() || _computer->isCampaignVersions() || _computer->isSecurity())) {
+                   (_computer->isAdministration() || _computer->isCampaignVersions() || _computer->isSecurity() || _computer->isRankings())) {
             const bool returnToAdmin = _computer->isSecurity() && destination() == "company-internal";
             _nextRemoteAccess = remoteMenuAccess(returnToAdmin ? RemoteComputerPage::Entry::Administration :
                                                                  RemoteComputerPage::Entry::UserId);
@@ -796,7 +796,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect = Effect::News;
             else if (permitted && *_remoteOperation == RemoteOperation::ReadHelp && destination() == "internal-services")
                 _effect = Effect::Help;
-            else if (permitted && *_remoteOperation == RemoteOperation::ReadCampaignVersions &&
+            else if (permitted && *_remoteOperation == RemoteOperation::ReadRankings &&
+                     _computer->isMainMenu() && destination() == "internal-services") {
+                _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
+                _effect = Effect::Rankings;
+            } else if (permitted && *_remoteOperation == RemoteOperation::ReadCampaignVersions &&
                      _computer->isMainMenu() && destination() == "internal-services" &&
                      _session->state()->hasCampaignVersionReport()) {
                 _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::CampaignVersions);
@@ -1774,9 +1778,31 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    std::optional<AgentRankings> standings;
+    std::optional<SessionRandomState> standingsSeed;
+    std::vector<std::string> standingsRoute;
+    const auto revision = _session->revision(), grant = _session->remoteAccessEpoch();
+    if (entry == RemoteComputerPage::Entry::Rankings) {
+        if (!fromMenu || !_computer->isMainMenu() || !_session->permitsRemote(RemoteOperation::ReadRankings))
+            throw std::logic_error("Rankings require the current authenticated menu");
+        const auto &source = *_session->state();
+        standingsSeed = source.randomSeed;
+        standingsRoute = source.route;
+        standings = prepareAgentRankings(*_shared->content, source);
+    }
     auto next=std::make_unique<RemoteComputerPage>(*_renderer,*_shared,_buttons,_messages,*_session,
-        connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,_nextRemoteAccess,entry);
+        connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,_nextRemoteAccess,entry,
+        standings ? &*standings : nullptr);
     next->draw();
+    if (standings) {
+        const auto *principal = _session->remotePrincipal();
+        if (!live() || !principal || _nextRemoteAccess->principal != *principal ||
+            !_session->permitsRemote(RemoteOperation::ReadRankings) || revision != _session->revision() ||
+            grant != _session->remoteAccessEpoch() || _session->state()->route != standingsRoute ||
+            _session->state()->randomSeed != *standingsSeed)
+            throw std::logic_error("Rankings changed before publication");
+        _session->state()->randomSeed = standings->random;
+    }
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
@@ -2771,6 +2797,10 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::RemoteMenu) {
         installComputer(now);
+        return;
+    }
+    if (_effect == Effect::Rankings) {
+        installComputer(now, nullptr, RemoteComputerPage::Entry::Rankings);
         return;
     }
     if (_effect == Effect::CampaignVersions) {

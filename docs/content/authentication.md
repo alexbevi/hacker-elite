@@ -1813,9 +1813,9 @@ permission preview, not live access. The operation-only overload still requires
 a committed grant, and future backend actions must enforce it themselves.
 Permission queries may repeat during preflight and operation checks; providers
 must not treat query count as gameplay progression.
-The menu displays the eight recovered rows; denied choices have no callbacks.
-Allowed choices currently show page-unavailable feedback. Permission failure
-does not invoke a fallback or publish a grant.
+The menu displays the eight recovered rows. Denied choices have no callbacks.
+The [Rankings page](services.md#agent-rankings) uses the selected Rankings
+permission and returns to this menu. Permission failure does not publish a grant.
 
 Reference English retains retail UserID/Proceed art. Translated panel labels use
 a 340-pixel C++ panel and plain button rendering; the 148×15 fields keep their

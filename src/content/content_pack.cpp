@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v497";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v498";
 
 namespace {
 
@@ -163,6 +163,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "caught-legal-v1",
     "caught-response-v3",
     "criminal-edit-v1",
+    "agent-rankings-v1",
     "criminal-arrest-v1",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -918,6 +919,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("lan-force-v1") && !gameplay) fail(context, "lan-force-v1 requires behaviors-v1");
     if (features.contains("lan-scan-v1") && !gameplay) fail(context, "lan-scan-v1 requires behaviors-v1");
     if (features.contains("firewall-disable-v1") && !gameplay) fail(context, "firewall-disable-v1 requires behaviors-v1");
+    if (features.contains("agent-rankings-v1") && !gameplay) fail(context, "agent-rankings-v1 requires behaviors-v1");
     if (features.contains("criminal-arrest-v1") && !gameplay) fail(context, "criminal-arrest-v1 requires behaviors-v1");
     if (features.contains("criminal-edit-v1") && !gameplay) fail(context, "criminal-edit-v1 requires behaviors-v1");
     if (features.contains("decypher-v1") && !gameplay) fail(context, "decypher-v1 requires behaviors-v1");

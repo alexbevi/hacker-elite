@@ -82,6 +82,31 @@ the same count.
 The `internal-services-contract` also checks News Server entry after login,
 return to the same authenticated menu, and saved world equality.
 
+## Agent Rankings
+
+From the authenticated Internal Services menu, select Rankings. The page
+shows up to ten Agents, including the Player when ranked in those positions.
+Rows show the Agent's handle and current status. The Player is highlighted
+and gets a separate position beneath the leaders when outside the top ten.
+Exit returns to the same authenticated menu.
+
+The selected `org.hackerelite.base:world.agent-rankings` behavior requires
+`agent-rankings-v1` and a null state schema. `open(player_rank: integer)`
+returns nil. It can read `count()`, `score(index)` and `player(index)` for a
+zero-based cohort index. `row(index, rank)` emits the standings and
+`draw(bound)` can consume one scaled session sample for an outside Player
+row. Rows must identify distinct actors and include the Player exactly once.
+The default orders the cohort by descending signed raw Uplink score. An equal
+score goes to the actor visited later in the native Person tree. Only the outside-top-ten Player row at Uplink rating 1 or 2
+uses a session random draw. The separate row presents the Player as active.
+
+C++ takes one snapshot from saved actor facts when the page opens and
+publishes any updated RNG together with the prepared page. Failed entry
+leaves the RNG unchanged. Drawing and exiting use the existing snapshot.
+The snapshot is transient and a fresh open recalculates the standings. The page
+is unavailable when saved actor order, Player rank or a raw score is unknown.
+[Native ranking and draw evidence](../evidence/internal-services-entry.md#agent-rankings).
+
 ## Campaign program version report
 
 [Act 3 scene 2](sessions.md#publishing-the-program-version-report) adds the
