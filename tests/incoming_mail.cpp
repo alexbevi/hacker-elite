@@ -154,6 +154,65 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
     const auto saved = prepareSession(storage, selected, input.profile, {});
     require(saved.state()->sameWorld(resumed), "The settled objective, follow-up or deferred mail changed on reload");
 }
+void contributedMissionPayment(const ContentSet &content, const SessionState &seed, bool lateFailure) {
+    auto state = seed;
+    state.bootComplete = true;
+    state = prepareMissionContributions(content, state);
+    std::vector<std::uint32_t> ids;
+    for (const auto &offer : state.missionBoard->offers)
+        if (offer.mission.definition) ids.push_back(offer.mission.id);
+    require(ids.size() == (lateFailure ? 2 : 1), "Missing contributed payment fixture");
+    for (const auto id : ids) assignMissionOffer(content, state, id, std::nullopt, {});
+    std::vector<MissionClaim> claims;
+    for (const auto id : ids) claims.push_back({id, "Same caption"});
+    const auto send = [&](SessionMail &mail, const SessionState &world, const char *file,
+                          const std::vector<MissionClaim> &selectedClaims) {
+        SessionDraft draft{"internal@Uplink.net", "Report", "Attached", FileData{file, 1, 2}, selectedClaims};
+        auto queued = mail.prepareSend(world, std::move(draft), "en");
+        require(queued.outcome == MailAdmission::Queued, "Authored mission reply did not reach the mailbox");
+        return std::move(queued.state);
+    };
+
+    SessionMail mail(content);
+    if (lateFailure) {
+        // The recipient scan advances after removing a completed assignment.
+        const auto first = std::ranges::find(state.missions, ids.front(), &SessionMission::id);
+        require(first != state.missions.begin(), "Expected a native assignment before the authored cases");
+        std::rotate(first - 1, first, first + 1);
+        const auto queued = send(mail, state, "paid-relay.dat", claims);
+        const auto saved = encodeSessionRecord(queued, content);
+        bool rejected = false;
+        try { (void)mail.prepare(queued); }
+        catch (const ScriptError &error) {
+            rejected = error.reason == ScriptFailure::Instructions;
+        }
+        require(rejected && !mail.active() && encodeSessionRecord(queued, content) == saved,
+                "Late mission error published payment, notices, RNG or a consumed reply");
+        return;
+    }
+
+    const auto unrelated = mail.prepare(send(mail, state, "paid-relay.dat", {}));
+    require(unrelated.completed == 0 && unrelated.state.missions == state.missions &&
+                unrelated.state.account.balance == state.account.balance,
+            "An attachment without a selected mission earned payment");
+    const auto refused = mail.prepare(send(mail, state, "other.dat", claims));
+    require(refused.completed == 0 && refused.state.missions == state.missions &&
+                refused.state.account.balance == state.account.balance &&
+                refused.state.messages.size() == state.messages.size() + 1,
+            "An incomplete contribution settled or omitted feedback");
+    const auto paid = mail.prepare(send(mail, refused.state, "paid-relay.dat", claims));
+    require(paid.completed == 1 && paid.state.missions == seed.missions &&
+                paid.state.account.balance == state.account.balance + 71 &&
+                paid.state.messages.size() == refused.state.messages.size() + 1,
+            "Authored completion did not publish one reward and confirmation");
+    const auto restored = decodeSessionRecord(encodeSessionRecord(paid.state, content), state.profile, content);
+    SessionMail reopened(content);
+    const auto retry = reopened.prepare(send(reopened, restored, "paid-relay.dat", claims));
+    require(retry.completed == 0 && retry.state.account.balance == restored.account.balance &&
+                retry.state.missions == restored.missions,
+            "A repeated authored claim paid again after reopening");
+}
+
 void campaignMailFallback(const ContentSet &content, SessionState input) {
     constexpr auto arc = "internal@ARC.net";
     constexpr auto arunmor = "internal@Arunmor.net";
@@ -1647,6 +1706,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     std::cout << "Survey assignment, reload, refusal and 413-credit award passed\n";
     if (surveyOnly) return;
+    contributedMissionPayment(selected("paid-relay"), known, false);
+    contributedMissionPayment(ContentSet::load({base, root / "paid-relay", root / "zzz-failure"}, &icu), known, true);
     recipientPreorder(content, known);
     recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", false);
     recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", true);

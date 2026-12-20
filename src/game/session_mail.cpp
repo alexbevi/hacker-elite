@@ -199,7 +199,7 @@ void applyMail(SessionState &after, MailEvaluation result) {
 void captureMissingClaims(const ContentSet &content, const SessionState &state, std::string_view locale,
                           SessionDraft &draft) {
     for (const auto &mission : state.missions)
-        if (std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
+        if (!mission.definition && std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
             draft.claims.push_back({mission.id, formatSessionText(content, locale, mission.description)});
 }
 } // namespace

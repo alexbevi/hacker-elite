@@ -1,6 +1,6 @@
 # Lua and mission authoring plan
 
-**Start with M8.** The goal is to add original missions alongside the base
+**Start with M9.** The goal is to add original missions alongside the base
 campaign without replacing shared rules. The [mission plan](MISSIONS_PLAN.md)
 covers native gameplay. This plan covers the authoring interface. Proposed
 features below become contracts only when implemented in the
@@ -56,9 +56,8 @@ to identify each job and its behavior.
 
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
-| M8. Settle one job | — | Reuse the checked reward and mail operations. In `incoming-mail-contract`, deliver the requested file, pay once, reopen and retry. A provider error after staging payment must leave the claim, RNG, balance and notices intact. |
 | M9. Store progress | — | Add bounded per-instance state to the [session record](../src/game/session_state.h). Start with an integer counter. In `session-record-contract`, round-trip distinct values for two instances and reject invalid or oversized data. Reuse the campaign value checks where applicable. |
-| M10. Require two reports | M8, M9 | Expose the counter to its owning Lua callback. In `incoming-mail-contract`, advance one instance, reload and pay only on its second valid report. A failed callback discards its writes. Use a variant of the first pack for this check. |
+| M10. Require two reports | M9 | Expose the counter to its owning Lua callback. In `incoming-mail-contract`, advance one instance, reload and pay only on its second valid report. A failed callback discards its writes. Use a variant of the first pack for this check. |
 | M11. Schedule expiry | M10 | Let Lua choose a deadline through the [world scheduler](../src/game/world_schedule.cpp). In a focused scheduler case, cross the deadline with and without a restart. Verify equal-time ordering and one expiry. A completed job cannot expire again. Check base expiry with `mission-expiry-contract`. |
 | M12. Abandon a job | M11 | Use the existing abandonment path. In `mission-pane-contract`, abandon one of two jobs, reload and advance past its deadline. No orphan callback, reward or loss of the other job's progress. |
 | M13. Prove coexistence | M12, T3 | Add the second pack and register the [acceptance journey](#acceptance). Run each pack alone, both together and the base-only control. Compare the two-pack runs to each other and check the base control for regressions. Keep any engine fix in a preceding focused slice. |
@@ -86,7 +85,7 @@ it removes a concrete burden without weakening validation. Avoid a bulk rewrite.
 | C2. Simplify one version check | C1 | Consolidate repeated version checks for that family. Exercise oldest supported, current, missing and conflicting declarations in `gameplay-pack-contract` and `mission-generation-contract`. Preserve supported combinations and the distinction between scripting API versions, pack releases, runtime fingerprints and save formats. Retire a version separately only after deciding its support policy and testing affected saves. |
 | T1. Validate a mission pack | — | Extend the [pack probe](../tools/pack_probe.cpp) to check declared mission exports and catalog references before play. Test a valid pack, broken Lua, missing export and unknown key in `gameplay-pack-probe`. Report pack, mission and file. Distinguish static checks from executed callbacks. |
 | T2. Report translation gaps | — | Extend the [catalog probe](../tools/catalog_probe.cpp) to list missing and fallback keys by namespace. In `catalog-selection` and `catalog-format`, check partial translations, named argument mismatches and unchanged selection behavior. |
-| T3. Test translated play | M8 | In `mission-journey-contract`, change locale between acceptance and reply. Check expanded text in the board and mail views, fallback and a successful claim. Preserve native wording-dependent cases. New mission routing uses IDs. |
+| T3. Test translated play | — | In `mission-journey-contract`, change locale between acceptance and reply. Check expanded text in the board and mail views, fallback and a successful claim. Preserve native wording-dependent cases. New mission routing uses IDs. |
 | T4. Write the author walkthrough | M13, T1, T2 | Link one short path from the [pack guide](CONTENT_PACKS.md). Recreate a test job using the documented files and commands, validate it, translate one message and reopen it after a save. Link to the tested fixture for the complete example. |
 
 Retire the plan once the journey and author walkthrough pass and each

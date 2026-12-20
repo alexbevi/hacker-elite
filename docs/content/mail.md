@@ -1512,8 +1512,11 @@ instance ID and checks the Player sender and destination mailbox before
 dispatch. A [mission contribution](missions.md#mission-contribution-offer-preparation)
 exports `evaluate(requested_file, submitted_file, encrypted) -> boolean`.
 The file arguments are strings. A missing attachment supplies an empty name.
-The restricted callback has no mutation hosts. C++ captures the result for
-settlement and leaves unrelated mail to its ordinary route.
+The restricted callback has no mutation hosts. A successful evaluation uses
+the existing file-job award and confirmation path. A refusal leaves the
+assignment active. The queue, rewards, notices and mission removal publish
+together. An ordinary message without an explicit claim cannot infer an
+authored claim from its text or attachment.
 
 ### Composer Send
 

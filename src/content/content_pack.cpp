@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v500";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v501";
 
 namespace {
 

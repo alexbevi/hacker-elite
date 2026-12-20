@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
+from mission_board import mission_pack
 
 
 def fixtures(root, base, case):
@@ -39,6 +40,27 @@ def fixtures(root, base, case):
 
     if case is None:
         other_fixtures(root, base, model)
+        contribution_fixtures(root)
+
+
+def contribution_fixtures(root):
+    for name, evaluator in {
+        "paid-relay": "return submitted == requested and not encrypted",
+        "zzz-failure": "while true do end",
+    }.items():
+        folder = root / name
+        mission_pack(folder, name)
+        manifest_path = folder / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["behaviors"]["sample.flow"]["exports"]["evaluate"] = {
+            "function": "evaluate",
+            "arguments": ["string", "string", "boolean"],
+            "result": "boolean",
+        }
+        write_json(manifest_path, manifest)
+        script = folder / "scripts/flow.lua"
+        script.write_text(script.read_text().rstrip().removesuffix("}") +
+                          ", evaluate = function(requested, submitted, encrypted) " + evaluator + " end }\n")
 
 
 def survey_fixture(root, model):

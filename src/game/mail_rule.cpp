@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/mission_contribution.h"
 #include "game/mail_rule.h"
 #include "game/session_account.h"
 #include <algorithm>
@@ -304,6 +305,20 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
              const auto &claims = _input->submission.draft.claims;
              const auto found = std::ranges::find(claims, m.id, &MissionClaim::mission);
              require(found != claims.end());
+             if (m.definition) {
+                 try {
+                     const auto evaluated = evaluateMissionContribution(*_content, m, _input->submission, _cancellation);
+                     if (evaluated == ContributionClaim::Complete) return std::string("completed");
+                     if (evaluated == ContributionClaim::Incomplete) return std::string("missing-file");
+                     return std::string("unmatched");
+                 } catch (const ScriptError &error) {
+                     _nestedFailure = error.reason;
+                     throw;
+                 } catch (...) {
+                     _nestedFailure = ScriptFailure::Runtime;
+                     throw;
+                 }
+             }
              if (m.type == 1)
                  return std::string(fileOutcomes[static_cast<unsigned>(
                      _files->evaluate(m, _input->submission.draft, *found))]);
