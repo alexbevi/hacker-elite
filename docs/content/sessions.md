@@ -1652,6 +1652,11 @@ A missing named target still counts the attempt and sends the inquiry notice.
 The scene ends before changing Faith, drawing a delay or scheduling Act 3.
 Older records keep unknown faction and attempt history.
 
+In the saved tie replay, a security sweep after the first launch brings
+Arunmor back online and removes the active infection. A sweep before the
+launch leaves Arunmor offline and tracked. Both orders preserve the launch
+bulletin, the updated Faith version and the Act 3 deadline on reopen.
+
 [Native direct launch](../evidence/ordinary-missions.md#scene-infection-launch),
 [missing world entries](../evidence/ordinary-missions.md#arunmor-launch-with-missing-world-entries).
 

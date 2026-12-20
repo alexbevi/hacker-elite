@@ -4601,6 +4601,9 @@ struct BulletinText {
     std::string_view headline;
     std::string_view details;
     MessageArguments arguments;
+    std::int32_t type = 0;
+    std::string_view target{};
+    std::optional<MessageArguments> headlineArguments{};
 };
 
 struct BulletinExpectation {
@@ -4705,9 +4708,11 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         const auto matchesBulletin = [&](const SessionNews &story, const BulletinText &bulletin) {
             const auto *headline = std::get_if<SessionText>(&story.headline);
             const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
-            return story.type == 0 && story.date == deadline + 1 &&
-                headline && headline->key == bulletin.headline && details && details->key == bulletin.details &&
-                details->arguments == bulletin.arguments;
+            return story.type == bulletin.type && story.date == deadline + 1 &&
+                (bulletin.target.empty() || (story.data1 == bulletin.target && story.data2.empty())) &&
+                headline && headline->key == bulletin.headline &&
+                (!bulletin.headlineArguments || headline->arguments == *bulletin.headlineArguments) &&
+                details && details->key == bulletin.details && details->arguments == bulletin.arguments;
         };
         const auto publishedByScene = [&](const SessionNews &story) {
             return std::ranges::any_of(expected.newestFirst, [&](const auto &bulletin) {
@@ -5383,6 +5388,53 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
 }
 
 void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader &reader, const SessionState &launched);
+
+void verifyAct2LaunchOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                           const SessionState &checkpoint) {
+    const auto deadline = campaignEvent(checkpoint, {2, 2}).date;
+    constexpr std::string_view targetName = "Arunmor Internal Services Machine";
+    const auto &computers = checkpoint.companyWorld->computers;
+    const auto site = std::ranges::find(computers, targetName, &SessionComputer::name);
+    require(site != computers.end() && site->running && site->revelationVersion == 0.0f &&
+                (!checkpoint.plotInfections || checkpoint.plotInfections->empty()) && checkpoint.plotInfectionAttempts == 0 &&
+                checkpoint.campaignProgramVersion("faith") == 0.0f &&
+                checkpoint.campaignProgramVersion("revelation") == 1.0f &&
+                checkpoint.campaignState.get(baseCampaignOwner, campaignFactionKey) == 0,
+            "The first launch needs a clean Arunmor target and an unaligned campaign");
+    const auto target = site->address;
+    const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary) {
+        const auto &successor = campaignEvent(published, {3, 1});
+        const auto reset = std::ranges::find(published.worldSchedule->events, WorldEventKind::SecurityReset, &WorldEvent::kind);
+        require(reset != published.worldSchedule->events.end(), "The launch lost the security sweep successor");
+        const bool recovered = successor.sequence < reset->sequence;
+        const auto *computer = published.findComputer(target);
+        const auto *host = published.findHost(target);
+        auto tracked = ordinary.plotInfections.value_or(std::vector<std::string>{});
+        if (!recovered)
+            tracked.push_back(target);
+        require(computer && host && computer->running == recovered &&
+                    computer->revelationVersion == (recovered ? 0.0f : 1.0f) &&
+                    computer->revelationDate == published.date &&
+                    computer->logs && computer->logs->entries().empty() && host->files &&
+                    host->files->formatted() == !recovered &&
+                    std::ranges::none_of(host->files->entries(), [](const auto &entry) { return entry.has_value(); }) &&
+                    published.plotInfections == tracked,
+                "The tied launch lost the infection or applied recovery in the wrong order");
+
+        auto programs = ordinary.campaignPrograms;
+        programs->at("faith") = 0.2f;
+        require(published.campaignPrograms == programs && published.plotInfectionAttempts == 1 &&
+                    published.campaignState == ordinary.campaignState && published.messages == ordinary.messages &&
+                    published.account == ordinary.account && published.missions == ordinary.missions &&
+                    published.links == ordinary.links && published.codes == ordinary.codes,
+                "The tied launch lost the Faith update or changed unrelated player state");
+    };
+    verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
+        {{2, 2}, PlotScene{3, 1}, "act2-arunmor-launch",
+         {{"org.hackerelite.base:plot.launch.headline.company.first", "org.hackerelite.base:plot.launch.details.partial",
+           {{"company", "Arunmor"}, {"computer", std::string(targetName)}}, 6, target, MessageArguments{{"company", "Arunmor"}}}},
+         0, 12}, checkEffects);
+}
 
 void verifyAct2Launch(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                       const Resources::Reader &reader) {
@@ -7812,8 +7864,10 @@ void verifyInquiryClosureOrdinaryNotifications(const ContentSet &content, const 
         {{2, 1}, PlotScene{2, 2}, "inquiry-home-closure", {}, 7, 12}, checkEffects);
 }
 
+enum class InquiryReplay { Full, WarningTies, ClosureTies, LaunchTies };
+
 void verifyInquiryCancellation(const ContentSet &content, const Resources::Reader &reader, const SessionState &source,
-                               bool closureTiesOnly = false) {
+                               InquiryReplay replay = InquiryReplay::Full) {
     const auto storage = saveCampaignBranch(content, source, "inquiry-cancellation");
     auto opening = prepareSession(storage, content, source.profile, {}, {}, nullptr, reader);
     require(opening.state()->sameWorld(source), "The cancellation branch changed the saved inquiry");
@@ -7865,6 +7919,11 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     require(std::ranges::none_of(world.gateway.files.entries(), [](const auto &file) {
                 return file && file->data.title == inquiryManifest.title;
             }), "The cancellation branch needs an empty manifest result");
+    if (replay == InquiryReplay::LaunchTies) {
+        advance({2, 1});
+        verifyAct2LaunchOrdinaryNotifications(content, reader, world);
+        return;
+    }
 
     auto &computers = world.companyWorld->computers;
     auto infectedHome = std::ranges::find(computers, home, &SessionComputer::address);
@@ -7881,7 +7940,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     const std::vector tracked{home, otherAddress};
     world.plotInfections = tracked;
     verifyInquiryClosureOrdinaryNotifications(content, reader, world, home, otherAddress, alias);
-    if (closureTiesOnly)
+    if (replay == InquiryReplay::ClosureTies)
         return;
     advance({2, 1});
     require(world.messages.size() == messages.size() + 1 && world.messages.back().sender == "internal@ARC.net" &&
@@ -8336,8 +8395,6 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
     }
 }
 
-enum class InquiryReplay { Full, WarningTies, ClosureTies };
-
 void verifyInquiryLoss(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                        const Resources::Reader &reader, const std::string &mainframe, InquiryReplay replay) {
     auto &world = *game.state();
@@ -8549,8 +8606,8 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     auto reopened = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(reopened.state()->sameWorld(world), "The lead's connection, manifest, mail or deadline changed on reopen");
     game.publish(reopened, content);
-    if (replay == InquiryReplay::ClosureTies) {
-        verifyInquiryCancellation(content, reader, *game.state(), true);
+    if (replay == InquiryReplay::ClosureTies || replay == InquiryReplay::LaunchTies) {
+        verifyInquiryCancellation(content, reader, *game.state(), replay);
         return;
     }
     verifyInquiryWarningOrdinaryNotifications(content, reader, *game.state(), mainframe);
@@ -8558,7 +8615,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, InquiryClosureNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -8781,7 +8838,8 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly,
                            Test::StartupCampaign::ordinaryNotificationKinds);
     if (scope != StartupScope::InquiryTie) {
-        const auto replay = scope == StartupScope::InquiryClosureNotifications ? InquiryReplay::ClosureTies :
+        const auto replay = scope == StartupScope::Act2ArunmorLaunchNotifications ? InquiryReplay::LaunchTies :
+            scope == StartupScope::InquiryClosureNotifications ? InquiryReplay::ClosureTies :
             scope == StartupScope::InquiryWarningNotifications ? InquiryReplay::WarningTies : InquiryReplay::Full;
         verifyInquiryLoss(game, content, storage, reader, address, replay);
     }
@@ -9727,6 +9785,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Generated ARC ending tie passed\n";
             return;
         }
+        if (scope == StartupScope::Act2ArunmorLaunchNotifications) {
+            verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
+            std::cout << "Saved first Arunmor launch and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::InquiryClosureNotifications) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << "Saved inquiry closure and ordinary notification orders passed\n";
@@ -10384,6 +10447,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--act2-arunmor-launch-notifications") scope = StartupScope::Act2ArunmorLaunchNotifications;
             else if (option == "--act2-inquiry-closure-notifications") scope = StartupScope::InquiryClosureNotifications;
             else if (option == "--act1-inquiry-warning-notifications") scope = StartupScope::InquiryWarningNotifications;
             else if (option == "--act1-inquiry-report-notifications") scope = StartupScope::Act1InquiryReportNotifications;
