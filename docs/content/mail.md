@@ -1505,6 +1505,16 @@ gateway bank as saved. The selected scene chooses the program and delivery
 date. The base GrandTour scene sends both equipment notices each time it runs.
 [Native delivery evidence](../evidence/ordinary-missions.md#campaign-notice-attachments).
 
+### Authored file claims
+
+The claim evaluator identifies the accepted assignment through its saved
+instance ID and checks the Player sender and destination mailbox before
+dispatch. A [mission contribution](missions.md#mission-contribution-offer-preparation)
+exports `evaluate(requested_file, submitted_file, encrypted) -> boolean`.
+The file arguments are strings. A missing attachment supplies an empty name.
+The restricted callback has no mutation hosts. C++ captures the result for
+settlement and leaves unrelated mail to its ordinary route.
+
 ### Composer Send
 
 MailComposer now emits one owned SessionDraft from the committed captions at the

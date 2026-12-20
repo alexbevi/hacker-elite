@@ -5,6 +5,8 @@
 #include "debug/log.h"
 #include "game/game_session.h"
 #include "game/incoming_mail.h"
+#include "game/mission_contribution.h"
+#include <array>
 #include "game/session_creation.h"
 #include "game/world_name_index.h"
 #include <algorithm>
@@ -250,6 +252,30 @@ MailRecipientOrder captureMailRecipientOrder(const SessionState &state) {
     for (const auto &name : legacyRecipients) result.recipients.push_back({name, std::nullopt});
     return result;
 }
+ContributionClaim evaluateMissionContribution(const ContentSet &content, const SessionMission &mission,
+                                                const MailSubmission &submission, ScriptCancellation cancellation) {
+    if (!mission.definition || submission.sender != "PLAYER" || submission.mailbox != mission.contact ||
+        std::ranges::find(submission.draft.claims, mission.id, &MissionClaim::mission) == submission.draft.claims.end())
+        return ContributionClaim::Unrelated;
+
+    const auto entry = content.missions().find(*mission.definition);
+    if (entry == content.missions().end()) throw MissingMissionDefinition(*mission.definition);
+    const auto &behavior = entry->second;
+    const auto selected = content.behavior(behavior);
+    const auto operation = selected.declaration.exports.find("evaluate");
+    using enum ScriptKind;
+    if (selected.declaration.stateSchema || operation == selected.declaration.exports.end() ||
+        operation->second.arguments != std::vector{String, String, Boolean} || operation->second.result != Boolean)
+        throw std::runtime_error("Invalid evaluate export for mission '" + *mission.definition + "'");
+
+    const auto &attachment = submission.draft.attachment;
+    const std::array<ScriptValue, 3> args{mission.data, attachment ? attachment->title : std::string{},
+                                          attachment && attachment->encrypted != 0};
+    auto instance = content.activate(behavior, {}, cancellation);
+    return std::get<bool>(instance->invoke("evaluate", args, cancellation))
+        ? ContributionClaim::Complete : ContributionClaim::Incomplete;
+}
+
 MailDispatch SessionMail::prepare(const SessionState &state, const MissionCompletionCallback &completion,
                                   const TraceUserCompletionCallback &traceCompletion,
                                   std::optional<std::span<const MailRecipient>> recipients) {

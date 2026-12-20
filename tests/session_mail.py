@@ -83,6 +83,28 @@ def sender_fixtures(root, base):
     )
 
 
+def contribution_fixtures(root):
+    for name, condition in {
+        "plain": "submitted == requested and not encrypted",
+        "sealed": "submitted == requested and encrypted",
+    }.items():
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["id"] = f"org.example.{name}"
+        pack["requires"].append("mission-contributions-v1")
+        pack["missions"] = {"survey": "sample.flow"}
+        pack["behaviors"]["sample.flow"]["exports"] = {"evaluate": {
+            "function": "evaluate",
+            "arguments": ["string", "string", "boolean"],
+            "result": "boolean",
+        }}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/flow.lua").write_text(
+            "return {evaluate = function(requested, submitted, encrypted) return "
+            + condition + " end}", encoding="utf-8",
+        )
+
+
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     example = (
@@ -94,6 +116,7 @@ if __name__ == "__main__":
         root = Path(directory)
         fixtures(root, base)
         sender_fixtures(root, base)
+        contribution_fixtures(root)
         result = subprocess.run(
             [str(binary), str(data), str(base), str(root), str(example)],
             capture_output=True,

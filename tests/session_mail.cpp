@@ -3,6 +3,7 @@
 #include "game/access_codes.h"
 #include "mail_rule_fixture.h"
 #include "game/game_session.h"
+#include "game/mission_contribution.h"
 #include "active_caught_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -41,6 +42,42 @@ auto disk(const fs::path &root) {
         }
     return files;
 }
+void contributionClaims(const ContentSet &content) {
+    SessionMission plain{};
+    plain.id = 17;
+    plain.type = 1;
+    plain.contact = "internal@Uplink.net";
+    plain.data = "survey.dat";
+    plain.definition = "org.example.plain:survey";
+    auto sealed = plain;
+    sealed.id = 18;
+    sealed.definition = "org.example.sealed:survey";
+
+    MailSubmission submission{"PLAYER", plain.contact,
+        {plain.contact, "Report", "Identical captions", FileData{"survey.dat", 1, 2},
+         {{plain.id, "Identical caption"}}}};
+    const auto evaluate = [&](const SessionMission &mission) {
+        return evaluateMissionContribution(content, mission, submission);
+    };
+    require(evaluate(plain) == ContributionClaim::Complete && evaluate(sealed) == ContributionClaim::Unrelated,
+            "The same mailbox and wording routed the reply to the wrong instance");
+    submission.draft.claims[0].mission = sealed.id;
+    require(evaluate(plain) == ContributionClaim::Unrelated && evaluate(sealed) == ContributionClaim::Incomplete,
+            "The second mission used the first definition's completion rule");
+    submission.draft.attachment->encrypted = 1;
+    require(evaluate(sealed) == ContributionClaim::Complete, "The selected mission evaluator did not receive attachment facts");
+    submission.draft.attachment->title = "other.dat";
+    require(evaluate(sealed) == ContributionClaim::Incomplete, "The evaluator accepted a different file");
+    submission.mailbox = "other@example.net";
+    require(evaluate(sealed) == ContributionClaim::Unrelated, "A different recipient handled the mission claim");
+    submission.mailbox = sealed.contact;
+    submission.sender = "another agent";
+    require(evaluate(sealed) == ContributionClaim::Unrelated, "An unrelated sender handled the Player mission claim");
+    submission.sender = "PLAYER";
+    sealed.definition.reset();
+    require(evaluate(sealed) == ContributionClaim::Unrelated, "An ordinary mission entered the contribution evaluator");
+}
+
 struct Fixture {
     const ContentSet &content;
     fs::path home;
@@ -1774,6 +1811,7 @@ int main(int argc, char *argv[]) {
             allTheft(icu,base,root,example=="--theft-restart",example=="--theft-logged");return 0;
         }
         const auto content = ContentSet::load({base}, &icu);
+        contributionClaims(ContentSet::load({base, root / "plain", root / "sealed"}, &icu));
         defaults(content, root);
         deletionDelivery(content, icu, base, root);
         fineAbandonment(content,root);
