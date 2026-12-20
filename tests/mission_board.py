@@ -9,6 +9,40 @@ import sys
 import tempfile
 
 
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+
+def mission_pack(folder, name, target="128.185.0.4"):
+    manifest = gameplay_pack(folder)
+    namespace = f"org.example.{name}"
+    manifest["id"] = namespace
+    manifest["requires"].extend(("mission-contributions-v1", "messageformat-v1"))
+    manifest["missions"] = {"relay": "sample.flow"}
+    manifest["behaviors"]["sample.flow"]["exports"] = {
+        "offer": {"function": "offer", "arguments": ["integer"], "result": "nil"},
+    }
+    write_json(folder / "manifest.json", manifest)
+    write_json(folder / "locales/en.json", {
+        "format_version": 1, "locale": "en", "messages": {
+            "employer": "Survey Office",
+            "title": f"Recover the {name} survey",
+            "public": "An archival file is needed.",
+            "briefing": {"format": "icu-mf1", "text": "Send {target_file} to {contact}.",
+                         "arguments": {"target_file": "string", "contact": "string"}},
+        },
+    })
+    (folder / "scripts/flow.lua").write_text(f"""
+return {{ offer = function(date)
+    assert(date > 0)
+    local prefix = "{namespace}:"
+    host.file_offer("{target}", "{name}.dat", "internal@Uplink.net", prefix .. "employer",
+        prefix .. "title", prefix .. "public", prefix .. "briefing", 1, 2, 71)
+    return nil
+end }}
+""", encoding="utf-8")
+
+
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     example = (
@@ -19,6 +53,9 @@ if __name__ == "__main__":
     )
     with tempfile.TemporaryDirectory(prefix="hacker élite mission board ") as directory:
         root = Path(directory)
+        mission_pack(root / "survey-a", "survey-a")
+        mission_pack(root / "survey-b", "survey-b")
+        mission_pack(root / "invalid-survey", "zzz-invalid", "absent-host")
         source = (example / "scripts/board.lua").read_text()
         changes = {
             "deletion": source.replace("2, 3, 1, 1, 25", "2, 3, 2, 1, 25"),

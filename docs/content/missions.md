@@ -2105,6 +2105,27 @@ English catalog and uses typed arguments and references. The board contract
 checks both initialization policies, bounds, failures, unchanged caller and
 RNG, identity exhaustion, known and unknown restore, and read-only inspection.
 
+### Mission contribution offer preparation
+
+This standalone authoring API prepares offers in fixtures. The playable
+new-game path can adopt it once contribution claims have a settlement path.
+A [registered mission](manifest.md#mission-declarations) exports
+`offer(date: integer) -> nil`. C++ activates its selected behavior after the
+base board is prepared and visits definitions in qualified ID order. The
+callback may add one file job and must explicitly return nil.
+
+```text
+file_offer(target, file, contact, employer_key, title_key, public_key, briefing_key: string,
+           minimum_rating, accept_rating, reward: integer) -> nil
+```
+
+The target must exist in the world. The file is a literal name. Caption keys
+are authorized through the selected behavior. The briefing receives `contact`
+and `target_file`. The board assigns the instance ID and current date, retains
+the qualified definition and links the target. Errors, cancellation and
+capacity limits discard the candidate board. Restore retains saved offers
+without invoking this callback.
+
 ### Automatic admission
 
 MS1 adds the selected admit export. It returns exactly accepted, contact-required,

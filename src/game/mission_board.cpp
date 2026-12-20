@@ -255,6 +255,62 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
              board.offers.size(), instance->provider().c_str());
     return candidate;
 }
+SessionState prepareMissionContributions(const ContentSet &content, const SessionState &state,
+                                         ScriptCancellation cancellation) {
+    if (content.missions().empty()) return state;
+    require(state.missionBoard.has_value(), "Mission contributions require a prepared board");
+    auto candidate = state;
+    auto &board = *candidate.missionBoard;
+    using enum ScriptKind;
+    for (const auto &[id, behavior] : content.missions()) {
+        const auto selected = content.behavior(behavior);
+        const auto operation = selected.declaration.exports.find("offer");
+        if (selected.declaration.stateSchema || operation == selected.declaration.exports.end() ||
+            operation->second.arguments != std::vector{Integer} || operation->second.result != Nil)
+            throw std::runtime_error("Invalid offer export for mission '" + id + "'");
+        bool offered = false;
+        auto instance = content.activate(behavior, {
+            {"file_offer", {String, String, String, String, String, String, String, Integer, Integer, Integer}, Nil,
+             [&](std::span<const ScriptValue> args) -> ScriptValue {
+                 require(!offered, "Mission already supplied an initial offer");
+                 require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
+                         "Mission board is full or its ID space is exhausted");
+                 const auto &target = std::get<std::string>(args[0]);
+                 const auto &file = std::get<std::string>(args[1]);
+                 const auto &contact = std::get<std::string>(args[2]);
+                 require(state.findHost(target) && !file.empty() && file != "ALL" && !contact.empty(),
+                         "Invalid file mission target or contact");
+                 const auto text = [&](std::size_t index) {
+                     return SessionText{behavior, std::get<std::string>(args[index]), {}};
+                 };
+                 SessionMission mission{};
+                 mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+                 mission.type = 1;
+                 mission.payment = static_cast<std::int32_t>(integer(args[9], INT32_MAX));
+                 mission.employer = text(3);
+                 mission.description = text(4);
+                 mission.details = text(6);
+                 mission.details.arguments = {{"contact", contact}, {"target_file", file}};
+                 mission.contact = contact;
+                 mission.target = target;
+                 mission.data = file;
+                 mission.displayFile = file;
+                 mission.links = {target};
+                 mission.definition = id;
+                 board.offers.push_back({std::move(mission), state.date, text(5),
+                     static_cast<std::int32_t>(integer(args[7], 65535)),
+                     static_cast<std::int32_t>(integer(args[8], 65535))});
+                 offered = true;
+                 return {};
+             }},
+        }, cancellation);
+        const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
+        instance->invoke("offer", args, cancellation);
+    }
+    candidate.validate(content);
+    return candidate;
+}
+
 MissionBoardRule::MissionBoardRule(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
     contract(content);

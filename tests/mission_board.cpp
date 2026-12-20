@@ -73,6 +73,51 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
                 state.missions.size() == 1,
             "Default board borrowed assigned missions or omitted its declaration");
     state.generation = 1;
+    {
+        auto seed = state;
+        auto native = seed.missions.front();
+        native.id = static_cast<std::uint32_t>(seed.missionBoard->nextMissionId++);
+        seed.missionBoard->offers.push_back({native, seed.date, native.description, 0, 0});
+        require(prepareMissionContributions(content, seed).sameWorld(seed),
+                "An empty contributor selection changed the world");
+
+        const auto forward = ContentSet::load({base, root / "survey-a", root / "survey-b"}, &data);
+        const auto reversed = ContentSet::load({base, root / "survey-b", root / "survey-a"}, &data);
+        const auto added = prepareMissionContributions(forward, seed);
+        require(prepareMissionContributions(reversed, seed).sameWorld(added),
+                "Mission contribution order depended on pack order");
+        const auto &offers = added.missionBoard->offers;
+        require(offers.size() == 3 && offers[0] == seed.missionBoard->offers[0] &&
+                    offers[1].mission.id == native.id + 1 && offers[2].mission.id == native.id + 2 &&
+                    offers[1].mission.definition == "org.example.survey-a:relay" &&
+                    offers[2].mission.definition == "org.example.survey-b:relay" &&
+                    offers[1].mission.data == "survey-a.dat" &&
+                    formatSessionText(forward, "en", offers[1].mission.details) ==
+                        "Send survey-a.dat to internal@Uplink.net.",
+                "File offers lost their identity, order or briefing");
+        auto projection = added;
+        projection.missionBoard = seed.missionBoard;
+        require(projection.sameWorld(seed), "Appending offers changed other world facts");
+        const auto restored = decodeSessionRecord(encodeSessionRecord(added, forward), added.profile, forward);
+        require(prepareMissionBoard(forward, restored).sameWorld(added),
+                "Preparing the saved board regenerated authored offers");
+
+        const auto broken = ContentSet::load({base, root / "survey-a", root / "invalid-survey"}, &data);
+        const auto before = encodeSessionRecord(seed, content);
+        rejects([&] { prepareMissionContributions(broken, seed); });
+        require(encodeSessionRecord(seed, content) == before, "A failed contributor published an earlier offer");
+
+        auto full = seed;
+        while (full.missionBoard->offers.size() < 255) {
+            auto next = full.missionBoard->offers.front();
+            next.mission.id = static_cast<std::uint32_t>(full.missionBoard->nextMissionId++);
+            full.missionBoard->offers.push_back(std::move(next));
+        }
+        const auto beforeFull = encodeSessionRecord(full, content);
+        rejects([&] { prepareMissionContributions(forward, full); });
+        require(encodeSessionRecord(full, content) == beforeFull, "A full board retained a partial contribution");
+    }
+
     state.bootComplete = true;
     const auto initial = encodeSessionRecord(state, content);
     MissionBoardRule native(content);
