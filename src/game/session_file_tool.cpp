@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_file_tool.h"
 #include "game/game_session.h"
+#include <algorithm>
+#include <array>
+#include <deque>
+#include <type_traits>
 #include <utility>
 
 namespace HackerElite {
 namespace {
 std::optional<FileToolKind> kindOf(const GameSession &session, TaskHandle task) {
+    if (session.hasDefragTask(task)) return FileToolKind::Defrag;
     if (session.fileCopier(task)) return FileToolKind::Copier;
     if (session.fileDeleter(task)) return FileToolKind::Deleter;
     if (session.decrypter(task)) return FileToolKind::Decrypter;
@@ -25,6 +30,155 @@ FileToolInteraction interaction(const GameSession &session, const TaskRegistry &
     return {{task, session.revision()}, session.state()->speed != 0, registry.selected() == task};
 }
 } // namespace
+
+class GameSession::DefragTask final : public Task {
+public:
+    DefragTask(GameSession &session, const ContentSet &content)
+        : session(session), revision(session.revision()) {
+        constexpr auto target = "org.hackerelite.base:files.defrag";
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto matches = [&](std::string_view name, std::size_t count) {
+            const auto entry = exports.find(name);
+            return entry != exports.end() && entry->second.arguments == std::vector(count, ScriptKind::Integer) &&
+                   entry->second.result == ScriptKind::Integer;
+        };
+        if (!selected.requirements.contains("file-defrag-v1") || selected.declaration.stateSchema ||
+            exports.size() != 2 || !matches("required", 1) || !matches("scan", 3))
+            throw std::runtime_error("Invalid gateway compaction rule");
+        rule = content.activate(target);
+    }
+    void cancel() noexcept override { stopped = true; }
+    void attach(const std::shared_ptr<FileToolPresentation> &presentation) { view = presentation; }
+    void start() {
+        auto presentation = currentView();
+        if (snapshot) return;
+        const auto &bank = session.state()->gateway.files;
+        const std::array<ScriptValue, 1> args{std::int64_t(bank.memory().size())};
+        const auto work = std::get<std::int64_t>(rule->invoke("required", args));
+        if (work < 0 || work > 3 * std::int64_t(FileBank::maxCapacity) || (!work && !bank.memory().empty()))
+            throw std::runtime_error("Invalid gateway compaction work");
+        auto original = bank;
+        auto memory = original.memory();
+        auto prepared = presentation->prepareDefrag(0, static_cast<std::int32_t>(work), !work);
+        snapshot.emplace(std::move(original));
+        layout.swap(memory);
+        required = static_cast<std::int32_t>(work);
+        finished = !required;
+        prepared->publish();
+    }
+    void tick(std::int32_t) override {
+        if (!snapshot || finished) return;
+        auto presentation = currentView();
+        const auto done = completed + 1;
+        const auto capacity = static_cast<std::int32_t>(layout.size());
+        const std::array<ScriptValue, 3> args{std::int64_t(capacity), std::int64_t(done), std::int64_t(required)};
+        const auto scan = std::get<std::int64_t>(rule->invoke("scan", args));
+        if (scan < scanned || scan > capacity)
+            throw std::runtime_error("Invalid gateway compaction scan");
+        while (scanned < scan) {
+            ++scanned;
+            if (scanned < capacity) scanSlot();
+        }
+        auto prepared = presentation->prepareDefrag(done, required, done == required);
+        if (done == required)
+            publish(*presentation);
+        completed = done;
+        finished = done == required;
+        prepared->publish();
+    }
+    void close(TaskRegistry &registry, TaskHandle task) {
+        const auto retire = [&] {
+            if (!registry.remove(task, TaskRetirement::Closed))
+                throw std::logic_error("Gateway compaction task was retired");
+        };
+        if (snapshot && !finished) {
+            auto presentation = currentView();
+            publish(*presentation, retire);
+        } else retire();
+    }
+private:
+    std::shared_ptr<FileToolPresentation> currentView() const {
+        auto presentation = view.lock();
+        if (stopped || revision != session.revision() || !session.state() || !presentation || !presentation->active())
+            throw std::logic_error("Gateway compaction is no longer active");
+        return presentation;
+    }
+    void scanSlot() {
+        const auto &memory = snapshot->memory();
+        const auto file = memory[scanned];
+        if (file >= 0 && (!scanned || memory[scanned - 1] != file)) {
+            std::fill_n(layout.begin() + scanned, snapshot->at(file)->data.size, -1);
+            transit.push_back(file);
+        }
+        if (!transit.empty()) {
+            const auto next = transit.front();
+            const auto size = snapshot->at(next)->data.size;
+            if (size <= scanned + 1 - placed) {
+                std::fill_n(layout.begin() + placed, size, next);
+                placed += size;
+                transit.pop_front();
+            }
+        }
+    }
+    void publish(FileToolPresentation &presentation, const std::function<void()> &beforeSwap = {}) {
+        if (session.state()->gateway.files != *snapshot)
+            throw std::logic_error("Gateway file bank changed during compaction");
+        auto memory = layout;
+        for (const auto index : transit) {
+            const auto size = snapshot->at(index)->data.size;
+            const auto available = std::search_n(memory.begin(), memory.end(), size, -1);
+            if (available == memory.end())
+                throw std::runtime_error("Gateway compaction could not place a pending file");
+            std::fill_n(available, size, index);
+        }
+        auto candidate = FileBank::restore(snapshot->entries(), std::move(memory), snapshot->formatted(), snapshot->nextId());
+        bool published = false;
+        presentation.publishFileBank({}, candidate, [&] {
+            if (published || currentView().get() != &presentation || session.state()->gateway.files != *snapshot)
+                throw std::logic_error("Gateway file bank changed during compaction");
+            if (beforeSwap) beforeSwap();
+            static_assert(std::is_nothrow_swappable_v<FileBank>);
+            std::swap(session.state()->gateway.files, candidate);
+            published = true;
+        });
+        if (!published) throw std::logic_error("Gateway compaction publisher did not publish");
+    }
+
+    GameSession &session;
+    std::uint64_t revision;
+    bool stopped = false, finished = false;
+    std::weak_ptr<FileToolPresentation> view;
+    std::unique_ptr<BehaviorInstance> rule;
+    std::optional<FileBank> snapshot;
+    std::vector<std::int32_t> layout;
+    std::deque<std::int32_t> transit;
+    std::int32_t completed = 0, required = 0, scanned = -1, placed = 0;
+};
+
+TaskHandle GameSession::addDefragTask(const ContentSet &content, float version) {
+    if (!usesGameplay(content)) throw std::logic_error("Gateway compaction requires the active content selection");
+    return _tasks->add("Defrag", version, std::make_unique<DefragTask>(*this, content));
+}
+bool GameSession::hasDefragTask(TaskHandle task) const {
+    const auto entry = _tasks ? _tasks->find(task) : nullptr;
+    return entry && dynamic_cast<const DefragTask *>(entry->task.get());
+}
+void GameSession::attachDefrag(TaskHandle task, std::shared_ptr<FileToolPresentation> view) {
+    if (!hasDefragTask(task)) throw std::logic_error("Gateway compaction task is no longer active");
+    static_cast<DefragTask &>(*_tasks->find(task)->task).attach(view);
+}
+void GameSession::startDefrag(TaskHandle task) {
+    const auto entry = _tasks ? _tasks->find(task) : nullptr;
+    if (!entry || !hasDefragTask(task) || !state()->speed)
+        throw std::logic_error("Gateway compaction cannot start now");
+    static_cast<DefragTask &>(*entry->task).start();
+}
+void GameSession::closeDefrag(TaskHandle task) {
+    const auto entry = _tasks ? _tasks->find(task) : nullptr;
+    if (!entry || !hasDefragTask(task)) throw std::logic_error("Gateway compaction is no longer active");
+    static_cast<DefragTask &>(*entry->task).close(*_tasks, task);
+}
 
 std::optional<FileToolState> sessionFileTool(GameSession &session, TaskHandle task) {
     const auto *registry = activeTaskRegistry(session);
@@ -53,6 +207,7 @@ void attachFileToolPresentation(GameSession &session, const FileToolState &state
     if (revision != session.revision())
         throw std::logic_error("File tool presentation belongs to a stale session");
     switch (state.kind) {
+    case FileToolKind::Defrag: return session.attachDefrag(task, presentation);
     case FileToolKind::Copier: return session.attachFileCopier(task, presentation);
     case FileToolKind::Deleter: return session.attachFileDeleter(task, presentation);
     case FileToolKind::Decrypter: return session.attachDecrypter(task, presentation);
@@ -77,8 +232,12 @@ void applyFileToolCommand(GameSession &session, FileToolCommand command) {
     case FileToolAction::Select:
         registry->select(task);
         break;
+    case FileToolAction::Start:
+        session.startDefrag(task);
+        break;
     case FileToolAction::Close:
-        registry->remove(task, TaskRetirement::Closed);
+        if (session.hasDefragTask(task)) session.closeDefrag(task);
+        else registry->remove(task, TaskRetirement::Closed);
         break;
     case FileToolAction::Fail:
         try {

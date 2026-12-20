@@ -56,7 +56,7 @@ struct Fixture {
         fs::create_directories(home);
         std::vector<std::string> args{"test","--login",std::move(layout),path(resources),path(icu),path(base),
             "--profiles",path(home),"--fallback",path(font)};
-        if (name=="custom" || name=="provider-error" || name=="bad-caption") args.insert(args.end(),{"--pack",path(root/name)});
+        if (name=="custom" || name=="provider-error" || name=="bad-caption" || name=="defrag-custom") args.insert(args.end(),{"--pack",path(root/name)});
         std::vector<char *> argv; for(auto &arg:args) argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
         if (resume) require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot reopen deletion checkpoint");
@@ -256,7 +256,96 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             !f.remote().atMemory(0) && f.remote().atMemory(8) &&
             desktop.buttons().get("fileserverscreen_file 0")->caption.starts_with("Free space"),"Remote deletion did not publish its File Server rows");
     }
-    std::cout<<"Checked Deleter binding, hidden/source/disconnect guards, publication and Memory/File Server UI passed\n";
+    for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom"}) {
+        Fixture f(root, icu, base, font, resources, layout, name);
+        auto &session = f.session;
+        auto &gateway = session.state()->gateway;
+        gateway.memory = 9;
+        gateway.files = FileBank(9);
+        const auto tool = gateway.files.insert({"Defrag", 2, 1, 0, 0, 1.f, 1}, 7);
+        const auto second = gateway.files.insert({"Second", 1, 2, 1, 0, 1.f}, 4);
+        const auto first = gateway.files.insert({"First", 1, 2, 0, 2, 1.f}, 1);
+        const auto metadata = gateway.files.insert({"Zero size", 1, 0}, 0);
+        require(tool && second && first && metadata && !gateway.files.findPlacement({"Large", 1, 4}),
+                "Invalid fragmented gateway fixture");
+        const auto original = gateway.files;
+        Desktop desktop(*renderer, *f.shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        unsigned now = 0;
+        const auto advance = [&](unsigned elapsed) { desktop.update(now += elapsed); desktop.draw(); };
+        const auto click = [&](std::string_view id) {
+            auto button = desktop.buttons().get(id);
+            require(bool(button), "Missing compaction control " + std::string(id));
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_MOTION;
+            event.motion.windowID = SDL_GetWindowID(window.get());
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), button->bounds.x + 1.f, button->bounds.y + 1.f,
+                                                &event.motion.x, &event.motion.y));
+            desktop.event(event, ++now);
+            const auto x = event.motion.x, y = event.motion.y;
+            event = {};
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = SDL_GetWindowID(window.get());
+            event.button.button = SDL_BUTTON_LEFT;
+            event.button.x = x; event.button.y = y;
+            desktop.event(event, ++now);
+        };
+        advance(0);
+        click("hud_memory");
+        click("hud_software"); advance(600);
+        click("hud_swmenu 1"); advance(500);
+        click("hud_software 0");
+        const auto task = session.tasks()->first("Defrag");
+        require(bool(task), "Software launcher did not start installed Defrag");
+        const auto suffix = std::to_string(task.instance);
+        const auto progress = "defrag_progress " + suffix;
+        const auto close = "defrag_close " + suffix;
+        click("defrag_title " + suffix);
+        require(gateway.files == original, "Starting compaction changed live files");
+        if (name == "defrag-stale") {
+            require(gateway.files.insert({"New file", 1, 1}, 0).has_value(), "Cannot mutate compaction fixture");
+            const auto changed = gateway.files;
+            click(close);
+            require(gateway.files == changed && !session.hasDefragTask(task) && desktop.takeError(),
+                    "Stale compaction overwrote newer file edits");
+            continue;
+        }
+        if (name == "defrag-close") {
+            for (int i = 0; i < 20 && desktop.buttons().get(progress)->bounds.w < 8; ++i)
+                advance(100);
+            require(desktop.buttons().get(progress)->bounds.w >= 8 &&
+                        desktop.buttons().get(progress)->bounds.w < 14 && gateway.files == original,
+                    "Compaction published in-transit files or missed the partial scan");
+            session.save(*f.shared->sessions, *f.shared->content);
+            const auto inProgress = f.shared->sessions->load(f.profile, *f.shared->content);
+            require(inProgress && inProgress->state.gateway.files == original,
+                    "Save exposed a private compaction layout");
+            click(close);
+        } else {
+            for (int i = 0; i < 120; ++i) {
+                const auto control = desktop.buttons().get(progress);
+                require(bool(control), desktop.takeError().value_or("Compaction task disappeared"));
+                if (control->caption == "Complete") break;
+                advance(100);
+            }
+            require(desktop.buttons().get(progress)->caption == "Complete", "Compaction did not finish");
+            click(close);
+        }
+        require(!session.hasDefragTask(task) && gateway.files.entries() == original.entries() &&
+                    gateway.files.nextId() == original.nextId() && gateway.files.formatted() == original.formatted(),
+                "Compaction changed file IDs, metadata, format or lifetime");
+        const bool full = name == "defrag-full";
+        require(gateway.files.atMemory(0) && gateway.files.atMemory(0)->id == *first &&
+                    gateway.files.atMemory(full ? 2 : 4) && gateway.files.atMemory(full ? 2 : 4)->id == *second &&
+                    gateway.files.atMemory(full ? 4 : 7) && gateway.files.atMemory(full ? 4 : 7)->id == *tool &&
+                    gateway.files.findPlacement({"Large", 1, 4}).has_value() == full,
+                "Compaction did not produce the expected stable partial or full layout");
+        session.save(*f.shared->sessions, *f.shared->content);
+        const auto restored = f.shared->sessions->load(f.profile, *f.shared->content);
+        require(restored && restored->state.gateway.files == gateway.files,
+                "Save reload changed the compacted layout or file identities");
+    }
+    std::cout<<"Checked Deleter publication and guards, and Defrag launch, placement and save reload\n";
 }
 }
 int main(int argc,char **argv) {

@@ -13,6 +13,7 @@
     "opening-registration-v1",
     "session-clock-v2",
     "security-device-toggle-v1",
+    "file-defrag-v1",
     "bank-loan-borrowing-v2",
     "bank-loan-repayment-v2",
     "bank-loan-terms-v1",
@@ -383,6 +384,14 @@
           ],
           "result": "string"
         }
+      }
+    },
+    "files.defrag": {
+      "script": "scripts/defrag.lua",
+      "state_schema": null,
+      "exports": {
+        "required": {"function": "required", "arguments": ["integer"], "result": "integer"},
+        "scan": {"function": "scan", "arguments": ["integer", "integer", "integer"], "result": "integer"}
       }
     },
     "security.device-toggle": {

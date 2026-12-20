@@ -37,6 +37,16 @@ if __name__ == '__main__':
             if name == 'provider-error': source = default.replace('host.publish(next, next >= required)','host.publish(next,true);error("deletion-private-marker")')
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
+        folder = root / 'defrag-custom'
+        pack = gameplay_pack(folder)
+        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['requires'].append('file-defrag-v1')
+        rule = copy.deepcopy(model['behaviors']['files.defrag'])
+        rule['script'] = 'scripts/flow.lua'
+        pack['behaviors'] = {'defrag': rule}
+        pack['replacements'] = {'org.hackerelite.base:files.defrag': 'defrag'}
+        write_json(folder/'manifest.json', pack)
+        (folder/'scripts/flow.lua').write_text('return {required=function() return 1 end, scan=function() return 1 end}')
         manifest,_ = translation_fixture(root/'bad-caption',namespace='org.hackerelite.base',locale='en',
             messages={'file-deleter.ui.status.finished':message('\U0010ffff')},replaces=['file-deleter.ui.status.finished'])
         manifest['dependencies'] = {'org.hackerelite.base':model['version']}

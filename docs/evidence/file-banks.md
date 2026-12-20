@@ -89,8 +89,33 @@ Two further operations must remain distinct from ordinary placement:
   memory placement. The same Data object can acquire another file index.
 
 These reads establish why an engine instance ID must be separate from both
-indices. Their callers, complete RNG contract and any defragmentation task are
-not implemented or fully recovered by this slice.
+indices. Defrag uses fixed-position and first-fit placement, with no random
+reordering observed in its scan and close paths.
+
+### Gateway memory defragmentation
+
+The Linux x86 launcher at `0x080dbd50` dispatches the installed Defrag task
+to its constructor at `0x080be090`. Go (`0x080be5b0`) captures the occupied
+file count and allocates three work units per memory slot. Tick
+(`0x080be280`) advances by one work unit per
+[admitted scheduler call](task-cpu-policy.md), independent of the allocated
+work count, and scans through the rounded progress position from slot zero.
+
+The scan (`0x080bdd70`) takes a copy of each encountered file before removing
+it and appending the copy to the transit queue. It tracks the earliest free
+position. When the scanned span is large enough, it places the queue's first
+file at that position, at most once per scanned slot. It then advances the
+free position or clears it when the next slot is occupied. The scan observes
+memory order independently of the sparse file-array order.
+
+A changed occupied file count interrupts Tick. Both interruption and
+Close (`0x080be520`) call `StopDefrag` (`0x080be110`), which returns any
+files still in transit to the bank in queue order using first-fit placement.
+Close then removes the task. Normal completion marks the progress result
+finished. The read-only comparison used `/Linux/uplink.bin.x86`,
+SHA-256 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`,
+at Ghidra revision `1792877132011:0c9fe5fc:15`. It did not execute the
+retail task.
 
 ## Initial records and consumers
 

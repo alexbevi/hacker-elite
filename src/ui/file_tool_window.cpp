@@ -46,6 +46,7 @@ struct ToolProfile {
 };
 constexpr ToolProfile profile(FileToolKind kind) {
     switch (kind) {
+    case FileToolKind::Defrag: return {"defrag_", "defrag", "", 475, false};
     case FileToolKind::Copier: return {"filecopier_", "file-copier", "cpy", 432, true};
     case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "del", 450, false};
     case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450, false};
@@ -84,7 +85,8 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
     TextRenderer legacy, shaped;
-    std::unique_ptr<Caption> caption;
+    std::unique_ptr<Caption> caption, startCaption, closeCaption;
+    bool defragStarted = false;
     std::optional<Movement> movement;
     enum EditorControl { Panel, From, Data, Type, Submit };
     std::array<std::shared_ptr<Button>, 5> editor;
@@ -97,6 +99,7 @@ struct FileToolWindow::State final : FileToolPresentation,
           now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
           shaped(r, f.cascade(FontRole::Small)) {}
     ~State() { retire(); }
+    bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
     bool isCopier() const { return values.kind == FileToolKind::Copier; }
     bool active() const noexcept override {
         return alive && std::ranges::all_of(controls, [&](const auto &b) { return b && buttons.contains(b); });
@@ -384,9 +387,22 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
     }
+    std::unique_ptr<DecrypterPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
+                                                              bool finished) override {
+        if (!isDefrag() || !active()) throw std::logic_error("Gateway compaction presentation is inactive");
+        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        if (finished || !defragStarted)
+            *next = prepareCaption(finished ? "status.finished" : "status.working", true);
+        const auto width = total ? int(std::int64_t(done) * 120 / total) : 120;
+        return std::make_unique<Commit>([self = shared_from_this(), next, width] {
+            self->controls[2]->bounds.w = width;
+            self->defragStarted = true;
+            if (*next) self->caption = std::move(*next);
+        });
+    }
     void publishFileBank(std::optional<std::string_view> address, const FileBank &preview,
                          const std::function<void()> &publish) override {
-        if (!active() || !options.publishFileBank) throw std::runtime_error("Decrypter view is inactive");
+        if (!active() || !options.publishFileBank) throw std::runtime_error("File bank view is inactive");
         options.publishFileBank(address, preview, publish);
     }
     std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
@@ -421,7 +437,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
                                     localized)) {
     auto &s = *_state;
     s.options = std::move(options);
-    const bool publisherReady = s.values.kind == FileToolKind::Decrypter ? bool(s.options.publishFileBank) :
+    const bool publisherReady = (s.values.kind == FileToolKind::Decrypter || s.isDefrag()) ? bool(s.options.publishFileBank) :
         (s.isCopier() || bool(s.options.publishWorld));
     if (!s.options.execute || !publisherReady)
         throw std::invalid_argument("File tool publication services are unavailable");
@@ -431,8 +447,9 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     constexpr std::array names{"title ", "border ", "progress ", "close "};
     const int y = tool.y;
     const int progressY = tool.inset ? y + 1 : y;
-    const std::array boxes{SDL_Rect{265, y, 20, 15}, SDL_Rect{285, y, 120, 15}, SDL_Rect{285, progressY, 120, 13},
-                           SDL_Rect{405, progressY, 13, 13}};
+    const std::array boxes{SDL_Rect{s.isDefrag() ? 205 : 265, y, s.isDefrag() ? 80 : 20, 15},
+                           SDL_Rect{285, y, 120, 15}, SDL_Rect{285, progressY, 120, 13},
+                           SDL_Rect{405, progressY, s.isDefrag() ? 65 : 13, 13}};
     const std::weak_ptr<State> weak = _state;
     for (unsigned i = 0; i < 4; ++i) {
         auto id = prefix + names[i] + std::to_string(s.values.interaction.identity.task.instance);
@@ -440,7 +457,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         s.controls[i] = buttons.add(std::move(id), boxes[i]);
         for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
             s.controls[i]->on(action, {});
-        if (!i) continue;
+        if ((!i && !s.isDefrag()) || (s.isDefrag() && (i == 1 || i == 2))) continue;
         s.controls[i]->on(PointerAction::Up, [weak, i](Button &) {
             if (auto owner = weak.lock(); owner && owner->active()) {
                 if (i == 3) owner->closeRequested = true;
@@ -458,8 +475,10 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     const auto image = [&](std::string name) {
         return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
     };
-    s.icon = image("software/" + std::string(tool.icon) + ".tif");
-    s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
+    if (!s.isDefrag()) {
+        s.icon = image("software/" + std::string(tool.icon) + ".tif");
+        s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
+    }
     s.borders = {
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
@@ -468,6 +487,13 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
         s.controls[i]->tooltip = i==0 && (s.values.kind==FileToolKind::LogDeleter || s.values.kind==FileToolKind::LogUndeleter) ?
             s.selected(key,{{"version",double(s.values.version)}}).message.text : s.selected(key).message.text;
         TextBuffer validated(data, s.controls[i]->tooltip);
+    }
+    if (s.isDefrag()) {
+        s.startCaption = s.prepareCaption("start", true);
+        s.closeCaption = s.prepareCaption("close", true);
+        s.controls[0]->caption = s.startCaption->text;
+        s.controls[3]->caption = s.closeCaption->text;
+        s.controls[2]->bounds.w = 0;
     }
     s.caption = s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
     s.controls[2]->caption = s.caption->text;
@@ -531,8 +557,13 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
         if (!blocked && pickup) {
-            s.options.execute({s.values.interaction.identity, FileToolAction::Select});
-            s.values.interaction.selected = true;
+            if (s.isDefrag()) {
+                if (s.values.interaction.running && !s.defragStarted)
+                    s.options.execute({s.values.interaction.identity, FileToolAction::Start});
+            } else {
+                s.options.execute({s.values.interaction.identity, FileToolAction::Select});
+                s.values.interaction.selected = true;
+            }
         }
         if (s.movement) {
             const auto move = *s.movement;
@@ -544,7 +575,7 @@ void FileToolWindow::update(std::uint32_t now, bool blocked) {
             s.moveTo(position);
             if (elapsed == 1000) s.movement.reset();
         }
-        if (!blocked && s.values.interaction.running && s.values.interaction.selected) {
+        if (!s.isDefrag() && !blocked && s.values.interaction.running && s.values.interaction.selected) {
             if (const auto pointer = s.buttons.pointerPosition()) {
                 s.movement.reset();
                 s.moveTo({pointer->x + 3, pointer->y});
@@ -592,7 +623,7 @@ void FileToolWindow::draw() {
     } restore{s.renderer, blend, r, g, b, a};
     const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &progress = s.controls[2]->bounds,
                &close = s.controls[3]->bounds;
-    s.icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
+    if (s.icon) s.icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
     const auto appearance = s.buttons.state(s.controls[1]);
     s.borders[static_cast<unsigned>(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, 217);
     check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
@@ -615,7 +646,17 @@ void FileToolWindow::draw() {
         check(SDL_RenderFillRect(&s.renderer, &rectangle));
     }
     s.paint(*s.caption, progress.x, progress.y + 9);
-    s.close[static_cast<unsigned>(s.buttons.state(s.controls[3]))]->draw(close.x, close.y, ImageDrawMode::Blend);
+    if (s.isDefrag()) {
+        for (const auto index : {0, 3}) {
+            const auto &bounds = s.controls[index]->bounds;
+            const auto state = s.buttons.state(s.controls[index]);
+            check(SDL_SetRenderDrawColor(&s.renderer, 38, 53, state == ButtonState::Normal ? 76 : 115, 255));
+            const SDL_FRect area{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+            check(SDL_RenderFillRect(&s.renderer, &area));
+        }
+        s.paint(*s.startCaption, icon.x, icon.y + 9);
+        s.paint(*s.closeCaption, close.x, close.y + 9);
+    } else s.close[static_cast<unsigned>(s.buttons.state(s.controls[3]))]->draw(close.x, close.y, ImageDrawMode::Blend);
     s.drawEditor();
 }
 } // namespace HackerElite

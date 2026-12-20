@@ -1123,6 +1123,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "Decypher") return addDecypherTask(content, (*found)->data.version);
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);
     if (title == "Proxy_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Proxy, (*found)->data.version);
+    if (title == "Defrag") return addDefragTask(content, version);
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if (title == "IP_Lookup") return addIpLookupTask(content, (*found)->data.version);

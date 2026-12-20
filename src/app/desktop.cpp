@@ -4222,7 +4222,7 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
     };
     options.messages = &_messages;
     options.theme = &_shared->assets->theme;
-    if (state.kind == FileToolKind::Decrypter) {
+    if (state.kind == FileToolKind::Decrypter || state.kind == FileToolKind::Defrag) {
         options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
                                          const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");

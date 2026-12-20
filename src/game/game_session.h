@@ -590,6 +590,10 @@ public:
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
     void toggleTraceTrackerAudio(TaskHandle handle);
+    bool hasDefragTask(TaskHandle task) const;
+    void attachDefrag(TaskHandle task, std::shared_ptr<class FileToolPresentation> view);
+    void startDefrag(TaskHandle task);
+    void closeDefrag(TaskHandle task);
     const FileCopierState *fileCopier(TaskHandle handle) const;
     void attachFileCopier(TaskHandle handle, std::shared_ptr<FileCopierPresentation> view);
     const DecrypterState *decrypter(TaskHandle handle) const;
@@ -867,6 +871,8 @@ private:
     TaskHandle addGatewayDeviceTask(GatewaySecurityDevice kind, const ContentSet &content);
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(float version);
+    class DefragTask;
+    TaskHandle addDefragTask(const ContentSet &content, float version);
     class FileCopierTask;
     class DecrypterTask;
     class DecypherTask;

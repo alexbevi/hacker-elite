@@ -11,7 +11,7 @@
 namespace HackerElite {
 class GameSession;
 
-enum class FileToolKind { Copier, Deleter, Decrypter, LogDeleter, LogUndeleter, LogModifier };
+enum class FileToolKind { Copier, Deleter, Decrypter, LogDeleter, LogUndeleter, LogModifier, Defrag };
 
 struct FileToolIdentity {
     TaskHandle task;
@@ -31,7 +31,7 @@ struct FileToolState {
     std::optional<LogModifierState> modifier;
 };
 
-enum class FileToolAction { Select, Close, Fail };
+enum class FileToolAction { Select, Close, Fail, Start };
 struct SubmitLogModification { LogModificationDraft draft; };
 struct FileToolCommand {
     FileToolIdentity identity;
@@ -41,7 +41,12 @@ struct FileToolCommand {
 // The Desktop attaches its synchronously preflighted presentation to the live task.
 class FileToolPresentation : public FileCopierPresentation, public FileDeleterPresentation,
                              public DecrypterPresentation, public LogDeleterPresentation,
-                             public LogUndeleterPresentation, public LogModifierPresentation {};
+                             public LogUndeleterPresentation, public LogModifierPresentation {
+public:
+    bool active() const noexcept override = 0;
+    virtual std::unique_ptr<DecrypterPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
+                                                                       bool finished) = 0;
+};
 
 std::optional<FileToolState> sessionFileTool(GameSession &session, TaskHandle task);
 // Refresh input state without copying task progress or a Log Modifier draft.

@@ -146,6 +146,33 @@ publication and C++ presentation. The
 [Firewall recovery](../evidence/firewall-disable.md) separate native rules,
 lifecycle and the private checks from live acceptance.
 
+## Defrag
+
+Launch the installed Defrag tool, then start compaction. The task uses the
+local gateway's Memory bank. It keeps files in memory order and consolidates
+free slots after them. The existing file IDs, contents, capacity and format
+history carry through the operation.
+
+The selected host-free `org.hackerelite.base:files.defrag` behavior requires
+`file-defrag-v1` and a null state schema. Its exports are:
+
+- `required(capacity: integer) -> integer`
+- `scan(capacity: integer, completed: integer, required: integer) -> integer`
+
+The default budgets three work units per slot and advances by one per
+scheduled task call. Scan returns the rounded slot reached at that progress.
+C++ validates the bounded work total and monotonic scan position. Replacements
+may change the pace. C++ owns the FIFO placement, bank validation and
+publication through the task and Memory views.
+
+Compaction works on a private bank. Completion publishes the compacted result.
+Closing early puts pending files into the first available slots of the private
+bank before publishing the partial layout. A changed bank rejects publication
+and keeps the newer live data. Saving while the task is active retains the
+last published layout. Completed layouts use the existing save format.
+The [native scan and close evidence](../evidence/file-banks.md#gateway-memory-defragmentation)
+documents the original live transit behavior.
+
 ## File Deleter work rule
 
 MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
