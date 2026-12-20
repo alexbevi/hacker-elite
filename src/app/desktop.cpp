@@ -764,7 +764,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             }
         } else if (action == "main-menu" &&
                    (_computer->isAdministration() || _computer->isCampaignVersions() || _computer->isSecurity() || _computer->isRankings())) {
-            const bool returnToAdmin = _computer->isSecurity() && destination() == "company-internal";
+            const bool returnToAdmin = _computer->isSecurity() &&
+                (destination() == "company-internal" || destination() == "internal-services");
             _nextRemoteAccess = remoteMenuAccess(returnToAdmin ? RemoteComputerPage::Entry::Administration :
                                                                  RemoteComputerPage::Entry::UserId);
             _effect = returnToAdmin ? Effect::Administration : Effect::RemoteMenu;
@@ -812,7 +813,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
                 _effect = Effect::Administration;
             } else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
-                       (destination() == "criminal" || (destination() == "company-internal" && _computer->isAdministration()))) {
+                       (destination() == "criminal" ||
+                        ((destination() == "company-internal" || destination() == "internal-services") &&
+                         _computer->isAdministration()))) {
                 _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Security);
                 _effect = Effect::RemoteSecurity;
             } else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&

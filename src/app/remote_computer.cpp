@@ -185,7 +185,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Rankings require the current Internal Services grant");
         if (administration && !access)
             throw std::logic_error("Administration requires its authenticated computer");
-        if (security && (!access || (kind != RemoteComputerKind::CompanyInternal && kind != RemoteComputerKind::Criminal) ||
+        if (security && (!access || (kind != RemoteComputerKind::CompanyInternal &&
+                                     kind != RemoteComputerKind::Criminal && kind != RemoteComputerKind::Uplink) ||
                          !game.permitsRemote(RemoteOperation::AdministerHost)))
             throw std::logic_error("Security settings require current administrator access");
         if (access && access->permitted.size() != operations().size())

@@ -1582,6 +1582,16 @@ Close or Escape returns to the Admin menu under the same grant. A failed page
 preparation keeps the preceding menu and leaves the bank and logs intact.
 [Native page and bank evidence](../evidence/file-servers.md#uplink-internal-services-administrator-file-server).
 
+### Internal Services administrator Security
+
+The authenticated Internal Services Admin menu opens Security under the
+selected `host.admin` permission. The page shows the current computer's
+device levels and states. The status controls use the shared
+[device toggle rule](security.md#administrator-device-toggles), including
+running Proxy denial and the current grant check. Close or Escape returns
+to the same authenticated Admin menu.
+[Native page and controls](../evidence/criminal-authentication.md#remote-security-settings).
+
 ### Dedicated file-server interface
 
 ComputerLayout::FileServer is a captured C++ layout fact. File-server factory

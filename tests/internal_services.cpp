@@ -10,6 +10,7 @@
 #include "ui/access_log_rows.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <array>
 #include <iostream>
 #include <map>
 
@@ -54,7 +55,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-files-failure", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
+    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-files-failure", "administration-security", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale",
                                 "connection-offline",
@@ -166,7 +167,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   fallback ? "fr" : "en"};
-        if (administration && std::string_view(scenario) != "administration" && std::string_view(scenario) != "administration-denied" && std::string_view(scenario) != "administration-stale")
+        if (administration && std::string_view(scenario) != "administration" && std::string_view(scenario) != "administration-denied" && std::string_view(scenario) != "administration-stale" &&
+            caseName != "administration-security")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (custom && !specialPassword)
             args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
@@ -222,6 +224,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal,address);
             std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
             state.companyWorld->computers.front().logs.emplace();
+            if (caseName == "administration-security")
+                state.companyWorld->computers.front().security.systems = {{1, 5}, {2, 5}, {4, 5}};
             require(bool(state.gateway.files.insert({"Decypher",2,1,0,0,1.f,4})), "Cannot prepare installed Decypher");
         }
         if (rankings) {
@@ -567,6 +571,54 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 get(exitId)->caption=="Main Menu" && encodeSessionRecord(*session.state(),*shared->content)==beforeProceed,
                 "Administration menu lost native row/page/caption order, full grant or no-write Proceed");
             if (std::string_view(scenario)=="administration") capture("uplink-administration.bmp");
+            if (caseName == "administration-security") {
+                const std::string securityId = "menuscreentext 1 9 " + address;
+                const auto principal = *session.remotePrincipal();
+                const auto epoch = session.remoteAccessEpoch();
+                const auto before = *session.state();
+                click(securityId);
+                require(get("securityscreen_close") && !get(securityId) && session.state()->sameWorld(before),
+                        "Uplink Admin Security did not open read-only under its current grant");
+                constexpr std::array systems{"Proxy", "Firewall", "Monitor"};
+                for (std::size_t i = 0; i < systems.size(); ++i) {
+                    const auto suffix = " " + std::to_string(i);
+                    const auto name = get("securityscreen_systemtitle" + suffix);
+                    const auto level = get("securityscreen_systemlevel" + suffix);
+                    const auto status = get("securityscreen_systemstatus" + suffix);
+                    require(name && level && status && name->caption == systems[i] && level->caption == "level 5" &&
+                                status->caption == "Enabled",
+                            "Uplink Admin Security lost device order, level or enabled state");
+                }
+                click("securityscreen_systemstatus 1");
+                require(desktop.messages().visible() && session.state()->sameWorld(before) &&
+                            get("securityscreen_systemstatus 1")->caption == "Enabled",
+                        "Running Proxy failed to block the Uplink Security click");
+                desktop.messages().close();
+                key(SDLK_ESCAPE);
+                require(get(securityId) && !get("securityscreen_close") && *session.remotePrincipal() == principal &&
+                            session.remoteAccessEpoch() == epoch,
+                        "Uplink Security Escape replaced the committed Admin grant");
+                const std::array<std::size_t, 1> proxy{0};
+                auto disable = session.prepareSystemDisable({proxy});
+                session.commitSecurity(disable);
+                desktop.update(now += 1200);
+                click(securityId);
+                require(get("securityscreen_systemstatus 0") &&
+                            get("securityscreen_systemstatus 0")->caption == "Disabled",
+                        "Reopened Uplink Security omitted the simulated Proxy change");
+                auto expected = *session.state();
+                expected.companyWorld->computers.front().security.systems[1].enabled = false;
+                click("securityscreen_systemstatus 1");
+                require(!desktop.messages().visible() && session.state()->sameWorld(expected) &&
+                            get("securityscreen_systemstatus 1")->caption == "Disabled" &&
+                            get("securityscreen_systemstatus 2")->caption == "Enabled",
+                        "Uplink Security changed fields beyond the selected Firewall or missed its status update");
+                click("securityscreen_close");
+                require(get(securityId) && !get("securityscreen_close") && *session.remotePrincipal() == principal &&
+                            session.remoteAccessEpoch() == epoch && files(home) == saved,
+                        "Uplink Security Close replaced the Admin grant or saved changes implicitly");
+                continue;
+            }
             if (caseName == "administration" || caseName == "administration-files-failure") {
                 const std::string filesId = "menuscreentext 0 14 " + address;
                 const std::string closeFiles = "fileserverscreen_click 2 " + address;

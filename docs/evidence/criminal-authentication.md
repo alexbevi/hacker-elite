@@ -207,6 +207,13 @@ It creates a proxy and monitor with level 1 at 0x0815e54d and 0x0815e56d.
 `WorldGenerator::GenerateInternalServicesMachine` (0x08159230) puts a level-1
 Security entry on the company Admin menu and uses screen type 17 on page 5.
 
+The Uplink Internal Services constructor at `0x0815f5e0` adds Proxy, Firewall
+and Monitor at level 5 in that order. Its administrator menu 2 routes
+Access Security to page 9 at threshold 1. The page has screen type 17 and
+next page 2. The shared Close callback at `0x080b0330` passes the current
+computer and configured next page to RunScreen. These static reads used
+Ghidra revision `1792877132011:0c9fe5fc:41`.
+
 `SecurityScreenInterface::Create` (0x080afd60) puts each device's type, level
 and status in separate fields. At 0x080aff31 it reads the level from device
 offset +0x08 and passes it to `snprintf` with the `level %d` string at
