@@ -51,11 +51,11 @@ coding tasks use separate worktrees.
    changes.
 4. **Check coverage when a capability changes.** Update the affected
    [audit rows](../../../AUDIT.md) and reassess playable credit against the
-   evidence even when a row stays Partial. Verify that the credit groups
-   contain every Partial row exactly once and no other rows. Recount Done,
-   Partial and Open. Recalculate strict completion (Done only) and estimated
-   playable coverage (Done plus partial credit) over the same supported rows.
-   Update the totals and rounded percentages before staging.
+   evidence even when a row stays Partial.
+   Keep each Partial row in exactly one credit group. Run
+   `python3 tools/audit_coverage.py --write` to validate the groups and refresh
+   strict completion and estimated playable coverage. Review the resulting
+   audit diff before staging.
 5. **Integrate.** Stage only this slice, inspect the staged diff, run
    `git diff --cached --check`, and commit verified work with a short Conventional
    Commit subject. Check the main checkout before integrating. After a fix or

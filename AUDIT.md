@@ -1,11 +1,17 @@
 # Implementation audit
 
+<!-- audit-coverage:start -->
+
 | Measure | Coverage | How it is counted |
 | --- | ---: | --- |
 | Strict completion | **55%** | 22 of 40 supported capabilities are Done. |
 | Estimated playable coverage | **≈83%** | Partial credit brings the total to 33.05 of 40. |
 
-**22 Done, 18 Partial, 0 Open.** Each supported capability has equal weight.
+**22 Done, 18 Partial, 0 Open.**
+
+<!-- audit-coverage:end -->
+
+Each supported capability has equal weight.
 Done means the stated scope is implemented with recorded checks and earns full
 credit in both measures. Open means no usable implementation and earns none.
 Partial means a usable subset and earns credit only in the playable estimate.
@@ -90,6 +96,6 @@ consequences, then NPC/plot work. See the [mission plan](docs/MISSIONS_PLAN.md).
 
 When a capability changes, update its row and reassess its partial credit
 against the recorded evidence. Keep each Partial row in exactly one group.
-Divide Done and the sum of playable credits by the supported row count, then
-round both percentages to the nearest whole number. See the
+Use `-` for an empty group. Run `python3 tools/audit_coverage.py --write`
+to refresh the summary or omit `--write` to check it. See the
 [working agreement](AGENTS.md#finish-and-commit).
