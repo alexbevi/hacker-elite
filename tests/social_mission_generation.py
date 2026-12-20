@@ -116,7 +116,14 @@ if __name__ == '__main__':
              {'Name':'Zoë Person','Personal Status':'Deceased'}]
     with tempfile.TemporaryDirectory(prefix='hacker élite social offers ') as temporary:
         root=Path(temporary);fixtures(root,base)
-        cases=[]
+        cases=[{'seed':5,'rank':3,'live':True,'verify_expiry':True,
+                'records':[{'Name':'Expiry Person','Personal Status':'Employed'}]}]
+        pinned = expected(cases[0], 0)['offers']
+        assert len(pinned) == 1
+        assert (pinned[0]['record'], pinned[0]['field'], pinned[0]['first'], pinned[0]['second']) == (
+            'Expiry Person', 'Personal Status', 'Deceased', 'Deceased')
+        assert (pinned[0]['payment'], pinned[0]['maximum'], pinned[0]['difficulty'],
+                pinned[0]['minimum'], pinned[0]['accept']) == (4700, 5170, 4, 4, 5)
         for records in [mixed,[],[{'Name':'Agent','Personal Status':'Employed'}],
                         [{'Name':'Agent','Personal Status':'Deceased'}],
                         [{'Name':'Zoë Person','Personal Status':'X'*32768}]]:

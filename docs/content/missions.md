@@ -1544,6 +1544,10 @@ checks default/custom earned access, purchased Proxy Disable, Contact, retry,
 record editing and deferred rewards through the C++ UI. Fresh processes restore
 all four fields and match complete saved records and three controlled recurring
 world/RNG/queue projections without profile writes.
+The [generated Social Security offer check](../../tests/social_mission_generation.cpp)
+reopens a live offer and exercises the same [weekly expiry contract](#offer-ageing-and-expiry)
+as the academic fixture. The offer survives exactly 30 days, then the next sweep
+removes it and invalidates a prepared Accept. The removal persists on reopen.
 The [live social acceptance](../evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection)
 also checks recurring assignments before/after process restart, changed catalog
 captions and both saved origins under a new fifteen-minute generator. Its UTF-8

@@ -74,6 +74,9 @@ callback checks can continue with the existing standalone fixtures.
   saved assignment.
   The [academic qualification checks](content/missions.md#ordinary-generation-context)
   also cover expiry and a saved NPC attempt for a generated offer.
+  The [Social Security check](content/missions.md#ordinary-generation-context)
+  covers expiry of a generated offer across reopen. Follow a generated Social
+  Security offer through NPC uptake and its saved attempt next.
 
 ## Native fidelity gates
 
