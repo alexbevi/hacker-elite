@@ -82,9 +82,9 @@ callback checks can continue with the existing standalone fixtures.
   covers expiry and saved NPC attempts for Balance, Loan and TraceTransfer.
   Both paths preserve the settlement made when TraceTransfer was generated.
   The [single-file check](content/missions.md#single-file-target-selection)
-  covers expiry and saved NPC attempts for generated theft and deletion offers.
-  The next admission check is Accept and Contact on separate saves of those
-  same generated single-file offers.
+  covers Accept, Contact, expiry and saved NPC attempts for generated theft
+  and deletion offers. Check Accept and Contact on separate saves of the
+  same generated Social Security offer next.
   The [Trace Hacker check](content/missions.md#offer-ageing-and-expiry)
   verifies both saved orders for tied expiry and NPC dispatch.
 

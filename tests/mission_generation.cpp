@@ -629,6 +629,78 @@ std::uint32_t scaled(SessionRandom &rng, std::uint32_t bound) {
     return (std::uint64_t(rng.draw(0, INT32_MAX)) * bound) >> 31;
 }
 
+void verifySingleFileAdmission(const ContentSet &content, const SessionState &checkpoint, const fs::path &savedHome) {
+    const auto &offer = checkpoint.missionBoard->offers.front();
+    const auto &mission = offer.mission;
+    require((mission.type == 1 || mission.type == 2) && mission.data != "ALL" && mission.paymentStatus == 0 &&
+                mission.links == std::vector{mission.target} && mission.codes.empty(),
+            "The single-file admission fixture needs an unpaid, source-only offer");
+
+    for (const bool contact : {false, true}) {
+        auto home = savedHome;
+        home += contact ? "-contact" : "-accept";
+        fs::copy(savedHome, home, fs::copy_options::recursive);
+        const SessionStorage storage(home);
+        auto input = checkpoint;
+        input.uplinkRating = contact ? offer.minimumRating : offer.acceptRating;
+        input.playerConvictions = "None";
+        std::erase(input.links, mission.target);
+        std::ranges::find(input.hosts, mission.target, &SessionHost::address)->display = 0;
+        storage.save(input, content);
+
+        GameSession game;
+        auto opening = prepareSession(storage, content, input.profile, {});
+        require(opening.state()->sameWorld(input), "The single-file offer changed on admission reopen");
+        game.publish(opening, content);
+        auto route = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+        game.commitConnection(route);
+        auto login = game.prepareAuthentication(input.profile.registration.name, input.profile.registration.password);
+        require(login.has_value(), "Cannot authenticate to the restored single-file offer board");
+        game.commitAuthentication(*login);
+        require(game.missionOfferVisible(mission.id), "The saved single-file offer was hidden at the admission rank");
+
+        const auto &live = *game.state();
+        const auto before = live;
+        if (contact) {
+            if (offer.minimumRating < offer.acceptRating) {
+                auto refused = game.prepareMissionAdmission(mission.id, content);
+                require(refused.outcome() == MissionAdmissionOutcome::InsufficientRating && live.sameWorld(before),
+                        "Accept bypassed the single-file offer's acceptance rank");
+                game.commitMissionAdmission(refused);
+                require(live.sameWorld(before), "Refusing Accept changed the generated offer");
+            }
+            auto conversation = game.prepareMissionContact(mission.id, content);
+            require(conversation.outcome() == MissionContactOutcome::Eligible && live.sameWorld(before),
+                    "Contact rejected the single-file offer at its viewing rank");
+            game.commitMissionContact(conversation);
+            auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+            require(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(before),
+                    "The single-file offer changed before Contact agreement");
+            game.commitMissionContact(agreement);
+        } else {
+            auto admission = game.prepareMissionAdmission(mission.id, content);
+            require(admission.outcome() == MissionAdmissionOutcome::Accepted && live.sameWorld(before),
+                    "Accept rejected the stored single-file terms or published before commit");
+            game.commitMissionAdmission(admission);
+        }
+
+        auto expected = before;
+        expected.missionBoard->offers.clear();
+        expected.missions.push_back(mission);
+        expected.links.insert(expected.links.begin(), mission.target);
+        std::ranges::find(expected.hosts, mission.target, &SessionHost::address)->display = 1;
+        require(live.sameWorld(expected),
+                "Single-file admission changed the original ID, terms or target bank, or published unintended effects");
+
+        auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
+        game.commitConnection(leave);
+        game.save(storage, content);
+        const auto reopened = prepareSession(storage, content, input.profile, {});
+        require(reopened.state()->sameWorld(live) && reopened.state()->generation == live.generation,
+                "The accepted single-file assignment or its source link changed on reopen");
+    }
+}
+
 void verifySingleFileLifecycle(const ContentSet &content, SessionState checkpoint, const fs::path &root) {
     const auto offer = checkpoint.missionBoard->offers.front();
     const auto home = root / ("single-file-expiry-" + std::to_string(offer.mission.type));
@@ -664,6 +736,7 @@ void verifySingleFileLifecycle(const ContentSet &content, SessionState checkpoin
                 reopened.randomSeed == checkpoint.randomSeed,
             "Generated single-file offer or newborn file bank changed on reopen");
     game.save(storage, content);
+    verifySingleFileAdmission(content, reopened, home);
     const auto npcHome = root / ("single-file-npc-" + std::to_string(offer.mission.type));
     fs::copy(home, npcHome, fs::copy_options::recursive);
     Test::verifyGeneratedOfferNpc(content, {}, SessionStorage(npcHome), reopened, investigator);
