@@ -1,6 +1,6 @@
 # Lua and mission authoring plan
 
-**Start with M3.** The goal is to add original missions alongside the base
+**Start with M4.** The goal is to add original missions alongside the base
 campaign without replacing shared rules. The [mission plan](MISSIONS_PLAN.md)
 covers native gameplay. This plan covers the authoring interface. Proposed
 features below become contracts only when implemented in the
@@ -56,13 +56,12 @@ to identify each job and its behavior.
 
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
-| M3. Save identity | — | In [session storage](content/sessions.md#saves-and-compatibility), associate the qualified definition with the engine-assigned instance ID. Round-trip two instances of one definition in `session-record-contract`. Old jobs retain their existing IDs and meaning. Never derive identity from captions or reuse a global campaign objective number. |
-| M4. Handle missing definitions | M3 | Load a save with a required mission pack absent or incompatible. In `session-opening-contract`, require a diagnostic naming the unresolved definition, unchanged files and a successful retry after restoring the pack. A changed fingerprint alone must not block load. |
-| M5. Add one offer | M3 | Use a selected contributor to append one file job at a defined new-game boundary after base offers. Check stable order, capacity rollback and no regeneration on reload in `mission-board-contract`. With no contributions, match the base offers, RNG and schedule. |
+| M4. Handle missing definitions | — | Load a save with a required mission pack absent or incompatible. In `session-opening-contract`, require a diagnostic naming the unresolved definition, unchanged files and a successful retry after restoring the pack. A changed fingerprint alone must not block load. |
+| M5. Add one offer | — | Use a selected contributor to append one file job at a defined new-game boundary after base offers. Check stable order, capacity rollback and no regeneration on reload in `mission-board-contract`. With no contributions, match the base offers, RNG and schedule. |
 | M6. Accept the offer | M5 | Through [board admission](../src/game/mission_board.cpp), apply existing visibility and acceptance rules. In `mission-board-page-contract`, verify denial leaves the offer intact and acceptance moves its identity, links and text to the mission pane exactly once. |
 | M7. Dispatch a claim | M6 | Route an existing Mission Reply claim by instance to the selected mission evaluator. In `session-mail-contract`, distinguish two jobs at one address, leave an unrelated submission to ordinary routing and preserve base campaign handling. No reward yet. |
 | M8. Settle one job | M4, M7 | Reuse the checked reward and mail operations. In `incoming-mail-contract`, deliver the requested file, pay once, reopen and retry. A provider error after staging payment must leave the claim, RNG, balance and notices intact. |
-| M9. Store progress | M3 | Add bounded per-instance state to the [session record](../src/game/session_state.h). Start with an integer counter. In `session-record-contract`, round-trip distinct values for two instances and reject invalid or oversized data. Reuse the campaign value checks where applicable. |
+| M9. Store progress | — | Add bounded per-instance state to the [session record](../src/game/session_state.h). Start with an integer counter. In `session-record-contract`, round-trip distinct values for two instances and reject invalid or oversized data. Reuse the campaign value checks where applicable. |
 | M10. Require two reports | M8, M9 | Expose the counter to its owning Lua callback. In `incoming-mail-contract`, advance one instance, reload and pay only on its second valid report. A failed callback discards its writes. Use a variant of the first pack for this check. |
 | M11. Schedule expiry | M10 | Let Lua choose a deadline through the [world scheduler](../src/game/world_schedule.cpp). In a focused scheduler case, cross the deadline with and without a restart. Verify equal-time ordering and one expiry. A completed job cannot expire again. Check base expiry with `mission-expiry-contract`. |
 | M12. Abandon a job | M11 | Use the existing abandonment path. In `mission-pane-contract`, abandon one of two jobs, reload and advance past its deadline. No orphan callback, reward or loss of the other job's progress. |

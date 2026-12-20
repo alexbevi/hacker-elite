@@ -652,6 +652,11 @@ std::size_t plotSceneVersion(const std::set<std::string> &features) {
 
 bool validContentPackId(std::string_view id) { return identifier(id, true); }
 
+bool validMissionDefinitionId(std::string_view id) {
+    const auto colon = id.find(':');
+    return colon != id.npos && validContentPackId(id.substr(0, colon)) && identifier(id.substr(colon + 1), false);
+}
+
 ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuData *icuData) {
     const auto root = std::filesystem::canonical(directory);
     std::size_t total = 0;

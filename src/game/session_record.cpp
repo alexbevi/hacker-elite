@@ -101,7 +101,7 @@ template<class F> auto array(const Json &value, F decode, std::size_t maximum = 
 }
 std::vector<std::string> strings(const Json &value) { return array(value, string); }
 SessionRandomState randomState(const Json &value, unsigned version) {
-    if (version < 140)
+    if (version < 140 || (version >= 141 && value.is_number_unsigned()))
         return unsigned32(value);
     fields(value, {"algorithm", "oldest", "words"});
     require(value.at("algorithm") == "linux-glibc");
@@ -371,6 +371,7 @@ Json missionJson(const SessionMission &mission) {
     if (mission.allDeletionCategory) result["all_deletion_category"] = *mission.allDeletionCategory;
     if (mission.frameUserCrime) result["frame_user_crime"] = frameUserCrimeName(*mission.frameUserCrime);
     if (mission.specialMission) result["special_mission"] = *mission.specialMission;
+    if (mission.definition) result["definition"] = *mission.definition;
     if (mission.allFileTheft) {
         const auto &objective = *mission.allFileTheft;
         result["all_file_theft"] = {{"delivery", objective.delivery}, {"file_count", objective.fileCount},
@@ -419,13 +420,15 @@ SessionMission missionValue(const Json &item, unsigned version) {
                version >= 27 && item.contains("npc_priority") ? "npc_priority" : nullptr,
                version >= 31 && kind == 6 && item.contains("trace_receiver") ? "trace_receiver" : nullptr,
                version >= 49 && kind == 1 && item.contains("all_file_theft") ? "all_file_theft" : nullptr,
-               version >= 55 && kind == 2 && item.contains("all_deletion_category") ? "all_deletion_category" : nullptr);
+               version >= 55 && kind == 2 && item.contains("all_deletion_category") ? "all_deletion_category" : nullptr,
+               version >= 141 && item.contains("definition") ? "definition" : nullptr);
     else fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"}, version >= 7 ? "payment_status" : nullptr);
     SessionMission result{unsigned32(item.at("id")), unsigned32(item.at("type")), unsigned32(item.at("difficulty")), signed32(item.at("payment")),
             text(item.at("employer"), version), text(item.at("description"), version), text(item.at("details"), version),
             string(item.at("contact")), string(item.at("target")), string(item.at("data")), string(item.at("display_file")),
             strings(item.at("links")), version >= 7 ? signed32(item.at("payment_status")) : 0, {}};
     if (version >= 13 && !item.at("contact_terms").is_null()) result.contactTerms = contactValue(item.at("contact_terms"), version);
+    if (version >= 141 && item.contains("definition")) result.definition = boundedString(item.at("definition"), 257);
     if (kind == 0) {
         result.specialMission = unsigned32(item.at("special_mission"));
         require(version >= 128 || *result.specialMission < 32);
@@ -2082,6 +2085,10 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
                 [](const auto &company) { return company.repeatedName.has_value(); })) version = 139;
         if (std::holds_alternative<SessionRandomState::Linux>(value.randomSeed.value())) version = 140;
+        if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.definition.has_value(); }) ||
+            (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+                [](const auto &offer) { return offer.mission.definition.has_value(); })))
+            version = 141;
         std::vector<std::uint8_t> bytes;
         {
             const Json body{{"version", version}, {"encoding", "UTF-8"},
@@ -2107,7 +2114,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 140))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 141))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

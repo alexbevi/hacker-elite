@@ -16,6 +16,7 @@
 namespace HackerElite {
 
 bool validContentPackId(std::string_view id);
+bool validMissionDefinitionId(std::string_view id);
 
 struct PackIdentity {
     std::string id, version, title;

@@ -1920,6 +1920,32 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
     invalid = unknown; invalid["version"] = 47;
     invalid["state"]["world_schedule"]["mission_due_enabled"] = false; reject(invalid);
 }
+void missionDefinitionRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    const auto original = state;
+    state.missions.front().definition = "org.example.survey:relay";
+    auto offered = state.missions.front();
+    offered.id = state.missionBoard->nextMissionId++;
+    state.missionBoard->offers.push_back({offered, state.date, offered.description, 3, 4});
+    for (const auto &random : {SessionRandom::fromLinuxSeed(12345).state(), SessionRandomState(12345)}) {
+        state.randomSeed = random;
+        const auto bytes = encodeSessionRecord(state, content);
+        const auto restored = decodeSessionRecord(bytes, state.profile, content);
+        auto wire = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+        require(wire["version"] == 141 && restored.sameWorld(state) &&
+                    encodeSessionRecord(restored, content) == bytes,
+                "The two mission instances lost their definition, identities or RNG on reload");
+        wire["state"]["missions"][0]["definition"] = nullptr;
+        rejects([&] { decodeSessionRecord(wireFrame(wire), state.profile, content); },
+                SessionRecordCode::InvalidFields);
+    }
+    const auto old = encodeSessionRecord(original, content);
+    require(decodeSessionRecord(old, state.profile, content).sameWorld(original),
+            "The mission definition field changed a legacy assignment");
+    state.missions.front().definition = "org.example.survey:";
+    rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
+}
+
 void deletionRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     auto &mission = state.missions.front();
@@ -3741,6 +3767,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     ratingRecords(state, content);
     scheduleRecords(state, content);
     missionDueRecords(state, content);
+    missionDefinitionRecords(state, content);
     npcRecords(state, content);
     actorRecords(state, content);
     gatewayValueRecords(state, content);

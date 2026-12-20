@@ -2673,7 +2673,13 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 140. Body 140 stores
+Structural conversion accepts bodies 1 through 141. Body 141 can store
+`definition` on a Player mission or board offer. It retains the qualified
+[mission definition ID](manifest.md#mission-declarations) alongside the existing
+numeric instance ID. Multiple instances can use one definition. Older jobs
+have no definition field. Body 141 accepts either existing RNG representation.
+
+Body 140 stores
 `random_state` as an object with algorithm `linux-glibc`, ring index
 `oldest` in 0..30, and exactly 31 unsigned 32-bit `words`. The words
 cannot all be zero. Bodies 1 through 139 store `random_state` as the nonzero

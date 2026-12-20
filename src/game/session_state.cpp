@@ -819,7 +819,7 @@ void SessionState::validate(const ContentSet &content) const {
     if (actorWorld) for (const auto &mailbox : actorWorld->mailboxes)
         incoming(mailbox.incomingMail, actorFacts(MailboxActor{mailbox.company})->name);
     ids.clear();
-    const auto missionFields = [&](const SessionMission &mission, bool allowsSpecial = false) {
+    const auto missionFields = [&](const SessionMission &mission, bool playerMission = false) {
         require(mission.id &&
                 (mission.type == 0 || mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 5 || mission.type == 6 || mission.type == 7 || mission.type == 8 || mission.type == 10 || mission.type == 20) &&
                 mission.difficulty <= 65535 && ids.emplace(mission.id).second &&
@@ -840,6 +840,9 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.type == 20 || !mission.fine);
         require(mission.type == 5 || !mission.frameUserCrime);
         require(mission.type == 0 || !mission.specialMission);
+        if (mission.definition)
+            require(playerMission && !mission.specialMission && !mission.npcPriority &&
+                    validMissionDefinitionId(*mission.definition));
         if (mission.allFileTheft) {
             require(mission.type == 1 && mission.data == "ALL");
             mission.allFileTheft->validate();
@@ -848,7 +851,7 @@ void SessionState::validate(const ContentSet &content) const {
         if (mission.allDeletionCategory)
             require(mission.type == 2 && mission.data == "ALL" && text(*mission.allDeletionCategory, 63));
         if (mission.type == 0) {
-            require(allowsSpecial && missionBoard && mission.specialMission && !mission.contact.empty() &&
+            require(playerMission && missionBoard && mission.specialMission && !mission.contact.empty() &&
                     mission.data.empty() && mission.displayFile.empty());
             if (!mission.target.empty()) {
                 const auto *server = findComputer(mission.target);
