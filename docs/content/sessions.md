@@ -2673,7 +2673,10 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 141. Body 141 can store
+Structural conversion accepts bodies 1 through 142. Body 142 can store one
+signed 64-bit `rule_state` on an accepted authored mission. Each instance owns
+its value. Absence is distinct from zero. An offer or a built-in assignment
+cannot carry this field. Body 141 can store
 `definition` on a Player mission or board offer. It retains the qualified
 [mission definition ID](manifest.md#mission-declarations) alongside the existing
 numeric instance ID. Multiple instances can use one definition. Older jobs

@@ -1946,6 +1946,37 @@ void missionDefinitionRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
 }
 
+void missionRuleStateRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    auto &first = state.missions.front();
+    first.definition = "org.example.session:relay";
+    first.ruleState = 0;
+    auto second = first;
+    second.id = static_cast<std::uint32_t>(state.missionBoard->nextMissionId++);
+    second.ruleState = INT64_MAX;
+    state.missions.push_back(std::move(second));
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(bytes, state.profile, content);
+    const auto wire = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    require(wire["version"] == 142 && restored.sameWorld(state) &&
+                encodeSessionRecord(restored, content) == bytes,
+            "Mission rule state did not round-trip per instance");
+
+    for (const auto &value : std::vector<Json>{UINT64_MAX, 1.0, nullptr, "1"}) {
+        auto invalid = wire;
+        invalid["state"]["missions"][0]["rule_state"] = value;
+        rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); },
+                SessionRecordCode::InvalidFields);
+    }
+    auto invalid = wire;
+    invalid["state"]["missions"][0].erase("definition");
+    rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); },
+            SessionRecordCode::InvalidFields);
+    state.missionBoard->offers.push_back({state.missions.back(), state.date, state.missions.back().description, 0, 0});
+    state.missions.pop_back();
+    rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
+}
+
 void deletionRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     auto &mission = state.missions.front();
@@ -3768,6 +3799,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     scheduleRecords(state, content);
     missionDueRecords(state, content);
     missionDefinitionRecords(state, content);
+    missionRuleStateRecords(state, content);
     npcRecords(state, content);
     actorRecords(state, content);
     gatewayValueRecords(state, content);

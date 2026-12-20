@@ -840,6 +840,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.type == 20 || !mission.fine);
         require(mission.type == 5 || !mission.frameUserCrime);
         require(mission.type == 0 || !mission.specialMission);
+        require(!mission.ruleState || mission.definition.has_value());
         if (mission.definition)
             require(playerMission && !mission.specialMission && !mission.npcPriority &&
                     validMissionDefinitionId(*mission.definition));
@@ -966,6 +967,7 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &offer : missionBoard->offers) {
             require(offer.date && offer.minimumRating >= 0 && offer.minimumRating <= 65535 &&
                     offer.acceptRating >= -1 && offer.acceptRating <= 65535 && !claims.contains(offer.mission.id));
+            require(!offer.mission.ruleState);
             missionFields(offer.mission, true);
             display(offer.publicDetails);
         }

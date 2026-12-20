@@ -450,6 +450,7 @@ struct SessionMission {
     std::optional<FrameUserCrime> frameUserCrime{};
     std::optional<std::uint32_t> specialMission{};
     std::optional<std::string> definition{};
+    std::optional<std::int64_t> ruleState{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {
