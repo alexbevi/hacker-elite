@@ -873,6 +873,11 @@ Arunmor allies receive the assignment and access immediately. Other factions
 get a board offer with visibility rank 10 and automatic acceptance rank 99.
 That path schedules `(4, 14)` seven days later plus scaled R(2) hours. Both
 paths then schedule `(4, 8)` four days later plus scaled R(5) hours.
+The saved handoff replay ties the controlled-test scene with all nine ordinary
+notifications. Both orders preserve Tracer's offer, account and program while
+adding the new delivery. The allied assignment publishes the new access. The
+board offer keeps it private and retains its separate expiry deadline after
+reopening.
 
 An absent target or delivery server produces two compatibility notices before
 the deposit, account or draws. [Delivery failure and reopening](../evidence/ordinary-missions.md#leader-and-infiltration-when-a-delivery-site-is-missing).

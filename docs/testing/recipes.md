@@ -787,7 +787,8 @@ against the batch of nine ordinary callbacks. Use `act3-findings-notifications`
 for the saved findings bulletin. Use `act3-investigation-notifications` for
 the named federal report and Tracer deadline in both orders. Use
 `act4-tracer-notifications` for both orders of the Tracer handoff on the ally
-and board paths and the overdue offer contested by housekeeping. Use
+and board paths, the overdue offer contested by housekeeping, and the
+controlled-test handoff reusing Tracer's server. Use
 `act4-darwin-notifications` for the ARC fragment handoff and the Arunmor
 Revelation update in both saved orders. Use
 `directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
