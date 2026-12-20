@@ -274,7 +274,8 @@ if __name__ == "__main__":
     scope = sys.argv[4:]
     cases = ("directory-tie", "inquiry-tie", "arc-launch-notifications", "arc-ending-tie",
              "grand-tour-journey", "grand-tour-resume", "counterattack-resume",
-             "act1-opening-inquiry-notifications", "act1-inquiry-warning-notifications", "act1-inquiry-report-notifications", "act2-inquiry-closure-notifications",
+             "act1-queued-opening-notifications", "act1-opening-inquiry-notifications",
+             "act1-inquiry-warning-notifications", "act1-inquiry-report-notifications", "act2-inquiry-closure-notifications",
              "act2-arunmor-launch-notifications", "act2-counteroffer-notifications",
              "act3-incident-notifications", "act3-version-report-notifications",
              "act3-findings-notifications", "act3-investigation-notifications",

@@ -8663,7 +8663,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
         verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, QueuedOpeningNotifications, OpeningInquiryNotifications, InquiryWarningNotifications, InquiryClosureNotifications, Act2ArunmorLaunchNotifications, Act2CounterofferNotifications, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -8894,11 +8894,92 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     }
 }
 
+void verifyQueuedOpeningOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                               SessionState checkpoint, const WorldEvent &original, std::uint32_t midnight) {
+    const PlotScene opening{1, 1};
+    const auto deadline = checkpoint.date;
+    isolateComputerActivity(checkpoint);
+    checkpoint.worldSchedule->events = {original};
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+    checkpoint.loanInterestNext = deadline;
+
+    for (const bool sceneFirst : {true, false}) {
+        auto branch = checkpoint;
+        auto &queue = *branch.worldSchedule;
+        if (sceneFirst) queue.insertPlotScene(deadline, opening);
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
+            queue.insert(kind, deadline);
+        if (!sceneFirst) queue.insertPlotScene(deadline, opening);
+        const auto admitted = queue;
+        queue.selectPlotScenes([&](PlotScene scene) { return scene != opening; });
+        const auto storage = saveCampaignBranch(content, branch,
+            sceneFirst ? "queued-opening-before-notifications" : "queued-opening-after-notifications");
+        auto prepared = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(prepared, content);
+        auto &world = *game.state();
+        require(world.worldSchedule == admitted, "Reloading did not admit the opening in its saved order");
+
+        auto equal = game.prepareWorldUpdate();
+        game.commitSecurity(equal);
+        require(world.worldSchedule == admitted && world.plotPhase == checkpoint.plotPhase &&
+                    world.campaignPrograms == checkpoint.campaignPrograms,
+                "The queued opening ran at deadline equality");
+
+        world.date = deadline + 1;
+        world.worldNextUpdate = deadline;
+        const auto before = world;
+        auto ordinary = before;
+        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plot == opening; });
+        const auto controlStorage = saveCampaignBranch(content, ordinary,
+            sceneFirst ? "queued-opening-first-control" : "queued-opening-last-control");
+        auto control = prepareSession(controlStorage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession controlGame;
+        controlGame.publish(control, content);
+        auto ordinaryTick = controlGame.prepareWorldUpdate();
+        controlGame.commitSecurity(ordinaryTick);
+        const auto &notificationResult = *controlGame.state();
+        const auto sceneSeed = sceneFirst ? prepareComputerActivity(content, before, before.randomSeed).randomSeed()
+                                          : notificationResult.randomSeed;
+        SessionRandom random(sceneSeed);
+        const auto newDeadline = midnight + 3600 * scaledCampaignDraw(random, 12);
+
+        auto due = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "The queued opening published before commit");
+        game.commitSecurity(due);
+        auto programs = notificationResult.campaignPrograms;
+        programs->at("revelation") = 0.2f;
+        require(world.plotPhase == opening && world.campaignPrograms == programs &&
+                    world.campaignState == notificationResult.campaignState &&
+                    world.account == notificationResult.account && world.missions == notificationResult.missions &&
+                    world.messages == notificationResult.messages && world.news == notificationResult.news,
+                "The queued opening lost its Revelation reset or changed ordinary effects");
+
+        const auto &events = world.worldSchedule->events;
+        require(std::ranges::find(events, original) != events.end() &&
+                    std::ranges::count_if(events, [](const WorldEvent &event) { return event.plot.has_value(); }) == 2,
+                "The queued opening lost the previous inquiry or scheduled an extra scene");
+        const auto successor = std::ranges::find_if(events, [&](const WorldEvent &event) {
+            return event.sequence >= admitted.nextSequence && event.plot == original.plot;
+        });
+        require(successor != events.end() && successor->date == newDeadline,
+                "The queued opening did not use its calendar date and single hour draw");
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+            const auto recurring = std::ranges::find(events, kind, &WorldEvent::kind);
+            require(recurring != events.end() && std::ranges::count(events, kind, &WorldEvent::kind) == 1 &&
+                        recurring->sequence >= admitted.nextSequence && recurring->date > world.date &&
+                        (successor->sequence < recurring->sequence) == sceneFirst,
+                    "The queued opening lost or reordered an ordinary successor");
+        }
+        game.save(storage, content);
+        const auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world), "The parallel opening inquiry deadlines changed on reopen");
+    }
+}
+
 void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
-                              const Resources::Reader &reader) {
-    const auto path = root / "campaign-queued-opening";
-    fs::copy(root / "active", path, fs::copy_options::recursive);
-    const SessionStorage storage(path);
+                              const Resources::Reader &reader, bool notificationsOnly = false) {
     const auto midnight = GameDate::fromFields({2010, 3, 25, 0, 0, 0})->seconds();
     const auto original = campaignEvent(firstSave, {1, 2});
     const PlotScene opening{1, 1};
@@ -8909,6 +8990,13 @@ void verifyQueuedOpeningScene(const fs::path &root, const ContentSet &content, c
     saved.setCampaignProgramVersion("revelation", 1.0f);
     saved.setCampaignProgramVersion("faith", 1.25f);
     saved.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    verifyQueuedOpeningOrdinaryNotifications(content, reader, saved, original, midnight);
+    if (notificationsOnly)
+        return;
+
+    const auto path = root / "campaign-queued-opening";
+    fs::copy(root / "active", path, fs::copy_options::recursive);
+    const SessionStorage storage(path);
     auto &queue = *saved.worldSchedule;
     for (auto &event : queue.events) {
         if (!event.plot) event.date = original.date + 16 * 86400;
@@ -9885,6 +9973,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Generated ARC ending tie passed\n";
             return;
         }
+        if (scope == StartupScope::QueuedOpeningNotifications) {
+            verifyQueuedOpeningScene(root, *shared->content, state, shared->resources->reader(), true);
+            std::cout << "Saved queued opening scene and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::OpeningInquiryNotifications) {
             verifyShippedFirstScene(root, *shared->content, state, shared->resources->reader(), scope);
             std::cout << "Saved opening inquiry and ordinary notification orders passed\n";
@@ -10557,6 +10650,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--act1-queued-opening-notifications") scope = StartupScope::QueuedOpeningNotifications;
             else if (option == "--act1-opening-inquiry-notifications") scope = StartupScope::OpeningInquiryNotifications;
             else if (option == "--act2-counteroffer-notifications") scope = StartupScope::Act2CounterofferNotifications;
             else if (option == "--act2-arunmor-launch-notifications") scope = StartupScope::Act2ArunmorLaunchNotifications;

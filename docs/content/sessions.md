@@ -238,6 +238,12 @@ blocking, even if the new event becomes the head.
 The scheduler permits a second pass when dispatch changes the queue length
 from its length immediately after detachment. It stops after two passes.
 This follows the [pinned GOG Linux scheduler](../evidence/session-start-date.md#testing-the-second-pass-on-matched-opening-prefixes).
+
+The queued opening replay admits a saved Act 1 scene 1 in both ordinary
+notification orders. Scene 1 resets Revelation and draws a new scene 2
+calendar deadline. The existing scene 2 keeps its date and insertion ID
+through dispatch and reopening.
+
 `random(minimum, maximum)` uses the session stream.
 `news(type, headline_key, details_key)` prepends a dated story using qualified
 catalog keys. Each call to `schedule_scene(date, act, scene)` inserts a
