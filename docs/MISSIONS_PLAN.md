@@ -77,8 +77,8 @@ callback checks can continue with the existing standalone fixtures.
   cover expiry and saved NPC attempts for academic, Social Security and
   criminal-record offers. The [ALL-file theft](content/missions.md#live-all-theft-generation)
   and [deletion](content/missions.md#live-all-deletion-generation) checks
-  verify expiry of generated offers. Deletion also has a saved NPC attempt.
-  Follow a generated theft offer through NPC uptake and its saved file attempt next.
+  verify expiry and saved NPC attempts for generated offers. Check the saved
+  lifecycle of generated Balance, Loan and TraceTransfer offers next.
 
 ## Native fidelity gates
 

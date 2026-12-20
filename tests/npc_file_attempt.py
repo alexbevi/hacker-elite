@@ -223,7 +223,7 @@ if __name__ == '__main__':
         for index, vector in enumerate(vectors):
             expected = model(vector['input'])
             assert vector['actual'] == expected, (index, vector['input']['skill'], vector['actual'], expected)
-        for phase in ['modem', 'pending-reopen', 'generated-deletion', 'recurring', 'recurring-restart']:
+        for phase in ['modem', 'pending-reopen', 'generated-deletion', 'generated-theft', 'recurring', 'recurring-restart']:
             result = subprocess.run([str(binary), str(data), str(base), str(root), phase, str(font)], capture_output=True, text=True, timeout=180)
             assert result.returncode == 0 and not result.stderr, result.stderr
         homes = [root / mode / name for mode in ['on', 'off']

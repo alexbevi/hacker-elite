@@ -154,7 +154,8 @@ struct Fixture {
 };
 struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false,modem=false;int skill=9;};
 
-void generatedDeletionUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+void generatedFileUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
+                         bool theft) {
     constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     auto initial = fixture(content);
@@ -177,16 +178,16 @@ void generatedDeletionUptake(const ContentSet &content, const Resources::Reader 
     for (auto &host : initial.hosts)
         host.targetable = host.address == Test::npcTraceTarget;
     initial.uplinkRating = 1;
-    initial.randomSeed = 4;
+    initial.randomSeed = theft ? 8 : 4;
 
     const auto source = worldSource(reader);
     auto generated = MissionGeneration(content).generate(initial, false, &source);
-    require(generated.missionBoard->offers.size() == 1, "Expected a generated ALL deletion offer");
+    require(generated.missionBoard->offers.size() == 1, "Expected one generated ALL-file offer");
     const auto offer = generated.missionBoard->offers.front();
-    require(offer.mission.id == initial.missionBoard->nextMissionId && offer.mission.type == 2 &&
+    require(offer.mission.id == initial.missionBoard->nextMissionId && offer.mission.type == (theft ? 1 : 2) &&
                 offer.mission.target == Test::npcTraceTarget && offer.mission.data == "ALL" &&
-                offer.mission.allDeletionCategory && !offer.mission.npcPriority && offer.date == initial.date,
-            "Generated deletion offer lost its objective, identity or age gate");
+                (theft ? offer.mission.allFileTheft.has_value() : offer.mission.allDeletionCategory.has_value()) && !offer.mission.npcPriority && offer.date == initial.date,
+            "Generated ALL-file offer lost its objective, identity or age gate");
     for (auto &host : generated.hosts)
         if (host.address.starts_with("relay-"))
             host.targetable = true;
@@ -205,7 +206,7 @@ void generatedDeletionUptake(const ContentSet &content, const Resources::Reader 
         const auto before = *saved.game.state();
         saved.game.save(storage, content);
         auto opening = prepareSession(storage, content, before.profile, {}, {}, nullptr, reader);
-        require(opening.state()->sameWorld(before), "Generated deletion state changed on reopen");
+        require(opening.state()->sameWorld(before), "Generated ALL-file state changed on reopen");
         saved.game.publish(opening, content);
     };
     const auto tick = [&](std::uint32_t date) -> SessionState & {
@@ -213,40 +214,67 @@ void generatedDeletionUptake(const ContentSet &content, const Resources::Reader 
         live.date = date;
         live.worldNextUpdate = date - 1;
         auto update = saved.game.prepareWorldUpdate();
-        require(update.dispatchesWorld(), "Generated deletion checkpoint did not dispatch");
+        require(update.dispatchesWorld(), "Generated ALL-file checkpoint did not dispatch");
         saved.game.commitSecurity(update);
         return live;
     };
     auto &waiting = tick(cutoff);
     require(waiting.missionBoard->offers == std::vector{offer} && queue(waiting).missions.empty() &&
                 waiting.worldSchedule->firstDeadline(dispatch) == cutoff && !waiting.worldSchedule->firstDeadline(attempt),
-            "NPC took the generated deletion offer at exactly seven days");
+            "NPC took the generated ALL-file offer at exactly seven days");
 
     const auto before = waiting;
+    const std::vector expectedLinks(offer.mission.links.rbegin(), offer.mission.links.rend());
+    auto expectedCodes = queue(waiting).codes;
+    expectedCodes.insert(expectedCodes.end(), offer.mission.codes.begin(), offer.mission.codes.end());
     auto &assigned = tick(cutoff + 1);
     const auto &events = assigned.worldSchedule->events;
     const auto named = std::ranges::find(events, attempt, &WorldEvent::kind);
     require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
-                queue(assigned).links == offer.mission.links && assigned.missions == before.missions &&
+                queue(assigned).links == expectedLinks && queue(assigned).codes == expectedCodes &&
+                assigned.missions == before.missions &&
                 assigned.financial == before.financial && assigned.account == before.account &&
                 named != events.end() && named->agent == assigned.findPerson(investigator)->name &&
                 named->date > assigned.date && std::ranges::count(events, attempt, &WorldEvent::kind) == 1,
-            "Deletion uptake lost the objective, access grant or named attempt, or paid an advance");
+            "ALL-file uptake lost the objective, access grant or named attempt, or paid an advance");
     const auto attemptDate = named->date;
     const auto files = *assigned.findHost(offer.mission.target)->files;
-    require(!files.entries().empty() && !files.formatted(), "Generated deletion source must have files before the attempt");
+    require(!files.entries().empty() && !files.formatted(), "Generated ALL-file source must have files before the attempt");
     reopen();
 
     auto &atDeadline = tick(attemptDate);
     require(queue(atDeadline).missions == std::vector{offer.mission} &&
                 *atDeadline.findHost(offer.mission.target)->files == files &&
                 atDeadline.worldSchedule->firstDeadline(attempt) == attemptDate,
-            "The reopened deletion attempt ran at its exact deadline");
+            "The reopened ALL-file attempt ran at its exact deadline");
+    const auto beforeAttempt = atDeadline;
     auto &after = tick(attemptDate + 1);
-    const auto &cleared = *after.findHost(offer.mission.target)->files;
     require(queue(after).missions.empty() && !after.worldSchedule->firstDeadline(attempt) &&
-                cleared.formatted() && cleared.entries().empty() && cleared.memory().size() == files.memory().size(),
-            "The saved attempt did not consume its objective and format the captured source");
+                after.account == beforeAttempt.account && after.financial == beforeAttempt.financial &&
+                after.missions == beforeAttempt.missions,
+            "Saved ALL-file attempt did not consume its objective or changed player assignments or finances");
+    const auto &sourceFiles = *after.findHost(offer.mission.target)->files;
+    if (theft) {
+        const auto &objective = *offer.mission.allFileTheft;
+        require(sourceFiles == files &&
+                    after.findHost(objective.delivery)->files == beforeAttempt.findHost(objective.delivery)->files &&
+                    after.findComputer(objective.delivery)->records == beforeAttempt.findComputer(objective.delivery)->records,
+                "Theft attempt changed the source files, delivery files or delivery accounts");
+        require(after.news->size() == beforeAttempt.news->size() + 1,
+                "Theft attempt did not publish one news item");
+        const auto &news = after.news->front();
+        require(news.type == 4 && news.date == attemptDate + 1 && news.data1 == offer.mission.target &&
+                    news.data2 == " " && news.details,
+                "Theft news lost the source or the processing date");
+        const auto &details = std::get<SessionText>(*news.details);
+        require(std::get<std::string>(details.arguments.at("category")) == objective.category &&
+                    std::get<std::string>(details.arguments.at("company")) == beforeAttempt.findComputer(offer.mission.target)->company &&
+                    std::get<std::string>(details.arguments.at("size")) == std::to_string(objective.totalSize / 10 * 10),
+                "Theft news lost the saved category, owner or rounded size");
+    } else {
+        require(sourceFiles.formatted() && sourceFiles.entries().empty() && sourceFiles.memory().size() == files.memory().size(),
+                "Deletion attempt did not format the captured source");
+    }
     reopen();
 }
 
@@ -566,9 +594,9 @@ int main(int argc,char **argv) {
         const auto content=ContentSet::load({base},&icu);Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto reader=assets.reader();
         const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
         const std::string mode=argv[4];
-        if (mode == "generated-deletion") {
-            phase = "generated-deletion";
-            generatedDeletionUptake(content, reader, root / "generated-deletion");
+        if (mode == "generated-deletion" || mode == "generated-theft") {
+            phase = mode;
+            generatedFileUptake(content, reader, root / mode, mode == "generated-theft");
             return 0;
         }
         if (mode == "pending-reopen") {

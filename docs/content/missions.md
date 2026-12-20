@@ -557,6 +557,10 @@ publication, logging equality and fresh-process recurrence.
 The saved expiry branch preserves the generated offer at the 30-day cutoff,
 then removes it and rejects a prepared Accept. The source files, delivery
 account and next expiry remain after reopening.
+The [NPC attempt check](npc.md#npc-attempt-commands-and-bounce-evidence)
+follows the generated offer from the seven-day uptake cutoff through assignment
+and reopen. The named attempt preserves the source and delivery files and
+publishes theft news with the captured category, owner and rounded size.
 [Empty-pool checks](../../tests/all_theft_birth.py) cover selected target birth,
 same-employer retention, later target visibility, company rejection draws,
 account authority, failure/capacity/stale guards and saved opening. These synthetic checks
