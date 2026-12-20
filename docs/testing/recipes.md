@@ -796,7 +796,8 @@ Jury target selection and NPC births from both saved orders. Use
 ShinyHammer deadline in both saved orders. Use `act4-shinyhammer-notifications`
 for the Faith files, Arunmor report and launch warning in both orders. The
 `act5-launch-warning-notifications` case also checks publication of the warning
-and retention of a zero-hour launch. Use
+and retention of a zero-hour launch. Use `act5-outbreak-report-notifications`
+for the unaligned report and first Act 6 deadline in both saved orders. Use
 `directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
 for both saved orders of the inquiry response against housekeeping alone and
 the full batch of ordinary callbacks. It also ties investigator selection at

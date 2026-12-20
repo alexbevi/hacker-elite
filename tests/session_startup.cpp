@@ -4710,6 +4710,14 @@ void verifyLaunchWarningOrdinaryNotifications(const ContentSet &content, const R
          "org.hackerelite.base:plot.revelation-launch.warning-details", {}, 0, 6, true});
 }
 
+void verifyOutbreakReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                               const SessionState &checkpoint) {
+    const auto deadline = campaignEvent(checkpoint, {5, 4}).date;
+    verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
+        {{5, 4}, {6, 1}, "outbreak-report", "org.hackerelite.base:plot.revelation-launch.outbreak-headline",
+         "org.hackerelite.base:plot.revelation-launch.outbreak-details", {}, 2, 12});
+}
+
 void verifyArcInvestigation(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                             const Resources::Reader &reader) {
     auto &world = *game.state();
@@ -6185,6 +6193,7 @@ void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader 
                 std::ranges::count_if(aftermath.worldSchedule->events, [](const auto &event) { return event.plot.has_value(); }) == 1,
             "The unaligned launch delivered an assignment, changed history or lost the damage report");
     reopen();
+    verifyOutbreakReportOrdinaryNotifications(content, reader, *game.state());
 
     constexpr std::array reports{
         std::pair{PlotScene{5, 4}, "org.hackerelite.base:plot.revelation-launch.outbreak-headline"},
@@ -8158,7 +8167,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
-                          Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act5LaunchWarningNotifications,
+                          Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -9254,6 +9263,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 5 launch warning and ordinary notification orders passed\n";
             return;
         }
+        if (scope == StartupScope::Act5OutbreakReportNotifications) {
+            auto unaligned = state;
+            unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+            auto schedule = std::move(*unaligned.worldSchedule);
+            unaligned.worldSchedule.reset();
+            (void)runPlotScene(*shared->content, unaligned, schedule, {5, 2}, {});
+            require(unaligned.plotPhase == PlotScene{5, 2}, "The focused outbreak report requires the unaligned launch");
+            unaligned.worldSchedule = std::move(schedule);
+            verifyOutbreakReportOrdinaryNotifications(*shared->content, shared->resources->reader(), unaligned);
+            std::cout << "Saved Act 5 outbreak report and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcLaunchNotifications) {
             verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             std::cout << "ARC launch and ordinary notification orders passed\n";
@@ -9919,6 +9940,7 @@ int main(int argc, char **argv) {
             else if (option == "--act4-infiltration-notifications") scope = StartupScope::Act4InfiltrationNotifications;
             else if (option == "--act4-shinyhammer-notifications") scope = StartupScope::Act4ShinyHammerNotifications;
             else if (option == "--act5-launch-warning-notifications") scope = StartupScope::Act5LaunchWarningNotifications;
+            else if (option == "--act5-outbreak-report-notifications") scope = StartupScope::Act5OutbreakReportNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;

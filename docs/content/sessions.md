@@ -1190,7 +1190,9 @@ phase. Both add a single type-0 article and queue Act 6 scene 1 two days
 later plus scaled R(12) hours. These scenes leave awards and
 infection state to the rules that scheduled them.
 
-The unaligned launch schedules scene 4. The
+The unaligned launch schedules scene 4. The saved unaligned replay ties that
+report with the nine ordinary notifications in both orders. The outbreak
+article and first Act 6 investigation deadline survive reopening. The
 [CounterAttack recovery](#revelation-deadline-and-counterattack-recovery)
 schedules scene 3. The earned recovery check reopens separate saves with the
 containment report before and after the nine ordinary notifications at the same
