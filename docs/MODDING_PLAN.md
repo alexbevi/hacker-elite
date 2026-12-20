@@ -34,7 +34,6 @@ it removes a concrete burden without weakening validation. Avoid a bulk rewrite.
 | S2. Remove manual address packing | S1 | Update the [Jury scene](../packs/org.hackerelite.base/scripts/plot_scene.lua) and [reply](../packs/org.hackerelite.base/scripts/plot_delivery_reply.lua) together. Read an old four-chunk save and a new capture. Verify the same target, evidence and settlement in [the Jury cases](../tests/session_startup.cpp#L2429) of `campaign-startup-contract`. Keep legacy decoding at the compatibility boundary. |
 | E1. Publish a release outcome | — | Carry a semantic Revelation release from the selected gameplay operation through checked publication. In `desktop-world-contract`, discard rejected proposals, distinguish two insertions at the same deadline and avoid replay on restore. Keep one task-launch path. |
 | E2. Consume the outcome | E1 | Remove [Desktop's provider and scene checks](../src/app/desktop.cpp#L159) when the outcome drives the task and cue. In `console-page-contract`, verify base and opted-in custom releases, a silent unrelated scene and no duplicate launch after reload. C++ retains timing and audio. |
-| D1. Separate data from price policy | — | Use the [discount fixture](../tests/software_market_page.py#L100) to pilot a price rule independent of product declaration. Require a small Lua discount without copying the catalog or purchase logic. In `software-market-page-contract`, match displayed price, debit and restored inventory, including legacy providers. Keep declarative data in the pack. |
 
 ## Compatibility and author tools
 

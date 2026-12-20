@@ -17,6 +17,26 @@ std::int32_t number(std::span<const ScriptValue> values, std::size_t i, std::int
     require(value >= 0 && value <= maximum);
     return static_cast<std::int32_t>(value);
 }
+constexpr std::string_view priceTarget = "org.hackerelite.base:software.market-price";
+std::int32_t marketPrice(const ContentSet &content, std::string_view offer, const SoftwareVersion &version,
+                         const std::vector<std::string> &upgrades, ScriptCancellation cancellation) {
+    if (!content.providers().contains(priceTarget)) return version.cost;
+    const auto selected = content.behavior(priceTarget);
+    const auto operation = selected.declaration.exports.find("price");
+    using enum ScriptKind;
+    require(selected.requirements.contains("software-market-price-v1") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 1 && operation != selected.declaration.exports.end() &&
+            operation->second.arguments == std::vector{String, Integer, Integer} && operation->second.result == Integer);
+    auto rule = content.activate(priceTarget, {
+        {"owns_upgrade", {String}, Boolean, [&](auto args) -> ScriptValue {
+            return std::ranges::find(upgrades, string(args, 0)) != upgrades.end();
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 3> args{std::string(offer), std::int64_t(version.version), std::int64_t(version.cost)};
+    const auto price = std::get<std::int64_t>(rule->invoke("price", args, cancellation));
+    require(price >= 0 && price <= INT32_MAX);
+    return static_cast<std::int32_t>(price);
+}
 bool identifier(std::string_view value) {
     return !value.empty() && value.size() <= 64 && std::ranges::all_of(value, [](char c) {
         return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.';
@@ -160,7 +180,7 @@ SoftwareQuote SoftwareMarket::quote(const ContentSet &content, std::string_view 
             };
             auto evaluation = content.activate(softwareMarketTarget, std::move(hosts), _cancellation);
             const std::array<ScriptValue, 5> args{product.id, std::int64_t(version.version), std::int64_t(balance),
-                                                  canPlace, std::int64_t(version.cost)};
+                                                  canPlace, std::int64_t(marketPrice(content, offer, version, upgrades, _cancellation))};
             result = std::get<std::string>(evaluation->invoke("quote", args, _cancellation));
             require(declared.has_value());
             price = *declared;

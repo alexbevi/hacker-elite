@@ -99,21 +99,19 @@ def variants(root, base):
 
     folder = root / "discount"
     manifest = gameplay_pack(folder)
-    manifest["requires"].extend(["software-market-v1", "software-market-quotes-v2"])
+    manifest["requires"].append("software-market-price-v1")
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
-    behavior = json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
-    del behavior["exports"]["purchase"]
-    del behavior["exports"]["quote"]["optional"]
+    behavior = json.loads((base / "manifest.json").read_text())["behaviors"]["software.market-price"]
     behavior["script"] = "scripts/flow.lua"
-    manifest["behaviors"] = {"market": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+    manifest["behaviors"] = {"price": behavior}
+    manifest["replacements"] = {"org.hackerelite.base:software.market-price": "price"}
     write_json(folder / "manifest.json", manifest)
-    source = (base / "scripts/software_market.lua").read_text()
-    source = source.replace("    host.price(price)", """    if id == "password-breaker" and host.owns_upgrade("HUD_MapShowTrace") then
-      price = 700
-    end
-    host.price(price)""")
-    (folder / "scripts/flow.lua").write_text(source)
+    (folder / "scripts/flow.lua").write_text("""
+return {price = function(id, version, listed)
+    if id == "password-breaker" and host.owns_upgrade("HUD_MapShowTrace") then return 700 end
+    return listed
+end}
+""")
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@
     "world-authentication-v10",
     "software-market-v1",
     "software-market-quotes-v2",
+    "software-market-price-v1",
     "password-breaker-v2",
     "world-security-v11",
     "file-copier-v1",
@@ -593,6 +594,13 @@
           ],
           "result": "nil"
         }
+      }
+    },
+    "software.market-price": {
+      "script": "scripts/software_market_price.lua",
+      "state_schema": null,
+      "exports": {
+        "price": { "function": "price", "arguments": ["string", "integer", "integer"], "result": "integer" }
       }
     },
     "software.market": {

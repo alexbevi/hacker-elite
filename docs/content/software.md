@@ -47,7 +47,18 @@ refreshes the page and requires another click. Version selection prepares the
 rows once. Caption reveal preflights the changing details text while retaining
 the prepared rows and prices.
 
-The final quote argument is the frozen catalogue price. During evaluation,
+The final quote argument defaults to the frozen catalogue price. A selected
+`org.hackerelite.base:software.market-price` provider can change that input
+without replacing the catalogue or purchase decision. It requires
+`software-market-price-v1` and one stateless
+`price(offer: string, version, listed_price: integer) -> integer` export
+returning 0 through INT32_MAX. It can read `host.owns_upgrade(id)`. The base
+provider returns the listed price. The engine runs this rule when a v2 quote
+is recomputed, and passes its result into the existing quote callback. A
+v1 purchase provider continues to use its listed price. Invalid prices and
+script failures retire the market.
+
+During quote evaluation,
 `host.owns_upgrade(id)` reads current ownership. The rule must call
 `host.price(credits)` exactly once with an integer from zero through INT32_MAX,
 including for a decline. Its string result uses the purchase outcomes below.

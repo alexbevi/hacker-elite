@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v503";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v504";
 
 namespace {
 
@@ -351,6 +351,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "security-bypass-v1",
     "software-market-v1",
     "software-market-quotes-v2",
+    "software-market-price-v1",
     "task-cpu-policy-v1",
     "voice-transfer-v1",
 });
@@ -970,6 +971,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("voice-transfer-v1") && !gameplay) fail(context, "voice-transfer-v1 requires behaviors-v1");
     if (features.contains("file-copier-v1") && !gameplay) fail(context, "file-copier-v1 requires behaviors-v1");
     if (features.contains("password-breaker-v2") && !gameplay) fail(context, "password-breaker-v2 requires behaviors-v1");
+    if (features.contains("software-market-price-v1") && !gameplay)
+        fail(context, "software-market-price-v1 requires behaviors-v1");
     if (features.contains("software-market-quotes-v2") && !features.contains("software-market-v1")) fail(context, "software-market-quotes-v2 requires software-market-v1");
     if (features.contains("software-market-v1") && !gameplay) fail(context, "software-market-v1 requires behaviors-v1");
     if (features.contains("world-link-policy-v1") && !gameplay) fail(context, "world-link-policy-v1 requires behaviors-v1");
