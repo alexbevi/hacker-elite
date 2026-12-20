@@ -27,6 +27,8 @@ and [test-selection policy](TESTING.md).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.
+- The [modding plan](MODDING_PLAN.md) covers independent mission packs,
+  simpler Lua bindings and author tools.
 - Account closure remains open. See
   [account management](content/financial-world.md#opening-an-additional-bank-account).
 - See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending
