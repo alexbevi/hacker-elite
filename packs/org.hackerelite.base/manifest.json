@@ -12,6 +12,7 @@
     "opening-delivery-v1",
     "opening-registration-v1",
     "session-clock-v2",
+    "bank-loan-borrowing-v1",
     "bank-loan-repayment-v1",
     "bank-loan-terms-v1",
     "bank-transfer-v1",
@@ -380,6 +381,17 @@
             "boolean"
           ],
           "result": "string"
+        }
+      }
+    },
+    "bank.loan-borrowing": {
+      "script": "scripts/bank_loan_borrowing.lua",
+      "state_schema": null,
+      "exports": {
+        "available": {
+          "function": "available",
+          "arguments": ["integer", "integer"],
+          "result": "integer"
         }
       }
     },

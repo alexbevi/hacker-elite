@@ -718,6 +718,11 @@ public:
     std::optional<RemoteBankAccount> remoteLoanRepaymentAccount(const ContentSet &content);
     SessionBankTransfer prepareLoanRepayment(const RemoteBankAccount &expected, std::int32_t amount,
                                              const ContentSet &content, ScriptCancellation cancellation = {});
+    std::optional<RemoteBankAccount> remoteLoanAccount(const ContentSet &content, LoanOperation operation);
+    std::int32_t availableLoanCredit(const RemoteBankAccount &account, const ContentSet &content,
+                                    ScriptCancellation cancellation = {});
+    SessionBankTransfer prepareLoanBorrowing(const RemoteBankAccount &expected, std::int32_t amount,
+                                             const ContentSet &content, ScriptCancellation cancellation = {});
     void commitBankTransfer(SessionBankTransfer &transfer, const ContentSet &content);
     std::optional<RemoteBankStatement> remoteBankStatement();
     std::optional<HostRecordView> remoteHostRecord(std::size_t ordinal);
@@ -841,6 +846,9 @@ private:
         bool matches(const GameSession &session) const noexcept;
     };
     PublicationScope publicationScope(PublicationAccess access, ScriptCancellation cancellation = {}) const;
+    SessionBankTransfer prepareLoanChange(LoanOperation operation, const RemoteBankAccount &expected,
+                                          std::int32_t amount, const ContentSet &content,
+                                          ScriptCancellation cancellation);
     std::unique_ptr<SessionBankTransfer::Data> captureBankTransaction(ScriptCancellation cancellation);
     std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
     enum class LinkReveal { Normal, PreserveColour };

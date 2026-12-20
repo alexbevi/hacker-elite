@@ -739,6 +739,31 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(18008);
         require(desktop.buttons().get("bank_option0") && !desktop.buttons().get("loan-repayment-done"),
                 "Repayment result did not return to the authenticated bank menu");
+        desktop.update(18208);
+        require(desktop.buttons().get("bank_option0")->bounds.x >= 0,
+                "Returning bank account option did not animate into view");
+        click(desktop, "bank_option0", 18209);
+        if (auto error = desktop.takeError())
+            throw std::runtime_error(*error);
+        require(desktop.buttons().get("accountscreen_close") && desktop.buttons().get("loan-borrowing-open"),
+                "Authenticated account page did not offer borrowing");
+        click(desktop, "loan-borrowing-open", 18210);
+        require(desktop.buttons().get("loan-borrowing-summary") &&
+                    desktop.buttons().get("loan-borrowing-summary")->caption.find("2820") != std::string::npos,
+                "Borrowing form did not quote current credit headroom");
+        click(desktop, "loan-borrowing-amount", 18211);
+        input.text.text = "2820";
+        desktop.event(input, 18212);
+        click(desktop, "loan-borrowing-submit", 18213);
+        desktop.update(18214);
+        require(!desktop.takeError() && desktop.buttons().get("loan-borrowing-result") &&
+                    model.account.balance == 3700 && model.account.loan == 3000 &&
+                    model.financialAccount({current.bank, -17})->loan == 200,
+                "Desktop borrowing failed or changed a non-current account");
+        click(desktop, "loan-borrowing-done", 18215);
+        desktop.update(18216);
+        require(desktop.buttons().get("bank_option0") && !desktop.buttons().get("loan-borrowing-done"),
+                "Borrowing result did not return to the authenticated bank menu");
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get()) << "\nFinance pane contracts passed\n";
 }

@@ -473,7 +473,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage("desktop.destination.unavailable");
         else if (action == "done" && _bankCustomer)
             _effect = Effect::PublicService;
-        else if (action == "account" || action == "menu" || ((action == "statement" || action == "transfer" || action == "repayment") && _bankCustomer)) {
+        else if (action == "account" || action == "menu" || ((action == "statement" || action == "transfer" || action == "repayment" || action == "borrowing") && _bankCustomer)) {
             _nextBank = action;
             _effect = Effect::BankPage;
         } else
@@ -1242,10 +1242,12 @@ void Desktop::installBankPage(std::uint32_t now) {
     std::unique_ptr<LogScreenPage> statement;
     std::unique_ptr<BankTransferPage> transfer;
     const auto &shared = *_shared;
-    if (_nextBank == "transfer" || _nextBank == "repayment") {
+    if (_nextBank == "transfer" || _nextBank == "repayment" || _nextBank == "borrowing") {
         if (!customer) throw std::logic_error("Transfers require a canonical customer login");
-        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now,
-                                                     _nextBank == "repayment");
+        std::optional<LoanOperation> loan;
+        if (_nextBank != "transfer")
+            loan = _nextBank == "borrowing" ? LoanOperation::Borrow : LoanOperation::Repay;
+        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan);
         transfer->draw();
     } else if (_nextBank == "statement") {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
@@ -3253,8 +3255,8 @@ void Desktop::consume(std::uint32_t now) {
     if (_account) {
         if (auto error = _account->takeError())
             record("desktop.bank-account", *error);
-        if (_account->takeRepaymentRequest())
-            request("bank", "repayment", now);
+        if (const auto loan = _account->takeLoanRequest())
+            request("bank", *loan == LoanOperation::Borrow ? "borrowing" : "repayment", now);
         else if (_account->takeMenuRequest())
             request("bank", "menu", now);
     }

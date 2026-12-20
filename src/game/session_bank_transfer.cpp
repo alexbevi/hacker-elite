@@ -6,7 +6,10 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto repaymentTarget = "org.hackerelite.base:bank.loan-repayment";
+std::string_view loanTarget(LoanOperation operation) {
+    return operation == LoanOperation::Borrow ? "org.hackerelite.base:bank.loan-borrowing"
+                                             : "org.hackerelite.base:bank.loan-repayment";
+}
 void require(bool value, const char *why) {
     if (!value) throw std::logic_error(why);
 }
@@ -94,7 +97,10 @@ std::unique_ptr<SessionBankTransfer::Data> GameSession::captureBankTransaction(S
     return data;
 }
 std::optional<RemoteBankAccount> GameSession::remoteLoanRepaymentAccount(const ContentSet &content) {
-    if (!usesGameplay(content) || !_state->bootComplete || !content.providers().contains(repaymentTarget) ||
+    return remoteLoanAccount(content, LoanOperation::Repay);
+}
+std::optional<RemoteBankAccount> GameSession::remoteLoanAccount(const ContentSet &content, LoanOperation operation) {
+    if (!usesGameplay(content) || !_state->bootComplete || !content.providers().contains(loanTarget(operation)) ||
         !permitsRemote(RemoteOperation::ReadBankAccount))
         return {};
     auto account = remoteBankTransferSource();
@@ -107,43 +113,85 @@ std::optional<RemoteBankAccount> GameSession::remoteLoanRepaymentAccount(const C
     const auto *entry = bank ? bank->find(account->reference.number) : nullptr;
     return entry && std::holds_alternative<CurrentFinancialAccount>(entry->value) ? account : std::nullopt;
 }
+std::int32_t GameSession::availableLoanCredit(const RemoteBankAccount &account, const ContentSet &content,
+                                                ScriptCancellation cancellation) {
+    constexpr auto target = "org.hackerelite.base:bank.loan-borrowing";
+    const auto current = remoteLoanAccount(content, LoanOperation::Borrow);
+    require(current && *current == account, "Loan account changed");
+    const auto selected = content.behavior(target);
+    const auto available = selected.declaration.exports.find("available");
+    require(selected.requirements.contains("bank-loan-borrowing-v1") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 1 && available != selected.declaration.exports.end() &&
+                available->second.arguments == std::vector(2, ScriptKind::Integer) &&
+                available->second.result == ScriptKind::Integer,
+            "Invalid borrowing contract");
+    auto rule = content.activate(target, {}, cancellation);
+    const std::array<ScriptValue, 2> args{std::int64_t(account.balance), std::int64_t(account.loan)};
+    const auto limit = std::get<std::int64_t>(rule->invoke("available", args, cancellation));
+    require(limit >= 0 && (!cancellation || !cancellation->load()), "Invalid or cancelled borrowing limit");
+    if (account.loan < 0)
+        return 0;
+    return static_cast<std::int32_t>(std::min({limit, std::int64_t(INT32_MAX) - account.balance,
+                                              std::int64_t(INT32_MAX) - account.loan}));
+}
 SessionBankTransfer GameSession::prepareLoanRepayment(const RemoteBankAccount &expected, std::int32_t amount,
                                                        const ContentSet &content, ScriptCancellation cancellation) {
-    require(_state && _state->bootComplete && usesGameplay(content), "Repayment requires the active session");
-    require(!cancellation || !cancellation->load(), "Repayment cancelled");
+    return prepareLoanChange(LoanOperation::Repay, expected, amount, content, std::move(cancellation));
+}
+SessionBankTransfer GameSession::prepareLoanBorrowing(const RemoteBankAccount &expected, std::int32_t amount,
+                                                       const ContentSet &content, ScriptCancellation cancellation) {
+    return prepareLoanChange(LoanOperation::Borrow, expected, amount, content, std::move(cancellation));
+}
+SessionBankTransfer GameSession::prepareLoanChange(LoanOperation operation, const RemoteBankAccount &expected,
+    std::int32_t amount, const ContentSet &content, ScriptCancellation cancellation) {
+    const bool borrowing = operation == LoanOperation::Borrow;
+    const auto target = loanTarget(operation);
+    require(_state && _state->bootComplete && usesGameplay(content), "Loan change requires the active session");
+    require(!cancellation || !cancellation->load(), "Loan change cancelled");
     _state->validate(content);
-    const auto current = remoteLoanRepaymentAccount(content);
-    require(!cancellation || !cancellation->load(), "Repayment cancelled");
+    const auto current = remoteLoanAccount(content, operation);
+    require(!cancellation || !cancellation->load(), "Loan change cancelled");
     auto data = captureBankTransaction(cancellation);
     if (!current || current->reference != expected.reference)
         return SessionBankTransfer(std::move(data));
-    require(*current == expected, "Repayment account changed");
+    require(*current == expected, "Loan account changed");
 
-    const auto selected = content.behavior(repaymentTarget);
-    const auto pay = selected.declaration.exports.find("allows");
-    require(selected.requirements.contains("bank-loan-repayment-v1") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == 1 && pay != selected.declaration.exports.end() &&
-                pay->second.arguments == std::vector(3, ScriptKind::Integer) &&
-                pay->second.result == ScriptKind::Boolean,
-            "Invalid loan repayment contract");
-    auto rule = content.activate(repaymentTarget, {}, cancellation);
-    const std::array<ScriptValue, 3> args{std::int64_t(amount), std::int64_t(current->balance),
-                                         std::int64_t(current->loan)};
-    const bool allowed = std::get<bool>(rule->invoke("allows", args, cancellation));
-    require(!cancellation || !cancellation->load(), "Repayment cancelled");
+    const auto allows = [&] {
+        if (borrowing) {
+            const auto limit = availableLoanCredit(*current, content, cancellation);
+            return amount > 0 && amount <= limit;
+        }
+        const auto selected = content.behavior(target);
+        const auto pay = selected.declaration.exports.find("allows");
+        require(selected.requirements.contains("bank-loan-repayment-v1") && !selected.declaration.stateSchema &&
+                    selected.declaration.exports.size() == 1 && pay != selected.declaration.exports.end() &&
+                    pay->second.arguments == std::vector(3, ScriptKind::Integer) &&
+                    pay->second.result == ScriptKind::Boolean,
+                "Invalid loan contract");
+        auto rule = content.activate(target, {}, cancellation);
+        const std::array<ScriptValue, 3> args{std::int64_t(amount), std::int64_t(current->balance),
+                                             std::int64_t(current->loan)};
+        return std::get<bool>(rule->invoke("allows", args, cancellation));
+    };
+    const bool allowed = allows();
+    require(!cancellation || !cancellation->load(), "Loan change cancelled");
     data->outcome = SessionBankTransferOutcome::Refused;
     if (allowed) {
-        require(amount > 0 && amount <= current->balance && amount <= current->loan,
-                "Repayment would exceed available cash or principal");
+        require(amount > 0 && (borrowing
+                    ? current->loan >= 0 && std::int64_t(current->loan) + amount <= INT32_MAX &&
+                      std::int64_t(current->balance) + amount <= INT32_MAX
+                    : amount <= current->balance && amount <= current->loan),
+                "Loan change exceeds safe cash or principal bounds");
         auto after = std::make_unique<SessionState>(*data->before);
-        after->account.balance -= amount;
-        after->account.loan -= amount;
-        SessionText receipt{repaymentTarget, "org.hackerelite.base:bank.loan-repayment.receipt", {{"amount", std::int64_t(amount)}}};
+        const auto delta = borrowing ? amount : -amount;
+        after->account.balance += delta;
+        after->account.loan += delta;
+        SessionText receipt{std::string(target), std::string(target) + ".receipt", {{"amount", std::int64_t(amount)}}};
         (void)formatSessionText(content, "en", receipt);
         after->account.logs.append({after->date, "unknown", current->owner, 1, 0, std::move(receipt)});
         after->validate(content);
         data->after = std::move(after);
-        data->outcome = SessionBankTransferOutcome::Repaid;
+        data->outcome = borrowing ? SessionBankTransferOutcome::Borrowed : SessionBankTransferOutcome::Repaid;
     }
     return SessionBankTransfer(std::move(data));
 }
@@ -157,10 +205,11 @@ void GameSession::commitBankTransfer(SessionBankTransfer &transfer, const Conten
                 _state->sameWorld(*data->before),
             "Bank transfer is stale, consumed or cancelled");
     static_assert(std::is_nothrow_swappable_v<SessionAccount>);
-    if (data->outcome == SessionBankTransferOutcome::Repaid) {
-        require(data->after && remoteLoanRepaymentAccount(content) &&
+    if (data->outcome == SessionBankTransferOutcome::Repaid || data->outcome == SessionBankTransferOutcome::Borrowed) {
+        const auto operation = data->outcome == SessionBankTransferOutcome::Borrowed ? LoanOperation::Borrow : LoanOperation::Repay;
+        require(data->after && remoteLoanAccount(content, operation) &&
                     data->accessEpoch == _accessEpoch && data->securityEpoch == _security->_epoch &&
-                    (!data->cancellation || !data->cancellation->load()), "Repayment authority is inactive");
+                    (!data->cancellation || !data->cancellation->load()), "Loan authority is inactive");
         std::swap(_state->account, data->after->account);
     } else if (data->after) {
         require(data->outcome == SessionBankTransferOutcome::Transferred || data->outcome == SessionBankTransferOutcome::Refused,

@@ -13,7 +13,7 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view transferPrefix = "org.hackerelite.base:desktop.bank.transfer.";
 constexpr std::string_view repaymentPrefix = "org.hackerelite.base:desktop.bank.repayment.";
-constexpr auto repaymentAmount = "loan-repayment-amount";
+constexpr std::string_view borrowingPrefix = "org.hackerelite.base:desktop.bank.borrowing.";
 constexpr std::array fieldIds{"s_accno_value -1 -1", "t_ip_value 0 0", "t_accno_value 0 0", "amount_value 0 0"};
 constexpr std::array fieldKeys{"source", "destination-bank", "destination-account", "amount"};
 constexpr std::array fieldY{150, 200, 230, 280};
@@ -47,12 +47,13 @@ struct BankTransferPage::State {
     std::uint32_t now;
     std::optional<Action> request;
     std::optional<std::string> error;
-    bool repayment, started = false, returning = false;
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g, std::uint32_t time, bool payLoan)
+    std::optional<LoanOperation> loan;
+    bool started = false, returning = false;
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g, std::uint32_t time, std::optional<LoanOperation> operation)
         : renderer(&r), shared(&s), buttons(&b), messages(&m), session(&g),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
-          revision(g.revision()), access(g.remoteAccessEpoch()), now(time), repayment(payLoan) {
-        const auto snapshot = repayment ? g.remoteLoanRepaymentAccount(*s.content) : g.remoteBankTransferSource();
+          revision(g.revision()), access(g.remoteAccessEpoch()), now(time), loan(operation) {
+        const auto snapshot = loan ? g.remoteLoanAccount(*s.content, *loan) : g.remoteBankTransferSource();
         const auto *identity = g.remotePrincipal();
         if (!g.usesGameplay(*s.content) || !snapshot || !identity)
             throw std::logic_error("Transfer form requires a canonical customer grant");
@@ -73,10 +74,14 @@ struct BankTransferPage::State {
     }
     bool interactive() const {
         return started && current() && !returning && !messages->visible() &&
-               (!repayment || session->state()->speed);
+               (!loan || session->state()->speed);
+    }
+    bool borrowing() const { return loan == LoanOperation::Borrow; }
+    std::string loanId(std::string_view suffix) const {
+        return std::string(borrowing() ? "loan-borrowing-" : "loan-repayment-") + std::string(suffix);
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id = std::string(repayment ? repaymentPrefix : transferPrefix) + std::string(key);
+        const auto id = std::string(!loan ? transferPrefix : borrowing() ? borrowingPrefix : repaymentPrefix) + std::string(key);
         return arguments.empty() ? shared->content->catalogs().lookup(shared->locale, id)
                                 : shared->content->catalogs().format(shared->locale, id, arguments);
     }
@@ -116,27 +121,29 @@ struct BankTransferPage::State {
             shared->assets->fonts, *buttons, *messages, shared->content->catalogs(), shared->assets->theme,
             shared->locale, reference(), std::move(configuration));
     }
-    std::unique_ptr<Frame> repaymentForm() {
+    std::unique_ptr<Frame> loanForm() {
         auto next = std::make_unique<Frame>(*shared, *buttons, *messages);
-        label(*next, "loan-repayment-title", catalog("title"), RemoteTextStyle::Title, {105, 95, 420, 30});
-        label(*next, "loan-repayment-summary",
-              catalog("summary", {{"cash", std::int64_t(customer.balance)}, {"principal", std::int64_t(customer.loan)}}),
+        label(*next, loanId("title"), catalog("title"), RemoteTextStyle::Title, {105, 95, 420, 30});
+        MessageArguments amounts{{"cash", std::int64_t(customer.balance)}, {"principal", std::int64_t(customer.loan)}};
+        if (borrowing())
+            amounts.emplace("available", std::int64_t(session->availableLoanCredit(customer, *shared->content, cancellation)));
+        label(*next, loanId("summary"), catalog("summary", amounts),
               RemoteTextStyle::Body, {105, 145, 430, 55});
-        label(*next, "loan-repayment-amount-label", catalog("amount"), RemoteTextStyle::Subtitle, {105, 220, 225, 22});
-        auto value = next->controls.add(repaymentAmount, {105, 250, 170, 24});
+        label(*next, loanId("amount-label"), catalog("amount"), RemoteTextStyle::Subtitle, {105, 220, 225, 22});
+        auto value = next->controls.add(loanId("amount"), {105, 250, 170, 24});
         action(value, {});
         value->on(PointerAction::Up, [weak = self, field = std::weak_ptr<Button>(value)](Button &) {
             if (auto s = weak.lock(); s && s->interactive())
                 s->buttons->highlight(field.lock());
         });
         buttons->makeEditable(value->id());
-        auto submit = label(*next, "loan-repayment-submit", catalog("submit"), RemoteTextStyle::Button,
+        auto submit = label(*next, loanId("submit"), catalog("submit"), RemoteTextStyle::Button,
                             {105, 300, 160, 24}, true);
-        auto cancel = label(*next, "loan-repayment-cancel", catalog("cancel"), RemoteTextStyle::Button,
+        auto cancel = label(*next, loanId("cancel"), catalog("cancel"), RemoteTextStyle::Button,
                             {280, 300, 120, 24}, true);
         action(submit, Action::Transfer);
         action(cancel, Action::Menu);
-        next->input = makeInput({{{repaymentAmount, InputFieldStyle::BoxedText}}, submit->id()});
+        next->input = makeInput({{{loanId("amount"), InputFieldStyle::BoxedText}}, submit->id()});
         return next;
     }
     std::unique_ptr<Frame> form() {
@@ -195,8 +202,8 @@ struct BankTransferPage::State {
         if (!SDL_SetRenderClipRect(renderer, nullptr)) throw std::runtime_error(SDL_GetError());
         if (value.input) value.input->draw(std::time(nullptr));
     }
-    void submitRepayment() {
-        const auto &amountText = buttons->get(repaymentAmount)->caption;
+    void submitLoan() {
+        const auto &amountText = buttons->get(loanId("amount"))->caption;
         std::int32_t amount = 0;
         const auto end = amountText.data() + amountText.size();
         const auto parsed = std::from_chars(amountText.data(), end, amount);
@@ -204,26 +211,28 @@ struct BankTransferPage::State {
             frame->controls.showError(catalog("title"), catalog("invalid"), now);
             return;
         }
-        const auto currentAccount = session->remoteLoanRepaymentAccount(*shared->content);
+        const auto currentAccount = session->remoteLoanAccount(*shared->content, *loan);
         if (!currentAccount || *currentAccount != customer) {
             frame->controls.showError(catalog("title"), catalog("stale"), now);
             return;
         }
-        auto payment = session->prepareLoanRepayment(customer, amount, *shared->content, cancellation);
-        if (payment.outcome() != SessionBankTransferOutcome::Repaid) {
+        auto payment = borrowing() ? session->prepareLoanBorrowing(customer, amount, *shared->content, cancellation)
+                                   : session->prepareLoanRepayment(customer, amount, *shared->content, cancellation);
+        const auto success = borrowing() ? SessionBankTransferOutcome::Borrowed : SessionBankTransferOutcome::Repaid;
+        if (payment.outcome() != success) {
             frame->controls.showError(catalog("title"), catalog("declined"), now);
             return;
         }
         ButtonManager::Replacement replacement(*buttons, frame->controls.registrations());
         auto next = std::make_unique<Frame>(*shared, *buttons, *messages);
-        label(*next, "loan-repayment-title", catalog("title"), RemoteTextStyle::Title, {105, 95, 420, 30});
-        label(*next, "loan-repayment-result", catalog("paid", {{"amount", std::int64_t(amount)},
+        label(*next, loanId("title"), catalog("title"), RemoteTextStyle::Title, {105, 95, 420, 30});
+        label(*next, loanId("result"), catalog("paid", {{"amount", std::int64_t(amount)},
               {"principal", std::int64_t(payment.state()->account.loan)}}), RemoteTextStyle::Body, {105, 145, 430, 55});
-        auto done = label(*next, "loan-repayment-done", catalog("done"), RemoteTextStyle::Button,
+        auto done = label(*next, loanId("done"), catalog("done"), RemoteTextStyle::Button,
                           {105, 230, 160, 24}, true);
         action(done, Action::Menu);
         render(*next);
-        if (!scope()) throw std::logic_error("Repayment form retired during presentation preflight");
+        if (!scope()) throw std::logic_error("Loan form retired during presentation preflight");
         session->commitBankTransfer(payment, *shared->content);
         frame = std::move(next);
         replacement.commit();
@@ -266,11 +275,11 @@ struct BankTransferPage::State {
     }
 };
 BankTransferPage::BankTransferPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                                 MessageBox &messages, GameSession &session, std::uint32_t now, bool repayment)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, repayment)) {
+                                 MessageBox &messages, GameSession &session, std::uint32_t now, std::optional<LoanOperation> loan)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, loan)) {
     auto &s = *_state; s.self = _state;
     ButtonManager::Replacement replacement(buttons, {});
-    s.frame = repayment ? s.repaymentForm() : s.form(); s.render(*s.frame); replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    s.frame = loan ? s.loanForm() : s.form(); s.render(*s.frame); replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 BankTransferPage::~BankTransferPage() = default;
 void BankTransferPage::start() noexcept { _state->started = true; }
@@ -292,8 +301,8 @@ void BankTransferPage::update(std::uint32_t now) {
         if (const auto action = std::exchange(s.request, {})) {
             if (*action == Action::Menu) s.returning = true;
             else if (s.frame->input) {
-                if (!s.repayment) s.submit();
-                else if (s.interactive()) s.submitRepayment();
+                if (!s.loan) s.submit();
+                else if (s.interactive()) s.submitLoan();
             }
         }
         if (s.frame->reveal && s.frame->reveal->active()) {

@@ -29,9 +29,9 @@ and [test-selection policy](TESTING.md).
   covers investigations and access logs.
 - Verify remote [Security page toggles](evidence/criminal-authentication.md#remote-security-settings)
   under the administrator grant.
-- Borrowing, withdrawal and account closure remain open. See
+- Withdrawal and account closure remain open. See
   [account management](content/financial-world.md#opening-an-additional-bank-account)
-  and [current-account repayment](content/banking.md#current-account-loan-repayment).
+  and [current-account borrowing and repayment](content/banking.md#current-account-loan-borrowing).
 - See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending
   coverage. Release signing, notarization, installers and online pack
   distribution are separate delivery work.

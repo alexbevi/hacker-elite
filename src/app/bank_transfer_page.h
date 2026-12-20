@@ -9,7 +9,7 @@ class BankTransferPage {
   public:
     // Shared services, session and renderer outlive this embedded page.
     BankTransferPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                     MessageBox &messages, GameSession &session, std::uint32_t now, bool repayment = false);
+                     MessageBox &messages, GameSession &session, std::uint32_t now, std::optional<LoanOperation> loan = {});
     ~BankTransferPage();
     BankTransferPage(const BankTransferPage &) = delete;
     BankTransferPage &operator=(const BankTransferPage &) = delete;

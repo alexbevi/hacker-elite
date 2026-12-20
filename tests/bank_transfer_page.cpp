@@ -77,7 +77,7 @@ struct Harness {
         messages(f.shared->data, buttons, f.shared->assets->fonts, f.shared->content->catalogs(), "en", 640, 480) { reopen(); }
     void reopen(bool repayment = false) {
         page.reset();
-        page = std::make_unique<BankTransferPage>(renderer, *f.shared, buttons, messages, f.game, now, repayment);
+        page = std::make_unique<BankTransferPage>(renderer, *f.shared, buttons, messages, f.game, now, repayment ? std::optional{LoanOperation::Repay} : std::nullopt);
         page->start();
     }
     auto button(std::string_view id) { auto b = buttons.get(id); require(bool(b), "Missing transfer control"); return b; }
@@ -155,7 +155,7 @@ void repayment(SDL_Renderer &renderer, Fixture &f) {
         const auto open = buttons.get("loan-repayment-open");
         require(bool(open), "Authorized account page has no repayment entry");
         buttons.activate(open->id());
-        require(account.takeRepaymentRequest(), "Repayment entry did not request the form");
+        require(account.takeLoanRequest() == LoanOperation::Repay, "Repayment entry did not request the form");
     }
     auto pending = f.game.prepareLoanRepayment(*current, 120, content);
     require(pending.outcome() == SessionBankTransferOutcome::Repaid, "Legal repayment failed to stage");
@@ -197,11 +197,48 @@ void repayment(SDL_Renderer &renderer, Fixture &f) {
     const auto stored = f.shared->sessions->load(after.profile, content);
     require(stored && stored->state.sameWorld(after), "Saved repayment lost its balances or receipt");
 }
+void borrowing(Fixture &f, bool restore) {
+    const auto &content = *f.shared->content;
+    auto current = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
+    require(current && current->loan == (restore ? 3000 : 300), "Borrowing lost the current principal");
+    if (restore) {
+        require(current->balance == 3700 && f.game.availableLoanCredit(*current, content) == 0,
+                "Restored advances lost cash, principal or borrowing cap");
+        const auto &receipt = f.game.state()->account.logs.entries().back();
+        require(receipt.original && receipt.visible == receipt.original &&
+                formatSessionText(content, "en", std::get<SessionAccountLog>(*receipt.original).description) ==
+                    "Loan advance of 2600 credits",
+                "Restored borrowing lost its paired receipt");
+        return;
+    }
+    auto &model = *f.game.state();
+    const auto schedule = model.worldSchedule;
+    require(f.game.availableLoanCredit(*current, content) == 2700, "Default borrowing cap changed");
+    const auto before = f.record();
+    auto denied = f.game.prepareLoanBorrowing(*current, 2701, content);
+    require(denied.outcome() == SessionBankTransferOutcome::Refused && !denied.state() && f.record() == before,
+            "Borrowing above the cap changed world state");
+    for (const std::int32_t amount : {100, 2600}) {
+        auto loan = f.game.prepareLoanBorrowing(*current, amount, content);
+        require(loan.outcome() == SessionBankTransferOutcome::Borrowed, "Available advance failed to stage");
+        f.game.commitBankTransfer(loan, content);
+        current = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
+        require(current.has_value(), "Advance retired its authenticated account");
+    }
+    require(current->balance == 3700 && current->loan == 3000 && model.worldSchedule == schedule &&
+                f.game.availableLoanCredit(*current, content) == 0,
+            "Repeated advances changed the cap, cash, principal or interest schedule");
+    f.game.save(*f.shared->sessions, content);
+}
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool restore) {
     parsing(); check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Transfer", 640, 480, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
     if (restore) {
+        {
+            Fixture loan(root, data, base, font, "borrowing", {}, {.restore = true, .repayment = true});
+            borrowing(loan, true);
+        }
         Fixture f(root, data, base, font, "persist", "deny", {.restore = true}); Harness h(*renderer, f);
         const auto before = f.record(); require(f.game.state()->financialAccount({Test::companyInternal, 6})->balance == 483, "Saved UI transfer lost money");
         h.fill(); h.submit(); h.step(5000); require(h.messages.visible() && h.messages.text() == "Access denied" && f.record() == before, "Restored UI ignored current permission or changed facts"); return;
@@ -245,6 +282,40 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(failed, "Failed or unsafe custom provider produced a repayment candidate");
         }
         require(f.record() == before, "Custom repayment refusal or failure changed the live world");
+    }
+    {
+        Fixture f(root, data, base, font, "borrowing", {}, {.repayment = true});
+        borrowing(f, false);
+    }
+    for (const std::string name : {"borrowing-limit", "borrowing-error"}) {
+        Fixture f(root, data, base, font, name, name, {.repayment = true});
+        const auto &content = *f.shared->content;
+        auto &model = *f.game.state();
+        if (name == "borrowing-limit") {
+            const auto selected = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
+            require(selected && f.game.availableLoanCredit(*selected, content) == 300,
+                    "Borrowing quote bypassed the selected custom limit");
+        }
+        model.account.balance = INT32_MAX - 10;
+        auto account = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
+        require(account.has_value(), "Custom borrowing provider hid the account");
+        const auto before = f.record();
+        if (name == "borrowing-limit") {
+            require(f.game.availableLoanCredit(*account, content) == 10,
+                    "Borrowing quote allowed overflow past signed cash headroom");
+            auto denied = f.game.prepareLoanBorrowing(*account, 11, content);
+            require(denied.outcome() == SessionBankTransferOutcome::Refused && f.record() == before,
+                    "Custom credit bypassed the overflow guard");
+            model.account.loan = -1;
+            account = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
+            require(account && f.game.availableLoanCredit(*account, content) == 0,
+                    "Custom credit bypassed the negative-principal guard");
+        } else {
+            bool failed = false;
+            try { (void)f.game.prepareLoanBorrowing(*account, 10, content); }
+            catch (const std::exception &) { failed = true; }
+            require(failed && f.record() == before, "Failed borrowing provider changed the world");
+        }
     }
     for (const auto amount : {"17","9999"}) {
         Fixture f(root,data,base,font,std::string("current-")+amount); Harness h(*renderer,f);

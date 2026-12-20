@@ -219,3 +219,27 @@ rechecks authority, session lifetime and the captured world after preparing the
 result screen. A stale, cancelled or failed candidate leaves balances and logs
 intact. Repayment uses the existing account save fields. It creates no transfer
 investigation or separate scheduled event.
+
+## Current-account loan borrowing
+
+In the authenticated account view, choose **Borrow credits** to see the
+available advance and request an amount in whole credits. Borrowing uses the
+same read and management permissions and current Player account check as
+[repayment](#current-account-loan-repayment). The default policy allows repeated
+advances up to 3,000 credits in total outstanding principal, the upper bound of
+the first standard APR tier. This limit is a standalone design choice. Interest
+continues on its existing schedule and uses the resulting principal.
+
+The selected host-free `org.hackerelite.base:bank.loan-borrowing` provider
+declares `bank-loan-borrowing-v1`, null state schema and
+`available(cash: integer, principal: integer) -> integer`. It returns the
+maximum additional credits, including zero. C++ rejects negative results and
+caps available credit at the signed-32-bit headroom of both cash and principal.
+Negative principal has zero borrowing capacity. The same selected query
+produces the displayed limit and checks the submitted amount.
+
+An accepted advance adds the amount to cash and principal and appends a paired
+statement receipt. Publication checks the captured account, world and authority
+after preparing the result screen. Failed, cancelled or stale instructions
+leave the account intact. The existing save fields retain both balances and the
+receipt.

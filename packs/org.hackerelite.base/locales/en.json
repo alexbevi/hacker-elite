@@ -3454,6 +3454,39 @@
     "remote.internal.cypher.subtitle": "Enter Elliptic-Curve encryption cypher",
     "remote.internal.proceed": "Proceed",
     "remote.internal.proceed.tooltip": "Click here when done",
+    "bank.loan-borrowing.receipt": {
+      "format": "icu-mf1",
+      "text": "Loan advance of {amount,number,::precision-integer group-off} credits",
+      "arguments": {
+        "amount": "integer"
+      }
+    },
+    "desktop.bank.account.borrow": "Borrow credits",
+    "desktop.bank.borrowing.title": "Borrow credits",
+    "desktop.bank.borrowing.amount": "Advance amount (credits)",
+    "desktop.bank.borrowing.submit": "Request advance",
+    "desktop.bank.borrowing.cancel": "Cancel",
+    "desktop.bank.borrowing.done": "Back to bank",
+    "desktop.bank.borrowing.summary": {
+      "format": "icu-mf1",
+      "text": "Cash: {cash,number,::precision-integer group-off} credits\nOutstanding principal: {principal,number,::precision-integer group-off} credits\nAvailable to borrow: {available,number,::precision-integer group-off} credits",
+      "arguments": {
+        "cash": "integer",
+        "principal": "integer",
+        "available": "integer"
+      }
+    },
+    "desktop.bank.borrowing.paid": {
+      "format": "icu-mf1",
+      "text": "Advance of {amount,number,::precision-integer group-off} credits received.\nOutstanding principal: {principal,number,::precision-integer group-off} credits",
+      "arguments": {
+        "amount": "integer",
+        "principal": "integer"
+      }
+    },
+    "desktop.bank.borrowing.invalid": "Enter a positive whole number of credits.",
+    "desktop.bank.borrowing.stale": "The account details changed. Reopen borrowing to see the current amounts.",
+    "desktop.bank.borrowing.declined": "The request exceeds the amount available to borrow.",
     "bank.loan-repayment.receipt": {
       "format": "icu-mf1",
       "text": "Loan repayment of {amount} credits",

@@ -11,7 +11,7 @@ constexpr std::array<std::string_view, 4> fields{"owner", "number", "balance", "
 constexpr std::array<std::string_view, 4> valueIds{"accountscreen_accountname", "accountscreen_accountnumber",
                                                    "accountscreen_balance", "accountscreen_loan"};
 constexpr SDL_Rect titleBounds{80, 60, 350, 25}, subtitleBounds{80, 80, 350, 20}, rateBounds{300, 225, 80, 15},
-    closeBounds{150, 300, 100, 15}, repaymentBounds{270, 295, 175, 25};
+    closeBounds{150, 300, 100, 15}, repaymentBounds{270, 295, 175, 25}, borrowingBounds{270, 330, 175, 25};
 SDL_Rect valueBounds(unsigned index) { return {190, 150 + static_cast<int>(index) * 25, index ? 100 : 200, 15}; }
 SDL_Rect labelBounds(unsigned index) { return {70, 150 + static_cast<int>(index) * 25, 100, 15}; }
 void check(bool ok) {
@@ -20,7 +20,7 @@ void check(bool ok) {
 }
 struct Page {
     RemoteText title, subtitle, close, rate;
-    std::optional<RemoteText> repayment;
+    std::optional<RemoteText> repayment, borrowing;
     std::array<RemoteText, 4> labels, values;
     std::array<std::string, 4> tooltips;
     std::string closeTooltip;
@@ -41,7 +41,7 @@ struct BankAccountPage::State {
     std::optional<FinancialAccountReference> remote;
     std::optional<RemotePrincipal> principal;
     bool reference, cancelled = false, failed = false, request = false;
-    bool repay = false;
+    std::optional<LoanOperation> loan;
     ScriptCancellation cancellation;
     std::weak_ptr<State> self;
     std::unique_ptr<Page> page;
@@ -86,7 +86,7 @@ struct BankAccountPage::State {
     void cancel() {
         cancelled = true;
         request = false;
-        repay = false;
+        loan.reset();
         controls.cancel();
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
@@ -127,6 +127,9 @@ struct BankAccountPage::State {
             const auto account = session->remoteLoanRepaymentAccount(*content);
             if (account && account->reference == *remote)
                 next->repayment = prepare(catalog("repay"), RemoteTextStyle::Button, repaymentBounds);
+            const auto borrower = session->remoteLoanAccount(*content, LoanOperation::Borrow);
+            if (borrower && borrower->reference == *remote)
+                next->borrowing = prepare(catalog("borrow"), RemoteTextStyle::Button, borrowingBounds);
         }
         page = std::move(next);
     }
@@ -178,7 +181,7 @@ struct BankAccountPage::State {
             prepare();
         } catch (const std::exception &why) {
             request = false;
-            repay = false;
+            loan.reset();
             if (call == Call::Start)
                 throw;
             failed = true;
@@ -229,13 +232,16 @@ BankAccountPage::BankAccountPage(const IcuData &data, const ContentSet &content,
             s->invoke(State::Call::Activate, [&] { s->request = true; });
         }
     });
-    if (s.page->repayment) {
-        auto repay = add("loan-repayment-open", *s.page->repayment, false);
-        repay->on(PointerAction::Up, [weak = s.self](Button &) {
+    const auto addLoanAction = [&](std::string id, const std::optional<RemoteText> &text, LoanOperation operation) {
+        if (!text) return;
+        auto control = add(std::move(id), *text, false);
+        control->on(PointerAction::Up, [weak = s.self, operation](Button &) {
             if (auto s = weak.lock())
-                s->invoke(State::Call::Activate, [&] { s->repay = true; });
+                s->invoke(State::Call::Activate, [&] { s->loan = operation; });
         });
-    }
+    };
+    addLoanAction("loan-repayment-open", s.page->repayment, LoanOperation::Repay);
+    addLoanAction("loan-borrowing-open", s.page->borrowing, LoanOperation::Borrow);
     replacement.commit();
 }
 BankAccountPage::~BankAccountPage() { cancel(); }
@@ -248,7 +254,9 @@ void BankAccountPage::escape() {
     _state->invoke(State::Call::Activate, [&] { _state->request = true; });
 }
 bool BankAccountPage::takeMenuRequest() { return _state->live() ? std::exchange(_state->request, false) : false; }
-bool BankAccountPage::takeRepaymentRequest() { return _state->live() && std::exchange(_state->repay, false); }
+std::optional<LoanOperation> BankAccountPage::takeLoanRequest() {
+    return _state->live() ? std::exchange(_state->loan, {}) : std::nullopt;
+}
 std::optional<std::string> BankAccountPage::takeError() { return std::exchange(_state->error, {}); }
 const std::vector<std::shared_ptr<Button>> &BankAccountPage::registrations() const {
     return _state->controls.registrations();
@@ -288,10 +296,13 @@ void BankAccountView::draw(const BankAccountPage &account) {
     check(SDL_SetRenderClipRect(_renderer, &closeBounds));
     _backgrounds.button(closeBounds, s.buttons->state(s.buttons->get("accountscreen_close")));
     _text.draw(s.page->close);
-    if (s.page->repayment) {
-        check(SDL_SetRenderClipRect(_renderer, &repaymentBounds));
-        _backgrounds.button(repaymentBounds, s.buttons->state(s.buttons->get("loan-repayment-open")));
-        _text.draw(*s.page->repayment);
-    }
+    const auto drawLoan = [&](std::string_view id, const std::optional<RemoteText> &text) {
+        if (!text) return;
+        check(SDL_SetRenderClipRect(_renderer, &text->bounds));
+        _backgrounds.button(text->bounds, s.buttons->state(s.buttons->get(id)));
+        _text.draw(*text);
+    };
+    drawLoan("loan-repayment-open", s.page->repayment);
+    drawLoan("loan-borrowing-open", s.page->borrowing);
 }
 } // namespace HackerElite

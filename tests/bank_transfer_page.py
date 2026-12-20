@@ -49,6 +49,19 @@ def fixtures(root, base):
         (folder / 'scripts/flow.lua').write_text(f'return {{allows = function() {result} end}}')
         write_json(folder / 'manifest.json', pack)
 
+    for name, result in [('borrowing-limit', 'return 300'),
+                         ('borrowing-error', 'error("transfer-ui-private")')]:
+        folder = root / ('transfer-' + name)
+        pack = gameplay_pack(folder)
+        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['requires'].append('bank-loan-borrowing-v1')
+        rule = copy.deepcopy(model['behaviors']['bank.loan-borrowing'])
+        rule['script'] = 'scripts/flow.lua'
+        pack['behaviors'] = {'rule': rule}
+        pack['replacements'] = {'org.hackerelite.base:bank.loan-borrowing': 'rule'}
+        (folder / 'scripts/flow.lua').write_text(f'return {{available = function() {result} end}}')
+        write_json(folder / 'manifest.json', pack)
+
 
 if __name__ == '__main__':
     binary, data, base = [Path(p).resolve() for p in sys.argv[1:4]]

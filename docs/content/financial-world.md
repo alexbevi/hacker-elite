@@ -207,9 +207,11 @@ increased validated logging capacity; the base remains 0.1.0. This representatio
 supports lossless current-account selection and live opening of known additional
 Player accounts.
 
-Finance lists and selects known Player accounts. Creation, borrowing and
-withdrawal remain unavailable. Selected link preparation
-and total-balance policy are described below.
+Finance lists and selects known Player accounts. The authenticated bank account
+page provides [borrowing](banking.md#current-account-loan-borrowing) and
+[repayment](banking.md#current-account-loan-repayment) for the current account.
+Withdrawal remains unavailable. Selected link preparation and total-balance
+policy are described below.
 The [Player attempt](#player-bank-transfer-attempts) handles the current alias
 and additional Player accounts in private settlement/admission candidates. Live
 session opening preserves known additional Player accounts and their ordered
