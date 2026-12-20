@@ -339,12 +339,14 @@ NpcMissionDispatchCandidate prepareNpcMissionDispatch(const ContentSet &content,
             }
             throw;
         }
-        observed.offers = after.missionBoard->offers.size();
         NpcMissionDispatchRule rule(content, cancellation);
         const auto *person=after.findPerson(observed.investigator);require(person&&person->ratings.uplink);
         std::vector<NpcMissionOffer> offers;
-        for(const auto &offer:after.missionBoard->offers)offers.push_back({offer.mission.id,offer.date,offer.mission.type,
-            offer.mission.difficulty,offer.minimumRating,offer.mission.traceHacker.value_or(""),offer.mission.npcPriority});
+        for (const auto &offer : after.missionBoard->offers)
+            if (!offer.mission.definition)
+                offers.push_back({offer.mission.id, offer.date, offer.mission.type, offer.mission.difficulty,
+                                  offer.minimumRating, offer.mission.traceHacker.value_or(""), offer.mission.npcPriority});
+        observed.offers = offers.size();
         const NpcMissionAssignment assign=[&](std::uint32_t mission,SessionRandomState seed) {
             stage="mission-assignment";provider=content.behavior(assignmentTarget).provider;after.randomSeed=seed;
             assignMission(content,after,observed.investigator,mission,observed,cancellation);

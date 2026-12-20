@@ -162,7 +162,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &state = *session.state();
-        state = prepareMissionContributions(content, state);
         auto copy = state.missionBoard->offers.back();
         const auto abandoned = copy.mission.id;
         copy.mission.id = static_cast<std::uint32_t>(state.missionBoard->nextMissionId++);

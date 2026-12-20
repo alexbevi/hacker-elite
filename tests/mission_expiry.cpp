@@ -101,7 +101,6 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     live.publish(opening, content);
     auto &world = *live.state();
     world.bootComplete = true;
-    world = prepareMissionContributions(content, world);
     auto &board = *world.missionBoard;
     auto offer = board.offers.back();
     std::vector<std::uint32_t> ids{offer.mission.id};

@@ -2107,11 +2107,11 @@ RNG, identity exhaustion, known and unknown restore, and read-only inspection.
 
 ### Mission contribution offer preparation
 
-This standalone authoring API prepares offers in fixtures. The playable
-new-game path can adopt it once contribution claims have a settlement path.
 A [registered mission](manifest.md#mission-declarations) exports
-`offer(date: integer) -> nil`. C++ activates its selected behavior after the
-base board is prepared and visits definitions in qualified ID order. The
+`offer(date: integer) -> nil`. New-game preparation activates its selected
+behavior after base offers and opening warm-up. Definitions run in qualified ID
+order. Contributed jobs belong to the Player board and are skipped by NPC
+dispatch. The
 callback may add one file job and must explicitly return nil.
 
 ```text

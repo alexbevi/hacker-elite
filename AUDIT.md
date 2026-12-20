@@ -85,8 +85,10 @@ contracts. Existing behavior recovery is linked from the
 [runtime inventory](docs/runtime-inventory.md). New slices must use or extend
 those recovered contracts.
 
-Standalone additions already implemented: selected Lua rule packs, validated
-hosts, English string catalogs and focused diagnostics. These do not add points.
+Standalone additions include selected Lua rule packs, validated hosts, English
+string catalogs and focused diagnostics. New games can append
+[pack-authored file jobs](docs/content/missions.md#mission-contribution-offer-preparation)
+with saved progress and deadlines. These additions do not add points.
 Current automated/recorded checks do not establish full native visual/audio
 parity. Cocoa walkthrough, physical input/IME, the reported Tutorial CPU-row
 failure and audible intro stutter remain acceptance work.

@@ -116,6 +116,23 @@ class SessionOpening(unittest.TestCase):
         self.assertEqual(len(restored["messages"]), 1)
         self.assertEqual(len(restored["missions"]), 1)
 
+    def test_new_game_appends_authored_offers_once(self):
+        from mission_expiry import timed_pack
+
+        pack = self.root / "survey-pack"
+        timed_pack(pack)
+        self.invoke(packs=[BASE, pack])
+        path = self.profiles / "Agent.state0"
+        saved = json.loads(path.read_bytes()[8:-4])
+        offers = saved["state"]["mission_board"]["offers"]
+        authored = [entry["mission"] for entry in offers if "definition" in entry["mission"]]
+        self.assertEqual(len(authored), 1)
+        self.assertEqual(authored[0]["definition"], "org.example.timed:relay")
+        self.assertEqual(offers[-1]["mission"], authored[0])
+        restored = self.invoke(packs=[BASE, pack], mask=self.root / "missing", readonly=True)
+        self.assertEqual(restored["opening"]["origin"], "restored")
+        self.assertEqual(restored["generation"], saved["state"]["generation"])
+
     def test_restore_requires_the_saved_mission_definition(self):
         from gameplay_pack_fixture import gameplay_pack
         from catalog_fixture import write_json

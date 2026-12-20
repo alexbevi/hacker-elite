@@ -441,6 +441,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
         if (publicRouteOpened && !state->unregisteredOpening())
             AccessLogRule(content, cancellation).recordOpeningEvent(*state, AccessLogEvent::Disconnect);
     }
+    if (origin == SessionOrigin::Created && !content.missions().empty())
+        *state = prepareMissionContributions(content, *state, cancellation);
     state->validate(content);
     reserveWorldOwners(*state);
     const auto runtimeStarted = std::chrono::steady_clock::now();
