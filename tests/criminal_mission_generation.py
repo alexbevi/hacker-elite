@@ -162,7 +162,15 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite criminal offers ') as directory:
         root = Path(directory)
         fixtures(root, base)
-        cases = []
+        cases = [{'seed': 1, 'rank': 3, 'live': True, 'verify_expiry': True,
+                  'records': [{'Name': 'Expiry Person', 'Convictions': 'None'}]}]
+        pinned = expected(cases[0], 0)['offers']
+        assert len(pinned) == 1
+        offer = pinned[0]
+        assert (offer['record'], offer['field'], offer['first'], offer['second']) == (
+            'Expiry Person', 'Convictions', 'Robbery', 'Robbery')
+        assert (offer['payment'], offer['maximum'], offer['difficulty'], offer['minimum'], offer['accept']) == (
+            6700, 7370, 5, 5, 6)
         for records in [mixed, [], [{'Name': 'Agent', 'Convictions': 'None'}],
                         [{'Name': 'Agent', 'Convictions': 'Robbery'}],
                         [{'Name': 'Zoë Person', 'Convictions': 'X'*32768}]]:

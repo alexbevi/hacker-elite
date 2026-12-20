@@ -443,6 +443,7 @@ void generatedRecordUptake(const ContentSet &content, const Resources::Reader &r
     auto &initial = *game.state();
     auto &target = *std::ranges::find(initial.companyWorld->computers, test.target, &SessionComputer::address);
     const auto subject = initial.findPerson(9)->name;
+    target.records = {};
     target.records.append({{"Name", subject}, {test.field, test.original}});
     const auto bank = target.records;
     const auto employer = target.company;
@@ -752,6 +753,8 @@ int main(int argc,char **argv) {
                                   {"academic", "Other", "Existing qualification", "Certified systems engineer", 2891740189u});
             generatedRecordUptake(content, resources.reader(), root / "generated-social-uptake",
                                   {"social", "Personal Status", "Employed", "Deceased", 5u});
+            generatedRecordUptake(content, resources.reader(), root / "generated-criminal-uptake",
+                                  {"criminal", "Convictions", "None", "Robbery", 1u});
             admissionRace(content, resources.reader(), root / "admission-npc-first", AdmissionWinner::Npc);
             admissionRace(content, resources.reader(), root / "admission-player-first", AdmissionWinner::Player);
             Fixture cancelled(content,resources.reader(),root/"cancelled");const auto before=hash(*cancelled.game.state(),content);

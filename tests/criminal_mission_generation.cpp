@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
+#include "generated_record_offer_fixture.h"
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -39,8 +40,10 @@ SessionState world(const ContentSet &content, const Json &records, bool role = t
     state.population.emplace();
     if (known)
         state.criminal.emplace();
-    if (known && role)
+    if (known && role) {
         state.criminal->host = computer.address;
+        computer.cypherDifficulty = 300;
+    }
     for (const auto &entry : records) {
         const auto fields = entry.get<RecordFields>();
         computer.records.append(fields);
@@ -124,6 +127,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         const auto reopened = decodeSessionRecord(record, input.profile, content);
         require(encodeSessionRecord(reopened, content) == record, "Criminal generation changed across save and reload");
         std::cout << Json{{"date", input.date}, {"result", summary(reopened, content)}} << '\n';
+        if (test.value("verify_expiry", false))
+            Test::GeneratedRecordOffer::verifySavedExpiry(content, generated, root / "generated-criminal-expiry");
     }
     const auto input = world(content, Json::array({{{"Name", "Zoë Person"}, {"Convictions", "None"}}}));
     const auto custom = ContentSet::load({base, root / "custom"}, &data);

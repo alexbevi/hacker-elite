@@ -97,4 +97,34 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
             "The expired offer or its next sweep changed on reopen");
 }
 
+inline void verifySavedExpiry(const ContentSet &content, SessionState checkpoint,
+                              const std::filesystem::path &home) {
+    std::filesystem::create_directory(home);
+    auto registration = checkpoint.profile;
+    registration.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(home);
+    check(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
+            "Cannot create generated record offer expiry profile");
+
+    checkpoint.generation = 0;
+    checkpoint.bootComplete = true;
+    checkpoint.speed = 1;
+    checkpoint.worldNextUpdate = checkpoint.date - 1;
+    checkpoint.loanInterestNext = checkpoint.date + 100000;
+    checkpoint.worldSchedule.emplace();
+    checkpoint.worldSchedule->missionDueEnabled = false;
+    for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
+                           WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
+        checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
+
+    const SessionStorage storage(home);
+    storage.save(checkpoint, content);
+    GameSession game;
+    auto opening = prepareSession(storage, content, checkpoint.profile, {});
+    game.publish(opening, content);
+    check(game.state()->missionBoard == checkpoint.missionBoard,
+            "The generated record offer changed after reopening");
+    verifyExpiry(game, content, storage);
+}
+
 } // namespace HackerElite::Test::GeneratedRecordOffer

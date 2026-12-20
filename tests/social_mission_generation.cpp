@@ -67,36 +67,6 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed",std::get<std::uint32_t>(state.randomSeed.value())},{"next",state.missionBoard->nextMissionId},{"offers",offers}};
 }
-void verifyExpiry(const ContentSet &content, SessionState checkpoint, const fs::path &root) {
-    const auto home = root / "generated-social-expiry";
-    fs::create_directory(home);
-    auto registration = checkpoint.profile;
-    registration.stage = OnboardingProfile::Stage::GatewaySelected;
-    const OnboardingProfiles profiles(home);
-    require(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
-            "Cannot create generated Social Security expiry profile");
-
-    checkpoint.generation = 0;
-    checkpoint.bootComplete = true;
-    checkpoint.speed = 1;
-    checkpoint.worldNextUpdate = checkpoint.date - 1;
-    checkpoint.loanInterestNext = checkpoint.date + 100000;
-    checkpoint.worldSchedule.emplace();
-    checkpoint.worldSchedule->missionDueEnabled = false;
-    for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
-                           WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        checkpoint.worldSchedule->insert(kind, *checkpoint.loanInterestNext);
-
-    const SessionStorage storage(home);
-    storage.save(checkpoint, content);
-    GameSession game;
-    auto opening = prepareSession(storage, content, checkpoint.profile, {});
-    game.publish(opening, content);
-    require(game.state()->missionBoard == checkpoint.missionBoard,
-            "The generated Social Security offer changed after reopening");
-    Test::GeneratedRecordOffer::verifyExpiry(game, content, storage);
-}
-
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
@@ -120,7 +90,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 "Generated social-security offer changed across codec round trip");
         std::cout << Json{{"date",input.date},{"result",summary(generated,content)}} << '\n';
         if (test.value("verify_expiry", false))
-            verifyExpiry(content, generated, root);
+            Test::GeneratedRecordOffer::verifySavedExpiry(content, generated, root / "generated-social-expiry");
     }
     const auto initial = world(content, Json::array({{{"Name","Zoë Person"},{"Personal Status","Employed"}}}));
     const auto custom = ContentSet::load({base,root/"custom"}, &data);
