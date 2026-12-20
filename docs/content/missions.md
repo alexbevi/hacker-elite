@@ -431,6 +431,9 @@ boundaries, rollback and logging equality. Mainframe and LAN generation retain
 their native type adjustments.
 A separate save keeps the generated deletion offer at 30 days and expires it
 after the cutoff. The source, its files and the next expiry survive reopening.
+The [NPC attempt check](npc.md#npc-attempt-commands-and-bounce-evidence) follows a generated
+deletion offer across the seven-day uptake cutoff and reopens its named
+attempt. The attempt formats the captured source and consumes the queue entry.
 The [paid deletion journey](../../tests/all_deletion_journey.py) checks default/custom
 captured and newborn ordinary type-2 sources through real Password Breaker and
 File Deleter tasks, retries before destruction news, saved pending flags, scheduled

@@ -154,6 +154,102 @@ struct Fixture {
 };
 struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,birth=false,modem=false;int skill=9;};
 
+void generatedDeletionUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    auto initial = fixture(content);
+    for (auto &npc : initial.npcWorld->people) {
+        npc.status = 0;
+        npc.missions.clear();
+    }
+    for (auto &person : initial.population->people)
+        person.targetable = person.id == investigator;
+    initial.findPerson(investigator)->ratings.uplink = 9;
+    initial.missionBoard->offers.clear();
+    initial.companyWorld->companies.resize(1);
+    auto owner = initial.companyWorld->companies.front();
+    owner.name = "Another Company";
+    owner.mailbox.clear();
+    owner.publicHost.clear();
+    initial.companyWorld->companies.push_back(std::move(owner));
+    auto &target = *std::ranges::find(initial.companyWorld->computers, Test::npcTraceTarget, &SessionComputer::address);
+    target.company = "Another Company";
+    for (auto &host : initial.hosts)
+        host.targetable = host.address == Test::npcTraceTarget;
+    initial.uplinkRating = 1;
+    initial.randomSeed = 4;
+
+    const auto source = worldSource(reader);
+    auto generated = MissionGeneration(content).generate(initial, false, &source);
+    require(generated.missionBoard->offers.size() == 1, "Expected a generated ALL deletion offer");
+    const auto offer = generated.missionBoard->offers.front();
+    require(offer.mission.id == initial.missionBoard->nextMissionId && offer.mission.type == 2 &&
+                offer.mission.target == Test::npcTraceTarget && offer.mission.data == "ALL" &&
+                offer.mission.allDeletionCategory && !offer.mission.npcPriority && offer.date == initial.date,
+            "Generated deletion offer lost its objective, identity or age gate");
+    for (auto &host : generated.hosts)
+        if (host.address.starts_with("relay-"))
+            host.targetable = true;
+
+    const auto cutoff = offer.date + 7 * 86400;
+    generated.date = cutoff;
+    quiet(generated);
+    auto &schedule = *generated.worldSchedule;
+    std::erase_if(schedule.events, [](const auto &event) { return event.kind == dispatch; });
+    schedule.insert(dispatch, cutoff - 1);
+    schedule.insert(dispatch, cutoff);
+
+    Fixture saved(content, reader, home, std::move(generated));
+    const SessionStorage storage(home);
+    const auto reopen = [&] {
+        const auto before = *saved.game.state();
+        saved.game.save(storage, content);
+        auto opening = prepareSession(storage, content, before.profile, {}, {}, nullptr, reader);
+        require(opening.state()->sameWorld(before), "Generated deletion state changed on reopen");
+        saved.game.publish(opening, content);
+    };
+    const auto tick = [&](std::uint32_t date) -> SessionState & {
+        auto &live = *saved.game.state();
+        live.date = date;
+        live.worldNextUpdate = date - 1;
+        auto update = saved.game.prepareWorldUpdate();
+        require(update.dispatchesWorld(), "Generated deletion checkpoint did not dispatch");
+        saved.game.commitSecurity(update);
+        return live;
+    };
+    auto &waiting = tick(cutoff);
+    require(waiting.missionBoard->offers == std::vector{offer} && queue(waiting).missions.empty() &&
+                waiting.worldSchedule->firstDeadline(dispatch) == cutoff && !waiting.worldSchedule->firstDeadline(attempt),
+            "NPC took the generated deletion offer at exactly seven days");
+
+    const auto before = waiting;
+    auto &assigned = tick(cutoff + 1);
+    const auto &events = assigned.worldSchedule->events;
+    const auto named = std::ranges::find(events, attempt, &WorldEvent::kind);
+    require(assigned.missionBoard->offers.empty() && queue(assigned).missions == std::vector{offer.mission} &&
+                queue(assigned).links == offer.mission.links && assigned.missions == before.missions &&
+                assigned.financial == before.financial && assigned.account == before.account &&
+                named != events.end() && named->agent == assigned.findPerson(investigator)->name &&
+                named->date > assigned.date && std::ranges::count(events, attempt, &WorldEvent::kind) == 1,
+            "Deletion uptake lost the objective, access grant or named attempt, or paid an advance");
+    const auto attemptDate = named->date;
+    const auto files = *assigned.findHost(offer.mission.target)->files;
+    require(!files.entries().empty() && !files.formatted(), "Generated deletion source must have files before the attempt");
+    reopen();
+
+    auto &atDeadline = tick(attemptDate);
+    require(queue(atDeadline).missions == std::vector{offer.mission} &&
+                *atDeadline.findHost(offer.mission.target)->files == files &&
+                atDeadline.worldSchedule->firstDeadline(attempt) == attemptDate,
+            "The reopened deletion attempt ran at its exact deadline");
+    auto &after = tick(attemptDate + 1);
+    const auto &cleared = *after.findHost(offer.mission.target)->files;
+    require(queue(after).missions.empty() && !after.worldSchedule->firstDeadline(attempt) &&
+                cleared.formatted() && cleared.entries().empty() && cleared.memory().size() == files.memory().size(),
+            "The saved attempt did not consume its objective and format the captured source");
+    reopen();
+}
+
 void reopenPendingDeletion(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
     auto initial = fixture(content);
     initial.date = GameDate::fromFields({2010, 3, 25, 5, 27, 25})->seconds();
@@ -470,6 +566,11 @@ int main(int argc,char **argv) {
         const auto content=ContentSet::load({base},&icu);Resources assets;assets.load(root/"dataset",ResourceVariant::MacOS);const auto reader=assets.reader();
         const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
         const std::string mode=argv[4];
+        if (mode == "generated-deletion") {
+            phase = "generated-deletion";
+            generatedDeletionUptake(content, reader, root / "generated-deletion");
+            return 0;
+        }
         if (mode == "pending-reopen") {
             phase = "pending-reopen";
             reopenPendingDeletion(content, reader, root / "pending-reopen");
