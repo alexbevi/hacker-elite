@@ -48,8 +48,15 @@ coding tasks use separate worktrees.
    integration or custom-provider coverage where relevant. Apply the [documentation rules](../../../AGENTS.md#keep-documentation-focused).
    Review added prose for repeated results and superseded instructions. Keep
    test-only changes in the tests unless the documented contract or coverage
-   changes. Update AUDIT for delivered capabilities.
-4. **Integrate.** Stage only this slice, inspect the staged diff, run
+   changes.
+4. **Check coverage when a capability changes.** Update the affected
+   [audit rows](../../../AUDIT.md) and reassess playable credit against the
+   evidence even when a row stays Partial. Verify that the credit groups
+   contain every Partial row exactly once and no other rows. Recount Done,
+   Partial and Open. Recalculate strict completion (Done only) and estimated
+   playable coverage (Done plus partial credit) over the same supported rows.
+   Update the totals and rounded percentages before staging.
+5. **Integrate.** Stage only this slice, inspect the staged diff, run
    `git diff --cached --check`, and commit verified work with a short Conventional
    Commit subject. Check the main checkout before integrating. After a fix or
    rebase, rerun checks whose source, linked dependencies, content or fixtures

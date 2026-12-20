@@ -206,8 +206,9 @@ verification, stage only the slice's files, check the staged diff and commit.
 Update durable contracts when they change and `docs/STATUS.md` when scope or
 open acceptance changes. For delivered capability changes, update affected
 [AUDIT.md](AUDIT.md) rows in the same slice, including newly usable partial scope.
-Recount Done/Partial/Open and the rounded `100 × Done / total` percentage; preserve
-the checklist scope and give unfinished or partial work no completion credit.
+Preserve the checklist scope. Recount Done, Partial and Open and recalculate
+both strict completion and estimated playable coverage using the audit's
+scoring rules. Only Done earns strict completion credit.
 Slices without capability changes need no audit edit.
 Stop at that checkpoint unless the user requested further slices.
 Do not commit failing or unfinished work just to reach a checkpoint. Do not amend
