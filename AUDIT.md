@@ -1,16 +1,18 @@
 # Implementation audit
 
-Updated 2026-11-26 from implementation and linked evidence. See the
-[mission plan](docs/MISSIONS_PLAN.md) for open work.
-Scope: full-game capabilities beyond the completed migration/tutorial path.
+**55% of supported capabilities are complete (22/40).** The checklist covers
+the full game beyond the migration and tutorial milestones. See the
+[mission plan](docs/MISSIONS_PLAN.md) for open mission work.
 
-**Overall capability checklist: 52% (22/42 done).** Each numbered row has equal
-weight; partial work earns no credit. This measures delivered capabilities, not
-effort, function coverage or full native parity. Keep the checklist stable;
-record scope changes when adding, splitting or removing rows.
+**22 Done, 18 Partial, 0 Open.** Done means the stated scope is implemented
+with recorded checks. Partial means a usable subset. Open means no usable
+implementation. Each supported row has equal weight. Only Done earns credit.
+This measures capability coverage, not effort or full native parity.
 
-22 Done, 18 Partial, 2 Open. Done means the stated scope is implemented with
-recorded checks; Partial means a usable subset; Open means no usable implementation.
+**Original Uplink save import and IRC are permanently out of scope.**
+Rows 40 and 42 keep their IDs for reference and do not count toward the total.
+Standalone saves remain supported under row 4. Preserve row IDs and record
+any future scope changes here.
 
 | # | Capability | Status | Delivered scope / remaining work |
 | --- | --- | --- | --- |
@@ -53,9 +55,9 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 37 | Stock market | Done | [Guest sign-in, filtered quotes and company price history](docs/content/authentication.md#stock-market-quotes). [Administration](docs/content/authentication.md#stock-market-administration) opens the market's access logs. [Account registration](docs/content/authentication.md#stock-market-registration) creates saved credentials and signs the player in. [Holdings and trades](docs/content/authentication.md#stock-market-holdings-and-trades) show cost basis and current value, settle buys and sales, and preserve positions through restart. |
 | 38 | Gateway/hardware purchasing | Done | The two-column Internal Services selector uses mounted icon bitmaps with adjacent captions and hover tooltips. Category markets show prices, affordability, a scroll rail, Purchase and Exit Market. Populated rows have hover tooltips and reveal model details on selection. Selected rules handle CPU, memory, modem and security-device orders. Checked charges, delayed warning/install notices, capacity/refund effects and saved continuation are implemented. Security installations add the driver when memory permits. The Drivers menu runs Motion Sensor and the confirmed gateway reset. Gateway orders preserve the selected model through preparation and install it on login. |
 | 39 | Legal consequences and endings | Partial | New games scale the four [winning-code mask draws](docs/content/sessions.md#session-starting-date-and-world-warm-up) in byte order. Saved obituary reporting opens without live gameplay or save changes. Selected campaign endings use checked terminal publication and a [timed interstitial](docs/content/sessions.md#selected-campaign-endings) with separate ARC defeat and GrandTour narratives. The release flag can select the GrandTour narrative while the frozen report retains the ARC deadline defeat. Canonical capture uses selected linked-balance/calculation rules and rejects missing history. Supported pending Player gateway seizures now save atomically and enter the timed Disavowed screen; Return opens Login and a later load reads the frozen obituary. Pending escapes publish selected rating changes and ordered notices atomically. Private caught prefixes prepare company-size penalties, existing convictions and Player/NPC notices together. Private caught fines now compose selected amount/deadline/offence rules with assignment and RNG. Selected unpaid-fine requests now prepare captured seizure/arrest warnings and terminals with default/custom checks and saved NPC arrest execution. Software-overdraft fines now publish with the purchase and reopen without regeneration. Saved type-6 attempts now publish selected status admission and supported Player/NPC caught requests. Matching Player teardown now publishes with the prepared world and disconnected view. Active tracing now composes complete selected caught effects with default/custom, stale/late-failure and Desktop rollback checks. Confirmed gateway self destruct advances the saved gateway identity before any pending seizure resolves. Broader arrest paths, other live ending variants and built-in campaign endings remain open. [Earned default/custom primary-account fine checks](docs/evidence/fines.md#earned-primary-account-payment) now cover active tracing, actual bank payment, saved confirmation UI without ordinary rewards and two daily boundaries. [Earned unpaid-fine expiry](docs/evidence/fines.md#earned-unpaid-fine-expiry) now covers default/custom cadence, pending/warned restart, known-phase loading under a changed expiry provider and the live Disavowed/frozen report UI. [Earned fine abandonment](docs/evidence/fines.md#earned-fine-abandonment) now covers native confirmation, employer failure mail, committed diagnostics and pending/warned restart under default/custom legal timing through the same ending UI. [Earned additional-account fine payment](docs/evidence/fines.md#earned-additional-account-payment) now covers a retained second-bank payer, actual debit/credit, original receipt, saved confirmation UI and two daily boundaries under default/custom caught rules. [Earned additional-account failure](docs/evidence/fines.md#earned-additional-account-failure) now covers selected second-bank ownership, expiry/abandonment, saved warning/terminal continuation and combined terminal money under default/custom rules. [Payment rule selection after reload](docs/evidence/fines.md#fine-payment-rule-selection-after-reload) now checks paid/unpaid decisions under replacements against earned checkpoints without changing money, receipts or profile files. [Expiry/failure rule selection after reload](docs/evidence/fines.md#fine-expiry-and-failure-rule-selection-after-reload) now checks earlier active expiry and changed legal timing with captured fines, daily phases and accepted requests retained. Paired daily checks retain both successors and schedule each expired fine's requests once. |
-| 40 | Retail save import | Open | Original save formats and compatibility. |
+| 40 | Retail save import | Excluded | Loading saves from the original Uplink. |
 | 41 | Options UI | Done | One Login screen for saved window resolution, font size, button animation, music and sound. Apply updates the window, fonts and audio immediately. [Options contract](docs/evidence/audio-settings.md#options-screen). |
-| 42 | IRC | Open | Connection, channels and chat UI. |
+| 42 | IRC | Excluded | Connection, channels and chat UI. |
 
 **Recorded Ghidra reference:** project `Uplink`, program `/Linux/uplink.bin.x86`, analyzed x86
 ELF, 6,710 functions; SHA-256 `ed9321f9…d17106d` matches the pinned reference.
@@ -74,5 +76,5 @@ failure and audible intro stutter remain acceptance work.
 
 **Next:** further mission families, general player transfers and their legal
 consequences, then NPC/plot work. Each capability-changing
-slice updates its affected rows, totals and rounded `100 × done / total` percentage
+slice updates its affected rows, totals and rounded `100 × done / supported` percentage
 under [the working agreement](AGENTS.md#finish-and-commit).

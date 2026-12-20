@@ -1,7 +1,8 @@
 # Development status
 
-[AUDIT](../AUDIT.md) tracks game coverage. [The runtime inventory](runtime-inventory.md)
-points to code and checks.
+The [capability audit](../AUDIT.md) tracks game coverage and permanent exclusions.
+Original Uplink save import and IRC are outside the project scope.
+The [runtime inventory](runtime-inventory.md) points to code and checks.
 
 ## Open acceptance and reported defects
 

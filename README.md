@@ -10,6 +10,9 @@ input, audio and interactive acceptance checks are tracked in
 [development status](docs/STATUS.md), alongside future game features. This is
 still a partial reimplementation, not a complete Uplink replacement.
 
+Hacker Elite supports its own saves. It will never import original Uplink saves
+or support IRC. See the [capability audit](AUDIT.md) for the full scope.
+
 See [Enhancements](ENHANCEMENTS.md) for intentional changes from the original game.
 
 ## Build
