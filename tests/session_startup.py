@@ -277,7 +277,8 @@ if __name__ == "__main__":
              "act3-findings-notifications", "act3-investigation-notifications",
              "act4-tracer-notifications", "act4-darwin-notifications", "act4-jury-notifications",
              "act4-infiltration-notifications", "act4-shinyhammer-notifications",
-             "act5-launch-warning-notifications", "act5-outbreak-report-notifications")
+             "act5-launch-warning-notifications", "act5-outbreak-report-notifications",
+             "act6-investigation-notifications")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
     timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320}

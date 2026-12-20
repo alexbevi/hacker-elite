@@ -1282,6 +1282,11 @@ dated type-0 article. Scene 1 queues scene 2 after seven days plus scaled
 R(12) hours. Scene 2 queues scene 3 after four days plus a separate scaled
 R(12) draw. Scene 3 adds only its article and phase. The reports
 use the same schedule for all factions.
+The saved unaligned replay ties each report with the nine ordinary
+notifications in both orders. The statement and verdict retain their next
+deadlines after reopening. The final report leaves no plot deadline and
+matches the ordinary-only replay's RNG and world state apart from its
+article, phase and the article's effect on news expiry.
 
 [Native investigation reports](../evidence/ordinary-missions.md#revelation-investigation-reports)
 

@@ -745,14 +745,19 @@ SessionState repeatArunmorOffer(const ContentSet &content, SessionState candidat
     return reopened;
 }
 
+void verifyActSixReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                             const SessionState &checkpoint, PlotScene scene);
+
 void verifyRevelationAftermath(const ContentSet &content, SessionState candidate, WorldSchedule schedule,
-                                PlotScene scene, std::string_view outcome) {
+                                PlotScene scene, std::string_view outcome, const Resources::Reader *reader = nullptr) {
     candidate.worldSchedule = std::move(schedule);
     const auto reopen = [&](const SessionState &state) {
         return decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content);
     };
     auto saved = reopen(candidate);
     const auto verifyReport = [&](PlotScene report, std::string article, int waitDays, PlotScene successor) {
+        if (reader && report.act == 6)
+            verifyActSixReportOrdinaryNotifications(content, *reader, saved, report);
         selectPlotSceneDispatch(content, *saved.worldSchedule);
         const auto deadline = campaignEvent(saved, report);
         auto due = std::move(*saved.worldSchedule);
@@ -4557,7 +4562,7 @@ void verifyProgramOfferBoundary(const ContentSet &content, const Resources::Read
 
 struct BulletinExpectation {
     PlotScene scene;
-    PlotScene successor;
+    std::optional<PlotScene> successor;
     std::string_view scope;
     std::string_view headline;
     std::string_view details;
@@ -4646,12 +4651,13 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         if (bulletinFirst) {
             require(std::ranges::find(news, agedStory) == news.end(),
                     "Housekeeping kept the aged story after the campaign bulletin displaced it");
-        } else {
+        }
+        if (!bulletinFirst || !expected.successor) {
             // Security reset can publish recovery news before housekeeping reaches the old story.
             auto ordinaryOnly = before;
             std::erase_if(ordinaryOnly.worldSchedule->events, [&](const auto &event) { return event.plot == expected.scene; });
             const auto controlStorage = saveCampaignBranch(content, ordinaryOnly,
-                std::string(expected.scope) + "-ordinary-only");
+                std::string(expected.scope) + (bulletinFirst ? "-first-ordinary-only" : "-ordinary-only"));
             auto control = prepareSession(controlStorage, content, branch.profile, {}, {}, nullptr, reader);
             GameSession controlGame;
             controlGame.publish(control, content);
@@ -4659,23 +4665,38 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
             controlGame.commitSecurity(dispatch);
             auto surroundingNews = news;
             std::erase_if(surroundingNews, matchesBulletin);
-            require(!surroundingNews.empty() && surroundingNews == *controlGame.state()->news,
-                    "Publishing the bulletin last changed the ordinary batch's news");
+            auto ordinaryNews = *controlGame.state()->news;
+            require(!ordinaryNews.empty(), "Ordinary housekeeping discarded the only aged story");
+            if (bulletinFirst) std::erase(ordinaryNews, agedStory);
+            require(surroundingNews == ordinaryNews, "The bulletin changed unrelated news in the ordinary batch");
+            if (!expected.successor) {
+                auto ordinaryWorld = *controlGame.state();
+                ordinaryWorld.news = state.news;
+                ordinaryWorld.plotPhase = expected.scene;
+                require(state.sameWorld(ordinaryWorld),
+                        "The final bulletin changed RNG, deadlines or unrelated world state");
+            }
         }
-        const auto next = campaignEvent(state, expected.successor);
-        const auto earliest = deadline + 1 + expected.successorDays * day;
         const auto &events = state.worldSchedule->events;
-        require(next.date >= earliest && next.date < earliest + expected.successorHourChoices * hour &&
-                    (!immediate || next.date == state.date) &&
-                    (next.date - earliest) % hour == 0 && next.sequence >= schedule.nextSequence &&
-                    std::ranges::count(events, std::optional{expected.successor}, &WorldEvent::plot) == 1 &&
-                    std::ranges::none_of(events, [&](const auto &event) { return event.plot == expected.scene; }),
-                "The tied campaign bulletin lost or duplicated its plot successor");
+        const WorldEvent *next = nullptr;
+        if (expected.successor) {
+            next = &campaignEvent(state, *expected.successor);
+            const auto earliest = deadline + 1 + expected.successorDays * day;
+            require(next->date >= earliest && next->date < earliest + expected.successorHourChoices * hour &&
+                        (!immediate || next->date == state.date) &&
+                        (next->date - earliest) % hour == 0 && next->sequence >= schedule.nextSequence &&
+                        std::ranges::count(events, expected.successor, &WorldEvent::plot) == 1 &&
+                        std::ranges::none_of(events, [&](const auto &event) { return event.plot == expected.scene; }),
+                    "The tied campaign bulletin lost or duplicated its plot successor");
+        } else {
+            require(std::ranges::none_of(events, [](const auto &event) { return event.plot.has_value(); }),
+                    "The final bulletin left a plot deadline");
+        }
         for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
             const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
             if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
                 event->date <= state.date || event->sequence < schedule.nextSequence ||
-                (bulletinFirst ? event->sequence <= next.sequence : event->sequence >= next.sequence))
+                (next && (bulletinFirst ? event->sequence <= next->sequence : event->sequence >= next->sequence)))
                 throw std::runtime_error("The campaign bulletin lost or reordered the successor for " +
                                          std::string(worldEventKindName(kind)));
         }
@@ -4689,7 +4710,7 @@ void verifyFindingsOrdinaryNotifications(const ContentSet &content, const Resour
                                          SessionState checkpoint, std::uint32_t deadline) {
     checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
     verifyBulletinOrdinaryNotifications(content, reader, std::move(checkpoint), deadline,
-        {{3, 3}, {3, 4}, "findings", "org.hackerelite.base:plot.arunmor-findings.headline",
+        {{3, 3}, PlotScene{3, 4}, "findings", "org.hackerelite.base:plot.arunmor-findings.headline",
          "org.hackerelite.base:plot.arunmor-findings.aligned-details", {}, 2, 12});
 }
 
@@ -4699,14 +4720,14 @@ void verifyInvestigationOrdinaryNotifications(const ContentSet &content, const R
     const auto name = checkpoint.plotPersonNames.try_emplace("opening-lead", "Saved investigation lead").first->second;
     checkpoint.plotAgents.erase("opening-lead");
     verifyBulletinOrdinaryNotifications(content, reader, std::move(checkpoint), deadline,
-        {{3, 4}, {4, 1}, "investigation", "org.hackerelite.base:plot.arc-investigation.headline",
+        {{3, 4}, PlotScene{4, 1}, "investigation", "org.hackerelite.base:plot.arc-investigation.headline",
          "org.hackerelite.base:plot.arc-investigation.named-details", {{"person", name}}, 2, 12});
 }
 
 void verifyLaunchWarningOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                               SessionState checkpoint, std::uint32_t deadline) {
     verifyBulletinOrdinaryNotifications(content, reader, std::move(checkpoint), deadline,
-        {{5, 1}, {5, 2}, "launch-warning", "org.hackerelite.base:plot.revelation-launch.warning-headline",
+        {{5, 1}, PlotScene{5, 2}, "launch-warning", "org.hackerelite.base:plot.revelation-launch.warning-headline",
          "org.hackerelite.base:plot.revelation-launch.warning-details", {}, 0, 6, true});
 }
 
@@ -4714,8 +4735,26 @@ void verifyOutbreakReportOrdinaryNotifications(const ContentSet &content, const 
                                                const SessionState &checkpoint) {
     const auto deadline = campaignEvent(checkpoint, {5, 4}).date;
     verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
-        {{5, 4}, {6, 1}, "outbreak-report", "org.hackerelite.base:plot.revelation-launch.outbreak-headline",
+        {{5, 4}, PlotScene{6, 1}, "outbreak-report", "org.hackerelite.base:plot.revelation-launch.outbreak-headline",
          "org.hackerelite.base:plot.revelation-launch.outbreak-details", {}, 2, 12});
+}
+
+void verifyActSixReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                             const SessionState &checkpoint, PlotScene scene) {
+    const std::array<BulletinExpectation, 3> reports{{
+        {{6, 1}, PlotScene{6, 2}, "investigation-statement",
+         "org.hackerelite.base:plot.revelation-investigation.statement-headline",
+         "org.hackerelite.base:plot.revelation-investigation.statement-details", {}, 7, 12},
+        {{6, 2}, PlotScene{6, 3}, "investigation-verdict",
+         "org.hackerelite.base:plot.revelation-investigation.verdict-headline",
+         "org.hackerelite.base:plot.revelation-investigation.verdict-details", {}, 4, 12},
+        {{6, 3}, std::nullopt, "investigation-retrospective",
+         "org.hackerelite.base:plot.revelation-investigation.retrospective-headline",
+         "org.hackerelite.base:plot.revelation-investigation.retrospective-details", {}, 0, 0},
+    }};
+    const auto report = std::ranges::find(reports, scene, &BulletinExpectation::scene);
+    require(report != reports.end(), "Unknown Act 6 investigation report");
+    verifyBulletinOrdinaryNotifications(content, reader, checkpoint, campaignEvent(checkpoint, scene).date, *report);
 }
 
 void verifyArcInvestigation(GameSession &game, const ContentSet &content, const SessionStorage &storage,
@@ -6202,6 +6241,7 @@ void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader 
         std::pair{PlotScene{6, 3}, "org.hackerelite.base:plot.revelation-investigation.retrospective-headline"},
     };
     for (const auto &[scene, headline] : reports) {
+        if (scene.act == 6) verifyActSixReportOrdinaryNotifications(content, reader, *game.state(), scene);
         dispatch(campaignEvent(*game.state(), scene));
         const auto &state = *game.state();
         const auto &bulletin = state.news->front();
@@ -8168,6 +8208,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
+                          Act6InvestigationNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -9263,16 +9304,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 5 launch warning and ordinary notification orders passed\n";
             return;
         }
-        if (scope == StartupScope::Act5OutbreakReportNotifications) {
+        if (scope == StartupScope::Act5OutbreakReportNotifications || scope == StartupScope::Act6InvestigationNotifications) {
             auto unaligned = state;
             unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
             auto schedule = std::move(*unaligned.worldSchedule);
             unaligned.worldSchedule.reset();
             (void)runPlotScene(*shared->content, unaligned, schedule, {5, 2}, {});
             require(unaligned.plotPhase == PlotScene{5, 2}, "The focused outbreak report requires the unaligned launch");
-            unaligned.worldSchedule = std::move(schedule);
-            verifyOutbreakReportOrdinaryNotifications(*shared->content, shared->resources->reader(), unaligned);
-            std::cout << "Saved Act 5 outbreak report and ordinary notification orders passed\n";
+            const auto reader = shared->resources->reader();
+            if (scope == StartupScope::Act6InvestigationNotifications) {
+                verifyRevelationAftermath(*shared->content, std::move(unaligned), std::move(schedule), {5, 4}, "outbreak", &reader);
+                std::cout << "Saved Act 6 investigation and ordinary notification orders passed\n";
+            } else {
+                unaligned.worldSchedule = std::move(schedule);
+                verifyOutbreakReportOrdinaryNotifications(*shared->content, reader, unaligned);
+                std::cout << "Saved Act 5 outbreak report and ordinary notification orders passed\n";
+            }
             return;
         }
         if (scope == StartupScope::ArcLaunchNotifications) {
@@ -9941,6 +9988,7 @@ int main(int argc, char **argv) {
             else if (option == "--act4-shinyhammer-notifications") scope = StartupScope::Act4ShinyHammerNotifications;
             else if (option == "--act5-launch-warning-notifications") scope = StartupScope::Act5LaunchWarningNotifications;
             else if (option == "--act5-outbreak-report-notifications") scope = StartupScope::Act5OutbreakReportNotifications;
+            else if (option == "--act6-investigation-notifications") scope = StartupScope::Act6InvestigationNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
