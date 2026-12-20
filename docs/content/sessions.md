@@ -432,6 +432,11 @@ Act 3 scene 2 at the current date plus a day and one scaled hour from 0
 through 11. The Act 3 successors through the Act 4 handoff use the same
 conversion. The startup check covers all three factions, the preserved
 rewards and completion flags, and reopening after publication.
+For each faction, the saved replay also places the incident before and after
+the nine ordinary notifications. At deadline equality it keeps the assignment
+and sends no warning. Both orders expire only objective 5 and retain one
+version-report deadline, with unrelated mail preserved. Only the
+Arunmor-aligned branch receives ARC's warning, which carries no access grants.
 [Native scheduled expiry](../evidence/ordinary-missions.md#scheduled-campaign-expiry)
 
 ### Campaign board offers

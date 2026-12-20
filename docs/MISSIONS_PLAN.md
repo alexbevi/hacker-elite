@@ -118,15 +118,15 @@ callback checks can continue with the existing standalone fixtures.
   selection and birth, and scene-appended logs. For each new plot callback,
   check equal-date ordering against the nine ordinary notifications across reload.
   The inquiry response, investigator selection at the inquiry loss, the
-  program version report, Arunmor findings, federal investigation, Tracer
-  issue and expiry, Darwin issue,
+  Act 3 incident, program version report, Arunmor findings, federal
+  investigation, Tracer issue and expiry, Darwin issue,
   the Arunmor controlled-test handoff and expiry, Jury target selection,
   Infiltration issue and expiry, ShinyHammer issue, the launch warning,
   GrandTour launch and victory, the outbreak report, the outbreak-window
   closure, CounterAttack outbreak stop,
   the containment report and the three Act 6 investigation reports already
-  have both saved orders. Check the Act 3 incident's assignment expiry and
-  faction-specific notice in both orders next. The
+  have both saved orders. Check the six Act 4 result bulletins in both
+  orders next. The
   [focused recovery replay](testing/recipes.md#counterattack-resume) checks the
   two CounterAttack callbacks from the earned raid save.
   See [opening callbacks](evidence/session-start-date.md#opening-notifications-and-object-updates),
