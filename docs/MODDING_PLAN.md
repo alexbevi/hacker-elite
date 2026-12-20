@@ -1,6 +1,6 @@
 # Lua and mission authoring plan
 
-**Start with M1.** The goal is to add original missions alongside the base
+**Start with M2.** The goal is to add original missions alongside the base
 campaign without replacing shared rules. The [mission plan](MISSIONS_PLAN.md)
 covers native gameplay. This plan covers the authoring interface. Proposed
 features below become contracts only when implemented in the
@@ -48,14 +48,14 @@ fallback and keep failed work out of the published world and save.
 
 [Board initialization](content/missions.md#mission-board-data-and-visibility)
 currently shares a provider with visibility and admission. The
-[survey fixture](../tests/incoming_mail.py#L55) replaces the campaign reply
-handler. Keep explicit replacement for changing policy. Give additional jobs
-their own identities and route work to the owner of the accepted assignment.
+[survey fixture](../tests/incoming_mail.py) prepares a mailbox and replaces the
+campaign reply handler. Run it with
+`python3 tools/check.py incoming-mail-contract --case survey`. Keep explicit
+replacement for changing policy. Route each job to the owner of its assignment.
 
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
-| M1. Establish the baseline | — | Make the [survey scenario](../tests/incoming_mail.cpp#L33) independently runnable in `incoming-mail-contract`. Retain its prepared mailbox and global replacement as explicit fixture inputs. Check reload, refusal and the 413-credit award. |
-| M2. Discover contributions | M1 | In [ContentSet](../src/content/content_set.cpp), resolve declared mission entries by pack ID and local name. In `behavior-selection`, reverse two packs, reject duplicate local definitions and unknown entry points, and retain competing-replacement errors. Verify the gameplay digest covers contributions. |
+| M2. Discover contributions | — | In [ContentSet](../src/content/content_set.cpp), resolve declared mission entries by pack ID and local name. In `behavior-selection`, reverse two packs, reject duplicate local definitions and unknown entry points, and retain competing-replacement errors. Verify the gameplay digest covers contributions. |
 | M3. Save identity | M2 | In [session storage](content/sessions.md#saves-and-compatibility), associate the qualified definition with the engine-assigned instance ID. Round-trip two instances of one definition in `session-record-contract`. Old jobs retain their existing IDs and meaning. Never derive identity from captions or reuse a global campaign objective number. |
 | M4. Handle missing definitions | M3 | Load a save with a required mission pack absent or incompatible. In `session-opening-contract`, require a diagnostic naming the unresolved definition, unchanged files and a successful retry after restoring the pack. A changed fingerprint alone must not block load. |
 | M5. Add one offer | M3 | Use a selected contributor to append one file job at a defined new-game boundary after base offers. Check stable order, capacity rollback and no regeneration on reload in `mission-board-contract`. With no contributions, match the base offers, RNG and schedule. |

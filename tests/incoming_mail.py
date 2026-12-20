@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import argparse
 import copy
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 
-def fixtures(root, base):
+def fixtures(root, base, case):
     model = json.loads((base / 'manifest.json').read_text())
+    survey_fixture(root, model)
     for name, consume in {
         'custom': 'return kind~="agent"', 'hold': 'return false', 'late': 'if kind=="agent" then error("incoming-private-marker") end;return true',
         'module': 'return true', 'feature': 'return true', 'signature': 'return true', 'schema': 'return true',
@@ -18,6 +19,8 @@ def fixtures(root, base):
         'heap': 'local t={};while true do t[#t+1]=string.rep("x",1000000) end',
         'calls': 'for i=1,1000 do host.debug("mission",3,"probe") end;return true',
     }.items():
+        if case == 'survey' and name != 'custom':
+            continue
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
@@ -34,24 +37,11 @@ def fixtures(root, base):
         if name == 'module': source = 'error("incoming-private-marker");' + source
         (folder / 'scripts/flow.lua').write_text(source)
 
-    folder = root / 'ignore-player'
-    manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('world-mail-v18')
-    rule = copy.deepcopy(model['behaviors']['world.mail'])
-    source = (base / rule['script']).read_text()
-    rule['script'] = 'scripts/flow.lua'
-    manifest['behaviors'] = {'mail': rule}
-    manifest['replacements'] = {'org.hackerelite.base:world.mail': 'mail'}
-    write_json(folder / 'manifest.json', manifest)
-    anchor = '    if host.sender() ~= "PLAYER" then return "processed" end'
-    assert source.count(anchor) == 1
-    source = source.replace(anchor, '    if host.sender() == "PLAYER" then return "processed" end')
-    route = '    if host.person_recipient_known and host.person_recipient_known() then return recipient end'
-    assert source.count(route) == 1
-    (folder / 'scripts/flow.lua').write_text(source.replace(route,
-        '    if host.person_recipient_known() then return "PLAYER" end'))
+    if case is None:
+        other_fixtures(root, base, model)
 
+
+def survey_fixture(root, model):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
@@ -126,6 +116,26 @@ def fixtures(root, base):
         if body == "Hold this request" then host.defer_reply() end
         return false
     end}""")
+
+
+def other_fixtures(root, base, model):
+    folder = root / 'ignore-player'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('world-mail-v18')
+    rule = copy.deepcopy(model['behaviors']['world.mail'])
+    source = (base / rule['script']).read_text()
+    rule['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'mail': rule}
+    manifest['replacements'] = {'org.hackerelite.base:world.mail': 'mail'}
+    write_json(folder / 'manifest.json', manifest)
+    anchor = '    if host.sender() ~= "PLAYER" then return "processed" end'
+    assert source.count(anchor) == 1
+    source = source.replace(anchor, '    if host.sender() == "PLAYER" then return "processed" end')
+    route = '    if host.person_recipient_known and host.person_recipient_known() then return recipient end'
+    assert source.count(route) == 1
+    (folder / 'scripts/flow.lua').write_text(source.replace(route,
+        '    if host.person_recipient_known() then return "PLAYER" end'))
 
     folder = root / 'infection-effects'
     manifest = gameplay_pack(folder)
@@ -464,10 +474,20 @@ def fixtures(root, base):
 
 
 if __name__ == '__main__':
-    binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
+    parser = argparse.ArgumentParser()
+    parser.add_argument('binary', type=Path)
+    parser.add_argument('data', type=Path)
+    parser.add_argument('base', type=Path)
+    parser.add_argument('--case', choices=['survey'])
+    args = parser.parse_args()
+    binary, data, base = (p.resolve() for p in (args.binary, args.data, args.base))
     with tempfile.TemporaryDirectory(prefix='he incoming mail ') as directory:
-        root = Path(directory); fixtures(root, base)
-        result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True, text=True, timeout=150)
+        root = Path(directory)
+        fixtures(root, base, args.case)
+        command = [str(binary), str(data), str(base), str(root)]
+        if args.case:
+            command.append(args.case)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=150)
         assert 'incoming-private-marker' not in result.stdout + result.stderr
         print(result.stdout, end='')
         if result.returncode: raise RuntimeError(result.stderr)

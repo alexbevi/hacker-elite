@@ -1628,7 +1628,7 @@ void recipientTraceOrder(const ContentSet &content, const SessionState &seed, co
             "Recipient callbacks did not bracket the Player trace hop");
 }
 
-void run(const fs::path &data, const fs::path &base, const fs::path &root) {
+void run(const fs::path &data, const fs::path &base, const fs::path &root, bool surveyOnly) {
     const IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
     const auto selected = [&](std::string_view key) { return ContentSet::load({base, root / key}, &icu); };
     OnboardingProfile profile{{"Agent", "incoming-private-key"}, {3,true},
@@ -1644,6 +1644,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     for (const auto &actor : known.actorWorld->order) if (!std::holds_alternative<PlayerActor>(actor))
         require(known.findIncomingMail(actor) && *known.findIncomingMail(actor) == SessionIncomingMail{},
                 "Selected preparation omitted a missing inbox");
+    campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
+    std::cout << "Survey assignment, reload, refusal and 413-credit award passed\n";
+    if (surveyOnly) return;
     recipientPreorder(content, known);
     recipientTraceOrder(selected("trace-mail-order"), known, root / "trace-mail-session", false);
     recipientTraceOrder(selected("trace-mail-error"), known, root / "trace-mail-failure", true);
@@ -1934,7 +1937,6 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     actFourClaimOrder(content, known, root / "act-four-claim-order");
     namedCampaignDelivery(content, known);
     leaderReplyAfterReload(content, known);
-    campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
     campaignReplies(content, selected("plot-reply"), selected("plot-reply-error"), known, root / "campaign");
     campaignReplies(content, selected("tracer-reply"), selected("tracer-reply-error"), known, root / "campaign-tracer", ReplyEvidence::Tracer);
     campaignReplies(content, selected("attachment-reply"), selected("attachment-reply-error"), known,
@@ -1953,6 +1955,10 @@ int wmain(int argc, wchar_t *argv[]) {
 #else
 int main(int argc, char *argv[]) {
 #endif
-    try { if (argc != 4) return 2; run(argv[1], argv[2], argv[3]); return 0; }
+    try {
+        if (argc != 4 && (argc != 5 || fs::path(argv[4]) != "survey")) return 2;
+        run(argv[1], argv[2], argv[3], argc == 5);
+        return 0;
+    }
     catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }
