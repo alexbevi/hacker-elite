@@ -1635,10 +1635,13 @@ The financial generation observations/publication and default policy are defined
 TraceTransfer stages its silent credit and selected NPC settlement with the offer
 and RNG. The current-account alternative still binds the existing player account
 without copying money or logs; general Player transfers remain unavailable.
-The [saved expiry check](../../tests/financial_mission_generation.py) follows
-generated Balance, Loan and TraceTransfer offers through the 30-day cutoff,
-rejects a prepared Accept after expiry and reopens the retired board. The
-TraceTransfer credit and paired ledger entries survive expiry and reopen.
+The [saved offer checks](../../tests/financial_mission_generation.py) verify
+Accept and Contact for generated Balance, Loan and TraceTransfer offers.
+Balance is visible at rank 5 and accepts automatically at rank 6. The
+pinned Loan and TraceTransfer offers allow both paths at rank 5. The saved
+assignments preserve the original offer and query, including TraceTransfer's
+credit and paired ledger entries. Separate copies cover the 30-day cutoff,
+a prepared Accept rejected after expiry and the reopened board.
 Separate copies follow the same three offers through NPC dispatch. Each stays
 on the board at exactly seven days and then moves to the investigator's queue.
 The reopened attempt consumes the queued offer after its deadline and leaves

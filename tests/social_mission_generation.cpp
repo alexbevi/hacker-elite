@@ -4,7 +4,7 @@
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
-#include "generated_record_offer_fixture.h"
+#include "generated_offer_fixture.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -90,8 +90,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 "Generated social-security offer changed across codec round trip");
         std::cout << Json{{"date",input.date},{"result",summary(generated,content)}} << '\n';
         if (test.value("verify_expiry", false)) {
-            Test::GeneratedRecordOffer::verifySavedAdmission(content, generated, root / "generated-social-admission");
-            Test::GeneratedRecordOffer::verifySavedExpiry(content, generated, root / "generated-social-expiry");
+            Test::GeneratedOffer::verifySavedAdmission(content, generated, root / "generated-social-admission");
+            Test::GeneratedOffer::verifySavedExpiry(content, generated, root / "generated-social-expiry");
         }
     }
     const auto initial = world(content, Json::array({{{"Name","Zoë Person"},{"Personal Status","Employed"}}}));

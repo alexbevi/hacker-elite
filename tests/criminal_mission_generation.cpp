@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
-#include "generated_record_offer_fixture.h"
+#include "generated_offer_fixture.h"
 #include "game/mission_generation.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -135,8 +135,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                                                 &SessionComputer::address);
             require(bank != admission.companyWorld->computers.end(), "The canonical criminal bank is missing");
             bank->records.append({{"Name", admission.profile.registration.name}, {"Convictions", "None"}});
-            Test::GeneratedRecordOffer::verifySavedAdmission(content, admission, root / "generated-criminal-admission");
-            Test::GeneratedRecordOffer::verifySavedExpiry(content, generated, root / "generated-criminal-expiry");
+            Test::GeneratedOffer::verifySavedAdmission(content, admission, root / "generated-criminal-admission");
+            Test::GeneratedOffer::verifySavedExpiry(content, generated, root / "generated-criminal-expiry");
         }
     }
     const auto input = world(content, Json::array({{{"Name", "Zoë Person"}, {"Convictions", "None"}}}));

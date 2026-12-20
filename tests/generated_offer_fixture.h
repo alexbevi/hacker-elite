@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <stdexcept>
 
-namespace HackerElite::Test::GeneratedRecordOffer {
+namespace HackerElite::Test::GeneratedOffer {
 
 inline void check(bool condition, const char *message) {
     if (!condition)
@@ -103,7 +103,7 @@ inline void createOfferProfile(const OnboardingProfile &profile, const std::file
     registration.stage = OnboardingProfile::Stage::GatewaySelected;
     const OnboardingProfiles profiles(home);
     check(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
-            "Cannot create generated record offer test profile");
+            "Cannot create generated offer test profile");
 }
 
 inline void prepareSavedOffer(SessionState &checkpoint) {
@@ -124,15 +124,16 @@ inline void prepareSavedOffer(SessionState &checkpoint) {
 
 inline void verifySavedAdmission(const ContentSet &content, SessionState checkpoint, const std::filesystem::path &home) {
     check(checkpoint.missionBoard && checkpoint.missionBoard->offers.size() == 1,
-            "Record admission needs one generated offer");
+            "Admission needs one generated offer");
     const auto &offer = checkpoint.missionBoard->offers.front();
     const auto &mission = offer.mission;
-    check(mission.recordChange && mission.paymentStatus == 0 && offer.minimumRating < offer.acceptRating &&
-                mission.links == std::vector{mission.target} && mission.codes.empty(),
-            "Record admission needs an unpaid offer with distinct ranks and a target link");
+    check((mission.recordChange || mission.financialQuery) && mission.paymentStatus == 0 &&
+                offer.minimumRating <= offer.acceptRating && mission.links == std::vector{mission.target} && mission.codes.empty(),
+            "Admission needs an unpaid record or financial offer with one target link");
 
     prepareSavedOffer(checkpoint);
-    checkpoint.initializedWorld.emplace();
+    if (!checkpoint.initializedWorld)
+        checkpoint.initializedWorld.emplace();
     Test::addUplinkInternalServices(checkpoint);
     checkpoint.playerConvictions = "None";
     std::erase(checkpoint.links, mission.target);
@@ -159,17 +160,25 @@ inline void verifySavedAdmission(const ContentSet &content, SessionState checkpo
                     restoredComputer && restoredComputer->records == input.findComputer(mission.target)->records &&
                     std::ranges::find(restored.links, mission.target) == restored.links.end(),
                 "Reopening changed the saved offer, rank, target record or access");
+        if (input.financial)
+            check(restored.financial && restored.financial->banks == input.financial->banks &&
+                        restored.financial->people == input.financial->people && restored.account == input.account &&
+                        (!input.financial->playerAccounts ||
+                            restored.financial->playerAccounts == input.financial->playerAccounts),
+                    "Reopening changed the financial accounts or an existing settlement");
         game.publish(opening, content);
         authenticateToBoard(game, content, input.profile);
         check(game.missionOfferVisible(mission.id), "The generated offer was hidden at its admission rank");
 
         const auto &live = *game.state();
         const auto before = live;
-        auto admission = game.prepareMissionAdmission(mission.id, content);
-        const auto expectedOutcome = contact ? MissionAdmissionOutcome::InsufficientRating : MissionAdmissionOutcome::Accepted;
-        check(admission.outcome() == expectedOutcome && live.sameWorld(before),
-                "Accept used the wrong rank or published before commit");
-        game.commitMissionAdmission(admission);
+        if (!contact || offer.minimumRating < offer.acceptRating) {
+            auto admission = game.prepareMissionAdmission(mission.id, content);
+            const auto outcome = contact ? MissionAdmissionOutcome::InsufficientRating : MissionAdmissionOutcome::Accepted;
+            check(admission.outcome() == outcome && live.sameWorld(before),
+                    "Accept used the wrong rank or published before commit");
+            game.commitMissionAdmission(admission);
+        }
 
         if (contact) {
             check(live.sameWorld(before), "Refusing Accept changed the generated offer");
@@ -188,14 +197,14 @@ inline void verifySavedAdmission(const ContentSet &content, SessionState checkpo
         expected.missions.push_back(mission);
         expected.links.insert(expected.links.begin(), mission.target);
         std::ranges::find(expected.hosts, mission.target, &SessionHost::address)->display = 1;
-        check(live.sameWorld(expected), "Record admission changed the original terms, target record or scheduled continuation");
+        check(live.sameWorld(expected), "Admission changed the original terms, target records, finances or scheduled continuation");
 
         auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
         game.commitConnection(leave);
         game.save(storage, content);
         const auto reopened = prepareSession(storage, content, input.profile, {});
         check(reopened.state()->sameWorld(live) && reopened.state()->generation == live.generation,
-                "The generated record assignment changed on reopen");
+                "The generated assignment changed on reopen");
     }
 }
 
@@ -214,4 +223,4 @@ inline void verifySavedExpiry(const ContentSet &content, SessionState checkpoint
     verifyExpiry(game, content, storage);
 }
 
-} // namespace HackerElite::Test::GeneratedRecordOffer
+} // namespace HackerElite::Test::GeneratedOffer

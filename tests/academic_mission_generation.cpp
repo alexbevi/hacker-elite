@@ -5,7 +5,7 @@
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
 #include "company_world_fixture.h"
-#include "generated_record_offer_fixture.h"
+#include "generated_offer_fixture.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -116,8 +116,8 @@ void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
     const auto reopened = prepareSession(storage, content, profile, {});
     require(reopened.state()->sameWorld(after), "Academic batch changed across reopening");
     std::cout << Json{{"scheduled", true}, {"date", after.date}, {"result", summary(*reopened.state(), content)}} << '\n';
-    Test::GeneratedRecordOffer::verifySavedAdmission(content, *reopened.state(), root / "scheduled-academic-admission");
-    Test::GeneratedRecordOffer::verifyExpiry(game, content, storage);
+    Test::GeneratedOffer::verifySavedAdmission(content, *reopened.state(), root / "scheduled-academic-admission");
+    Test::GeneratedOffer::verifyExpiry(game, content, storage);
 }
 
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {

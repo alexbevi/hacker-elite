@@ -79,12 +79,12 @@ callback checks can continue with the existing standalone fixtures.
   generated offer of each kind.
   The [ALL-file theft](content/missions.md#live-all-theft-generation)
   and [deletion](content/missions.md#live-all-deletion-generation) checks
-  verify expiry and saved NPC attempts for generated offers. The
-  [financial-offer check](content/missions.md#ordinary-generation-context)
-  covers expiry and saved NPC attempts for Balance, Loan and TraceTransfer.
-  Both paths preserve the settlement made when TraceTransfer was generated.
-  Check Accept and Contact on separate saves of those generated financial
-  offers next, including preservation of TraceTransfer's existing settlement.
+  verify expiry and saved NPC attempts for generated offers. Check Contact
+  from copies of the same generated ALL offers used in the Accept replay next.
+  The [financial-offer check](content/missions.md#ordinary-generation-context)
+  covers Accept, Contact, expiry and saved NPC attempts for Balance, Loan and
+  TraceTransfer. All four paths preserve the TraceTransfer settlement made
+  during generation.
   The [single-file check](content/missions.md#single-file-target-selection)
   covers Accept, Contact, expiry and saved NPC attempts for generated theft
   and deletion offers.

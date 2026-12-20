@@ -304,7 +304,12 @@ if __name__ == "__main__":
         for case, vector in zip(cases, vectors):
             wanted = expected(case, vector["date"], vector.get("initial_financial"), coverage)
             assert vector["result"] == wanted, (case, vector["result"], wanted)
-            if case.get("lifecycle_mode") == "TraceTransfer":
+            mode = case.get("lifecycle_mode")
+            if mode:
+                offer, = wanted["offers"]
+                assert offer["mode"] == mode
+                assert (offer["minimum"], offer["accept"]) == ((5, 6) if mode == "Balance" else (5, 5))
+            if mode == "TraceTransfer":
                 before = vector["initial_financial"]["banks"][0]["accounts"]
                 after = wanted["financial"]["banks"][0]["accounts"]
                 assert [account["balance"] for account in after] == [1000, 1000, 1001000]

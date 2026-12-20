@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "generated_offer_expiry_fixture.h"
+#include "generated_offer_fixture.h"
 #include "generated_offer_npc_fixture.h"
 #include "software_market_world_fixture.h"
 #include "game/mission_generation.h"
@@ -232,6 +233,7 @@ void verifyFinancialOfferLifecycle(const ContentSet &content, SessionState check
                 checkpoint.missionBoard->offers.front().mission.financialQuery &&
                 financialQueryModeName(checkpoint.missionBoard->offers.front().mission.financialQuery->mode) == mode,
             "Lifecycle fixture must generate the expected financial offer");
+    Test::GeneratedOffer::verifySavedAdmission(content, checkpoint, root / ("financial-admission-" + std::string(mode)));
 
     const auto home = root / ("financial-expiry-" + std::string(mode));
     fs::create_directory(home);
