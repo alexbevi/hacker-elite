@@ -210,7 +210,9 @@ Player accounts.
 Finance lists and selects known Player accounts. The authenticated bank account
 page provides [borrowing](banking.md#current-account-loan-borrowing) and
 [repayment](banking.md#current-account-loan-repayment) for the current account.
-Withdrawal remains unavailable. Selected link preparation and total-balance
+Use [bank transfer](#player-bank-transfer-attempts) to move credits between
+accounts. The [native bank menu evidence](../evidence/bank-menu.md#withdrawal-and-transfers)
+covers the available actions. Selected link preparation and total-balance
 policy are described below.
 The [Player attempt](#player-bank-transfer-attempts) handles the current alias
 and additional Player accounts in private settlement/admission candidates. Live

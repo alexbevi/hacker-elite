@@ -66,10 +66,15 @@ Each slice has one observable result and includes its code, relevant docs and
 useful tests. Split a milestone when it contains independently reviewable
 behaviors. Fix defects exposed by the slice; keep unrelated cleanup separate.
 
-Establish the native trigger, state changes, timing, ownership and error paths
-before changing behavior. Existing code is a starting point, not proof of native
-behavior. Record uncertainty and
-explicitly unsupported operations rather than inventing constants or success.
+Verify gameplay mechanics in Ghidra before implementing or changing them.
+Record the native trigger, state changes, timing, ownership and error paths.
+Existing code and standalone tests can verify the implementation against that
+evidence. Leave an unverified mechanic open and record the missing evidence.
+
+The exception is an explicitly requested standalone feature that is known to
+have no native equivalent. Record the request, the scope of the departure and
+the acceptance criteria in the owning contract. Apply this exception to
+the requested addition. User-requested save slots are one example.
 
 ## Keep documentation focused
 

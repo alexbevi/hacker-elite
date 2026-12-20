@@ -41,6 +41,19 @@ dial publication, and collapses only after successful bank-page preparation.
 [Map handoff](map-handoff.md) documents the existing remote/mode boundary. Local
 finance remains independent throughout; closing it cannot retire its pending dial.
 
+## Withdrawal and transfers
+
+The Linux x86 stock menu constructor at `0x08157500` exposes account
+overview, statement, transfer, loans and return. It has no withdrawal
+action. `BankAccount::TransferMoney` at `0x08108360` debits a resolved
+source account and credits a resolved destination account.
+`Person::GetBalance` at `0x081642c0` totals bank-account balances.
+The [Loans page](bank-loan-terms.md#native-loan-management) adjusts an
+account's balance and debt together. The inspection used exact program
+`/Linux/uplink.bin.x86`, the SHA-256 above, and Ghidra revision
+`1792877132011:0c9fe5fc:15`. It identifies no separate withdrawal or
+wallet path in the checked bank flow.
+
 ## Standalone mapping
 
 Selected `desktop.navigation` Lua chooses account dial, menu publication and

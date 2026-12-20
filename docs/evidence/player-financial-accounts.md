@@ -65,9 +65,9 @@ Private Player transfer candidates support Player-owned endpoints and compose
 selected robbery admission. Player transfers publish through their actual owners.
 Live opening preserves known additional accounts, and Finance displays the ordered
 list and selected total. Canonical dial completion supplies customer account,
-statement and transfer scope under selected permissions. Borrowing, account
-creation and withdrawal remain unsupported. Saved terminal reporting remains a
-separate read-only route.
+statement and transfer scope under selected permissions. The
+[banking contract](../content/banking.md) covers current loan actions. Saved
+terminal reporting remains a separate read-only route.
 Selected link preparation, linked-balance policy and terminal fact capture have
 their own implemented rule/publication boundaries. The body-57 history adaptation
 adds no Lua host or behavior declaration. Runtime v260 records the increased

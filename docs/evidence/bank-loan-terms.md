@@ -29,6 +29,34 @@ It does not reproduce native signed epoch overflow or wall-clock adjustment.
 Desktop still gates later updates/input on positive speed. General account
 records/security and missing-account fallback are not invented here.
 
+## Native loan management
+
+A read-only check of the same Linux x86 executable used exact program
+`/Linux/uplink.bin.x86`, SHA-256 as above, and Ghidra revision
+`1792877132011:0c9fe5fc:15` with unsaved changes already present. The stock
+bank menu opens a separate Loans page. Account overview remains a read view.
+
+`LoansScreenInterface::Create` at `0x080a1f80` registers the two adjustment
+callbacks and Close. Increase (`0x080a2e20`) and Decrease (`0x080a2a80`)
+preview changes in steps of 100 credits. Increase limits the staged advance
+to 100 times the account owner's credit rating. Decrease floors the previewed
+principal at zero and does not check the cash balance. Both need a visible
+page and a resolved account owner.
+
+`LoansScreenInterface::CloseClick` at `0x080a31e0` applies a nonzero staged
+adjustment to the same account's balance and principal. It changes the owner's
+credit rating by the negative of the adjustment divided by 100 and follows
+the configured return page. `Rating::ChangeCreditRating` at `0x08166610`
+updates that rating. The page's `Remove` callback at `0x080a1eb0` only
+removes controls. These are static observations for this binary.
+
+The shipped [repayment](../content/banking.md#current-account-loan-repayment)
+and [borrowing](../content/banking.md#current-account-loan-borrowing) forms
+publish a typed amount immediately and append a statement receipt. Repayment
+checks available cash. Borrowing uses a fixed 3,000-credit outstanding cap.
+Neither updates the owner's credit rating. These are departures from the
+observed Loans page.
+
 ## Game rule and view boundary
 
 [Default Lua](../../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) owns only
