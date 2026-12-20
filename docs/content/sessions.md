@@ -934,6 +934,10 @@ same key for compatibility. The bank's raw address bytes remain in
 `jury-bank-1` through `jury-bank-4` under `org.hackerelite.base`. Each successful
 dispatch appends an assignment with its own briefing, links and scene 3
 deadline. The [reply](mail.md#arcs-jury-reply) resolves the latest selection.
+The saved Jury replay ties the scene with all nine ordinary notifications
+from empty candidate pools. Jury first creates an ordinary target and NPC
+dispatch then creates an Agent. Dispatch first creates one Agent that Jury
+selects. Both outcomes retain the selected name, bank and links on reopen.
 
 For the other factions, the scene marks `jury-resolved`, subtracts 1.0 from
 known Faith with a 0.2 floor, and draws scaled R(3) hours for scene 11. Both

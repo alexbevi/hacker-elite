@@ -2437,10 +2437,128 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     verifyInfiltrationIssue(game, content, storage, reader);
 }
 
+SessionMission checkJuryAssignment(const SessionState &state, PersonId id, std::string_view address,
+                                    std::uint32_t previous = 0) {
+    const auto mission = std::ranges::find_if(state.missions, [&](const auto &row) {
+        return row.specialMission == 7 && row.id != previous;
+    });
+    const auto &person = *state.findPerson(id);
+    const auto &bank = *state.findComputer(address);
+    std::string savedBank;
+    for (int part = 1; part <= 4; ++part) {
+        auto value = state.campaignState.get(baseCampaignOwner, "jury-bank-" + std::to_string(part));
+        require(value && *value >= 0, "The jury bank has a missing or invalid address chunk");
+        for (int byte = 0; byte < 6 && *value != 0; ++byte, *value >>= 8)
+            savedBank.push_back(static_cast<char>(*value & 0xff));
+    }
+    const std::vector links{bank.address, person.localHost};
+    const MessageArguments args{{"person", person.name}, {"home", person.localHost}, {"computer", bank.name},
+                                {"target", bank.address}, {"contact", std::string("internal@ARC.net")}};
+    require(mission != state.missions.end() && mission->type == 0 && mission->difficulty == 10 &&
+                mission->payment == 20000 && mission->contact == "internal@ARC.net" && mission->details.arguments == args &&
+                mission->links == links && mission->codes.empty() &&
+                std::ranges::all_of(links, [&](const auto &link) { return std::ranges::find(state.links, link) != state.links.end(); }) &&
+                state.campaignState.get(baseCampaignOwner, "jury-target") == id &&
+                state.plotPersonNames.at("jury-target") == person.name && savedBank == bank.address &&
+                state.campaignState.get(baseCampaignOwner, "jury-resolved").value_or(0) == 0,
+            "The jury assignment lost its target, briefing, access or saved evidence");
+    return *mission;
+}
+
+void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                     SessionState checkpoint, std::uint32_t deadline) {
+    constexpr PlotScene jury{4, 8}, research{4, 3};
+    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr std::uint32_t hour = 3600;
+    for (auto &person : checkpoint.population->people) person.targetable = false;
+    for (auto &company : checkpoint.companyWorld->companies) company.mailboxTargetable = false;
+    // Keep one available bank so the case measures the person fallback independently.
+    std::string bank;
+    for (auto &host : checkpoint.hosts) {
+        const auto *computer = checkpoint.findComputer(host.address);
+        if (!computer || !(computer->security.type & 8) || !computer->running ||
+            !host.targetable.value_or(false) || computer->company == "Government") continue;
+        if (bank.empty()) bank = host.address;
+        else host.targetable = false;
+    }
+    require(!bank.empty(), "The Jury callback tie needs a running bank");
+    isolateComputerActivity(checkpoint);
+    checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, -1);
+    checkpoint.bootComplete = true;
+    checkpoint.date = deadline;
+    checkpoint.worldNextUpdate = deadline - 1;
+    checkpoint.loanInterestNext = deadline;
+    checkpoint.missionBoard->offers.clear();
+    checkpoint.worldSchedule->events.clear();
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+    const auto initialPeople = checkpoint.population->people.size();
+    const auto firstBirth = checkpoint.population->nextPersonId;
+
+    for (const bool juryFirst : {true, false}) {
+        auto branch = checkpoint;
+        auto &schedule = *branch.worldSchedule;
+        if (juryFirst) schedule.insertPlotScene(deadline, jury);
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        if (!juryFirst) schedule.insertPlotScene(deadline, jury);
+        const auto storage = saveCampaignBranch(content, branch,
+            juryFirst ? "jury-before-dispatch" : "dispatch-before-jury");
+        auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &world = *game.state();
+        auto equal = game.prepareWorldUpdate();
+        require(equal.dispatchesWorld(), "The Jury equality check did not reach the world scheduler");
+        game.commitSecurity(equal);
+        require(world.worldSchedule == schedule && world.population == branch.population && world.missions == branch.missions,
+                "Jury or NPC dispatch ran at deadline equality");
+
+        world.date = deadline + 1;
+        world.worldNextUpdate = deadline;
+        const auto before = world;
+        auto due = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "The tied Jury selection published before commit");
+        game.commitSecurity(due);
+        const auto *target = world.findPerson(firstBirth);
+        require(world.plotPhase == jury && target && target->targetable && target->agent.has_value() == !juryFirst &&
+                    world.actorFacts(PersonActor{firstBirth})->status == 0 &&
+                    world.population->people.size() == initialPeople + (juryFirst ? 2 : 1),
+                "The Jury and NPC dispatch did not see the expected births");
+        if (juryFirst) {
+            const auto *investigator = world.findPerson(firstBirth + 1);
+            require(target->ratings.uplink.value_or(0) == 0 && investigator && investigator->agent &&
+                        world.actorFacts(PersonActor{investigator->id})->status == 0,
+                    "NPC dispatch did not birth an Agent after Jury created its zero-rank target");
+        }
+        checkJuryAssignment(world, firstBirth, bank);
+        const auto &next = campaignEvent(world, research);
+        const auto earliest = world.date + 4 * 24 * hour;
+        const auto &events = world.worldSchedule->events;
+        require(next.date >= earliest && next.date < earliest + 12 * hour &&
+                    (next.date - earliest) % hour == 0 && next.sequence >= schedule.nextSequence &&
+                    std::ranges::count(events, std::optional{research}, &WorldEvent::plot) == 1 &&
+                    std::ranges::none_of(events, [&](const auto &event) { return event.plot == jury; }) &&
+                    world.worldSchedule->firstDeadline(dispatch) == deadline + 8 * hour,
+                "The tied Jury assignment lost its research successor or the next NPC dispatch");
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+            const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+            if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                event->date <= world.date || event->sequence < schedule.nextSequence ||
+                (juryFirst ? event->sequence <= next.sequence : event->sequence >= next.sequence))
+                throw std::runtime_error("The Jury assignment lost or reordered the successor for " +
+                                         std::string(worldEventKindName(kind)));
+        }
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world), "Reopening changed the Jury target, bank or deadline");
+    }
+}
+
 void verifyJuryScene(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                      const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {4, 8});
+    verifyJuryOrdinaryNotifications(content, reader, world, deadline.date);
     const CompanyWorldSource source{[&] { return loadSessionMask(reader, world.profile.gateway.defcon); },
         [&](std::string_view key) { return reader.read(key); }};
     world.date = deadline.date;
@@ -2467,32 +2585,6 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     };
     const auto missionFor = [](const SessionState &state) {
         return std::ranges::find(state.missions, std::optional<std::uint32_t>{7}, &SessionMission::specialMission);
-    };
-    const auto checkAssignment = [&](const SessionState &state, PersonId id, std::string_view address, std::uint32_t previous = 0) {
-        const auto mission = std::ranges::find_if(state.missions, [&](const auto &row) {
-            return row.specialMission == 7 && row.id != previous;
-        });
-        const auto &person = *state.findPerson(id);
-        const auto &bank = *state.findComputer(address);
-        std::string savedBank;
-        for (int part = 1; part <= 4; ++part) {
-            auto value = state.campaignState.get(baseCampaignOwner, "jury-bank-" + std::to_string(part));
-            require(value && *value >= 0, "The jury bank has a missing or invalid address chunk");
-            for (int byte = 0; byte < 6 && *value != 0; ++byte, *value >>= 8)
-                savedBank.push_back(static_cast<char>(*value & 0xff));
-        }
-        const std::vector links{bank.address, person.localHost};
-        const MessageArguments args{{"person", person.name}, {"home", person.localHost}, {"computer", bank.name},
-                                    {"target", bank.address}, {"contact", std::string("internal@ARC.net")}};
-        require(mission != state.missions.end() && mission->type == 0 && mission->difficulty == 10 &&
-                    mission->payment == 20000 && mission->contact == "internal@ARC.net" && mission->details.arguments == args &&
-                    mission->links == links && mission->codes.empty() &&
-                    std::ranges::all_of(links, [&](const auto &link) { return std::ranges::find(state.links, link) != state.links.end(); }) &&
-                    state.campaignState.get(baseCampaignOwner, "jury-target") == id &&
-                    state.plotPersonNames.at("jury-target") == person.name && savedBank == bank.address &&
-                    state.campaignState.get(baseCampaignOwner, "jury-resolved").value_or(0) == 0,
-                "The jury assignment lost its target, briefing, access or saved evidence");
-        return *mission;
     };
     for (const auto [faction, faith, expected] : {std::tuple{0, 0.5f, 0.2f}, std::tuple{1, 2.5f, 1.5f}}) {
         auto candidate = world;
@@ -2530,7 +2622,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     const auto next = world.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     auto direct = world;
     const auto schedule = run(direct);
-    const auto firstAssignment = checkAssignment(direct, person, bank);
+    const auto firstAssignment = checkJuryAssignment(direct, person, bank);
     require(direct.randomSeed == random.state() && hasDeadline(schedule, 3, next, sequence) &&
                 schedule.pendingPlots == world.worldSchedule->pendingPlots,
             "The ARC jury assignment changed index order, draws or the common successor");
@@ -2544,7 +2636,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     const auto &repeatBank = banks[scaledCampaignDraw(random, banks.size())];
     const auto repeatDeadline = paired.date + 4 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     paired.worldSchedule = run(paired);
-    const auto secondAssignment = checkAssignment(paired, repeatPerson, repeatBank, firstAssignment.id);
+    const auto secondAssignment = checkJuryAssignment(paired, repeatPerson, repeatBank, firstAssignment.id);
     require(secondAssignment.links != firstAssignment.links && paired.missions.size() == direct.missions.size() + 1 &&
                 std::ranges::find(paired.missions, firstAssignment) != paired.missions.end() &&
                 paired.randomSeed == random.state() && hasDeadline(*paired.worldSchedule, 3, next, sequence) &&
@@ -2628,7 +2720,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
                 account->accounts.front().bank == assignment->links.front() &&
                 empty.findComputer(assignment->links.front())->security.type == 8 && fallback.nextSequence == sequence + 1,
             "The empty jury pools did not create a person and a usable bank");
-    checkAssignment(empty, born, assignment->links.front());
+    checkJuryAssignment(empty, born, assignment->links.front());
 
     const auto beforeCollision = shadowed;
     bool rejected = false;
@@ -2652,7 +2744,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
                 assignmentLive->links.size() == 2 &&
                 std::ranges::any_of(world.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 3}; }),
             "The saved jury deadline did not issue the assignment and queue its successor");
-    checkAssignment(world, static_cast<PersonId>(*selected), assignmentLive->links.front());
+    checkJuryAssignment(world, static_cast<PersonId>(*selected), assignmentLive->links.front());
     game.save(storage, content);
     auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
     require(saved.state()->sameWorld(world), "The jury targets, links or deadline changed on reopen");
@@ -7849,7 +7941,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 }
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
-                          Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications,
+                          Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -8920,6 +9012,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 4 Darwin and ordinary notification orders passed\n";
             return;
         }
+        if (scope == StartupScope::Act4JuryNotifications) {
+            verifyJuryOrdinaryNotifications(*shared->content, shared->resources->reader(), state, state.date);
+            std::cout << "Saved Act 4 Jury and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcLaunchNotifications) {
             verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             std::cout << "ARC launch and ordinary notification orders passed\n";
@@ -9581,6 +9678,7 @@ int main(int argc, char **argv) {
             else if (option == "--act3-investigation-notifications") scope = StartupScope::Act3InvestigationNotifications;
             else if (option == "--act4-tracer-notifications") scope = StartupScope::Act4TracerNotifications;
             else if (option == "--act4-darwin-notifications") scope = StartupScope::Act4DarwinNotifications;
+            else if (option == "--act4-jury-notifications") scope = StartupScope::Act4JuryNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
