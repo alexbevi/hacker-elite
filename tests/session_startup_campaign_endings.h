@@ -43,6 +43,8 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
                                                    const SessionState &recovered);
 void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                              const SessionState &partialRecovery);
+void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                             SessionState checkpoint);
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave);
 void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources::Reader &reader,

@@ -54,6 +54,7 @@ using Test::StartupCampaign::require;
 using Test::StartupCampaign::saveCampaignBranch;
 using Test::StartupCampaign::scaledCampaignDraw;
 using Test::StartupCampaign::verifyArcLaunchOrdinaryNotifications;
+using Test::StartupCampaign::verifyCloseWindowOrdinaryNotifications;
 using Test::StartupCampaign::verifyContainmentReportOrdinaryNotifications;
 using Test::StartupCampaign::verifyCounterAttackLaunchRelease;
 using Test::StartupCampaign::verifyGeneratedArcEndingTie;
@@ -6535,6 +6536,7 @@ void continueEarnedGrandTour(GameSession &game, const ContentSet &content, const
         require(opened.state()->sameWorld(branch), "The earned defeat branch changed on reopen");
         GameSession defeatGame;
         defeatGame.publish(opened, content);
+        verifyCloseWindowOrdinaryNotifications(content, reader, *defeatGame.state());
         verifyArcDefeatFromLaunch(defeatGame, content, branchStorage, deadline, std::nullopt);
         const auto &defeated = *defeatGame.state();
         require(defeated.progress == before.progress && defeated.account.balance == before.account.balance &&
@@ -6977,6 +6979,7 @@ void verifyEarnedArunmorRecovery(GameSession &game, const ContentSet &content, c
     require(raid.date == launched.date + 600, "The earned CounterAttack raid lost its ten-minute deadline");
     while (campaignEvent(*game.state(), {5, 5}).date < raid.date)
         dispatch({5, 5});
+    verifyCloseWindowOrdinaryNotifications(content, reader, *game.state());
     dispatch({5, 6});
     reopenEarnedCampaignSave(game, content, reader, storage);
 
@@ -8208,7 +8211,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
-                          Act6InvestigationNotifications,
+                          Act5CloseWindowNotifications, Act6InvestigationNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -9322,6 +9325,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }
             return;
         }
+        if (scope == StartupScope::Act5CloseWindowNotifications) {
+            for (const auto faction : {-1, 1}) {
+                auto checkpoint = state;
+                checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+                checkpoint.worldSchedule->insertPlotScene(state.date, {5, 6});
+                checkpoint.worldSchedule->insertPlotScene(state.date + 60, {5, 5});
+                verifyCloseWindowOrdinaryNotifications(*shared->content, shared->resources->reader(), std::move(checkpoint));
+            }
+            std::cout << "Saved Act 5 close window and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcLaunchNotifications) {
             verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             std::cout << "ARC launch and ordinary notification orders passed\n";
@@ -9989,6 +10003,7 @@ int main(int argc, char **argv) {
             else if (option == "--act5-launch-warning-notifications") scope = StartupScope::Act5LaunchWarningNotifications;
             else if (option == "--act5-outbreak-report-notifications") scope = StartupScope::Act5OutbreakReportNotifications;
             else if (option == "--act6-investigation-notifications") scope = StartupScope::Act6InvestigationNotifications;
+            else if (option == "--act5-close-window-notifications") scope = StartupScope::Act5CloseWindowNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;

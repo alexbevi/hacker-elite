@@ -798,6 +798,8 @@ for the Faith files, Arunmor report and launch warning in both orders. The
 `act5-launch-warning-notifications` case also checks publication of the warning
 and retention of a zero-hour launch. Use `act5-outbreak-report-notifications`
 for the unaligned report and first Act 6 deadline in both saved orders. Use
+`act5-close-window-notifications` for the ARC terminal save and the Arunmor
+raid notice in both orders. Use
 `act6-investigation-notifications` for the statement, verdict and final
 retrospective across both orders. Use
 `directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
@@ -819,7 +821,8 @@ both endings from the earned launch. The victory path reopens after the
 nineteenth infection, uses the issued file in Console for the twentieth, and
 reopens again with the release queued before checking the award.
 A separate save branch lets the deadline expire and
-checks that the assignment and balance survive the defeat. A branch with only
+checks that the assignment and balance survive the defeat. It also ties the
+ARC closure with the ordinary callbacks in both orders. A branch with only
 one free 3 Gq run at launch verifies that Tracker installs and both attachments
 survive reload before the defeat deadline. Each path reopens its terminal save.
 

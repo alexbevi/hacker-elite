@@ -1205,6 +1205,11 @@ deadline. It checks the report, successor order and retained victory after reloa
 Act 5 scene 6 sets the campaign phase, arms the saved recovery gate and
 marks the next recurring outbreak tick to stop. ARC players receive a
 terminal report. Arunmor players receive a raid notice and keep playing.
+The saved closure replay places scene 6 before and after all nine ordinary
+notifications. The ARC report captures the balance at closure, and its checked
+save includes the rest of the batch. The Arunmor raid notice retains its
+order relative to the fee receipt. Both outcomes retain the next outbreak
+deadline and stop flag.
 Each raid sets the same outbreak-stop flag. If two raids occur before the
 next outbreak, one tick consumes the flag. A later tick can spread the
 infection again.

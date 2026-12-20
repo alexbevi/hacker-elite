@@ -110,7 +110,8 @@ callback checks can continue with the existing standalone fixtures.
   findings, federal investigation, Tracer issue and expiry, Darwin issue,
   the Arunmor controlled-test handoff, Jury target selection, Infiltration and
   ShinyHammer issue, the launch warning, GrandTour launch, the outbreak report,
-  CounterAttack outbreak stop, the containment report and the three Act 6
+  the outbreak-window closure, CounterAttack outbreak stop, the containment
+  report and the three Act 6
   investigation reports already have both saved orders. The
   [focused recovery replay](testing/recipes.md#counterattack-resume) checks the
   two CounterAttack callbacks from the earned raid save.

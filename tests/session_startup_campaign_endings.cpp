@@ -325,6 +325,118 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
     }
 }
 
+void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                             SessionState checkpoint) {
+    constexpr PlotScene close{5, 6}, recurrence{5, 5};
+    constexpr std::string_view feeSubject = "org.hackerelite.base:membership-fee.subject";
+    constexpr std::string_view raidSubject = "org.hackerelite.base:plot.revelation-deadline.raid";
+    const auto deadline = campaignEvent(checkpoint, close).date;
+    auto outbreak = campaignEvent(checkpoint, recurrence);
+    // Isolate the closure batch from the next outbreak while retaining its saved event.
+    outbreak.date = std::max(outbreak.date, deadline + 60);
+    const auto faction = checkpoint.campaignState.get(baseCampaignOwner, campaignFactionKey);
+    require(faction == -1 || faction == 1, "The closure replay needs an ARC or Arunmor checkpoint");
+    const bool arc = faction == -1;
+    isolateComputerActivity(checkpoint);
+    checkpoint.date = deadline;
+    checkpoint.worldNextUpdate = deadline - 1;
+    checkpoint.loanInterestNext = deadline;
+    checkpoint.worldSchedule->events = {outbreak};
+    checkpoint.worldSchedule->pendingPlots.clear();
+    checkpoint.worldSchedule->missionDueEnabled = true;
+
+    for (const bool closeFirst : {true, false}) {
+        auto branch = checkpoint;
+        auto &schedule = *branch.worldSchedule;
+        if (closeFirst) schedule.insertPlotScene(deadline, close);
+        for (auto kind : ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        if (!closeFirst) schedule.insertPlotScene(deadline, close);
+        const auto name = std::string(arc ? "arc-close-window" : "arunmor-close-window") +
+            (closeFirst ? "-first" : "-last");
+        const auto storage = saveCampaignBranch(content, branch, name);
+        auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &world = *game.state();
+        auto equal = game.prepareWorldUpdate();
+        require(equal.dispatchesWorld(), "The outbreak window equality tick did not reach the scheduler");
+        game.commitSecurity(equal);
+        require(world.worldSchedule == schedule && world.plotRecoveryGate == branch.plotRecoveryGate &&
+                    world.campaignState == branch.campaignState && !world.obituary,
+                "The outbreak window closed at deadline equality");
+
+        world.date = deadline + 1;
+        world.worldNextUpdate = deadline;
+        const auto before = world;
+        auto ordinary = before;
+        std::erase_if(ordinary.worldSchedule->events, [&](const auto &event) { return event.plot == close; });
+        const auto controlStorage = saveCampaignBranch(content, ordinary, name + "-ordinary-only");
+        auto control = prepareSession(controlStorage, content, ordinary.profile, {}, {}, nullptr, reader);
+        GameSession controlGame;
+        controlGame.publish(control, content);
+        auto update = controlGame.prepareWorldUpdate();
+        controlGame.commitSecurity(update);
+        const auto &ordinaryResult = *controlGame.state();
+
+        auto due = game.prepareWorldUpdate();
+        const auto &candidate = due.state();
+        require(world.sameWorld(before) && candidate.plotPhase == close && candidate.plotRecoveryGate == true &&
+                    candidate.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
+                    candidate.plotVictory == before.plotVictory && candidate.missions == ordinaryResult.missions &&
+                    candidate.progress == ordinaryResult.progress && candidate.account == ordinaryResult.account &&
+                    candidate.randomSeed == ordinaryResult.randomSeed && candidate.worldSchedule == ordinaryResult.worldSchedule &&
+                    campaignEvent(candidate, recurrence) == outbreak,
+                "The outbreak closure prepublished state, dropped ordinary effects or lost the next outbreak");
+        const auto &events = candidate.worldSchedule->events;
+        for (auto kind : ordinaryNotificationKinds) {
+            const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+            if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                event->date <= candidate.date || event->sequence < schedule.nextSequence)
+                throw std::runtime_error("The outbreak closure lost the ordinary successor for " +
+                                         std::string(worldEventKindName(kind)));
+        }
+        const auto notice = [&](std::string_view subject) {
+            return std::ranges::find_if(candidate.messages, [&](const auto &message) {
+                return message.id >= before.mail->nextMessageId && message.date == candidate.date &&
+                    message.subject.key == subject;
+            });
+        };
+        const auto fee = notice(feeSubject);
+        require(fee != candidate.messages.end() && ordinaryResult.account.balance != before.account.balance,
+                "The closure fixture needs an observable ordinary membership fee");
+        if (arc) {
+            const auto balanceAtClosure = closeFirst ? before.account.balance : ordinaryResult.account.balance;
+            require(candidate.obituary && candidate.obituary->reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" &&
+                        candidate.obituary->money == balanceAtClosure && candidate.speed == 0 &&
+                        notice(raidSubject) == candidate.messages.end(),
+                    "The ARC defeat report did not capture the balance at its callback");
+            bool needsSave = false;
+            try {
+                game.commitSecurity(due);
+            } catch (const std::logic_error &) {
+                needsSave = true;
+            }
+            require(needsSave && world.sameWorld(before), "The ARC closure bypassed its terminal save");
+            (void)game.completeTerminal(due, storage, content);
+            const auto saved = storage.load(world.profile, content);
+            auto terminal = prepareTerminalSession(storage, content, world.profile);
+            require(saved && saved->state.sameWorld(world) && terminal &&
+                        terminal->obituary() == world.obituary && terminal->generation() == world.generation,
+                    "Reopening the ARC terminal save lost the defeat or ordinary effects");
+            terminal->verifyCurrent(content);
+        } else {
+            const auto raid = notice(raidSubject);
+            require(!candidate.obituary && candidate.speed == before.speed && raid != candidate.messages.end() &&
+                        (closeFirst ? raid->id < fee->id : fee->id < raid->id),
+                    "The Arunmor raid notice did not retain its order relative to the ordinary fee");
+            game.commitSecurity(due);
+            game.save(storage, content);
+            auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+            require(reopened.state()->sameWorld(world), "Reopening the Arunmor raid lost recovery or ordinary effects");
+        }
+    }
+}
+
 void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Reader &reader,
                                  const SessionState &firstSave) {
     auto fixture = firstSave;
