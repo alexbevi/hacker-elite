@@ -88,6 +88,68 @@ OnboardingProfile checkpoint(const ContentSet &content, const fs::path &home) {
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     return profile;
 }
+void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::path &root) {
+    const auto content = ContentSet::load({base, root / "timed"}, &data);
+    const auto home = root / "mission-deadline-profiles";
+    const auto profile = checkpoint(content, home);
+    const SessionStorage storage(home);
+    auto opening = prepareSession(storage, content, profile, [&](ScriptCancellation token) {
+        return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                             SessionRandom(12345), token);
+    });
+    GameSession live;
+    live.publish(opening, content);
+    auto &world = *live.state();
+    world.bootComplete = true;
+    world = prepareMissionContributions(content, world);
+    auto &board = *world.missionBoard;
+    auto offer = board.offers.back();
+    std::vector<std::uint32_t> ids{offer.mission.id};
+    for (int i = 0; i < 2; ++i) {
+        offer.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
+        board.offers.push_back(offer);
+        ids.push_back(offer.mission.id);
+    }
+    const auto due = world.date + 5;
+    for (const auto id : ids) assignMissionOffer(content, world, id, std::nullopt, {});
+    const auto deadlines = [](const SessionState &state) {
+        std::vector<std::uint32_t> result;
+        for (const auto &event : state.worldSchedule->events)
+            if (event.mission) result.push_back(*event.mission);
+        return result;
+    };
+    require(deadlines(world) == ids && world.worldSchedule->firstDeadline(WorldEventKind::MissionDeadline) == due,
+            "Lua deadline lost assignment identity or equal-time insertion order");
+    SessionMail mail(content);
+    const auto paidId = ids.back();
+    auto send = mail.prepareSend(world, {"internal@Uplink.net", "Report", "Attached",
+        FileData{"timed.dat", 1, 2}, {{paidId, "Timed assignment"}}}, "en");
+    auto paid = mail.prepare(send.state);
+    ids.pop_back();
+    require(paid.completed == 1 && deadlines(paid.state) == ids,
+            "Completion left an outstanding deadline for a paid job");
+    world = std::move(paid.state);
+    const auto tick = [](GameSession &session, std::uint32_t now) {
+        auto &state = *session.state();
+        state.date = now;
+        state.worldNextUpdate = now - 1;
+        auto pending = session.prepareWorldUpdate();
+        session.commitSecurity(pending);
+    };
+    tick(live, due);
+    require(deadlines(*live.state()) == ids, "An assignment expired on its exact deadline");
+    live.save(storage, content);
+    auto restored = prepareSession(storage, content, profile, {});
+    GameSession reopened;
+    reopened.publish(restored, content);
+    require(deadlines(*reopened.state()) == ids, "Restoring reordered or lost equal-time deadlines");
+    tick(live, due + 1);
+    tick(reopened, due + 1);
+    require(live.state()->sameWorld(*reopened.state()) && deadlines(*live.state()).empty() &&
+                live.state()->missions.size() == 1,
+            "Authored expiry repeated payment, left an assignment or diverged after restart");
+}
+
 void boundaries(const IcuData &data, const fs::path &base, const fs::path &root) {
     const auto content = ContentSet::load({base}, &data);
     auto profile = checkpoint(content, root / "boundaries");
@@ -424,6 +486,7 @@ int main(int argc, char **argv) {
         if (argc == 7) process(data, base, root, fs::path(argv[5]).string(), std::stoul(argv[6]));
         else {
             boundaries(data, base, root); joint(data, base, root);
+            contributionDeadlines(data, base, root);
             pairedHousekeeping(data, base, root);
             process(data, base, root, "default", 0); process(data, base, root, "custom", 0);
         }

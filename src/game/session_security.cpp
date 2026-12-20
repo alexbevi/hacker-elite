@@ -330,7 +330,7 @@ struct SessionSecurityChange::Data {
     std::vector<SecurityBreachObservation> breaches;
     std::vector<NpcAttemptObservation> npcAttempts;
     std::vector<NpcDispatchObservation> npcDispatches;
-    std::vector<std::uint32_t> expiredFines;
+    std::vector<std::uint32_t> expiredFines, expiredContributions;
     std::size_t fineRequests = 0;
     std::string fineExpiryProvider, fineFailureProvider;
     std::vector<MailDispatch::Investigation> fileInvestigations;
@@ -746,6 +746,12 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                     effects.generated = true;
                     effects.npcBorn = effects.npcBorn || (after.population && after.population->people.size() > people);
                     schedule.insert(event.kind, _generation.nextDeadline(event.date));
+                } else if (event.kind == WorldEventKind::MissionDeadline) {
+                    const auto mission = std::ranges::find(after.missions, *event.mission, &SessionMission::id);
+                    if (mission != after.missions.end()) {
+                        effects.expiredContributions.push_back(mission->id);
+                        after.missions.erase(mission);
+                    }
                 } else if (event.kind == WorldEventKind::MissionDueCheck) {
                     std::vector<std::uint32_t> missionIds;
                     missionIds.reserve(after.missions.size());
@@ -2090,6 +2096,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->npcAttempts = std::move(scheduled.npcAttempts);
         data->npcDispatches = std::move(scheduled.npcDispatches);
         data->expiredFines = std::move(scheduled.expiredFines);
+        data->expiredContributions = std::move(scheduled.expiredContributions);
         data->fineRequests = scheduled.fineRequests;
         if (!data->expiredFines.empty()) {
             data->fineExpiryProvider = owner->_content->behavior(fineExpiryTarget).provider;
@@ -2739,10 +2746,13 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
     }
     for (const auto id : d.plot.expiredSpecialAssignments)
         HE_DEBUG(1, Debug::Component::Mission, "Campaign assignment expired id=%u", id);
+    for (const auto id : d.expiredContributions)
+        HE_DEBUG(1, Debug::Component::Mission, "Authored assignment expired id=%u", id);
     if (d.completed) {
         for (const auto &mission : d.before->missions)
             if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end() &&
                 std::ranges::find(d.expiredFines, mission.id) == d.expiredFines.end() &&
+                std::ranges::find(d.expiredContributions, mission.id) == d.expiredContributions.end() &&
                 std::ranges::find(d.plot.expiredSpecialAssignments, mission.id) == d.plot.expiredSpecialAssignments.end())
                 HE_DEBUG(1, Debug::Component::Mission, "Mission completed id=%u", mission.id);
         HE_DEBUG(1, Debug::Component::Mission, "Mission outcomes committed completed=%u remaining=%zu uplink-score=%d neuromancer-score=%d rank=%u credit=%u",

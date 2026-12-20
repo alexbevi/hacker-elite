@@ -398,6 +398,26 @@ void assignMissionOffer(const ContentSet &content, SessionState &state, std::uin
     // before invoking the balance rule.
     offers.erase(found);
     state.missions.push_back(mission);
+    if (mission.definition) {
+        const auto definition = content.missions().find(*mission.definition);
+        require(definition != content.missions().end(), "Missing mission definition during assignment");
+        const auto selected = content.behavior(definition->second);
+        if (const auto deadline = selected.declaration.exports.find("deadline");
+            deadline != selected.declaration.exports.end()) {
+            using enum ScriptKind;
+            require(!selected.declaration.stateSchema &&
+                        deadline->second.arguments == std::vector{Integer} && deadline->second.result == Integer,
+                    "Invalid mission deadline export");
+            auto instance = content.activate(definition->second, {}, cancellation);
+            const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
+            const auto time = std::get<std::int64_t>(instance->invoke("deadline", args, cancellation));
+            if (time != 0) {
+                require(state.worldSchedule && time > state.date && time <= UINT32_MAX,
+                        "Mission deadline requires a prepared schedule and a future date");
+                state.worldSchedule->insertMissionDeadline(static_cast<std::uint32_t>(time), mission.id);
+            }
+        }
+    }
     if (upfront)
         state = preparePlayerBalanceChange(content, state, *upfront, paymentDescription, std::move(cancellation));
     grantPlayerMissionAccess(state, mission);

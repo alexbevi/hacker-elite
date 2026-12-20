@@ -60,7 +60,7 @@ class SessionSecurity {
         PlotEffects plot{};
         std::vector<NpcAttemptObservation> npcAttempts;
         std::vector<NpcDispatchObservation> npcDispatches;
-        std::vector<std::uint32_t> expiredFines;
+        std::vector<std::uint32_t> expiredFines, expiredContributions;
         std::size_t fineRequests = 0;
     };
     EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,

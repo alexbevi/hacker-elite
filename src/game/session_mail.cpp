@@ -183,6 +183,10 @@ void applyMailEffects(SessionState &after, const MailEvaluation &result, Applied
     const auto removed =
         std::erase_if(after.missions, [&](const auto &mission) { return removedIds.contains(mission.id); });
     if (removed != removedIds.size()) throw std::runtime_error("Removed mission is missing");
+    if (after.worldSchedule && !removedIds.empty())
+        std::erase_if(after.worldSchedule->events, [&](const WorldEvent &event) {
+            return event.mission && removedIds.contains(*event.mission);
+        });
     applied = {result.hidden.size(), result.completed.size(), result.failed.size()};
 }
 void applyMailReplies(SessionState &after, std::vector<MailResponse> responses) {

@@ -7,8 +7,30 @@ import subprocess
 import sys
 import tempfile
 
+from catalog_fixture import write_json
+from mission_board import mission_pack
+
+
+def timed_pack(timed):
+    mission_pack(timed, "timed")
+    path = timed / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["behaviors"]["sample.flow"]["exports"].update({
+        "deadline": {"function": "deadline", "arguments": ["integer"], "result": "integer"},
+        "evaluate": {"function": "evaluate", "arguments": ["string", "string", "boolean"],
+                     "result": "boolean"},
+    })
+    write_json(path, manifest)
+    script = timed / "scripts/flow.lua"
+    script.write_text(script.read_text().rstrip().removesuffix("}") +
+                      ", deadline = function(date) return date + 5 end"
+                      ", evaluate = function(requested, submitted, encrypted) "
+                      "return requested == submitted and not encrypted end }\n")
+
+
 
 def fixtures(root, base):
+    timed_pack(root / "timed")
     model = json.loads((base / 'manifest.json').read_text())
     native = (base / 'scripts/mission_expiry.lua').read_text()
     custom = (native.replace('host.expire_logs(now - 57600 * 60)', 'host.expire_logs(now - 86400)')

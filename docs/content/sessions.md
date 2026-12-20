@@ -2673,7 +2673,12 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 142. Body 142 can store one
+Structural conversion accepts bodies 1 through 143. Body 143 can store a
+`mission-deadline` event with its Player assignment ID. There is at most one
+such event for an active authored assignment. The event retains its date and
+insertion sequence after reopening.
+
+Body 142 can store one
 signed 64-bit `rule_state` on an accepted authored mission. Each instance owns
 its value. Absence is distinct from zero. An offer or a built-in assignment
 cannot carry this field. Body 141 can store

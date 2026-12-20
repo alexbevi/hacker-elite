@@ -2126,6 +2126,14 @@ the qualified definition and links the target. Errors, cancellation and
 capacity limits discard the candidate board. Restore retains saved offers
 without invoking this callback.
 
+An optional `deadline(accepted_at: integer) -> integer` export chooses an
+absolute game date when the Player accepts the assignment. Zero declines
+expiry. A nonzero date must follow acceptance. C++ saves it with the
+assignment ID in the world schedule. Equal dates follow insertion order.
+The assignment expires when the world reaches a date strictly past its
+deadline. Recipient mail settles before due events in the same sweep.
+Completion and abandonment remove the pending deadline with the assignment.
+
 ### Automatic admission
 
 MS1 adds the selected admit export. It returns exactly accepted, contact-required,

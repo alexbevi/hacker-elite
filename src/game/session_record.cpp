@@ -1344,6 +1344,7 @@ Json scheduleJson(const WorldSchedule &schedule) {
     for (const auto &event : schedule.events) {
         Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
         if (event.agent) item["agent"] = *event.agent;
+        if (event.mission) item["mission"] = *event.mission;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal,
             event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
@@ -1384,10 +1385,12 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool hardware = kind == "hardware-warning" || kind == "hardware-install";
             const bool plot = kind == "plot-scene";
             const bool exchange = kind == "gateway-exchange";
+            const bool missionDeadline = kind == "mission-deadline";
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
                 version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
-                version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
+                version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr,
+                version >= 143 && missionDeadline ? "mission" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                     WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
@@ -1397,7 +1400,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck,
                     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::PlotScene,
-                    WorldEventKind::GatewayExchange})
+                    WorldEventKind::GatewayExchange, WorldEventKind::MissionDeadline})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
@@ -1408,7 +1411,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
-                    item.at("sequence").is_number_unsigned());
+                    (!missionDeadline || version >= 143) && item.at("sequence").is_number_unsigned());
             std::optional<PlotScene> scene;
             if (plot) {
                 const auto &payload = item.at("plot");
@@ -1423,7 +1426,8 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
                 robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
                 hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene,
-                exchange ? std::optional(exchangeValue(item.at("exchange"))) : std::nullopt};
+                exchange ? std::optional(exchangeValue(item.at("exchange"))) : std::nullopt,
+                missionDeadline ? std::optional(unsigned32(item.at("mission"))) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
     const auto pendingValue = [](const Json &pending) {
@@ -2097,6 +2101,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
             version = 141;
         if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.ruleState.has_value(); }))
             version = 142;
+        if (value.worldSchedule && value.worldSchedule->firstDeadline(WorldEventKind::MissionDeadline))
+            version = 143;
         std::vector<std::uint8_t> bytes;
         {
             const Json body{{"version", version}, {"encoding", "UTF-8"},
@@ -2122,7 +2128,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 142))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 143))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

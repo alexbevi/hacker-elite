@@ -477,6 +477,7 @@ void SessionState::validate(const ContentSet &content) const {
         const auto interest = worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
         require(interest && loanInterestNext == interest);
         bool hasMissionDueCheck = false;
+        std::set<std::uint32_t> missionDeadlines;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::PlotScene) {
                 require(campaignPrograms.has_value());
@@ -492,6 +493,10 @@ void SessionState::validate(const ContentSet &content) const {
                 require(companyGrowthFactsKnown(*this));
             } else if (event.kind == WorldEventKind::OfferExpiry) {
                 require(missionBoard.has_value());
+            } else if (event.kind == WorldEventKind::MissionDeadline) {
+                const auto mission = std::ranges::find(missions, *event.mission, &SessionMission::id);
+                require(mission != missions.end() && mission->definition &&
+                        missionDeadlines.insert(*event.mission).second);
             } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
                 require(npcWorld.has_value());
             } else if (event.kind == WorldEventKind::NpcMissionAttempt) {

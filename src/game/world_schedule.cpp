@@ -32,11 +32,15 @@ void validateText(std::string_view value, std::size_t maximum) {
 }
 void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
+    require((event.kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
     require((event.kind == WorldEventKind::PlotScene) == event.plot.has_value());
     require((event.kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
     require((event.kind == WorldEventKind::HardwareWarning || event.kind == WorldEventKind::HardwareInstall) ==
             event.hardware.has_value());
     switch (event.kind) {
+    case WorldEventKind::MissionDeadline:
+        require(*event.mission && !event.agent && !event.seizure && !event.legal);
+        break;
     case WorldEventKind::GatewayExchange:
         require(!event.agent && !event.seizure && !event.legal);
         event.exchange->validate();
@@ -94,6 +98,7 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::LoanInterest: return "loan-interest";
     case WorldEventKind::MissionGeneration: return "mission-generation";
+    case WorldEventKind::MissionDeadline: return "mission-deadline";
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::MembershipFee: return "membership-fee";
@@ -140,6 +145,10 @@ void GatewayExchange::validate() const {
     require(!definition.empty() && maxCpus > 0 && maxCpus <= 32 && maxMemory > 0 &&
             maxMemory <= 65536 && maxSecurity <= 256 && value >= 0);
     validateText(definition, 127);
+}
+void WorldSchedule::insertMissionDeadline(std::uint32_t date, std::uint32_t mission) {
+    require(std::ranges::none_of(events, [mission](const auto &event) { return event.mission == mission; }));
+    insert(WorldEvent{.kind=WorldEventKind::MissionDeadline, .date=date, .sequence=nextSequence, .mission=mission});
 }
 void WorldSchedule::insertGatewayExchange(std::uint32_t date, GatewayExchange order) {
     require(std::ranges::none_of(events, [](const auto &event) { return event.exchange.has_value(); }));
