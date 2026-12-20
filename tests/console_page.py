@@ -50,6 +50,31 @@ if __name__ == '__main__':
     host.schedule_scene(date + 10, 8, 1)
     return nil
 end}''')
+        for name, enabled in (("outbreak-release", True), ("outbreak-silent", False)):
+            pack = root / name
+            manifest = gameplay_pack(pack)
+            manifest["id"] = "org.example." + name
+            manifest["requires"] += ["plot-outbreak-v2", "campaign-state-v1"]
+            if enabled:
+                manifest["requires"].append("plot-outbreak-release-v1")
+            manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+            declaration = copy.deepcopy(model["behaviors"]["world.plot-outbreak"])
+            declaration["script"] = "scripts/flow.lua"
+            manifest["behaviors"] = {"outbreak": declaration}
+            manifest["replacements"] = {"org.hackerelite.base:world.plot-outbreak": "outbreak"}
+            write_json(pack / "manifest.json", manifest)
+            scene = 5 if enabled else 7
+            release = "host.revelation_release()" if enabled else ""
+            (pack / declaration["script"]).write_text(f"""
+return {{observe = function(date, address, active, attempts)
+    if active == 20 then
+        host.schedule_scene(date + 10, 5, {scene})
+        {release}
+    end
+    return nil
+end}}
+""")
+
         for name, outcome in [('cleanup-notice', 'return nil'), ('cleanup-encoded', 'return nil'),
                               ('cleanup-error', 'error("late cleanup error")')]:
             folder = root / name

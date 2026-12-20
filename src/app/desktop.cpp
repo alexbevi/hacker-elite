@@ -156,12 +156,6 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _headerView = std::make_unique<HudHeaderView>(renderer, fonts, shared.assets->theme, *_header);
     _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
-    constexpr std::string_view outbreak = "org.hackerelite.base:world.plot-outbreak";
-    const auto selected = content.providers().find(outbreak);
-    const auto scene = content.providers().find(plotSceneTarget);
-    if (initial.worldSchedule && selected != content.providers().end() && selected->second == outbreak &&
-        scene != content.providers().end() && scene->second == plotSceneTarget)
-        _nextReleaseSequence = initial.worldSchedule->nextSequence;
     _candidate = &initial;
     try {
         dispatch("entry", entry == Entry::GatewayExchanged ? "upgrade" :
@@ -3639,15 +3633,10 @@ void Desktop::update(std::uint32_t now) {
     _buttons.updateTooltip(now);
 }
 void Desktop::serviceRevelationRelease() {
-    if (!_nextReleaseSequence || !live()) return;
-    const auto &state = *_session->state();
-    if (state.obituary || !state.worldSchedule) return;
-    const auto &schedule = *state.worldSchedule;
-    // The initial cursor skips restored events. New entries can share a deadline.
-    const auto firstNew = std::exchange(*_nextReleaseSequence, schedule.nextSequence);
-    if (firstNew >= schedule.nextSequence) return;
-    for (const auto &event : schedule.events) {
-        if (event.sequence < firstNew || event.plot != PlotScene{5, 7}) continue;
+    if (!live()) return;
+    const auto releases = _session->takeRevelationReleases();
+    if (_session->state()->obituary) return;
+    for (std::size_t i = 0; i < releases; ++i) {
         try {
             _sounds.stage(PlaySound{"sounds/revelation.wav", .25f});
             _sounds.preparePublication();

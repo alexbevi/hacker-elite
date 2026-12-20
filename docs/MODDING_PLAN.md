@@ -31,7 +31,6 @@ it removes a concrete burden without weakening validation. Avoid a bulk rewrite.
 | Slice | After | Change and acceptance |
 | --- | --- | --- |
 | S2. Remove manual address packing | — | Update the [Jury scene](../packs/org.hackerelite.base/scripts/plot_scene.lua) and [reply](../packs/org.hackerelite.base/scripts/plot_delivery_reply.lua) together. Read an old four-chunk save and a new capture. Verify the same target, evidence and settlement in [the Jury cases](../tests/session_startup.cpp#L2429) of `campaign-startup-contract`. Keep legacy decoding at the compatibility boundary. |
-| E2. Consume the outcome | — | Remove [Desktop's provider and scene checks](../src/app/desktop.cpp#L159) when the outcome drives the task and cue. In `console-page-contract`, verify base and opted-in custom releases, a silent unrelated scene and no duplicate launch after reload. C++ retains timing and audio. |
 
 ## Compatibility and author tools
 

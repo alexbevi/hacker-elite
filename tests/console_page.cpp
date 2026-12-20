@@ -1277,10 +1277,10 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     Desktop desktop(renderer, *fixture.shared, game, launched, now, Desktop::Entry::Restored);
     desktop.start(now);
     constexpr ConsoleRequest execute{.action = ConsoleAction::Run, .directory = ConsoleDirectory::User, .program = "revelation"};
-    const auto prepareInfection = [&](GameSession &active, const std::string &target) {
+    const auto prepareInfection = [&](GameSession &active, const std::string &target, const ContentSet &selection) {
         auto &bank = *std::ranges::find(active.state()->hosts, target, &SessionHost::address)->files;
         require(bank.insert(issued).has_value(), "Cannot stage the issued GrandTour executable at the target");
-        auto route = active.prepareConnection({"127.0.0.1", target}, true, content);
+        auto route = active.prepareConnection({"127.0.0.1", target}, true, selection);
         require(route.connected(), "Could not connect to the GrandTour target");
         active.commitConnection(route);
         auto login = active.prepareAuthentication("admin", "outbreak-fixture");
@@ -1292,6 +1292,36 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
     for (int count = 1; count <= 21; ++count) {
         const auto target = "30.50.60." + std::to_string(count);
         if (count == 20) {
+            auto originalSelection = std::move(fixture.shared->content);
+            for (const auto name : {"outbreak-release", "outbreak-silent"}) {
+                const bool emits = std::string_view(name) == "outbreak-release";
+                fixture.shared->content = std::make_unique<const ContentSet>(
+                    ContentSet::load({base, root / name}, &fixture.shared->data));
+                const auto &selected = *fixture.shared->content;
+                const auto dir = root / (std::string(name) + "-profile");
+                fs::copy(fixture.home, dir, fs::copy_options::recursive);
+                const SessionStorage selectedStorage(dir);
+                auto checkpoint = launched;
+                selectedStorage.save(checkpoint, selected);
+                auto candidate = prepareSession(selectedStorage, selected, checkpoint.profile, {}, {}, nullptr,
+                                                fixture.shared->resources->reader());
+                GameSession custom;
+                custom.publish(candidate, selected);
+                Desktop view(renderer, *fixture.shared, custom, *custom.state(), now, Desktop::Entry::Restored);
+                view.start(now);
+                view.takeSoundCommands();
+                auto command = prepareInfection(custom, target, selected);
+                custom.commitConsole(command);
+                view.update(now + 1);
+                require(!view.takeError() && releaseCues(view) == (emits ? 1 : 0) &&
+                            bool(custom.tasks()->first("Revelation")) == emits &&
+                            std::ranges::any_of(custom.state()->worldSchedule->events, [&](const auto &event) {
+                                return event.plot == PlotScene{5, emits ? 5u : 7u} && event.date == deadline;
+                            }),
+                        "The Desktop inferred a release from a scene or ignored an explicit custom outcome");
+            }
+            fixture.shared->content = std::move(originalSelection);
+
             SessionMail mail(content);
             auto unaligned = mail.prepareAbandonment(launched, mission.id).state;
             unaligned.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
@@ -1305,7 +1335,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
             GameSession outbreak;
             outbreak.publish(unalignedOpening, content);
             {
-                auto rejected = prepareInfection(outbreak, target);
+                auto rejected = prepareInfection(outbreak, target, content);
                 require(rejected.outcome() == ConsoleOutcome::Disconnected && outbreak.takeRevelationReleases() == 0,
                         "An unpublished outbreak exposed a release outcome");
             }
@@ -1318,7 +1348,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
                         std::ranges::count_if(events, victoryEvent) == 1 && !pending.obituary &&
                         pending.campaignState.get(baseCampaignOwner, "revelation-released") == 1,
                     "The release required an ARC affiliation or a GrandTour assignment");
-            auto second = prepareInfection(outbreak, "30.50.60.21");
+            auto second = prepareInfection(outbreak, "30.50.60.21", content);
             outbreak.commitConsole(second);
             require(outbreak.takeRevelationReleases() == 2 && outbreak.takeRevelationReleases() == 0 &&
                         std::ranges::count_if(pending.worldSchedule->events, [&](const auto &event) {
@@ -1347,7 +1377,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
             const auto terminal = unalignedStorage.load(resumed.profile, content);
             require(terminal && terminal->state.sameWorld(resumed), "The unaligned release ending changed on reopen");
         }
-        auto command = prepareInfection(game, target);
+        auto command = prepareInfection(game, target, content);
         require(command.outcome() == ConsoleOutcome::Disconnected &&
                     launched.plotInfections->size() == static_cast<std::size_t>(count - 1),
                 "The prepared GrandTour launch changed the live infection list");

@@ -234,23 +234,20 @@ the starter gateway replacement and disconnect, even without a self-destruct
 device. Desktop retires that task after publication and restores the
 disconnected gateway controls.
 
-The built-in outbreak queues [GrandTour's terminal scene](sessions.md#grandtour-victory)
-after a qualifying infection. Once that insertion publishes, Desktop starts
-a transient Revelation task at the saved campaign version, selects it in
-the CPU panel and queues `sounds/revelation.wav`. Each new insertion has
-its own task, including entries with the same deadline. Desktop starts its
-cursor at the loaded queue's next identity, so pending deadlines reopen
-without reviving their launch tasks or sounds. Teardown owns the tasks
-with the rest of the session.
+The base outbreak schedules [GrandTour's terminal scene](sessions.md#grandtour-victory)
+and requests a release with `host.revelation_release()` after a qualifying
+infection. The selected `world.plot-outbreak` provider can opt in through
+`plot-outbreak-release-v1` with `plot-outbreak-v2`. Its observe callback can
+request one release per invocation. A failed or rejected proposal publishes
+no release. The committed outcomes are transient and are cleared when the
+session is replaced or restored. Equal deadlines can publish separate
+outcomes.
 
-Selected `world.plot-outbreak` providers declaring `plot-outbreak-release-v1`
-and `plot-outbreak-v2` can request one `host.revelation_release()` per
-observation. Checked publication exposes each accepted release as a transient
-session outcome. Failed proposals and restored schedules publish no outcomes.
-
+Desktop consumes each committed release, starts a transient Revelation task
+at the saved campaign version, selects its CPU row and queues
+`sounds/revelation.wav`. Other scheduled scenes do not start a task.
 The CPU label uses `org.hackerelite.base:revelation-release.ui.task.title`.
-This path recognizes scene 5/7 with the built-in outbreak and scene
-providers selected. The inspected Linux launch had a gated burst renderer
+The inspected Linux launch had a gated burst renderer
 whose visibility button was never created on cold launch.
 [Native release path](../evidence/ordinary-missions.md#grand-tour-victory)
 
