@@ -75,8 +75,10 @@ callback checks can continue with the existing standalone fixtures.
   also verifies expiry of a generated offer while retaining its mainframe.
   The [generated record-offer checks](content/missions.md#ordinary-generation-context)
   cover expiry and saved NPC attempts for academic, Social Security and
-  criminal-record offers. Check the same saved transitions for generated
-  ALL-file theft and deletion offers next.
+  criminal-record offers. The [ALL-file theft](content/missions.md#live-all-theft-generation)
+  and [deletion](content/missions.md#live-all-deletion-generation) checks
+  verify expiry of generated offers. Follow those offers through NPC uptake
+  and the saved file attempt next.
 
 ## Native fidelity gates
 

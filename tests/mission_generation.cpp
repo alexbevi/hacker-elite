@@ -10,6 +10,7 @@
 #include "game/session_security.h"
 #include "profiles/onboarding_identity.h"
 #include "financial_world_fixture.h"
+#include "generated_offer_expiry_fixture.h"
 #include "mission_generation_world_fixture.h"
 #include <algorithm>
 #include <array>
@@ -958,6 +959,14 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             if(!deletion)require(state.findHost(objective->delivery)&&state.findComputer(objective->delivery),"ALL delivery was not published");
             if(name=="custom")require(state.missionBoard->offers[0].mission.payment==777,"Parent bypassed selected ALL child");
             state.uplinkRating=16;
+            if (name == "native") {
+                const auto expiryHome = root / "generated-all-expiry-profiles";
+                fs::copy(home, expiryHome, fs::copy_options::recursive);
+                const SessionStorage expiryStorage(expiryHome);
+                auto checkpoint = state;
+                expiryStorage.save(checkpoint, content);
+                Test::verifyGeneratedOfferExpiry(content, resources.reader(), expiryStorage, checkpoint);
+            }
             auto internal=session.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);
             session.commitConnection(internal);
             auto login=session.prepareAuthentication(profile.registration.name,profile.registration.password);

@@ -429,6 +429,8 @@ and [empty-pool source births](../../tests/all_deletion_birth.py) cover default
 and independently selected providers, same-company rejection, resource/capacity
 boundaries, rollback and logging equality. Mainframe and LAN generation retain
 their native type adjustments.
+A separate save keeps the generated deletion offer at 30 days and expires it
+after the cutoff. The source, its files and the next expiry survive reopening.
 The [paid deletion journey](../../tests/all_deletion_journey.py) checks default/custom
 captured and newborn ordinary type-2 sources through real Password Breaker and
 File Deleter tasks, retries before destruction news, saved pending flags, scheduled
@@ -549,6 +551,9 @@ rational/binary32 child oracle with single-file work, source files and RNG.
 [Live dispatch checks](../../tests/all_theft_dispatch.py) cover selected children,
 opening, protected/type-mask targets, no-job draw order, failure/rollback, stale
 publication, logging equality and fresh-process recurrence.
+The saved expiry branch preserves the generated offer at the 30-day cutoff,
+then removes it and rejects a prepared Accept. The source files, delivery
+account and next expiry remain after reopening.
 [Empty-pool checks](../../tests/all_theft_birth.py) cover selected target birth,
 same-employer retention, later target visibility, company rejection draws,
 account authority, failure/capacity/stale guards and saved opening. These synthetic checks
