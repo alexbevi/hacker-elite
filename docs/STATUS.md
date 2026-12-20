@@ -27,8 +27,6 @@ and [test-selection policy](TESTING.md).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.
-- Verify remote [Security page toggles](evidence/criminal-authentication.md#remote-security-settings)
-  under the administrator grant.
 - Account closure remains open. See
   [account management](content/financial-world.md#opening-an-additional-bank-account).
 - See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending

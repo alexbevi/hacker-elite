@@ -296,7 +296,7 @@ struct SessionSecurityChange::Data {
     bool changedComputerLogs = false;
     PlotEffects plot{};
     bool generated = false, passiveDisconnect = false, npcBorn = false;
-    bool console = false;
+    bool console = false, administratorToggle = false;
     std::uint32_t completed = 0;
     struct CaughtRules {
         std::int32_t action;
@@ -1808,6 +1808,16 @@ SessionConnectionChange GameSession::prepareMainframeConnection(std::vector<std:
     return result;
 }
 SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation) {
+    return std::move(*prepareSystemFlags(request, nullptr, std::move(cancellation)));
+}
+std::optional<SessionSecurityChange> GameSession::prepareSystemToggle(std::size_t index,
+                                                                    const SecuritySystemState &expected) {
+    if (!permitsRemote(RemoteOperation::AdministerHost))
+        throw std::logic_error("Device toggle requires current administrator access");
+    return prepareSystemFlags({std::span(&index, 1)}, &expected, {});
+}
+std::optional<SessionSecurityChange> GameSession::prepareSystemFlags(SecurityDisableRequest request,
+    const SecuritySystemState *toggle, ScriptCancellation cancellation) {
     if ((cancellation && cancellation->load()) || !_state || !_state->bootComplete || !_authentication ||
         !_authentication->checkActive() || !securityComputer() ||
         _security->_epoch == UINT64_MAX)
@@ -1833,9 +1843,43 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
             throw std::invalid_argument("System disable index is outside its captured scope or repeated");
         selected[index] = true;
     }
+    if (toggle) {
+        const auto index = request.systems.front();
+        const auto &systems = existing->second->systems;
+        if (local || systems[index] != *toggle)
+            throw std::logic_error("Device toggle no longer matches its captured slot");
+        const auto running = [](const SecuritySystemState &system) {
+            return system.enabled && !system.bypassed;
+        };
+        const auto proxy = std::ranges::any_of(systems, [&](const auto &system) {
+            return system.type == 1 && running(system);
+        });
+        const auto otherMonitor = std::ranges::any_of(systems, [&](const auto &system) {
+            return &system != &systems[index] && system.type == 4 && running(system);
+        });
+        constexpr auto target = "org.hackerelite.base:security.device-toggle";
+        const auto &content = *_security->_content;
+        const auto selectedRule = content.behavior(target);
+        const auto decision = selectedRule.declaration.exports.find("decide");
+        const std::vector signature{ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean,
+                                    ScriptKind::Boolean, ScriptKind::Boolean};
+        if (!selectedRule.requirements.contains("security-device-toggle-v1") || selectedRule.declaration.stateSchema ||
+            selectedRule.declaration.exports.size() != 1 || decision == selectedRule.declaration.exports.end() ||
+            decision->second.arguments != signature || decision->second.result != ScriptKind::String)
+            throw std::logic_error("Invalid security device toggle contract");
+        auto rule = content.activate(target, {}, cancellation);
+        const std::array<ScriptValue, 5> args{std::int64_t(toggle->type), toggle->enabled, toggle->bypassed,
+                                             proxy, otherMonitor};
+        const auto outcome = std::get<std::string>(rule->invoke("decide", args, cancellation));
+        if (outcome == "denied") return {};
+        if (outcome != "toggle" && outcome != "trace")
+            throw std::logic_error("Invalid security device toggle outcome");
+        request.trace = outcome == "trace";
+    }
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this;
     data->event = request.trace ? SecurityEvent::TraceRequest : SecurityEvent::SystemsChanged;
+    data->administratorToggle = toggle != nullptr;
     data->inputs = SessionSecurityChange::Data::Inputs(*_state);
     data->owner = _security;
     data->revision = _revision;
@@ -1848,7 +1892,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     data->target = static_cast<std::size_t>(std::ranges::find(_state->hosts, address, &SessionHost::address) - _state->hosts.begin());
     const auto position = static_cast<std::size_t>(computer - _state->companyWorld->computers.data());
     auto &after = data->after->companyWorld->computers[position];
-    for (const auto index : request.systems) after.security.systems[index].enabled = false;
+    for (const auto index : request.systems) after.security.systems[index].enabled = toggle && !toggle->enabled;
     auto description = existing->second;
     if (after.security != computer->security) {
         description = _security->_rule.describe(address, _security->_bank, &after.security, _security->initializedFacts(address));
@@ -2277,6 +2321,7 @@ SessionSecurityChange GameSession::prepareCurrentAccount(const FinancialAccountR
 }
 void GameSession::validateSecurityPublication(const SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
+        (change._data->administratorToggle && !permitsRemote(RemoteOperation::AdministerHost)) ||
         !_security->_rule.checkActive() || (!change._data->logs.empty() && !_security->_logs.checkActive()) ||
         (change._data->console && !_security->_console.checkActive()) ||
         (change._data->computers && change._data->computers->reset && !_security->_reset.checkActive()) ||

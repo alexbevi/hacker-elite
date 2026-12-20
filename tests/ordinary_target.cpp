@@ -39,6 +39,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const std::string scenario : {"copy", "reader", "limited", "custom-denial", "private", "trusted",
                                        "offline", "bad-menu", "bad-files", "missing-bank", "admin", "admin-denied",
                                        "admin-logs-denied", "admin-bad-menu", "admin-bad-logs", "admin-stale", "admin-deletion",
+                                       "admin-toggle", "admin-toggle-proxy", "admin-toggle-custom",
                                        "host-pages", "host-pages-custom"}) {
         std::cout << "Checking ordinary target " << scenario << std::endl;
         const auto home = root / (scenario + "-profiles");
@@ -50,7 +51,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             "--pack", utf8(root / "ordinary-administrators")};
         if (scenario == "custom-denial" || scenario == "bad-menu" || scenario == "bad-files" || scenario == "reader" ||
             scenario == "admin-denied" || scenario == "admin-logs-denied" || scenario == "admin-bad-menu" ||
-            scenario == "admin-bad-logs" || scenario == "host-pages-custom")
+            scenario == "admin-bad-logs" || scenario == "host-pages-custom" || scenario == "admin-toggle-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         std::vector<char *> argv;
         for (auto &arg : args) argv.push_back(arg.data());
@@ -71,7 +72,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             auto state = createSession(*shared->content, profile, source.mask(), SessionRandom(12345), token);
             state.population.emplace();
             state.financial.emplace();
-            return prepareCompanyWorld(*shared->content, state, source, token);
+            auto world = prepareCompanyWorld(*shared->content, state, source, token);
+            if (scenario == "admin-toggle-proxy") {
+                auto computer = std::ranges::find(world.companyWorld->computers, std::string(target), &SessionComputer::address);
+                require(computer != world.companyWorld->computers.end(), "Missing toggle test endpoint");
+                computer->security.systems.push_back({1, 1, true, false});
+            }
+            return world;
         }, {}, &source, shared->resources->reader());
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
@@ -277,6 +284,43 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         encodeSessionRecord(*session.state(), *shared->content) == before &&
                         *session.remotePrincipal() == principal,
                     "Security did not show the canonical monitor level or changed authority/world");
+            if (scenario.starts_with("admin-toggle")) {
+                const auto status = button("securityscreen_systemstatus 0");
+                if (scenario != "admin-toggle") {
+                    click(status->id());
+                    require(desktop->messages().visible() && status->caption == "Enabled" &&
+                                encodeSessionRecord(*session.state(), *shared->content) == before,
+                            "Denied device toggle changed the page or world");
+                    continue;
+                }
+                auto stopTrace = session.prepareSecurity(SecurityEvent::EndTrace);
+                session.commitSecurity(stopTrace);
+                require(!session.security()->progress.tracing, "Toggle fixture failed to clear its login trace");
+                click("securityscreen_systemlevel 0");
+                require(status->caption == "Enabled", "Passive device level became actionable");
+                auto staleToggle = session.prepareSystemToggle(0, session.securityComputer()->systems[0]);
+                require(staleToggle.has_value(), "Cannot stage competing device toggle");
+                click(status->id());
+                require(status->caption == "Disabled" && !session.securityComputer()->systems[0].enabled &&
+                            !session.security()->progress.tracing,
+                        "Disabling the last running Monitor started a trace or left its status enabled");
+                const auto disabled = encodeSessionRecord(*session.state(), *shared->content);
+                bool rejected = false;
+                try { session.commitSecurity(*staleToggle); }
+                catch (const std::logic_error &) { rejected = true; }
+                require(rejected && encodeSessionRecord(*session.state(), *shared->content) == disabled,
+                        "Stale toggle changed an already-published device");
+                session.save(*shared->sessions, *shared->content);
+                const auto stored = shared->sessions->load(profile, *shared->content);
+                require(stored && !stored->state.findComputer(target)->security.systems[0].enabled,
+                        "Ordinary save/reload lost the disabled device flag");
+                click(status->id());
+                require(status->caption == "Enabled" && session.securityComputer()->systems[0].enabled &&
+                            session.security()->progress.tracing,
+                        "Enabling the Monitor did not trace from the post-toggle state");
+                require(*session.remotePrincipal() == principal, "Device toggle changed the authenticated grant");
+                continue;
+            }
             const auto level = button("securityscreen_systemlevel 0");
             click("securityscreen_close");
             advance(1000);

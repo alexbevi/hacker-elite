@@ -12,6 +12,7 @@
     "opening-delivery-v1",
     "opening-registration-v1",
     "session-clock-v2",
+    "security-device-toggle-v1",
     "bank-loan-borrowing-v2",
     "bank-loan-repayment-v2",
     "bank-loan-terms-v1",
@@ -380,6 +381,17 @@
             "boolean",
             "boolean"
           ],
+          "result": "string"
+        }
+      }
+    },
+    "security.device-toggle": {
+      "script": "scripts/security_device_toggle.lua",
+      "state_schema": null,
+      "exports": {
+        "decide": {
+          "function": "decide",
+          "arguments": ["integer", "boolean", "boolean", "boolean", "boolean"],
           "result": "string"
         }
       }

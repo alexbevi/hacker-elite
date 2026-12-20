@@ -3171,6 +3171,9 @@
     "remote.criminal.menu.records.label": "Search Records",
     "remote.criminal.menu.logs.label": "View Logs",
     "remote.criminal.menu.security.label": "Security",
+    "remote.security.toggle.title": "Device change blocked",
+    "remote.security.toggle.denied": "This device cannot be changed right now.",
+    "remote.security.toggle.tooltip": "Change this device's enabled state",
     "remote.security.subtitle": "Security settings",
     "remote.security.none": "No security systems installed",
     "remote.security.level": {

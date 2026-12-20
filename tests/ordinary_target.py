@@ -69,6 +69,16 @@ return nil end}""")
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text(source)
     auth_manifest = manifest
+    folder = root / "admin-toggle-custom"
+    toggle = gameplay_pack(folder)
+    toggle["dependencies"] = {"org.hackerelite.base": model["version"]}
+    toggle["requires"].append("security-device-toggle-v1")
+    declaration = copy.deepcopy(model["behaviors"]["security.device-toggle"])
+    declaration["script"] = "scripts/flow.lua"
+    toggle["behaviors"] = {"toggle": declaration}
+    toggle["replacements"] = {"org.hackerelite.base:security.device-toggle": "toggle"}
+    write_json(folder / "manifest.json", toggle)
+    (folder / "scripts/flow.lua").write_text('return {decide=function() return "denied" end}')
     folder = root / "host-pages-custom"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"org.hackerelite.base": model["version"]}

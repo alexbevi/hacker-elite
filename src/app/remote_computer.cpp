@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_computer.h"
 #include "app/security_system_text.h"
+#include <map>
+#include <type_traits>
 #include "game/access_codes.h"
 #include <algorithm>
 #include <ctime>
@@ -145,6 +147,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::string company;
     std::optional<RemoteMenuAccess> access;
     std::vector<RemoteText> text;
+    std::map<std::size_t, std::shared_ptr<Button>> securityButtons;
+    std::vector<SecuritySystemState> securitySlots;
     std::vector<std::shared_ptr<Button>> rows, icons;
     std::array<std::unique_ptr<ImageTexture>, 4> textures;
     std::unique_ptr<LoginInput> input;
@@ -496,6 +500,37 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 ++index;
             }
     }
+    CatalogSelection securityText(std::string_view key) const {
+        return shared->content->catalogs().lookup(shared->locale, "org.hackerelite.base:remote.security." + std::string(key));
+    }
+    CatalogSelection deviceStatus(const SecuritySystemState &system) const {
+        return securityText(system.bypassed ? "bypassed" : system.enabled ? "enabled" : "disabled");
+    }
+    void toggleDevice(std::size_t slot, std::size_t textIndex, Button &button) {
+        if (!live() || !session->state()->speed || controls.messages().visible())
+            return;
+        try {
+            auto &expected = securitySlots.at(slot);
+            auto change = session->prepareSystemToggle(slot, expected);
+            if (!change) {
+                controls.showError(securityText("toggle.title"), securityText("toggle.denied"), now);
+                return;
+            }
+            auto value = expected;
+            value.enabled = !value.enabled;
+            auto prepared = prepareRemoteText(shared->data, shared->assets->fonts, deviceStatus(value),
+                                               RemoteTextStyle::Button, button.bounds, reference);
+            auto caption = prepared.text;
+            if (!live()) throw std::logic_error("Security page retired before device publication");
+            session->commitSecurity(*change);
+            static_assert(std::is_nothrow_swappable_v<RemoteText>);
+            std::swap(text[textIndex], prepared);
+            button.caption.swap(caption);
+            expected = value;
+        } catch (const std::exception &why) {
+            error = why.what();
+        }
+    }
     void securitySettings() {
         constexpr std::string_view securityPrefix = "org.hackerelite.base:remote.security.";
         const auto &catalogs = shared->content->catalogs();
@@ -517,7 +552,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         constexpr int rowsPerColumn = 22;
         constexpr int firstY = 124;
         constexpr int rowHeight = 25;
-        const int count = static_cast<int>(computer->systems.size());
+        securitySlots = computer->systems;
+        const int count = static_cast<int>(securitySlots.size());
         const bool compact = count > rowsPerColumn;
         const int nameWidth = compact ? 80 : 144;
         const int levelWidth = compact ? 61 : 90;
@@ -532,9 +568,19 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             show("securityscreen_systemlevel" + row, catalogs.format(shared->locale,
                  std::string(securityPrefix) + "level", {{"level", std::int64_t(system.level)}}),
                  {x + nameWidth, y, levelWidth, rowHeight});
-            show("securityscreen_systemstatus" + row,
-                 read(system.bypassed ? "bypassed" : system.enabled ? "enabled" : "disabled"),
-                 {x + nameWidth + levelWidth, y, statusWidth, rowHeight});
+            const auto textIndex = text.size();
+            const bool supported = shared->content->providers().contains("org.hackerelite.base:security.device-toggle");
+            auto status = show("securityscreen_systemstatus" + row, deviceStatus(system),
+                               {x + nameWidth + levelWidth, y, statusWidth, rowHeight},
+                               supported ? RemoteTextStyle::Button : RemoteTextStyle::ClippedText);
+            if (supported) {
+                status->tooltip = securityText("toggle.tooltip").message.text;
+                buttons->validateTooltip(status->tooltip);
+                securityButtons.emplace(textIndex, status);
+                action(status, [weak = self, slot = static_cast<std::size_t>(i), textIndex](Button &button) {
+                    if (const auto s = weak.lock()) s->toggleDevice(slot, textIndex, button);
+                });
+            }
         }
         const int closeY = std::max(259, firstY + std::min(count, rowsPerColumn) * rowHeight + 12);
         auto close = show("securityscreen_close", read("close"), {330, closeY, 112, 20}, RemoteTextStyle::Button);
@@ -745,13 +791,15 @@ void RemoteComputerPage::draw() {
         ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
     } restore{s.renderer, clipped, previous};
     if (s.welcome || s.campaignVersions || s.security) {
-        for (const auto &part : s.text) {
+        for (std::size_t i = 0; i < s.text.size(); ++i) {
+            const auto &part = s.text[i];
             if (part.style == RemoteTextStyle::Button) {
                 check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
-                s.backgrounds.button(part.bounds,
-                                     s.buttons->state(s.buttons->get(s.security ? "securityscreen_close" :
-                                         s.campaignVersions ? "campaign-versions-close" :
-                                         "messagescreen_click 1 " + s.route.back())));
+                const auto device = s.securityButtons.find(i);
+                const auto control = device != s.securityButtons.end() ? device->second :
+                    s.buttons->get(s.security ? "securityscreen_close" : s.campaignVersions ? "campaign-versions-close" :
+                                   "messagescreen_click 1 " + s.route.back());
+                s.backgrounds.button(part.bounds, s.buttons->state(control));
             }
             s.painter.draw(part);
         }

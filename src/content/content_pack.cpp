@@ -146,6 +146,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "academic-access-v1",
     "academic-record-v1",
     "bank-loan-interest-v3",
+    "security-device-toggle-v1",
     "bank-loan-borrowing-v1",
     "bank-loan-borrowing-v2",
     "bank-loan-repayment-v1",
@@ -836,6 +837,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("log-trace-v2") && !gameplay) fail(context, "log-trace-v2 requires behaviors-v1");
     if (features.contains("bank-transfer-v1") && !gameplay) fail(context, "bank-transfer-v1 requires behaviors-v1");
     if (features.contains("bank-transfer-access-v1") && !gameplay) fail(context, "bank-transfer-access-v1 requires behaviors-v1");
+    if (features.contains("security-device-toggle-v1") && !gameplay) fail(context, "security-device-toggle-v1 requires behaviors-v1");
     if ((features.contains("bank-loan-borrowing-v1") || features.contains("bank-loan-borrowing-v2")) && !gameplay)
         fail(context, "bank loan borrowing requires behaviors-v1");
     if ((features.contains("bank-loan-repayment-v1") || features.contains("bank-loan-repayment-v2")) && !gameplay)

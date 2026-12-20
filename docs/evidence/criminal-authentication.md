@@ -210,17 +210,30 @@ Security entry on the company Admin menu and uses screen type 17 on page 5.
 `SecurityScreenInterface::Create` (0x080afd60) puts each device's type, level
 and status in separate fields. At 0x080aff31 it reads the level from device
 offset +0x08 and passes it to `snprintf` with the `level %d` string at
-0x081a0b05. The native Close callback returns to the source menu. Native
-`StatusClick` (0x080b03f0) also performs mutations.
+0x081a0b05. The native Close callback returns to the source menu. Create registers
+`StatusClick` (`0x080b03f0`) for the device row. The callback resolves the
+current page's computer and its indexed system. An absent computer or slot
+asserts. A running Proxy denies the action before any mutation.
+`Security::IsRunning` (`0x0811e310`) requires a matching type with its enabled
+flag set and its bypass flag clear.
 
-Hacker Elite's [RemoteComputerPage](../../src/app/remote_computer.cpp) uses
-the current grant epoch and the existing selected `host.admin` permission
-to display a read-only snapshot of names, levels and states from the session's
-security description. Closing returns to the originating menu. The
-`remote.security.*` catalog supplies the captions. Device toggling remains
-open. The [criminal](../../tests/criminal_entry.cpp) and
-[company](../../tests/ordinary_target.cpp) fixtures check the actual menu
-controls and read-only publication.
+`SecuritySystem::Enable` (`0x0811f620`) and `Disable` (`0x0811f630`) change
+only the enabled flag. After flipping it, StatusClick checks whether any
+Monitor is running. If one is, `Connection::BeginTrace` (`0x0811fe60`)
+requests a trace when the target has a positive trace-action value and a trace is
+not already active. It preserves an active trace. StatusClick clears the
+page's refresh timestamp after an accepted toggle. `SecuritySystem::Save`
+(`0x0811f760`) stores the enabled and bypass flags independently.
+
+Read-only inspection used `/Linux/uplink.bin.x86`, SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`
+and Ghidra revision `1792877132011:0c9fe5fc:15`, which already had
+unsaved annotations. No native execution was used for this check.
+
+The [standalone toggle contract](../content/security.md#administrator-device-toggles)
+describes the selected rule, checked publication and scope. The standalone
+page exposes a status control on each row. The original registers all three
+row fields for the same action.
 
 ## Decypher work and screen lifetime
 

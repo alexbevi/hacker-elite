@@ -537,6 +537,7 @@ public:
     std::optional<SessionSecurityChange> updateWorld(std::optional<std::uint32_t> now = {});
     // A selected tool supplies indices and a semantic trace request. The command
     // preflights canonical flags, derived security and copied account authority.
+    std::optional<SessionSecurityChange> prepareSystemToggle(std::size_t index, const SecuritySystemState &expected);
     SessionSecurityChange prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation = {});
     SessionSecurityChange prepareSecurityReset(ScriptCancellation cancellation = {});
     // Select a different known Player account while preserving connection/grants.
@@ -915,6 +916,8 @@ private:
                                    const ContentSet &content);
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     void publishAuthentication(SessionAuthentication &authentication) noexcept;
+    std::optional<SessionSecurityChange> prepareSystemFlags(SecurityDisableRequest request,
+        const SecuritySystemState *toggle, ScriptCancellation cancellation);
     SessionHighSecurityChange prepareSecurityPageChange(std::shared_ptr<HighSecurityPresentation> view,
         ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed = {});
     SessionHighSecurityChange prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,

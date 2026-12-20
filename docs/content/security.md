@@ -801,6 +801,28 @@ tracing rather than re-enabling it. Selected credential/reset recurrence and the
 playable Proxy task remain later work. [Native mapping and checks](../evidence/proxy-disable.md#ms8d3a2b-consistent-system-publication)
 record the supported scope.
 
+### Administrator device toggles
+
+The Security page can request a change to an existing device through the
+current `host.admin` grant. The session resolves the captured device slot
+against the connected computer and rechecks world, grant and security scope
+on publication. It persists the enabled flag in the existing record and
+preserves the live bypass flag. A stale or denied request changes neither
+device nor trace state.
+
+The host-free `org.hackerelite.base:security.device-toggle` behavior requires
+`security-device-toggle-v1` and a null state schema. Its `decide(type: integer,
+enabled: boolean, bypassed: boolean, proxy_running: boolean,
+other_monitor_running: boolean) -> string` export returns `denied`, `toggle`
+or `trace`. The default rejects a running Proxy. Otherwise it evaluates
+Monitor coverage after the change. A trace result uses the selected existing
+trace-request rule with the updated device description. Invalid results and
+provider failures reject the whole change. The enabled flag and trace
+candidate publish together through the checked system publication above.
+
+[Native evidence](../evidence/criminal-authentication.md#remote-security-settings)
+records the original callback and save fields.
+
 ### Selected security reset candidates
 
 `org.hackerelite.base:world.security-reset` requires security-reset-v3 and

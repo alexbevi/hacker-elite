@@ -1637,9 +1637,10 @@ View logs/page 3, Security/page 5, Console/page 8 and Exit/page 1 identities.
 The first three rows use selected logs.read, host.admin and console.open
 permissions, respectively. Exit is C++ navigation to the authenticated main menu;
 it grants no operation. Security displays device names, numeric levels and
-states under the current administrator grant. Close returns to the Admin menu.
-The Global Criminal Database exposes the same read-only page from its main
-menu under `host.admin`. [Native Security evidence](../evidence/criminal-authentication.md#remote-security-settings).
+states under the current administrator grant. Use the status control to
+request a [device toggle](security.md#administrator-device-toggles).
+Close returns to the Admin menu. The Global Criminal Database exposes the
+same page from its main menu under `host.admin`.
 Console uses the shared [command interface](../../src/app/console_page.h).
 RemoteComputerPage captures the grant epoch for this submenu, so replacement
 authentication with the same principal still retires its actions.
