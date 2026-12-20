@@ -1,13 +1,24 @@
 # Implementation audit
 
-**55% of supported capabilities are complete (22/40).** The checklist covers
-the full game beyond the migration and tutorial milestones. See the
-[mission plan](docs/MISSIONS_PLAN.md) for open mission work.
+| Measure | Coverage | How it is counted |
+| --- | ---: | --- |
+| Strict completion | **55%** | 22 of 40 supported capabilities are Done. |
+| Estimated playable coverage | **≈83%** | Partial credit brings the total to 33.05 of 40. |
 
-**22 Done, 18 Partial, 0 Open.** Done means the stated scope is implemented
-with recorded checks. Partial means a usable subset. Open means no usable
-implementation. Each supported row has equal weight. Only Done earns credit.
-This measures capability coverage, not effort or full native parity.
+**22 Done, 18 Partial, 0 Open.** Each supported capability has equal weight.
+Done means the stated scope is implemented with recorded checks and earns full
+credit in both measures. Open means no usable implementation and earns none.
+Partial means a usable subset and earns credit only in the playable estimate.
+
+The estimate reflects how much of each capability a player can use, based on
+the evidence below. The weights are judgments. Neither measure predicts
+remaining effort or establishes native parity.
+
+| Partial credit | Playable scope | Audit rows |
+| ---: | --- | --- |
+| 85% | Main journeys work through completion and payment. Some variants remain. | 23, 24 |
+| 65% | Core interactions work, with gaps in tools, routes or outcomes. | 18, 19, 20, 21, 26, 31, 32, 33, 34 |
+| 50% | Selected journeys work. Major branches or operations remain. | 27, 28, 29, 30, 35, 36, 39 |
 
 **Original Uplink save import and IRC are permanently out of scope.**
 Rows 40 and 42 keep their IDs for reference and do not count toward the total.
@@ -75,6 +86,10 @@ parity. Cocoa walkthrough, physical input/IME, the reported Tutorial CPU-row
 failure and audible intro stutter remain acceptance work.
 
 **Next:** further mission families, general player transfers and their legal
-consequences, then NPC/plot work. Each capability-changing
-slice updates its affected rows, totals and rounded `100 × done / supported` percentage
-under [the working agreement](AGENTS.md#finish-and-commit).
+consequences, then NPC/plot work. See the [mission plan](docs/MISSIONS_PLAN.md).
+
+When a capability changes, update its row and reassess its partial credit
+against the recorded evidence. Keep each Partial row in exactly one group.
+Divide Done and the sum of playable credits by the supported row count, then
+round both percentages to the nearest whole number. See the
+[working agreement](AGENTS.md#finish-and-commit).
