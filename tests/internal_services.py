@@ -104,7 +104,8 @@ def variants(root, base, test_machine=False):
     (folder / "scripts/flow.lua").write_text(source)
     for name,key in [("administration-cypher-failure","remote.internal.cypher.subtitle"),
                      ("administration-menu-failure","remote.internal.admin.logs.label"),
-                     ("administration-logs-failure","remote.logs.header.action")]:
+                     ("administration-logs-failure","remote.logs.header.action"),
+                     ("administration-files-failure","remote.files.header.filename")]:
         manifest,_=translation_fixture(root / name, namespace="org.hackerelite.base",locale="en",
             messages={key:message("private-admin-marker\ninvalid")},replaces=[key])
         manifest["dependencies"]={"org.hackerelite.base":model["version"]}
@@ -196,6 +197,7 @@ if __name__ == "__main__":
                     color = [40 + index * 30, 70, 90] if family == "audioon" else [50, 80 + index * 30, 100]
                     (root / f"graphics/software/{family}{suffix}.tif").write_bytes(
                         tiff(20, 13, 3, bytes(color) * 20 * 13))
+            (root / "graphics/software/cpy.tif").write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
             (root / "graphics/software/dec.tif").write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
             (root / "graphics/software/log.tif").write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
             for name, width, height in [("userid",220,120),("proceed",80,15),("proceed_h",80,15),("proceed_c",80,15)]:

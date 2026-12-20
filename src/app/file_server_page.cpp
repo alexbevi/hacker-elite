@@ -84,7 +84,8 @@ struct FileServerPage::State {
         const auto selected = connectedRemoteComputerKind(game, *state);
         if (!selected || (*selected != RemoteComputerKind::TestMachine && *selected != RemoteComputerKind::CompanyInternal &&
             *selected != RemoteComputerKind::FileServer && *selected != RemoteComputerKind::PlotPersonal && *selected != RemoteComputerKind::Mainframe &&
-            *selected != RemoteComputerKind::LanMainServer))
+            *selected != RemoteComputerKind::LanMainServer &&
+            (*selected != RemoteComputerKind::Uplink || pending || choice)))
             throw std::logic_error("Remote computer has no supported file-server screen");
         kind = *selected;
         if (const auto *owner = game.lanMainServerPage(); kind == RemoteComputerKind::LanMainServer && owner)
@@ -380,6 +381,9 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
         const auto label = s.kind == RemoteComputerKind::PlotPersonal
             ? (i ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:public-service.plot-personal.topic.files.title")
                  : shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.title", {{"owner", s.company}}))
+            : s.kind == RemoteComputerKind::Uplink
+            ? shared.content->catalogs().lookup(shared.locale,
+                i ? "org.hackerelite.base:remote.files.subtitle" : "org.hackerelite.base:remote.internal.title")
             : s.kind == RemoteComputerKind::LanMainServer
             ? shared.content->catalogs().lookup(shared.locale,
                 i ? "org.hackerelite.base:remote.company.files.subtitle" : "org.hackerelite.base:remote.lan-main-server.title")
@@ -473,7 +477,10 @@ void FileServerPage::draw() {
     if (!s.started || s.current() || s.retainedOnLan())
         s.preflight(*s.page, s.rows, s.scroll.get(), s.scrollView.get());
 }
-bool FileServerPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
+bool FileServerPage::takeMenuRequest() {
+    auto &s = *_state;
+    return std::exchange(s.returning, false) && (s.current() || s.retainedOnLan());
+}
 std::optional<std::string> FileServerPage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> FileServerPage::registrations() const {
     auto result = _state->controls.registrations();

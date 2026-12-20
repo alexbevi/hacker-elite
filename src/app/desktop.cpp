@@ -803,7 +803,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                      destination() == "internal-services")
                 _effect = Effect::Gateways;
             else if (permitted && *_remoteOperation == RemoteOperation::ListFiles &&
-                     (destination() == "test-machine" || destination() == "company-internal" || destination() == "mainframe" || _session->lanMainServerPage()))
+                     (destination() == "test-machine" || destination() == "company-internal" || destination() == "mainframe" ||
+                      _session->lanMainServerPage() ||
+                      (destination() == "internal-services" && _computer->isAdministration())))
                 _effect = Effect::Files;
             else if (permitted && *_remoteOperation == RemoteOperation::AdministerHost &&
                      (destination() == "company-internal" || destination() == "stock-market") && !_computer->isAdministration()) {
@@ -918,6 +920,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
         } else throw std::runtime_error("Host records return requires a company or bank menu");
+    } else if (source == "file-server" && action == "menu" && destination() == "internal-services") {
+        if (!_files || !_session->remotePrincipal())
+            throw std::logic_error("Internal Services files require their current administrator grant");
+        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
+        _effect = Effect::Administration;
     } else if (source == "file-server" && action == "menu" && destination() == "plot-personal") {
         const auto *principal = _session->remotePrincipal();
         if (!_files || !principal) throw std::logic_error("Personal files return requires its current connection");

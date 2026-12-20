@@ -54,7 +54,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
+    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-files-failure", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale",
                                 "connection-offline",
@@ -567,6 +567,83 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 get(exitId)->caption=="Main Menu" && encodeSessionRecord(*session.state(),*shared->content)==beforeProceed,
                 "Administration menu lost native row/page/caption order, full grant or no-write Proceed");
             if (std::string_view(scenario)=="administration") capture("uplink-administration.bmp");
+            if (caseName == "administration" || caseName == "administration-files-failure") {
+                const std::string filesId = "menuscreentext 0 14 " + address;
+                const std::string closeFiles = "fileserverscreen_click 2 " + address;
+                const auto savedMenu = get(filesId);
+                const auto principal = *session.remotePrincipal();
+                const auto epoch = session.remoteAccessEpoch();
+                const auto &host = *session.state()->findHost(address);
+                require(host.files && host.files->memory().size() == 100 &&
+                            host.files->atMemory(0) && host.files->atMemory(0)->data.title == "Uplink_Agent_List",
+                        "Selected initialization did not supply the Internal Services bank");
+                const auto remoteBank = *host.files;
+                const auto logs = [&]() -> const AccessLogBank & { return *session.state()->findComputer(address)->logs; };
+                const auto originalLogs = logs();
+                const auto beforeFiles = encodeSessionRecord(*session.state(), *shared->content);
+                click(filesId);
+                if (caseName == "administration-files-failure") {
+                    require(get(filesId) == savedMenu && !get(closeFiles) && desktop.messages().visible() &&
+                                encodeSessionRecord(*session.state(), *shared->content) == beforeFiles,
+                            "Failed file page preflight changed menu, files or logs");
+                    continue;
+                }
+                require(get(closeFiles) && !get(filesId) &&
+                            get("fileserverscreen_file 0")->caption.starts_with("Uplink_Agent_List") &&
+                            logs().entries().size() == originalLogs.entries().size() + 1 &&
+                            logs().entries().back().visible->data[0] == "Accessed fileserver",
+                        "Administration did not open the selected server or append its entry log");
+                key(SDLK_ESCAPE);
+                require(get(filesId) && !get(closeFiles) && *session.remotePrincipal() == principal &&
+                            session.remoteAccessEpoch() == epoch, "File Server Escape replaced the administrator grant");
+                desktop.update(now += 1200);
+                click(filesId);
+                const auto launch = [&](std::string_view category, std::string_view title) {
+                    click("hud_software"); desktop.update(now += 1000);
+                    click(category); desktop.update(now += 1000);
+                    for (const auto &row : desktop.buttons().drawing())
+                        if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(title)) {
+                            click(row.button->id());
+                            return;
+                        }
+                    throw std::runtime_error("Installed software missing from launcher");
+                };
+                launch("hud_swmenu 1", "File_Copier");
+                const auto copy = session.tasks()->first("File_Copier");
+                require(bool(copy), "File Copier did not launch");
+                const auto suffix = std::to_string(copy.instance);
+                click("filecopier_progress " + suffix);
+                const auto rowLogs = logs().entries().size();
+                click("fileserverscreen_file 0");
+                require(logs().entries().size() == rowLogs + 1 &&
+                            logs().entries().back().visible->data[0].value_or("").find("Uplink_Agent_List") != std::string::npos,
+                        "Agent List selection omitted its scoped row log");
+                for (unsigned i = 0; i < 200 && session.fileCopier(copy) &&
+                         session.fileCopier(copy)->phase != FileCopierPhase::Destination; ++i)
+                    desktop.update(now += 110);
+                require(session.fileCopier(copy) && session.fileCopier(copy)->phase == FileCopierPhase::Destination,
+                        "Agent List download did not complete");
+                click("hud_memory");
+                const auto &gateway = session.state()->gateway.files;
+                const auto slot = gateway.findPlacement(remoteBank.atMemory(0)->data);
+                require(slot.has_value(), "Gateway has no free slot for Agent List");
+                click("memory_block " + std::to_string(*slot));
+                const auto *local = gateway.atMemory(*slot);
+                require(local && local->data == remoteBank.atMemory(0)->data &&
+                            session.state()->findHost(address)->files == remoteBank,
+                        "File Copier changed the source or lost executable metadata");
+                click("filecopier_close " + suffix);
+                launch("hud_swmenu 10", "Uplink_Agent_List");
+                const auto directory = session.tasks()->first("Uplink_Agent_List");
+                require(directory && get("agent_directory_title " + std::to_string(directory.instance)),
+                        "Copied executable did not launch Agent Directory");
+                click("agent_directory_close " + std::to_string(directory.instance));
+                click(closeFiles);
+                require(get(filesId) && !get(closeFiles) && *session.remotePrincipal() == principal &&
+                            session.remoteAccessEpoch() == epoch && files(home) == saved,
+                        "File Server Close changed the administrator grant or saved implicitly");
+                desktop.update(now += 1200);
+            }
             click(logsId);
             if (std::string_view(scenario)=="administration-logs-failure") {
                 require(get(logsId) && !get("logscreen_close") && desktop.messages().visible(), "Failed Logs preflight replaced administration");

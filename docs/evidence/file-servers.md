@@ -196,6 +196,22 @@ after page preflight for menu entry, including from a LAN main server.
 `org.hackerelite.base:access-log.file-server`. The dedicated UserID path keeps
 the entry in its authentication candidate.
 
+### Uplink Internal Services administrator File Server
+
+In `/Linux/uplink.bin.x86` at Ghidra revision `1792877132011:0c9fe5fc:41`,
+`WorldGenerator::GenerateUplinkInternalServicesSystem` (`0x0815f5e0`)
+gives administrator menu 2 a File Server row at security threshold 1.
+It routes to page 14, a GenericScreen subtype 6 with next page 2.
+`FileServerScreenInterface::CloseClick` (`0x0809b360`) uses the current
+computer and configured next page. Escape (`0x0809b450`) invokes Close.
+Opening and selecting rows use the same File Server callbacks as other hosts.
+
+The constructor gives the computer a 100-slot bank and places the Agent
+Directory reader before nine encrypted data parts. It skips part 4.
+The [selected opening provider](../../packs/org.hackerelite.base/scripts/session_initialize.lua)
+already prepares these records. This was a static check of the configured route,
+shared callbacks and initial bank.
+
 ### File row access
 
 Linux `FileServerScreenInterface::FileClick` at `0x0809af70` and macOS

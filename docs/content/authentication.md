@@ -1568,6 +1568,20 @@ controls and timing. Screen preparation failure keeps the preceding UI/model.
 This supplies connection restrictions for initialized and ordinary type-2
 target routes. C++ presents the accepted canonical target as described below.
 
+### Internal Services administrator File Server
+
+The authenticated Internal Services Admin menu opens the computer's existing
+File Server bank when the selected `files.list` permission allows it.
+The default requires security 1. Entry records the normal paired access log
+after successful page preparation. File rows use the same Firewall check,
+access logs and targeting as other File Servers. With File Copier, the player
+can copy the reader to gateway Memory and launch
+[Agent Directory](tasks.md#agent-directory) from the software menu.
+
+Close or Escape returns to the Admin menu under the same grant. A failed page
+preparation keeps the preceding menu and leaves the bank and logs intact.
+[Native page and bank evidence](../evidence/file-servers.md#uplink-internal-services-administrator-file-server).
+
 ### Dedicated file-server interface
 
 ComputerLayout::FileServer is a captured C++ layout fact. File-server factory
