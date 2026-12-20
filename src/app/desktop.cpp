@@ -473,7 +473,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage("desktop.destination.unavailable");
         else if (action == "done" && _bankCustomer)
             _effect = Effect::PublicService;
-        else if (action == "account" || action == "menu" || ((action == "statement" || action == "transfer") && _bankCustomer)) {
+        else if (action == "account" || action == "menu" || ((action == "statement" || action == "transfer" || action == "repayment") && _bankCustomer)) {
             _nextBank = action;
             _effect = Effect::BankPage;
         } else
@@ -1242,9 +1242,10 @@ void Desktop::installBankPage(std::uint32_t now) {
     std::unique_ptr<LogScreenPage> statement;
     std::unique_ptr<BankTransferPage> transfer;
     const auto &shared = *_shared;
-    if (_nextBank == "transfer") {
+    if (_nextBank == "transfer" || _nextBank == "repayment") {
         if (!customer) throw std::logic_error("Transfers require a canonical customer login");
-        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now);
+        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now,
+                                                     _nextBank == "repayment");
         transfer->draw();
     } else if (_nextBank == "statement") {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
@@ -3252,7 +3253,9 @@ void Desktop::consume(std::uint32_t now) {
     if (_account) {
         if (auto error = _account->takeError())
             record("desktop.bank-account", *error);
-        if (_account->takeMenuRequest())
+        if (_account->takeRepaymentRequest())
+            request("bank", "repayment", now);
+        else if (_account->takeMenuRequest())
             request("bank", "menu", now);
     }
     if (_finance) {

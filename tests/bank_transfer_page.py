@@ -35,6 +35,20 @@ def fixtures(root, base):
             (folder / 'scripts/flow.lua').write_text(source)
         write_json(folder / 'manifest.json', pack)
 
+    for name, result in [('repayment-decline', 'return false'),
+                         ('repayment-invalid', 'return true'),
+                         ('repayment-error', 'error("transfer-ui-private")')]:
+        folder = root / ('transfer-' + name)
+        pack = gameplay_pack(folder)
+        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['requires'].append('bank-loan-repayment-v1')
+        rule = copy.deepcopy(model['behaviors']['bank.loan-repayment'])
+        rule['script'] = 'scripts/flow.lua'
+        pack['behaviors'] = {'rule': rule}
+        pack['replacements'] = {'org.hackerelite.base:bank.loan-repayment': 'rule'}
+        (folder / 'scripts/flow.lua').write_text(f'return {{allows = function() {result} end}}')
+        write_json(folder / 'manifest.json', pack)
+
 
 if __name__ == '__main__':
     binary, data, base = [Path(p).resolve() for p in sys.argv[1:4]]

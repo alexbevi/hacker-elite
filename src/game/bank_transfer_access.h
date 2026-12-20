@@ -11,7 +11,7 @@ struct BankTransferAccessFacts {
 };
 BankTransferAccess bankTransferAccess(const ContentSet &content, BankTransferAccessFacts facts,
                                      ScriptCancellation cancellation = {});
-enum class SessionBankTransferOutcome { Transferred, Refused, Unsupported, AccessDenied, ProxyDenied };
+enum class SessionBankTransferOutcome { Transferred, Refused, Unsupported, AccessDenied, ProxyDenied, Repaid };
 class GameSession;
 // The session outlives this command. Publication never reruns either selected rule.
 class SessionBankTransfer {

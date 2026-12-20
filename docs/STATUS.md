@@ -29,11 +29,9 @@ and [test-selection policy](TESTING.md).
   covers investigations and access logs.
 - Verify remote [Security page toggles](evidence/criminal-authentication.md#remote-security-settings)
   under the administrator grant.
-- **Next playable banking slice.** Repay an existing primary-account loan
-  from the bank page. A valid payment debits cash and reduces principal
-  together, and both values survive reopening. Rejected payments leave both
-  values intact. Borrowing, withdrawal and account closure remain open after
-  [opening an additional bank account](content/financial-world.md#opening-an-additional-bank-account).
+- Borrowing, withdrawal and account closure remain open. See
+  [account management](content/financial-world.md#opening-an-additional-bank-account)
+  and [current-account repayment](content/banking.md#current-account-loan-repayment).
 - See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending
   coverage. Release signing, notarization, installers and online pack
   distribution are separate delivery work.

@@ -3454,6 +3454,38 @@
     "remote.internal.cypher.subtitle": "Enter Elliptic-Curve encryption cypher",
     "remote.internal.proceed": "Proceed",
     "remote.internal.proceed.tooltip": "Click here when done",
+    "bank.loan-repayment.receipt": {
+      "format": "icu-mf1",
+      "text": "Loan repayment of {amount} credits",
+      "arguments": {
+        "amount": "integer"
+      }
+    },
+    "desktop.bank.account.repay": "Repay loan",
+    "desktop.bank.repayment.title": "Loan repayment",
+    "desktop.bank.repayment.amount": "Payment amount (credits)",
+    "desktop.bank.repayment.submit": "Make payment",
+    "desktop.bank.repayment.cancel": "Cancel",
+    "desktop.bank.repayment.done": "Back to bank",
+    "desktop.bank.repayment.summary": {
+      "format": "icu-mf1",
+      "text": "Available cash: {cash} credits\nOutstanding principal: {principal} credits",
+      "arguments": {
+        "cash": "integer",
+        "principal": "integer"
+      }
+    },
+    "desktop.bank.repayment.paid": {
+      "format": "icu-mf1",
+      "text": "Payment of {amount} credits received.\nRemaining principal: {principal} credits",
+      "arguments": {
+        "amount": "integer",
+        "principal": "integer"
+      }
+    },
+    "desktop.bank.repayment.invalid": "Enter a positive whole number of credits.",
+    "desktop.bank.repayment.stale": "The account details changed. Reopen repayment to see the current amounts.",
+    "desktop.bank.repayment.declined": "Payment declined. Check the available cash and outstanding principal.",
     "desktop.bank.transfer.title": {
       "format": "icu-mf1",
       "text": "{bank}",

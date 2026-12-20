@@ -191,3 +191,31 @@ text remains under org.hackerelite.base:desktop.bank.account. and resolves throu
 CatalogSet, independent of terms selection. Replacements use explicit gameplay
 selection; translations use catalog contributions. [Evidence](../evidence/bank-loan-terms.md)
 records native/source contracts, error ownership and checks.
+
+## Current-account loan repayment
+
+Authenticate with the bank that holds the current Player account, open its
+account page and choose **Repay loan**. Enter an amount in whole credits. The
+form displays cash and principal when it opens. If either changes before
+submission, reopen the form for the current amounts. A payment reduces cash
+and principal equally and adds a receipt to the account statement. Regular
+saves retain both balances and the receipt. The interest schedule continues
+with the updated principal.
+
+This standalone action requires both account read and management permission.
+The authenticated account must match the current account in Finance and be
+among the saved Player account links. Select another account in Finance before
+paying its loan. Sessions without known Player links cannot use this action.
+
+The selected host-free `org.hackerelite.base:bank.loan-repayment` provider
+declares `bank-loan-repayment-v1`, null state schema and
+`allows(amount: integer, cash: integer, principal: integer) -> boolean`.
+The default accepts a positive amount up to both available cash and principal.
+A replacement may decline a payment. C++ rejects provider approval outside
+those bounds to protect cash and principal. Provider errors discard the attempt.
+
+The session stages both debits and a paired type-1 account log. Publication
+rechecks authority, session lifetime and the captured world after preparing the
+result screen. A stale, cancelled or failed candidate leaves balances and logs
+intact. Repayment uses the existing account save fields. It creates no transfer
+investigation or separate scheduled event.

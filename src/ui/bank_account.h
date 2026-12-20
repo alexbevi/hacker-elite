@@ -20,6 +20,7 @@ public:
     void update(std::uint32_t now);
     void escape();
     bool takeMenuRequest();
+    bool takeRepaymentRequest();
     std::optional<std::string> takeError();
     const std::vector<std::shared_ptr<Button>> &registrations() const;
     void cancel();

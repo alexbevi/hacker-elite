@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_transfer_page.h"
 #include "app/bank_transfer_form.h"
+#include "ui/bank_account.h"
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -15,7 +16,7 @@ std::string stage;
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 std::string path(const fs::path &p) { const auto s = p.u8string(); return {s.begin(), s.end()}; }
-struct Setup { bool proxy = false, restore = false; };
+struct Setup { bool proxy = false, restore = false, repayment = false; };
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession game;
@@ -40,6 +41,10 @@ struct Fixture {
             auto state = createSession(*shared->content, profile,
                 {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345), token);
             state.account.number = 50; state.codes.clear(); Test::addFinancialWorld(state);
+            if (setup.repayment) {
+                state.account.balance = 1000;
+                state.account.loan = 300;
+            }
             state.companyWorld->computers[1].security.systems = {{1, 5, setup.proxy, false}};
             auto &bank = state.financial->banks.front().accounts; auto entries = bank.entries();
             for (auto &entry : entries) std::get<OwnedFinancialAccount>(entry.value).balance = entry.number == 50 ? 1000 : entry.number == 6 ? 500 : 200;
@@ -48,6 +53,11 @@ struct Fixture {
         }, {}, nullptr, shared->resources->reader());
         game.publish(opening, *shared->content); game.state()->bootComplete = true;
         require(!game.remotePrincipal(), "Opening restored transient authority");
+        if (setup.repayment) {
+            auto connection = game.prepareBankConnection({game.state()->account.bank, 50}, *shared->content);
+            game.commitConnection(connection);
+            return;
+        }
         auto connection = game.prepareConnection({"127.0.0.1", Test::companyInternal}, true, *shared->content);
         game.commitConnection(connection);
         auto authentication = game.prepareAuthentication("50", "private-bank-password-50");
@@ -65,7 +75,11 @@ struct Harness {
     std::optional<std::string> error;
     Harness(SDL_Renderer &r, Fixture &fixture) : renderer(r), f(fixture),
         messages(f.shared->data, buttons, f.shared->assets->fonts, f.shared->content->catalogs(), "en", 640, 480) { reopen(); }
-    void reopen() { page.reset(); page = std::make_unique<BankTransferPage>(renderer, *f.shared, buttons, messages, f.game, now); page->start(); }
+    void reopen(bool repayment = false) {
+        page.reset();
+        page = std::make_unique<BankTransferPage>(renderer, *f.shared, buttons, messages, f.game, now, repayment);
+        page->start();
+    }
     auto button(std::string_view id) { auto b = buttons.get(id); require(bool(b), "Missing transfer control"); return b; }
     void step(unsigned elapsed = 1) {
         page->update(now += elapsed); messages.update(now);
@@ -129,6 +143,60 @@ void success(Fixture &f, Harness &h) {
     h.step(2000); require(h.button("messagescreen_message")->caption == "The transfer was completed successfully.", "Result reveal lost its body");
     h.capture("success"); h.key(SDLK_RETURN); require(h.page->takeMenuRequest(), "Result Return did not request management menu");
 }
+void repayment(SDL_Renderer &renderer, Fixture &f) {
+    const auto &content = *f.shared->content;
+    const auto current = f.game.remoteLoanRepaymentAccount(content);
+    require(current && current->balance == 1000 && current->loan == 300, "Repayment lost the canonical Player account");
+    {
+        ButtonManager buttons;
+        MessageBox messages(f.shared->data, buttons, f.shared->assets->fonts, content.catalogs(), "en", 640, 480);
+        BankAccountPage account(f.shared->data, content, "en", f.shared->assets->fonts, buttons,
+                                messages, f.game, 0, false, {}, current->reference);
+        const auto open = buttons.get("loan-repayment-open");
+        require(bool(open), "Authorized account page has no repayment entry");
+        buttons.activate(open->id());
+        require(account.takeRepaymentRequest(), "Repayment entry did not request the form");
+    }
+    auto pending = f.game.prepareLoanRepayment(*current, 120, content);
+    require(pending.outcome() == SessionBankTransferOutcome::Repaid, "Legal repayment failed to stage");
+    --f.game.state()->account.balance;
+    const auto stale = f.record();
+    bool rejected = false;
+    try { f.game.commitBankTransfer(pending, content); }
+    catch (const std::logic_error &) { rejected = true; }
+    require(rejected && f.record() == stale, "Stale repayment changed the live world");
+    ++f.game.state()->account.balance;
+
+    const auto before = f.record();
+    const auto cancellation = std::make_shared<std::atomic_bool>(false);
+    auto cancelled = f.game.prepareLoanRepayment(*current, 120, content, cancellation);
+    cancellation->store(true);
+    rejected = false;
+    try { f.game.commitBankTransfer(cancelled, content); }
+    catch (const std::logic_error &) { rejected = true; }
+    require(rejected && f.record() == before, "Cancelled repayment changed the live world");
+
+    Harness h(renderer, f);
+    h.reopen(true);
+    h.set("loan-repayment-amount", "301");
+    h.click("loan-repayment-submit");
+    require(h.messages.visible() && f.record() == before, "Repayment exceeding principal changed the live world");
+    h.messages.close();
+    h.set("loan-repayment-amount", "120");
+    h.click("loan-repayment-submit");
+    const auto &after = *f.game.state();
+    require(!h.error && h.button("loan-repayment-result")->caption.find("180") != std::string::npos &&
+            after.account.balance == 880 && after.account.loan == 180,
+            "Repayment form did not publish cash, principal and receipt together");
+    const auto &receipt = after.account.logs.entries().back();
+    require(receipt.visible && receipt.original == receipt.visible &&
+            formatSessionText(content, "en", std::get<SessionAccountLog>(*receipt.original).description) ==
+                "Loan repayment of 120 credits",
+            "Repayment lost the paired statement receipt");
+    f.game.save(*f.shared->sessions, content);
+    const auto stored = f.shared->sessions->load(after.profile, content);
+    require(stored && stored->state.sameWorld(after), "Saved repayment lost its balances or receipt");
+}
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool restore) {
     parsing(); check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Transfer", 640, 480, 0), SDL_DestroyWindow); check(bool(window));
@@ -140,6 +208,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         Fixture f(root, data, base, font, "default"); Harness h(*renderer, f); const auto before = f.record();
+        require(!f.game.remoteLoanRepaymentAccount(*f.shared->content), "NPC account granted Player repayment");
         require(h.button("s_accno_value -1 -1")->caption == "50", "Source did not initialize from numeric login");
         h.click("s_accno_value -1 -1");
         require(!h.buttons.highlighted(), "Passive source acquired mouse callbacks");
@@ -153,6 +222,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(h.button("messagescreen_subtitle")->caption == "Transfer failed" && f.record() == unchanged, "Noncanonical source key transferred money");
         h.step(2000); h.capture("failure"); h.reopen(); h.fill("6", "3", "invalid"); h.submit();
         require(h.messages.visible() && h.buttons.get("amount_value 0 0") && f.record() == unchanged, "Invalid amount replaced form or changed world");
+    }
+    {
+        Fixture f(root, data, base, font, "repayment", {}, {.repayment = true});
+        repayment(*renderer, f);
+    }
+    for (const std::string name : {"repayment-decline", "repayment-invalid", "repayment-error"}) {
+        Fixture f(root, data, base, font, name, name, {.repayment = true});
+        const auto &content = *f.shared->content;
+        const auto account = f.game.remoteLoanRepaymentAccount(content);
+        require(account.has_value(), "Selected repayment provider hid the authorized repayment account");
+        const auto before = f.record();
+        if (name == "repayment-decline") {
+            auto declined = f.game.prepareLoanRepayment(*account, 120, content);
+            require(declined.outcome() == SessionBankTransferOutcome::Refused && !declined.state(),
+                    "Custom refusal fell back to the default repayment rule");
+        } else {
+            bool failed = false;
+            try {
+                (void)f.game.prepareLoanRepayment(*account, name == "repayment-invalid" ? 1001 : 120, content);
+            } catch (const std::exception &) { failed = true; }
+            require(failed, "Failed or unsafe custom provider produced a repayment candidate");
+        }
+        require(f.record() == before, "Custom repayment refusal or failure changed the live world");
     }
     for (const auto amount : {"17","9999"}) {
         Fixture f(root,data,base,font,std::string("current-")+amount); Harness h(*renderer,f);

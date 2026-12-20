@@ -103,7 +103,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.links = {model.account.bank, "234.773.0.666"};
         model.validate(*shared.content);
         // Settle the initial world sweep before checking UI-only state changes.
-        auto sweep = session.prepareSecurity(SecurityEvent::Update);
+        auto sweep = rich ? session.prepareWorldUpdate() : session.prepareSecurity(SecurityEvent::Update);
         session.commitSecurity(sweep);
     };
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
@@ -689,6 +689,56 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         require(buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Cancelled finance retirement retained controls");
+    }
+    {
+        auto shared = sharedData("world");
+        GameSession session;
+        prepare(*shared, session, true);
+        auto &initial = *session.state();
+        const FinancialAccountReference current{initial.account.bank, initial.account.number};
+        auto &bank = *std::ranges::find(initial.financial->banks, current.bank, &SessionFinancialBank::host);
+        auto accounts = FinancialBank::restore(bank.accounts.entries(), 0);
+        accounts.insert({-17, PlayerFinancialAccount{400, 200, {}}});
+        bank.accounts = FinancialBank::restore(accounts.entries(), bank.accounts.previousNumber());
+        auto &computer = *std::ranges::find(initial.companyWorld->computers, current.bank, &SessionComputer::address);
+        computer.records.insertSorted({{"Name", "-17"}, {"Account Number", "-17"},
+                                       {"Password", "finance-owned-private-marker"}, {"Security", "3"}}, "Name");
+        initial.financial->playerAccounts = std::vector{FinancialAccountReference{current.bank, -17}, current};
+        initial.account.balance = 1000;
+        initial.account.loan = 300;
+        initial.validate(*shared->content);
+        session.save(*shared->sessions, *shared->content);
+        const auto profile = initial.profile;
+        auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(restored, *shared->content);
+        auto &model = *session.state();
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        click(desktop, "finance_account 1", 1002);
+        for (unsigned tick = 1100; tick < 18000 && !desktop.buttons().get("bank_option0"); tick += 100)
+            desktop.update(tick);
+        desktop.update(18000);
+        click(desktop, "bank_option0", 18001);
+        click(desktop, "loan-repayment-open", 18002);
+        auto amount = desktop.buttons().get("loan-repayment-amount");
+        require(bool(amount) && !desktop.buttons().get("accountscreen_close"),
+                "Current account did not open repayment with a different first Player link");
+        click(desktop, amount->id(), 18003);
+        SDL_Event input{};
+        input.type = SDL_EVENT_TEXT_INPUT;
+        input.text.windowID = SDL_GetWindowID(window.get());
+        input.text.text = "120";
+        desktop.event(input, 18004);
+        click(desktop, "loan-repayment-submit", 18005);
+        desktop.update(18006);
+        require(!desktop.takeError() && desktop.buttons().get("loan-repayment-result") &&
+                    model.account.balance == 880 && model.account.loan == 180 &&
+                    model.financialAccount({current.bank, -17})->loan == 200,
+                "Desktop repayment failed or changed a non-current account");
+        click(desktop, "loan-repayment-done", 18007);
+        desktop.update(18008);
+        require(desktop.buttons().get("bank_option0") && !desktop.buttons().get("loan-repayment-done"),
+                "Repayment result did not return to the authenticated bank menu");
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get()) << "\nFinance pane contracts passed\n";
 }
