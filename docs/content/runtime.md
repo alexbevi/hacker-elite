@@ -130,7 +130,8 @@ identifiers (letter/underscore, then letters/digits/underscores). Each export
 requires `function`, `arguments` and `result`; at most 16 argument kinds, chosen
 from `nil`, `boolean`, `integer`, `number`, `string`. Result is one of those kinds.
 The declaration does not prove the source actually exports/returns that contract;
-activation and invocation enforce it.
+activation and invocation enforce it. Domain owners keep short signatures
+and primitive conversion beside their range checks and error handling.
 
 With `optional-exports-v1`, an export may include the boolean `optional` (default
 false). A target marked optional permits replacements to omit that operation.
