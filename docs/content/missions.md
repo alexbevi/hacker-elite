@@ -1851,6 +1851,12 @@ first grants the code and queues a named attempt. The reopened attempt waits
 through its deadline and then consumes the assignment with the caught outcome.
 The tied callbacks leave the ledger intact.
 
+The [generated trace admission replay](../../tests/trace_admission.cpp)
+follows an offer naming another Agent. It verifies Accept at rank 9 and
+Contact at rank 7 after a refused Accept. Both saved assignments retain the
+original ID, suspect, known empty receiver, payment terms, link and access
+code.
+
 ### Type-8 housekeeping
 
 Runtime v317 exposes two additional hosts to expiry providers that declare

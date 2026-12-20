@@ -153,7 +153,8 @@ if __name__ == "__main__":
             cases.append({"seed": seed, "type": 2, "action": 9})
         for seed in [9, 86]:
             for duplicate in [False, True]:
-                cases.append({"seed": seed, "type": 2, "action": 9, "hacker": "NPC Owner", "duplicate": duplicate})
+                cases.append({"seed": seed, "type": 2, "action": 9, "hacker": "NPC Owner", "duplicate": duplicate,
+                              "verify_saved_admission": seed == 9 and not duplicate})
         cases.append({"seed": 12345, "type": 2, "action": 9, "collision": "tempazxe"})
         for flag in ["duplicate", "assigned", "wrap", "full_records", "full_accounts", "full_board", "empty_words", "nul_words"]:
             cases.append({"seed": 12345, "type": 2, "action": 9, flag: True})
@@ -175,6 +176,9 @@ if __name__ == "__main__":
             want = expected(case, vector["before"], coverage)
             if case.get("collision"):
                 assert want.get("error"), (case, want)
+            if case.get("verify_saved_admission"):
+                offer = want["offer"]
+                assert (offer["minimum_rating"], offer["accept_rating"], offer["mission"]["payment"]) == (7, 9, 13300)
             assert vector["actual"] == want, (i, case, vector["actual"], want)
         logged, _ = run(binary, data, base, root, True)
         assert logged == values, "Tracing diagnostics changed admission results"

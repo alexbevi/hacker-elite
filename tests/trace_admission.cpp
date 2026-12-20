@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
+#include "generated_offer_fixture.h"
 #include "game/mission_generation.h"
 #include "game/mission_board.h"
 #include "game/mission_contact.h"
@@ -52,7 +53,7 @@ Json pending(const SessionState &state) {
             {"first",offer.mission.links.empty() ? "" : offer.mission.links.front()}});
     return result;
 }
-void vectors(const ContentSet &content, const fs::path &root) {
+void vectors(const ContentSet &content, const fs::path &root, bool logging) {
     Json cases; std::ifstream(root/"cases.json") >> cases;
     const auto original = world(content);
     const auto words = [&] {
@@ -163,6 +164,15 @@ void vectors(const ContentSet &content, const fs::path &root) {
             require(rule.checkActive(),"Valid admission retired the selected rule");
         }
         require(encodeSessionRecord(state,content)==originalRecord,"Investigation changed its borrowed input");
+        if (test.value("verify_saved_admission", false)) {
+            require(generated && generated->result.mission && generated->state.missionBoard->offers.size() == 1,
+                    "The saved trace replay needs one generated investigation");
+            const auto &mission = generated->state.missionBoard->offers.front().mission;
+            require(mission.traceHacker == npc && !mission.npcPriority && mission.traceReceiver == "",
+                    "The saved trace replay lost its generated non-Player suspect");
+            const auto home = root / (logging ? "generated-trace-logged" : "generated-trace");
+            Test::GeneratedOffer::verifySavedAdmission(content, generated->state, home);
+        }
         results.push_back({{"before",baseline},{"actual",actual}});
     }
     std::cout<<results.dump()<<'\n';
@@ -226,7 +236,8 @@ int main(int argc,char **argv) {
         require(argc>=4&&argc<=6,"Expected DATA BASE ROOT [--news] [--logging]");
         const IcuData data{fs::path(argv[1])};const auto content=ContentSet::load({fs::path(argv[2])},&data);
         const bool news=argc>=5&&fs::path(argv[4])=="--news";
-        if(argc==(news?6:5))Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
-        if(news)newsVectors(content,fs::path(argv[3]));else vectors(content,fs::path(argv[3]));return 0;
+        const bool logging = argc == (news ? 6 : 5);
+        if(logging)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+        if(news)newsVectors(content,fs::path(argv[3]));else vectors(content,fs::path(argv[3]),logging);return 0;
     } catch(const std::exception &e) {std::cerr<<e.what()<<'\n';return 1;}
 }

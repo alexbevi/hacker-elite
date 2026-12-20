@@ -127,9 +127,14 @@ inline void verifySavedAdmission(const ContentSet &content, SessionState checkpo
             "Admission needs one generated offer");
     const auto &offer = checkpoint.missionBoard->offers.front();
     const auto &mission = offer.mission;
-    check((mission.recordChange || mission.financialQuery) && mission.paymentStatus == 0 &&
-                offer.minimumRating <= offer.acceptRating && mission.links == std::vector{mission.target} && mission.codes.empty(),
-            "Admission needs an unpaid record or financial offer with one target link");
+    const bool trace = mission.type == 6 && mission.traceHacker && *mission.traceHacker != "PLAYER";
+    check((mission.recordChange || mission.financialQuery || trace) && mission.paymentStatus == 0 &&
+                offer.minimumRating <= offer.acceptRating && mission.links == std::vector{mission.target} &&
+                (trace ? mission.codes.size() == 1 && mission.codes.front().address == mission.target : mission.codes.empty()),
+            "Admission needs an unpaid generated offer with its target grants");
+    if (trace)
+        check(std::ranges::none_of(checkpoint.codes, [&](const auto &code) { return code.address == mission.target; }),
+                "The generated trace grant was already present before admission");
 
     prepareSavedOffer(checkpoint);
     if (!checkpoint.initializedWorld)
@@ -160,6 +165,9 @@ inline void verifySavedAdmission(const ContentSet &content, SessionState checkpo
                     restoredComputer && restoredComputer->records == input.findComputer(mission.target)->records &&
                     std::ranges::find(restored.links, mission.target) == restored.links.end(),
                 "Reopening changed the saved offer, rank, target record or access");
+        if (trace)
+            check(std::ranges::none_of(restored.codes, [&](const auto &code) { return code.address == mission.target; }),
+                    "Reopening the unassigned trace offer granted its access code");
         if (input.financial)
             check(restored.financial && restored.financial->banks == input.financial->banks &&
                         restored.financial->people == input.financial->people && restored.account == input.account &&
@@ -196,6 +204,7 @@ inline void verifySavedAdmission(const ContentSet &content, SessionState checkpo
         expected.missionBoard->offers.clear();
         expected.missions.push_back(mission);
         expected.links.insert(expected.links.begin(), mission.target);
+        expected.codes.insert(expected.codes.end(), mission.codes.begin(), mission.codes.end());
         std::ranges::find(expected.hosts, mission.target, &SessionHost::address)->display = 1;
         check(live.sameWorld(expected), "Admission changed the original terms, target records, finances or scheduled continuation");
 

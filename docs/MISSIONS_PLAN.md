@@ -87,10 +87,10 @@ callback checks can continue with the existing standalone fixtures.
   The [single-file check](content/missions.md#single-file-target-selection)
   covers Accept, Contact, expiry and saved NPC attempts for generated theft
   and deletion offers.
-  The [Trace Hacker check](content/missions.md#offer-ageing-and-expiry)
-  verifies both saved orders for tied expiry and NPC dispatch and the
-  Player's Accept and Contact refusals for the generated self-trace. Check
-  Accept and Contact from separate saves of a generated non-self offer next.
+  The [Trace Hacker checks](content/missions.md#offer-ageing-and-expiry)
+  cover both saved orders for tied expiry and NPC dispatch, Player refusal
+  for a generated self-trace, and saved Accept and Contact for a generated
+  offer naming another Agent.
 
 ## Native fidelity gates
 
