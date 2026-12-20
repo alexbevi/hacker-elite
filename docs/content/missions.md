@@ -24,6 +24,30 @@ domain hosts. These are stateless command activations; VM locals are not a saved
 cursor. Investigation exports use the separate contexts below and omit financial
 hosts. Retired generation features reject without fallback.
 
+### Generation feature compatibility
+
+The base pack ships [v25 and the six command exports](../../packs/org.hackerelite.base/manifest.json).
+The selected provider negotiates the highest declared supported feature, from
+v15 through v25. Host additions are cumulative. Versions below v15 are rejected
+as unknown pack features. The
+[base and v15 generation cases](../../tests/mission_generation.py) cover the
+current and oldest contracts. Other fixtures still exercise older bindings,
+including [v16 incident handling](../../tests/npc_transfer_attempt.py),
+[v17 and v18 account-change behavior](../../tests/account_change_generation.py),
+[v19 removal behavior](../../tests/remove_computer_generation.py),
+[v21 account-change play](../../tests/account_change_journey.py) and
+[v24 live dispatch](../../tests/all_theft_dispatch.py).
+
+V22 is a candidate for a future support review. It adds the financial target
+queries, and the repository has no fixture selecting v22 as its highest version.
+The newer versions still use those queries. External packs may require v22
+exactly, so retain it unless an explicit support policy allows retirement.
+[Session restore](sessions.md#saves-and-compatibility) reads saved mission
+records independently of the active generation feature. Its diagnostic
+fingerprint captures the original selection, while further generation uses
+the provider selected at login. Pack releases and save body versions have
+their own compatibility rules.
+
 ### Employer and fallback-owner draws
 
 `mission-generation-v23` retains the v22 bindings and adds the read-only
