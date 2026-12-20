@@ -72,11 +72,9 @@ callback checks can continue with the existing standalone fixtures.
   The [Frame User check](content/missions.md#frame-user-generation) covers
   Accept and Contact from copies of the same generated offer through the
   saved assignment.
-  The [academic qualification checks](content/missions.md#ordinary-generation-context)
-  also cover expiry and a saved NPC attempt for a generated offer.
-  The [Social Security check](content/missions.md#ordinary-generation-context)
-  covers expiry of a generated offer across reopen. Follow a generated Social
-  Security offer through NPC uptake and its saved attempt next.
+  The [academic and Social Security checks](content/missions.md#ordinary-generation-context)
+  also cover expiry and a saved NPC attempt for generated offers. Exercise
+  those saved transitions for a generated criminal-record offer next.
 
 ## Native fidelity gates
 

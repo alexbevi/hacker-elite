@@ -1181,7 +1181,11 @@ acceptance uses action 1. The staggered two-offer check reopens between dispatch
 and retains both assignments, their separate advances and both named attempt
 deadlines. A scheduled uptake of an authored record offer retains its ID and
 typed objective in the NPC queue, with the advance and named attempt preserved
-on reopen. The [combined Desktop journey](../evidence/access-log-tracing.md#combined-diagnostic-journey)
+on reopen. Generated academic and Social Security offers stay on the board at
+exactly seven days and move to the NPC queue on the next dispatch. Reopening
+preserves the offer ID, objective and named attempt. The default attempt
+consumes the queued offer after its deadline without editing the record or
+paying out. The [combined Desktop journey](../evidence/access-log-tracing.md#combined-diagnostic-journey)
 also composes actual bounces, deletion, admission, uptake and named attempts.
 A custom dispatch selects a lower-ranked investigator excluded by native status
 eligibility, changing recovery and attribution under the default trace rule.

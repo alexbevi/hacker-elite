@@ -1548,6 +1548,10 @@ The [generated Social Security offer check](../../tests/social_mission_generatio
 reopens a live offer and exercises the same [weekly expiry contract](#offer-ageing-and-expiry)
 as the academic fixture. The offer survives exactly 30 days, then the next sweep
 removes it and invalidates a prepared Accept. The removal persists on reopen.
+The [generated NPC uptake check](npc.md#checked-npc-uptake) retains the Social
+Security offer's ID and typed status objective across assignment and reopen.
+The saved attempt consumes the queued mission without altering the record or
+paying out.
 The [live social acceptance](../evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection)
 also checks recurring assignments before/after process restart, changed catalog
 captions and both saved origins under a new fifteen-minute generator. Its UTF-8

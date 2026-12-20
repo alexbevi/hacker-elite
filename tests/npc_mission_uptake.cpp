@@ -425,31 +425,40 @@ void recordUptake(const ContentSet &content, const Resources::Reader &reader, co
     require(opening.state()->sameWorld(state), "Record uptake changed queue, ledger or schedule across reload");
     fixture.game.publish(opening, content);
 }
-void generatedAcademicUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
+struct GeneratedRecordOfferCase {
+    const char *target;
+    const char *field;
+    const char *original;
+    const char *requested;
+    std::uint32_t seed;
+};
+
+void generatedRecordUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
+                           const GeneratedRecordOfferCase &test) {
     constexpr std::uint32_t hour = 3600;
     constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     Fixture fixture(content, reader, home, {.empty = true});
     auto &game = fixture.game;
     auto &initial = *game.state();
-    auto &academics = *std::ranges::find(initial.companyWorld->computers, "academic", &SessionComputer::address);
+    auto &target = *std::ranges::find(initial.companyWorld->computers, test.target, &SessionComputer::address);
     const auto subject = initial.findPerson(9)->name;
-    academics.records.append({{"Name", subject}, {"Other", "Existing qualification"}});
-    const auto bank = academics.records;
-    const auto employer = academics.company;
+    target.records.append({{"Name", subject}, {test.field, test.original}});
+    const auto bank = target.records;
+    const auto employer = target.company;
     // Match the generation oracle's one eligible employer and its single company draw.
     std::erase_if(initial.companyWorld->companies, [&](const auto &company) { return company.name != employer; });
     initial.uplinkRating = 3;
-    initial.randomSeed = 2891740189u; // The live academic qualification draw used by the generation oracle.
+    initial.randomSeed = test.seed;
     initial = MissionGeneration(content).generate(initial);
     const auto &offers = initial.missionBoard->offers;
-    require(offers.size() == 1, "Expected one generated academic offer for NPC uptake");
+    require(offers.size() == 1, "Expected one generated record offer for NPC uptake");
     const auto offer = offers.front();
     const auto &mission = offer.mission;
-    require(mission.type == 4 && mission.target == "academic" && mission.recordChange ==
-                SessionRecordChange{subject, "Other", "Certified systems engineer", "Certified systems engineer"} &&
+    require(mission.type == 4 && mission.target == test.target && mission.recordChange ==
+                SessionRecordChange{subject, test.field, test.requested, test.requested} &&
                 !mission.npcPriority && mission.paymentStatus == 0 && offer.date == initial.date,
-            "The uptake fixture did not generate an ordinary academic qualification offer");
+            "The uptake fixture did not generate the expected ordinary record offer");
 
     const auto investigator = fixture.investigator;
     const auto name = initial.findPerson(investigator)->name;
@@ -463,7 +472,7 @@ void generatedAcademicUptake(const ContentSet &content, const Resources::Reader 
         const auto before = *game.state();
         game.save(storage, content);
         auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader);
-        require(opening.state()->sameWorld(before), "Academic uptake or its schedule changed on reopening");
+        require(opening.state()->sameWorld(before), "Generated record uptake or its schedule changed on reopening");
         game.publish(opening, content);
     };
     const auto advance = [&](std::uint32_t now) -> const SessionState & {
@@ -471,7 +480,7 @@ void generatedAcademicUptake(const ContentSet &content, const Resources::Reader 
         live.date = now;
         live.worldNextUpdate = now - 1;
         auto update = game.prepareWorldUpdate();
-        require(update.dispatchesWorld(), "The academic uptake checkpoint skipped the world update");
+        require(update.dispatchesWorld(), "The record uptake checkpoint skipped the world update");
         game.commitSecurity(update);
         return live;
     };
@@ -481,7 +490,7 @@ void generatedAcademicUptake(const ContentSet &content, const Resources::Reader 
     require(atAge.missionBoard->offers == std::vector{offer} && queue(atAge, investigator).missions.empty() &&
                 !atAge.worldSchedule->firstDeadline(attempt) &&
                 atAge.worldSchedule->firstDeadline(dispatch) == secondDeadline,
-            "NPC uptake did not respect the academic offer's strict seven-day age gate");
+            "NPC uptake did not respect the record offer's strict seven-day age gate");
     const auto before = atAge;
     const auto &assigned = advance(secondDeadline + 1);
     const auto &events = assigned.worldSchedule->events;
@@ -496,14 +505,14 @@ void generatedAcademicUptake(const ContentSet &content, const Resources::Reader 
                 named->date >= secondDeadline + hour && named->date <= secondDeadline + 4 * hour &&
                 (named->date - secondDeadline) % hour == 0 &&
                 std::ranges::count(events, attempt, &WorldEvent::kind) == 1,
-            "Academic uptake lost the objective, link, or named attempt, or published a payment");
+            "Generated record uptake lost the objective, link, or named attempt, or published a payment");
     const auto attemptDate = named->date;
     reopen();
 
     const auto &waiting = advance(attemptDate);
     require(queue(waiting, investigator).missions == std::vector{mission} &&
                 waiting.worldSchedule->firstDeadline(attempt) == attemptDate,
-            "The academic attempt ran at its deadline equality");
+            "The record attempt ran at its deadline equality");
     const auto beforeAttempt = waiting;
     const auto &finished = advance(attemptDate + 1);
     require(queue(finished, investigator).missions.empty() &&
@@ -513,7 +522,7 @@ void generatedAcademicUptake(const ContentSet &content, const Resources::Reader 
                 finished.missionBoard == beforeAttempt.missionBoard && finished.missions == beforeAttempt.missions &&
                 finished.financial == beforeAttempt.financial && finished.account == beforeAttempt.account &&
                 finished.findComputer(mission.target)->records == bank,
-            "The default academic attempt did not consume only the queued mission and its event");
+            "The default record attempt did not consume only the queued mission and its event");
     reopen();
 }
 
@@ -739,7 +748,10 @@ int main(int argc,char **argv) {
             pairedUptake(content, resources.reader(), root / "paired");
             tiedExpiryAndUptake(content, resources.reader(), root / "expiry-uptake");
             recordUptake(content, resources.reader(), root / "record-uptake");
-            generatedAcademicUptake(content, resources.reader(), root / "generated-academic-uptake");
+            generatedRecordUptake(content, resources.reader(), root / "generated-academic-uptake",
+                                  {"academic", "Other", "Existing qualification", "Certified systems engineer", 2891740189u});
+            generatedRecordUptake(content, resources.reader(), root / "generated-social-uptake",
+                                  {"social", "Personal Status", "Employed", "Deceased", 5u});
             admissionRace(content, resources.reader(), root / "admission-npc-first", AdmissionWinner::Npc);
             admissionRace(content, resources.reader(), root / "admission-player-first", AdmissionWinner::Player);
             Fixture cancelled(content,resources.reader(),root/"cancelled");const auto before=hash(*cancelled.game.state(),content);
