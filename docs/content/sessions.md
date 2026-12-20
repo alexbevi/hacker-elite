@@ -194,6 +194,9 @@ Act 1 scene 3 uses the saved runner-up and publishes an original bulletin.
 It schedules scene 4 for two days plus one hour drawn from 0 through 11.
 If the role is unavailable, it sends the inquiry notice. The phase still
 advances. The notice path consumes no draw and schedules no successor.
+The saved replay checks the available runner-up with only the saved name in
+both orders against the nine ordinary notifications. It preserves the alias
+on the bulletin and one scene 4 deadline after reopening.
 Runtime v402 adds the news host.
 
 #### Campaign scene queue
@@ -616,7 +619,10 @@ failures exit before the successor draw.
 Scene 8 reads the same saved cancellation. An uncancelled warning produces
 one dated bulletin. Both branches draw one hour from 0 through 11 and
 schedule Act 2 scene 1 at the current date plus three days and that hour.
-The deadline runs through the same scheduler after reopening.
+The deadline runs through the same scheduler after reopening. The saved
+replay checks both notification orders with and without the cancellation
+marker. A cancelled warning leaves exactly the ordinary news and retains one
+closure deadline.
 [Native mail callbacks](../evidence/ordinary-missions.md#campaign-personal-mail)
 
 ### Campaign Agent actions

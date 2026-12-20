@@ -4672,16 +4672,19 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         {
             auto equal = game.prepareWorldUpdate();
             require(equal.dispatchesWorld(), "The equality check did not reach the world scheduler");
-            require(equal.state().worldSchedule == schedule && equal.state().news == checkpoint.news,
-                    "The bulletin or ordinary notifications ran at deadline equality");
+            require(equal.state().worldSchedule == schedule && equal.state().news == checkpoint.news &&
+                        equal.state().plotPhase == checkpoint.plotPhase,
+                    "The bulletin or ordinary notifications changed the phase, news or schedule at deadline equality");
             require(equal.state().campaignVersionReportEntries() == checkpoint.campaignVersionReportEntries(),
                     "The campaign report changed at deadline equality");
             if (!expected.versionReport.empty())
                 require(equal.state().campaignPrograms == checkpoint.campaignPrograms,
                         "The saved program versions changed at deadline equality");
             if (checkEffects)
-                require(equal.state().missions == checkpoint.missions && equal.state().messages == state.messages,
-                        "A tied assignment expiry or notice ran at deadline equality");
+                require(equal.state().missions == checkpoint.missions && equal.state().messages == state.messages &&
+                            equal.state().personalMail == state.personalMail && equal.state().plotAgents == state.plotAgents &&
+                            equal.state().plotPersonNames == state.plotPersonNames && equal.state().campaignState == state.campaignState,
+                        "A tied campaign callback changed assignments, mail or roles at deadline equality");
             // Keep the saved seed for the replay that stages an immediate launch.
             if (!immediate) {
                 game.commitSecurity(equal);
@@ -4711,18 +4714,19 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         };
         require(state.plotPhase == expected.scene &&
                     std::ranges::count_if(news, publishedByScene) == static_cast<std::ptrdiff_t>(expected.newestFirst.size()) &&
-                    !std::ranges::search(news, expected.newestFirst, matchesBulletin).empty(),
+                    (expected.newestFirst.empty() || !std::ranges::search(news, expected.newestFirst, matchesBulletin).empty()),
                 "The tied campaign callback lost, duplicated or reordered its dated articles");
         if (!expected.versionReport.empty()) {
             require(state.campaignVersionReport == expected.versionReport &&
                         state.campaignVersionReportEntries() == 1 && state.campaignPrograms == checkpoint.campaignPrograms,
                     "The tied version report changed the program versions or lost its report entry");
         }
-        if (bulletinFirst) {
+        const bool displacesAgedStory = bulletinFirst && !expected.newestFirst.empty();
+        if (displacesAgedStory) {
             require(std::ranges::find(news, agedStory) == news.end(),
                     "Housekeeping kept the aged story after the campaign bulletin displaced it");
         }
-        if (!bulletinFirst || !expected.successor || !expected.versionReport.empty() || checkEffects) {
+        if (!bulletinFirst || !expected.successor || !expected.versionReport.empty() || expected.newestFirst.empty() || checkEffects) {
             // Security reset can publish recovery news before housekeeping reaches the old story.
             auto ordinaryOnly = before;
             std::erase_if(ordinaryOnly.worldSchedule->events, [&](const auto &event) { return event.plot == expected.scene; });
@@ -4737,7 +4741,7 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
             std::erase_if(surroundingNews, publishedByScene);
             auto ordinaryNews = *controlGame.state()->news;
             require(!ordinaryNews.empty(), "Ordinary housekeeping discarded the only aged story");
-            if (bulletinFirst) std::erase(ordinaryNews, agedStory);
+            if (displacesAgedStory) std::erase(ordinaryNews, agedStory);
             require(surroundingNews == ordinaryNews, "The bulletin changed unrelated news in the ordinary batch");
             if (checkEffects)
                 checkEffects(state, *controlGame.state());
@@ -4830,6 +4834,41 @@ void verifyActSixReportOrdinaryNotifications(const ContentSet &content, const Re
     const auto report = std::ranges::find(reports, scene, &BulletinExpectation::scene);
     require(report != reports.end(), "Unknown Act 6 investigation report");
     verifyBulletinOrdinaryNotifications(content, reader, checkpoint, campaignEvent(checkpoint, scene).date, *report);
+}
+
+void verifyAct1InquiryReportsOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                                    const SessionState &checkpoint) {
+    const auto verifyMailAndRoles = [](const SessionState &published, const SessionState &ordinary) {
+        require(published.personalMail == ordinary.personalMail && published.messages == ordinary.messages &&
+                    published.plotAgents == ordinary.plotAgents && published.plotPersonNames == ordinary.plotPersonNames &&
+                    published.campaignState == ordinary.campaignState,
+                "An inquiry report modified the retained mail, roles or cancellation state");
+    };
+    auto doubts = checkpoint;
+    const auto runnerUp = std::ranges::find_if(doubts.population->people, [](const SessionPerson &person) {
+        return person.agent && !person.agent->handle.empty();
+    });
+    require(runnerUp != doubts.population->people.end(), "The doubts report needs a saved runner-up");
+    doubts.plotPersonNames.insert_or_assign("opening-runner-up", runnerUp->name);
+    doubts.plotAgents.erase("opening-runner-up");
+    const auto alias = runnerUp->agent->handle;
+    verifyBulletinOrdinaryNotifications(content, reader, std::move(doubts), checkpoint.date,
+        {{1, 3}, PlotScene{1, 4}, "inquiry-doubts",
+         {{"org.hackerelite.base:plot.inquiry.doubts-headline", "org.hackerelite.base:plot.inquiry.doubts-details",
+           {{"alias", alias}}}}, 2, 12}, verifyMailAndRoles);
+
+    for (const bool cancelled : {false, true}) {
+        auto warning = checkpoint;
+        if (cancelled)
+            warning.campaignState.set(baseCampaignOwner, "inquiry-warning-cancelled", 1);
+        std::vector<BulletinText> bulletins;
+        if (!cancelled)
+            bulletins.push_back({"org.hackerelite.base:plot.inquiry.warning-headline",
+                                 "org.hackerelite.base:plot.inquiry.warning-details", {}});
+        verifyBulletinOrdinaryNotifications(content, reader, std::move(warning), checkpoint.date,
+            {{1, 8}, PlotScene{2, 1}, cancelled ? "inquiry-warning-cancelled" : "inquiry-warning-report",
+             std::move(bulletins), 3, 12}, verifyMailAndRoles);
+    }
 }
 
 void verifyAct4ResultOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
@@ -8379,7 +8418,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     verifyInquiryWarning(game, content, storage, reader, mainframe);
 }
 
-enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
+enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act1InquiryReportNotifications, Act3IncidentNotifications, Act3VersionReportNotifications, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
                           Act4InfiltrationNotifications, Act4ShinyHammerNotifications, Act4ResultNotifications, Act5LaunchWarningNotifications, Act5OutbreakReportNotifications,
                           Act5CloseWindowNotifications, Act6InvestigationNotifications,
@@ -9433,6 +9472,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto written = shared->sessions->load(state.profile, *shared->content);
         require(written && written->state.generation == 1 && written->state.sameWorld(state),
                 "The first save did not retain the complete world candidate before boot");
+        if (scope == StartupScope::Act1InquiryReportNotifications || scope == StartupScope::Campaign) {
+            verifyAct1InquiryReportsOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
+            if (scope == StartupScope::Act1InquiryReportNotifications) {
+                std::cout << "Saved Act 1 inquiry reports and ordinary notification orders passed\n";
+                return;
+            }
+        }
         if (scope == StartupScope::Act3IncidentNotifications || scope == StartupScope::Campaign) {
             verifyAct3IncidentOrdinaryNotifications(*shared->content, shared->resources->reader(), state, state.date);
             if (scope == StartupScope::Act3IncidentNotifications) {
@@ -10185,6 +10231,7 @@ int main(int argc, char **argv) {
             else if (option == "--campaign") scope = StartupScope::Campaign;
             else if (option == "--directory-tie") scope = StartupScope::DirectoryTie;
             else if (option == "--inquiry-tie") scope = StartupScope::InquiryTie;
+            else if (option == "--act1-inquiry-report-notifications") scope = StartupScope::Act1InquiryReportNotifications;
             else if (option == "--act3-incident-notifications") scope = StartupScope::Act3IncidentNotifications;
             else if (option == "--act3-version-report-notifications") scope = StartupScope::Act3VersionReportNotifications;
             else if (option == "--act3-findings-notifications") scope = StartupScope::Act3FindingsNotifications;
