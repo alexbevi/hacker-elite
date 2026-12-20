@@ -788,12 +788,13 @@ for the saved findings bulletin. Use `act3-investigation-notifications` for
 the named federal report and Tracer deadline in both orders. Use
 `act4-tracer-notifications` for both orders of the Tracer handoff on the ally
 and board paths, the overdue offer contested by housekeeping, and the
-controlled-test handoff reusing Tracer's server. Use
+controlled-test handoff reusing Tracer's server and its overdue offer. Use
 `act4-darwin-notifications` for the ARC fragment handoff and the Arunmor
 Revelation update in both saved orders. Use `act4-jury-notifications` for
 Jury target selection and NPC births from both saved orders. Use
 `act4-infiltration-notifications` for the Infiltration fragments, access and
-ShinyHammer deadline in both saved orders. Use `act4-shinyhammer-notifications`
+ShinyHammer deadline in both saved orders, plus the overdue Infiltration
+offer. Use `act4-shinyhammer-notifications`
 for the Faith files, Arunmor report and launch warning in both orders. The
 `act5-launch-warning-notifications` case also checks publication of the warning
 and retention of a zero-hour launch. Use `act5-outbreak-report-notifications`

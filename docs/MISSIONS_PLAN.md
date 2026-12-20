@@ -108,9 +108,10 @@ callback checks can continue with the existing standalone fixtures.
   check equal-date ordering against the nine ordinary notifications across reload.
   The inquiry response, investigator selection at the inquiry loss, Arunmor
   findings, federal investigation, Tracer issue and expiry, Darwin issue,
-  the Arunmor controlled-test handoff, Jury target selection, Infiltration and
-  ShinyHammer issue, the launch warning, GrandTour launch and victory, the
-  outbreak report, the outbreak-window closure, CounterAttack outbreak stop,
+  the Arunmor controlled-test handoff and expiry, Jury target selection,
+  Infiltration issue and expiry, ShinyHammer issue, the launch warning,
+  GrandTour launch and victory, the outbreak report, the outbreak-window
+  closure, CounterAttack outbreak stop,
   the containment report and the three Act 6 investigation reports already
   have both saved orders. The
   [focused recovery replay](testing/recipes.md#counterattack-resume) checks the

@@ -896,6 +896,11 @@ expires there, scene 14 adds another 1.0 to Faith and queues a second
 arrest bulletin. Scene 5 advances the phase and publishes the bulletin
 as type-0 news.
 The separate [scene 8 deadline](#arcs-jury-assignment) runs regardless of this outcome.
+The saved expiry replay stages a 31-day-old controlled-test offer. Ordinary
+housekeeping leaves the first row alone and can remove the controlled-test
+row first. That order advances the campaign phase without a Faith increase,
+bulletin deadline, or RNG draw. Campaign expiry first adds 1.0 Faith and
+queues the arrest bulletin. Both outcomes survive reopening.
 
 `plot-scene-v38` inherits version 37 in runtime v427.
 
@@ -1000,6 +1005,10 @@ paying or awarding the objective. Scene 6 publishes a type-0 story about
 the ARC mainframe and queues no successor. The [scene 9 deadline](#shinyhammer-assignment) is separate.
 Each repeated dispatch deposits all nine fragments, creates a separate
 File Server login and keeps its own mission and deadlines.
+The saved expiry replay also ties scene 15 with all nine ordinary callbacks
+on a 31-day-old Infiltration offer. Either order removes the offer. Faith
+increases by 2.0 and the ARC-mainframe bulletin is queued only when scene 15
+runs first. Both outcomes survive reopening.
 The saved Infiltration replay ties issue with all nine ordinary notifications.
 Both orders retain the new ARC fragments and login alongside the previous data
 on each site. The allied assignment publishes access immediately. The board
