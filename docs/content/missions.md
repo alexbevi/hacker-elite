@@ -2122,8 +2122,9 @@ file_offer(target, file, contact, employer_key, title_key, public_key, briefing_
 The target must exist in the world. The file is a literal name. Caption keys
 are authorized through the selected behavior. The briefing receives `contact`
 and `target_file`. The board assigns the instance ID and current date, retains
-the qualified definition and links the target. Errors, cancellation and
-capacity limits discard the candidate board. Restore retains saved offers
+the qualified definition and links the target. Contact terms are captured
+with the offer using the selected Contact facts rule. Errors, cancellation
+and capacity limits discard the candidate board. Restore retains saved offers
 without invoking this callback.
 
 An optional `deadline(accepted_at: integer) -> integer` export chooses an

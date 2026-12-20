@@ -3,6 +3,7 @@
 #include "game/mission_board.h"
 #include "debug/log.h"
 #include "game/game_session.h"
+#include "game/mission_contact_facts.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -99,8 +100,9 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
         projection.missionBoard = seed.missionBoard;
         require(projection.sameWorld(seed), "Appending offers changed other world facts");
         const auto restored = decodeSessionRecord(encodeSessionRecord(added, forward), added.profile, forward);
-        require(prepareMissionBoard(forward, restored).sameWorld(added),
-                "Preparing the saved board regenerated authored offers");
+        require(prepareMissionBoard(forward, restored).sameWorld(added) &&
+                    prepareMissionContactFacts(forward, restored).sameWorld(added),
+                "Preparing the saved board or Contact facts changed authored offers");
 
         const auto broken = ContentSet::load({base, root / "survey-a", root / "invalid-survey"}, &data);
         const auto before = encodeSessionRecord(seed, content);

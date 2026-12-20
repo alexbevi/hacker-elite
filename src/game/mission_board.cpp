@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_board.h"
+#include "game/mission_contact_facts.h"
 #include "game/player_balance_change.h"
 #include "game/game_session.h"
 #include "debug/log.h"
@@ -307,8 +308,7 @@ SessionState prepareMissionContributions(const ContentSet &content, const Sessio
         const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
         instance->invoke("offer", args, cancellation);
     }
-    candidate.validate(content);
-    return candidate;
+    return prepareMissionContactFacts(content, std::move(candidate), cancellation);
 }
 
 MissionBoardRule::MissionBoardRule(const ContentSet &content, ScriptCancellation cancellation)
