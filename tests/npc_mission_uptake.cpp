@@ -312,6 +312,35 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
         reopen();
     }
 }
+void verifySelfTraceRefusal(GameSession &game, const ContentSet &content, const SessionMissionOffer &offer) {
+    auto connection = game.prepareConnection({"127.0.0.1", Test::companyPublic}, true, content);
+    game.commitConnection(connection);
+    const auto &live = *game.state();
+    auto authentication = game.prepareAuthentication(live.profile.registration.name, live.profile.registration.password);
+    require(authentication.has_value(), "Cannot authenticate to the generated self-trace offer board");
+    game.commitAuthentication(*authentication);
+    const auto id = offer.mission.id;
+    require(offer.acceptRating >= 0 && live.uplinkRating >= static_cast<unsigned>(offer.acceptRating) &&
+                game.missionOfferVisible(id),
+            "The generated self-trace must be visible and meet the automatic admission rank");
+
+    const auto before = live;
+    auto admission = game.prepareMissionAdmission(id, content);
+    require(admission.outcome() == MissionAdmissionOutcome::Denied && live.sameWorld(before),
+            "Accept did not deny the generated self-trace");
+    game.commitMissionAdmission(admission);
+    require(live.sameWorld(before), "The self-trace Accept refusal changed the saved world");
+
+    auto contact = game.prepareMissionContact(id, content);
+    require(contact.outcome() == MissionContactOutcome::Denied && live.sameWorld(before),
+            "Contact did not deny the generated self-trace");
+    game.commitMissionContact(contact);
+    require(!game.missionContactId() && live.sameWorld(before),
+            "The denied self-trace opened a conversation or changed the saved world");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+}
+
 enum class ContestedOffer { Authored, Generated };
 
 void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &root,
@@ -323,7 +352,8 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
     for (const bool expiryFirst : {true, false}) {
         const auto home = root / (expiryFirst ? "expiry-first" : "uptake-first");
         const bool generated = kind == ContestedOffer::Generated;
-        Fixture fixture(content, reader, home, {.status = 1, .empty = generated});
+        Fixture fixture(content, reader, home, {.status = 1, .empty = generated,
+                                               .boardAccess = generated && !expiryFirst});
         auto &initial = *fixture.game.state();
         if (generated) {
             const auto before = initial;
@@ -385,11 +415,16 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         };
 
         reopen();
+        if (generated && !expiryFirst) {
+            verifySelfTraceRefusal(fixture.game, content, contested);
+            reopen();
+        }
         const auto &atDeadline = advance(due);
         require(atDeadline.worldSchedule == expected && atDeadline.missionBoard->offers == std::vector{survivor, contested} &&
                     queue(atDeadline, fixture.investigator).missions.empty() && balance(atDeadline) == startingBalance,
                 "Expiry or uptake ran at deadline equality");
 
+        const auto beforeDispatch = atDeadline;
         const auto &after = advance(due + 1);
         require(after.missionBoard->offers == std::vector{survivor} &&
                     queue(after, fixture.investigator).missions ==
@@ -400,7 +435,9 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         if (generated) {
             const auto &codes = queue(after, fixture.investigator).codes;
             const auto &code = contested.mission.codes.front();
-            require(after.financial == startingFinancial &&
+            require(after.financial == startingFinancial && after.account == beforeDispatch.account &&
+                        after.missions == beforeDispatch.missions && after.links == beforeDispatch.links &&
+                        after.codes == beforeDispatch.codes &&
                         after.findComputer(Test::npcTraceTarget)->records == originalRecords &&
                         (std::ranges::find(codes, code) != codes.end()) == !expiryFirst,
                     "Trace expiry or dispatch changed the ledger, account or queue code");
