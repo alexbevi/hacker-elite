@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 
+from mission_board import mission_pack
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
@@ -81,6 +82,7 @@ if __name__ == "__main__":
     ) as directory:
         root = Path(directory)
         variants(root, base, examples)
+        mission_pack(root / "contribution", "relay")
         if not retail:
             fixtures(root, base)
             for name, width, height in [

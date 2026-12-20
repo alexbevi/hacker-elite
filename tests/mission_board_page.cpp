@@ -46,7 +46,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
 
     for (const auto scenario : {"default", "custom", "expiry", "expiry-error", "accept", "accept-failure", "locked", "fallback", "translated", "scroll", "bad-entry",
-                                "bad-details", "rule-error", "access"}) {
+                                "bad-details", "rule-error", "access", "contribution"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -77,6 +77,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         auto state =
             createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                           SessionRandom(12345));
+        if (test == "contribution") {
+            state = prepareMissionContributions(*shared->content, state);
+            state.uplinkRating = 1;
+        }
         state.bootComplete = true;
         shared->sessions->save(state, *shared->content);
         GameSession session;
@@ -201,6 +205,45 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 "Board native geometry or remote replacement differs");
         const auto assigned = session.state()->missions;
         require(snapshot() == beforeEntry && diskSnapshot(home) == disk, "Board entry changed the world/storage");
+        if (test == "contribution") {
+            const auto offer = session.state()->missionBoard->offers.front().mission;
+            require(offer.definition == "org.example.relay:relay" &&
+                        button("BBmessage 0")->caption.find("Recover the relay survey") != std::string::npos,
+                    "Authored file offer did not appear on the board");
+            session.state()->speed = 0;
+            click("BBmessage 0");
+            advance(2000);
+            const auto beforeDenied = snapshot();
+            click("bbs_accept");
+            advance(6000);
+            require(snapshot() == beforeDenied && button("bbs_details")->caption ==
+                        shared->content->catalogs().lookup(shared->locale,
+                            "org.hackerelite.base:mission.board.ui.accept.insufficient-rating").message.text,
+                    "Lower rating consumed an authored offer or omitted feedback");
+            session.state()->uplinkRating = 2;
+            advance(1);
+            click("BBmessage 0");
+            advance(2000);
+            const auto balance = session.state()->account.balance;
+            click("bbs_accept");
+            require(session.state()->missionBoard->offers.empty() &&
+                        session.state()->missions.size() == assigned.size() + 1 &&
+                        session.state()->missions.back() == offer && session.state()->account.balance == balance,
+                    "Admission lost the authored assignment or paid before completion");
+            const auto accepted = snapshot();
+            click("bbs_accept");
+            require(snapshot() == accepted, "A repeated release duplicated the authored assignment");
+            click("bbs_exit");
+            click("hud_mission 1");
+            advance(4000);
+            const auto destination = session.state()->findHost(offer.links.front());
+            require(destination && button("mission_details box")->caption ==
+                        "Send relay.dat to internal@Uplink.net.\n\nLinks included : \n- " +
+                            formatSessionText(*shared->content, shared->locale, destination->name) + "\n",
+                    "The accepted mission pane lost the authored briefing or navigation link");
+            require(diskSnapshot(home) == disk, "Board admission rewrote the profile");
+            continue;
+        }
         if (test == "default") {
             require(button("BBmessage 0")->caption.empty() &&
                         coloredPixels({20, 50, 620, 520}, shared->assets->theme.color("Background").rgb()) == 620 * 520,
