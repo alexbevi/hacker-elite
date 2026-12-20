@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_generation.h"
+#include "game/access_codes.h"
 #include "game/company_world.h"
 #include "content/sha256.h"
 #include "resources/detail.h"
@@ -963,6 +964,93 @@ void nativeFileDeclines(const ContentSet &content, const SessionState &initial, 
             "Trace action 7 did not admit the originally selected single-file target");
 }
 
+void verifyAllTheftDeliveryAccess(GameSession &game, const ContentSet &content, const SessionMission &mission) {
+    require(mission.allFileTheft && mission.codes.size() == 1 &&
+                mission.codes.front().address == mission.allFileTheft->delivery,
+            "The ALL theft offer lost its delivery grant");
+    const auto code = mission.codes.front().value;
+    const auto access = parseAccessCode(code);
+    require(access && access->hasName, "The ALL theft delivery grant is not a named account");
+    auto connection = game.prepareConnection({"127.0.0.1", mission.allFileTheft->delivery}, true, content);
+    game.commitConnection(connection);
+    auto authentication = game.prepareAuthentication(access->key, access->code);
+    require(authentication && game.permitsRemote(*authentication, RemoteOperation::ListFiles),
+            "The generated ALL theft grant could not open the delivery files");
+    game.commitAuthentication(*authentication);
+    require(game.permitsRemote(RemoteOperation::ListFiles), "The generated delivery lost its live file grant");
+    auto disconnect = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(disconnect);
+    require(!game.remotePrincipal(), "The generated delivery retained access after disconnect");
+}
+
+void verifySavedAllContact(const ContentSet &content, const Resources::Reader &reader, const SessionStorage &storage,
+                           SessionState checkpoint) {
+    const auto offer = checkpoint.missionBoard->offers.front();
+    const auto &mission = offer.mission;
+    require(mission.data == "ALL" && mission.paymentStatus == 0 &&
+                (mission.allFileTheft || mission.allDeletionCategory),
+            "Contact needs a generated ALL offer with its original objective and payment terms");
+    if (mission.allFileTheft)
+        require(mission.codes.size() == 1 && std::ranges::none_of(checkpoint.codes, [&](const SessionCode &code) {
+                    return code.address == mission.codes.front().address;
+                }), "The generated delivery code was already granted before Contact");
+
+    checkpoint.uplinkRating = offer.minimumRating;
+    storage.save(checkpoint, content);
+    auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
+    require(opening.state()->sameWorld(checkpoint), "The generated ALL offer changed on Contact reopen");
+    GameSession game;
+    game.publish(opening, content);
+    auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+    game.commitConnection(connection);
+    auto login = game.prepareAuthentication(checkpoint.profile.registration.name, checkpoint.profile.registration.password);
+    require(login.has_value(), "Cannot authenticate to the restored ALL offer board");
+    game.commitAuthentication(*login);
+    require(game.missionOfferVisible(mission.id), "The generated ALL offer was hidden at its Contact rank");
+
+    const auto &live = *game.state();
+    const auto before = live;
+    if (offer.minimumRating < offer.acceptRating) {
+        auto refused = game.prepareMissionAdmission(mission.id, content);
+        require(refused.outcome() == MissionAdmissionOutcome::InsufficientRating && live.sameWorld(before),
+                "Accept bypassed the generated ALL offer's acceptance rank");
+        game.commitMissionAdmission(refused);
+        require(live.sameWorld(before), "Refusing Accept changed the saved ALL offer");
+    }
+    auto conversation = game.prepareMissionContact(mission.id, content);
+    require(conversation.outcome() == MissionContactOutcome::Eligible, "Contact refused the saved ALL offer");
+    game.commitMissionContact(conversation);
+    auto agreement = game.prepareMissionContactQuestion(MissionContactQuestion::Agree);
+    require(agreement.outcome() == MissionContactOutcome::Agreed && live.sameWorld(before),
+            "The generated ALL offer changed before Contact agreement");
+    game.commitMissionContact(agreement);
+
+    auto expected = before;
+    expected.missionBoard->offers.clear();
+    expected.missions.push_back(mission);
+    for (const auto &address : mission.links) {
+        if (std::ranges::find(expected.links, address) == expected.links.end())
+            expected.links.insert(expected.links.begin(), address);
+        auto target = std::ranges::find(expected.hosts, address, &SessionHost::address);
+        require(target != expected.hosts.end(), "A generated ALL grant lost its target");
+        if (!target->display)
+            target->display = 1;
+    }
+    expected.codes.insert(expected.codes.end(), mission.codes.begin(), mission.codes.end());
+    require(live.sameWorld(expected), "ALL Contact changed the offer's identity, objective, grants or target bank");
+    auto leave = game.prepareConnection({"127.0.0.1"}, false, content);
+    game.commitConnection(leave);
+    game.save(storage, content);
+
+    auto reopened = prepareSession(storage, content, live.profile, {}, {}, nullptr, reader);
+    require(reopened.state()->sameWorld(live) && reopened.state()->generation == live.generation,
+            "The generated ALL Contact assignment or access grant changed on reopen");
+    if (mission.allFileTheft) {
+        game.publish(reopened, content);
+        verifyAllTheftDeliveryAccess(game, content, mission);
+    }
+}
+
 void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &root,
                  const std::string &name,const std::string &phase,bool deletion=false) {
     IcuData data(dataFile);
@@ -1084,6 +1172,9 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
                 auto checkpoint = state;
                 expiryStorage.save(checkpoint, content);
                 Test::verifyGeneratedOfferExpiry(content, resources.reader(), expiryStorage, checkpoint);
+                const auto contactHome = root / "generated-all-contact-profiles";
+                fs::copy(home, contactHome, fs::copy_options::recursive);
+                verifySavedAllContact(content, resources.reader(), SessionStorage(contactHome), state);
             }
             auto internal=session.prepareConnection({"127.0.0.1","128.185.0.8"},true,content);
             session.commitConnection(internal);
@@ -1096,18 +1187,8 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             if(deletion)require(std::ranges::find(state.missions,acceptedId,&SessionMission::id)->allDeletionCategory==category,
                 "Admission lost the captured ALL-deletion category");
             auto leave=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(leave);
-            if(!deletion) {
-                auto connection=session.prepareConnection({"127.0.0.1",objective->delivery},true,content);
-                session.commitConnection(connection);
-                const auto accounts=state.findComputer(objective->delivery)->accounts();
-                auto authentication=session.prepareAuthentication(accounts.back().name,accounts.back().password);
-                require(authentication&&session.permitsRemote(*authentication,RemoteOperation::ListFiles),
-                    "Published ALL delivery could not use its selected account and authority");
-                session.commitAuthentication(*authentication);
-                require(session.permitsRemote(RemoteOperation::ListFiles),"Generated delivery lost its live file grant");
-                auto disconnect=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(disconnect);
-                require(!session.remotePrincipal(),"Generated delivery retained access after disconnect");
-            }
+            if (!deletion)
+                verifyAllTheftDeliveryAccess(session, content, *std::ranges::find(state.missions, acceptedId, &SessionMission::id));
         }
         session.save(storage,content);
     } else {

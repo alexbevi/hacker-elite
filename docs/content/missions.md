@@ -428,7 +428,8 @@ It does not infer completion from current bank contents.
 and [empty-pool source births](../../tests/all_deletion_birth.py) cover default
 and independently selected providers, same-company rejection, resource/capacity
 boundaries, rollback and logging equality. Mainframe and LAN generation retain
-their native type adjustments.
+their native type adjustments. Contact from a saved copy of the same offer used
+for Accept preserves its ID, category, terms and source-only access on reopen.
 A separate save keeps the generated deletion offer at 30 days and expires it
 after the cutoff. The source, its files and the next expiry survive reopening.
 The [NPC attempt check](npc.md#npc-attempt-commands-and-bounce-evidence) follows a generated
@@ -560,7 +561,10 @@ accounts, log bodies or file contents.
 rational/binary32 child oracle with single-file work, source files and RNG.
 [Live dispatch checks](../../tests/all_theft_dispatch.py) cover selected children,
 opening, protected/type-mask targets, no-job draw order, failure/rollback, stale
-publication, logging equality and fresh-process recurrence.
+publication, logging equality and fresh-process recurrence. The Contact branch
+opens a saved copy of the same offer used for Accept. It retains the objective
+and both links, and the saved delivery grant opens the File Server's files
+after reopening the assignment.
 The saved expiry branch preserves the generated offer at the 30-day cutoff,
 then removes it and rejects a prepared Accept. The source files, delivery
 account and next expiry remain after reopening.
