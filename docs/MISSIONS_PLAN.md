@@ -83,7 +83,8 @@ callback checks can continue with the existing standalone fixtures.
   Both paths preserve the settlement made when TraceTransfer was generated.
   The [single-file check](content/missions.md#single-file-target-selection)
   covers expiry and saved NPC attempts for generated theft and deletion offers.
-  Check the expiry and dispatch order of a generated Trace Hacker offer next.
+  The [Trace Hacker check](content/missions.md#offer-ageing-and-expiry)
+  verifies both saved orders for tied expiry and NPC dispatch.
 
 ## Native fidelity gates
 

@@ -1829,6 +1829,11 @@ and uptake due together. Expiry first removes the contested offer before
 uptake can assign it. Uptake first moves it to the NPC queue and stages its
 advance and named attempt before expiry. Both orders preserve the first board
 entry and their recurring successor sequence across another reopen.
+A generated Trace Hacker offer follows both saved orders with its original
+priority, terms and code. Expiry first retires the offer before the NPC can
+receive its code. Dispatch first grants the code and queues a named attempt.
+The reopened attempt waits through its deadline and then consumes the
+assignment with the caught outcome. The tied callbacks leave the ledger intact.
 
 ### Type-8 housekeeping
 

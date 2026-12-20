@@ -312,18 +312,43 @@ void pairedUptake(const ContentSet &content, const Resources::Reader &reader, co
         reopen();
     }
 }
-void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &root) {
+enum class ContestedOffer { Authored, Generated };
+
+void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &root,
+                         ContestedOffer kind) {
     constexpr auto expiry = WorldEventKind::OfferExpiry;
     constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     constexpr std::uint32_t day = 86400;
     for (const bool expiryFirst : {true, false}) {
         const auto home = root / (expiryFirst ? "expiry-first" : "uptake-first");
-        Fixture fixture(content, reader, home, {.status = 1});
+        const bool generated = kind == ContestedOffer::Generated;
+        Fixture fixture(content, reader, home, {.status = 1, .empty = generated});
         auto &initial = *fixture.game.state();
+        if (generated) {
+            const auto before = initial;
+            auto result = MissionGeneration(content).computerHacked(
+                initial, Test::npcTraceTarget, AccessLog{initial.date, "127.0.0.1", "PLAYER"},
+                [&](std::string_view key) { return reader.read(key); });
+            require(initial.sameWorld(before) && result.result.mission == initial.missionBoard->nextMissionId &&
+                        result.state.missionBoard->offers.size() == 1,
+                    "The fictional incident did not generate one trace offer");
+            const auto &offer = result.state.missionBoard->offers.front();
+            require(offer.mission.id == result.result.mission && offer.date == initial.date &&
+                        offer.mission.type == 6 && offer.mission.npcPriority && offer.mission.paymentStatus == 0 &&
+                        offer.mission.traceHacker == "PLAYER" && offer.mission.traceReceiver == "" &&
+                        offer.mission.links == std::vector<std::string>{Test::npcTraceTarget} &&
+                        offer.mission.codes.size() == 1 && offer.mission.codes.front().address == Test::npcTraceTarget,
+                    "Generated trace offer lost its priority, captured suspect, link or code");
+            const auto agedDate = offer.date + 31 * day - 1;
+            initial = std::move(result.state);
+            initial.findPerson(fixture.investigator)->ratings.uplink = 30;
+            initial.date = agedDate;
+        }
         const auto due = initial.date + 1;
         auto &board = *initial.missionBoard;
-        board.offers.front().date = due - 31 * day;
+        if (!generated)
+            board.offers.front().date = due - 31 * day;
         const auto contested = board.offers.front();
         auto survivor = contested;
         survivor.mission.id = static_cast<std::uint32_t>(board.nextMissionId++);
@@ -335,6 +360,8 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
             return std::get<OwnedFinancialAccount>(world.financial->banks.front().accounts.find(50)->value).balance;
         };
         const auto startingBalance = balance(initial);
+        const auto startingFinancial = initial.financial;
+        const auto originalRecords = initial.findComputer(Test::npcTraceTarget)->records;
         quiet(content, initial, due);
         auto &schedule = *initial.worldSchedule;
         std::erase_if(schedule.events, [](const auto &event) { return event.kind == expiry || event.kind == uptake; });
@@ -367,9 +394,18 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
         require(after.missionBoard->offers == std::vector{survivor} &&
                     queue(after, fixture.investigator).missions ==
                         (expiryFirst ? std::vector<SessionMission>{} : std::vector{contested.mission}) &&
-                    balance(after) == startingBalance + (expiryFirst ? 0 : contested.mission.payment / 2),
+                    balance(after) == startingBalance + (expiryFirst || generated ? 0 : contested.mission.payment / 2),
                 "Tied expiry and uptake did not respect their saved callback order");
 
+        if (generated) {
+            const auto &codes = queue(after, fixture.investigator).codes;
+            const auto &code = contested.mission.codes.front();
+            require(after.financial == startingFinancial &&
+                        after.findComputer(Test::npcTraceTarget)->records == originalRecords &&
+                        (std::ranges::find(codes, code) != codes.end()) == !expiryFirst,
+                    "Trace expiry or dispatch changed the ledger, account or queue code");
+        }
+        std::optional<std::uint32_t> attemptDate;
         expected.events.erase(expected.events.begin(), expected.events.begin() + 2);
         if (expiryFirst) {
             expected.insert(expiry, due + 7 * day);
@@ -379,12 +415,27 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
             require(event != after.worldSchedule->events.end() && event->agent == investigator &&
                         (event->date == due + 3600 || event->date == due + 7200),
                     "Uptake did not schedule a named attempt relative to its notification");
-            expected.insert(attempt, event->date, investigator);
+            attemptDate = event->date;
+            expected.insert(attempt, *attemptDate, investigator);
             expected.insert(uptake, due + 28800);
             expected.insert(expiry, due + 7 * day);
         }
         require(after.worldSchedule == expected, "Tied expiry and uptake lost successor insertion order");
         reopen();
+        if (generated && attemptDate) {
+            const auto &waiting = advance(*attemptDate);
+            const auto recent = waiting.findHost(Test::npcTraceTarget)->recentHacks.recent;
+            require(queue(waiting, fixture.investigator).missions == std::vector{contested.mission} &&
+                        waiting.worldSchedule->firstDeadline(attempt) == attemptDate,
+                    "Saved trace attempt ran at its exact deadline");
+            const auto &completed = advance(*attemptDate + 1);
+            require(queue(completed, fixture.investigator).missions.empty() &&
+                        !completed.worldSchedule->firstDeadline(attempt) &&
+                        completed.missionBoard->offers == std::vector{survivor} &&
+                        completed.findHost(Test::npcTraceTarget)->recentHacks.recent == recent + 1,
+                    "Saved generated trace attempt lost its caught effect or did not retire its assignment");
+            reopen();
+        }
     }
 }
 void recordUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
@@ -747,7 +798,8 @@ int main(int argc,char **argv) {
             failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
             boundaries(content,resources.reader(),root/"boundaries");
             pairedUptake(content, resources.reader(), root / "paired");
-            tiedExpiryAndUptake(content, resources.reader(), root / "expiry-uptake");
+            tiedExpiryAndUptake(content, resources.reader(), root / "expiry-uptake", ContestedOffer::Authored);
+            tiedExpiryAndUptake(content, resources.reader(), root / "generated-trace-expiry", ContestedOffer::Generated);
             recordUptake(content, resources.reader(), root / "record-uptake");
             generatedRecordUptake(content, resources.reader(), root / "generated-academic-uptake",
                                   {"academic", "Other", "Existing qualification", "Certified systems engineer", 2891740189u});
