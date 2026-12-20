@@ -806,6 +806,11 @@ pack's `tracer-resolved` flag and raises known Faith by 1.0. It consumes no
 draw when there is no matching board row. The expiry awards no
 Player payment or objective credit. A [matching Player reply](mail.md#tracer-confirmation)
 uses the same resolution flag with its own deadline and payment path.
+The Tracer replay also stages a late tie with all nine ordinary callbacks.
+The offer is 31 days old and in the second board row. If ordinary housekeeping
+runs first, it removes the offer and scene 13 advances without raising Faith
+or queuing the bulletin. If scene 13 runs first, it removes the offer and
+publishes both effects. The results survive reopening.
 Scene 4 publishes the report of an intrusion at ARC Internal Services. It
 draws no random value and schedules no successor.
 

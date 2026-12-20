@@ -787,8 +787,8 @@ against the batch of nine ordinary callbacks. Use `act3-findings-notifications`
 for the saved findings bulletin. Use `act3-investigation-notifications` for
 the named federal report and Tracer deadline in both orders. Use
 `act4-tracer-notifications` for both orders of the Tracer handoff on the ally
-and board paths. Use `directory-tie` for Directory retirement and Agent
-creation. Use `inquiry-tie`
+and board paths and the overdue offer contested by housekeeping. Use
+`directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
 for both saved orders of the inquiry response against housekeeping alone and
 the full batch of ordinary callbacks. It also ties investigator selection at
 the inquiry loss to NPC dispatch alone and to the full batch. Use

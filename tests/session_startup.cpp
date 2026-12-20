@@ -3549,6 +3549,99 @@ void checkTracerMission(const SessionState &candidate, const SessionMission &mis
             }), "Tracer did not put the executable into its delivery bank");
 }
 
+void verifyTracerExpiryOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                             SessionState checkpoint, const SessionMissionOffer &tracer) {
+    constexpr PlotScene expiry{4, 13}, bulletin{4, 4};
+    constexpr std::uint32_t hour = 3600;
+    constexpr std::uint32_t day = 24 * hour;
+    constexpr auto housekeeping = WorldEventKind::OfferExpiry;
+    // Stage a late tie: the original campaign deadline is only about seven days after issue.
+    const auto deadline = tracer.date + 31 * day;
+    const auto ordinary = std::ranges::find_if(checkpoint.missions, [](const auto &mission) {
+        return mission.type == 1 && !mission.specialMission;
+    });
+    require(ordinary != checkpoint.missions.end(), "The Tracer expiry fixture needs a first board row");
+    auto control = *ordinary;
+    control.id = static_cast<std::uint32_t>(checkpoint.missionBoard->nextMissionId++);
+    control.npcPriority = false;
+    const SessionMissionOffer first{control, deadline + 1, control.details, 0, 0};
+    checkpoint.missionBoard->offers = {first, tracer};
+    if (!checkpoint.campaignProgramVersion("faith"))
+        checkpoint.setCampaignProgramVersion("faith", 1.0f);
+    const auto faith = *checkpoint.campaignProgramVersion("faith");
+    auto &queue = *checkpoint.worldSchedule;
+    isolateComputerActivity(checkpoint);
+    checkpoint.date = deadline;
+    checkpoint.worldNextUpdate = deadline - 1;
+    checkpoint.loanInterestNext = deadline;
+    queue.events.clear();
+    queue.pendingPlots.clear();
+    queue.missionDueEnabled = true;
+
+    for (const bool tracerFirst : {true, false}) {
+        auto branch = checkpoint;
+        auto &schedule = *branch.worldSchedule;
+        if (tracerFirst) schedule.insertPlotScene(deadline, expiry);
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
+        if (!tracerFirst) schedule.insertPlotScene(deadline, expiry);
+        const auto storage = saveCampaignBranch(content, branch,
+            tracerFirst ? "tracer-expiry-first" : "tracer-housekeeping-first");
+        auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        GameSession game;
+        game.publish(opening, content);
+        auto &world = *game.state();
+        auto equal = game.prepareWorldUpdate();
+        require(equal.dispatchesWorld(), "The Tracer expiry equality check did not reach the scheduler");
+        game.commitSecurity(equal);
+        require(world.worldSchedule == schedule && world.missionBoard == branch.missionBoard &&
+                    world.campaignProgramVersion("faith") == faith && world.campaignState == branch.campaignState,
+                "The tied Tracer expiry changed the offer or Faith at equality");
+
+        world.date = deadline + 1;
+        world.worldNextUpdate = deadline;
+        const auto before = world;
+        auto due = game.prepareWorldUpdate();
+        require(world.sameWorld(before), "The tied Tracer expiry published before commit");
+        game.commitSecurity(due);
+        const auto &offers = world.missionBoard->offers;
+        const auto &events = world.worldSchedule->events;
+        require(world.plotPhase == expiry && std::ranges::find(offers, first) != offers.end() &&
+                    std::ranges::none_of(offers, [&](const auto &offer) {
+                        return offer.mission.specialMission == tracer.mission.specialMission;
+                    }) &&
+                    world.missions == before.missions && world.progress == before.progress &&
+                    std::ranges::find(world.codes, tracer.mission.codes.front()) == world.codes.end() &&
+                    std::ranges::none_of(events, [&](const auto &event) { return event.plot == expiry; }) &&
+                    world.worldSchedule->firstDeadline(housekeeping) == deadline + 7 * day,
+                "The two expiry callbacks lost their control row or changed the saved assignment or access");
+        const auto followup = std::ranges::find(events, std::optional{bulletin}, &WorldEvent::plot);
+        if (tracerFirst) {
+            require(world.campaignState.get(baseCampaignOwner, "tracer-resolved") == 1 &&
+                        world.campaignProgramVersion("faith") == faith + 1.0f &&
+                        std::ranges::count(events, std::optional{bulletin}, &WorldEvent::plot) == 1 &&
+                        followup != events.end() && followup->sequence == schedule.nextSequence &&
+                        followup->date >= world.date && followup->date < world.date + 6 * hour &&
+                        (followup->date - world.date) % hour == 0,
+                    "Tracer expiry did not publish Faith and its bulletin before ordinary successors");
+        } else {
+            require(world.campaignState == before.campaignState && world.campaignProgramVersion("faith") == faith &&
+                        followup == events.end(),
+                    "Tracer expiry resolved the offer after ordinary housekeeping had already removed it");
+        }
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
+            const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
+            if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
+                event->date <= world.date || event->sequence < schedule.nextSequence ||
+                (tracerFirst && event->sequence <= followup->sequence))
+                throw std::runtime_error("The Tracer expiry batch lost or reordered the successor for " +
+                                         std::string(worldEventKindName(kind)));
+        }
+        game.save(storage, content);
+        auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
+        require(reopened.state()->sameWorld(world), "Reopening changed the tied Tracer expiry");
+    }
+}
+
 void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                        SessionState checkpoint, std::uint32_t deadline) {
     constexpr PlotScene issue{4, 1}, darwin{4, 7}, offerExpiry{4, 13};
@@ -3648,6 +3741,8 @@ void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resource
             game.save(storage, content);
             auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
             require(reopened.state()->sameWorld(world), "Reopening changed the tied Tracer handoff");
+            if (!allied && tracerFirst)
+                verifyTracerExpiryOrdinaryNotifications(content, reader, *reopened.state(), *offer);
         }
     }
 }
