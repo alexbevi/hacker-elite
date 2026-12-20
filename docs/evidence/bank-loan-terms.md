@@ -50,12 +50,12 @@ the configured return page. `Rating::ChangeCreditRating` at `0x08166610`
 updates that rating. The page's `Remove` callback at `0x080a1eb0` only
 removes controls. These are static observations for this binary.
 
-The shipped [repayment](../content/banking.md#current-account-loan-repayment)
-and [borrowing](../content/banking.md#current-account-loan-borrowing) forms
-publish a typed amount immediately and append a statement receipt. Repayment
-checks available cash. Borrowing uses a fixed 3,000-credit outstanding cap.
-Neither updates the owner's credit rating. These are departures from the
-observed Loans page.
+The standalone [repayment](../content/banking.md#current-account-loan-repayment)
+and [borrowing](../content/banking.md#current-account-loan-borrowing) rules use
+the observed loan and credit-rating arithmetic. The standalone forms take a
+typed amount, commit on submission and add a statement receipt under the
+authenticated current account. The forms are a separate presentation and
+transaction boundary. C++ rejects results outside standalone save bounds.
 
 ## Game rule and view boundary
 

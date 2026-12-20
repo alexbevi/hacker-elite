@@ -31,9 +31,6 @@ and [test-selection policy](TESTING.md).
   under the administrator grant.
 - Account closure remains open. See
   [account management](content/financial-world.md#opening-an-additional-bank-account).
-  Current-account borrowing and repayment differ from the native loan page.
-  The [loan evidence](evidence/bank-loan-terms.md#native-loan-management)
-  identifies differences in the limit, step size, commit and credit rating.
 - See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending
   coverage. Release signing, notarization, installers and online pack
   distribution are separate delivery work.

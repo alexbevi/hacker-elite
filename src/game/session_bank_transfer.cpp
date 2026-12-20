@@ -13,6 +13,33 @@ std::string_view loanTarget(LoanOperation operation) {
 void require(bool value, const char *why) {
     if (!value) throw std::logic_error(why);
 }
+std::unique_ptr<BehaviorInstance> activateLoanRule(const ContentSet &content, LoanOperation operation,
+                                                  ScriptCancellation cancellation) {
+    const bool borrowing = operation == LoanOperation::Borrow;
+    const auto target = loanTarget(operation);
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto admission = exports.find(borrowing ? "available" : "allows");
+    const auto credit = exports.find("credit_change");
+    require(selected.requirements.contains(borrowing ? "bank-loan-borrowing-v2" : "bank-loan-repayment-v2") &&
+                !selected.declaration.stateSchema && exports.size() == 2 && admission != exports.end() &&
+                admission->second.arguments == std::vector(3, ScriptKind::Integer) &&
+                admission->second.result == (borrowing ? ScriptKind::Integer : ScriptKind::Boolean) &&
+                credit != exports.end() && credit->second.arguments == std::vector{ScriptKind::Integer} &&
+                credit->second.result == ScriptKind::Integer,
+            "Loan operation requires the v2 admission and credit_change contracts");
+    return content.activate(target, {}, cancellation);
+}
+std::int32_t borrowingLimit(BehaviorInstance &rule, const RemoteBankAccount &account, unsigned creditRating,
+                            ScriptCancellation cancellation) {
+    const auto rating = std::int64_t(creditRating);
+    const std::array<ScriptValue, 3> args{std::int64_t(account.balance), std::int64_t(account.loan), rating};
+    const auto limit = std::get<std::int64_t>(rule.invoke("available", args, cancellation));
+    require(limit >= 0 && (!cancellation || !cancellation->load()), "Invalid or cancelled borrowing limit");
+    const auto safeLimit = std::min({limit, std::int64_t(INT32_MAX), std::int64_t(INT32_MAX) - account.balance,
+                                    std::int64_t(INT32_MAX) - account.loan});
+    return static_cast<std::int32_t>((safeLimit / 100) * 100);
+}
 } // namespace
 struct SessionBankTransfer::Data {
     GameSession *owner = nullptr;
@@ -115,24 +142,10 @@ std::optional<RemoteBankAccount> GameSession::remoteLoanAccount(const ContentSet
 }
 std::int32_t GameSession::availableLoanCredit(const RemoteBankAccount &account, const ContentSet &content,
                                                 ScriptCancellation cancellation) {
-    constexpr auto target = "org.hackerelite.base:bank.loan-borrowing";
     const auto current = remoteLoanAccount(content, LoanOperation::Borrow);
     require(current && *current == account, "Loan account changed");
-    const auto selected = content.behavior(target);
-    const auto available = selected.declaration.exports.find("available");
-    require(selected.requirements.contains("bank-loan-borrowing-v1") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == 1 && available != selected.declaration.exports.end() &&
-                available->second.arguments == std::vector(2, ScriptKind::Integer) &&
-                available->second.result == ScriptKind::Integer,
-            "Invalid borrowing contract");
-    auto rule = content.activate(target, {}, cancellation);
-    const std::array<ScriptValue, 2> args{std::int64_t(account.balance), std::int64_t(account.loan)};
-    const auto limit = std::get<std::int64_t>(rule->invoke("available", args, cancellation));
-    require(limit >= 0 && (!cancellation || !cancellation->load()), "Invalid or cancelled borrowing limit");
-    if (account.loan < 0)
-        return 0;
-    return static_cast<std::int32_t>(std::min({limit, std::int64_t(INT32_MAX) - account.balance,
-                                              std::int64_t(INT32_MAX) - account.loan}));
+    auto rule = activateLoanRule(content, LoanOperation::Borrow, cancellation);
+    return borrowingLimit(*rule, account, _state->creditRating, cancellation);
 }
 SessionBankTransfer GameSession::prepareLoanRepayment(const RemoteBankAccount &expected, std::int32_t amount,
                                                        const ContentSet &content, ScriptCancellation cancellation) {
@@ -156,19 +169,12 @@ SessionBankTransfer GameSession::prepareLoanChange(LoanOperation operation, cons
         return SessionBankTransfer(std::move(data));
     require(*current == expected, "Loan account changed");
 
+    auto rule = activateLoanRule(content, operation, cancellation);
     const auto allows = [&] {
         if (borrowing) {
-            const auto limit = availableLoanCredit(*current, content, cancellation);
-            return amount > 0 && amount <= limit;
+            const auto limit = borrowingLimit(*rule, *current, data->before->creditRating, cancellation);
+            return amount > 0 && amount % 100 == 0 && amount <= limit;
         }
-        const auto selected = content.behavior(target);
-        const auto pay = selected.declaration.exports.find("allows");
-        require(selected.requirements.contains("bank-loan-repayment-v1") && !selected.declaration.stateSchema &&
-                    selected.declaration.exports.size() == 1 && pay != selected.declaration.exports.end() &&
-                    pay->second.arguments == std::vector(3, ScriptKind::Integer) &&
-                    pay->second.result == ScriptKind::Boolean,
-                "Invalid loan contract");
-        auto rule = content.activate(target, {}, cancellation);
         const std::array<ScriptValue, 3> args{std::int64_t(amount), std::int64_t(current->balance),
                                              std::int64_t(current->loan)};
         return std::get<bool>(rule->invoke("allows", args, cancellation));
@@ -177,15 +183,23 @@ SessionBankTransfer GameSession::prepareLoanChange(LoanOperation operation, cons
     require(!cancellation || !cancellation->load(), "Loan change cancelled");
     data->outcome = SessionBankTransferOutcome::Refused;
     if (allowed) {
-        require(amount > 0 && (borrowing
-                    ? current->loan >= 0 && std::int64_t(current->loan) + amount <= INT32_MAX &&
-                      std::int64_t(current->balance) + amount <= INT32_MAX
-                    : amount <= current->balance && amount <= current->loan),
-                "Loan change exceeds safe cash or principal bounds");
+        const auto delta = borrowing ? std::int64_t(amount) : -std::int64_t(amount);
+        const auto balance = current->balance + delta;
+        const auto principal = current->loan + delta;
+        const std::array<ScriptValue, 1> amountArgument{std::int64_t(amount)};
+        const auto creditChange = std::get<std::int64_t>(rule->invoke("credit_change", amountArgument, cancellation));
+        const auto ratingBefore = std::int64_t(data->before->creditRating);
+        require(creditChange >= -ratingBefore && creditChange <= UINT16_MAX - ratingBefore &&
+                    (!cancellation || !cancellation->load()), "Loan credit rating is out of range or cancelled");
+        const auto rating = ratingBefore + creditChange;
+        require(amount > 0 && (amount % 100 == 0 || (!borrowing && amount == current->loan)) &&
+                    balance >= INT32_MIN && balance <= INT32_MAX &&
+                    principal >= (borrowing ? INT32_MIN : 0) && principal <= INT32_MAX,
+                "Loan change exceeds safe cash, principal or credit-rating bounds");
         auto after = std::make_unique<SessionState>(*data->before);
-        const auto delta = borrowing ? amount : -amount;
-        after->account.balance += delta;
-        after->account.loan += delta;
+        after->account.balance = static_cast<std::int32_t>(balance);
+        after->account.loan = static_cast<std::int32_t>(principal);
+        after->creditRating = static_cast<unsigned>(rating);
         SessionText receipt{std::string(target), std::string(target) + ".receipt", {{"amount", std::int64_t(amount)}}};
         (void)formatSessionText(content, "en", receipt);
         after->account.logs.append({after->date, "unknown", current->owner, 1, 0, std::move(receipt)});
@@ -211,6 +225,7 @@ void GameSession::commitBankTransfer(SessionBankTransfer &transfer, const Conten
                     data->accessEpoch == _accessEpoch && data->securityEpoch == _security->_epoch &&
                     (!data->cancellation || !data->cancellation->load()), "Loan authority is inactive");
         std::swap(_state->account, data->after->account);
+        _state->creditRating = data->after->creditRating;
     } else if (data->after) {
         require(data->outcome == SessionBankTransferOutcome::Transferred || data->outcome == SessionBankTransferOutcome::Refused,
                 "Unsupported bank transfer cannot publish a candidate");

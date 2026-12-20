@@ -44,6 +44,7 @@ struct Fixture {
             if (setup.repayment) {
                 state.account.balance = 1000;
                 state.account.loan = 300;
+                state.creditRating = 30;
             }
             state.companyWorld->computers[1].security.systems = {{1, 5, setup.proxy, false}};
             auto &bank = state.financial->banks.front().accounts; auto entries = bank.entries();
@@ -157,19 +158,19 @@ void repayment(SDL_Renderer &renderer, Fixture &f) {
         buttons.activate(open->id());
         require(account.takeLoanRequest() == LoanOperation::Repay, "Repayment entry did not request the form");
     }
-    auto pending = f.game.prepareLoanRepayment(*current, 120, content);
+    auto pending = f.game.prepareLoanRepayment(*current, 100, content);
     require(pending.outcome() == SessionBankTransferOutcome::Repaid, "Legal repayment failed to stage");
-    --f.game.state()->account.balance;
+    --f.game.state()->creditRating;
     const auto stale = f.record();
     bool rejected = false;
     try { f.game.commitBankTransfer(pending, content); }
     catch (const std::logic_error &) { rejected = true; }
     require(rejected && f.record() == stale, "Stale repayment changed the live world");
-    ++f.game.state()->account.balance;
+    ++f.game.state()->creditRating;
 
     const auto before = f.record();
     const auto cancellation = std::make_shared<std::atomic_bool>(false);
-    auto cancelled = f.game.prepareLoanRepayment(*current, 120, content, cancellation);
+    auto cancelled = f.game.prepareLoanRepayment(*current, 100, content, cancellation);
     cancellation->store(true);
     rejected = false;
     try { f.game.commitBankTransfer(cancelled, content); }
@@ -182,50 +183,85 @@ void repayment(SDL_Renderer &renderer, Fixture &f) {
     h.click("loan-repayment-submit");
     require(h.messages.visible() && f.record() == before, "Repayment exceeding principal changed the live world");
     h.messages.close();
-    h.set("loan-repayment-amount", "120");
+    h.set("loan-repayment-amount", "100");
+    ++f.game.state()->creditRating;
+    const auto changedRating = f.record();
+    h.click("loan-repayment-submit");
+    require(h.messages.visible() && f.record() == changedRating, "Open repayment accepted a changed credit rating");
+    --f.game.state()->creditRating;
+    h.messages.close();
     h.click("loan-repayment-submit");
     const auto &after = *f.game.state();
-    require(!h.error && h.button("loan-repayment-result")->caption.find("180") != std::string::npos &&
-            after.account.balance == 880 && after.account.loan == 180,
+    require(!h.error && h.button("loan-repayment-result")->caption.find("200") != std::string::npos &&
+            after.account.balance == 900 && after.account.loan == 200 && after.creditRating == 31,
             "Repayment form did not publish cash, principal and receipt together");
     const auto &receipt = after.account.logs.entries().back();
     require(receipt.visible && receipt.original == receipt.visible &&
             formatSessionText(content, "en", std::get<SessionAccountLog>(*receipt.original).description) ==
-                "Loan repayment of 120 credits",
+                "Loan repayment of 100 credits",
             "Repayment lost the paired statement receipt");
     f.game.save(*f.shared->sessions, content);
     const auto stored = f.shared->sessions->load(after.profile, content);
     require(stored && stored->state.sameWorld(after), "Saved repayment lost its balances or receipt");
+    f.game.state()->account.balance = 0;
+    f.game.state()->account.loan = 101;
+    auto remainder = f.game.remoteLoanAccount(content, LoanOperation::Repay);
+    require(remainder.has_value(), "Missing account for the remaining-principal payment");
+    auto payment = f.game.prepareLoanRepayment(*remainder, 101, content);
+    f.game.commitBankTransfer(payment, content);
+    require(after.account.balance == -101 && after.account.loan == 0 && after.creditRating == 32,
+            "Full remaining principal did not allow negative cash and truncated credit recovery");
+    f.game.state()->account.loan = 100;
+    f.game.state()->account.balance = INT32_MIN;
+    remainder = f.game.remoteLoanAccount(content, LoanOperation::Repay);
+    require(remainder.has_value(), "Missing account for cash underflow guard");
+    const auto underflow = f.record();
+    rejected = false;
+    try { (void)f.game.prepareLoanRepayment(*remainder, 100, content); }
+    catch (const std::logic_error &) { rejected = true; }
+    require(rejected && f.record() == underflow, "Repayment underflow mutated the account");
+    f.game.state()->account.balance = 100;
+    f.game.state()->creditRating = UINT16_MAX;
+    remainder = f.game.remoteLoanAccount(content, LoanOperation::Repay);
+    require(remainder.has_value(), "Missing account for credit rating overflow guard");
+    const auto ratingOverflow = f.record();
+    rejected = false;
+    try { (void)f.game.prepareLoanRepayment(*remainder, 100, content); }
+    catch (const std::logic_error &) { rejected = true; }
+    require(rejected && f.record() == ratingOverflow, "Repayment wrapped the saved credit rating");
 }
 void borrowing(Fixture &f, bool restore) {
     const auto &content = *f.shared->content;
     auto current = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
-    require(current && current->loan == (restore ? 3000 : 300), "Borrowing lost the current principal");
+    require(current && current->loan == (restore ? 3300 : 300), "Borrowing lost the current principal");
     if (restore) {
-        require(current->balance == 3700 && f.game.availableLoanCredit(*current, content) == 0,
+        require(current->balance == 4000 && f.game.state()->creditRating == 0 && f.game.availableLoanCredit(*current, content) == 0,
                 "Restored advances lost cash, principal or borrowing cap");
         const auto &receipt = f.game.state()->account.logs.entries().back();
         require(receipt.original && receipt.visible == receipt.original &&
                 formatSessionText(content, "en", std::get<SessionAccountLog>(*receipt.original).description) ==
-                    "Loan advance of 2600 credits",
+                    "Loan advance of 2900 credits",
                 "Restored borrowing lost its paired receipt");
         return;
     }
     auto &model = *f.game.state();
     const auto schedule = model.worldSchedule;
-    require(f.game.availableLoanCredit(*current, content) == 2700, "Default borrowing cap changed");
+    require(f.game.availableLoanCredit(*current, content) == 3000, "Default borrowing cap changed");
     const auto before = f.record();
-    auto denied = f.game.prepareLoanBorrowing(*current, 2701, content);
+    auto denied = f.game.prepareLoanBorrowing(*current, 3100, content);
     require(denied.outcome() == SessionBankTransferOutcome::Refused && !denied.state() && f.record() == before,
             "Borrowing above the cap changed world state");
-    for (const std::int32_t amount : {100, 2600}) {
+    auto odd = f.game.prepareLoanBorrowing(*current, 101, content);
+    require(odd.outcome() == SessionBankTransferOutcome::Refused && f.record() == before,
+            "Borrowing accepted a non-step amount");
+    for (const std::int32_t amount : {100, 2900}) {
         auto loan = f.game.prepareLoanBorrowing(*current, amount, content);
         require(loan.outcome() == SessionBankTransferOutcome::Borrowed, "Available advance failed to stage");
         f.game.commitBankTransfer(loan, content);
         current = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
         require(current.has_value(), "Advance retired its authenticated account");
     }
-    require(current->balance == 3700 && current->loan == 3000 && model.worldSchedule == schedule &&
+    require(current->balance == 4000 && current->loan == 3300 && model.worldSchedule == schedule && model.creditRating == 0 &&
                 f.game.availableLoanCredit(*current, content) == 0,
             "Repeated advances changed the cap, cash, principal or interest schedule");
     f.game.save(*f.shared->sessions, content);
@@ -296,23 +332,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(selected && f.game.availableLoanCredit(*selected, content) == 300,
                     "Borrowing quote bypassed the selected custom limit");
         }
-        model.account.balance = INT32_MAX - 10;
+        model.account.balance = INT32_MAX - 150;
         auto account = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
         require(account.has_value(), "Custom borrowing provider hid the account");
         const auto before = f.record();
         if (name == "borrowing-limit") {
-            require(f.game.availableLoanCredit(*account, content) == 10,
+            require(f.game.availableLoanCredit(*account, content) == 100,
                     "Borrowing quote allowed overflow past signed cash headroom");
-            auto denied = f.game.prepareLoanBorrowing(*account, 11, content);
+            auto denied = f.game.prepareLoanBorrowing(*account, 200, content);
             require(denied.outcome() == SessionBankTransferOutcome::Refused && f.record() == before,
                     "Custom credit bypassed the overflow guard");
             model.account.loan = -1;
             account = f.game.remoteLoanAccount(content, LoanOperation::Borrow);
-            require(account && f.game.availableLoanCredit(*account, content) == 0,
-                    "Custom credit bypassed the negative-principal guard");
+            require(account && f.game.availableLoanCredit(*account, content) == 100,
+                    "Negative principal lost representable borrowing capacity");
+            auto advance = f.game.prepareLoanBorrowing(*account, 100, content);
+            f.game.commitBankTransfer(advance, content);
+            require(model.account.loan == 99 && model.creditRating == 28 &&
+                        model.account.balance == INT32_MAX - 50,
+                    "Selected credit adjustment or negative starting principal was lost");
         } else {
             bool failed = false;
-            try { (void)f.game.prepareLoanBorrowing(*account, 10, content); }
+            try { (void)f.game.prepareLoanBorrowing(*account, 100, content); }
             catch (const std::exception &) { failed = true; }
             require(failed && f.record() == before, "Failed borrowing provider changed the world");
         }

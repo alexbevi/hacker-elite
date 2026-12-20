@@ -3463,7 +3463,7 @@
     },
     "desktop.bank.account.borrow": "Borrow credits",
     "desktop.bank.borrowing.title": "Borrow credits",
-    "desktop.bank.borrowing.amount": "Advance amount (credits)",
+    "desktop.bank.borrowing.amount": "Advance (100-credit steps)",
     "desktop.bank.borrowing.submit": "Request advance",
     "desktop.bank.borrowing.cancel": "Cancel",
     "desktop.bank.borrowing.done": "Back to bank",
@@ -3486,7 +3486,7 @@
     },
     "desktop.bank.borrowing.invalid": "Enter a positive whole number of credits.",
     "desktop.bank.borrowing.stale": "The account details changed. Reopen borrowing to see the current amounts.",
-    "desktop.bank.borrowing.declined": "The request exceeds the amount available to borrow.",
+    "desktop.bank.borrowing.declined": "Enter a multiple of 100 within your available credit.",
     "bank.loan-repayment.receipt": {
       "format": "icu-mf1",
       "text": "Loan repayment of {amount} credits",
@@ -3518,7 +3518,7 @@
     },
     "desktop.bank.repayment.invalid": "Enter a positive whole number of credits.",
     "desktop.bank.repayment.stale": "The account details changed. Reopen repayment to see the current amounts.",
-    "desktop.bank.repayment.declined": "Payment declined. Check the available cash and outstanding principal.",
+    "desktop.bank.repayment.declined": "Pay in multiples of 100 credits or enter the full outstanding principal.",
     "desktop.bank.transfer.title": {
       "format": "icu-mf1",
       "text": "{bank}",

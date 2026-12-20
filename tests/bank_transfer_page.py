@@ -41,12 +41,12 @@ def fixtures(root, base):
         folder = root / ('transfer-' + name)
         pack = gameplay_pack(folder)
         pack['dependencies'] = {'org.hackerelite.base': model['version']}
-        pack['requires'].append('bank-loan-repayment-v1')
+        pack['requires'].append('bank-loan-repayment-v2')
         rule = copy.deepcopy(model['behaviors']['bank.loan-repayment'])
         rule['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': rule}
         pack['replacements'] = {'org.hackerelite.base:bank.loan-repayment': 'rule'}
-        (folder / 'scripts/flow.lua').write_text(f'return {{allows = function() {result} end}}')
+        (folder / 'scripts/flow.lua').write_text(f'return {{allows = function() {result} end, credit_change = function() return 0 end}}')
         write_json(folder / 'manifest.json', pack)
 
     for name, result in [('borrowing-limit', 'return 300'),
@@ -54,12 +54,12 @@ def fixtures(root, base):
         folder = root / ('transfer-' + name)
         pack = gameplay_pack(folder)
         pack['dependencies'] = {'org.hackerelite.base': model['version']}
-        pack['requires'].append('bank-loan-borrowing-v1')
+        pack['requires'].append('bank-loan-borrowing-v2')
         rule = copy.deepcopy(model['behaviors']['bank.loan-borrowing'])
         rule['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': rule}
         pack['replacements'] = {'org.hackerelite.base:bank.loan-borrowing': 'rule'}
-        (folder / 'scripts/flow.lua').write_text(f'return {{available = function() {result} end}}')
+        (folder / 'scripts/flow.lua').write_text(f'return {{available = function() {result} end, credit_change = function() return -2 end}}')
         write_json(folder / 'manifest.json', pack)
 
 

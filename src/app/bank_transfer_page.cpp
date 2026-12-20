@@ -48,6 +48,7 @@ struct BankTransferPage::State {
     std::optional<Action> request;
     std::optional<std::string> error;
     std::optional<LoanOperation> loan;
+    unsigned loanRating = 0;
     bool started = false, returning = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g, std::uint32_t time, std::optional<LoanOperation> operation)
         : renderer(&r), shared(&s), buttons(&b), messages(&m), session(&g),
@@ -58,6 +59,7 @@ struct BankTransferPage::State {
         if (!g.usesGameplay(*s.content) || !snapshot || !identity)
             throw std::logic_error("Transfer form requires a canonical customer grant");
         customer = *snapshot; principal = *identity; route = g.state()->route;
+        if (loan) loanRating = g.state()->creditRating;
         access = g.remoteAccessEpoch();
     }
     ~State() { cancellation->store(true); }
@@ -212,7 +214,7 @@ struct BankTransferPage::State {
             return;
         }
         const auto currentAccount = session->remoteLoanAccount(*shared->content, *loan);
-        if (!currentAccount || *currentAccount != customer) {
+        if (!currentAccount || *currentAccount != customer || session->state()->creditRating != loanRating) {
             frame->controls.showError(catalog("title"), catalog("stale"), now);
             return;
         }

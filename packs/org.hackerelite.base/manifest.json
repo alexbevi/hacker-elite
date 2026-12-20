@@ -12,8 +12,8 @@
     "opening-delivery-v1",
     "opening-registration-v1",
     "session-clock-v2",
-    "bank-loan-borrowing-v1",
-    "bank-loan-repayment-v1",
+    "bank-loan-borrowing-v2",
+    "bank-loan-repayment-v2",
     "bank-loan-terms-v1",
     "bank-transfer-v1",
     "bank-robbery-v1",
@@ -390,7 +390,12 @@
       "exports": {
         "available": {
           "function": "available",
-          "arguments": ["integer", "integer"],
+          "arguments": ["integer", "integer", "integer"],
+          "result": "integer"
+        },
+        "credit_change": {
+          "function": "credit_change",
+          "arguments": ["integer"],
           "result": "integer"
         }
       }
@@ -403,6 +408,11 @@
           "function": "allows",
           "arguments": ["integer", "integer", "integer"],
           "result": "boolean"
+        },
+        "credit_change": {
+          "function": "credit_change",
+          "arguments": ["integer"],
+          "result": "integer"
         }
       }
     },

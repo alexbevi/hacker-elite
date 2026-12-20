@@ -706,6 +706,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         initial.financial->playerAccounts = std::vector{FinancialAccountReference{current.bank, -17}, current};
         initial.account.balance = 1000;
         initial.account.loan = 300;
+        initial.creditRating = 30;
         initial.validate(*shared->content);
         session.save(*shared->sessions, *shared->content);
         const auto profile = initial.profile;
@@ -727,12 +728,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         SDL_Event input{};
         input.type = SDL_EVENT_TEXT_INPUT;
         input.text.windowID = SDL_GetWindowID(window.get());
-        input.text.text = "120";
+        input.text.text = "100";
         desktop.event(input, 18004);
         click(desktop, "loan-repayment-submit", 18005);
         desktop.update(18006);
         require(!desktop.takeError() && desktop.buttons().get("loan-repayment-result") &&
-                    model.account.balance == 880 && model.account.loan == 180 &&
+                    model.account.balance == 900 && model.account.loan == 200 && model.creditRating == 31 &&
                     model.financialAccount({current.bank, -17})->loan == 200,
                 "Desktop repayment failed or changed a non-current account");
         click(desktop, "loan-repayment-done", 18007);
@@ -749,15 +750,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Authenticated account page did not offer borrowing");
         click(desktop, "loan-borrowing-open", 18210);
         require(desktop.buttons().get("loan-borrowing-summary") &&
-                    desktop.buttons().get("loan-borrowing-summary")->caption.find("2820") != std::string::npos,
+                    desktop.buttons().get("loan-borrowing-summary")->caption.find("3100") != std::string::npos,
                 "Borrowing form did not quote current credit headroom");
         click(desktop, "loan-borrowing-amount", 18211);
-        input.text.text = "2820";
+        input.text.text = "3100";
         desktop.event(input, 18212);
         click(desktop, "loan-borrowing-submit", 18213);
         desktop.update(18214);
         require(!desktop.takeError() && desktop.buttons().get("loan-borrowing-result") &&
-                    model.account.balance == 3700 && model.account.loan == 3000 &&
+                    model.account.balance == 4000 && model.account.loan == 3300 && model.creditRating == 0 &&
                     model.financialAccount({current.bank, -17})->loan == 200,
                 "Desktop borrowing failed or changed a non-current account");
         click(desktop, "loan-borrowing-done", 18215);

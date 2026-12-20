@@ -194,52 +194,52 @@ records native/source contracts, error ownership and checks.
 
 ## Current-account loan repayment
 
-Authenticate with the bank that holds the current Player account, open its
-account page and choose **Repay loan**. Enter an amount in whole credits. The
-form displays cash and principal when it opens. If either changes before
-submission, reopen the form for the current amounts. A payment reduces cash
-and principal equally and adds a receipt to the account statement. Regular
-saves retain both balances and the receipt. The interest schedule continues
-with the updated principal.
+Open the authenticated current Player account and choose **Repay loan**. The
+default accepts positive payments in 100-credit steps or the full remaining
+principal, including a remainder below 100. A payment reduces cash and
+principal by the same amount. Cash may become negative within the signed
+32-bit range. The default restores one point of credit rating per complete 100
+credits repaid.
 
-This standalone action requires both account read and management permission.
-The authenticated account must match the current account in Finance and be
-among the saved Player account links. Select another account in Finance before
-paying its loan. Sessions without known Player links cannot use this action.
+This action requires both account read and management permission. The
+authenticated account must match the current Finance account and appear in
+the saved Player links. Select another account in Finance before paying its
+loan. Sessions with unknown Player links cannot use this action.
 
 The selected host-free `org.hackerelite.base:bank.loan-repayment` provider
-declares `bank-loan-repayment-v1`, null state schema and
-`allows(amount: integer, cash: integer, principal: integer) -> boolean`.
-The default accepts a positive amount up to both available cash and principal.
-A replacement may decline a payment. C++ rejects provider approval outside
-those bounds to protect cash and principal. Provider errors discard the attempt.
+declares `bank-loan-repayment-v2`, null state schema and two exports:
 
-The session stages both debits and a paired type-1 account log. Publication
-rechecks authority, session lifetime and the captured world after preparing the
-result screen. A stale, cancelled or failed candidate leaves balances and logs
-intact. Repayment uses the existing account save fields. It creates no transfer
-investigation or separate scheduled event.
+- `allows(amount: integer, cash: integer, principal: integer) -> boolean`
+- `credit_change(amount: integer) -> integer`
 
 ## Current-account loan borrowing
 
-In the authenticated account view, choose **Borrow credits** to see the
-available advance and request an amount in whole credits. Borrowing uses the
-same read and management permissions and current Player account check as
-[repayment](#current-account-loan-repayment). The default policy allows repeated
-advances up to 3,000 credits in total outstanding principal, the upper bound of
-the first standard APR tier. This limit is a standalone design choice. Interest
-continues on its existing schedule and uses the resulting principal.
+Choose **Borrow credits** from the same authenticated account view. The form
+quotes the additional credit available in 100-credit steps. The default sets
+the available advance to 100 times the saved credit rating and removes one
+rating point per 100 credits advanced. An advance adds its amount to cash and
+principal, including when the existing signed principal is negative.
 
 The selected host-free `org.hackerelite.base:bank.loan-borrowing` provider
-declares `bank-loan-borrowing-v1`, null state schema and
-`available(cash: integer, principal: integer) -> integer`. It returns the
-maximum additional credits, including zero. C++ rejects negative results and
-caps available credit at the signed-32-bit headroom of both cash and principal.
-Negative principal has zero borrowing capacity. The same selected query
-produces the displayed limit and checks the submitted amount.
+declares `bank-loan-borrowing-v2`, null state schema and two exports:
 
-An accepted advance adds the amount to cash and principal and appends a paired
-statement receipt. Publication checks the captured account, world and authority
-after preparing the result screen. Failed, cancelled or stale instructions
-leave the account intact. The existing save fields retain both balances and the
-receipt.
+- `available(cash: integer, principal: integer, credit_rating: integer) -> integer`
+- `credit_change(amount: integer) -> integer`
+
+The application re-evaluates the selected limit on submission and rounds the
+quote down to an amount that fits both balances and the 100-credit step.
+Negative limits fail. Both v2 contracts require the additional credit export.
+Old v1 replacements need updating before use. A selected rule error discards
+the attempt without falling back.
+
+Both forms reject a changed account or rating after opening. Accepted actions
+stage cash, principal, credit rating and the visible/original statement receipt.
+C++ guards amounts, signed balances, nonnegative repayment principal and the
+saved rating range of 0–65,535. Publication rechecks authority, cancellation
+and the captured world after preparing the result screen. Existing save
+fields retain the result and the scheduled interest event uses the updated
+principal when due.
+
+The standalone forms use typed amounts and immediate confirmation. The
+[evidence record](../evidence/bank-loan-terms.md) describes the
+native staged controls and settlement.
