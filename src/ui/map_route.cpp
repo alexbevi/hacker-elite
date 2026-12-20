@@ -2,11 +2,14 @@
 #include "ui/map_route.h"
 #include <cmath>
 #include <stdexcept>
+#include <vector>
 namespace HackerElite {
-std::vector<SDL_FRect> mapRoutePixels(std::span<const SDL_Point> points, std::uint32_t pattern, unsigned factor) {
+void drawMapRoute(SDL_Renderer &renderer, std::span<const SDL_Point> points, std::uint32_t pattern,
+                  unsigned factor, std::optional<std::size_t> traceBoundary) {
     if (!factor)
         throw std::invalid_argument("Map stipple factor must be positive");
     std::vector<SDL_FRect> pixels;
+    std::size_t white = 0;
     unsigned phase = 0;
     for (std::size_t i = 1; i < points.size(); ++i) {
         auto [x, y] = points[i - 1];
@@ -29,7 +32,17 @@ std::vector<SDL_FRect> mapRoutePixels(std::span<const SDL_Point> points, std::ui
                 y += sy;
             }
         }
+        if (!traceBoundary || i <= *traceBoundary)
+            white = pixels.size();
     }
-    return pixels;
+    const auto draw = [&](std::span<const SDL_FRect> strip, Uint8 greenBlue) {
+        if (strip.empty()) return;
+        if (!SDL_SetRenderDrawColor(&renderer, 255, greenBlue, greenBlue, 255) ||
+            !SDL_RenderFillRects(&renderer, strip.data(), static_cast<int>(strip.size())))
+            throw std::runtime_error(SDL_GetError());
+    };
+    const std::span<const SDL_FRect> strip(pixels);
+    draw(strip.first(white), 255);
+    draw(strip.subspan(white), 0);
 }
 } // namespace HackerElite

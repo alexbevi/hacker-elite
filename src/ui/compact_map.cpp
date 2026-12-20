@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/compact_map.h"
 #include "ui/map_route.h"
+#include "ui/map_trace.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -266,13 +267,14 @@ void CompactMapView::draw(const CompactMap &map) {
     if (state.buttons->contains(state.controls[0])) {
         _image.draw(state.bounds.x, state.bounds.y, ImageDrawMode::Opaque);
         check(SDL_SetRenderClipRect(_renderer, nullptr));
+        const auto boundary = model ? mapTraceBoundary(*state.session) : std::nullopt;
+        if (presentation.connected)
+            drawMapRoute(*_renderer, presentation.points, patterns[state.phase], 1, boundary);
         check(SDL_SetRenderDrawColor(_renderer, 255, 255, 255, 255));
-        if (presentation.connected) {
-            const auto pixels = mapRoutePixels(presentation.points, patterns[state.phase], 1);
-            if (!pixels.empty())
-                check(SDL_RenderFillRects(_renderer, pixels.data(), static_cast<int>(pixels.size())));
-        }
-        for (const auto &point : presentation.points) {
+        for (std::size_t i = 0; i < presentation.points.size(); ++i) {
+            if (boundary && i == *boundary + 1)
+                check(SDL_SetRenderDrawColor(_renderer, 255, 0, 0, 255));
+            const auto point = presentation.points[i];
             const SDL_FRect marker{point.x - 1.f, point.y - 1.f, 3, 3};
             check(SDL_RenderFillRect(_renderer, &marker));
         }

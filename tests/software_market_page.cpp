@@ -245,6 +245,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         "LAN View purchase did not publish a separate toolbar control");
                 click("hud_lanview");
                 require(!desktop.buttons().get("lan_overlay"), "LAN View opened a map at the market");
+                require(button("SWsale 10")->caption.starts_with("HUD_MapShowTrace"),
+                        "The market did not offer Map Show Trace");
+                click("SWsale 10");
+                click("swsales_accept");
+                const auto &upgrades = session.state()->gateway.upgrades;
+                require(std::ranges::find(upgrades, "HUD_MapShowTrace") != upgrades.end() &&
+                            session.state()->account.balance == 45000 && session.state()->gateway.files == files,
+                        "Map Show Trace purchase did not publish ownership and the charge");
                 session.state()->account.balance = 100000;
             }
             const auto buy = [&](std::string_view offer, int version) {

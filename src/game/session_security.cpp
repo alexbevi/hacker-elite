@@ -988,15 +988,27 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
                live.recentHacks == d.before->hosts[*d.target].recentHacks;
     return d.targetInput && live.address == d.targetInput->first && live.recentHacks == d.targetInput->second;
 }
-const SessionSecuritySnapshot *GameSession::security() {
-    if (!_state || _state->obituary || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
-        !_state->connected || !_security->_connection || !_security->_rule.checkActive())
+const SessionSecuritySnapshot *GameSession::boundSecurity() const {
+    if (!_state || _state->obituary || !_security || !_state->connected ||
+        !_security->_connection || !_security->_rule.checkActive())
         return nullptr;
     const auto &binding = *_security->_connection;
     if (binding.route != _state->route || binding.registration != _state->profile.registration ||
         _security->_bank != _state->account.bank)
         return nullptr;
     return &binding.snapshot;
+}
+const SessionSecuritySnapshot *GameSession::security() {
+    const auto *snapshot = boundSecurity();
+    return snapshot && _authentication &&
+                   _authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal)
+               ? snapshot : nullptr;
+}
+std::optional<std::int32_t> GameSession::displayedTraceCursor() const {
+    const auto *snapshot = boundSecurity();
+    if (!snapshot || !snapshot->progress.tracing)
+        return {};
+    return snapshot->progress.cursor;
 }
 const SecurityComputer *GameSession::securityComputer() {
     if (!_state || !_security) return nullptr;

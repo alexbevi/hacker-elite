@@ -136,6 +136,27 @@ API 1, Lua/numeric patches, toolchain/dependency pins and save wire formats stay
 fixed. Camera, phase, cached layouts and VM locals remain transient. Earlier
 identities reject read-only; no session fields/provider state or conversion is added.
 
+## Map Show Trace
+
+The Linux x86 reference `/Linux/uplink.bin.x86` at Ghidra revision
+`1792877132011:0c9fe5fc:41` renders the Player's route from gateway to
+destination. `DrawWorldMapSmall` (`0x08085ae0`) and `DrawWorldMapLarge`
+(`0x08086400`) start the stippled strip in white. When
+`Connection::TraceInProgress` (`0x0811fa20`) and HUD upgrade bit 1 are set,
+they submit the current point again in red. The index is the route size
+minus one minus the cursor at Connection+0x5c. That leaves the strip white
+through the current point and red on segments from that point toward the
+destination. The compact map changes color after drawing that point's
+square, so only later squares are red. The expanded map's location dots
+are separate from the strip.
+
+`Connection::BeginTrace` (`0x0811fe60`) starts at cursor zero, the
+destination point. The strip starts to turn red when the cursor moves
+toward the gateway. `Connection::Disconnect` (`0x0811fff0`) clears both the
+active flag and cursor. The software market grants
+[HUD_MapShowTrace as bit 1](software-market.md). These are static reads of
+the game binary.
+
 ## Verification limits
 
 Synthetic map-handoff checks cover ordinary/DEFCON overlay pixels, retained remote

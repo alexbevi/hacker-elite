@@ -20,6 +20,7 @@ def fixtures(root, base):
     (fonts / "dungeon.ttf").write_bytes(font_bytes(positive_bearing_caption=True))
     for name, colour in [("worldmaplarge", (20, 40, 60)), ("worldmaplarge_defcon", (70, 90, 110))]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(8, 8, 3, bytes(colour) * 64))
+    (root / "graphics/worldmapsmall.tif").write_bytes(tiff(188, 100, 3, bytes((20, 40, 60)) * 188 * 100))
     for name, locale, entries in [
         ("french", "fr", {"map.expanded.connection-saved": "Café", "map.expanded.save.label": "Garder",
                            "map.expanded.save.tooltip": "Garder le trajet"}),

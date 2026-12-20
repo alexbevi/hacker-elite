@@ -563,6 +563,7 @@ public:
     void commitMailSend(SessionMailSend &change);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();
+    std::optional<std::int32_t> displayedTraceCursor() const;
     // Canonical local observation does not create a remote security connection.
     const SecurityComputer *securityComputer();
     // Borrowed until reset/publication; callbacks should resolve current handles
@@ -949,6 +950,7 @@ private:
     class RevelationReleaseTask;
     std::optional<SessionSecurityChange> prepareGatewayReplacement(const ContentSet &content,
                                                                    std::optional<std::int64_t> revelationElapsed);
+    const SessionSecuritySnapshot *boundSecurity() const;
     void validateSecurityPublication(const SessionSecurityChange &change);
     void publishSecurity(SessionSecurityChange &change) noexcept;
     std::vector<std::int32_t> securityAccounts(const SessionState &state);

@@ -6,6 +6,7 @@
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
 #include "ui/map_route.h"
+#include "ui/map_trace.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
 #include "ui/world_map_layout.h"
@@ -151,6 +152,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::vector<Input> observed;
     std::vector<Node> nodes;
     std::vector<WorldPoint> route;
+    std::vector<std::string> routeAddresses;
     std::array<std::shared_ptr<Button>, 10> controls;
     std::map<std::string, std::shared_ptr<Button>, std::less<>> locations;
     std::vector<std::shared_ptr<Button>> registrationOrder;
@@ -440,6 +442,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     }
     void refresh(const SessionState &model, const std::weak_ptr<State> &weak) {
         auto values = inputs(model);
+        auto nextAddresses = model.route;
         std::vector<WorldPoint> nextRoute;
         for (const auto &address : model.route)
             nextRoute.push_back(model.findHost(address)->location);
@@ -585,6 +588,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         }
         connected = model.connected;
         route = std::move(nextRoute);
+        routeAddresses = std::move(nextAddresses);
         controls[8]->caption = std::move(nextCaption);
         controls[8]->tooltip = std::move(nextTip);
     }
@@ -647,10 +651,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 std::vector<SDL_Point> points;
                 for (const auto p : route)
                     points.push_back(camera.project(p));
-                const auto pixels = mapRoutePixels(points, mapRoutePatterns[phase], 2);
-                check(SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255));
-                if (!pixels.empty())
-                    check(SDL_RenderFillRects(renderer, pixels.data(), static_cast<int>(pixels.size())));
+                const auto *model = live();
+                const auto boundary = model && connected && model->route == routeAddresses
+                    ? mapTraceBoundary(*session) : std::nullopt;
+                drawMapRoute(*renderer, points, mapRoutePatterns[phase], 2, boundary);
             }
             for (const auto &node : nodes) {
                 const auto control = locations.at(node.input.address);

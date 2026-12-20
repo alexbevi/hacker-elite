@@ -110,6 +110,16 @@ Disconnect clears the remote endpoint and security indicators. The upgrade is
 saved through `gateway.upgrades`. The open pane and scan are transient.
 [Native analyser evidence](../evidence/software-market.md#connection-analysis-hud)
 
+### Map Show Trace HUD
+
+The installed `HUD_MapShowTrace` upgrade colors the route from the current
+trace position toward the destination red on both maps. The compact map
+also colors the route squares on that side of the current position. Both
+maps use the active Player trace and keep the stipple phase across the
+color change. Disconnect clears the highlight. Ownership uses the existing
+saved gateway upgrades, and each map reads the current trace when it draws.
+[Native map evidence](../evidence/map-handoff.md#map-show-trace).
+
 ### Security bypass tasks
 
 Software → Bypassers launches installed Monitor, Proxy and Firewall Bypass

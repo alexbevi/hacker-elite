@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/expanded_map.h"
+#include "ui/compact_map.h"
+#include "ui/map_route.h"
+#include "ui/map_trace.h"
 #include "app/catalog_login_options.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -314,6 +317,116 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         check(SDL_RenderPresent(renderer.get()));
         return;
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session, false);
+        auto &model = *session.state();
+        const auto route = std::vector<std::string>{"127.0.0.1", "128.185.0.8", "128.185.0.4"};
+        const std::array points{WorldPoint{100, 100}, WorldPoint{200, 100}, WorldPoint{200, 200}};
+        for (std::size_t i = 0; i < route.size(); ++i) {
+            const auto host = std::ranges::find(model.hosts, route[i], &SessionHost::address);
+            require(host != model.hosts.end(), "Missing host for trace render fixture");
+            host->location = points[i];
+        }
+        const auto connect = [&](std::vector<std::string> path, bool connected = true) {
+            auto candidate = session.prepareConnection(std::move(path), connected, *shared->content);
+            session.commitConnection(candidate);
+        };
+        const auto requestTrace = [&] {
+            auto candidate = session.prepareSecurity(SecurityEvent::TraceRequest);
+            session.commitSecurity(candidate);
+            require(session.displayedTraceCursor() == 0, "Test connection did not start simulated trace");
+        };
+        const auto advanceTrace = [&] {
+            const auto &progress = session.security()->progress;
+            session.state()->date = std::max(progress.deadline, progress.nextUpdate) + 1;
+            auto candidate = session.prepareWorldUpdate();
+            session.commitSecurity(candidate);
+            require(session.displayedTraceCursor() == 1, "Test trace did not advance one hop");
+        };
+        ButtonManager largeButtons, smallButtons;
+        MessageBox largeMessages(shared->data, largeButtons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MessageBox smallMessages(shared->data, smallButtons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        auto large = make(*shared, session, largeButtons, largeMessages);
+        large->start();
+        CompactMap small(shared->data, *shared->content, "en", shared->assets->fonts, smallButtons,
+                         smallMessages, session, model, *shared->resources, 1024);
+        CompactMapView smallView(*renderer, shared->assets->fonts, shared->assets->theme, small);
+        small.start();
+        const auto smallFrame = [&] {
+            check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+            check(SDL_SetRenderDrawColor(renderer.get(), 3, 5, 7, 255));
+            check(SDL_RenderClear(renderer.get()));
+            smallView.draw(small);
+            Frame result(SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(result));
+            return result;
+        };
+        connect(route);
+        requestTrace();
+        advanceTrace();
+        large->update(0);
+        auto whiteLarge = frame(*large);
+        auto whiteSmall = smallFrame();
+        require(!mapTraceBoundary(session) && same(pixel(whiteSmall, 824, 102), {255, 255, 255}),
+                "Unowned active trace changed compact markers");
+        connect({"127.0.0.1"}, false);
+        model.account.balance = 6000;
+        connect({"127.0.0.1", "128.185.0.8"});
+        auto login = session.prepareAuthentication(model.profile.registration.name, model.profile.registration.password);
+        require(login.has_value(), "Map upgrade purchase login failed");
+        session.commitAuthentication(*login);
+        auto purchase = session.prepareSoftwarePurchase("hud-mapshowtrace", 1, *shared->content);
+        require(purchase.outcome() == SoftwarePurchaseOutcome::Purchased, "Map Show Trace purchase failed");
+        session.commitSoftwarePurchase(purchase, *shared->content);
+        connect({"127.0.0.1"}, false);
+        connect(route);
+        requestTrace();
+        large->update(0);
+        require(same(pixel(smallFrame(), 824, 102), {255, 255, 255}),
+                "Cursor zero marked the destination red");
+        advanceTrace();
+        require(mapTraceBoundary(session) == 1, "Owned trace chose the wrong boundary");
+        const auto seed = model.randomSeed;
+        const auto redLarge = frame(*large);
+        const auto redSmall = smallFrame();
+        require(same(pixel(redSmall, 824, 52), {255, 255, 255}) &&
+                    same(pixel(redSmall, 824, 102), {255, 0, 0}),
+                "Compact markers did not change strictly after the traced boundary");
+        unsigned largeColored = 0, smallColored = 0;
+        for (int y = 230; y < 355; ++y) {
+            const auto original = pixel(whiteLarge, 352, y);
+            largeColored += same(original, {255, 255, 255});
+            require(same(pixel(redLarge, 352, y), same(original, {255, 255, 255}) ? Rgb{255, 0, 0} : original),
+                    "Expanded route color changed stipple geometry");
+        }
+        for (int y = 59; y < 95; ++y) {
+            const auto original = pixel(whiteSmall, 824, y);
+            smallColored += same(original, {255, 255, 255});
+            require(same(pixel(redSmall, 824, y), same(original, {255, 255, 255}) ? Rgb{255, 0, 0} : original),
+                    "Compact route color changed stipple geometry");
+        }
+        require(largeColored && smallColored && seed == model.randomSeed &&
+                    same(pixel(redLarge, 349, 376), pixel(whiteLarge, 349, 376)),
+                "Map route drawing missed the trace, changed dots or consumed RNG");
+        const auto profile = model.profile;
+        session.save(*shared->sessions, *shared->content);
+        connect({"127.0.0.1"}, false);
+        large->update(0);
+        require(!mapTraceBoundary(session) && !same(pixel(smallFrame(), 824, 102), {255, 0, 0}),
+                "Disconnect retained trace color");
+        auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(restored, *shared->content);
+        const auto &upgrades = session.state()->gateway.upgrades;
+        require(std::ranges::find(upgrades, "HUD_MapShowTrace") != upgrades.end() &&
+                    !mapTraceBoundary(session) && !session.displayedTraceCursor(),
+                "Reopening lost purchased Map Show Trace or restored transient trace");
+        connect(route);
+        requestTrace();
+        advanceTrace();
+        require(mapTraceBoundary(session) == 1, "Reopened upgrade did not display a new trace");
     }
     for (const bool defcon : {false, true}) {
         auto shared = sharedData();
