@@ -1000,6 +1000,11 @@ paying or awarding the objective. Scene 6 publishes a type-0 story about
 the ARC mainframe and queues no successor. The [scene 9 deadline](#shinyhammer-assignment) is separate.
 Each repeated dispatch deposits all nine fragments, creates a separate
 File Server login and keeps its own mission and deadlines.
+The saved Infiltration replay ties issue with all nine ordinary notifications.
+Both orders retain the new ARC fragments and login alongside the previous data
+on each site. The allied assignment publishes access immediately. The board
+offer leaves existing access unchanged and retains its own expiry. Both retain
+the ShinyHammer deadline on reopen.
 
 `plot-scene-v40` inherits version 39 in runtime v430. Its
 `delivery_account(address, login, password, security)` also accepts a

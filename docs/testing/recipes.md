@@ -792,6 +792,8 @@ controlled-test handoff reusing Tracer's server. Use
 `act4-darwin-notifications` for the ARC fragment handoff and the Arunmor
 Revelation update in both saved orders. Use `act4-jury-notifications` for
 Jury target selection and NPC births from both saved orders. Use
+`act4-infiltration-notifications` for the Infiltration fragments, access and
+ShinyHammer deadline in both saved orders. Use
 `directory-tie` for Directory retirement and Agent creation. Use `inquiry-tie`
 for both saved orders of the inquiry response against housekeeping alone and
 the full batch of ordinary callbacks. It also ties investigator selection at

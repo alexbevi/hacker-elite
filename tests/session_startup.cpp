@@ -2152,10 +2152,42 @@ void verifyMissingAct4Delivery(const ContentSet &content, const Resources::Reade
     }
 }
 
+enum class ArunmorDelivery { ControlledTest, Infiltration };
+
+void verifyArunmorDeliveryOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                                SessionState checkpoint, std::uint32_t deadline, ArunmorDelivery delivery,
+                                                const SessionMission *tracer = nullptr);
+
+void checkInfiltrationMission(const SessionState &state, const SessionMission &mission, const std::string &target,
+                              const std::string &source, bool direct, int copies = 1) {
+    constexpr auto objective = std::optional{3u};
+    require(mission.type == 0 && mission.specialMission == objective && mission.difficulty == 10 &&
+                mission.payment == 30000 && mission.contact == "internal@Arunmor.net" && mission.contactTerms &&
+                mission.contactTerms->maximumPayment == 33000 && mission.links == std::vector{target, source} &&
+                mission.codes.size() == 1 && mission.codes.front().address == source,
+            "The infiltration briefing lost its terms, links or code");
+    const auto code = parseAccessCode(mission.codes.front().value);
+    require(code && code->hasName && code->code == "infiltrate", "The infiltration code has the wrong credentials");
+    const auto *account = state.findComputer(source)->records.first("Name", code->key);
+    require(account && account->field("Security") && *account->field("Security") == "3" &&
+                (std::ranges::find(state.codes, mission.codes.front()) != state.codes.end()) == direct &&
+                mission.details.arguments == MessageArguments{{"computer", "ARC Local Area Network"}, {"target", target},
+                    {"source_computer", "Arunmor File Server"}, {"source", source}, {"login", std::string(code->key)},
+                    {"password", "infiltrate"}, {"contact", mission.contact}},
+            "The infiltration account, briefing or access publication differs");
+    const auto &files = *state.findHost(target)->files;
+    for (int index = 0; index < 9; ++index) {
+        const FileData fragment{"ARC-REVELATION " + std::to_string(index) + ".dat", 1, 10, 5, 0, 1.0f, 0};
+        require(std::ranges::count_if(files.entries(), [&](const auto &entry) { return entry && entry->data == fragment; }) == copies,
+                "The ARC LAN lost an encrypted Revelation fragment");
+    }
+}
+
 void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const SessionStorage &storage,
                              const Resources::Reader &reader) {
     auto &world = *game.state();
     const auto deadline = campaignEvent(world, {4, 3});
+    verifyArunmorDeliveryOrdinaryNotifications(content, reader, world, deadline.date, ArunmorDelivery::Infiltration);
     const auto computerAddress = [&](std::string_view name) {
         const auto site = std::ranges::find(world.companyWorld->computers, name, &SessionComputer::name);
         require(site != world.companyWorld->computers.end(), "The infiltration fixture lacks one of its named sites");
@@ -2169,29 +2201,6 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
             return row.mission.specialMission == std::optional<std::uint32_t>{3};
         });
     };
-    const auto checkMission = [&](const SessionState &state, const SessionMission &mission, bool direct, int copies = 1) {
-        require(mission.type == 0 && mission.specialMission == objective && mission.difficulty == 10 &&
-                    mission.payment == 30000 && mission.contact == "internal@Arunmor.net" && mission.contactTerms &&
-                    mission.contactTerms->maximumPayment == 33000 && mission.links == std::vector{target, source} &&
-                    mission.codes.size() == 1 && mission.codes.front().address == source,
-                "The infiltration briefing lost its terms, links or code");
-        const auto code = parseAccessCode(mission.codes.front().value);
-        require(code && code->hasName && code->code == "infiltrate", "The infiltration code has the wrong credentials");
-        const auto *account = state.findComputer(source)->records.first("Name", code->key);
-        require(account && account->field("Security") && *account->field("Security") == "3" &&
-                    (std::ranges::find(state.codes, mission.codes.front()) != state.codes.end()) == direct &&
-                    mission.details.arguments == MessageArguments{{"computer", "ARC Local Area Network"}, {"target", target},
-                        {"source_computer", "Arunmor File Server"}, {"source", source}, {"login", std::string(code->key)},
-                        {"password", "infiltrate"}, {"contact", mission.contact}},
-                "The infiltration account, briefing or access publication differs");
-        const auto &files = *state.findHost(target)->files;
-        for (int index = 0; index < 9; ++index) {
-            const FileData fragment{"ARC-REVELATION " + std::to_string(index) + ".dat", 1, 10, 5, 0, 1.0f, 0};
-            require(std::ranges::count_if(files.entries(), [&](const auto &entry) { return entry && entry->data == fragment; }) == copies,
-                    "The ARC LAN lost an encrypted Revelation fragment");
-        }
-    };
-
     world.date = deadline.date;
     world.worldNextUpdate = world.date - 1;
     auto equal = game.prepareWorldUpdate();
@@ -2226,7 +2235,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
         require((offer != candidate.missionBoard->offers.end()) != direct && (assigned != candidate.missions.end()) == direct,
                 "Infiltration was issued to the wrong faction destination");
         const auto &mission = direct ? *assigned : offer->mission;
-        checkMission(candidate, mission, direct);
+        checkInfiltrationMission(candidate, mission, target, source, direct);
         require(!candidate.findComputer(source)->running && candidate.hosts.size() == world.hosts.size() &&
                     bank.memory().size() == 109 && bank.find(*oldFile) && bank.find(*oldFile)->data.title == "Prior research" &&
                     candidate.findHost(source)->files == world.findHost(source)->files,
@@ -2255,7 +2264,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
 
     const auto repeated = repeatArunmorOffer(content, world, 3, 9, 15);
     for (const auto &row : repeated.missionBoard->offers)
-        if (row.mission.specialMission == 3) checkMission(repeated, row.mission, false, 2);
+        if (row.mission.specialMission == 3) checkInfiltrationMission(repeated, row.mission, target, source, false, 2);
     require(repeated.findHost(source)->files == world.findHost(source)->files,
             "Repeating Infiltration changed the delivery bank");
     verifyArunmorExpiry(content, repeated, 3, 15, 6, "infiltration-resolved", 2.0f, true);
@@ -2267,7 +2276,7 @@ void verifyInfiltrationIssue(GameSession &game, const ContentSet &content, const
     const auto offer = offerFor(world);
     require(offer != world.missionBoard->offers.end() && world.plotPhase == PlotScene{4, 3},
             "The saved infiltration deadline did not publish the offer");
-    checkMission(world, offer->mission, false);
+    checkInfiltrationMission(world, offer->mission, target, source, false);
     const auto mission = offer->mission;
     game.save(storage, content);
     auto saved = prepareSession(storage, content, world.profile, {}, {}, nullptr, reader);
@@ -2881,28 +2890,42 @@ void checkLeaderMission(const SessionState &state, const SessionMission &mission
             "The leader assignment lost its issued account or briefing");
 }
 
-void verifyControlledTestOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
-                                               SessionState checkpoint, const SessionMission &tracer) {
-    constexpr PlotScene issue{4, 2}, jury{4, 8}, offerExpiry{4, 14};
-    constexpr auto objective = std::optional{2u};
+void verifyArunmorDeliveryOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
+                                                SessionState checkpoint, std::uint32_t deadline, ArunmorDelivery delivery,
+                                                const SessionMission *tracer) {
+    const bool infiltration = delivery == ArunmorDelivery::Infiltration;
+    const PlotScene issue{4, infiltration ? 3u : 2u}, successor{4, infiltration ? 9u : 8u},
+        offerExpiry{4, infiltration ? 15u : 14u};
+    const auto objective = std::optional{infiltration ? 3u : 2u};
     constexpr std::uint32_t hour = 3600;
     constexpr std::uint32_t day = 24 * hour;
-    const FileData payload{"Revelation", 2, 3, 0, 0, 1.0f, 0};
-    const auto internal = std::ranges::find(checkpoint.companyWorld->computers, "Arunmor Internal Services Machine",
-                                            &SessionComputer::name);
-    require(internal != checkpoint.companyWorld->computers.end(), "The controlled test branch needs Arunmor Internal Services");
-    const auto target = internal->address;
-    const auto source = tracer.links.back();
-    const auto &tracerGrant = tracer.codes.front();
-    const auto tracerAccount = parseAccessCode(tracerGrant.value);
-    const auto *delivery = checkpoint.findComputer(source);
-    const auto *host = checkpoint.findHost(source);
-    require(tracerAccount && delivery && host && host->files &&
-                delivery->records.first("Name", tracerAccount->key),
-            "The controlled test branch needs Tracer's existing delivery account and bank");
-    const auto oldBank = *host->files;
-    const auto oldAccounts = delivery->records;
-    const auto deadline = checkpoint.date + 1;
+    const auto named = [&](std::string_view name) {
+        const auto found = std::ranges::find(checkpoint.companyWorld->computers, name, &SessionComputer::name);
+        require(found != checkpoint.companyWorld->computers.end(), "The tied Arunmor delivery lacks a named site");
+        return found->address;
+    };
+    const auto target = named(infiltration ? "ARC Local Area Network" : "Arunmor Internal Services Machine");
+    const auto source = named("Arunmor File Server");
+    const auto *sourceHost = checkpoint.findHost(source);
+    const auto *targetHost = checkpoint.findHost(target);
+    require(sourceHost && sourceHost->files && targetHost && (!infiltration || targetHost->files),
+            "The tied Arunmor delivery lacks a required file bank");
+    const auto oldBank = *sourceHost->files;
+    const auto oldTargetBank = targetHost->files;
+    const auto oldAccounts = checkpoint.findComputer(source)->records;
+    if (tracer) {
+        const auto account = parseAccessCode(tracer->codes.front().value);
+        require(tracer->links.back() == source && account && oldAccounts.first("Name", account->key),
+                "The controlled test branch needs Tracer's existing delivery account");
+    }
+    const auto deliveryCodes = [&](const SessionState &state) {
+        std::vector<SessionCode> codes;
+        std::ranges::copy_if(state.codes, std::back_inserter(codes), [&](const auto &code) { return code.address == source; });
+        return codes;
+    };
+    require(!tracer || (deliveryCodes(checkpoint).empty() &&
+                        std::ranges::find(checkpoint.links, source) == checkpoint.links.end()),
+            "The Tracer board fixture already granted access to the delivery server");
     isolateComputerActivity(checkpoint);
     checkpoint.date = deadline;
     checkpoint.worldNextUpdate = deadline - 1;
@@ -2912,46 +2935,50 @@ void verifyControlledTestOrdinaryNotifications(const ContentSet &content, const 
     checkpoint.worldSchedule->missionDueEnabled = true;
 
     for (const bool allied : {false, true}) {
-        for (const bool testFirst : {true, false}) {
+        for (const bool plotFirst : {true, false}) {
             auto branch = checkpoint;
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, allied ? 1 : -1);
             auto &schedule = *branch.worldSchedule;
-            if (testFirst) schedule.insertPlotScene(deadline, issue);
+            if (plotFirst) schedule.insertPlotScene(deadline, issue);
             for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insert(kind, deadline);
-            if (!testFirst) schedule.insertPlotScene(deadline, issue);
+            if (!plotFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
-                std::string(allied ? "allied-controlled-test" : "controlled-test-offer") + (testFirst ? "-first" : "-last"));
+                std::string(infiltration ? "infiltration" : "controlled-test") +
+                    (allied ? "-allied" : "-offer") + (plotFirst ? "-first" : "-last"));
 
             auto opening = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
             GameSession game;
             game.publish(opening, content);
             auto &world = *game.state();
             auto equal = game.prepareWorldUpdate();
-            require(equal.dispatchesWorld(), "The controlled-test equality check did not reach the scheduler");
+            require(equal.dispatchesWorld(), "The Arunmor delivery equality check did not reach the scheduler");
             game.commitSecurity(equal);
             require(world.worldSchedule == schedule && world.missionBoard == branch.missionBoard &&
                         world.missions == branch.missions && *world.findHost(source)->files == oldBank &&
-                        world.findComputer(source)->records == oldAccounts,
-                    "The controlled-test batch ran at deadline equality");
+                        world.findComputer(source)->records == oldAccounts && world.findHost(target)->files == oldTargetBank,
+                    "The Arunmor delivery batch ran at deadline equality");
 
             world.date = deadline + 1;
             world.worldNextUpdate = deadline;
             const auto before = world;
             auto due = game.prepareWorldUpdate();
-            require(world.sameWorld(before), "The tied controlled-test handoff published before commit");
+            require(world.sameWorld(before), "The tied Arunmor delivery published before commit");
             game.commitSecurity(due);
             const auto &offers = world.missionBoard->offers;
             const auto isOffer = [&](const auto &row) { return row.mission.specialMission == objective; };
             require(world.plotPhase == issue && std::ranges::count_if(offers, isOffer) == (allied ? 0 : 1) &&
                         std::ranges::count(world.missions, objective, &SessionMission::specialMission) == (allied ? 1 : 0) &&
-                        std::ranges::any_of(offers, [&](const auto &row) { return row.mission == tracer; }),
-                    "The controlled-test handoff replaced the Tracer offer or chose the wrong recipient");
+                        (!tracer || std::ranges::any_of(offers, [&](const auto &row) { return row.mission == *tracer; })),
+                    "The Arunmor delivery replaced the Tracer offer or chose the wrong recipient");
             const auto offer = std::ranges::find_if(offers, isOffer);
             const auto assigned = std::ranges::find(world.missions, objective, &SessionMission::specialMission);
             const auto &mission = allied ? *assigned : offer->mission;
-            checkLeaderMission(world, mission, target, source);
+            if (infiltration)
+                checkInfiltrationMission(world, mission, target, source, allied);
+            else
+                checkLeaderMission(world, mission, target, source);
             require(allied || (offer->date == world.date && offer->minimumRating == 10 && offer->acceptRating == 99),
-                    "The controlled-test offer lost its date or rank gates");
+                    "The Arunmor offer lost its date or rank gates");
             const auto &grant = mission.codes.front();
             const auto access = parseAccessCode(grant.value);
             const auto &accounts = world.findComputer(source)->records;
@@ -2962,49 +2989,61 @@ void verifyControlledTestOrdinaryNotifications(const ContentSet &content, const 
                         accounts.entries().size() == oldAccounts.entries().size() + 1 &&
                         std::ranges::all_of(oldAccounts.entries(), [&](const auto &entry) {
                             return std::ranges::find(accounts.entries(), entry) != accounts.entries().end();
-                        }) &&
-                        std::ranges::count_if(files.entries(), [&](const auto &entry) { return entry && entry->data == payload; }) == 1 &&
-                        std::ranges::all_of(oldBank.entries(), [&](const auto &entry) {
-                            return !entry || (files.find(entry->id) && *files.find(entry->id) == *entry);
                         }),
-                    "The controlled test did not add its own delivery to the retained Tracer bank");
-            std::vector<SessionCode> deliveryGrants;
-            std::ranges::copy_if(world.codes, std::back_inserter(deliveryGrants),
-                                 [&](const auto &code) { return code.address == source; });
-            require(deliveryGrants == (allied ? std::vector{grant} : std::vector<SessionCode>{}) &&
-                        (std::ranges::find(world.links, source) != world.links.end()) == allied &&
-                        (!allied || std::ranges::find(world.links, target) != world.links.end()),
-                    "Controlled-test access escaped the allied handoff");
+                    "The Arunmor handoff did not add its own account alongside existing accounts");
+            const auto retainedFiles = [](const FileBank &oldFiles, const FileBank &newFiles) {
+                return std::ranges::all_of(oldFiles.entries(), [&](const auto &entry) {
+                    return !entry || (newFiles.find(entry->id) && *newFiles.find(entry->id) == *entry);
+                });
+            };
+            if (infiltration) {
+                require(files == oldBank && retainedFiles(*oldTargetBank, *world.findHost(target)->files),
+                        "Infiltration changed the delivery files or overwrote prior ARC research");
+            } else {
+                const FileData payload{"Revelation", 2, 3, 0, 0, 1.0f, 0};
+                require(retainedFiles(oldBank, files) &&
+                            std::ranges::count_if(files.entries(), [&](const auto &entry) { return entry && entry->data == payload; }) == 1,
+                        "The controlled test did not add Revelation alongside existing files");
+            }
+            auto expectedCodes = deliveryCodes(before);
+            if (allied) expectedCodes.push_back(grant);
+            const auto hasLink = [](const SessionState &state, const std::string &address) {
+                return std::ranges::find(state.links, address) != state.links.end();
+            };
+            require(std::ranges::is_permutation(deliveryCodes(world), expectedCodes) &&
+                        hasLink(world, source) == (allied || hasLink(before, source)) &&
+                        hasLink(world, target) == (allied || hasLink(before, target)),
+                    "The Arunmor handoff changed access outside the allied grant");
 
             const auto &events = world.worldSchedule->events;
             require(std::ranges::none_of(events, [&](const auto &event) { return event.plot == issue; }) &&
-                        std::ranges::count(events, std::optional{jury}, &WorldEvent::plot) == 1 &&
+                        std::ranges::count(events, std::optional{successor}, &WorldEvent::plot) == 1 &&
                         std::ranges::count(events, std::optional{offerExpiry}, &WorldEvent::plot) == (allied ? 0 : 1),
-                    "The controlled-test batch lost or duplicated a plot successor");
-            const auto &juryEvent = campaignEvent(world, jury);
+                    "The Arunmor delivery batch lost or duplicated a plot successor");
+            const auto &next = campaignEvent(world, successor);
             const auto validDate = [&](const WorldEvent &event, std::uint32_t earliest, std::uint32_t hours) {
                 return event.date >= earliest && event.date < earliest + hours * hour &&
                     (event.date - earliest) % hour == 0 && event.sequence >= schedule.nextSequence;
             };
-            require(validDate(juryEvent, world.date + 4 * day, 5), "The tied controlled test lost the Jury deadline");
-            auto firstPlotSequence = juryEvent.sequence;
+            require(validDate(next, world.date + 4 * day, 5), "The tied Arunmor delivery lost its campaign successor");
+            auto firstPlotSequence = next.sequence;
             if (!allied) {
                 const auto &expiryEvent = campaignEvent(world, offerExpiry);
-                require(validDate(expiryEvent, world.date + 7 * day, 2) && expiryEvent.sequence + 1 == juryEvent.sequence,
-                        "The tied controlled-test offer lost its expiry before Jury");
+                require(validDate(expiryEvent, world.date + 7 * day, 2) && expiryEvent.sequence + 1 == next.sequence,
+                        "The tied Arunmor offer lost its expiry before the follow-up");
                 firstPlotSequence = expiryEvent.sequence;
             }
             for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
                 const auto event = std::ranges::find(events, kind, &WorldEvent::kind);
                 if (event == events.end() || std::ranges::count(events, kind, &WorldEvent::kind) != 1 ||
                     event->date <= world.date || event->sequence < schedule.nextSequence ||
-                    (testFirst ? event->sequence <= juryEvent.sequence : event->sequence >= firstPlotSequence))
-                    throw std::runtime_error("The controlled-test batch lost or reordered the successor for " +
+                    (plotFirst ? event->sequence <= next.sequence : event->sequence >= firstPlotSequence))
+                    throw std::runtime_error("The Arunmor delivery batch lost or reordered the successor for " +
                                              std::string(worldEventKindName(kind)));
             }
             game.save(storage, content);
             auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
-            require(reopened.state()->sameWorld(world), "Reopening changed the tied controlled-test handoff");
+            require(reopened.state()->sameWorld(world), "Reopening changed the tied Arunmor handoff");
         }
     }
 }
@@ -4068,7 +4107,8 @@ void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resource
             require(reopened.state()->sameWorld(world), "Reopening changed the tied Tracer handoff");
             if (!allied && tracerFirst) {
                 verifyTracerExpiryOrdinaryNotifications(content, reader, *reopened.state(), *offer);
-                verifyControlledTestOrdinaryNotifications(content, reader, *reopened.state(), mission);
+                verifyArunmorDeliveryOrdinaryNotifications(content, reader, *reopened.state(), world.date + 1,
+                                                            ArunmorDelivery::ControlledTest, &mission);
             }
         }
     }
@@ -7942,6 +7982,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
 
 enum class StartupScope { Full, AuthoredLan, Campaign, DirectoryTie, InquiryTie, Act3FindingsNotifications,
                           Act3InvestigationNotifications, Act4TracerNotifications, Act4DarwinNotifications, Act4JuryNotifications,
+                          Act4InfiltrationNotifications,
                           ArcLaunchNotifications, ArcEndingTie,
                           GrandTourJourney, GrandTourResume, CounterAttackResume };
 
@@ -9017,6 +9058,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::cout << "Saved Act 4 Jury and ordinary notification orders passed\n";
             return;
         }
+        if (scope == StartupScope::Act4InfiltrationNotifications) {
+            const auto reader = shared->resources->reader();
+            const CompanyWorldSource source{[&] { return loadSessionMask(reader, state.profile.gateway.defcon); },
+                [&](std::string_view key) { return reader.read(key); }};
+            auto server = prepareFileServer(*shared->content, state, "Arunmor", source);
+            verifyArunmorDeliveryOrdinaryNotifications(*shared->content, reader, std::move(server.state), state.date,
+                                                        ArunmorDelivery::Infiltration);
+            std::cout << "Saved Act 4 Infiltration and ordinary notification orders passed\n";
+            return;
+        }
         if (scope == StartupScope::ArcLaunchNotifications) {
             verifyArcLaunchOrdinaryNotifications(*shared->content, shared->resources->reader(), state);
             std::cout << "ARC launch and ordinary notification orders passed\n";
@@ -9679,6 +9730,7 @@ int main(int argc, char **argv) {
             else if (option == "--act4-tracer-notifications") scope = StartupScope::Act4TracerNotifications;
             else if (option == "--act4-darwin-notifications") scope = StartupScope::Act4DarwinNotifications;
             else if (option == "--act4-jury-notifications") scope = StartupScope::Act4JuryNotifications;
+            else if (option == "--act4-infiltration-notifications") scope = StartupScope::Act4InfiltrationNotifications;
             else if (option == "--arc-launch-notifications") scope = StartupScope::ArcLaunchNotifications;
             else if (option == "--arc-ending-tie") scope = StartupScope::ArcEndingTie;
             else if (option == "--grand-tour-journey") scope = StartupScope::GrandTourJourney;
