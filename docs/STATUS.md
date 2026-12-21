@@ -29,8 +29,9 @@ and [test-selection policy](TESTING.md).
   covers investigations and access logs.
 - Use the [mission authoring guide](content/mission-authoring.md) to build,
   validate, translate and reopen a contributed file job.
-- Account closure remains open. See
-  [account management](content/financial-world.md#opening-an-additional-bank-account).
+- Functional bank account closure would require standalone behavior. Both
+  inspected retail builds leave accounts intact. See
+  [native account closure](evidence/financial-missions.md#bank-account-closure).
 - See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending
   coverage. Release signing, notarization, installers and online pack
   distribution are separate delivery work.

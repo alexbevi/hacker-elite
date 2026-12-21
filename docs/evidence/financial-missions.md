@@ -311,6 +311,32 @@ The [standalone contract](../content/financial-world.md#opening-an-additional-ba
 uses a blank form and the existing customer menu. The stored holder is independent
 of the login name and follows the canonical Player account through Finance.
 
+## Bank account closure
+
+The Linux x86 public bank constructor `WorldGenerator::GeneratePublicBankServer`
+at `0x08157500` and its macOS x86-64 counterpart at `0x1001367c0` construct
+a confirmation dialog at page 19 and an acknowledgment at page 20. Neither
+constructor routes its customer menu to the dialog. Cancel targets customer
+page 3, Close invokes script 13, and the acknowledgment's OK targets public
+page 0.
+
+`ScriptLibrary::Script13` at `0x08061b40` on Linux and `0x100013510` on
+macOS resolve the account from the signed-in record's account number. They
+reject a nonzero balance before checking for a nonzero loan. When both are
+zero, they call the close routine and reset the remote identity to Guest,
+security level 10. The script targets page 3 on both refusal and the
+zero-balance path.
+
+Disassembly of `BankComputer::CloseAccount` at `0x08109140` on Linux and
+`0x1000d8d90` on macOS shows stack-local account number formatting and a
+return on the normal path. It performs no account or credential removal and
+no Finance selection update. The Linux and macOS binary SHA-256 digests
+are, respectively,
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d` and
+`05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+The Ghidra revisions were `1792877132011:0c9fe5fc:47` and
+`1792887617858:aebc3458:3`, respectively.
+
 ## Customer account access
 
 Fresh reads of the same pinned Linux program and saved revision establish the
