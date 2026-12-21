@@ -34,7 +34,6 @@ struct MailReader::State {
     GameSession *session;
     NotificationIdentity identity;
     SessionMessage snapshot;
-    std::vector<SessionHost> hosts;
     std::string locale, agent;
     std::uint64_t revision;
     bool reference, failed = false, cancelled = false, requested = false;
@@ -58,7 +57,7 @@ struct MailReader::State {
           MessageBox &m, GameSession &s, NotificationIdentity entry, std::string language, std::uint32_t time,
           bool force, ScriptCancellation token)
         : renderer(&r), data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), identity(entry),
-          snapshot(s.state()->messages.at(entry.index)), hosts(s.state()->hosts), locale(std::move(language)),
+          snapshot(s.state()->messages.at(entry.index)), locale(std::move(language)),
           agent(s.state()->profile.registration.name), revision(s.revision()), reference(!force && locale == "en"),
           cancellation(std::move(token)), backgrounds(r, t), painter(r, f, t), border(t.color("PanelBorder").rgb()),
           now(time) {}
@@ -102,10 +101,9 @@ struct MailReader::State {
     std::string format(std::string_view key, const std::string &value) const {
         return catalog(key, {{"value", value}}).message.text;
     }
-    std::string hostName(const std::string &address) const {
-        for (const auto &host : hosts)
-            if (host.address == address)
-                return formatSessionText(*content, locale, host.name);
+    std::string hostName(const SessionState &model, const std::string &address) const {
+        if (const auto *host = model.findHost(address))
+            return formatSessionText(*content, locale, host->name);
         return format("invalid", address);
     }
     RemoteText header(CatalogSelection value, SDL_Rect bounds) const {
@@ -137,7 +135,7 @@ struct MailReader::State {
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void prepare() {
+    void prepare(const SessionState &model) {
         constexpr std::array<std::string_view, 4> names{"title", "close", "reply", "delete"};
         for (unsigned i = 0; i < names.size(); ++i) {
             labels[i] = prepareRemoteText(*data, *fonts, catalog(names[i]), RemoteTextStyle::Button,
@@ -172,7 +170,7 @@ struct MailReader::State {
         if (!snapshot.links.empty()) {
             text += catalog("links.heading").message.text;
             for (const auto &address : snapshot.links)
-                text += format("link", hostName(address));
+                text += format("link", hostName(model, address));
         }
         if (!snapshot.codes.empty()) {
             text += catalog("codes.heading").message.text;
@@ -186,7 +184,7 @@ struct MailReader::State {
                     [](unsigned char a, unsigned char b) { return a < b; });
             });
             for (const auto *code : ordered)
-                text += format("code.host", hostName(code->address)) + format("code.value", code->value);
+                text += format("code.host", hostName(model, code->address)) + format("code.value", code->value);
         }
         if (snapshot.attachment)
             text += format("attachment", snapshot.attachment->title);
@@ -247,7 +245,7 @@ MailReader::MailReader(SDL_Renderer &renderer, const IcuData &data, const Conten
     session.state()->validate(content);
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, entry,
                                      std::move(locale), now, localized, std::move(cancellation));
-    _state->prepare();
+    _state->prepare(*session.state());
     auto &s = *_state;
     ButtonManager::Replacement transaction(buttons, {});
     const auto add = [&](std::string id, SDL_Rect bounds) {

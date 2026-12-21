@@ -33,7 +33,6 @@ struct MissionPane::State {
     GameSession *session;
     NotificationIdentity identity;
     SessionMission snapshot;
-    std::vector<SessionHost> hosts;
     std::string locale, agent;
     std::uint64_t revision;
     bool reference, failed = false, cancelled = false, requested = false;
@@ -59,7 +58,7 @@ struct MissionPane::State {
           MessageBox &m, GameSession &s, NotificationIdentity entry, std::string language, std::uint32_t time,
           bool force, ScriptCancellation token)
         : renderer(&r), data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), identity(entry),
-          snapshot(s.state()->missions.at(entry.index)), hosts(s.state()->hosts), locale(std::move(language)),
+          snapshot(s.state()->missions.at(entry.index)), locale(std::move(language)),
           agent(s.state()->profile.registration.name), revision(s.revision()), reference(!force && locale == "en"),
           cancellation(std::move(token)), backgrounds(r, t), painter(r, f, t), border(t.color("PanelBorder").rgb()),
           now(time) {}
@@ -101,10 +100,9 @@ struct MissionPane::State {
         return arguments.empty() ? content->catalogs().lookup(locale, id)
                                  : content->catalogs().format(locale, id, arguments);
     }
-    std::string hostName(const std::string &address) const {
-        for (const auto &host : hosts)
-            if (host.address == address)
-                return formatSessionText(*content, locale, host.name);
+    std::string hostName(const SessionState &model, const std::string &address) const {
+        if (const auto *host = model.findHost(address))
+            return formatSessionText(*content, locale, host->name);
         return catalog("invalid", {{"address", address}}).message.text;
     }
     RemoteText header(const CatalogSelection &value, SDL_Rect bounds) const {
@@ -123,7 +121,7 @@ struct MissionPane::State {
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void prepare() {
+    void prepare(const SessionState &model) {
         constexpr std::array<std::string_view, 4> names{"title", "close", "reply", "abandon"};
         for (unsigned i = 0; i < names.size(); ++i) {
             labels[i] = prepareRemoteText(*data, *fonts, catalog(names[i]), RemoteTextStyle::Button,
@@ -156,7 +154,7 @@ struct MissionPane::State {
         if (!snapshot.links.empty()) {
             text += catalog("links.heading").message.text;
             for (const auto &address : snapshot.links)
-                text += catalog("link", {{"host", hostName(address)}}).message.text;
+                text += catalog("link", {{"host", hostName(model, address)}}).message.text;
         }
         bodyText = catalog("body", {{"details", text}});
     }
@@ -213,7 +211,7 @@ MissionPane::MissionPane(SDL_Renderer &renderer, const IcuData &data, const Cont
     session.state()->validate(content);
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, entry,
                                      std::move(locale), now, localized, std::move(cancellation));
-    _state->prepare();
+    _state->prepare(*session.state());
     auto &s = *_state;
     ButtonManager::Replacement transaction(buttons, {});
     const auto add = [&](std::string id, SDL_Rect bounds) {

@@ -13,10 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Reduce duplication
 
-- **Mail and Mission.** Resolve linked names during preparation in
-  [MailReader](../src/ui/mail_reader.cpp) and [MissionPane](../src/ui/mission_pane.cpp).
-  Neither pane should own a host collection. Preserve captions, code order,
-  stale selections and failed preparation in both pane contracts.
 - **SDL rendering.** Share the repeated render-state guard across task windows,
   voice analysis and the expanded map. Consolidate clip-only guards separately.
   Check nested clipping, restoration on early exit and affected drawing cases.
