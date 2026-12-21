@@ -354,8 +354,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextDialRoute.clear();
             owner._nextDialTarget.clear();
             owner._nextPublic.clear();
-            owner._nextBank.clear();
-            owner._financeRequest.reset();
             owner._nextAccountSelection.reset();
             owner._nextDialAccount.reset();
             owner._nextDialMode = DialMode::Map;
@@ -391,6 +389,8 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
                     installCompanyContacts(now, CompanyContactRole::Administrator);
                     break;
                 }
+            } else if (_effect == Effect::BankPage) {
+                installBankPage(std::get<BankAction>(navigation), now);
             } else {
                 installEffect(now);
             }
@@ -426,16 +426,10 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         navigationFailure(why, now);
     }
 }
-void Desktop::prepareAction(PageAction action, FailureRoute &failure) {
-    const auto source = action.source;
-    if (source == "public-server")
+void Desktop::prepareAction(PageAction action, FailureRoute &) {
+    if (action.source == "public-server")
         _messageOwner = MessageOwner::Public;
-    else if (source == "bank")
-        _messageOwner = MessageOwner::Bank;
-
-    if (source == "bank")
-        failure = FailureRoute::Bank;
-    prepareNavigation(source, action.action);
+    prepareNavigation(action.source, action.action);
 }
 void Desktop::prepareAction(CompanyContactPage::Request, FailureRoute &failure) {
     failure = FailureRoute::CompanyContact;
@@ -1136,35 +1130,60 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
     }
     _effect = Effect::RemoteMenu;
 }
+void Desktop::prepareAction(const FinancialAccountReference &account, FailureRoute &) {
+    const auto &current = _session->state()->account;
+    if (account.bank != current.bank || account.number != current.number) {
+        if (!_finance || !_financeView)
+            throw std::logic_error("Finance selection is missing");
+        _nextAccountSelection =
+            std::make_unique<SessionSecurityChange>(_session->prepareCurrentAccount(account));
+        _effect = Effect::CurrentAccount;
+    } else if (accountAvailable()) {
+        prepareAccountDial();
+        _effect = Effect::Dial;
+    } else {
+        stageMessage("desktop.destination.unavailable");
+    }
+}
+void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
+    using enum BankAction;
+    failure = FailureRoute::Bank;
+    _messageOwner = MessageOwner::Bank;
+    if (!bankAvailable()) {
+        stageMessage("desktop.destination.unavailable");
+        return;
+    }
+    switch (action) {
+    case Leave:
+        if (_bankCustomer) {
+            _effect = Effect::PublicService;
+            return;
+        }
+        break;
+    case Account:
+    case ReturnToMenu:
+        _effect = Effect::BankPage;
+        return;
+    case Statement:
+    case Transfer:
+    case Borrow:
+    case Repay:
+        if (_bankCustomer) {
+            _effect = Effect::BankPage;
+            return;
+        }
+        break;
+    case LoansUnavailable:
+        break;
+    }
+    stageMessage("desktop.bank.unavailable");
+}
 void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
     if (source == "entry") {
         if (!_candidate)
             throw std::logic_error("Desktop entry requires a candidate");
         prepareGateway(action);
         _effect = Effect::Gateway;
-    } else if (source == "finance" && action == "select-account") {
-        if (!_finance || !_financeView || !_financeRequest)
-            throw std::logic_error("Finance selection is missing");
-        _nextAccountSelection =
-            std::make_unique<SessionSecurityChange>(_session->prepareCurrentAccount(*_financeRequest));
-        _effect = Effect::CurrentAccount;
-    } else if (source == "finance" && action == "account") {
-        if (!accountAvailable())
-            stageMessage("desktop.destination.unavailable");
-        else {
-            prepareAccountDial();
-            _effect = Effect::Dial;
-        }
-    } else if (source == "bank") {
-        if (!bankAvailable())
-            stageMessage("desktop.destination.unavailable");
-        else if (action == "done" && _bankCustomer)
-            _effect = Effect::PublicService;
-        else if (action == "account" || action == "menu" || ((action == "statement" || action == "transfer" || action == "repayment" || action == "borrowing") && _bankCustomer)) {
-            _nextBank = action;
-            _effect = Effect::BankPage;
-        } else
-            stageMessage("desktop.bank.unavailable");
     } else if (source == "gateway") {
         if (!_gateway)
             throw std::runtime_error("Gateway action requires its current page");
@@ -1494,7 +1513,7 @@ bool Desktop::bankAvailable() const {
     const auto &model = *_session->state();
     return model.connected && !model.route.empty() && model.route.back() == _bankAccess->bank;
 }
-void Desktop::installBankPage(std::uint32_t now) {
+void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     if (!bankAvailable())
         throw std::runtime_error("Bank grant changed before page publication");
     auto access = _bankAccess;
@@ -1518,19 +1537,19 @@ void Desktop::installBankPage(std::uint32_t now) {
     std::unique_ptr<LogScreenPage> statement;
     std::unique_ptr<BankTransferPage> transfer;
     const auto &shared = *_shared;
-    if (_nextBank == "transfer" || _nextBank == "repayment" || _nextBank == "borrowing") {
+    if (action == BankAction::Transfer || action == BankAction::Repay || action == BankAction::Borrow) {
         if (!customer) throw std::logic_error("Transfers require a canonical customer login");
         std::optional<LoanOperation> loan;
-        if (_nextBank != "transfer")
-            loan = _nextBank == "borrowing" ? LoanOperation::Borrow : LoanOperation::Repay;
+        if (action != BankAction::Transfer)
+            loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
         transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan);
         transfer->draw();
-    } else if (_nextBank == "statement") {
+    } else if (action == BankAction::Statement) {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
                                                     LogScreenSource::BankStatement);
         statement->draw();
-    } else if (_nextBank == "account") {
+    } else if (action == BankAction::Account) {
         std::optional<FinancialAccountReference> remote;
         if (customer) {
             const auto snapshot = _session->remoteBankAccount();
@@ -2971,10 +2990,6 @@ void Desktop::installEffect(std::uint32_t now) {
         _session->commitSecurity(*_nextAccountSelection);
         return;
     }
-    if (_effect == Effect::BankPage) {
-        installBankPage(now);
-        return;
-    }
     if (_effect == Effect::CustomerBank) {
         installCustomerBank(now);
         return;
@@ -3455,7 +3470,7 @@ void Desktop::consume(std::uint32_t now) {
             request(*action, now);
     if (_transfer) {
         if (auto error = _transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
-        if (_transfer->takeMenuRequest()) request("bank", "menu", now);
+        if (_transfer->takeMenuRequest()) request(BankAction::ReturnToMenu, now);
     }
     if (_console) {
         if (auto error=_console->takeError()) { record("desktop.console",*error); _consoleFailure=true; }
@@ -3471,7 +3486,7 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
         if (_logs->takeMenuRequest()) {
             if (_logs->isStatement())
-                request("bank", "menu", now);
+                request(BankAction::ReturnToMenu, now);
             else
                 request(RemoteMenuReturn::Logs, now);
         }
@@ -3548,15 +3563,15 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _bank->takeError())
             record("desktop.bank-menu", *error);
         if (auto action = _bank->takeRequest())
-            request("bank", *action, now);
+            request(*action, now);
     }
     if (_account) {
         if (auto error = _account->takeError())
             record("desktop.bank-account", *error);
         if (const auto loan = _account->takeLoanRequest())
-            request("bank", *loan == LoanOperation::Borrow ? "borrowing" : "repayment", now);
+            request(*loan == LoanOperation::Borrow ? BankAction::Borrow : BankAction::Repay, now);
         else if (_account->takeMenuRequest())
-            request("bank", "menu", now);
+            request(BankAction::ReturnToMenu, now);
     }
     if (_finance) {
         if (auto error = _finance->takeError())
@@ -3564,13 +3579,8 @@ void Desktop::consume(std::uint32_t now) {
         if (auto action = _finance->takeRequest()) {
             if (action->action == FinanceAction::Close)
                 request(LocalNavigation{HudAction::None}, now);
-            else if (action->account) {
-                const auto &current = _session->state()->account;
-                const bool selected =
-                    action->account->bank == current.bank && action->account->number == current.number;
-                _financeRequest = std::move(action->account);
-                request("finance", selected ? "account" : "select-account", now);
-            }
+            else if (action->account)
+                request(std::move(*action->account), now);
         }
     }
     if (_layout) {

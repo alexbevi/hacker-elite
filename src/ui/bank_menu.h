@@ -8,6 +8,7 @@
 #include <functional>
 
 namespace HackerElite {
+enum class BankAction { Account, Statement, Transfer, LoansUnavailable, Leave, ReturnToMenu, Borrow, Repay };
 using BankMenuImages = std::array<std::shared_ptr<const Image>, 3>;
 struct BankMenuAccess {
     std::array<bool, 5> permitted{true, true, true, true, true};
@@ -28,7 +29,7 @@ public:
     void setEventTime(std::uint32_t now) noexcept;
     void update(std::uint32_t now);
     bool animating() const;
-    std::optional<std::string> takeRequest();
+    std::optional<BankAction> takeRequest();
     std::optional<std::string> takeError();
     const std::vector<std::shared_ptr<Button>> &registrations() const;
     std::shared_ptr<const BankMenuImages> images() const;

@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <array>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -161,8 +162,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.close();
         buttons.activate("bank_icon0");
         buttons.activate("bank_option1");
-        require(menu.takeRequest() == "account" && !menu.takeRequest(),
+        require(menu.takeRequest() == BankAction::Account && !menu.takeRequest(),
                 "Pending bank action was overwritten");
+        constexpr std::array otherActions{BankAction::Statement, BankAction::Transfer, BankAction::LoansUnavailable,
+                                          BankAction::Leave};
+        for (std::size_t i = 0; i < otherActions.size(); ++i) {
+            buttons.activate("bank_option" + std::to_string(i + 1));
+            require(menu.takeRequest() == otherActions[i], "Bank option emitted the wrong action");
+        }
         const auto retained = buttons.get("bank_option0");
         buttons.remove(retained);
         const auto foreign = buttons.add("bank_option0", {1, 1, 2, 2});

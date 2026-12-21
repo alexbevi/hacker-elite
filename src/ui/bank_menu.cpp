@@ -9,13 +9,23 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view prefix = "org.hackerelite.base:desktop.bank.menu.";
 constexpr SDL_Rect titleBounds{80, 60, 350, 25}, subtitleBounds{80, 80, 350, 20};
-constexpr std::array<std::string_view, 5> actions{"account", "statement", "transfer", "loans", "done"};
+struct BankOption {
+    BankAction action;
+    std::string_view catalogKey;
+};
+constexpr std::array options{
+    BankOption{BankAction::Account, "account"},
+    BankOption{BankAction::Statement, "statement"},
+    BankOption{BankAction::Transfer, "transfer"},
+    BankOption{BankAction::LoansUnavailable, "loans"},
+    BankOption{BankAction::Leave, "done"},
+};
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
 struct BankRow {
-    std::string action, tooltip;
+    std::string tooltip;
     RemoteText label;
     std::uint32_t duration;
     float iconX, textX, rateY;
@@ -49,7 +59,8 @@ struct BankMenu::State {
     std::weak_ptr<State> self;
     std::unique_ptr<BankPage> page;
     std::shared_ptr<const BankMenuImages> images;
-    std::optional<std::string> request, error;
+    std::optional<BankAction> request;
+    std::optional<std::string> error;
     std::uint32_t now, start;
     BankMenuAccess access;
     bool started = false;
@@ -83,13 +94,13 @@ struct BankMenu::State {
             prepare(content->catalogs().format(locale, std::string(prefix) + "title", {{"bank", bank}}),
                     RemoteTextStyle::Title, titleBounds);
         next->subtitle = prepare(lookup("subtitle"), RemoteTextStyle::Subtitle, subtitleBounds);
-        for (unsigned i = 0; i < actions.size(); ++i) {
-            const std::string action(actions[i]);
+        for (unsigned i = 0; i < options.size(); ++i) {
+            const std::string key(options[i].catalogKey);
             const auto duration = (i + 1) * 200;
-            const auto tip = lookup(action + ".tooltip").message.text;
+            const auto tip = lookup(key + ".tooltip").message.text;
             buttons->validateTooltip(tip);
-            next->rows.push_back({action, tip,
-                                  prepare(lookup(action + ".label"),
+            next->rows.push_back({tip,
+                                  prepare(lookup(key + ".label"),
                                           access.permitted[i] ? RemoteTextStyle::MenuOption
                                                               : RemoteTextStyle::DimmedMenuOption,
                                           {140, 125 + static_cast<int>(i) * 30, 300, 32}),
@@ -110,7 +121,7 @@ struct BankMenu::State {
         controls.showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                       content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
-    void activate(std::string_view action) {
+    void activate(BankAction action) {
         if (access.current && (!started || !access.current()))
             return;
         if (stopped() || failed || controls.messages().visible() || request)
@@ -119,8 +130,6 @@ struct BankMenu::State {
             fail("Bank registrations changed");
             return;
         }
-        if (std::ranges::find(actions, action) == actions.end())
-            throw std::logic_error("Unknown bank action");
         request = action;
     }
 };
@@ -176,7 +185,7 @@ BankMenu::BankMenu(const IcuData &data, const ContentSet &content, std::string l
             continue;
         }
         for (const auto &b : {icon, text})
-            b->on(PointerAction::Up, [weak = s.self, action = row.action](Button &) {
+            b->on(PointerAction::Up, [weak = s.self, action = options[i].action](Button &) {
                 if (auto s = weak.lock()) {
                     s->activate(action);
                 }
@@ -222,7 +231,7 @@ bool BankMenu::animating() const {
     return !_state->stopped() && !_state->failed &&
            std::ranges::any_of(_state->page->rows, [](const auto &r) { return r.moving; });
 }
-std::optional<std::string> BankMenu::takeRequest() {
+std::optional<BankAction> BankMenu::takeRequest() {
     if (_state->access.current && (!_state->started || !_state->access.current()))
         return {};
     return _state->stopped() ? std::nullopt : std::exchange(_state->request, {});

@@ -192,7 +192,7 @@ private:
     };
     bool accountAvailable() const;
     bool bankAvailable() const;
-    void installBankPage(std::uint32_t now);
+    void installBankPage(BankAction action, std::uint32_t now);
     bool matchesAccount(const AccountIdentity &identity) const;
     void prepareAccountDial();
     void prepareAccountConnection();
@@ -220,7 +220,7 @@ private:
     using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, RemotePageRequest, AgentRegistration,
-                                           RemoteOperation, RemoteMenuReturn>;
+                                           RemoteOperation, RemoteMenuReturn, BankAction, FinancialAccountReference>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void prepareAction(PageAction action, FailureRoute &failure);
     void prepareAction(CompanyContactPage::Request action, FailureRoute &failure);
@@ -234,6 +234,8 @@ private:
     void prepareAction(const AgentRegistration &credentials, FailureRoute &failure);
     void prepareAction(RemoteOperation operation, FailureRoute &failure);
     void prepareAction(RemoteMenuReturn action, FailureRoute &failure);
+    void prepareAction(BankAction action, FailureRoute &failure);
+    void prepareAction(const FinancialAccountReference &account, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation);
@@ -396,8 +398,6 @@ private:
     std::unique_ptr<BankMenuView> _bankView;
     std::unique_ptr<BankAccountPage> _account;
     std::unique_ptr<BankAccountView> _accountView;
-    std::string _nextBank;
-    std::optional<FinancialAccountReference> _financeRequest;
     std::unique_ptr<SessionSecurityChange> _nextAccountSelection;
     std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
