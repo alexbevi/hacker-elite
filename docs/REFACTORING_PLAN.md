@@ -13,10 +13,10 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Remote pages.** Move authentication, phone and company contact screens
-  into the active page owner. Continue with service and computer pages, then
-  paired views and the gateway. Check retained LAN navigation, overlays, focus
-  and source-page recovery when preparation fails.
+- **Remote pages.** Move computer and service screens into the active page
+  owner. Keep retained LAN navigation and the simulation overlay in their
+  current order. Finish paired views and the gateway, checking focus and
+  source-page recovery when preparation fails.
 
 ## Separate game mechanisms
 

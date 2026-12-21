@@ -379,9 +379,7 @@ private:
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<RemoteComputerPage> _computer;
-    std::unique_ptr<HighSecurityPage> _highSecurity;
     std::unique_ptr<PublicServicePage> _service, _lanNavigation;
-    std::unique_ptr<PasswordScreenPage> _passwordScreen;
     class ActiveRemotePage {
     public:
         template <typename Page>
@@ -397,6 +395,7 @@ private:
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
         bool isInternalServicesChild() const;
+        bool isAuthenticationPage() const;
         bool animating() const;
         void update(std::uint32_t now);
         bool event(const SDL_Event &event, std::uint32_t now);
@@ -410,7 +409,10 @@ private:
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
                      std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
                      std::unique_ptr<HostRecordPage>, std::unique_ptr<StockMarketPage>,
-                     std::unique_ptr<AccountRegistrationPage>, std::unique_ptr<BankTransferPage>> _page;
+                     std::unique_ptr<AccountRegistrationPage>, std::unique_ptr<BankTransferPage>,
+                     std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
+                     std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
+                     std::unique_ptr<CompanyContactPage>> _page;
     };
     ActiveRemotePage _remotePage;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
@@ -423,9 +425,6 @@ private:
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
-    std::unique_ptr<VoicePhonePage> _phone;
-    std::unique_ptr<VoiceAnalysisPage> _voiceAnalysis;
-    std::unique_ptr<CompanyContactPage> _companyContacts;
     std::unique_ptr<BankMenu> _bank;
     std::unique_ptr<BankMenuView> _bankView;
     std::unique_ptr<BankAccountPage> _account;
