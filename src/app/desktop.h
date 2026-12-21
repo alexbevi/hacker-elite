@@ -406,12 +406,10 @@ private:
         std::variant<std::monostate, std::unique_ptr<HelpPage>, std::unique_ptr<NewsPage>,
                      std::unique_ptr<SoftwareMarketPage>, std::unique_ptr<HardwareMarketPage>,
                      std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
-                     std::unique_ptr<MissionContactPage>> _page;
+                     std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
+                     std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>> _page;
     };
     ActiveRemotePage _remotePage;
-    std::unique_ptr<FileServerPage> _files;
-    std::unique_ptr<LogScreenPage> _logs;
-    std::unique_ptr<ConsolePage> _console;
     std::unique_ptr<BankTransferPage> _transfer;
     std::unique_ptr<PersonRecordPage> _records;
     std::unique_ptr<HostRecordPage> _hostRecords;

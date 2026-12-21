@@ -78,7 +78,7 @@ and text recipes for their accepted rows. Desktop prepares changed rows
 alongside world commands and publishes them after commit. The HUD owns local
 animation, controls and cues.
 
-Desktop's active remote page owns the current Internal Services child view.
+Desktop's [active remote page](src/app/desktop.h) owns its view and controls.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. A handler that changes pages must look up the active page

@@ -261,9 +261,6 @@ Desktop::~Desktop() {
     _stockQuotes.reset();
     _registration.reset();
     _criminalRecords.reset();
-    _files.reset();
-    _logs.reset();
-    _console.reset();
     _transfer.reset();
     _remotePage.reset();
     _computer.reset();
@@ -1087,9 +1084,10 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
             throw std::runtime_error("Host records return requires a company or bank menu");
         }
         return;
-    case Files:
+    case Files: {
+        const auto *files = _remotePage.get<FileServerPage>();
         if (destination() == Destination::InternalServices) {
-            if (!_files || !_session->remotePrincipal())
+            if (!files || !_session->remotePrincipal())
                 throw std::logic_error("Internal Services files require their current administrator grant");
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
             _effect = Effect::Administration;
@@ -1097,21 +1095,22 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
         }
         if (destination() == Destination::PlotPersonal) {
             const auto *principal = _session->remotePrincipal();
-            if (!_files || !principal)
+            if (!files || !principal)
                 throw std::logic_error("Personal files return requires its current connection");
             _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
                 _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
             _effect = Effect::PublicService;
             return;
         }
-        current = connected() && _files && (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal ||
+        current = connected() && files && (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal ||
                                             destination() == Destination::Mainframe || _session->lanMainServerPage());
         break;
+    }
     case Logs:
-        current = connected() && _logs;
+        current = connected() && _remotePage.get<LogScreenPage>();
         break;
     case Console:
-        current = connected() && _console;
+        current = connected() && _remotePage.get<ConsolePage>();
         break;
     case Criminal:
         current = connected() && _criminalRecords && destination() == Destination::Criminal;
@@ -1533,7 +1532,8 @@ void Desktop::installCustomerBank(std::uint32_t now) {
     replacement.commit();
 }
 bool Desktop::bankAvailable() const {
-    if (live() && _bankCustomer && (_bank || _account || _transfer || (_logs && _logs->isStatement())))
+    const auto *logs = _remotePage.get<LogScreenPage>();
+    if (live() && _bankCustomer && (_bank || _account || _transfer || (logs && logs->isStatement())))
         return _bankCustomer->current(*_session);
     if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || (!_bank && !_account))
         return false;
@@ -1604,10 +1604,9 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     _accountView = std::move(accountView);
     _bank = std::move(menu);
     _bankView = std::move(menuView);
-    _logs = std::move(statement);
     _transfer = std::move(transfer);
     if (_transfer) _transfer->start();
-    if (_logs) _logs->start();
+    if (statement) _remotePage.install(std::move(statement)).start();
     if (_bank)
         _menuImages = _bank->images();
     if (_bank && _bankCustomer)
@@ -1930,9 +1929,6 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_stockQuotes) return _stockQuotes->registrations();
     if (_registration) return _registration->registrations();
     if (_criminalRecords) return _criminalRecords->registrations();
-    if (_files) return _files->registrations();
-    if (_logs) return _logs->registrations();
-    if (_console) return _console->registrations();
     if (_transfer) return _transfer->registrations();
     if (_bank)
         return _bank->registrations();
@@ -1953,9 +1949,6 @@ void Desktop::clearRemote() {
     _stockQuotes.reset();
     _registration.reset();
     _criminalRecords.reset();
-    _files.reset();
-    _logs.reset();
-    _console.reset();
     _transfer.reset();
     _computer.reset();
     _highSecurity.reset();
@@ -2069,8 +2062,9 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     const bool stockInformation = entry == PublicServicePage::Entry::Initial && _service &&
         _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome() && !_service->isAdministration();
     if (!live() ||
-        (!connection && !stockInformation && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_hostRecords && !_registration &&
-         !(_files && _nextTopicAccess && destination() == Destination::PlotPersonal) &&
+        (!connection && !stockInformation && !_companyContacts && !_passwordScreen && !_highSecurity &&
+         !_remotePage.get<LogScreenPage>() && !_hostRecords && !_registration &&
+         !(_remotePage.get<FileServerPage>() && _nextTopicAccess && destination() == Destination::PlotPersonal) &&
          !(_links && _links->source()==Links::Source::Directory) &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration() && !_nextTopicAccess)) &&
          !(_bankCustomer && bankAvailable())))
@@ -2143,8 +2137,8 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     const bool fromRemoteChild = _nextRemoteAccess && (_hostRecords || _stockQuotes || _registration ||
         (_links && _links->source() == Links::Source::Company));
     if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu &&
-                    !_remotePage.isInternalServicesChild() && !_files && !_logs && !_console &&
-                    !_records && !_criminalRecords && !fromRemoteChild &&
+                    !_remotePage.isInternalServicesChild() && !_remotePage.get<FileServerPage>() &&
+                    !_remotePage.get<LogScreenPage>() && !_remotePage.get<ConsolePage>() && !_records && !_criminalRecords && !fromRemoteChild &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -2333,8 +2327,7 @@ void Desktop::installFiles(std::uint32_t now) {
     }
     _expandedActive = false;
     clearRemote();
-    _files = std::move(next);
-    _files->start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 void Desktop::installLogs(std::uint32_t now) {
@@ -2362,8 +2355,7 @@ void Desktop::installLogs(std::uint32_t now) {
     }
     _expandedActive = false;
     clearRemote();
-    _logs = std::move(next);
-    _logs->start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 void Desktop::installConsole(std::uint32_t now) {
@@ -2380,7 +2372,10 @@ void Desktop::installConsole(std::uint32_t now) {
     next->draw();
     _session->commitConsole(change);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive=false; clearRemote(); _console=std::move(next); _console->start(); replacement.commit();
+    _expandedActive=false;
+    clearRemote();
+    _remotePage.install(std::move(next)).start();
+    replacement.commit();
 }
 void Desktop::installRecords(std::uint32_t now) {
     auto removed=remoteRegistrations();
@@ -3533,31 +3528,31 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
         if (_transfer->takeMenuRequest()) request(BankAction::ReturnToMenu, now);
     }
-    if (_console) {
-        if (auto error=_console->takeError()) { record("desktop.console",*error); _consoleFailure=true; }
-        if (auto change = _console->takeDisconnection()) publishConsoleDisconnection(*change);
-        else if (auto action = _console->takeRequest()) {
+    if (auto *console = _remotePage.get<ConsolePage>()) {
+        if (auto error=console->takeError()) { record("desktop.console",*error); _consoleFailure=true; }
+        if (auto change = console->takeDisconnection()) publishConsoleDisconnection(*change);
+        else if (auto action = console->takeRequest()) {
             if (*action == ConsoleNavigation::Menu)
                 request(RemoteMenuReturn::Console, now);
             else
                 request(CompactMapAction::Disconnect, now);
         }
     }
-    if (_logs) {
-        if (auto error = _logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
-        if (_logs->takeMenuRequest()) {
-            if (_logs->isStatement())
+    if (auto *logs = _remotePage.get<LogScreenPage>()) {
+        if (auto error = logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
+        if (logs->takeMenuRequest()) {
+            if (logs->isStatement())
                 request(BankAction::ReturnToMenu, now);
             else
                 request(RemoteMenuReturn::Logs, now);
         }
     }
-    if (_files) {
-        if (auto error = _files->takeError()) {
+    if (auto *files = _remotePage.get<FileServerPage>()) {
+        if (auto error = files->takeError()) {
             record("desktop.file-server", *error);
             _fileFailure = true;
         }
-        if (_files->takeMenuRequest()) request(RemoteMenuReturn::Files, now);
+        if (files->takeMenuRequest()) request(RemoteMenuReturn::Files, now);
     }
     if (auto *market = _remotePage.get<SoftwareMarketPage>()) {
         if (auto error=market->takeError()) {
@@ -3798,13 +3793,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_records && _records->event(event,now)) { consume(now); serviceErrors(now); return; }
     if (_companyContacts && _companyContacts->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_transfer && _transfer->event(event, now)) { consume(now); serviceErrors(now); return; }
-    if (_console && _console->event(event,now)) { consume(now); serviceErrors(now); return; }
-    if (_logs && _logs->event(event, now)) { consume(now); serviceErrors(now); return; }
-    if (_files && _files->event(event, now)) {
-        consume(now);
-        serviceErrors(now);
-        return;
-    }
     if (_remotePage.event(event, now)) {
         consume(now);
         serviceErrors(now);
@@ -3932,9 +3920,6 @@ void Desktop::update(std::uint32_t now) {
     if (_hostRecords) _hostRecords->update(now);
     if (_stockQuotes) _stockQuotes->update();
     if (_criminalRecords) _criminalRecords->update(now);
-    if (_files) _files->update(now);
-    if (_logs) _logs->update(now);
-    if (_console) _console->update(now);
     if (_transfer) _transfer->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
@@ -4171,8 +4156,10 @@ void Desktop::serviceSecurity() {
                         _service->publishPersonalMail(*after, mailDeliveries, publish);
                     else if (auto *board = _remotePage.get<MissionBoardPage>(); change.dispatchesWorld() && board)
                         board->publishWorld(*after, publish);
-                    else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);
-                    else if (change.dispatchesWorld() && _logs) _logs->publishWorld(*after, publish);
+                    else if (auto *files = _remotePage.get<FileServerPage>(); change.dispatchesWorld() && files)
+                        files->publishWorld(*after, publish);
+                    else if (auto *logs = _remotePage.get<LogScreenPage>(); change.dispatchesWorld() && logs)
+                        logs->publishWorld(*after, publish);
                     else publish();
                 };
                 if (change.dispatchesWorld() && _memory && _session->state()->gateway.files != after->gateway.files)
@@ -4313,7 +4300,6 @@ bool Desktop::animating() const {
             (_registration && _registration->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_lanNavigation && _lanNavigation->animating()) ||
-            (_console && _console->animating()) ||
             (_records && _records->animating()) || (_transfer && _transfer->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
                           (_gateway->lost && _gateway->lost->reveal->active()))) || (_links && _links->animating()) ||
@@ -4377,9 +4363,6 @@ void Desktop::draw() {
     else if (_hostRecords) _hostRecords->draw();
     else if (_stockQuotes) _stockQuotes->draw();
     else if (_registration) _registration->draw();
-    else if (_files) _files->draw();
-    else if (_logs) _logs->draw();
-    else if (_console) _console->draw();
     else if (_transfer) _transfer->draw();
     else if (_bank)
         _bankView->draw(*_bank);
@@ -4439,11 +4422,11 @@ TutorialObservation Desktop::tutorialObservation() const {
                                                           : _computer->isUserId() ? TutorialRemotePage::UserId
                                                                                   : TutorialRemotePage::MainMenu)
                       : _remotePage.get<SoftwareMarketPage>() ? TutorialRemotePage::SoftwareSales
-                      : _files                         ? TutorialRemotePage::FileServer
+                      : _remotePage.get<FileServerPage>() ? TutorialRemotePage::FileServer
                       : _remotePage.get<MissionBoardPage>() ? TutorialRemotePage::MissionBoard
                       : help                           ? helpPage
                       : _remotePage.get<GatewayCataloguePage>() ? TutorialRemotePage::GatewayCatalogue
-                      : (_public || _bank || _account || _logs || _hostRecords || _stockQuotes || _registration || _transfer || _passwordScreen) ? TutorialRemotePage::Other
+                      : (_public || _bank || _account || _remotePage.get<LogScreenPage>() || _hostRecords || _stockQuotes || _registration || _transfer || _passwordScreen) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,
@@ -4541,15 +4524,16 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
                                          const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");
             if (!address && _memory) _memory->publishFileBank(preview, publish);
-            else if (address && _files) _files->publishFileBank(*address, preview, publish);
+            else if (auto *files = _remotePage.get<FileServerPage>(); address && files)
+                files->publishFileBank(*address, preview, publish);
             else publish();
         };
     } else if (state.kind != FileToolKind::Copier) {
         options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");
             const auto remote = [&] {
-                if (_files) _files->publishWorld(preview, publish);
-                else if (_logs) _logs->publishWorld(preview, publish);
+                if (auto *files = _remotePage.get<FileServerPage>()) files->publishWorld(preview, publish);
+                else if (auto *logs = _remotePage.get<LogScreenPage>()) logs->publishWorld(preview, publish);
                 else publish();
             };
             if (_memory) _memory->publishWorld(preview, remote);
@@ -4576,7 +4560,8 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
         _buttons, *_session, task, now, _shared->localized,
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
-            if (_files) _files->publishWorld(preview, publish); else publish();
+            if (auto *files = _remotePage.get<FileServerPage>()) files->publishWorld(preview, publish);
+            else publish();
         }, &_taskSounds));
 }
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {

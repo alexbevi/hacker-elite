@@ -13,10 +13,10 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Remote pages.** Move files, logs and console into the active remote page
-  owner next. Continue with records and accounts, authentication and public
-  services, then paired views and the gateway. Check retained LAN navigation,
-  overlays, focus and source-page recovery when preparation fails.
+- **Remote pages.** Move records and account forms into the active page owner.
+  Continue with authentication and public services, then paired views and the
+  gateway. Check retained LAN navigation, overlays, focus and source-page
+  recovery when preparation fails.
 
 ## Separate game mechanisms
 
