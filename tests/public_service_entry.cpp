@@ -1145,11 +1145,14 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
     std::cout << "Selected LAN probes, two-stage discovery, traversal and saved continuation passed\n";
 }
 
-void marketSignIn(Tour &t, const std::string &market) {
+void openMarketMenu(Tour &t, const std::string &market) {
     t.connect(market);
     require(t.button("messagescreen_maintitle")->caption == "Stock Market", "Market welcome is missing");
     t.click("messagescreen_click 1 " + market);
     t.wait(12);
+}
+void marketSignIn(Tour &t, const std::string &market) {
+    openMarketMenu(t, market);
     t.click("menuscreentext 0 4 " + market);
 }
 void stockMarketAdministration(Tour &t, const std::string &market, bool denyLogs) {
@@ -1213,7 +1216,32 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         recoverStockMarketRole(*f.shared->content, captured);
         require(captured.sameWorld(*session.state()), "Market replacement did not recover the relocated saved site");
     }
-    marketSignIn(t, market);
+    openMarketMenu(t, market);
+    const auto information = "menuscreentext 2 0 " + market;
+    const auto login = "menuscreentext 0 4 " + market;
+    const auto registration = "menuscreentext 1 2 " + market;
+    require(t.button(information)->caption == "Information" &&
+                t.button(login)->bounds.y < t.button(registration)->bounds.y &&
+                t.button(registration)->bounds.y < t.button(information)->bounds.y,
+            "Market public menu rows are missing or out of order");
+    const auto beforeInformation = *session.state();
+    t.click(information);
+    t.wait(20);
+    require(t.button("messagescreen_maintitle")->caption == "Stock Market" &&
+                !t.desktop.buttons().get(information),
+            "Market Information did not reopen the welcome page");
+    const auto body = t.button("messagescreen_message")->caption;
+    require(body.find("guest as both username and password") != std::string::npos &&
+                body.find("Register an account to trade shares") != std::string::npos,
+            "Market Information omitted guest credentials or trading eligibility");
+    t.click("messagescreen_click 1 " + market);
+    t.wait(12);
+    auto afterInformation = *session.state();
+    afterInformation.date = beforeInformation.date;
+    require(afterInformation.sameWorld(beforeInformation) && !session.remotePrincipal(),
+            "Market Information changed world facts or granted authority");
+    require(t.button(information)->caption == "Information", "Market Information OK did not return to the public menu");
+    t.click(login);
     require(session.state()->findComputer(market)->loginDifficulty == 120, "Market UserID lost its saved difficulty");
     const auto enterCode = [&](std::string code) {
         t.click("useridscreen_code");

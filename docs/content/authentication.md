@@ -847,11 +847,14 @@ The English catalog owns the original captions under `public-service.andromeda`.
 ### Stock market quotes
 
 Desktop routes the saved `stock-market` role through the public welcome and
-sign-in menu to the shared UserID screen. The canonical computer owns its
-accounts and login difficulty. The selected `world.authentication` rule
-evaluates `stocks.browse` at the authenticated menu and again at quote entry.
-The default rule admits market security levels 0 through 10. A replacement
-can deny the operation without changing login.
+menu to the shared UserID screen. Information on the public menu reopens the
+welcome, which explains guest browsing and registered trading. OK returns to
+the menu without changing accounts or requiring sign-in.
+
+The canonical computer owns its accounts and login difficulty. The selected
+`world.authentication` rule evaluates `stocks.browse` at the authenticated menu
+and again at quote entry. The default rule admits market security levels 0
+through 10. A replacement can deny the operation without changing login.
 
 [StockMarketPage](../../src/app/stock_market_page.cpp) snapshots company names
 of types 1 through 3 in saved name-tree preorder. A case-insensitive ASCII

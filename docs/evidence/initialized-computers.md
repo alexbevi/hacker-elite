@@ -298,13 +298,22 @@ These constructor and dispatcher reads used Linux x86 revision
 #### Stock market browsing
 
 `WorldGenerator::GenerateStockMarket` `0x0815c020` creates a welcome at
-page 0, an entry menu at page 1 and a UserID challenge at page 4 with difficulty
-120. Authentication opens page 5. Its shares option admits security level 10
-and goes to page 7. Its administration option requires level 1 and goes to
-page 8. The stock list uses mode 1, returns to page 5 and opens the selected
-company's detail at page 11. Account registration takes the separate page 2
-route through `ScriptLibrary::Script12` `0x08061e00`. Successful registration
-adds an account record and gives the player its access code and link.
+page 0 and an entry menu at page 1. The menu offers Log in (page 4), New User
+(page 2) and Information (page 0), each at security level 10. The welcome
+explains that the guest name and password are both `guest` for browsing and
+that trades require a registered account. `MenuScreenInterface::ClickMenuScreenOption`
+`0x080a5060` opens the configured page on the same computer.
+`MessageScreenInterface::Click` `0x080a59e0` and `ReturnKeyPressed` `0x080a5890`
+follow the welcome's configured next page back to the menu. This path changes
+only the displayed page.
+
+Page 4 has a UserID challenge with difficulty 120. Authentication opens page 5.
+Its shares option admits security level 10 and goes to page 7. Its
+administration option requires level 1 and goes to page 8. The stock list uses
+mode 1, returns to page 5 and opens the selected company's detail at page 11.
+Account registration takes the separate page 2 route through
+`ScriptLibrary::Script12` `0x08061e00`. Successful registration adds an account
+record and gives the player its access code and link.
 
 `SharesListScreenInterface::Create` `0x080b0f30` reads the world's company
 tree. `RecursiveConvertToDArray` `0x080b23b0` visits root, left and right.

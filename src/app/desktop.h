@@ -161,6 +161,7 @@ private:
         AccountRegistration,
         Public,
         PublicService,
+        StockInformation,
         RemoteLinks,
         CompanyContacts,
         CompanyPhoneAdd,

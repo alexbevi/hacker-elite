@@ -653,6 +653,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _effect = Effect::RemoteUserId;
         else if (action == "stock-login" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome())
             _effect = Effect::RemoteUserId;
+        else if (action == "stock-information" && _service->kind() == PublicServiceKind::StockMarket &&
+                 !_service->isWelcome() && !_service->isAdministration())
+            _effect = Effect::StockInformation;
         else if (action == "stock-register" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome()) {
             _registrationService = AccountRegistrationPage::Service::StockMarket;
             _effect = Effect::AccountRegistration;
@@ -1718,8 +1721,10 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
     _attachTaskViews=true;replacement.commit();
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
+    const bool stockInformation = entry == PublicServicePage::Entry::Initial && _service &&
+        _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome() && !_service->isAdministration();
     if (!live() ||
-        (!connection && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_hostRecords && !_registration &&
+        (!connection && !stockInformation && !_companyContacts && !_passwordScreen && !_highSecurity && !_logs && !_hostRecords && !_registration &&
          !(_files && _nextTopicAccess && destination() == "plot-personal") &&
          !(_links && _links->source()==Links::Source::Directory) &&
          (!_service || (!_service->isWelcome() && !_service->isAdministration() && !_nextTopicAccess)) &&
@@ -2745,6 +2750,10 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Remote) { installComputer(now); return; }
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
+    if (_effect == Effect::StockInformation) {
+        installPublicService(now, nullptr, PublicServicePage::Entry::Initial);
+        return;
+    }
     if (_effect == Effect::RemoteLinks) {installRemoteLinks();return;}
     if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
     if (_effect == Effect::CompanyPhoneAdd) {installCompanyContacts(now,_nextCompanyPhone);return;}
@@ -3105,6 +3114,7 @@ void Desktop::consume(std::uint32_t now) {
                           : *request == PublicServiceRequest::Manage ? "manage"
                           : *request == PublicServiceRequest::StockLogin ? "stock-login"
                           : *request == PublicServiceRequest::StockRegister ? "stock-register"
+                          : *request == PublicServiceRequest::StockInformation ? "stock-information"
                           : *request == PublicServiceRequest::BankOpen ? "bank-open"
                           : *request == PublicServiceRequest::Password ? "password"
                           : *request == PublicServiceRequest::Logs ? "logs"
