@@ -1404,6 +1404,42 @@ GatewayExchange exchangeValue(const Json &value, unsigned version) {
     result.validate();
     return result;
 }
+Json gatewayJson(const SessionGateway &gateway) {
+    Json result{{"definition", gatewayBytesJson(gateway.definition)}, {"cpus", gateway.cpus}, {"modem", gateway.modem},
+        {"memory", gateway.memory}, {"security", gateway.security}, {"upgrades", gateway.upgrades},
+        {"files", bankJson(gateway.files)}};
+    if (gateway.instanceId) result["instance_id"] = *gateway.instanceId;
+    if (gateway.proximity) result["proximity"] = *gateway.proximity;
+    if (gateway.snapshot) result["definition_snapshot"] = gatewaySnapshotJson(*gateway.snapshot);
+    if (gateway.definitionValue) result["definition_value"] = *gateway.definitionValue;
+    if (gateway.selfDestructed) result["self_destructed"] = true;
+    if (gateway.readyExchange) result["ready_exchange"] = exchangeJson(*gateway.readyExchange);
+    return result;
+}
+SessionGateway gatewayValue(const Json &gateway, unsigned version) {
+    const bool legacy = version == 1;
+    fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", legacy ? "software" : "files"},
+        version >= 34 && gateway.contains("instance_id") ? "instance_id" : nullptr,
+        version >= 36 && gateway.contains("proximity") ? "proximity" : nullptr,
+        version >= 38 && gateway.contains("definition_value") ? "definition_value" : nullptr,
+        version >= 118 && gateway.contains("self_destructed") ? "self_destructed" : nullptr,
+        version >= 119 && gateway.contains("ready_exchange") ? "ready_exchange" : nullptr,
+        version >= gatewaySnapshotVersion && gateway.contains("definition_snapshot") ? "definition_snapshot" : nullptr);
+    SessionGateway result{gatewayBytesValue(gateway.at("definition"), version), array(gateway.at("cpus"), unsigned32),
+        unsigned32(gateway.at("modem")), unsigned32(gateway.at("memory")), strings(gateway.at("security")),
+        strings(gateway.at("upgrades")), legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
+    if (gateway.contains("instance_id") && !gateway.at("instance_id").is_null())
+        result.instanceId = signed32(gateway.at("instance_id"));
+    if (gateway.contains("proximity") && !gateway.at("proximity").is_null())
+        result.proximity = signed32(gateway.at("proximity"));
+    if (gateway.contains("definition_value") && !gateway.at("definition_value").is_null())
+        result.definitionValue = signed32(gateway.at("definition_value"));
+    if (gateway.contains("self_destructed")) result.selfDestructed = boolean(gateway.at("self_destructed"));
+    if (gateway.contains("definition_snapshot"))
+        result.snapshot = gatewaySnapshotValue(gateway.at("definition_snapshot"), result.definition, version);
+    if (gateway.contains("ready_exchange")) result.readyExchange = exchangeValue(gateway.at("ready_exchange"), version);
+    return result;
+}
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
@@ -1555,8 +1591,7 @@ Json stateJson(const SessionState &state, unsigned version) {
         {"player_convictions", state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
-        {"gateway", {{"definition", gatewayBytesJson(state.gateway.definition)}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
-            {"memory", state.gateway.memory}, {"security", state.gateway.security}, {"upgrades", state.gateway.upgrades}, {"files", bankJson(state.gateway.files)}}},
+        {"gateway", gatewayJson(state.gateway)},
         {"account", {{"bank", state.account.bank}, {"number", state.account.number}, {"balance", state.account.balance}, {"loan", state.account.loan}, {"logs", std::move(logs)}}},
         {"hosts", std::move(hosts)}, {"links", state.links}, {"codes", codesJson(state.codes)}, {"route", state.route}, {"saved_route", state.savedRoute},
         {"messages", std::move(messages)}, {"missions", std::move(missions)},
@@ -1566,12 +1601,6 @@ Json stateJson(const SessionState &state, unsigned version) {
     if (state.actorWorld) result["actor_world"] = actorWorldJson(*state.actorWorld);
     if (state.personNames) result["person_names"] = {{"forenames", state.personNames->forenames},
         {"surnames", state.personNames->surnames}, {"aliases", state.personNames->aliases}};
-    if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
-    if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
-    if (state.gateway.snapshot) result["gateway"]["definition_snapshot"] = gatewaySnapshotJson(*state.gateway.snapshot);
-    if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;
-    if (state.gateway.selfDestructed) result["gateway"]["self_destructed"] = true;
-    if (state.gateway.readyExchange) result["gateway"]["ready_exchange"] = exchangeJson(*state.gateway.readyExchange);
     if (state.obituary) result["obituary"] = obituaryJson(*state.obituary);
     if (state.news) result["news"] = newsJson(*state.news);
     if (!state.stockHoldings.empty()) {
@@ -1869,27 +1898,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     const auto &ratings = value.at("ratings"); fields(ratings, {"uplink", "neuromancer", "credit"});
     result.uplinkRating = unsigned32(ratings.at("uplink")); result.neuromancerRating = unsigned32(ratings.at("neuromancer"));
     result.creditRating = unsigned32(ratings.at("credit"));
-    const auto &gateway = value.at("gateway");
-    fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", legacy ? "software" : "files"},
-        version >= 34 && gateway.contains("instance_id") ? "instance_id" : nullptr,
-        version >= 36 && gateway.contains("proximity") ? "proximity" : nullptr,
-        version >= 38 && gateway.contains("definition_value") ? "definition_value" : nullptr,
-        version >= 118 && gateway.contains("self_destructed") ? "self_destructed" : nullptr,
-        version >= 119 && gateway.contains("ready_exchange") ? "ready_exchange" : nullptr,
-        version >= gatewaySnapshotVersion && gateway.contains("definition_snapshot") ? "definition_snapshot" : nullptr);
-    result.gateway = {gatewayBytesValue(gateway.at("definition"), version), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
-        unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
-        legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
-    if (gateway.contains("instance_id") && !gateway.at("instance_id").is_null())
-        result.gateway.instanceId = signed32(gateway.at("instance_id"));
-    if (gateway.contains("proximity") && !gateway.at("proximity").is_null())
-        result.gateway.proximity = signed32(gateway.at("proximity"));
-    if (gateway.contains("definition_value") && !gateway.at("definition_value").is_null())
-        result.gateway.definitionValue = signed32(gateway.at("definition_value"));
-    if (gateway.contains("self_destructed")) result.gateway.selfDestructed = boolean(gateway.at("self_destructed"));
-    if (gateway.contains("definition_snapshot"))
-        result.gateway.snapshot = gatewaySnapshotValue(gateway.at("definition_snapshot"), result.gateway.definition, version);
-    if (gateway.contains("ready_exchange")) result.gateway.readyExchange = exchangeValue(gateway.at("ready_exchange"), version);
+    result.gateway = gatewayValue(value.at("gateway"), version);
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), signed32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
     if (version >= 4) result.account.logs = accountLogsValue(account.at("logs"), version);
