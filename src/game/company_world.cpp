@@ -52,6 +52,279 @@ struct CompanyNamingPools {
 };
 constexpr auto companyNamePoolsFeature = "opening-company-name-pools-v1";
 
+LanTopology &lanTopology(SessionComputer &value) {
+    require(value.layout == ComputerLayout::LanRouter && value.lanTopology,
+            "LAN nodes and links require a declared topology");
+    return *value.lanTopology;
+}
+
+void addLanTopologyBindings(std::vector<ScriptHostFunction> &declarations, SessionState &candidate,
+                            std::string_view target, const auto &computer, const auto &host,
+                            bool mainServerSecurity, bool linkAnchors) {
+    const auto topology = [computer](const ScriptValue &address) -> LanTopology & {
+        return lanTopology(computer(address));
+    };
+    declarations.push_back({"lan", {ScriptKind::String}, ScriptKind::Nil,
+        [computer](std::span<const ScriptValue> a) -> ScriptValue {
+            auto &value = computer(a[0]);
+            require(value.security.type == 0x40 && !value.layout && !value.lanTopology,
+                    "LAN topology requires one new type-0x40 computer");
+            value.layout = ComputerLayout::LanRouter;
+            value.lanTopology.emplace();
+            return {};
+        }});
+    declarations.push_back({"lan_node", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String},
+        ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto &nodes = topology(a[0]).nodes;
+            require(nodes.size() < LanTopology::maxNodes, "Generated LAN node limit exceeded");
+            const auto &name = string(a[1]);
+            constexpr std::pair<std::string_view, LanNodeKind> kinds[] = {
+                {"router", LanNodeKind::Router}, {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
+                {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
+                {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge},
+                {"modem", LanNodeKind::Modem}, {"radio-transmitter", LanNodeKind::RadioTransmitter},
+                {"radio-receiver", LanNodeKind::RadioReceiver}, {"log-server", LanNodeKind::LogServer},
+                {"fax-printer", LanNodeKind::FaxPrinter}, {"session-key-server", LanNodeKind::SessionKeyServer}
+            };
+            const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
+            require(type != std::end(kinds), "Unknown generated LAN node kind");
+            const auto kind = type->second;
+            const auto scan = LanDiscoveryParameters{std::uint32_t(integer(a[5], 0, 1023)), integer(a[6])};
+            LanNode node{std::uint32_t(nodes.size()), kind, integer(a[2]), integer(a[3]),
+                         std::uint32_t(integer(a[4], 0, 2)), scan};
+            if (kind == LanNodeKind::Terminal) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 75};
+            else if (kind == LanNodeKind::Modem) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 200};
+            else if (kind == LanNodeKind::LogServer) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 300};
+            else require(string(a[7]).empty(), "LAN node does not accept a password");
+            nodes.push_back(std::move(node));
+            return {};
+        }});
+    declarations.push_back({"lan_fax_note", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String},
+        ScriptKind::Nil, [topology, target](std::span<const ScriptValue> a) -> ScriptValue {
+            auto *node = topology(a[0]).find(integer(a[1], 0));
+            require(node && node->kind == LanNodeKind::FaxPrinter && !node->faxNote,
+                    "A fax note requires a fax printer without a note");
+            node->faxNote = SessionText{std::string(target), string(a[2]), {}};
+            return {};
+        }});
+    declarations.push_back({"lan_lock_state", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean,
+            ScriptKind::Boolean}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto *node = topology(a[0]).find(integer(a[1], 0));
+            require(node && node->kind == LanNodeKind::Lock && !node->lock, "Invalid generated LAN lock");
+            node->lock = LanLock{std::get<bool>(a[2]), std::get<bool>(a[3])};
+            return {};
+        }});
+    declarations.push_back({"lan_authentication", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
+        ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto *node = topology(a[0]).find(integer(a[1], 0));
+            require(node && node->kind == LanNodeKind::Authentication && !node->authentication,
+                    "Invalid generated LAN authentication server");
+            LanAuthentication authentication{{string(a[2]), 150}, 180,
+                {{SecurityChallengeKind::Password, integer(a[3], 0)}, {SecurityChallengeKind::Cypher, integer(a[4], 0)}}};
+            for (std::size_t i = 0; i < authentication.locks.size(); ++i) {
+                const auto lock = integer(a[5 + i], -1);
+                if (lock >= 0) authentication.locks[i] = std::uint32_t(lock);
+            }
+            node->authentication = std::move(authentication);
+            return {};
+        }});
+    declarations.push_back({"lan_isolation_bridge", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::Integer}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto *node = topology(a[0]).find(integer(a[1], 0));
+            require(node && node->kind == LanNodeKind::IsolationBridge && !node->isolationBridge,
+                    "Invalid generated LAN isolation bridge");
+            auto &bridge = node->isolationBridge.emplace();
+            for (std::size_t i = 0; i < bridge.locks.size(); ++i) {
+                const auto lock = integer(a[2 + i], -1);
+                if (lock >= 0) bridge.locks[i] = std::uint32_t(lock);
+            }
+            return {};
+        }});
+    if (mainServerSecurity) {
+        declarations.push_back({"lan_main_server_security", {ScriptKind::String, ScriptKind::Integer,
+                ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [topology](std::span<const ScriptValue> a) -> ScriptValue {
+                auto *node = topology(a[0]).find(integer(a[1], 0));
+                require(node && node->kind == LanNodeKind::MainServer && !node->mainServerSecurity,
+                        "Invalid authored main-server security");
+                node->mainServerSecurity = LanMainServerSecurity{
+                    {string(a[2]), LanMainServerSecurity::passwordDifficulty},
+                    {{SecurityChallengeKind::Password, integer(a[3], 0)},
+                     {SecurityChallengeKind::Voice, integer(a[4], 0)}}};
+                return {};
+            }});
+    }
+    declarations.push_back({"lan_main_server_guards", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto &network = topology(a[0]);
+            auto *server = network.find(integer(a[1], 0));
+            require(server && server->kind == LanNodeKind::MainServer && !server->mainServerGuards,
+                    "Invalid generated guarded main server");
+            auto &guards = server->mainServerGuards.emplace();
+            for (std::size_t i = 0; i < guards.size(); ++i) {
+                const auto lock = integer(a[i + 2], -1);
+                if (lock == -1) continue;
+                const auto *guard = network.find(lock);
+                require(guard && guard->kind == LanNodeKind::Lock, "Invalid generated main-server guard");
+                guards[i] = std::uint32_t(lock);
+            }
+            return {};
+        }});
+    declarations.push_back({"lan_valid_subnet", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+        ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto &network = topology(a[0]);
+            auto *node = network.find(integer(a[1], 0));
+            const auto subnet = std::uint32_t(integer(a[2], 0));
+            require(node && network.find(subnet) && node->validSubnets.size() < LanTopology::maxNodes,
+                    "Invalid generated LAN subnet reference");
+            node->validSubnets.push_back(subnet);
+            return {};
+        }});
+    declarations.push_back({"lan_terminal_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+        ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto &network = topology(a[0]);
+            auto *terminal = network.find(integer(a[1], 0));
+            const auto *modem = network.find(integer(a[2], 0));
+            require(terminal && terminal->kind == LanNodeKind::Terminal && !terminal->terminalDialUp &&
+                    modem && modem->kind == LanNodeKind::Modem, "Invalid generated LAN terminal dial-up note");
+            terminal->terminalDialUp = modem->id;
+            return {};
+        }});
+    declarations.push_back({"lan_radio_frequency", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+        ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto *node = topology(a[0]).find(integer(a[1], 0));
+            require(node && node->kind == LanNodeKind::RadioReceiver && !node->receiverFrequency,
+                    "Invalid generated LAN radio receiver");
+            node->receiverFrequency = integer(a[2], lanRadioMinFrequency, lanRadioMaxFrequency);
+            return {};
+        }});
+    declarations.push_back({"lan_terminal_radio", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+        ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
+            auto &network = topology(a[0]);
+            auto *terminal = network.find(integer(a[1], 0));
+            const auto *receiver = network.find(integer(a[2], 0));
+            require(terminal && terminal->kind == LanNodeKind::Terminal &&
+                    receiver && receiver->kind == LanNodeKind::RadioReceiver, "Invalid generated LAN terminal radio note");
+            auto &notes = terminal->terminalRadios;
+            require(notes.size() < LanNode::maxTerminalReceivers && std::ranges::find(notes, receiver->id) == notes.end(),
+                    "Invalid generated LAN terminal radio note list");
+            notes.push_back(receiver->id);
+            return {};
+        }});
+    declarations.push_back({"lan_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
+            ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [&candidate, host, topology](std::span<const ScriptValue> a) -> ScriptValue {
+            const auto &address = string(a[0]);
+            const auto id = std::uint32_t(integer(a[1], 0));
+            const auto *node = topology(a[0]).find(id);
+            const auto &number = string(a[2]);
+            require(node && node->kind == LanNodeKind::Modem && number.starts_with("0") &&
+                    candidate.hosts.size() < maxWorldHosts && !candidate.findHost(number), "Invalid generated LAN dial-up location");
+            const auto &physical = host(address);
+            candidate.hosts.push_back({number, physical.name, physical.owner, {integer(a[3], 0, 593), integer(a[4], 0, 314)},
+                physical.display, false, {}, {}, false, LanDialUp{address, id}});
+            return {};
+        }});
+    const auto addLink = [topology](std::span<const ScriptValue> a, std::optional<LanLinkAnchors> anchors) -> ScriptValue {
+        auto &network = topology(a[0]);
+        require(network.links.size() < LanTopology::maxLinks, "Generated LAN link limit exceeded");
+        network.links.push_back({std::uint32_t(integer(a[1], 0)), std::uint32_t(integer(a[2], 0)),
+            std::uint32_t(integer(a[3], 0, 3)),
+            LanDiscoveryParameters{std::uint32_t(integer(a[4], 0, 1023)), integer(a[5])}, anchors});
+        return {};
+    };
+    declarations.push_back({"lan_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+        [addLink](auto a) { return addLink(a, std::nullopt); }});
+    if (linkAnchors) {
+        declarations.push_back({"lan_anchored_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+                ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number, ScriptKind::Number,
+                ScriptKind::Number, ScriptKind::Number}, ScriptKind::Nil,
+            [addLink](std::span<const ScriptValue> a) {
+                const auto offset = [](const ScriptValue &xValue, const ScriptValue &yValue) {
+                    const auto x = std::get<double>(xValue), y = std::get<double>(yValue);
+                    require(x >= 0 && x <= 1 && y >= 0 && y <= 1, "Invalid generated LAN link anchor");
+                    return LanLinkAnchors::Offset{static_cast<float>(x), static_cast<float>(y)};
+                };
+                return addLink(a, LanLinkAnchors{offset(a[6], a[7]), offset(a[8], a[9])});
+            }});
+    }
+}
+
+void addAuthoredLanBindings(std::vector<ScriptHostFunction> &declarations, const LanDefinition &definition,
+                           const auto &computer, const auto &active) {
+    const auto imported = [computer, &definition](const ScriptValue &address) -> LanTopology & {
+        require(string(address) == definition.address, "Authored facts require their declared LAN");
+        return lanTopology(computer(address));
+    };
+    declarations.push_back({"authored_node_count", {}, ScriptKind::Integer, [active, &definition](auto) -> ScriptValue {
+        active();
+        return std::int64_t(definition.nodes.size());
+    }});
+    const auto node = [active, &definition](const ScriptValue &index) -> const LanDefinitionNode & {
+        active();
+        return definition.nodes[integer(index, 0, std::int32_t(definition.nodes.size()) - 1)];
+    };
+    declarations.push_back({"authored_node_text", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String,
+        [node](auto a) -> ScriptValue {
+            const auto &row = node(a[0]);
+            const auto &field = string(a[1]);
+            if (field == "kind") return std::string(row.kind);
+            require(field == "phone", "Unknown authored node text field");
+            return row.phone;
+        }});
+    declarations.push_back({"authored_node_value", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+        [node](auto a) -> ScriptValue {
+            const auto &row = node(a[0]);
+            const auto &field = string(a[1]);
+            if (field == "x") return std::int64_t(row.x);
+            if (field == "y") return std::int64_t(row.y);
+            if (field == "security") return std::int64_t(row.security);
+            if (field == "frequency") {
+                require(row.kind == "RADIORECEIVER", "Authored frequency requires a receiver");
+                const auto whole = row.assignments[0], tenths = row.assignments[1];
+                if (whole < lanRadioMinFrequency / 10 || whole > lanRadioMaxFrequency / 10 || tenths < 0 || tenths > 9)
+                    return std::int64_t{-1};
+                return std::int64_t(whole) * 10 + tenths;
+            }
+            require(field == "first" || field == "second" || field == "third", "Unknown authored node value");
+            return std::int64_t(row.assignments[field == "first" ? 0 : field == "second" ? 1 : 2]);
+        }});
+    declarations.push_back({"authored_link_count", {}, ScriptKind::Integer, [active, &definition](auto) -> ScriptValue {
+        active();
+        return std::int64_t(definition.links.size());
+    }});
+    declarations.push_back({"authored_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
+        ScriptKind::Nil, [&definition, imported](auto a) -> ScriptValue {
+            auto &network = imported(a[0]);
+            const auto index = integer(a[1], 0, std::int32_t(definition.links.size()) - 1);
+            require(std::size_t(index) == network.links.size(), "Authored links must be written in file order");
+            const auto &link = definition.links[index];
+            network.links.push_back({std::uint32_t(link.from.slot), std::uint32_t(link.to.slot), 0,
+                LanDiscoveryParameters{std::uint32_t(integer(a[2], 0, 1023)), link.security},
+                LanLinkAnchors{{link.from.x, link.from.y}, {link.to.x, link.to.y}}});
+            return {};
+        }});
+    declarations.push_back({"authored_annotations", {ScriptKind::String}, ScriptKind::Nil,
+        [&definition, imported, applied = false](auto a) mutable -> ScriptValue {
+            auto &network = imported(a[0]);
+            require(!applied && network.nodes.size() == definition.nodes.size(), "Invalid authored annotation phase");
+            applied = true;
+            for (const auto &subnet : definition.subnets) {
+                auto *entry = network.find(subnet.slot);
+                if (entry && network.find(subnet.allowed)) entry->validSubnets.push_back(subnet.allowed);
+            }
+            for (const auto &note : definition.notes) {
+                auto *entry = network.find(note.slot);
+                if (!entry || note.text.empty() || !entry->supportsAuthoredNote()) continue;
+                if (!entry->authoredNote) entry->authoredNote = legacyResourceText(note.text);
+                else *entry->authoredNote += "\n\n" + legacyResourceText(note.text);
+            }
+            return {};
+        }});
+}
+
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                     const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
                                     std::optional<PersonId> financialPerson = {}, PersonKind personKind = PersonKind::Ordinary,
@@ -703,267 +976,15 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 return {};
             }});
     }
-    if (lan || authored) {
-        const auto topology = [&](const ScriptValue &address) -> LanTopology & {
-            auto &value = computer(address);
-            require(value.layout == ComputerLayout::LanRouter && value.lanTopology,
-                    "LAN nodes and links require a declared topology");
-            return *value.lanTopology;
-        };
-        declarations.push_back({"lan", {ScriptKind::String}, ScriptKind::Nil,
-            [&](std::span<const ScriptValue> a) -> ScriptValue {
-                auto &value = computer(a[0]);
-                require(value.security.type == 0x40 && !value.layout && !value.lanTopology,
-                        "LAN topology requires one new type-0x40 computer");
-                value.layout = ComputerLayout::LanRouter;
-                value.lanTopology.emplace();
-                return {};
-            }});
-        declarations.push_back({"lan_node", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer,
-                ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String},
-            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto &nodes = topology(a[0]).nodes;
-                require(nodes.size() < LanTopology::maxNodes, "Generated LAN node limit exceeded");
-                const auto &name = string(a[1]);
-                constexpr std::pair<std::string_view, LanNodeKind> kinds[] = {
-                    {"router", LanNodeKind::Router}, {"hub", LanNodeKind::Hub}, {"terminal", LanNodeKind::Terminal},
-                    {"main-server", LanNodeKind::MainServer}, {"authentication", LanNodeKind::Authentication},
-                    {"lock", LanNodeKind::Lock}, {"isolation-bridge", LanNodeKind::IsolationBridge},
-                    {"modem", LanNodeKind::Modem}, {"radio-transmitter", LanNodeKind::RadioTransmitter},
-                    {"radio-receiver", LanNodeKind::RadioReceiver}, {"log-server", LanNodeKind::LogServer},
-                    {"fax-printer", LanNodeKind::FaxPrinter}, {"session-key-server", LanNodeKind::SessionKeyServer}
-                };
-                const auto type = std::ranges::find_if(kinds, [&](const auto &entry) { return entry.first == name; });
-                require(type != std::end(kinds), "Unknown generated LAN node kind");
-                const auto kind = type->second;
-                const auto scan = LanDiscoveryParameters{std::uint32_t(integer(a[5], 0, 1023)), integer(a[6])};
-                LanNode node{std::uint32_t(nodes.size()), kind, integer(a[2]), integer(a[3]),
-                             std::uint32_t(integer(a[4], 0, 2)), scan};
-                if (kind == LanNodeKind::Terminal) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 75};
-                else if (kind == LanNodeKind::Modem) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 200};
-                else if (kind == LanNodeKind::LogServer) node.passwordChallenge = SessionPasswordChallenge{string(a[7]), 300};
-                else require(string(a[7]).empty(), "LAN node does not accept a password");
-                nodes.push_back(std::move(node));
-                return {};
-            }});
-        declarations.push_back({"lan_fax_note", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String},
-            ScriptKind::Nil, [&, topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto *node = topology(a[0]).find(integer(a[1], 0));
-                require(node && node->kind == LanNodeKind::FaxPrinter && !node->faxNote,
-                        "A fax note requires a fax printer without a note");
-                node->faxNote = SessionText{std::string(target), string(a[2]), {}};
-                return {};
-            }});
-        declarations.push_back({"lan_lock_state", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean,
-                ScriptKind::Boolean}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto *node = topology(a[0]).find(integer(a[1], 0));
-                require(node && node->kind == LanNodeKind::Lock && !node->lock, "Invalid generated LAN lock");
-                node->lock = LanLock{std::get<bool>(a[2]), std::get<bool>(a[3])};
-                return {};
-            }});
-        declarations.push_back({"lan_authentication", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
-                ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
-            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto *node = topology(a[0]).find(integer(a[1], 0));
-                require(node && node->kind == LanNodeKind::Authentication && !node->authentication,
-                        "Invalid generated LAN authentication server");
-                LanAuthentication authentication{{string(a[2]), 150}, 180,
-                    {{SecurityChallengeKind::Password, integer(a[3], 0)}, {SecurityChallengeKind::Cypher, integer(a[4], 0)}}};
-                for (std::size_t i = 0; i < authentication.locks.size(); ++i) {
-                    const auto lock = integer(a[5 + i], -1);
-                    if (lock >= 0) authentication.locks[i] = std::uint32_t(lock);
-                }
-                node->authentication = std::move(authentication);
-                return {};
-            }});
-        declarations.push_back({"lan_isolation_bridge", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
-                ScriptKind::Integer}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto *node = topology(a[0]).find(integer(a[1], 0));
-                require(node && node->kind == LanNodeKind::IsolationBridge && !node->isolationBridge,
-                        "Invalid generated LAN isolation bridge");
-                auto &bridge = node->isolationBridge.emplace();
-                for (std::size_t i = 0; i < bridge.locks.size(); ++i) {
-                    const auto lock = integer(a[2 + i], -1);
-                    if (lock >= 0) bridge.locks[i] = std::uint32_t(lock);
-                }
-                return {};
-            }});
-        if (authored && selected.requirements.contains("authored-main-server-security-v1")) {
-            declarations.push_back({"lan_main_server_security", {ScriptKind::String, ScriptKind::Integer,
-                    ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-                [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                    auto *node = topology(a[0]).find(integer(a[1], 0));
-                    require(node && node->kind == LanNodeKind::MainServer && !node->mainServerSecurity,
-                            "Invalid authored main-server security");
-                    node->mainServerSecurity = LanMainServerSecurity{
-                        {string(a[2]), LanMainServerSecurity::passwordDifficulty},
-                        {{SecurityChallengeKind::Password, integer(a[3], 0)},
-                         {SecurityChallengeKind::Voice, integer(a[4], 0)}}};
-                    return {};
-                }});
-        }
-        declarations.push_back({"lan_main_server_guards", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
-                ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto &network = topology(a[0]);
-                auto *server = network.find(integer(a[1], 0));
-                require(server && server->kind == LanNodeKind::MainServer && !server->mainServerGuards,
-                        "Invalid generated guarded main server");
-                auto &guards = server->mainServerGuards.emplace();
-                for (std::size_t i = 0; i < guards.size(); ++i) {
-                    const auto lock = integer(a[i + 2], -1);
-                    if (lock == -1) continue;
-                    const auto *guard = network.find(lock);
-                    require(guard && guard->kind == LanNodeKind::Lock, "Invalid generated main-server guard");
-                    guards[i] = std::uint32_t(lock);
-                }
-                return {};
-            }});
-        declarations.push_back({"lan_valid_subnet", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
-            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto &network = topology(a[0]);
-                auto *node = network.find(integer(a[1], 0));
-                const auto subnet = std::uint32_t(integer(a[2], 0));
-                require(node && network.find(subnet) && node->validSubnets.size() < LanTopology::maxNodes,
-                        "Invalid generated LAN subnet reference");
-                node->validSubnets.push_back(subnet);
-                return {};
-            }});
-        declarations.push_back({"lan_terminal_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
-            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto &network = topology(a[0]);
-                auto *terminal = network.find(integer(a[1], 0));
-                const auto *modem = network.find(integer(a[2], 0));
-                require(terminal && terminal->kind == LanNodeKind::Terminal && !terminal->terminalDialUp &&
-                        modem && modem->kind == LanNodeKind::Modem, "Invalid generated LAN terminal dial-up note");
-                terminal->terminalDialUp = modem->id;
-                return {};
-            }});
-        declarations.push_back({"lan_radio_frequency", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
-            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto *node = topology(a[0]).find(integer(a[1], 0));
-                require(node && node->kind == LanNodeKind::RadioReceiver && !node->receiverFrequency,
-                        "Invalid generated LAN radio receiver");
-                node->receiverFrequency = integer(a[2], lanRadioMinFrequency, lanRadioMaxFrequency);
-                return {};
-            }});
-        declarations.push_back({"lan_terminal_radio", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
-            ScriptKind::Nil, [topology](std::span<const ScriptValue> a) -> ScriptValue {
-                auto &network = topology(a[0]);
-                auto *terminal = network.find(integer(a[1], 0));
-                const auto *receiver = network.find(integer(a[2], 0));
-                require(terminal && terminal->kind == LanNodeKind::Terminal &&
-                        receiver && receiver->kind == LanNodeKind::RadioReceiver, "Invalid generated LAN terminal radio note");
-                auto &notes = terminal->terminalRadios;
-                require(notes.size() < LanNode::maxTerminalReceivers && std::ranges::find(notes, receiver->id) == notes.end(),
-                        "Invalid generated LAN terminal radio note list");
-                notes.push_back(receiver->id);
-                return {};
-            }});
-        declarations.push_back({"lan_dial_up", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
-                ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil, [&, topology](std::span<const ScriptValue> a) -> ScriptValue {
-                const auto &address = string(a[0]);
-                const auto id = std::uint32_t(integer(a[1], 0));
-                const auto *node = topology(a[0]).find(id);
-                const auto &number = string(a[2]);
-                require(node && node->kind == LanNodeKind::Modem && number.starts_with("0") &&
-                        candidate.hosts.size() < maxWorldHosts && !candidate.findHost(number), "Invalid generated LAN dial-up location");
-                const auto &physical = host(address);
-                candidate.hosts.push_back({number, physical.name, physical.owner, {integer(a[3], 0, 593), integer(a[4], 0, 314)},
-                    physical.display, false, {}, {}, false, LanDialUp{address, id}});
-                return {};
-            }});
-        const auto addLink = [topology](std::span<const ScriptValue> a, std::optional<LanLinkAnchors> anchors) -> ScriptValue {
-            auto &network = topology(a[0]);
-            require(network.links.size() < LanTopology::maxLinks, "Generated LAN link limit exceeded");
-            network.links.push_back({std::uint32_t(integer(a[1], 0)), std::uint32_t(integer(a[2], 0)),
-                std::uint32_t(integer(a[3], 0, 3)),
-                LanDiscoveryParameters{std::uint32_t(integer(a[4], 0, 1023)), integer(a[5])}, anchors});
-            return {};
-        };
-        declarations.push_back({"lan_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
-                ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-            [addLink](auto a) { return addLink(a, std::nullopt); }});
-        if (lan && selected.requirements.contains("lan-link-anchors-v1")) {
-            declarations.push_back({"lan_anchored_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
-                    ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Number, ScriptKind::Number,
-                    ScriptKind::Number, ScriptKind::Number}, ScriptKind::Nil,
-                [addLink](std::span<const ScriptValue> a) {
-                    const auto offset = [](const ScriptValue &xValue, const ScriptValue &yValue) {
-                        const auto x = std::get<double>(xValue), y = std::get<double>(yValue);
-                        require(x >= 0 && x <= 1 && y >= 0 && y <= 1, "Invalid generated LAN link anchor");
-                        return LanLinkAnchors::Offset{static_cast<float>(x), static_cast<float>(y)};
-                    };
-                    return addLink(a, LanLinkAnchors{offset(a[6], a[7]), offset(a[8], a[9])});
-                }});
-        }
-        if (authored) {
-            const auto imported = [&, topology](const ScriptValue &address) -> LanTopology & {
-                require(string(address) == definition->address, "Authored facts require their declared LAN");
-                return topology(address);
-            };
-            declarations.push_back({"authored_node_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
-                active(); return std::int64_t(definition->nodes.size());
-            }});
-            const auto node = [&](const ScriptValue &index) -> const LanDefinitionNode & {
-                active(); return definition->nodes[integer(index, 0, std::int32_t(definition->nodes.size()) - 1)];
-            };
-            declarations.push_back({"authored_node_text", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String,
-                [node](auto a) -> ScriptValue {
-                    const auto &row = node(a[0]);
-                    const auto &field = string(a[1]);
-                    if (field == "kind") return std::string(row.kind);
-                    require(field == "phone", "Unknown authored node text field");
-                    return row.phone;
-                }});
-            declarations.push_back({"authored_node_value", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
-                [node](auto a) -> ScriptValue {
-                    const auto &row = node(a[0]);
-                    const auto &field = string(a[1]);
-                    if (field == "x") return std::int64_t(row.x);
-                    if (field == "y") return std::int64_t(row.y);
-                    if (field == "security") return std::int64_t(row.security);
-                    if (field == "frequency") {
-                        require(row.kind == "RADIORECEIVER", "Authored frequency requires a receiver");
-                        const auto whole = row.assignments[0], tenths = row.assignments[1];
-                        if (whole < lanRadioMinFrequency / 10 || whole > lanRadioMaxFrequency / 10 || tenths < 0 || tenths > 9)
-                            return std::int64_t{-1};
-                        return std::int64_t(whole) * 10 + tenths;
-                    }
-                    require(field == "first" || field == "second" || field == "third", "Unknown authored node value");
-                    return std::int64_t(row.assignments[field == "first" ? 0 : field == "second" ? 1 : 2]);
-                }});
-            declarations.push_back({"authored_link_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
-                active(); return std::int64_t(definition->links.size());
-            }});
-            declarations.push_back({"authored_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
-                ScriptKind::Nil, [&, imported](auto a) -> ScriptValue {
-                    auto &network = imported(a[0]);
-                    const auto index = integer(a[1], 0, std::int32_t(definition->links.size()) - 1);
-                    require(std::size_t(index) == network.links.size(), "Authored links must be written in file order");
-                    const auto &link = definition->links[index];
-                    network.links.push_back({std::uint32_t(link.from.slot), std::uint32_t(link.to.slot), 0,
-                        LanDiscoveryParameters{std::uint32_t(integer(a[2], 0, 1023)), link.security},
-                        LanLinkAnchors{{link.from.x, link.from.y}, {link.to.x, link.to.y}}});
-                    return {};
-                }});
-            declarations.push_back({"authored_annotations", {ScriptKind::String}, ScriptKind::Nil,
-                [&, imported, applied = false](auto a) mutable -> ScriptValue {
-                    auto &network = imported(a[0]);
-                    require(!applied && network.nodes.size() == definition->nodes.size(), "Invalid authored annotation phase");
-                    applied = true;
-                    for (const auto &subnet : definition->subnets) {
-                        auto *entry = network.find(subnet.slot);
-                        if (entry && network.find(subnet.allowed)) entry->validSubnets.push_back(subnet.allowed);
-                    }
-                    for (const auto &note : definition->notes) {
-                        auto *entry = network.find(note.slot);
-                        if (!entry || note.text.empty() || !entry->supportsAuthoredNote()) continue;
-                        if (!entry->authoredNote) entry->authoredNote = legacyResourceText(note.text);
-                        else *entry->authoredNote += "\n\n" + legacyResourceText(note.text);
-                    }
-                    return {};
-                }});
-            declarations.push_back({"authored_officials", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
+    if (lan || authored)
+        addLanTopologyBindings(declarations, candidate, target, computer, host,
+            authored && selected.requirements.contains("authored-main-server-security-v1"),
+            lan && selected.requirements.contains("lan-link-anchors-v1"));
+    if (authored) {
+        addAuthoredLanBindings(declarations, *definition, computer, active);
+        declarations.push_back({"authored_officials", {}, ScriptKind::Nil,
+            [&writing, &authoredOfficials, &world, previousCompanies, &candidate, &random, &content,
+             &source, &cancellation, &childFailure](auto) -> ScriptValue {
                 writing();
                 require(!authoredOfficials && world.companies.size() == previousCompanies + 1,
                         "Authored officials require a new company");
@@ -980,7 +1001,6 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 authoredOfficials = true;
                 return {};
             }});
-        }
     }
     if (captureCompanyNames) {
         declarations.push_back({"capture_company_naming_pools", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,

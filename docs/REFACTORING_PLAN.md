@@ -13,11 +13,10 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Separate game mechanisms
 
-- **Lua hosts.** Extract LAN topology bindings from
-  [world creation](../src/game/company_world.cpp) and the transfer bindings in
-  [mission generation](../src/game/mission_generation.cpp). Keep captures valid
-  through invocation. Compare available hosts by version and verify default and
-  replacement outcomes.
+- **Lua hosts.** Extract transfer bindings from
+  [mission generation](../src/game/mission_generation.cpp). Keep account lookup
+  lazy and captures valid through invocation. Compare available hosts by
+  operation and verify default and replacement outcomes.
 - **Population.** Replace the nested behavior selection in world creation with
   explicit domain selection. Narrow each factory's inputs. Check opening order,
   existing-world preservation, generated records and final RNG state.
