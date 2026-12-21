@@ -4311,6 +4311,12 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
     const auto publish = [this](const SessionState &preview, const std::function<void()> &commit) {
         if (!live())
             throw std::logic_error("IP Lookup requires a live Desktop");
+        if (preview.messages != _session->state()->messages) {
+            auto notifications = prepareWorldPresentation(preview);
+            commit();
+            if (notifications) _notifications->publishChange(*notifications);
+            return;
+        }
         if (!_links || _links->source()!=Links::Source::Saved || _session->state()->links == preview.links) {
             commit();
             return;

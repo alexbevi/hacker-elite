@@ -22,6 +22,19 @@ def fixtures(root, base):
         'computer_hacked=function()return "declined" end,money_transferred=function()return "declined" end,'
         'file_completed=function()return "declined" end}')
 
+    folder = root / 'probe-custom'
+    pack = gameplay_pack(folder)
+    pack['id'] = 'org.example.probe-custom'
+    pack['dependencies'] = {'org.hackerelite.base': model['version']}
+    pack['requires'].append('ip-probe-v1')
+    rule = copy.deepcopy(model['behaviors']['tools.ip-probe'])
+    rule['script'] = 'scripts/probe.lua'
+    pack['behaviors'] = {'probe': rule}
+    pack['replacements'] = {'org.hackerelite.base:tools.ip-probe': 'probe'}
+    write_json(folder/'manifest.json', pack)
+    (folder/'scripts/probe.lua').write_text('return {delay=function() return 2 end, '
+        'cooldown=function() return 0 end, detail=function() return 1 end}')
+
 
 if __name__=='__main__':
     binary,data,base=(Path(p).resolve() for p in sys.argv[1:4])

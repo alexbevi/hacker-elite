@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/connection_analysis_pane.h"
-#include "app/security_system_text.h"
+#include "game/security_system_text.h"
 #include "game/game_session.h"
 #include "ui/message_box.h"
 #include <algorithm>

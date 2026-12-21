@@ -345,12 +345,53 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto decoded = decodeSessionRecord(encoded, profile, *shared->content);
             require(decoded.findComputer("128.185.0.8")->security == canonical,
                     "The active bypass leaked into a saved security record");
-            advance(1000);
-            click(taskButton(monitorTask, "close"), 4, 4);
-
             const std::array<std::size_t, 1> monitor{2};
             auto change = session.prepareSystemDisable({monitor});
             session.commitSecurity(change);
+            auto disabled = canonical;
+            disabled.systems[2].enabled = false;
+            buy("ip-probe", 3);
+            click("hud_software");
+            advance(600);
+            click("hud_swmenu 10");
+            advance(500);
+            std::string probeLauncher;
+            for (const auto &row : desktop.buttons().drawing())
+                if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("IP_Probe"))
+                    probeLauncher = row.button->id();
+            require(!probeLauncher.empty(), "Purchased IP Probe is missing from the launcher");
+            click(probeLauncher);
+            const auto probe = session.tasks()->first("IP_Probe");
+            require(probe && session.ipProbe(probe), "Purchased IP Probe did not launch its task");
+            const auto probeSuffix = " " + std::to_string(probe.instance);
+            click("ipprobe_display" + probeSuffix);
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = SDL_GetWindowID(window.get());
+            event.key.key = SDLK_ESCAPE;
+            desktop.event(event, ++now);
+            event = {};
+            event.type = SDL_EVENT_TEXT_INPUT;
+            event.text.windowID = SDL_GetWindowID(window.get());
+            event.text.text = "128.185.0.8";
+            desktop.event(event, ++now);
+            require(button("ipprobe_display" + probeSuffix)->caption == "128.185.0.8",
+                    "Probe field did not accept the virtual address");
+            const auto beforeProbe = *session.state();
+            click("ipprobe_go" + probeSuffix);
+            advance(1100);
+            require(session.state()->messages.size() == beforeProbe.messages.size() + 1,
+                    "Probe did not publish one HUD-visible message");
+            const auto report = formatSessionText(*shared->content, "en", session.state()->messages.back().body);
+            require(report.find("Monitor, level 5 · Disabled · Bypassed") != std::string::npos &&
+                        report.find("Proxy, level 5 · Enabled\n") != std::string::npos &&
+                        session.state()->links == beforeProbe.links && selected(2) &&
+                        session.state()->findComputer("128.185.0.8")->security == disabled,
+                    "Probe omitted effective bypass or changed the virtual computer");
+            click("ipprobe_close" + probeSuffix);
+            advance(1000);
+            click(taskButton(monitorTask, "close"), 4, 4);
+
             advance(4000);
             const auto inactiveBlue = centerBlue(*monitorBadge);
             checkBadgeBorder(*monitorBadge);

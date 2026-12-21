@@ -44,7 +44,8 @@ struct View final : IpLookupPresentation {
             preflight();
         auto next = change.caption == IpLookupCaption::Host ? formatSessionText(content, "en", *change.name)
                     : change.caption == IpLookupCaption::Enter ? "Enter IP"
-                                                               : "IP Not found";
+                    : change.caption == IpLookupCaption::Preserve ? value
+                                                                 : "IP Not found";
         auto result = std::make_unique<Commit>();
         result->valid = [this] { return visible; };
         result->apply = [this, next = std::move(next)]() mutable { value.swap(next); };
@@ -63,6 +64,101 @@ auto files(const fs::path &home) {
             result.emplace(f.path(), std::pair{Detail::readFile(f.path(), maxSessionRecordBytes),
                                                fs::last_write_time(f.path())});
     return result;
+}
+void probeCases(const ContentSet &content, const fs::path &root) {
+    for (const auto name : {"probe-v1", "probe-v2", "probe-v3", "probe-empty", "probe-unknown",
+                            "probe-no-computer", "probe-cancel", "probe-hidden", "probe-closed", "probe-stale", "probe-blocked"}) {
+        scenario = name;
+        Test::LogTaskFixture f(content, root / name, Test::LogTaskDomain::Computer, "IP_Probe");
+        auto &session = f.session;
+        auto &state = *session.state();
+        const auto before = state;
+        const auto disk = files(f.home);
+        const int version = scenario == "probe-v2" ? 2 : scenario == "probe-v3" ? 3 : 1;
+        const auto task = f.launch(static_cast<float>(version));
+        require(session.ipProbe(task), "Installed probe launched a lookup instead");
+        auto view = std::make_shared<View>(content, "initial");
+        session.attachIpLookup(task, view);
+        const auto installed = state;
+        const auto tick = [&](std::uint32_t millisecond) {
+            session.updateTasks([&] { return millisecond; });
+        };
+        session.goIpLookup(task, 0);
+        view->value = scenario == "probe-unknown" ? std::string(Test::companyInternal) + "\r" :
+                      scenario == "probe-no-computer" ? "458.615.48.651" :
+                      scenario == "probe-empty" ? Test::companyPublic : std::string(Test::companyInternal) + "\nignored";
+        const auto addressInput = view->value;
+        if (scenario == "probe-cancel") session.goIpLookup(task, 100);
+        if (scenario == "probe-closed") session.tasks()->remove(task);
+        if (scenario == "probe-hidden") view->visible = false;
+        tick(899);
+        require(state.sameWorld(installed), "Probe ran before deadline");
+        if (scenario == "probe-stale") view->world = [&] { view->value = "new input"; };
+        if (scenario == "probe-blocked") view->world = [] { throw std::runtime_error("ip-lookup-private-marker"); };
+        if (scenario == "probe-stale" || scenario == "probe-blocked") {
+            rejects([&] { tick(1000); });
+            require(state.sameWorld(installed) && !session.ipLookup(task), "Failed probe published a partial report");
+            continue;
+        }
+        tick(1000);
+        if (scenario == "probe-cancel" || scenario == "probe-hidden" || scenario == "probe-closed") {
+            require(state.sameWorld(installed), "Invisible, closed or cancelled probe delivered mail");
+            continue;
+        }
+        require(session.ipLookup(task)->phase == IpLookupPhase::Result, "Probe missed its exact deadline");
+        if (scenario == "probe-unknown" || scenario == "probe-no-computer") {
+            require(state.sameWorld(installed) && view->value == "IP Not found", "Unknown probe changed inbox or skipped feedback");
+            continue;
+        }
+        require(view->value == addressInput && state.messages.size() == before.messages.size() + 1 &&
+                    state.mail->nextMessageId == before.mail->nextMessageId + 1,
+                "Successful probe changed input or produced the wrong number of messages");
+        auto expected = installed;
+        expected.messages = state.messages;
+        expected.mail->nextMessageId = state.mail->nextMessageId;
+        require(state.sameWorld(expected) && files(f.home) == disk, "Probe changed links, trace facts, RNG or disk");
+        const auto &message = state.messages.back();
+        const auto body = formatSessionText(content, "en", message.body);
+        const auto expectedBody = scenario == "probe-empty" ? "Fixture Public (10.20.30.40)\n\nNo security devices recorded." :
+            version == 1 ? "Fixture Internal (10.20.30.41)\n\nMonitor" :
+            version == 2 ? "Fixture Internal (10.20.30.41)\n\nMonitor, level 1" :
+                           "Fixture Internal (10.20.30.41)\n\nMonitor, level 1 · Enabled";
+        require(message.id == before.mail->nextMessageId && message.date == before.date &&
+                    message.to == "PLAYER" && message.links.empty() && body == expectedBody,
+                "Probe report lost canonical facts or disclosed the wrong version fields");
+        tick(6999);
+        require(session.ipLookup(task)->phase == IpLookupPhase::Result &&
+                    state.messages.size() == before.messages.size() + 1, "Probe repeated a report or reset before cooldown");
+        tick(7100);
+        require(session.ipLookup(task)->phase == IpLookupPhase::Input && view->value == "Enter IP",
+                "Probe did not reset after the strict cooldown boundary");
+        if (version == 3) {
+            session.save(SessionStorage(f.home), content);
+            auto opened = prepareSession(SessionStorage(f.home), content, f.profile, {});
+            require(opened.state()->messages.back() == state.messages.back(),
+                    "Reopening lost the saved Probe mail");
+        }
+    }
+}
+void customProbe(const ContentSet &content, const fs::path &root) {
+    scenario = "probe-custom-provider";
+    Test::LogTaskFixture fixture(content, root / scenario, Test::LogTaskDomain::Computer, "IP_Probe");
+    auto &session = fixture.session;
+    const auto task = fixture.launch(3);
+    auto view = std::make_shared<View>(content, Test::companyInternal);
+    session.attachIpLookup(task, view);
+    const auto before = session.state()->messages.size();
+    session.goIpLookup(task, 0);
+    session.updateTasks([] { return 1899U; });
+    require(session.state()->messages.size() == before && session.ipLookup(task)->phase == IpLookupPhase::Pending,
+            "Selected probe delay fell back to default");
+    session.updateTasks([] { return 2000U; });
+    require(session.state()->messages.size() == before + 1 && session.ipLookup(task)->phase == IpLookupPhase::Result &&
+                formatSessionText(content, "en", session.state()->messages.back().body) ==
+                    "Fixture Internal (10.20.30.41)\n\nMonitor",
+            "Installed v3 probe ignored selected type-only disclosure");
+    session.updateTasks([] { return 3100U; });
+    require(session.ipLookup(task)->phase == IpLookupPhase::Input, "Selected probe cooldown fell back to default");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool logging, bool resume) {
     const IcuData icu(data);
@@ -83,6 +179,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Reload lost discovery or resurrected a task/grant");
         return;
     }
+    probeCases(content, root);
+    const auto selected = ContentSet::load({base, root / "no-offers", root / "probe-custom"}, &icu);
+    customProbe(selected, root);
     for (const auto name :
          {"found", "missing", "suffix", "space", "line-feed", "carriage-return", "duplicate", "colour",
           "edited-pending", "cancel-pending", "cancel-result", "hidden", "recreated", "caption-error",

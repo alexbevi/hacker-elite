@@ -612,11 +612,12 @@ public:
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
     const IpLookupState *ipLookup(TaskHandle handle) const;
+    bool ipProbe(TaskHandle handle) const;
     const std::vector<AgentDirectoryRow> *agentDirectory(TaskHandle handle) const;
     void openAgentDirectory(TaskHandle handle, const ContentSet &content);
     bool revelationTracker(TaskHandle handle) const;
     void attachIpLookup(TaskHandle handle, std::shared_ptr<IpLookupPresentation> view);
-    void goIpLookup(TaskHandle handle);
+    void goIpLookup(TaskHandle handle, std::optional<std::uint32_t> now = {});
     const LanDiscoveryState *lanDiscovery(TaskHandle handle) const;
     void attachLanDiscovery(TaskHandle handle, std::shared_ptr<LanDiscoveryPresentation> view);
     void goLanScan(TaskHandle handle);
@@ -895,7 +896,7 @@ private:
     class IpLookupTask;
     class LanDiscoveryTask;
     TaskHandle addLanDiscoveryTask(const ContentSet &content, float version, LanDiscoveryKind kind);
-    TaskHandle addIpLookupTask(const ContentSet &content, float version);
+    TaskHandle addIpLookupTask(const ContentSet &content, float version, bool probe = false);
     class FileDeleterTask;
     template<class Tool> class LogToolTask;
     class LogModifierTask;

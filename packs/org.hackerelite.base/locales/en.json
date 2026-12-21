@@ -1672,6 +1672,50 @@
     "software.market.product.hud-lanview.description.v1": "LAN VIEW V1.0\nTYPE: software.HUDUpgrade\n\nUpgrades your HUD so that you can analyse and connect to Local Area Network (LAN) systems.\nThis upgrade is required before you can install and run any LAN software.",
     "software.market.product.ip-lookup.name": "IP_Lookup",
     "software.market.product.ip-lookup.description.v1": "IP LOOKUP V1.0\nTYPE: software.Other\n\nConverts a raw IP number into an Internet address and adds it to your links",
+    "ip-probe.ui.go": "Probe",
+    "ip-probe.ui.close": "Close",
+    "ip-probe.ui.enter": "Enter a game address",
+    "ip-probe.ui.not-found": "No computer at this address",
+    "ip-probe.ui.go.tooltip": "Check this address in the game world",
+    "ip-probe.ui.close.tooltip": "Close the probe",
+    "ip-probe.ui.display.tooltip": "Address to check",
+    "ip-probe.report.from": "IP Probe",
+    "ip-probe.report.subject": "Device report",
+    "ip-probe.report.body": {
+      "format": "icu-mf1",
+      "text": "{name} ({address})\n\n{rows}",
+      "arguments": {
+        "name": "string",
+        "address": "string",
+        "rows": "string"
+      }
+    },
+    "ip-probe.report.empty": "No security devices recorded.",
+    "ip-probe.report.row-1": {
+      "format": "icu-mf1",
+      "text": "{type}",
+      "arguments": {
+        "type": "string"
+      }
+    },
+    "ip-probe.report.row-2": {
+      "format": "icu-mf1",
+      "text": "{type}, level {level,number,::precision-integer group-off}",
+      "arguments": {
+        "type": "string",
+        "level": "integer"
+      }
+    },
+    "ip-probe.report.row-3": {
+      "format": "icu-mf1",
+      "text": "{type}, level {level,number,::precision-integer group-off} · {enabled,select,yes{Enabled} other{Disabled}}{bypassed,select,yes{ · Bypassed} other{}}",
+      "arguments": {
+        "type": "string",
+        "level": "integer",
+        "enabled": "string",
+        "bypassed": "string"
+      }
+    },
     "software.market.product.ip-probe.name": "IP_Probe",
     "software.market.product.ip-probe.description.v1": "IP PROBE V1.0\nTYPE: software.Other\n\nScans a given IP address for security systems and reports the types in use",
     "software.market.product.ip-probe.description.v2": "IP PROBE V2.0\nTYPE: software.Other\n\nScans a given IP address for security systems and reports the types in use and their version information",

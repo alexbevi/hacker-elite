@@ -11,7 +11,7 @@ struct IpLookupState {
     std::int64_t resultSecond = 0;
     bool operator==(const IpLookupState &) const = default;
 };
-enum class IpLookupCaption { Enter, NotFound, Host };
+enum class IpLookupCaption { Enter, NotFound, Host, Preserve };
 struct IpLookupChange {
     IpLookupCaption caption;
     std::optional<SessionText> name;

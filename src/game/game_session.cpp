@@ -1134,6 +1134,8 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Log_Deleter") return addLogDeleterTask(content, (*found)->data.version);
     if (title == "IP_Lookup") return addIpLookupTask(content, (*found)->data.version);
+    if (title == "IP_Probe" && (version == 1 || version == 2 || version == 3))
+        return addIpLookupTask(content, version, true);
     if (title == agentDirectoryProgram) return addAgentDirectoryTask((*found)->data.version);
     if (title == revelationTrackerProgram)
         return _tasks->add((*found)->data.title, version, std::make_unique<RevelationTrackerTask>());

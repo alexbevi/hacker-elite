@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_computer.h"
-#include "app/security_system_text.h"
+#include "game/security_system_text.h"
 #include <map>
 #include <type_traits>
 #include "game/access_codes.h"

@@ -55,6 +55,29 @@ mapping. Desktop clock/observation wiring, CPU-column/view/target lifecycle and
 the visible daemon remain T3a3b/T3b. These transient checks do not satisfy L3's
 durable recurring-gameplay/restart requirement.
 
+## IP Probe
+
+Installed versions 1–3 open an address field through the software menu. Go
+starts a one-second wait measured in whole wall-clock seconds. The next admitted
+update with the window visible reads the current field, truncates it at the
+first LF, and looks for the exact address in the simulated world. Go cancels a
+pending probe or returns a completed probe to idle. Close retires the task.
+
+A computer found at the address, including through a LAN dial-up location,
+sends one report to the Player's inbox immediately with the session date. It
+preserves the address field and lists occupied
+security slots in order. Version 1 names the device type, version 2 adds its
+level, and version 3 adds its enabled state and indicates bypass when set.
+Version 3 uses the effective device flags for the connected computer. An
+unknown address or a location without a computer changes the field to a failure
+caption. The first visible admitted update more than five seconds after
+completion restores the entry prompt. The report is saved with ordinary mail.
+
+The selected `tools.ip-probe` rule provides `delay`, `cooldown` and `detail`
+through `ip-probe-v1`. Each takes the installed version as an integer and returns
+an integer. C++ owns the task, address lookup and checked inbox publication. See
+the [native evidence](../evidence/world-link-policy.md#ip-probe-reports).
+
 ## Password Breaker rule
 
 `org.hackerelite.base:tasks.password-breaker` requires behaviors-v1,

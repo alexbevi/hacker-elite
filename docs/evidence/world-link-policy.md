@@ -147,3 +147,31 @@ accepted/queued/paid restarts. It also checks that lookup Enter/input leaves an
 underlying UserID form unchanged. Shared input and catalog checks cover retained
 editing and English loading. Synthetic assets do not establish retail pixels,
 physical typing, IME or audible parity.
+
+## IP Probe reports
+
+Read-only Ghidra inspection of `/Linux/uplink.bin.x86` found the installed
+dispatch at `0x080dbd50`. The reads span revisions `1792877132011:0c9fe5fc:41`
+through `1792877132011:0c9fe5fc:47` of the Linux reference above.
+`IPProbe::CreateInterface` (`0x080c6d80`) supplies an editable address,
+Go and Close. Its visibility check (`0x080c69b0`) looks for the input
+control. Close (`0x080c7790`) removes the task.
+
+Go (`0x080c76c0`) starts work from idle with a deadline one wall-clock
+second ahead. In working and result phases Go returns the task to idle.
+An admitted, visible Tick (`0x080c7030`) completes at or after the deadline.
+It reads the text then, truncates at the first LF via `0x08050820`, and
+does an exact virtual world location lookup. An unknown location changes
+the field to a failure caption without sending mail. A known location
+is expected to have a computer. The result retains the successful address
+field and uses the computer's address and name in the message.
+`VLocation::GetComputer` (`0x0816fd00`) resolves a type-9 dial-up location
+to its type-`0x40` LAN computer.
+
+The report visits the computer's occupied security slots in stored order.
+Version 1 writes the type name. Version 2 also writes its numeric level.
+Version 3 adds a bypass indication if set and reports enabled or disabled
+independently. `Message::Send` (`0x08163620`) stamps the current world date
+and delivers immediately to the Player. The result phase resets the field
+on the first visible admitted Tick strictly later than five wall-clock
+seconds after completion. This is static evidence from the game binary.

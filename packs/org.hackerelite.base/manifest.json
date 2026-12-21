@@ -14,6 +14,7 @@
     "session-clock-v2",
     "security-device-toggle-v1",
     "file-defrag-v1",
+    "ip-probe-v1",
     "bank-loan-borrowing-v2",
     "bank-loan-repayment-v2",
     "bank-loan-terms-v1",
@@ -389,6 +390,15 @@
           ],
           "result": "string"
         }
+      }
+    },
+    "tools.ip-probe": {
+      "script": "scripts/ip_probe.lua",
+      "state_schema": null,
+      "exports": {
+        "delay": {"function": "delay", "arguments": ["integer"], "result": "integer"},
+        "cooldown": {"function": "cooldown", "arguments": ["integer"], "result": "integer"},
+        "detail": {"function": "detail", "arguments": ["integer"], "result": "integer"}
       }
     },
     "files.defrag": {
