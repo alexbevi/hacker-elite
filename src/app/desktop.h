@@ -171,16 +171,10 @@ private:
         LanAuthenticationStatus,
         LanLocks,
         PublicAdministration,
-        Local,
         Bank,
         CustomerBank,
         BankPage,
-        CurrentAccount,
-        Layout,
-        Software,
-        Mail,
-        Mission,
-        Composer
+        CurrentAccount
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
@@ -213,8 +207,11 @@ private:
         PublicServiceRequest action;
         std::string_view topic;
     };
-    using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation>;
-    void dispatch(NavigationRequest navigation, std::uint32_t now);
+    enum class LayoutAction { Open, Close };
+    using LocalNavigation = std::variant<HudAction, LayoutAction, NotificationRequest, MailReplyRequest>;
+    using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation,
+                                           LocalNavigation>;
+    void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void prepareNavigation(std::string_view source, std::string_view action);
     void preparePublicService(PublicServiceNavigation request);
     void preparePublicServiceTopic(std::string_view topicId);
@@ -278,12 +275,14 @@ private:
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installEffect(std::uint32_t now);
     void installMap(bool expanded);
-    void installLocal(std::string_view page);
+    void publishLocalNavigation(const LocalNavigation &navigation, std::uint32_t now);
+    void installLocal(HudAction pane);
+    void toggleSoftware(std::uint32_t now);
     std::vector<std::shared_ptr<Button>> localRegistrations() const;
     void retireLocal();
     void installMail(NotificationIdentity entry);
     void installMission(NotificationIdentity entry);
-    void installComposer();
+    void installComposer(const MailReplyRequest *reply = nullptr);
     void retireComposer();
     void retireMemory();
     void retireStatus();
@@ -292,7 +291,7 @@ private:
     void removeGateway();
     void consume(std::uint32_t now);
     void request(std::string source, std::string action, std::uint32_t now);
-    void request(NavigationRequest navigation, std::uint32_t now);
+    void request(const NavigationRequest &navigation, std::uint32_t now);
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation() const;
@@ -382,7 +381,7 @@ private:
     std::vector<std::string> _nextDialRoute;
     std::string _dialTarget, _nextDialTarget;
     std::optional<LinkRequest> _linkRequest;
-    std::string _nextPublic, _nextLocal;
+    std::string _nextPublic;
     bool _finishingDial = false;
     MessageOwner _messageOwner = MessageOwner::Desktop;
     std::unique_ptr<Links> _nextLinks;
@@ -414,8 +413,6 @@ private:
     std::unique_ptr<Links> _links;
     GatewayDefinitions _gatewayDefinitions;
     std::unique_ptr<GatewayLayout> _layout;
-    bool _nextLayoutOpen = false;
-    bool _nextSoftwareOpen = false;
     std::unique_ptr<SoftwareLauncher> _software;
     std::vector<SoundCommand> _taskSounds;
     TaskWindows _taskWindows;
@@ -424,8 +421,6 @@ private:
     std::unique_ptr<MailReader> _mail;
     std::unique_ptr<MissionPane> _mission;
     std::unique_ptr<MailComposer> _composer;
-    std::optional<NotificationIdentity> _mailRequest;
-    std::optional<MailReplyRequest> _replyRequest;
     std::unique_ptr<StatusPane> _status;
     std::unique_ptr<StatusPaneView> _statusView;
     std::unique_ptr<MemoryPane> _memory;

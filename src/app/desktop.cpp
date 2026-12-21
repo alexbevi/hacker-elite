@@ -325,15 +325,16 @@ void Desktop::record(std::string_view target, const std::string &why) {
 void Desktop::request(std::string source, std::string action, std::uint32_t now) {
     request(PageAction{source, action}, now);
 }
-void Desktop::request(NavigationRequest navigation, std::uint32_t now) {
+void Desktop::request(const NavigationRequest &navigation, std::uint32_t now) {
     if (!live() || _navigationFailed || _messages.visible())
         return;
     dispatch(navigation, now);
 }
-void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
+void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
     enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };
     auto failure = FailureRoute::Navigation;
     const auto *companyContact = std::get_if<CompanyContactPage::Request>(&navigation);
+    const auto *local = std::get_if<LocalNavigation>(&navigation);
     _now = now;
     _dispatching = true;
     _messageOwner = MessageOwner::Desktop;
@@ -354,8 +355,6 @@ void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
             owner._nextDialRoute.clear();
             owner._nextDialTarget.clear();
             owner._nextPublic.clear();
-            owner._nextLocal.clear();
-            owner._mailRequest.reset();
             owner._nextBank.clear();
             owner._financeRequest.reset();
             owner._nextAccountSelection.reset();
@@ -384,7 +383,7 @@ void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
             if (service->action != PublicServiceRequest::Topic)
                 failure = FailureRoute::PublicService;
             preparePublicService(*service);
-        } else {
+        } else if (!local) {
             const auto &[source, action] = std::get<PageAction>(navigation);
             if (source == "public-server")
                 _messageOwner = MessageOwner::Public;
@@ -402,21 +401,25 @@ void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
         }
         if (_candidate && _effect != Effect::Gateway && _effect != Effect::Links)
             throw std::runtime_error("Desktop start must supply a remote page");
-        _sounds.preparePublication();
-        if (companyContact) {
-            switch (*companyContact) {
-            case CompanyContactPage::Request::Back:
-                installPublicService(now);
-                break;
-            case CompanyContactPage::Request::DirectorPhone:
-                installCompanyContacts(now, CompanyContactRole::ManagingDirector);
-                break;
-            case CompanyContactPage::Request::AdministratorPhone:
-                installCompanyContacts(now, CompanyContactRole::Administrator);
-                break;
-            }
+        if (local) {
+            publishLocalNavigation(*local, now);
         } else {
-            installEffect(now);
+            _sounds.preparePublication();
+            if (companyContact) {
+                switch (*companyContact) {
+                case CompanyContactPage::Request::Back:
+                    installPublicService(now);
+                    break;
+                case CompanyContactPage::Request::DirectorPhone:
+                    installCompanyContacts(now, CompanyContactRole::ManagingDirector);
+                    break;
+                case CompanyContactPage::Request::AdministratorPhone:
+                    installCompanyContacts(now, CompanyContactRole::Administrator);
+                    break;
+                }
+            } else {
+                installEffect(now);
+            }
         }
         if (_layout)
             _layout->raise();
@@ -695,61 +698,11 @@ void Desktop::preparePublicServiceTopic(std::string_view topicId) {
     }
 }
 void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
-    const auto closeLocal = [&] {
-        _nextLocal = "none";
-        _effect = Effect::Local;
-        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
-    };
     if (source == "entry") {
         if (!_candidate)
             throw std::logic_error("Desktop entry requires a candidate");
         prepareGateway(action);
         _effect = Effect::Gateway;
-    } else if (source == "toolbar" && action == "send-mail") {
-        if (_composer)
-            closeLocal();
-        else
-            _effect = Effect::Composer;
-    } else if ((source == "composer" || source == "notification" || source == "mail" || source == "mission" ||
-                source == "finance" || source == "hardware" || source == "memory" || source == "status" ||
-                source == "connection-analysis") &&
-               action == "close") {
-        closeLocal();
-    } else if (source == "notification" && action == "mail") {
-        if (!_mailRequest || _mailRequest->kind != NotificationKind::Message ||
-            !_notifications->current(*_mailRequest))
-            throw std::runtime_error("Mail selection requires its current notification");
-        _effect = Effect::Mail;
-    } else if (source == "notification" && action == "mission") {
-        if (!_mailRequest || _mailRequest->kind != NotificationKind::Mission ||
-            !_notifications->current(*_mailRequest))
-            throw std::runtime_error("Mission selection requires its current notification");
-        _effect = Effect::Mission;
-    } else if ((source == "mail" || source == "mission") && action == "reply") {
-        if (!_replyRequest)
-            throw std::runtime_error("Reply requires its captured notification");
-        _effect = Effect::Composer;
-    } else if (source == "toolbar" && action == "software") {
-        _nextSoftwareOpen = !_software || !_software->visible();
-        _effect = Effect::Software;
-    } else if (source == "toolbar" && (action == "finance" || action == "hardware" || action == "memory" ||
-                                       action == "status" || action == "connection-analysis" || action == "none")) {
-        if (action == "none")
-            closeLocal();
-        else {
-            _nextLocal = action;
-            _effect = Effect::Local;
-        }
-    } else if (source == "hardware" && action == "layout") {
-        if (!_layout) {
-            _nextLayoutOpen = true;
-            _effect = Effect::Layout;
-            _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
-        }
-    } else if (source == "gateway-layout" && action == "close") {
-        _nextLayoutOpen = false;
-        _effect = Effect::Layout;
-        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
     } else if (source == "finance" && action == "select-account") {
         if (!_finance || !_financeView || !_financeRequest)
             throw std::logic_error("Finance selection is missing");
@@ -2658,69 +2611,114 @@ void Desktop::retireLocal() {
     _finance.reset();
     _analysis.reset();
 }
-void Desktop::installLocal(std::string_view page) {
-    HudAction selected = HudAction::None;
-    if (page == "none") {
+void Desktop::publishLocalNavigation(const LocalNavigation &navigation, std::uint32_t now) {
+    const auto *toolbar = std::get_if<HudAction>(&navigation);
+    const auto *layout = std::get_if<LayoutAction>(&navigation);
+    const auto *notification = std::get_if<NotificationRequest>(&navigation);
+    const bool closePane = (toolbar && (*toolbar == HudAction::None || (*toolbar == HudAction::SendMail && _composer))) ||
+                           (notification && notification->close);
+    const bool changeLayout = layout && (*layout == LayoutAction::Close || !_layout);
+    if (notification && !notification->close && !_notifications->current(notification->entry)) {
+        throw std::runtime_error(notification->entry.kind == NotificationKind::Message
+            ? "Mail selection requires its current notification" : "Mission selection requires its current notification");
+    }
+    if (closePane || changeLayout)
+        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    _sounds.preparePublication();
+
+    if (closePane) {
+        installLocal(HudAction::None);
+    } else if (toolbar) {
+        if (*toolbar == HudAction::Software)
+            toggleSoftware(now);
+        else if (*toolbar == HudAction::SendMail)
+            installComposer();
+        else
+            installLocal(*toolbar);
+    } else if (layout) {
+        if (changeLayout)
+            installLayout(*layout == LayoutAction::Open);
+    } else if (notification) {
+        if (notification->entry.kind == NotificationKind::Message)
+            installMail(notification->entry);
+        else
+            installMission(notification->entry);
+    } else {
+        installComposer(&std::get<MailReplyRequest>(navigation));
+    }
+}
+void Desktop::toggleSoftware(std::uint32_t now) {
+    if (_software && _software->visible()) {
+        _software.reset();
+        return;
+    }
+    ButtonManager::Replacement replacement(_buttons, std::span<const std::shared_ptr<Button>>{});
+    auto next = std::make_unique<SoftwareLauncher>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, now, _shared->localized,
+        ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); });
+    next->draw();
+    _software = std::move(next);
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+void Desktop::installLocal(HudAction pane) {
+    if (pane == HudAction::None) {
         retireLocal();
     } else {
         const auto controls = localRegistrations();
         ButtonManager::Replacement replacement(_buttons, controls);
-        if (page == "connection-analysis") {
+        if (pane == HudAction::ConnectionAnalysis) {
             if (!ownsConnectionAnalysis(*_session->state()))
                 throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
-            auto pane = std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, _buttons, _messages, *_session, _now);
-            pane->draw();
+            auto next = std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, _buttons, _messages, *_session, _now);
+            next->draw();
             retireLocal();
-            _analysis = std::move(pane);
-            selected = HudAction::ConnectionAnalysis;
-        } else if (page == "status") {
-            auto pane =
+            _analysis = std::move(next);
+        } else if (pane == HudAction::Status) {
+            auto next =
                 std::make_unique<StatusPane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                                              _buttons, _messages, *_session, _now, _shared->localized);
             auto view = std::make_unique<StatusPaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-            view->draw(*pane);
+            view->draw(*next);
             retireLocal();
-            _status = std::move(pane);
+            _status = std::move(next);
             _statusView = std::move(view);
-            selected = HudAction::Status;
-        } else if (page == "memory") {
-            auto pane = std::make_unique<MemoryPane>(
+        } else if (pane == HudAction::Memory) {
+            auto next = std::make_unique<MemoryPane>(
                 *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                 _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
                 _memory ? _memory->viewState() : _memoryState, _now, _shared->localized);
-            pane->draw();
+            next->draw();
             retireLocal();
-            _memory = std::move(pane);
-            selected = HudAction::Memory;
-        } else if (page == "hardware") {
+            _memory = std::move(next);
+        } else if (pane == HudAction::Hardware) {
             if (!_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
                 _gatewayDefinitions.load(*_shared->resources);
             const auto *definition = _session->state()->gateway.resolveDefinition(_gatewayDefinitions);
             if (!definition)
                 throw std::runtime_error("Selected gateway definition is missing");
-            auto pane = std::make_unique<HardwarePane>(_shared->data, *_shared->content, _shared->locale,
+            auto next = std::make_unique<HardwarePane>(_shared->data, *_shared->content, _shared->locale,
                                                        _shared->assets->fonts, _buttons, _messages, *_session,
                                                        *definition, _now, _shared->localized);
             auto view = std::make_unique<HardwarePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-            view->draw(*pane);
+            view->draw(*next);
             retireLocal();
-            _hardware = std::move(pane);
+            _hardware = std::move(next);
             _hardwareView = std::move(view);
-            selected = HudAction::Hardware;
-        } else {
-            auto pane =
+        } else if (pane == HudAction::Finance) {
+            auto next =
                 std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                                               _buttons, _messages, *_session, _shared->localized);
             auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-            view->draw(*pane);
+            view->draw(*next);
             retireLocal();
-            _finance = std::move(pane);
+            _finance = std::move(next);
             _financeView = std::move(view);
-            selected = HudAction::Finance;
+        } else {
+            throw std::logic_error("Unsupported local pane");
         }
         replacement.commit();
     }
-    _toolbar->setSelection(selected);
+    _toolbar->setSelection(pane);
     _notifications->setSelection({});
     if (_dialler)
         _dialler->raise();
@@ -2769,9 +2767,9 @@ void Desktop::retireComposer() {
     if (_composer) _composer->storeState();
     _composer.reset();
 }
-void Desktop::installComposer() {
-    if (_replyRequest) {
-        const auto &entry = _replyRequest->entry;
+void Desktop::installComposer(const MailReplyRequest *reply) {
+    if (reply) {
+        const auto &entry = reply->entry;
         const auto &state = *_session->state();
         const bool current = entry.kind == NotificationKind::Message
             ? _mail && _mail->entry() == entry && entry.index < state.messages.size() &&
@@ -2786,7 +2784,7 @@ void Desktop::installComposer() {
     auto next = std::make_unique<MailComposer>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         _composer ? _composer->draft() : _session->state()->draft, _now, _shared->localized, ScriptCancellation{},
-        _replyRequest ? &_replyRequest->fields : nullptr);
+        reply ? &reply->fields : nullptr);
     next->draw();
     retireLocal();
     _composer = std::move(next);
@@ -2837,32 +2835,6 @@ void Desktop::installEffect(std::uint32_t now) {
         _session->commitSecurity(*_nextAccountSelection);
         return;
     }
-    if (_effect == Effect::Composer) { installComposer(); return; }
-    if (_effect == Effect::Mission) {
-        installMission(*_mailRequest);
-        return;
-    }
-    if (_effect == Effect::Mail) {
-        installMail(*_mailRequest);
-        return;
-    }
-    if (_effect == Effect::Software) {
-        if (!_nextSoftwareOpen) _software.reset();
-        else if (!_software || !_software->visible()) {
-            ButtonManager::Replacement replacement(_buttons, std::span<const std::shared_ptr<Button>>{});
-            auto next = std::make_unique<SoftwareLauncher>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-                _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, now, _shared->localized,
-                ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); });
-            next->draw();
-            _software = std::move(next);
-            replacement.commit(ButtonManager::Replacement::Interaction::Retain);
-        }
-        return;
-    }
-    if (_effect == Effect::Layout) {
-        installLayout(_nextLayoutOpen);
-        return;
-    }
     if (_effect == Effect::BankPage) {
         installBankPage(now);
         return;
@@ -2873,10 +2845,6 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Bank) {
         installBank(now);
-        return;
-    }
-    if (_effect == Effect::Local) {
-        installLocal(_nextLocal);
         return;
     }
     if (_effect == Effect::Dial) {
@@ -3415,24 +3383,18 @@ void Desktop::consume(std::uint32_t now) {
             record("desktop.links", *e);
     if (_header->takeLogoffRequest())
         _logoff = true;
-    if (auto r = _toolbar->takeRequest()) {
-        constexpr std::array names{"none", "hardware", "memory", "status", "finance", "send-mail", "software",
-                                   "connection-analysis"};
-        request("toolbar", names[static_cast<unsigned>(*r)], now);
-    }
-    if (_analysis && _analysis->takeCloseRequest()) request("connection-analysis", "close", now);
-    if (auto r = _notifications->takeRequest(); r && live()) {
+    if (auto action = _toolbar->takeRequest())
+        request(LocalNavigation{*action}, now);
+    if (_analysis && _analysis->takeCloseRequest())
+        request(LocalNavigation{HudAction::None}, now);
+    if (auto notification = _notifications->takeRequest(); notification && live()) {
         const auto &state = *_session->state();
-        const auto [kind, index, id] = r->entry;
+        const auto [kind, index, id] = notification->entry;
         const bool current = kind == NotificationKind::Message
             ? index < state.messages.size() && state.messages[index].id == id
             : index < state.missions.size() && state.missions[index].id == id;
-        if (current) {
-            _mailRequest = r->entry;
-            const auto action = r->close ? "close" : kind == NotificationKind::Message ? "mail" : "mission";
-            request("notification", action, now);
-            _mailRequest.reset();
-        }
+        if (current)
+            request(LocalNavigation{*notification}, now);
     }
     if (!_layout)
         if (auto r = _map->takeRequest())
@@ -3461,7 +3423,7 @@ void Desktop::consume(std::uint32_t now) {
             record("desktop.finance", *error);
         if (auto action = _finance->takeRequest()) {
             if (action->action == FinanceAction::Close)
-                request("finance", "close", now);
+                request(LocalNavigation{HudAction::None}, now);
             else if (action->account) {
                 const auto &current = _session->state()->account;
                 const bool selected =
@@ -3475,7 +3437,7 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _layout->takeError())
             record("desktop.gateway-layout", *error);
         if (_layout->takeCloseRequest())
-            request("gateway-layout", "close", now);
+            request(LocalNavigation{LayoutAction::Close}, now);
     }
     if (_composer) {
         if (auto error = _composer->takeError()) record("desktop.compose", *error);
@@ -3483,47 +3445,49 @@ void Desktop::consume(std::uint32_t now) {
             if (auto draft = _composer->takeSendRequest())
                 sendMail(std::move(*draft));
             else if (_composer->takeCloseRequest())
-                request("composer", "close", now);
+                request(LocalNavigation{HudAction::None}, now);
         }
     }
     if (_mail) {
         if (auto error = _mail->takeError()) record("desktop.mail", *error);
         if (!_messages.visible()) {
-            if (auto reply = _mail->takeReplyRequest()) {
-                _replyRequest = std::move(reply);
-                request("mail", "reply", now);
-                _replyRequest.reset();
-            } else if (_mail->takeCloseRequest()) request("mail", "close", now);
+            if (auto reply = _mail->takeReplyRequest())
+                request(LocalNavigation{std::move(*reply)}, now);
+            else if (_mail->takeCloseRequest())
+                request(LocalNavigation{HudAction::None}, now);
         }
     }
     if (_mission) {
         if (auto error = _mission->takeError()) record("desktop.mission", *error);
         if (!_messages.visible()) {
             if (auto entry = _mission->takeAbandonRequest()) abandonMission(*entry);
-            else if (auto reply = _mission->takeReplyRequest()) {
-                _replyRequest = std::move(reply);
-                request("mission", "reply", now);
-                _replyRequest.reset();
-            } else if (_mission->takeCloseRequest()) request("mission", "close", now);
+            else if (auto reply = _mission->takeReplyRequest())
+                request(LocalNavigation{std::move(*reply)}, now);
+            else if (_mission->takeCloseRequest())
+                request(LocalNavigation{HudAction::None}, now);
         }
     }
     if (_status) {
         if (auto error = _status->takeError())
             record("desktop.status", *error);
         if (_status->takeCloseRequest())
-            request("status", "close", now);
+            request(LocalNavigation{HudAction::None}, now);
     }
     if (_memory) {
         if (auto error = _memory->takeError())
             record("desktop.memory", *error);
         if (_memory->takeCloseRequest())
-            request("memory", "close", now);
+            request(LocalNavigation{HudAction::None}, now);
     }
     if (_hardware) {
         if (auto error = _hardware->takeError())
             record("desktop.hardware", *error);
-        if (auto action = _hardware->takeRequest())
-            request("hardware", *action == HardwareAction::Close ? "close" : "layout", now);
+        if (auto action = _hardware->takeRequest()) {
+            if (*action == HardwareAction::Close)
+                request(LocalNavigation{HudAction::None}, now);
+            else
+                request(LocalNavigation{LayoutAction::Open}, now);
+        }
     }
     if (_links) {
         if (auto request = _links->takeRequest())
@@ -3886,7 +3850,7 @@ void Desktop::publishMail(PreparedSessionCommand &change) {
 }
 void Desktop::abandonMission(NotificationIdentity entry) {
     if (!_mission || _mission->entry() != entry || !live() || _messages.visible()) return;
-    if (!_notifications->current(entry)) { request("mission", "close", _now); return; }
+    if (!_notifications->current(entry)) { request(LocalNavigation{HudAction::None}, _now); return; }
     try {
         auto change = prepareSessionCommand(*_session, AbandonSessionMission{entry.id});
         const auto removed = _mission->registrations();
@@ -4640,7 +4604,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
         else commit();
         _layout.reset();
         _software.reset();
-        if (_analysis || _hardware) installLocal("none");
+        if (_analysis || _hardware) installLocal(HudAction::None);
         _toolbar->removeConnectionAnalysis();
         _buttons.remove(_buttons.get("hud_lanview"));
         _lanViewToggle.reset();
