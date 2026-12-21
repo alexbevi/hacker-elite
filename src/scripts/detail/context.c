@@ -25,6 +25,7 @@ struct HeLuaContext {
     size_t used;
     uint64_t remaining;
     unsigned calls;
+    enum HeLuaFailure failure;
     int exhausted, module, loading, interruptible_load;
     const char *input, *mode, *name, *entry;
     size_t input_size, argument_count;
@@ -34,11 +35,12 @@ struct HeLuaContext {
     size_t export_count;
 };
 
-static void message(char *out, size_t capacity, const char *text) {
+static void set_error(struct HeLuaError *error, enum HeLuaFailure reason, const char *text) {
     size_t length = strlen(text);
-    if (length >= capacity) length = capacity - 1;
-    memcpy(out, text, length);
-    out[length] = '\0';
+    if (length >= sizeof(error->message)) length = sizeof(error->message) - 1;
+    error->reason = reason;
+    memcpy(error->message, text, length);
+    error->message[length] = '\0';
 }
 
 static void *allocate(void *owner, void *pointer, size_t old_size, size_t size) {
@@ -68,8 +70,14 @@ static void hook(lua_State *lua, lua_Debug *event) {
     struct HeLuaContext *context = context_of(lua);
     (void)event;
     if (context->exhausted) luaL_error(lua, "Lua heap limit exceeded");
-    if (context->host.cancelled(context->host.owner)) luaL_error(lua, "execution cancelled");
-    if (!context->remaining) luaL_error(lua, "instruction limit exceeded");
+    if (context->host.cancelled(context->host.owner)) {
+        context->failure = HE_FAILURE_CANCELLED;
+        luaL_error(lua, "execution cancelled");
+    }
+    if (!context->remaining) {
+        context->failure = HE_FAILURE_INSTRUCTIONS;
+        luaL_error(lua, "instruction limit exceeded");
+    }
     --context->remaining;
 }
 
@@ -111,14 +119,23 @@ static int host_call(lua_State *lua) {
     size_t slot = (size_t)lua_tointeger(lua, lua_upvalueindex(1));
     if (context->exhausted) return luaL_error(lua, "Lua heap limit exceeded");
     if (context->loading) return luaL_error(lua, "host calls require an exported invocation");
-    if (context->host.cancelled(context->host.owner)) return luaL_error(lua, "execution cancelled");
-    if (++context->calls > context->limits.host_calls) return luaL_error(lua, "host call limit exceeded");
+    if (context->host.cancelled(context->host.owner)) {
+        context->failure = HE_FAILURE_CANCELLED;
+        return luaL_error(lua, "execution cancelled");
+    }
+    if (++context->calls > context->limits.host_calls) {
+        context->failure = HE_FAILURE_HOST_CALLS;
+        return luaL_error(lua, "host call limit exceeded");
+    }
     if (count > MAX_ARGUMENTS) return luaL_error(lua, "host call exceeds 16 arguments");
     for (i = 0; i < count; ++i) read_value(lua, i + 1, &arguments[i]);
     /* No Lua API calls while C++ owns callback arguments/results on its stack. */
     if (!context->host.call(context->host.owner, slot, arguments, (size_t)count, &result, error, sizeof(error)))
         return luaL_error(lua, "host.%s: %s", context->host.names[slot], error);
-    if (context->host.cancelled(context->host.owner)) return luaL_error(lua, "execution cancelled");
+    if (context->host.cancelled(context->host.owner)) {
+        context->failure = HE_FAILURE_CANCELLED;
+        return luaL_error(lua, "execution cancelled");
+    }
     push_value(lua, &result);
     return 1;
 }
@@ -169,18 +186,19 @@ static int invoke(lua_State *lua) {
     return 1;
 }
 
-static int protected_call(struct HeLuaContext *context, lua_CFunction function, char *error, size_t capacity) {
+static int protected_call(struct HeLuaContext *context, lua_CFunction function, struct HeLuaError *error) {
     int status;
     lua_State *lua = context->lua;
     context->remaining = context->limits.instructions;
     context->calls = 0;
+    context->failure = HE_FAILURE_RUNTIME;
     lua_sethook(lua, hook, LUA_MASKCOUNT, 1);
     lua_pushcfunction(lua, function); /* Zero-upvalue C functions do not allocate. */
     status = lua_pcall(lua, 0, LUA_MULTRET, 0);
     lua_sethook(lua, NULL, 0, 0);
-    if (context->exhausted) message(error, capacity, "Lua heap limit exceeded");
-    else if (context->host.cancelled(context->host.owner)) message(error, capacity, "execution cancelled");
-    else if (status != LUA_OK) message(error, capacity, lua_type(lua, -1) == LUA_TSTRING
+    if (context->exhausted) set_error(error, HE_FAILURE_HEAP, "Lua heap limit exceeded");
+    else if (context->host.cancelled(context->host.owner)) set_error(error, HE_FAILURE_CANCELLED, "execution cancelled");
+    else if (status != LUA_OK) set_error(error, context->failure, lua_type(lua, -1) == LUA_TSTRING
         ? lua_tostring(lua, -1) : "Lua raised a non-string error");
     else return 1;
     return 0;
@@ -221,12 +239,12 @@ static int compile(lua_State *lua) {
     return 0;
 }
 
-static int new_state(struct HeLuaContext *context, char *error, size_t capacity) {
+static int new_state(struct HeLuaContext *context, struct HeLuaError *error) {
     context->lua = lua_newstate(allocate, context, 0);
     if (!context->lua) {
-        if (context->host.cancelled(context->host.owner)) message(error, capacity, "execution cancelled");
-        else if (context->exhausted) message(error, capacity, "Lua heap limit exceeded");
-        else message(error, capacity, "Cannot create Lua state within heap limit");
+        if (context->host.cancelled(context->host.owner)) set_error(error, HE_FAILURE_CANCELLED, "execution cancelled");
+        else if (context->exhausted) set_error(error, HE_FAILURE_HEAP, "Lua heap limit exceeded");
+        else set_error(error, HE_FAILURE_RUNTIME, "Cannot create Lua state within heap limit");
         return 0;
     }
     *(struct HeLuaContext **)lua_getextraspace(context->lua) = context;
@@ -234,7 +252,7 @@ static int new_state(struct HeLuaContext *context, char *error, size_t capacity)
 }
 
 struct HeLuaChunk *he_lua_compile(const char *source, size_t size, const char *name, size_t heap,
-        void *owner, int (*cancelled)(void *), char *error, size_t capacity) {
+        void *owner, int (*cancelled)(void *), struct HeLuaError *error) {
     struct HeLuaContext context = {0};
     struct HeLuaChunk *chunk;
     int ok;
@@ -245,15 +263,15 @@ struct HeLuaChunk *he_lua_compile(const char *source, size_t size, const char *n
     context.input_size = size;
     context.name = name;
     context.interruptible_load = 1;
-    if (!new_state(&context, error, capacity)) return NULL;
+    if (!new_state(&context, error)) return NULL;
     chunk = calloc(1, sizeof(*chunk));
     if (!chunk) {
-        message(error, capacity, "Cannot allocate compiled Lua chunk");
+        set_error(error, HE_FAILURE_RUNTIME, "Cannot allocate compiled Lua chunk");
         lua_close(context.lua);
         return NULL;
     }
     context.output = chunk;
-    ok = protected_call(&context, compile, error, capacity);
+    ok = protected_call(&context, compile, error);
     lua_close(context.lua);
     if (ok) return chunk;
     he_lua_free_chunk(chunk);
@@ -278,26 +296,26 @@ static int require_exports(lua_State *lua) {
 }
 
 static struct HeLuaContext *create(const char *input, size_t size, const char *mode, const char *name,
-        struct HeLuaLimits limits, struct HeLuaHost host, char *error, size_t capacity) {
+        struct HeLuaLimits limits, struct HeLuaHost host, struct HeLuaError *error) {
     struct HeLuaContext *context = calloc(1, sizeof(*context));
-    if (!context) { message(error, capacity, "Cannot allocate Lua context"); return NULL; }
+    if (!context) { set_error(error, HE_FAILURE_RUNTIME, "Cannot allocate Lua context"); return NULL; }
     context->limits = limits; context->host = host;
     context->input = input; context->input_size = size; context->mode = mode; context->name = name; context->loading = 1;
     context->interruptible_load = mode[0] == 'b';
-    if (!new_state(context, error, capacity)) { free(context); return NULL; }
-    if (!protected_call(context, initialize, error, capacity)) { he_lua_destroy(context); return NULL; }
+    if (!new_state(context, error)) { free(context); return NULL; }
+    if (!protected_call(context, initialize, error)) { he_lua_destroy(context); return NULL; }
     context->input = NULL; context->name = NULL; context->loading = 0;
     return context;
 }
 
 struct HeLuaContext *he_lua_create(const char *source, size_t size, const char *name,
-        struct HeLuaLimits limits, struct HeLuaHost host, char *error, size_t capacity) {
-    return create(source, size, "t", name, limits, host, error, capacity);
+        struct HeLuaLimits limits, struct HeLuaHost host, struct HeLuaError *error) {
+    return create(source, size, "t", name, limits, host, error);
 }
 
 struct HeLuaContext *he_lua_create_compiled(const struct HeLuaChunk *chunk, const char *name,
-        struct HeLuaLimits limits, struct HeLuaHost host, char *error, size_t capacity) {
-    return create(chunk->data, chunk->size, "b", name, limits, host, error, capacity);
+        struct HeLuaLimits limits, struct HeLuaHost host, struct HeLuaError *error) {
+    return create(chunk->data, chunk->size, "b", name, limits, host, error);
 }
 
 void he_lua_destroy(struct HeLuaContext *context) {
@@ -305,19 +323,19 @@ void he_lua_destroy(struct HeLuaContext *context) {
 }
 
 int he_lua_invoke(struct HeLuaContext *context, const char *entry, const struct HeLuaValue *arguments,
-                 size_t count, struct HeLuaValue *result, char *error, size_t capacity) {
+                 size_t count, struct HeLuaValue *result, struct HeLuaError *error) {
     context->entry = entry; context->arguments = arguments; context->argument_count = count;
-    if (!protected_call(context, invoke, error, capacity)) return 0;
+    if (!protected_call(context, invoke, error)) return 0;
     read_value(context->lua, -1, result); /* Already validated under protection, no allocation. */
     return 1;
 }
 
 void he_lua_clear(struct HeLuaContext *context) { lua_settop(context->lua, 0); }
 
-int he_lua_require_exports(struct HeLuaContext *context, const char *const *names, size_t count, char *error, size_t capacity) {
+int he_lua_require_exports(struct HeLuaContext *context, const char *const *names, size_t count, struct HeLuaError *error) {
     int result;
     context->exports = names; context->export_count = count;
-    result = protected_call(context, require_exports, error, capacity);
+    result = protected_call(context, require_exports, error);
     context->exports = NULL; context->export_count = 0;
     return result;
 }

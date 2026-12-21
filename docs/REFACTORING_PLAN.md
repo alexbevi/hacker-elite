@@ -11,12 +11,6 @@ Compare observable behavior before changing ownership. Preserve rule selection,
 RNG draws, scheduling, callback lifetimes and save compatibility. Separate any
 gameplay change from the refactor. Measure latency independently of source cleanup.
 
-## Reduce duplication
-
-- **Script failures.** Carry failure categories through the
-  [Lua bridge](../src/scripts/detail/context.h) independently of diagnostic text.
-  Check cancellation, budgets, ordinary errors and private text redaction.
-
 ## Simplify Desktop
 
 - **Task windows.** Introduce only the common lifecycle used by

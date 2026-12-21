@@ -19,12 +19,23 @@ template<class F> void rejects(F operation, std::string_view message) {
     }
     throw std::runtime_error("Expected failure: " + std::string(message));
 }
+template<class F> void rejectsWithReason(F operation, ScriptFailure reason, std::string_view message) {
+    try {
+        operation();
+    } catch (const ScriptError &error) {
+        require(error.reason == reason, "Unexpected Lua failure reason");
+        if (std::string_view(error.what()).find(message) != std::string_view::npos) return;
+        throw std::runtime_error("Expected '" + std::string(message) + "', got: " + error.what());
+    }
+    throw std::runtime_error("Expected failure: " + std::string(message));
+}
 ScriptHostFunction echo(std::string name, ScriptKind kind) {
     return {std::move(name), {kind}, kind, [](std::span<const ScriptValue> values) { return values[0]; }};
 }
-void failure(std::string source, std::string_view expected, ScriptLimits limits = {}) {
+void failure(std::string source, std::string_view expected, ScriptLimits limits = {},
+             ScriptFailure reason = ScriptFailure::Runtime) {
     ScriptProgram program(source, "failure.lua", {}, limits);
-    rejects([&] { program.invoke("run"); }, expected);
+    rejectsWithReason([&] { program.invoke("run"); }, reason, expected);
     rejects([&] { program.invoke("run"); }, "context closed");
 }
 
@@ -96,12 +107,19 @@ void failures() {
     rejects([] { ScriptProgram bad("this is not Lua", "syntax.lua"); }, "syntax.lua");
     rejects([] { ScriptProgram bad(std::string_view("\x1bLua", 4), "bytecode.lua"); }, "binary");
     rejects([] { ScriptProgram bad("return 1", "module.lua"); }, "exports table");
-    rejects([] { ScriptProgram bad("while true do end", "load-loop.lua", {}, {256*1024, 1000, 2}); }, "instruction limit");
+    rejectsWithReason([] { ScriptProgram bad("while true do end", "load-loop.lua", {}, {256*1024, 1000, 2}); },
+                      ScriptFailure::Instructions, "instruction limit");
     rejects([] { ScriptProgram bad("return '" + std::string(500000,'x') + "'", "load-heap.lua", {}, {256*1024,1000,2}); }, "heap limit");
     rejects([] { ScriptProgram bad("return " + std::string(500, '(') + "1" + std::string(500, ')'), "deep.lua"); }, "stack overflow");
     rejects([] { ScriptProgram bad("return {}", "big.lua", {}, {0, 1000, 2}); }, "limits");
-    failure("return {run=function() while true do end end}", "instruction limit", {256*1024,1000,2});
-    failure("return {run=function() return string.rep('x', 1024*1024) end}", "heap limit", {256*1024,100000,2});
+    failure("return {run=function() while true do end end}", "instruction limit",
+            {256*1024,1000,2}, ScriptFailure::Instructions);
+    for (const auto *text : {"instruction limit exceeded", "Lua heap limit exceeded",
+                             "host call limit exceeded", "execution cancelled"}) {
+        failure("return {run=function() error('" + std::string(text) + "') end}", text);
+    }
+    failure("return {run=function() return string.rep('x', 1024*1024) end}", "heap limit",
+            {256*1024,100000,2}, ScriptFailure::Heap);
     failure("return {run=function() error({}) end}", "non-string error");
     failure("return {run=function() return {} end}", "primitive");
     failure("return {run=function() return 1/0 end}", "non-finite");
@@ -117,7 +135,7 @@ void failures() {
     rejects([&] { table.invoke("run"); }, "primitive");
     ScriptProgram calls("return {run=function() for i=1,3 do host.echo(i) end; return true end}", "calls.lua",
                         {echo("echo", ScriptKind::Integer)}, {256*1024,1000,2});
-    rejects([&] { calls.invoke("run"); }, "host call limit");
+    rejectsWithReason([&] { calls.invoke("run"); }, ScriptFailure::HostCalls, "host call limit");
     rejects([] { ScriptProgram early("host.echo(1); return {}", "early.lua", {echo("echo",ScriptKind::Integer)}); }, "exported invocation");
 }
 
@@ -125,10 +143,10 @@ void hostLifetime() {
     int destroyed = 0;
     struct Guard { int &count; ~Guard() { ++count; } };
     const ScriptHostFunction throwing{"fail", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
-        Guard guard{destroyed}; throw std::runtime_error("callback failure");
+        Guard guard{destroyed}; throw std::runtime_error("callback failure: host call limit exceeded");
     }};
     ScriptProgram failure("return {run=function() return host.fail() end}", "host.lua", {throwing});
-    rejects([&] { failure.invoke("run"); }, "host.fail: callback failure");
+    rejectsWithReason([&] { failure.invoke("run"); }, ScriptFailure::Runtime, "host.fail: callback failure");
     require(destroyed == 1, "Lua skipped a C++ callback destructor");
     int attempts = 0, released = 0;
     ScriptProgram allocation("return {run=function() local t={} for i=1,8 do t[i]=host.block() end return nil end}",
@@ -150,9 +168,10 @@ void hostLifetime() {
 void cancellation() {
     auto stop = std::make_shared<std::atomic_bool>(false);
     stop->store(true);
-    rejects([&] { ScriptProgram early("return {}", "cancel-load.lua", {}, {}, stop); }, "cancelled");
+    rejectsWithReason([&] { ScriptProgram early("return {}", "cancel-load.lua", {}, {}, stop); },
+                      ScriptFailure::Cancelled, "cancelled");
     ScriptProgram program("return {run=function() while true do end end}", "cancel-call.lua");
-    rejects([&] { program.invoke("run", {}, stop); }, "cancelled");
+    rejectsWithReason([&] { program.invoke("run", {}, stop); }, ScriptFailure::Cancelled, "cancelled");
     auto requested = std::make_shared<std::atomic_bool>(false);
     const std::weak_ptr<std::atomic_bool> retained = requested;
     ScriptProgram signal("return {run=function() host.request(); return true end}", "cancel-flag.lua",
@@ -163,7 +182,7 @@ void cancellation() {
             flag->store(true);
             return std::monostate{};
         }}});
-    rejects([&] { signal.invoke("run", {}, requested); }, "cancelled");
+    rejectsWithReason([&] { signal.invoke("run", {}, requested); }, ScriptFailure::Cancelled, "cancelled");
     require(retained.expired(), "Invocation retained its cancellation flag after failure");
     ScriptProgram *owner = nullptr;
     ScriptProgram callback("return {run=function() host.close(); return true end}", "cancel-owner.lua",

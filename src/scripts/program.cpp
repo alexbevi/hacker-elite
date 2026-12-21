@@ -43,19 +43,22 @@ ScriptValue value(const HeLuaValue &raw) {
     throw std::runtime_error("Invalid primitive type from Lua bridge");
 }
 
-ScriptFailure failureReason(std::string_view error) {
-    if (error.ends_with("instruction limit exceeded")) return ScriptFailure::Instructions;
-    if (error.ends_with("Lua heap limit exceeded")) return ScriptFailure::Heap;
-    if (error.ends_with("host call limit exceeded")) return ScriptFailure::HostCalls;
-    if (error.ends_with("execution cancelled")) return ScriptFailure::Cancelled;
+ScriptFailure failureReason(HeLuaFailure reason) {
+    switch (reason) {
+    case HE_FAILURE_INSTRUCTIONS: return ScriptFailure::Instructions;
+    case HE_FAILURE_HEAP: return ScriptFailure::Heap;
+    case HE_FAILURE_HOST_CALLS: return ScriptFailure::HostCalls;
+    case HE_FAILURE_CANCELLED: return ScriptFailure::Cancelled;
+    case HE_FAILURE_RUNTIME: return ScriptFailure::Runtime;
+    }
     return ScriptFailure::Runtime;
 }
 
 void logFailure(const ScriptLogIdentity &identity, const std::string &script, const char *phase,
-                const char *operation, ScriptLimits limits, std::string_view error, std::string_view failedHost = {}) noexcept {
+                const char *operation, ScriptLimits limits, const HeLuaError &error, std::string_view failedHost = {}) noexcept {
     if (!Debug::enabled(Debug::Component::Scripts, 1)) return;
     const char *reason = failedHost.empty() ? "Lua runtime error" : "host callback rejected";
-    switch (failureReason(error)) {
+    switch (failureReason(error.reason)) {
     case ScriptFailure::Instructions: reason = "instruction limit exceeded"; break;
     case ScriptFailure::Heap: reason = "Lua heap limit exceeded"; break;
     case ScriptFailure::HostCalls: reason = "host call limit exceeded"; break;
@@ -65,8 +68,9 @@ void logFailure(const ScriptLogIdentity &identity, const std::string &script, co
     // Lua error strings may contain host-returned credentials or player text.
     // Retain the source location and host name without copying that payload.
     std::string_view line = "unknown";
-    if (error.starts_with(script) && error.size() > script.size() && error[script.size()] == ':') {
-        auto rest = error.substr(script.size() + 1);
+    const std::string_view message(error.message);
+    if (message.starts_with(script) && message.size() > script.size() && message[script.size()] == ':') {
+        auto rest = message.substr(script.size() + 1);
         const auto end = rest.find_first_not_of("0123456789");
         if (end && end != rest.npos && rest[end] == ':') {
             line = rest.substr(0, end);
@@ -194,23 +198,23 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
     const HeLuaHost bridge{_impl.get(), _impl->names.size(), _impl->names.data(), Impl::dispatch, Impl::stopped};
     const auto chunk = "@" + _impl->name;
     const HeLuaLimits budget{limits.heapBytes, limits.instructions, limits.hostCalls};
-    char error[1024];
+    HeLuaError error{};
     if (selectedChunk) {
         std::call_once(selectedChunk->once, [&] {
             selectedChunk->compiled.reset(he_lua_compile(source.data(), source.size(), chunk.c_str(),
-                limits.heapBytes, _impl.get(), Impl::stopped, error, sizeof(error)));
+                limits.heapBytes, _impl.get(), Impl::stopped, &error));
             if (!selectedChunk->compiled) {
                 logFailure(_impl->identity, _impl->name, "compile", "none", limits, error);
-                throw ScriptError(failureReason(error), "Script '" + _impl->name + "' load: " + error);
+                throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "' load: " + error.message);
             }
             HE_DEBUG(3, Debug::Component::Scripts, "Compiled script provider=%s script=%s",
                      _impl->identity.provider.c_str(), _impl->name.c_str());
         });
         _impl->context.reset(he_lua_create_compiled(selectedChunk->compiled.get(), chunk.c_str(), budget,
-            bridge, error, sizeof(error)));
+            bridge, &error));
     } else {
         _impl->context.reset(he_lua_create(source.data(), source.size(), chunk.c_str(), budget,
-            bridge, error, sizeof(error)));
+            bridge, &error));
     }
     _impl->cancellation.reset();
     if (!_impl->context)
@@ -219,7 +223,7 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
         HE_DEBUG(3, Debug::Component::Scripts, "VM ready provider=%s behavior=%s script=%s heap=%zu instructions=%llu host-calls=%u",
                  _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(),
                  limits.heapBytes, static_cast<unsigned long long>(limits.instructions), limits.hostCalls);
-    if (!_impl->context) throw ScriptError(failureReason(error), "Script '" + _impl->name + "' load: " + error);
+    if (!_impl->context) throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "' load: " + error.message);
 }
 
 ScriptProgram::~ScriptProgram() = default;
@@ -235,11 +239,11 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
     _impl->failedHost = {};
     _impl->cancellation = std::move(cancellation); _impl->active = true;
     try {
-        char error[1024];
+        HeLuaError error{};
         HeLuaValue result;
-        if (!he_lua_invoke(_impl->context.get(), name.c_str(), converted.data(), arguments.size(), &result, error, sizeof(error))) {
+        if (!he_lua_invoke(_impl->context.get(), name.c_str(), converted.data(), arguments.size(), &result, &error)) {
             logFailure(_impl->identity, _impl->name, "export", name.c_str(), _impl->limits, error, _impl->failedHost);
-            throw ScriptError(failureReason(error), "Script '" + _impl->name + "', export '" + name + "': " + error);
+            throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "', export '" + name + "': " + error.message);
         }
         auto output = value(result);
         he_lua_clear(_impl->context.get());
@@ -271,11 +275,11 @@ void ScriptProgram::requireExports(std::span<const std::string> names) {
         if (!scriptIdentifier(names[i])) throw std::invalid_argument("Invalid declared script export name");
         pointers[i] = names[i].c_str();
     }
-    char error[1024];
-    if (!he_lua_require_exports(_impl->context.get(), pointers.data(), names.size(), error, sizeof(error))) {
+    HeLuaError error{};
+    if (!he_lua_require_exports(_impl->context.get(), pointers.data(), names.size(), &error)) {
         logFailure(_impl->identity, _impl->name, "contract", "none", _impl->limits, error);
         _impl->context.reset();
-        throw ScriptError(failureReason(error), "Script '" + _impl->name + "' exports: " + error);
+        throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "' exports: " + error.message);
     }
 }
 
