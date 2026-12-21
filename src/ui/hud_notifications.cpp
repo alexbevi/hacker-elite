@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_notifications.h"
+#include "ui/restore_clip.h"
 #include "content/content_set.h"
 #include "debug/log.h"
 #include <algorithm>
@@ -423,15 +424,7 @@ HudNotificationsView::HudNotificationsView(SDL_Renderer &renderer, const HudNoti
             _images[i][j] = std::make_unique<ImageTexture>(renderer, notifications._state->images[i][j]);
 }
 void HudNotificationsView::preflight(const HudNotifications::Change &change) {
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Restore {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect rect;
-        ~Restore() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     for (const auto &row : change._data->rows->rows) {
         check(SDL_SetRenderClipRect(_renderer, &row.button->bounds));
         _images[static_cast<unsigned>(row.entry.kind)][0]->draw(row.button->bounds.x, row.button->bounds.y,
@@ -442,15 +435,7 @@ void HudNotificationsView::draw(const HudNotifications &notifications) {
     const auto &state = *notifications._state;
     if (state.stopped())
         return;
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect bounds;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &bounds : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     for (const auto &row : state.rows)
         if (state.buttons->contains(row.button)) {
             auto appearance = static_cast<unsigned>(state.buttons->state(row.button));

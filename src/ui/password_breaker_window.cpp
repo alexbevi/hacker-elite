@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/password_breaker_window.h"
+#include "ui/restore_clip.h"
 #include "i18n/text_buffer.h"
 #include <algorithm>
 
@@ -8,16 +9,6 @@ namespace {
 void check(bool result) {
     if (!result) throw std::runtime_error(SDL_GetError());
 }
-struct Clip {
-    SDL_Renderer &renderer;
-    bool clipped;
-    SDL_Rect previous{};
-    explicit Clip(SDL_Renderer &r) : renderer(r), clipped(SDL_RenderClipEnabled(&r)) {
-        check(SDL_GetRenderClipRect(&r, &previous));
-        check(SDL_SetRenderClipRect(&r, nullptr));
-    }
-    ~Clip() { SDL_SetRenderClipRect(&renderer, clipped ? &previous : nullptr); }
-};
 struct Commit final : PasswordPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
@@ -89,7 +80,8 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     }
     std::unique_ptr<PasswordPresentationCommit> prepare(const PasswordTaskChange &change) override {
         if (!active()) throw std::runtime_error("Password window is no longer current");
-        Clip clip(renderer);
+        const RestoreClip clip(&renderer);
+        check(SDL_SetRenderClipRect(&renderer, nullptr));
         struct Prepared {
             SDL_Rect body, title, close;
             RemoteText heading;
@@ -272,7 +264,8 @@ void PasswordBreakerWindow::raise() {
 void PasswordBreakerWindow::draw() {
     auto &s = *_state;
     if (!active()) return;
-    Clip clip(s.renderer);
+    const RestoreClip clip(&s.renderer);
+    check(SDL_SetRenderClipRect(&s.renderer, nullptr));
     const auto &b = s.controls[0]->bounds;
     s.panel->draw(b.x, b.y, ImageDrawMode::Opaque);
     check(SDL_SetRenderDrawColor(&s.renderer, 81, 138, 215, 255));

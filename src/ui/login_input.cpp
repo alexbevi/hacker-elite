@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_input.h"
+#include "ui/restore_clip.h"
 #include "debug/log.h"
 #include "ui/legacy_text.h"
 
@@ -198,15 +199,7 @@ struct LoginInput::Publication final : InputFieldPublication {
 };
 std::unique_ptr<InputFieldPublication> LoginInput::prepareReplacements(std::span<const InputFieldReplacement> values,
                                                                        std::optional<InputFieldReveal> reveal) {
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct RestoreClip {
-        SDL_Renderer *renderer;
-        bool clipped;
-        SDL_Rect previous;
-        ~RestoreClip() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     check(SDL_SetRenderClipRect(_renderer, nullptr));
     auto result = std::make_unique<Publication>();
     result->owner = this;
@@ -599,12 +592,7 @@ LoginInput::Colors LoginInput::colors(InputFieldStyle style) const {
 
 void LoginInput::draw(std::int64_t now) {
     synchronize();
-    const bool enabled = SDL_RenderClipEnabled(_renderer); SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *renderer; SDL_Rect previous; bool enabled;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &previous : nullptr); }
-    } restore{_renderer, previous, enabled};
+    const RestoreClip restore(_renderer);
     for (const auto &stored : _fields) {
         if (!_buttons->contains(stored->button)) continue;
         const auto *field = _composition && _composition->button == stored->button && _composition->preview
@@ -615,7 +603,8 @@ void LoginInput::draw(std::int64_t now) {
         const auto &b = field->button->bounds;
         const auto palette = colors(field->style);
         auto clip = b;
-        if (enabled && !SDL_GetRectIntersection(&clip, &previous, &clip)) clip = {0, 0, 0, 0};
+        if (!restore.intersect(clip))
+            clip = {0, 0, 0, 0};
         check(SDL_SetRenderClipRect(_renderer, &clip));
         check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
         check(SDL_SetRenderDrawColor(_renderer, palette.background.r, palette.background.g, palette.background.b, 255));

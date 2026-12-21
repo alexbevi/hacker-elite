@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/mission_contact_page.h"
+#include "ui/restore_clip.h"
 #include "ui/caption_reveal.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
@@ -177,14 +178,7 @@ void MissionContactPage::update(std::uint32_t now) {
 }
 void MissionContactPage::draw() {
     auto &s=*_state;
-    const bool clipped=SDL_RenderClipEnabled(s.renderer);
-    SDL_Rect previous{};check(SDL_GetRenderClipRect(s.renderer,&previous));
-    struct Clip {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect bounds;
-        ~Clip() {SDL_SetRenderClipRect(renderer,enabled ? &bounds : nullptr);}
-    } restore{s.renderer,clipped,previous};
+    const RestoreClip restore(s.renderer);
     check(SDL_SetRenderClipRect(s.renderer,nullptr));
     s.backgrounds.button({20,30,405,15},ButtonState::Normal);
     const auto background=s.shared->assets->theme.color("Background").rgb();

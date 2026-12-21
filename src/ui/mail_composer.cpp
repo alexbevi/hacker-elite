@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/mail_composer.h"
+#include "ui/restore_clip.h"
 #include "game/session_command.h"
 #include "ui/text_input_owner.h"
 #include "ui/caption_reveal.h"
@@ -808,15 +809,7 @@ void MailComposer::draw() {
     if (!s.live() || !s.registered())
         return;
     s.synchronize();
-    const bool clipped = SDL_RenderClipEnabled(s.renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(s.renderer, &previous));
-    struct Clip {
-        SDL_Renderer *r;
-        bool enabled;
-        SDL_Rect rect;
-        ~Clip() { SDL_SetRenderClipRect(r, enabled ? &rect : nullptr); }
-    } restore{s.renderer, clipped, previous};
+    const RestoreClip restore(s.renderer);
     check(SDL_SetRenderClipRect(s.renderer, nullptr));
     s.backgrounds.panel(panel);
     check(SDL_SetRenderDrawBlendMode(s.renderer, SDL_BLENDMODE_NONE));

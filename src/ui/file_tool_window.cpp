@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/file_tool_window.h"
+#include "ui/restore_clip.h"
 #include "content/content_set.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
@@ -18,15 +19,6 @@ struct Commit final : FileCopierPresentationCommit, FileDeleterPresentationCommi
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
     void publish() noexcept override { operation(); }
-};
-struct Clip {
-    SDL_Renderer &renderer;
-    bool enabled;
-    SDL_Rect previous{};
-    explicit Clip(SDL_Renderer &r) : renderer(r), enabled(SDL_RenderClipEnabled(&r)) {
-        check(SDL_GetRenderClipRect(&r, &previous));
-    }
-    ~Clip() { SDL_SetRenderClipRect(&renderer, enabled ? &previous : nullptr); }
 };
 struct Caption {
     std::unique_ptr<CaptionReveal> reveal;
@@ -210,7 +202,7 @@ struct FileToolWindow::State final : FileToolPresentation,
                                            {0, 0, 120, 13}, FontRole::Small);
     }
     void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255) {
-        Clip clip(renderer);
+        const RestoreClip clip(&renderer);
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         if (value.legacy) legacy.drawLegacy(value.text, x + 5, baseline, {255, 255, 255}, opacity);
         else {
@@ -606,7 +598,7 @@ void FileToolWindow::raise() {
 void FileToolWindow::draw() {
     if (!active()) return;
     auto &s = *_state;
-    Clip clip(s.renderer);
+    const RestoreClip clip(&s.renderer);
     check(SDL_SetRenderClipRect(&s.renderer, nullptr));
     SDL_BlendMode blend;
     float r, g, b, a;

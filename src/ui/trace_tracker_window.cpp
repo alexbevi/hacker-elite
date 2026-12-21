@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/trace_tracker_window.h"
+#include "ui/restore_clip.h"
 #include <algorithm>
 #include <array>
 
@@ -8,15 +9,6 @@ namespace {
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
-struct Clip {
-    SDL_Renderer &renderer;
-    bool enabled;
-    SDL_Rect previous{};
-    explicit Clip(SDL_Renderer &r) : renderer(r), enabled(SDL_RenderClipEnabled(&r)) {
-        check(SDL_GetRenderClipRect(&r, &previous));
-    }
-    ~Clip() { SDL_SetRenderClipRect(&renderer, enabled ? &previous : nullptr); }
-};
 struct Commit final : TraceTrackerCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
@@ -93,7 +85,7 @@ struct TraceTrackerWindow::State final : TraceTrackerPresentation {
         return result;
     }
     void drawCaption(const Caption &value, SDL_Rect box, std::uint8_t opacity) {
-        Clip clip(renderer);
+        const RestoreClip clip(&renderer);
         check(SDL_SetRenderClipRect(&renderer, &box));
         const int x = box.x + box.w / 2 - value.width / 2, baseline = box.y + 2 + box.h / 2;
         if (value.shaped) {
@@ -232,7 +224,7 @@ void TraceTrackerWindow::raise() {
 void TraceTrackerWindow::draw() {
     auto &s = *_state;
     if (!active()) return;
-    Clip clip(s.renderer);
+    const RestoreClip clip(&s.renderer);
     const auto &b = s.controls[0]->bounds;
     check(SDL_SetRenderClipRect(&s.renderer, &b));
     const auto *security = s.session.security();

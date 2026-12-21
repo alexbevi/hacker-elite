@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/scroll_text.h"
+#include "ui/restore_clip.h"
 #include "ui/legacy_text.h"
 #include <algorithm>
 
@@ -89,17 +90,9 @@ void ScrollText::draw() {
     for (const auto &control : _scroll->registrations())
         if (!_buttons->contains(control))
             return;
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *r;
-        bool enabled;
-        SDL_Rect rect;
-        ~Clip() { SDL_SetRenderClipRect(r, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     SDL_Rect region = _bounds;
-    if (clipped && !SDL_GetRectIntersection(&region, &previous, &region))
+    if (!restore.intersect(region))
         return;
     check(SDL_SetRenderClipRect(_renderer, &region));
     const auto state = _buttons->state(_control);
@@ -113,7 +106,7 @@ void ScrollText::draw() {
         check(SDL_RenderRect(_renderer, &frame));
     }
     _layout.draw(_text, _scroll->index(), _color);
-    check(SDL_SetRenderClipRect(_renderer, clipped ? &previous : nullptr));
+    check(SDL_SetRenderClipRect(_renderer, restore.previous()));
     _view->draw(*_scroll);
 }
 void ScrollText::setText(WrappedTextInput value, TextPublication publication) {
@@ -164,17 +157,9 @@ SDL_Point ScrollText::caret(std::size_t byteOffset) const {
 void ScrollText::decorate(std::size_t first, std::size_t cursor, std::size_t last) {
     if (!_scroll || !_buttons->contains(_control))
         return;
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *r;
-        bool enabled;
-        SDL_Rect bounds;
-        ~Clip() { SDL_SetRenderClipRect(r, enabled ? &bounds : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     SDL_Rect area = _bounds;
-    if (clipped && !SDL_GetRectIntersection(&area, &previous, &area))
+    if (!restore.intersect(area))
         return;
     check(SDL_SetRenderClipRect(_renderer, &area));
     _layout.decorate(*_renderer, first, cursor, last, _scroll->index(), _color);

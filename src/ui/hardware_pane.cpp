@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/hardware_pane.h"
+#include "ui/restore_clip.h"
 #include "ui/caption_reveal.h"
 #include <algorithm>
 #include <limits>
@@ -251,15 +252,7 @@ void HardwarePaneView::draw(const HardwarePane &pane) {
         return;
     if (s.fonts != _fonts)
         throw std::invalid_argument("Hardware view requires its pane's fonts");
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *r;
-        bool enabled;
-        SDL_Rect rect;
-        ~Clip() { SDL_SetRenderClipRect(r, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     check(SDL_SetRenderClipRect(_renderer, nullptr));
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     _backgrounds.panel(panel);

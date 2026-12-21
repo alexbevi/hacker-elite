@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_header.h"
+#include "ui/restore_clip.h"
 #include "content/content_set.h"
 #include "game/game_date_text.h"
 #include <algorithm>
@@ -256,15 +257,7 @@ void HudHeaderView::draw(const HudHeader &header) {
         throw std::invalid_argument("HUD view requires its header's fonts");
     if (state.stopped())
         return;
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect rect;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     const auto image = [&](std::string id, unsigned index, bool selected) {
         if (auto control = state.buttons->get(id)) {
             auto appearance = selected ? ButtonState::Pressed : state.buttons->state(control);

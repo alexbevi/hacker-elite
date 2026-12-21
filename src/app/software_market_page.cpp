@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/software_market_page.h"
+#include "ui/restore_clip.h"
 #include "game/player_financial.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
@@ -19,17 +20,6 @@ constexpr std::array actionIds{"swsales_accept", "swsales_nextver", "swsales_pre
 void check(bool value) {
     if (!value) throw std::runtime_error(SDL_GetError());
 }
-struct RestoreClip {
-    SDL_Renderer *renderer;
-    bool clipped;
-    SDL_Rect previous{};
-    explicit RestoreClip(SDL_Renderer *r) : renderer(r), clipped(SDL_RenderClipEnabled(r)) {
-        check(SDL_GetRenderClipRect(renderer, &previous));
-    }
-    RestoreClip(const RestoreClip &) = delete;
-    RestoreClip &operator=(const RestoreClip &) = delete;
-    ~RestoreClip() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
-};
 struct Cell {
     CatalogSelection caption;
     SDL_Rect bounds;

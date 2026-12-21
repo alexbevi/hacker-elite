@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/tooltip.h"
+#include "ui/restore_clip.h"
 #include "ui/legacy_text.h"
 
 #include <algorithm>
@@ -114,15 +115,11 @@ TooltipView::TooltipView(SDL_Renderer &renderer, const FontSet &fonts, const The
 void TooltipView::draw(const ButtonManager &buttons) {
     const auto *bar = buttons._tooltipBar.get();
     if (!bar || !buttons.contains(bar->_button)) return;
-    const bool enabled = SDL_RenderClipEnabled(_renderer); SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *renderer; SDL_Rect previous; bool enabled;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &previous : nullptr); }
-    } restore{_renderer, previous, enabled};
+    const RestoreClip restore(_renderer);
     const auto &b = bar->_shown.bounds;
     auto clip = b;
-    if (enabled && !SDL_GetRectIntersection(&clip, &previous, &clip)) clip = {0, 0, 0, 0};
+    if (!restore.intersect(clip))
+        clip = {0, 0, 0, 0};
     check(SDL_SetRenderClipRect(_renderer, &clip));
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255));

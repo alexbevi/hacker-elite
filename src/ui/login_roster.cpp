@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_roster.h"
+#include "ui/restore_clip.h"
 #include "ui/legacy_text.h"
 
 #include <algorithm>
@@ -136,17 +137,13 @@ LoginRosterView::LoginRosterView(SDL_Renderer &renderer, const FontSet &fonts, c
     : _renderer(&renderer), _text(renderer, fonts.cascade(FontRole::Small)), _background(theme.color("Background").rgb()),
       _foreground(theme.color("DefaultText").rgb()), _border(theme.color("TextBorder").rgb()) {}
 void LoginRosterView::draw(const LoginRoster &roster) {
-    const bool enabled = SDL_RenderClipEnabled(_renderer); SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *renderer; SDL_Rect previous; bool enabled;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &previous : nullptr); }
-    } restore{_renderer, previous, enabled};
+    const RestoreClip restore(_renderer);
     for (auto &row : roster._state->rows) {
         if (!roster._state->buttons->contains(row.button)) continue;
         const auto bounds = row.button->bounds;
         auto clip = bounds;
-        if (enabled && !SDL_GetRectIntersection(&clip, &previous, &clip)) clip = {0, 0, 0, 0};
+        if (!restore.intersect(clip))
+            clip = {0, 0, 0, 0};
         check(SDL_SetRenderClipRect(_renderer, &clip));
         if (row.preparedFor != row.button->caption) roster._state->prepare(row, row.button->caption, bounds);
         check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));

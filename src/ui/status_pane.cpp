@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/status_pane.h"
+#include "ui/restore_clip.h"
 #include "ui/campaign_award_labels.h"
 #include "ui/rating_labels.h"
 #include "ui/caption_reveal.h"
@@ -264,15 +265,7 @@ void StatusPaneView::preflight(const StatusPane &pane, const SessionState &model
         state.catalog("neuromancer",
                       {{"rating", state.catalog(neuromancerLabels[model.neuromancerRating]).message.text}}),
         Style::LocalText, neuromancer);
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Restore {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect rect;
-        ~Restore() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     _text.draw(uplinkText);
     _text.draw(neuroText);
 }
@@ -282,15 +275,7 @@ void StatusPaneView::draw(const StatusPane &pane) {
         return;
     if (s.fonts != _fonts)
         throw std::invalid_argument("Status view requires its pane's fonts");
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *r;
-        bool enabled;
-        SDL_Rect rect;
-        ~Clip() { SDL_SetRenderClipRect(r, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     check(SDL_SetRenderClipRect(_renderer, nullptr));
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     _backgrounds.panel(panel);

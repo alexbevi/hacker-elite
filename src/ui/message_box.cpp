@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/message_box.h"
+#include "ui/restore_clip.h"
 #include "debug/log.h"
 #include "ui/legacy_text.h"
 
@@ -221,11 +222,10 @@ MessageBoxView::MessageBoxView(SDL_Renderer &renderer, const FontSet &fonts, con
 void MessageBoxView::draw(const MessageBox &box) {
     if (!box.visible()) return;
     if (box._fonts != _fonts) throw std::invalid_argument("Message box and view must use the same retained fonts");
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{}; check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct RestoreClip { SDL_Renderer *renderer; SDL_Rect rect; bool enabled; ~RestoreClip() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); } } restore{_renderer, previous, clipped};
+    const RestoreClip restore(_renderer);
     const auto clip = [&](SDL_Rect bounds) {
-        if (clipped && !SDL_GetRectIntersection(&bounds, &previous, &bounds)) bounds = {0, 0, 0, 0};
+        if (!restore.intersect(bounds))
+            bounds = {0, 0, 0, 0};
         check(SDL_SetRenderClipRect(_renderer, &bounds));
     };
     const auto &state = *box._state;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_cpu.h"
+#include "ui/restore_clip.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
 #include <algorithm>
@@ -173,15 +174,7 @@ void HudCpuView::draw(const HudCpu &cpu) {
         throw std::invalid_argument("CPU view requires its presentation's fonts");
     if (cpu._cancelled)
         return;
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect bounds;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &bounds : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     for (unsigned i = 0; i < cpu._labels.size(); ++i) {
         if (!cpu._buttons->contains(cpu._controls[i + 1]))
             continue;

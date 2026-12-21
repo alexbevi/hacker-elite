@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/mail_picker.h"
+#include "ui/restore_clip.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -99,16 +100,7 @@ void MailPicker::draw() {
     auto &s = *_state;
     if (!s.registered())
         return;
-    const bool clipped = SDL_RenderClipEnabled(s.renderer);
-    SDL_Rect previous{};
-    if (!SDL_GetRenderClipRect(s.renderer, &previous))
-        throw std::runtime_error(SDL_GetError());
-    struct Clip {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect bounds;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &bounds : nullptr); }
-    } restore{s.renderer, clipped, previous};
+    const RestoreClip restore(s.renderer);
     for (std::size_t i = 0; i < s.rows.size(); ++i) {
         if (!SDL_SetRenderClipRect(s.renderer, &s.controls[i]->bounds))
             throw std::runtime_error(SDL_GetError());

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_toolbar.h"
+#include "ui/restore_clip.h"
 #include <algorithm>
 #include <utility>
 
@@ -199,15 +200,7 @@ void HudToolbarView::draw(const HudToolbar &toolbar) {
     const auto &state = *toolbar._state;
     if (state.stopped())
         return;
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *renderer;
-        bool enabled;
-        SDL_Rect rect;
-        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     const auto drawControl = [&](const std::shared_ptr<Button> &control, HudAction action, const auto &images) {
         if (!state.buttons->contains(control))
             return;

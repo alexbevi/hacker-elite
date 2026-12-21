@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/gateway_catalogue_page.h"
+#include "ui/restore_clip.h"
 #include "game/gateway_catalogue.h"
 #include "game/player_financial.h"
 #include "i18n/utf8.h"
@@ -318,15 +319,7 @@ struct GatewayCataloguePage::State {
         if (scrollView) scrollView->draw(*scroll);
     }
     void preflight(const Frame &value, bool full = false, const Confirmation *confirm = nullptr) {
-        const bool clipped = SDL_RenderClipEnabled(renderer);
-        SDL_Rect previous{};
-        check(SDL_GetRenderClipRect(renderer, &previous));
-        struct Clip {
-            SDL_Renderer *renderer;
-            bool enabled;
-            SDL_Rect bounds;
-            ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &bounds : nullptr); }
-        } restore{renderer, clipped, previous};
+        const RestoreClip restore(renderer);
         if (!confirm) {
             render(value, full);
             return;

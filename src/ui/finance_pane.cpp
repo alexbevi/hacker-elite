@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/finance_pane.h"
+#include "ui/restore_clip.h"
 #include "game/player_financial.h"
 #include "ui/legacy_text.h"
 #include <algorithm>
@@ -366,15 +367,7 @@ void FinancePaneView::draw(const FinancePane &pane, const SessionState &model) {
         return;
     if (s.fonts != _fonts)
         throw std::invalid_argument("Finance view requires its pane's fonts");
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(_renderer, &previous));
-    struct Clip {
-        SDL_Renderer *r;
-        bool enabled;
-        SDL_Rect rect;
-        ~Clip() { SDL_SetRenderClipRect(r, enabled ? &rect : nullptr); }
-    } restore{_renderer, clipped, previous};
+    const RestoreClip restore(_renderer);
     check(SDL_SetRenderClipRect(_renderer, nullptr));
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     _backgrounds.panel(panel);
