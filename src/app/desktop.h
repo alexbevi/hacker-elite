@@ -122,6 +122,9 @@ public:
     MessageBox &messages() { return _messages; }
 
 private:
+    enum class GatewayKind { Started, Setup, Login, Upgrade, Disconnected, Offline, Private };
+    enum class GatewayAction { Continue, SkipTutorial, RunTutorial };
+    enum class PublicNavigation { About, Menu, Membership, Registration, SubmitRegistration, Links };
     struct Gateway;
     struct Disconnection;
     struct PublicPage;
@@ -217,11 +220,15 @@ private:
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
         GatewayCatalogue, Help, News, MissionBoard, SoftwareMarket, HardwareMarket
     };
-    using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation,
+    using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation, PageAction,
+                                           CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, RemotePageRequest, AgentRegistration,
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinancialAccountReference>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
+    void prepareAction(Entry entry, FailureRoute &failure);
+    void prepareAction(GatewayAction action, FailureRoute &failure);
+    void prepareAction(PublicNavigation action, FailureRoute &failure);
     void prepareAction(PageAction action, FailureRoute &failure);
     void prepareAction(CompanyContactPage::Request action, FailureRoute &failure);
     void prepareAction(PublicServiceNavigation action, FailureRoute &failure);
@@ -246,7 +253,7 @@ private:
     void prepareVoiceAccess();
     void prepareHighSecurity(HighSecurityPage::Request action);
     void prepareAccountRegistration(AccountRegistrationPage::Request action);
-    void prepareGateway(std::string_view kind, std::span<const std::string> lostLogins = {});
+    void prepareGateway(GatewayKind kind, std::span<const std::string> lostLogins = {});
     void prepareLinks();
     void stageMessage(std::string_view key);
     void prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
@@ -258,10 +265,10 @@ private:
     void requestLink(LinkRequest request, std::uint32_t now);
     void prepareConnection(std::string page);
     void installConnectionFailure();
-    std::unique_ptr<PublicPage> preparePublic(std::string_view page, std::uint32_t now);
+    std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
     std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
     void clearRemote();
-    void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
+    void installPublic(PublicNavigation page, std::uint32_t now, Connection *connection = nullptr);
     void installPublicService(std::uint32_t now, Connection *connection = nullptr,
                               PublicServicePage::Entry entry = PublicServicePage::Entry::Menu);
     void installRemoteLinks();

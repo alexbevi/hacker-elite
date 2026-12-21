@@ -95,7 +95,7 @@ struct Desktop::Gateway {
         std::unique_ptr<CaptionReveal> reveal;
         std::shared_ptr<Button> control;
     };
-    std::string kind;
+    GatewayKind kind;
     std::array<RemoteText, 5> text;
     std::array<std::string, 2> tips;
     std::vector<std::shared_ptr<Button>> controls;
@@ -165,17 +165,17 @@ struct Desktop::PublicPage {
             return {};
         return about ? about->takeError() : menu ? menu->takeError() : membership->takeError();
     }
-    std::optional<std::string> takeRequest() {
+    std::optional<PublicNavigation> takeRequest() {
         if (registration && registration->takeSubmit())
-            return "refuse-registration";
+            return PublicNavigation::SubmitRegistration;
         if (about && about->takeMenuRequest())
-            return "menu";
+            return PublicNavigation::Menu;
         if (menu)
             if (auto request = menu->takeRequest())
-                return *request == PublicServerDestination::About ? "about" : "membership";
+                return *request == PublicServerDestination::About ? PublicNavigation::About : PublicNavigation::Membership;
         if (membership)
             if (auto request = membership->takeRequest())
-                return *request == MembershipDestination::Menu ? "menu" : "registration";
+                return *request == MembershipDestination::Menu ? PublicNavigation::Menu : PublicNavigation::Registration;
         return {};
     }
     void enter(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
@@ -228,8 +228,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _reconnectRecoveredGateway = entry == Entry::GatewayRecovered;
     _candidate = &initial;
     try {
-        dispatch(PageAction{"entry", entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? "upgrade" :
-                                     entry == Entry::Restored ? "login" : "started"}, now);
+        dispatch(entry, now);
         _candidate = nullptr;
     } catch (...) {
         _candidate = nullptr;
@@ -389,6 +388,10 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
                     installCompanyContacts(now, CompanyContactRole::Administrator);
                     break;
                 }
+            } else if (_effect == Effect::Public) {
+                const auto page = std::holds_alternative<GatewayAction>(navigation)
+                    ? PublicNavigation::Menu : std::get<PublicNavigation>(navigation);
+                installPublic(page, now);
             } else if (_effect == Effect::BankPage) {
                 installBankPage(std::get<BankAction>(navigation), now);
             } else {
@@ -426,9 +429,57 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         navigationFailure(why, now);
     }
 }
+void Desktop::prepareAction(Entry entry, FailureRoute &) {
+    if (!_candidate)
+        throw std::logic_error("Desktop entry requires a candidate");
+    const auto screen = entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? GatewayKind::Upgrade :
+                        entry == Entry::Restored ? GatewayKind::Login : GatewayKind::Started;
+    prepareGateway(screen);
+    _effect = Effect::Gateway;
+}
+void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
+    if (!_gateway)
+        throw std::runtime_error("Gateway action requires its current page");
+    if (action == GatewayAction::Continue) {
+        if (_gateway->kind == GatewayKind::Started) {
+            prepareGateway(GatewayKind::Setup);
+            _effect = Effect::Gateway;
+        } else if (_reconnectRecoveredGateway && _gateway->kind == GatewayKind::Upgrade &&
+                   _session->state()->connected) {
+            _effect = Effect::Public;
+        } else if (_gateway->kind == GatewayKind::Login || _gateway->kind == GatewayKind::Disconnected ||
+                   _gateway->messageScreen) {
+            prepareLinks();
+        }
+    } else if (_gateway->kind == GatewayKind::Setup) {
+        prepareLinks();
+        if (action == GatewayAction::RunTutorial)
+            _effect = Effect::LinksWithTutorial;
+    }
+}
+void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
+    _messageOwner = MessageOwner::Public;
+    if (!_session->state()->connected || destination() != "public-server")
+        throw std::runtime_error("Public navigation requires the connected public server");
+    switch (action) {
+    case PublicNavigation::About:
+    case PublicNavigation::Menu:
+    case PublicNavigation::Membership:
+    case PublicNavigation::Registration:
+        _effect = Effect::Public;
+        return;
+    case PublicNavigation::SubmitRegistration:
+        if (_public && _public->registration) {
+            stageMessage("desktop.public.registration.registered");
+            return;
+        }
+        break;
+    case PublicNavigation::Links:
+        break;
+    }
+    throw std::runtime_error("Unknown public-server page");
+}
 void Desktop::prepareAction(PageAction action, FailureRoute &) {
-    if (action.source == "public-server")
-        _messageOwner = MessageOwner::Public;
     prepareNavigation(action.source, action.action);
 }
 void Desktop::prepareAction(CompanyContactPage::Request, FailureRoute &failure) {
@@ -511,7 +562,7 @@ void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std
     _nextDisconnect = std::make_unique<Disconnection>(
         Disconnection{candidate, model.route, std::move(location), std::move(change),
                       preview ? Disconnection::Reason::Remote : Disconnection::Reason::User});
-    prepareGateway("disconnected", lost);
+    prepareGateway(GatewayKind::Disconnected, lost);
     _effect = Effect::Disconnect;
 }
 void Desktop::preparePublicService(PublicServiceNavigation request) {
@@ -1179,29 +1230,7 @@ void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
     stageMessage("desktop.bank.unavailable");
 }
 void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
-    if (source == "entry") {
-        if (!_candidate)
-            throw std::logic_error("Desktop entry requires a candidate");
-        prepareGateway(action);
-        _effect = Effect::Gateway;
-    } else if (source == "gateway") {
-        if (!_gateway)
-            throw std::runtime_error("Gateway action requires its current page");
-        if (_gateway->kind == "started" && action == "continue") {
-            prepareGateway("setup");
-            _effect = Effect::Gateway;
-        } else if (_reconnectRecoveredGateway && _gateway->kind == "upgrade" && action == "continue" &&
-                   _session->state()->connected) {
-            _nextPublic = "menu";
-            _effect = Effect::Public;
-        } else if ((_gateway->kind == "login" || _gateway->kind == "disconnected" || _gateway->messageScreen) && action == "continue") {
-            prepareLinks();
-        } else if (_gateway->kind == "setup" && (action == "skip" || action == "tutorial")) {
-            prepareLinks();
-            if (action == "tutorial")
-                _effect = Effect::LinksWithTutorial;
-        }
-    } else if (source == "links" && action == "connect") {
+    if (source == "links" && action == "connect") {
         const auto address = linkAddress();
         if (destination(address) == "unavailable")
             stageMessage("desktop.destination.unavailable");
@@ -1265,16 +1294,6 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
             throw std::logic_error("LAN node password requires its current node");
         _effect = Effect::PasswordScreen;
-    } else if (source == "public-server") {
-        if (!_session->state()->connected || destination() != "public-server")
-            throw std::runtime_error("Public navigation requires the connected public server");
-        if (action == "refuse-registration" && _public && _public->registration)
-            stageMessage("desktop.public.registration.registered");
-        else if (action == "about" || action == "menu" || action == "membership" || action == "registration") {
-            _nextPublic = action;
-            _effect = Effect::Public;
-        } else
-            throw std::runtime_error("Unknown public-server page");
     } else if (source == "map" && action == "disconnect") {
         prepareDisconnect();
     } else if (source == "map" && (action == "expand" || action == "close")) {
@@ -1285,16 +1304,16 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         stageMessage("desktop.unavailable");
     }
 }
-void Desktop::prepareGateway(std::string_view kind, std::span<const std::string> lostLogins) {
+void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lostLogins) {
     auto page = std::make_unique<Gateway>();
     page->kind = kind;
-    const bool failure = kind == "offline" || kind == "private";
-    const bool upgrade = kind == "upgrade";
+    const bool failure = kind == GatewayKind::Offline || kind == GatewayKind::Private;
+    const bool upgrade = kind == GatewayKind::Upgrade;
     page->messageScreen = failure || upgrade;
-    const bool disconnected = page->kind == "disconnected" && _nextDisconnect;
-    if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected && !page->messageScreen)
+    const bool disconnected = page->kind == GatewayKind::Disconnected && _nextDisconnect;
+    if (page->kind != GatewayKind::Started && page->kind != GatewayKind::Setup && page->kind != GatewayKind::Login && !disconnected && !page->messageScreen)
         throw std::runtime_error("Unknown gateway page kind");
-    const bool setup = page->kind == "setup", started = page->kind == "started";
+    const bool setup = page->kind == GatewayKind::Setup, started = page->kind == GatewayKind::Started;
     const std::string_view disconnectedBody = disconnected && _nextDisconnect->reason == Disconnection::Reason::Remote
                                                   ? "disconnected.remote.body"
                                                   : "disconnected.body";
@@ -1310,7 +1329,7 @@ void Desktop::prepareGateway(std::string_view kind, std::span<const std::string>
                             setup || disconnected || page->messageScreen ? RemoteTextStyle::Body : RemoteTextStyle::Text,
                             RemoteTextStyle::Button, RemoteTextStyle::Button};
     page->second = setup;
-    const auto failurePrefix = "connection." + page->kind + ".";
+    const std::string failurePrefix = kind == GatewayKind::Offline ? "connection.offline." : "connection.private.";
     const std::array<std::string, 5> keys{failure ? failurePrefix + "title" : started || disconnected ? "blank" : "title",
                                                failure ? failurePrefix + "subtitle" :
                                                disconnected || started ? "blank"
@@ -1635,7 +1654,7 @@ void Desktop::prepareAccountConnection() {
     candidate.route = change.route();
     candidate.connected = change.connected();
     if (change.outcome() != ConnectionOutcome::Allowed) {
-        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? "offline" : "private");
+        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
         _nextPublic = "connection-failed";
     }
     _nextConnection = std::make_unique<Connection>(
@@ -1805,7 +1824,7 @@ void Desktop::prepareConnection(std::string page) {
     candidate.route = change.route();
     candidate.connected = change.connected();
     if (change.outcome() != ConnectionOutcome::Allowed) {
-        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? "offline" : "private");
+        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
         page = "connection-failed";
     }
     _nextConnection = std::make_unique<Connection>(
@@ -2564,32 +2583,32 @@ void Desktop::installGateways(std::uint32_t now) {
     _gateways->start();
     replacement.commit();
 }
-std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view page, std::uint32_t now) {
+std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(PublicNavigation page, std::uint32_t now) {
     auto next = std::make_unique<PublicPage>();
     const auto &shared = *_shared;
     const auto &fonts = shared.assets->fonts;
     const auto &theme = shared.assets->theme;
-    if (page == "about") {
+    if (page == PublicNavigation::About) {
         next->about = std::make_unique<PublicServerAbout>(shared.data, shared.content->catalogs(), shared.locale, fonts,
                                                           shared.localized, now, _buttons, _messages);
         next->aboutView = std::make_unique<PublicServerAboutView>(*_renderer, fonts, theme);
-    } else if (page == "menu") {
+    } else if (page == PublicNavigation::Menu) {
         next->menu = std::make_unique<PublicServerMenu>(shared.data, shared.content->catalogs(), shared.locale, fonts,
                                                         shared.localized, now, shared.resources.get(), _buttons,
                                                         _messages, _menuImages);
         next->menuView = std::make_unique<PublicServerMenuView>(*_renderer, fonts, theme, *next->menu);
-    } else if (page == "membership") {
+    } else if (page == PublicNavigation::Membership) {
         next->membership = std::make_unique<PublicServerMembership>(shared.data, shared.content->catalogs(), shared.locale, fonts,
                                                                     shared.localized, now, _buttons, _messages);
         next->membershipView = std::make_unique<PublicServerMembershipView>(*_renderer, fonts, theme);
-    } else if (page == "registration") {
+    } else if (page == PublicNavigation::Registration) {
         next->registration = std::make_unique<PublicRegistrationForm>(*_renderer, shared, _buttons, _messages);
     } else
         throw std::runtime_error("Unknown public-server page");
     next->draw();
     return next;
 }
-void Desktop::installPublic(std::string_view page, std::uint32_t now, Connection *connection) {
+void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection *connection) {
     if (!live() || (connection && (_session->state()->connected != connection->connectedBefore ||
                                    _session->state()->route != connection->before)))
         throw std::runtime_error("Connection source changed before publication");
@@ -2607,7 +2626,7 @@ void Desktop::installPublic(std::string_view page, std::uint32_t now, Connection
     std::unique_ptr<PublicPage> nextPublic;
     std::unique_ptr<Links> nextLinks;
     std::unique_ptr<LinksView> nextLinksView;
-    if (page == "links") {
+    if (page == PublicNavigation::Links) {
         if (!connection || connection->candidate.connected)
             throw std::runtime_error("Gateway connection requires a disconnected candidate");
         nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
@@ -3002,7 +3021,7 @@ void Desktop::installEffect(std::uint32_t now) {
         installDial();
         return;
     }
-    if (_effect == Effect::Public || _effect == Effect::Connect) {
+    if (_effect == Effect::Connect) {
         if (_nextPublic == "mainframe-parent") {installHighSecurity(now,HighSecurityPage::Kind::Parent,_nextConnection.get());return;}
         if (_nextPublic == "voice-phone") { installVoicePhone(*_nextConnection); return; }
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
@@ -3019,7 +3038,12 @@ void Desktop::installEffect(std::uint32_t now) {
             installComputer(now,_nextConnection.get(),_nextPublic != "userid" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;
         }
-        installPublic(_nextPublic, now, _nextConnection.get());
+        if (_nextPublic == "links")
+            installPublic(PublicNavigation::Links, now, _nextConnection.get());
+        else if (_nextPublic == "about")
+            installPublic(PublicNavigation::About, now, _nextConnection.get());
+        else
+            throw std::runtime_error("Unknown public-server page");
         return;
     }
     if (_effect == Effect::Remote) { installComputer(now); return; }
@@ -3180,7 +3204,7 @@ void Desktop::registerGateway(Gateway &page) {
             b->on(action, {});
         return b;
     };
-    const bool disconnected = page.kind == "disconnected";
+    const bool disconnected = page.kind == GatewayKind::Disconnected;
     if (!disconnected && !page.messageScreen)
         passive("dialogscreen", {0, 0, 0, 0}, " ");
     passive(page.messageScreen ? "messagescreen_maintitle" : disconnected ? "disconnectedscreen_maintitle" : "dialogscreen_maintitle", page.text[0].bounds,
@@ -3194,7 +3218,7 @@ void Desktop::registerGateway(Gateway &page) {
     const std::array<std::string, 2> ids =
         page.second ? std::array<std::string, 2>{"runtutorial 43 0 127.0.0.1", "dontruntutorial 0 0 127.0.0.1"}
                     : std::array<std::string, 2>{page.messageScreen ? "messagescreen_click 0 127.0.0.1" : disconnected             ? "disconnectedscreen_click 0 127.0.0.1"
-                                                 : page.kind == "started" ? "okbutton 7 0 127.0.0.1"
+                                                 : page.kind == GatewayKind::Started ? "okbutton 7 0 127.0.0.1"
                                                                           : "okbutton 0 0 127.0.0.1",
                                                  ""};
     for (unsigned i = 0; i < (page.second ? 2U : 1U); ++i) {
@@ -3211,8 +3235,9 @@ void Desktop::registerGateway(Gateway &page) {
                 _buttons.requestTooltip(button.tooltip, _now);
             }
         });
-        const std::string action = page.second ? (i ? "skip" : "tutorial") : "continue";
-        b->on(PointerAction::Up, [this, action](Button &) { request("gateway", action, _now); });
+        const auto action = page.second ? (i ? GatewayAction::SkipTutorial : GatewayAction::RunTutorial) :
+                                          GatewayAction::Continue;
+        b->on(PointerAction::Up, [this, action](Button &) { request(action, _now); });
     }
     if (page.lost)
         page.lost->control = passive("disconnectedscreen_loginslost", page.lost->text.bounds, page.lost->text.text);
@@ -3350,7 +3375,7 @@ void Desktop::drawGateway(const Gateway &page) {
         }
         const auto b = part.bounds;
         const auto button = page.controls.empty() ? std::shared_ptr<Button>{}
-                                                  : page.controls[i + (page.kind == "disconnected" || page.messageScreen ? 0 : 1)];
+                                                  : page.controls[i + (page.kind == GatewayKind::Disconnected || page.messageScreen ? 0 : 1)];
         const auto appearance = _buttons.state(button);
         check(SDL_SetRenderClipRect(_renderer, &b));
         _gatewayBackgrounds.button(b, appearance);
@@ -3649,7 +3674,7 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _public->takeError())
             record("public-server", *error);
         if (auto action = _public->takeRequest())
-            request("public-server", *action, now);
+            request(*action, now);
     }
     if (_software) {
         _software->raise();
@@ -3781,10 +3806,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         }
         return;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && _gateway && (_gateway->kind == "disconnected" || _gateway->messageScreen) && !_messages.visible() &&
+    if (event.type == SDL_EVENT_KEY_DOWN && _gateway && (_gateway->kind == GatewayKind::Disconnected || _gateway->messageScreen) && !_messages.visible() &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
         if (_session->state()->speed)
-            request("gateway", "continue", now);
+            request(GatewayAction::Continue, now);
         return;
     }
     if (_computer && (_computer->isUserId() || _computer->isWelcome()) && enter && !_messages.visible()) {
