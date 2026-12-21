@@ -407,15 +407,12 @@ private:
                      std::unique_ptr<SoftwareMarketPage>, std::unique_ptr<HardwareMarketPage>,
                      std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
                      std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
-                     std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>> _page;
+                     std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
+                     std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
+                     std::unique_ptr<HostRecordPage>, std::unique_ptr<StockMarketPage>,
+                     std::unique_ptr<AccountRegistrationPage>, std::unique_ptr<BankTransferPage>> _page;
     };
     ActiveRemotePage _remotePage;
-    std::unique_ptr<BankTransferPage> _transfer;
-    std::unique_ptr<PersonRecordPage> _records;
-    std::unique_ptr<HostRecordPage> _hostRecords;
-    std::unique_ptr<StockMarketPage> _stockQuotes;
-    std::unique_ptr<AccountRegistrationPage> _registration;
-    std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
