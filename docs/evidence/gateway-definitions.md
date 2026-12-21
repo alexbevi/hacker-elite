@@ -39,8 +39,9 @@ A failed base-table parse preserves the old catalogue. Successful reload
 invalidates borrowed entries. `find` compares exact name bytes and padding.
 The mounted loader skips malformed or unusable additions and retains the first
 record for each exact model key. The combined list is bounded to 128 records.
-The gameplay catalogue excludes discovered names that cannot be stored as UTF-8
-keys. Resource probes still report the original bytes.
+The gameplay catalogue accepts legacy and UTF-8 model keys. Model text is
+decoded for display. Resource lookup and [save storage](../content/sessions.md#saves-and-compatibility)
+preserve the exact name bytes.
 
 The adapted base-table format has these intentional restrictions:
 

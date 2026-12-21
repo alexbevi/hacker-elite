@@ -460,7 +460,7 @@ struct GatewayCataloguePage::State {
             CatalogSelection body;
             const auto *pending = pendingGatewayExchange(world);
             if (pending) {
-                body = catalog("pending", {{"gateway", pending->definition}});
+                body = catalog("pending", {{"gateway", legacyResourceText(pending->definition)}});
             } else {
                 next->definition = catalogue->definition(catalogue->offers()[selected].definitionIndex).name;
                 next->quote = quote;

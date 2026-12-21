@@ -397,8 +397,9 @@ A definition starts with the model name, followed by its numeric fields,
 description and slot coordinates. The same filename stem identifies the
 thumbnail `<stem>_t.tif` and layout image `<stem>.tif` under `graphics/gateway/`.
 The trade-in quote, hardware capacity and save reopening use the same exact
-model name as the catalogue. Use a UTF-8 model name for save compatibility,
-and keep its definition and art mounted while using the model. [Native discovery and admission](../evidence/gateway-catalogue.md#additional-gateway-definitions).
+model name as the catalogue. Legacy names retain their original bytes in the
+[save record](sessions.md#saves-and-compatibility) and use the resource text
+conversion for display. Keep the definition and art mounted while using the model. [Native discovery and admission](../evidence/gateway-catalogue.md#additional-gateway-definitions).
 
 Runtime v508 adds the discovered-model metadata field and authored label pair
 to the existing host signatures. The catalogue is transient. Saved exchanges

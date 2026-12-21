@@ -6,6 +6,7 @@
 #include "game/session_random_json.h"
 #include "content/content_set.h"
 #include "debug/session_encoding.h"
+#include "i18n/utf8.h"
 #include "profiles/onboarding_detail.h"
 #include "profiles/onboarding_identity.h"
 #include <miniz.h>
@@ -1330,13 +1331,37 @@ HardwareOrder hardwareValue(const Json &value, unsigned version) {
     require(kind != HardwareKind::Security || version >= 117);
     return {kind, unsigned32(value.at("amount")), signed32(value.at("price"))};
 }
+constexpr unsigned gatewayNameBytesVersion = 145;
+
+Json gatewayNameJson(const std::string &name) {
+    if (validUtf8(name)) return name;
+    auto bytes = Json::array();
+    for (const unsigned char byte : name)
+        bytes.push_back(byte);
+    return bytes;
+}
+
+std::string gatewayNameValue(const Json &value, unsigned version) {
+    if (value.is_string()) return boundedString(value, 127);
+    require(version >= gatewayNameBytesVersion && value.is_array() && !value.empty() && value.size() <= 127);
+    std::string name;
+    name.reserve(value.size());
+    for (const auto &item : value) {
+        const auto byte = unsigned32(item);
+        require(byte > 0 && byte <= 255);
+        name.push_back(static_cast<char>(byte));
+    }
+    require(!validUtf8(name));
+    return name;
+}
+
 Json exchangeJson(const GatewayExchange &order) {
-    return {{"definition", order.definition}, {"cpus", order.maxCpus}, {"memory", order.maxMemory},
+    return {{"definition", gatewayNameJson(order.definition)}, {"cpus", order.maxCpus}, {"memory", order.maxMemory},
             {"security", order.maxSecurity}, {"value", order.value}};
 }
-GatewayExchange exchangeValue(const Json &value) {
+GatewayExchange exchangeValue(const Json &value, unsigned version) {
     fields(value, {"definition", "cpus", "memory", "security", "value"});
-    GatewayExchange result{boundedString(value.at("definition"), 127), unsigned32(value.at("cpus")),
+    GatewayExchange result{gatewayNameValue(value.at("definition"), version), unsigned32(value.at("cpus")),
         unsigned32(value.at("memory")), unsigned32(value.at("security")), signed32(value.at("value"))};
     result.validate();
     return result;
@@ -1428,7 +1453,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
                 robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
                 hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene,
-                exchange ? std::optional(exchangeValue(item.at("exchange"))) : std::nullopt,
+                exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt,
                 missionDeadline ? std::optional(unsigned32(item.at("mission"))) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
@@ -1492,7 +1517,7 @@ Json stateJson(const SessionState &state, unsigned version) {
         {"player_convictions", state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
-        {"gateway", {{"definition", state.gateway.definition}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
+        {"gateway", {{"definition", gatewayNameJson(state.gateway.definition)}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
             {"memory", state.gateway.memory}, {"security", state.gateway.security}, {"upgrades", state.gateway.upgrades}, {"files", bankJson(state.gateway.files)}}},
         {"account", {{"bank", state.account.bank}, {"number", state.account.number}, {"balance", state.account.balance}, {"loan", state.account.loan}, {"logs", std::move(logs)}}},
         {"hosts", std::move(hosts)}, {"links", state.links}, {"codes", codesJson(state.codes)}, {"route", state.route}, {"saved_route", state.savedRoute},
@@ -1812,7 +1837,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 38 && gateway.contains("definition_value") ? "definition_value" : nullptr,
         version >= 118 && gateway.contains("self_destructed") ? "self_destructed" : nullptr,
         version >= 119 && gateway.contains("ready_exchange") ? "ready_exchange" : nullptr);
-    result.gateway = {string(gateway.at("definition")), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
+    result.gateway = {gatewayNameValue(gateway.at("definition"), version), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
     if (gateway.contains("instance_id") && !gateway.at("instance_id").is_null())
@@ -1822,7 +1847,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     if (gateway.contains("definition_value") && !gateway.at("definition_value").is_null())
         result.gateway.definitionValue = signed32(gateway.at("definition_value"));
     if (gateway.contains("self_destructed")) result.gateway.selfDestructed = boolean(gateway.at("self_destructed"));
-    if (gateway.contains("ready_exchange")) result.gateway.readyExchange = exchangeValue(gateway.at("ready_exchange"));
+    if (gateway.contains("ready_exchange")) result.gateway.readyExchange = exchangeValue(gateway.at("ready_exchange"), version);
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), signed32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
     if (version >= 4) result.account.logs = accountLogsValue(account.at("logs"), version);
@@ -2111,6 +2136,12 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         if (value.worldSchedule && value.worldSchedule->firstDeadline(WorldEventKind::MissionDeadline))
             version = 143;
         if (value.campaignState.hasText()) version = 144;
+        if (!validUtf8(value.gateway.definition) ||
+            (value.gateway.readyExchange && !validUtf8(value.gateway.readyExchange->definition)) ||
+            (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
+                return event.exchange && !validUtf8(event.exchange->definition);
+            })))
+            version = gatewayNameBytesVersion;
         std::vector<std::uint8_t> bytes;
         {
             const Json body{{"version", version}, {"encoding", "UTF-8"},
@@ -2136,7 +2167,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 144))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > gatewayNameBytesVersion))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

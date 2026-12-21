@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/gateway_catalogue.h"
-#include "i18n/utf8.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -18,10 +17,6 @@ bool usable(const GatewayDefinition &definition) {
 GatewayCatalogue::GatewayCatalogue(const ContentSet &content, const GatewayDefinitions &definitions,
                                    ScriptCancellation cancellation)
     : _declaredContent(&content), _cancellation(std::move(cancellation)), _definitions(definitions.entries()) {
-    // Session and exchange saves require UTF-8 keys. Keep legacy bytes in the resource parser.
-    std::erase_if(_definitions, [](const auto &definition) {
-        return !definition.artworkStem.empty() && !validUtf8(definition.name);
-    });
     require(!_definitions.empty() && _definitions.size() <= 128, "Gateway catalogue requires loaded definitions");
     const auto selected = content.behavior(gatewayCatalogueTarget);
     const auto catalogue = selected.declaration.exports.find("catalogue");

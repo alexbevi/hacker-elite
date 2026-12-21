@@ -722,6 +722,24 @@ class SessionRecord(unittest.TestCase):
                 older["state"]["person_names"] = value
                 self.restore(body=older, error="invalid-fields")
 
+    def test_legacy_gateway_key_requires_canonical_bytes_and_version(self):
+        legacy_name = b"Gateway \xe9  "
+        body = account_change_body(self.body)
+        body["state"]["missions"] = []
+        body["version"] = 145
+        gateway = body["state"]["gateway"]
+        gateway["definition"] = list(legacy_name)
+        restored = self.restore(body=body)["gateway"]
+        self.assertEqual(restored["definition"], "Gateway é  ")
+        self.assertEqual(restored["definition_bytes"], list(legacy_name))
+        body["version"] = 144
+        self.restore(body=body, error="invalid-fields")
+        body["version"] = 145
+        for invalid in ([], [233] * 128, [0, 233], [-1], [256], [233.0], [True], [65], [195, 169]):
+            with self.subTest(invalid=invalid):
+                gateway["definition"] = invalid
+                self.restore(body=body, error="invalid-fields")
+
     def test_gateway_instance_id_wire_and_older_body_boundaries(self):
         body = administrator_body(self.body)
         body["version"] = 34

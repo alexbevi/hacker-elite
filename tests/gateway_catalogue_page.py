@@ -148,14 +148,13 @@ def dynamic_resources(root, base, ledger):
     folder = root / "data/gateways"
     folder.mkdir()
     record = (
-        b"Authored Gateway  \n19000 3 5 0 2 12 200 140 Authored gateway description.\n"
+        b"Authored Gateway \xe9  \n19000 3 5 0 2 12 200 140 Authored gateway description.\n"
         b"cpu 1 2 3 4 5 6\nmem 1 2 3 4 5 6 7 8 9 10\nsec 1 2 3 4\n"
         b"modem 1 2\npower 3 4\n"
     )
     (folder / "custom.extra.txt").write_bytes(record)
     (folder / "broken.txt").write_bytes(b"Broken")
-    (folder / "duplicate.txt").write_bytes(record.replace(b"Authored Gateway  ", ledger["definitions"][0]["name"].encode()))
-    (folder / "invalid-key.txt").write_bytes(record.replace(b"Authored Gateway  ", b"Invalid \xe9 key"))
+    (folder / "duplicate.txt").write_bytes(record.replace(b"Authored Gateway \xe9  ", ledger["definitions"][0]["name"].encode()))
     graphics = root / "graphics/gateway"
     (graphics / "custom_t.tif").write_bytes(tiff(200, 140, 3, bytes([17, 64, 134]) * 200 * 140))
     (graphics / "custom.tif").write_bytes(tiff(200, 140, 3, bytes([43, 85, 147]) * 200 * 140))

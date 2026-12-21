@@ -780,7 +780,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(!population || population->academicHost != criminal->host);
         require(!socialSecurity || socialSecurity->host != criminal->host);
     }
-    require(!gateway.definition.empty() && text(gateway.definition, 127) && !gateway.cpus.empty() && gateway.cpus.size() <= 32
+    require(!gateway.definition.empty() && gateway.definition.size() <= 127 && gateway.definition.find('\0') == std::string::npos && !gateway.cpus.empty() && gateway.cpus.size() <= 32
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000
         && gateway.security.size() <= 256 && gateway.upgrades.size() <= 256 && gateway.files.memory().size() == gateway.memory);
     for (auto cpu : gateway.cpus) require(cpu && cpu <= 100000);

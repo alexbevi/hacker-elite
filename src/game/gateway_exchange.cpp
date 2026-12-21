@@ -7,6 +7,7 @@
 #include "game/player_financial.h"
 #include "game/session_random.h"
 #include "debug/log.h"
+#include "i18n/utf8.h"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -207,6 +208,6 @@ void GameSession::commitGatewayPurchase(SessionGatewayPurchase &purchase, const 
     _state->randomSeed = after.randomSeed;
     const auto *order = pendingGatewayExchange(*_state);
     HE_DEBUG(1, Debug::Component::World, "Gateway order accepted definition=%s previous-balance=%d balance=%d",
-             order->definition.c_str(), after.account.balance, _state->account.balance);
+             legacyResourceText(order->definition).c_str(), after.account.balance, _state->account.balance);
 }
 }

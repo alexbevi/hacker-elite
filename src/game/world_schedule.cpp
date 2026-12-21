@@ -144,7 +144,7 @@ void HardwareOrder::validate() const {
 void GatewayExchange::validate() const {
     require(!definition.empty() && maxCpus > 0 && maxCpus <= 32 && maxMemory > 0 &&
             maxMemory <= 65536 && maxSecurity <= 256 && value >= 0);
-    validateText(definition, 127);
+    require(definition.size() <= 127 && definition.find('\0') == std::string::npos);
 }
 void WorldSchedule::insertMissionDeadline(std::uint32_t date, std::uint32_t mission) {
     require(std::ranges::none_of(events, [mission](const auto &event) { return event.mission == mission; }));

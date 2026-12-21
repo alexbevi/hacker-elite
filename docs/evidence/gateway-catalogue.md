@@ -109,6 +109,8 @@ Read-only Ghidra inspection of the same Linux binary at revision
 | `GatewayDef::LoadGatewayDefinition` (`0x081174f0`) | Each file contains one definition in the same record format as a base-table entry, starting with its model name. The filename portion before the first dot supplies the diagram `gateway/<stem>.tif` and thumbnail `gateway/<stem>_t.tif`. |
 | `World::CreateGatewayDef` (`0x08170910`) and `GatewayDef::VerifyCorrectness` (`0x081158a0`) | Admits an entry with at least one CPU slot, one memory slot and positive bandwidth, then sorts the combined list by cost and bytewise name (`0x081162a0`). |
 | `Gateway::Load` (`0x081143b0`) and `World::GetGatewayDef` (`0x08170780`) | Relinks the saved model name to the first sorted match after trimming spaces. An unresolved model reaches the native failure path. |
+| `ChangeGatewayScreenInterface::BuyConfirmClick` (`0x0808d750`) and `ChangeGatewayEvent::Save` (`0x08169480`) | Capture the selected definition in the order and serialize it using the definition writer. `Gateway::Save` (`0x08113810`) uses the same writer for the installed and ready definitions. |
+| `GatewayDef::Save` (`0x08115a40`) and `SaveDynamicString` (`0x08056bd0`) | Write the name from the definition's 128-byte field as a bounded length, the original bytes and a terminating NUL. The writer does no character conversion. |
 
 ## Standalone slices and limits
 

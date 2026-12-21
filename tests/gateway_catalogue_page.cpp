@@ -186,7 +186,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             throw std::runtime_error(test + ": entry failed: " + desktop.takeError().value_or("no controller error"));
         if (dynamicCustom) {
             advance(2000);
-            require(button("changegateway_title 0")->caption == "Authored Gateway  " &&
+            require(button("changegateway_title 0")->caption == "Authored Gateway é  " &&
                         button("changegateway_title 1")->caption.empty(),
                     "Custom provider could not select dynamic authored labels independently of stock offers");
             click("changegateway_title 0");
@@ -196,7 +196,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Custom provider lost the dynamic description or introduced state changes");
             continue;
         }
-        const bool localized = custom || test == "translated" || test == "bad-details";
+        const bool localized = custom || dynamic || test == "translated" || test == "bad-details";
         const auto picture = button("changegateway_picture")->bounds;
         require(button("changegateway_title 0")->bounds.x == 20 && button("changegateway_title 9")->bounds.y > 300 &&
                     picture.w == 200 && picture.h == 140,
@@ -361,7 +361,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         click("changegateway_title 1");
         if (dynamic) {
             advance(5000);
-            require(button("changegateway_title 1")->caption.find("Authored Gateway") != std::string::npos &&
+            require(button("changegateway_title 1")->caption == "Authored Gateway é  " &&
                         button("changegateway_title 2")->caption.find("/CPU") != std::string::npos &&
                         button("changegateway_text")->caption == "Authored gateway description." &&
                         button("changegateway_stats1")->caption == "Max CPUs : 3\nMax Memory : 40Gq" &&
@@ -404,7 +404,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 "Proceed did not publish the quote, RNG, order and order mail together");
         const auto destination = *pending;
         if (dynamic)
-            require(destination == GatewayExchange{"Authored Gateway  ", 3, 40, 2, 19000},
+            require(destination == GatewayExchange{"Authored Gateway \xe9  ", 3, 40, 2, 19000},
                     "Dynamic exchange did not retain its exact key and actual storage, CPU and security limits");
         const auto paid = snapshot();
         click("changegateway_buy");
@@ -476,6 +476,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Installed gateway could not resolve its layout artwork");
             ButtonManager buttons;
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+            {
+                HardwarePane hardware(shared->data, *shared->content, "en", shared->assets->fonts, buttons,
+                                      messages, fresh, *definition, now);
+                require(bool(buttons.get("hw_showgateway")), "Restored legacy name did not resolve in Hardware");
+            }
             GatewayLayout layout(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
                 shared->assets->theme, buttons, messages, fresh, *definition, *shared->resources, now);
             layout.draw();

@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_random_json.h"
 #include "game/session_state.h"
+#include "i18n/utf8.h"
 #include <nlohmann/json.hpp>
 
 namespace HackerElite::Probe {
@@ -113,12 +114,18 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"criminal",state.criminal ? Json{{"host",state.criminal->host ? Json(*state.criminal->host) : Json(nullptr)}} : Json(nullptr)},
         {"remote_files_initialized",state.remoteFilesInitialized},{"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
-        {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},
+        {"gateway",{{"definition",legacyResourceText(state.gateway.definition)},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},
             {"security",state.gateway.security},{"upgrades",state.gateway.upgrades},{"files",{{"entries",std::move(entries)},{"memory",state.gateway.files.memory()},{"formatted",state.gateway.files.formatted()},{"next_id",state.gateway.files.nextId()}}}}},
         {"account",{{"bank",state.account.bank},{"number",state.account.number},{"balance",state.account.balance},{"loan",state.account.loan},{"logs",std::move(logs)}}},
         {"hosts",std::move(hosts)},{"links",state.links},{"route",state.route},{"saved_route",state.savedRoute},
         {"credential_addresses",codes(state.codes)},{"messages",std::move(messages)},{"missions",std::move(missions)},
         {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment ? fileData(*state.draft.attachment) : Json(nullptr)}}}};
+    if (!validUtf8(state.gateway.definition)) {
+        auto bytes = Json::array();
+        for (const unsigned char byte : state.gateway.definition)
+            bytes.push_back(byte);
+        result["gateway"]["definition_bytes"] = std::move(bytes);
+    }
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
     if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
     if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;

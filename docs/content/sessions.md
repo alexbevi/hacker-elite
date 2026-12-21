@@ -2683,7 +2683,16 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 143. Body 143 can store a
+Structural conversion accepts bodies 1 through 145. Body 145 permits a
+legacy-encoded gateway model key in the installed gateway, a pending exchange
+or a ready transfer. Their existing `definition` field stores a UTF-8 string
+or an array of 1–127 unsigned bytes. An array must contain no NUL and must
+represent a name that is invalid UTF-8. A legacy key in any of those locations
+selects body 145. Older records use their existing string form. Resource lookup
+uses the original bytes, including padding. [Gateway exchange](services.md#gateway-exchanges)
+owns installation and presentation.
+
+Body 143 can store a
 `mission-deadline` event with its Player assignment ID. There is at most one
 such event for an active authored assignment. The event retains its date and
 insertion sequence after reopening.
