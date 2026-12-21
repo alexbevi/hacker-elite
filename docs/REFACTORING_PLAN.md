@@ -13,9 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Separate game mechanisms
 
-- **World updates.** Isolate [security publication](../src/game/session_security.cpp)
-  from world evaluation. Check idle progress, stale worker results, stable
-  ownership and terminal saves.
 - **Session ownership.** Narrow the public session interface by caller. Start
   with remaining mutable view access. Keep one authoritative world and verify
   that replacement and cancellation retire all affected callbacks.

@@ -338,6 +338,17 @@ struct SessionSecurityChange::Data {
     std::uint32_t traceConsequences = 0;
     void prepareLogs(AccessLogEvent event, const AccessLogContext &context = {});
     void prepareLogs(SessionState &candidate, AccessLogEvent event, const AccessLogContext &context);
+    void publishBankBinding(SessionState &state) noexcept;
+    void publishComputerLogs(SessionState &state) noexcept;
+    void publishComputers(SessionState &state) noexcept;
+    void publishWorld(SessionState &state) noexcept;
+    void publishWorldActors(SessionState &state) noexcept;
+    void publishSharedWorld(SessionState &state) noexcept;
+    void logWorldTick(const SessionState &state) const noexcept;
+    void publishConnectionProgress(SessionState &state, LanPursuit &lanPursuit) noexcept;
+    void logInvestigations(const SessionState &state) const noexcept;
+    void logNpcEvents(const SessionState &state) const noexcept;
+    void logWorldOutcomes(const SessionState &state) const noexcept;
     void logTrace(std::optional<SessionSecuritySnapshot> previous,
                   const SessionSecurity::Connection *accepted) const noexcept;
 };
@@ -2471,314 +2482,329 @@ SessionPublication GameSession::saveRetiringSecurity(SessionSecurityChange &chan
     ++_revision;
     return result;
 }
-void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
-    auto &d = *change._data;
-    if (d.bankBinding) {
-        using std::swap;
-        static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
-                      std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
-        swap(_state->account, d.after->account);
-        _state->financial.swap(d.after->financial);
-        _security->_bank.swap(d.bankBinding->bank);
-        _security->_computers.swap(d.bankBinding->computers);
-        ++_security->_epoch;
-        change._data.reset();
-        return;
-    }
-    const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
-    if ((d.console || !d.logs.empty() || !d.breaches.empty() || !d.npcAttempts.empty() || d.traceConsequences ||
-         d.changedComputerLogs) && d.after->companyWorld) {
+void SessionSecurityChange::Data::publishBankBinding(SessionState &state) noexcept {
+    using std::swap;
+    static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
+                  std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
+    swap(state.account, after->account);
+    state.financial.swap(after->financial);
+    owner->_bank.swap(bankBinding->bank);
+    owner->_computers.swap(bankBinding->computers);
+    ++owner->_epoch;
+}
+
+void SessionSecurityChange::Data::publishComputerLogs(SessionState &state) noexcept {
+    if ((console || !logs.empty() || !breaches.empty() || !npcAttempts.empty() || traceConsequences ||
+         changedComputerLogs) && after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
-        for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
-            _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);
+        for (std::size_t c = 0; c < state.companyWorld->computers.size(); ++c)
+            state.companyWorld->computers[c].logs.swap(after->companyWorld->computers[c].logs);
     }
-    if (d.computers) {
-        static_assert(std::is_nothrow_swappable_v<std::optional<SecurityComputer>> &&
-                      std::is_nothrow_swappable_v<std::optional<SessionCompanyWorld>>);
-        static_assert(std::is_nothrow_swappable_v<RecordBank>);
-        static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionSecurityChallenge>>>);
-        for (auto &value : d.computers->changes) {
-            auto &computer = _state->companyWorld->computers[value.computer];
-            auto &after = d.after->companyWorld->computers[value.computer];
-            if (value.records) std::swap(computer.records,after.records);
-            if (value.highSecurity) computer.highSecurity.swap(after.highSecurity);
-            if (value.topology) computer.lanTopology.swap(after.lanTopology);
-            if (value.entry) {
-                computer.layout = after.layout;
-                computer.passwordChallenge.swap(after.passwordChallenge);
-                auto &host = *std::ranges::find(_state->hosts, computer.address, &SessionHost::address);
-                if (!host.files || value.siteClosed) {
-                    auto &updated = *std::ranges::find(d.after->hosts, computer.address, &SessionHost::address);
-                    if (!host.files) host.files.swap(updated.files);
-                    if (value.siteClosed) host.targetable = updated.targetable;
-                }
+}
+
+void SessionSecurityChange::Data::publishComputers(SessionState &state) noexcept {
+    auto &candidate = *after;
+    static_assert(std::is_nothrow_swappable_v<std::optional<SecurityComputer>> &&
+                  std::is_nothrow_swappable_v<std::optional<SessionCompanyWorld>>);
+    static_assert(std::is_nothrow_swappable_v<RecordBank>);
+    static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionSecurityChallenge>>>);
+    for (auto &value : computers->changes) {
+        auto &computer = state.companyWorld->computers[value.computer];
+        auto &updatedComputer = candidate.companyWorld->computers[value.computer];
+        if (value.records) std::swap(computer.records, updatedComputer.records);
+        if (value.highSecurity) computer.highSecurity.swap(updatedComputer.highSecurity);
+        if (value.topology) computer.lanTopology.swap(updatedComputer.lanTopology);
+        if (value.entry) {
+            computer.layout = updatedComputer.layout;
+            computer.passwordChallenge.swap(updatedComputer.passwordChallenge);
+            auto &host = *std::ranges::find(state.hosts, computer.address, &SessionHost::address);
+            if (!host.files || value.siteClosed) {
+                auto &updated = *std::ranges::find(candidate.hosts, computer.address, &SessionHost::address);
+                if (!host.files) host.files.swap(updated.files);
+                if (value.siteClosed) host.targetable = updated.targetable;
             }
-            computer.running = after.running;
-            computer.revelationVersion = after.revelationVersion;
-            computer.revelationDate = after.revelationDate;
-            if (value.siteClosed) {
-                computer.siteNotice.swap(after.siteNotice);
-                computer.loginDifficulty = after.loginDifficulty;
-                computer.cypherDifficulty = after.cypherDifficulty;
-                computer.externallyOpen = after.externallyOpen;
-                std::swap(computer.security, after.security);
-            } else {
-                for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
-                    computer.security.systems[i].enabled = after.security.systems[i].enabled;
-            }
-            _security->_computers.find(computer.address)->second.swap(value.description);
         }
-        _security->_computers.merge(d.computers->additions);
-        _authentication->commitWorld(d.computers->authority);
-        if (d.computers->score) _state->highSecurityHacks = d.after->highSecurityHacks;
-        if (d.computers->revokeAccess && d.outcome != SecurityCaughtOutcome::Disconnect) revokeAuthentication();
+        computer.running = updatedComputer.running;
+        computer.revelationVersion = updatedComputer.revelationVersion;
+        computer.revelationDate = updatedComputer.revelationDate;
+        if (value.siteClosed) {
+            computer.siteNotice.swap(updatedComputer.siteNotice);
+            computer.loginDifficulty = updatedComputer.loginDifficulty;
+            computer.cypherDifficulty = updatedComputer.cypherDifficulty;
+            computer.externallyOpen = updatedComputer.externallyOpen;
+            std::swap(computer.security, updatedComputer.security);
+        } else {
+            for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
+                computer.security.systems[i].enabled = updatedComputer.security.systems[i].enabled;
+        }
+        owner->_computers.find(computer.address)->second.swap(value.description);
     }
-    if (d.world) {
-        using std::swap;
-        static_assert(std::is_nothrow_swappable_v<SessionAccount> && std::is_nothrow_swappable_v<SessionMailState>);
-        static_assert(std::is_nothrow_swappable_v<SessionMissionBoard> &&
-                      std::is_nothrow_swappable_v<WorldSchedule> && std::is_nothrow_swappable_v<FileBank>);
-        static_assert(std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
-        swap(_state->account, d.after->account);
-        _state->financial.swap(d.after->financial);
-        static_assert(std::is_nothrow_swappable_v<std::optional<SessionObituary>>);
-        _state->obituary.swap(d.after->obituary);
-        static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionNews>>>);
-        _state->news.swap(d.after->news);
-        _state->campaignPrograms = std::move(d.after->campaignPrograms);
-        _state->plotPhase = d.after->plotPhase;
-        _state->campaignVersionReport = std::move(d.after->campaignVersionReport);
-        _state->additionalCampaignVersionReportEntries = d.after->additionalCampaignVersionReportEntries;
-        _state->plotVictory.swap(d.after->plotVictory);
-        _state->plotRecoveryGate = d.after->plotRecoveryGate;
-        _state->plotAgents.swap(d.after->plotAgents);
-        _state->plotPersonNames.swap(d.after->plotPersonNames);
-        _state->plotInfections.swap(d.after->plotInfections);
-        _state->plotInfectionAttempts = d.after->plotInfectionAttempts;
-        _state->plotTracerAddress.swap(d.after->plotTracerAddress);
-        _state->personalMail.swap(d.after->personalMail);
-        if (_state->gateway.definition != d.after->gateway.definition)
-            _state->gateway.definition.swap(d.after->gateway.definition);
-        _state->gateway.definitionValue = d.after->gateway.definitionValue;
-        if (_state->gateway.snapshot != d.after->gateway.snapshot)
-            _state->gateway.snapshot.swap(d.after->gateway.snapshot);
-        _state->gateway.instanceId = d.after->gateway.instanceId;
-        _state->gateway.selfDestructed = d.after->gateway.selfDestructed;
-        if (_state->gateway.upgrades != d.after->gateway.upgrades)
-            _state->gateway.upgrades.swap(d.after->gateway.upgrades);
-        _state->gateway.proximity = d.after->gateway.proximity;
-        _state->gateway.readyExchange.swap(d.after->gateway.readyExchange);
-        if (_state->gateway.cpus != d.after->gateway.cpus)
-            _state->gateway.cpus.swap(d.after->gateway.cpus);
-        _state->gateway.modem = d.after->gateway.modem;
-        _state->gateway.memory = d.after->gateway.memory;
-        if (_state->gateway.security != d.after->gateway.security)
-            _state->gateway.security.swap(d.after->gateway.security);
-        if (_state->gateway.files != d.after->gateway.files)
-            swap(_state->gateway.files, d.after->gateway.files);
-        _state->speed = d.after->speed;
-        _state->messages.swap(d.after->messages);
-        _state->missions.swap(d.after->missions);
-        _state->mail.swap(d.after->mail);
-        if (d.plot.playerGrants) {
-            _state->links.swap(d.after->links);
-            _state->codes.swap(d.after->codes);
+    owner->_computers.merge(computers->additions);
+}
+
+void SessionSecurityChange::Data::publishWorld(SessionState &state) noexcept {
+    auto &candidate = *after;
+    using std::swap;
+    static_assert(std::is_nothrow_swappable_v<SessionAccount> && std::is_nothrow_swappable_v<SessionMailState>);
+    static_assert(std::is_nothrow_swappable_v<SessionMissionBoard> &&
+                  std::is_nothrow_swappable_v<WorldSchedule> && std::is_nothrow_swappable_v<FileBank>);
+    static_assert(std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
+    swap(state.account, candidate.account);
+    state.financial.swap(candidate.financial);
+    static_assert(std::is_nothrow_swappable_v<std::optional<SessionObituary>>);
+    state.obituary.swap(candidate.obituary);
+    static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionNews>>>);
+    state.news.swap(candidate.news);
+    state.campaignPrograms = std::move(candidate.campaignPrograms);
+    state.plotPhase = candidate.plotPhase;
+    state.campaignVersionReport = std::move(candidate.campaignVersionReport);
+    state.additionalCampaignVersionReportEntries = candidate.additionalCampaignVersionReportEntries;
+    state.plotVictory.swap(candidate.plotVictory);
+    state.plotRecoveryGate = candidate.plotRecoveryGate;
+    state.plotAgents.swap(candidate.plotAgents);
+    state.plotPersonNames.swap(candidate.plotPersonNames);
+    state.plotInfections.swap(candidate.plotInfections);
+    state.plotInfectionAttempts = candidate.plotInfectionAttempts;
+    state.plotTracerAddress.swap(candidate.plotTracerAddress);
+    state.personalMail.swap(candidate.personalMail);
+    if (state.gateway.definition != candidate.gateway.definition)
+        state.gateway.definition.swap(candidate.gateway.definition);
+    state.gateway.definitionValue = candidate.gateway.definitionValue;
+    if (state.gateway.snapshot != candidate.gateway.snapshot)
+        state.gateway.snapshot.swap(candidate.gateway.snapshot);
+    state.gateway.instanceId = candidate.gateway.instanceId;
+    state.gateway.selfDestructed = candidate.gateway.selfDestructed;
+    if (state.gateway.upgrades != candidate.gateway.upgrades)
+        state.gateway.upgrades.swap(candidate.gateway.upgrades);
+    state.gateway.proximity = candidate.gateway.proximity;
+    state.gateway.readyExchange.swap(candidate.gateway.readyExchange);
+    if (state.gateway.cpus != candidate.gateway.cpus)
+        state.gateway.cpus.swap(candidate.gateway.cpus);
+    state.gateway.modem = candidate.gateway.modem;
+    state.gateway.memory = candidate.gateway.memory;
+    if (state.gateway.security != candidate.gateway.security)
+        state.gateway.security.swap(candidate.gateway.security);
+    if (state.gateway.files != candidate.gateway.files)
+        swap(state.gateway.files, candidate.gateway.files);
+    state.speed = candidate.speed;
+    state.messages.swap(candidate.messages);
+    state.missions.swap(candidate.missions);
+    state.mail.swap(candidate.mail);
+    if (plot.playerGrants) {
+        state.links.swap(candidate.links);
+        state.codes.swap(candidate.codes);
+    }
+    static_assert(std::is_nothrow_swappable_v<std::optional<SessionProgress>>);
+    state.progress.swap(candidate.progress);
+    publishWorldActors(state);
+    state.missionBoard.swap(candidate.missionBoard);
+    state.worldSchedule.swap(candidate.worldSchedule);
+    state.loanInterestNext = candidate.loanInterestNext;
+    state.uplinkRating = candidate.uplinkRating;
+    state.neuromancerRating = candidate.neuromancerRating;
+    state.creditRating = candidate.creditRating;
+    for (std::size_t i = 0; i < state.hosts.size(); ++i) {
+        state.hosts[i].display = candidate.hosts[i].display;
+        state.hosts[i].recentHacks = candidate.hosts[i].recentHacks;
+        // Preserve the host and optional FileBank addresses borrowed by UI
+        // pages and running copiers. FileIds survive generation/repacking.
+        if (state.hosts[i].files && candidate.hosts[i].files &&
+            *state.hosts[i].files != *candidate.hosts[i].files)
+            std::swap(*state.hosts[i].files, *candidate.hosts[i].files);
+    }
+}
+
+void SessionSecurityChange::Data::publishWorldActors(SessionState &state) noexcept {
+    auto &candidate = *after;
+    using std::swap;
+    static_assert(std::is_nothrow_swappable_v<std::optional<SessionIncomingMail>>);
+    if (state.population) for (std::size_t i = 0; i < state.population->people.size(); ++i)
+        state.population->people[i].incomingMail.swap(candidate.population->people[i].incomingMail);
+    if (state.actorWorld) for (std::size_t i = 0; i < state.actorWorld->mailboxes.size(); ++i)
+        state.actorWorld->mailboxes[i].incomingMail.swap(candidate.actorWorld->mailboxes[i].incomingMail);
+    if (!npcAttempts.empty() || traceConsequences || plot.agentConnectionsChanged) {
+        static_assert(std::is_nothrow_swappable_v<SessionRatings> &&
+            std::is_nothrow_swappable_v<std::optional<SessionActorConnection>> &&
+            std::is_nothrow_swappable_v<std::optional<std::string>>);
+        if (state.population) for (std::size_t i = 0; i < state.population->people.size(); ++i) {
+            auto &person = state.population->people[i];
+            auto &updated = candidate.population->people[i];
+            swap(person.ratings, updated.ratings);
+            person.remoteHost.swap(updated.remoteHost);
+            person.connection.swap(updated.connection);
         }
-        static_assert(std::is_nothrow_swappable_v<std::optional<SessionProgress>>);
-        _state->progress.swap(d.after->progress);
-        static_assert(std::is_nothrow_swappable_v<std::optional<SessionIncomingMail>>);
-        if (_state->population) for (std::size_t i = 0; i < _state->population->people.size(); ++i)
-            _state->population->people[i].incomingMail.swap(d.after->population->people[i].incomingMail);
-        if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i)
-            _state->actorWorld->mailboxes[i].incomingMail.swap(d.after->actorWorld->mailboxes[i].incomingMail);
-        if (!d.npcAttempts.empty() || d.traceConsequences || d.plot.agentConnectionsChanged) {
-            static_assert(std::is_nothrow_swappable_v<SessionRatings> &&
-                std::is_nothrow_swappable_v<std::optional<SessionActorConnection>> &&
-                std::is_nothrow_swappable_v<std::optional<std::string>>);
-            if (_state->population) for (std::size_t i = 0; i < _state->population->people.size(); ++i) {
-                auto &person = _state->population->people[i]; auto &after = d.after->population->people[i];
-                swap(person.ratings,after.ratings); person.remoteHost.swap(after.remoteHost);
-                person.connection.swap(after.connection);
-            }
-            if (_state->actorWorld) for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i) {
-                auto &person = _state->actorWorld->mailboxes[i]; auto &after = d.after->actorWorld->mailboxes[i];
-                swap(person.ratings,after.ratings); person.remoteHost.swap(after.remoteHost);
-                person.connection.swap(after.connection);
-            }
-        }
-        const bool npcMissions = !d.npcAttempts.empty() || !d.npcDispatches.empty() || (d.lan && d.lan->mission);
-        if (npcMissions || d.plot.agentGrants)
-            for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i) {
-                auto &person=_state->npcWorld->people[i];auto &after=d.after->npcWorld->people[i];
-                if (npcMissions) person.missions.swap(after.missions);
-                if (!d.npcDispatches.empty() || d.plot.agentGrants) {
-                    if (person.links != after.links) person.links.swap(after.links);
-                    if (person.codes != after.codes) person.codes.swap(after.codes);
-                }
-            }
-        if ((d.actorChanges || d.generated || d.companyGrowth) && _state->companyWorld) {
-            auto &world = *_state->companyWorld;
-            auto &after = *d.after->companyWorld;
-            if (d.companyGrowth) {
-                for (std::size_t i = 0; i < world.companies.size(); ++i) {
-                    auto &company = world.companies[i];
-                    const auto &updated = after.companies[i];
-                    company.size = updated.size;
-                    company.growth = updated.growth;
-                    company.stock = updated.stock;
-                }
-            }
-            if (d.actorChanges) for (std::size_t i = 0; i < world.companies.size(); ++i)
-                world.companies[i].administrator.swap(after.companies[i].administrator);
-            if (d.actorChanges || d.generated) {
-                appendOwners(world.companies, after.companies);
-                appendOwners(world.computers, after.computers);
-            }
-        }
-        if (d.actorChanges || d.npcBorn) {
-            if (_state->population) {
-                _state->population->nextPersonId = d.after->population->nextPersonId;
-                appendOwners(_state->population->people, d.after->population->people);
-            }
-            if (_state->npcWorld) {
-                _state->npcWorld->playerStatus = d.after->npcWorld->playerStatus;
-                for (std::size_t i = 0; i < _state->npcWorld->people.size(); ++i)
-                    _state->npcWorld->people[i].status = d.after->npcWorld->people[i].status;
-                appendOwners(_state->npcWorld->people, d.after->npcWorld->people);
-            }
-            if (_state->actorWorld) {
-                for (std::size_t i = 0; i < _state->actorWorld->mailboxes.size(); ++i)
-                    _state->actorWorld->mailboxes[i].status = d.after->actorWorld->mailboxes[i].status;
-                appendOwners(_state->actorWorld->order, d.after->actorWorld->order);
-                appendOwners(_state->actorWorld->mailboxes, d.after->actorWorld->mailboxes);
-            }
-            _state->personNames.swap(d.after->personNames);
-        }
-        _state->missionBoard.swap(d.after->missionBoard);
-        _state->worldSchedule.swap(d.after->worldSchedule);
-        _state->loanInterestNext = d.after->loanInterestNext;
-        _state->uplinkRating = d.after->uplinkRating;
-        _state->neuromancerRating = d.after->neuromancerRating;
-        _state->creditRating = d.after->creditRating;
-        for (std::size_t i = 0; i < _state->hosts.size(); ++i) {
-            _state->hosts[i].display = d.after->hosts[i].display;
-            _state->hosts[i].recentHacks = d.after->hosts[i].recentHacks;
-            // Preserve the host and optional FileBank addresses borrowed by UI
-            // pages and running copiers. FileIds survive generation/repacking.
-            if (_state->hosts[i].files && d.after->hosts[i].files &&
-                *_state->hosts[i].files != *d.after->hosts[i].files)
-                std::swap(*_state->hosts[i].files, *d.after->hosts[i].files);
+        if (state.actorWorld) for (std::size_t i = 0; i < state.actorWorld->mailboxes.size(); ++i) {
+            auto &person = state.actorWorld->mailboxes[i];
+            auto &updated = candidate.actorWorld->mailboxes[i];
+            swap(person.ratings, updated.ratings);
+            person.remoteHost.swap(updated.remoteHost);
+            person.connection.swap(updated.connection);
         }
     }
+    const bool npcMissions = !npcAttempts.empty() || !npcDispatches.empty() || (lan && lan->mission);
+    if (npcMissions || plot.agentGrants)
+        for (std::size_t i = 0; i < state.npcWorld->people.size(); ++i) {
+            auto &person = state.npcWorld->people[i];
+            auto &updated = candidate.npcWorld->people[i];
+            if (npcMissions) person.missions.swap(updated.missions);
+            if (!npcDispatches.empty() || plot.agentGrants) {
+                if (person.links != updated.links) person.links.swap(updated.links);
+                if (person.codes != updated.codes) person.codes.swap(updated.codes);
+            }
+        }
+    if ((actorChanges || generated || companyGrowth) && state.companyWorld) {
+        auto &world = *state.companyWorld;
+        auto &updatedWorld = *candidate.companyWorld;
+        if (companyGrowth) {
+            for (std::size_t i = 0; i < world.companies.size(); ++i) {
+                auto &company = world.companies[i];
+                const auto &updated = updatedWorld.companies[i];
+                company.size = updated.size;
+                company.growth = updated.growth;
+                company.stock = updated.stock;
+            }
+        }
+        if (actorChanges) for (std::size_t i = 0; i < world.companies.size(); ++i)
+            world.companies[i].administrator.swap(updatedWorld.companies[i].administrator);
+        if (actorChanges || generated) {
+            appendOwners(world.companies, updatedWorld.companies);
+            appendOwners(world.computers, updatedWorld.computers);
+        }
+    }
+    if (actorChanges || npcBorn) {
+        if (state.population) {
+            state.population->nextPersonId = candidate.population->nextPersonId;
+            appendOwners(state.population->people, candidate.population->people);
+        }
+        if (state.npcWorld) {
+            state.npcWorld->playerStatus = candidate.npcWorld->playerStatus;
+            for (std::size_t i = 0; i < state.npcWorld->people.size(); ++i)
+                state.npcWorld->people[i].status = candidate.npcWorld->people[i].status;
+            appendOwners(state.npcWorld->people, candidate.npcWorld->people);
+        }
+        if (state.actorWorld) {
+            for (std::size_t i = 0; i < state.actorWorld->mailboxes.size(); ++i)
+                state.actorWorld->mailboxes[i].status = candidate.actorWorld->mailboxes[i].status;
+            appendOwners(state.actorWorld->order, candidate.actorWorld->order);
+            appendOwners(state.actorWorld->mailboxes, candidate.actorWorld->mailboxes);
+        }
+        state.personNames.swap(candidate.personNames);
+    }
+}
+
+void SessionSecurityChange::Data::publishSharedWorld(SessionState &state) noexcept {
     static_assert(std::is_nothrow_swappable_v<CampaignState>);
-    if (d.after && (d.world || d.event == SecurityEvent::Connect))
-        std::swap(_state->campaignState, d.after->campaignState);
-    if (d.actorChanges || d.generated) appendOwners(_state->hosts, d.after->hosts);
-    if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
+    if (after && (world || event == SecurityEvent::Connect))
+        std::swap(state.campaignState, after->campaignState);
+    if (actorChanges || generated) appendOwners(state.hosts, after->hosts);
+}
+
+void SessionSecurityChange::Data::logWorldTick(const SessionState &state) const noexcept {
+    if (world && state.loanInterestNext != before->loanInterestNext)
         HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",
-                 d.before->account.loan, _state->account.loan, _state->loanInterestNext.value_or(0));
-    if (d.world && _state->mail && d.before->mail && (_state->messages.size() != d.before->messages.size() ||
-                    _state->mail->pending.size() != d.before->mail->pending.size()))
+                 before->account.loan, state.account.loan, state.loanInterestNext.value_or(0));
+    if (world && state.mail && before->mail && (state.messages.size() != before->messages.size() ||
+                    state.mail->pending.size() != before->mail->pending.size()))
         HE_DEBUG(2, Debug::Component::World, "Mail dispatch published inbox=%zu pending=%zu balance=%d",
-                 _state->messages.size(), _state->mail->pending.size(), _state->account.balance);
-    _state->randomSeed = d.after ? d.after->randomSeed : d.progress->random;
-    if (d.target && d.after) _state->hosts[*d.target].recentHacks = d.after->hosts[*d.target].recentHacks;
-    _security->_connection = std::move(d.connection);
-    _state->worldNextUpdate = d.after ? d.after->worldNextUpdate : d.progress->nextUpdate;
-    ++_security->_epoch;
-    if (d.lan) {
-        const auto previousPhase = _lanPursuit.phase;
-        _lanPursuit = d.lan->step.state;
-        if (d.lan->mission)
+                 state.messages.size(), state.mail->pending.size(), state.account.balance);
+}
+
+void SessionSecurityChange::Data::publishConnectionProgress(SessionState &state, LanPursuit &lanPursuit) noexcept {
+    state.randomSeed = after ? after->randomSeed : progress->random;
+    if (target && after) state.hosts[*target].recentHacks = after->hosts[*target].recentHacks;
+    owner->_connection = std::move(connection);
+    state.worldNextUpdate = after ? after->worldNextUpdate : progress->nextUpdate;
+    ++owner->_epoch;
+    if (lan) {
+        const auto previousPhase = lanPursuit.phase;
+        lanPursuit = lan->step.state;
+        if (lan->mission)
             HE_DEBUG(1, Debug::Component::Tracing,
                      "LAN administrator catch committed target=%s investigator=%u mission=%u attempt-date=%u",
-                     d.inputs.route.back().c_str(), d.lan->investigator, d.lan->mission, d.lan->date);
-        else if (previousPhase != _lanPursuit.phase)
+                     inputs.route.back().c_str(), lan->investigator, lan->mission, lan->date);
+        else if (previousPhase != lanPursuit.phase)
             HE_DEBUG(2, Debug::Component::Tracing, "LAN pursuit changed target=%s phase=%u node=%u",
-                     d.inputs.route.back().c_str(), static_cast<unsigned>(_lanPursuit.phase),
-                     _lanPursuit.administrator.value_or(0));
+                     inputs.route.back().c_str(), static_cast<unsigned>(lanPursuit.phase),
+                     lanPursuit.administrator.value_or(0));
     }
-    if (d.outcome == SecurityCaughtOutcome::Disconnect) {
-        endSecurityBypasses();
-        resetLanTraversal();
-        if (d.lan && d.lan->step.caught) _lanPursuit = {};
-        _state->route.swap(d.after->route);
-        _state->connected = false;
-        revokeAuthentication();
-    }
-    d.logTrace(previous, _security->_connection.get());
-    for (const auto &investigation : d.fileInvestigations) {
+}
+
+void SessionSecurityChange::Data::logInvestigations(const SessionState &state) const noexcept {
+    for (const auto &investigation : fileInvestigations) {
         if (investigation.result.newsPublished)
             HE_DEBUG(2, Debug::Component::Tracing,
                 "File-completion news committed source-mission=%u date=%u provider=%s",
-                investigation.sourceMission, _state->date, _security->_generation.provider().c_str());
+                investigation.sourceMission, state.date, owner->_generation.provider().c_str());
         constexpr std::array outcomes{"created", "trace-action", "chance", "duplicate", "declined"};
-        const auto outcome = static_cast<std::size_t>(investigation.result.outcome);
+        const auto outcomeIndex = static_cast<std::size_t>(investigation.result.outcome);
         HE_DEBUG(1, Debug::Component::Tracing,
             "%s investigation committed source-mission=%u target=%s outcome=%s mission=%u date=%u provider=%s",
             investigation.sourceType == 7 ? "Account-change" : "File-completion",
-            investigation.sourceMission, investigation.target.c_str(), outcome < outcomes.size() ? outcomes[outcome] : "unknown",
-            investigation.result.mission, _state->date, _security->_generation.provider().c_str());
+            investigation.sourceMission, investigation.target.c_str(), outcomeIndex < outcomes.size() ? outcomes[outcomeIndex] : "unknown",
+            investigation.result.mission, state.date, owner->_generation.provider().c_str());
     }
-    for (const auto &observation : d.breaches) {
-        std::visit([&](const auto &event) {
-            const auto &computer = d.before->companyWorld->computers[event.computer];
-            using Event = std::decay_t<decltype(event)>;
+    for (const auto &observation : breaches) {
+        std::visit([&](const auto &observed) {
+            const auto &computer = before->companyWorld->computers[observed.computer];
+            using Event = std::decay_t<decltype(observed)>;
             if constexpr (std::is_same_v<Event,SecurityLogFlag>) {
                 HE_DEBUG(2, Debug::Component::Tracing,
                     "Breach evidence committed target=%s slot=%d visible=%d->%d original=%d->%d copies=%s provider=%s",
-                    computer.address.c_str(),event.slot,event.previousVisible,event.value,event.previousOriginal,
-                    event.copies == SecurityLogCopies::Paired ? event.value : event.previousOriginal,
-                    event.copies == SecurityLogCopies::Paired ? "paired" : "visible",_security->_reset.provider().c_str());
+                    computer.address.c_str(),observed.slot,observed.previousVisible,observed.value,observed.previousOriginal,
+                    observed.copies == SecurityLogCopies::Paired ? observed.value : observed.previousOriginal,
+                    observed.copies == SecurityLogCopies::Paired ? "paired" : "visible",owner->_reset.provider().c_str());
             } else if constexpr (std::is_same_v<Event,SecurityLogUnavailable>) {
                 HE_DEBUG(3, Debug::Component::Tracing, "Breach logs unavailable target=%s scope=uncaptured provider=%s",
-                    computer.address.c_str(),_security->_reset.provider().c_str());
+                    computer.address.c_str(),owner->_reset.provider().c_str());
             } else if constexpr (std::is_same_v<Event,SecurityDeletionNews>) {
                 HE_DEBUG(2, Debug::Component::Tracing, "Deletion news committed target=%s date=%u provider=%s",
-                    computer.address.c_str(),event.news.date,event.provider.c_str());
+                    computer.address.c_str(),observed.news.date,observed.provider.c_str());
             } else if constexpr (std::is_same_v<Event,SecurityComputerRecovery>) {
                 HE_DEBUG(2, Debug::Component::Tracing,
                     "Offline recovery committed target=%s infection=%s report=%s date=%u provider=%s news-provider=%s",
-                    computer.address.c_str(), event.infected ?
-                        ((event.effects & SecurityRecoveryEffects::clearInfection) ? "cleared" : "retained") : "clean",
-                    event.news ? "published" : "skipped", _state->date,
-                    _security->_reset.provider().c_str(),event.news ? event.provider.c_str() : "none");
+                    computer.address.c_str(), observed.infected ?
+                        ((observed.effects & SecurityRecoveryEffects::clearInfection) ? "cleared" : "retained") : "clean",
+                    observed.news ? "published" : "skipped", state.date,
+                    owner->_reset.provider().c_str(),observed.news ? observed.provider.c_str() : "none");
             } else {
                 constexpr std::array outcomes{"created","trace-action","chance","duplicate","declined"};
-                const auto outcome = static_cast<std::size_t>(event.result.outcome);
+                const auto outcomeIndex = static_cast<std::size_t>(observed.result.outcome);
                 HE_DEBUG(1, Debug::Component::Tracing,
                     "Investigation admission committed target=%s slot=%d outcome=%s mission=%u date=%u provider=%s",
-                    computer.address.c_str(),event.slot,outcome < outcomes.size() ? outcomes[outcome] : "unknown",
-                    event.result.mission,_state->date,_security->_generation.provider().c_str());
-                if (event.result.newsPublished)
+                    computer.address.c_str(),observed.slot,outcomeIndex < outcomes.size() ? outcomes[outcomeIndex] : "unknown",
+                    observed.result.mission,state.date,owner->_generation.provider().c_str());
+                if (observed.result.newsPublished)
                     HE_DEBUG(2, Debug::Component::Tracing,
                         "Breach news committed target=%s slot=%d date=%u provider=%s",
-                        computer.address.c_str(),event.slot,_state->date,_security->_generation.provider().c_str());
+                        computer.address.c_str(),observed.slot,state.date,owner->_generation.provider().c_str());
                 HE_DEBUG(3, Debug::Component::Tracing,
                     "Investigation admission context target=%s trace-action=%d incident=%s news=%s",
-                    computer.address.c_str(),computer.security.action,event.result.reported ? "recorded" : "skipped",
-                    event.result.newsPublished ? "published" : "skipped");
+                    computer.address.c_str(),computer.security.action,observed.result.reported ? "recorded" : "skipped",
+                    observed.result.newsPublished ? "published" : "skipped");
             }
         },observation);
     }
-    for (const auto &dispatch : d.npcDispatches) {
+}
+
+void SessionSecurityChange::Data::logNpcEvents(const SessionState &state) const noexcept {
+    for (const auto &dispatch : npcDispatches) {
         HE_DEBUG(dispatch.mission ? 1 : 2,Debug::Component::Tracing,
             "NPC uptake committed investigator=%u mission=%u created=%d attempt-date=%u next-date=%u links-added=%zu codes-changed=%zu advance-known=%d advance=%d cohort=%zu offers=%zu provider=%s assignment=%s factory=%s event=%llu due=%u now=%u",
             dispatch.investigator,dispatch.mission,int(dispatch.created),dispatch.attemptDate,dispatch.nextDate,
             dispatch.linksAdded,dispatch.codesChanged,int(dispatch.advance.has_value()),dispatch.advance.value_or(0),
             dispatch.cohort,dispatch.offers,dispatch.provider.c_str(),
             dispatch.assignment.empty()?"none":dispatch.assignment.c_str(),dispatch.factory.empty()?"none":dispatch.factory.c_str(),
-            static_cast<unsigned long long>(dispatch.eventSequence),dispatch.scheduledDate,_state->date);
+            static_cast<unsigned long long>(dispatch.eventSequence),dispatch.scheduledDate,state.date);
     }
-    for (const auto &attempt : d.npcAttempts) {
+    for (const auto &attempt : npcAttempts) {
         if(attempt.connection) {
-            const auto &connection=*attempt.connection;
+            const auto &observedConnection=*attempt.connection;
             HE_DEBUG(2,Debug::Component::Tracing,"NPC connection committed investigator=%u hops=%zu cleanup-hop=%d edits=%zu appended=%zu computers-added=%zu provider=%s logs=%s factory=%s event=%llu",
-                attempt.investigator,connection.route.size(),connection.cleanupHop,connection.edits,connection.appended,connection.computersAdded,
-                connection.provider.c_str(),connection.logs.c_str(),connection.factory.empty()?"none":connection.factory.c_str(),
+                attempt.investigator,observedConnection.route.size(),observedConnection.cleanupHop,observedConnection.edits,observedConnection.appended,observedConnection.computersAdded,
+                observedConnection.provider.c_str(),observedConnection.logs.c_str(),observedConnection.factory.empty()?"none":observedConnection.factory.c_str(),
                 static_cast<unsigned long long>(attempt.eventSequence));
-            for(std::size_t hop=0;hop<connection.route.size();++hop)
-                HE_DEBUG(2,Debug::Component::Tracing,"NPC connection hop progress=%zu/%zu host=%s",hop+1,connection.route.size(),connection.route[hop].c_str());
+            for(std::size_t hop=0;hop<observedConnection.route.size();++hop)
+                HE_DEBUG(2,Debug::Component::Tracing,"NPC connection hop progress=%zu/%zu host=%s",hop+1,observedConnection.route.size(),observedConnection.route[hop].c_str());
         }
         for (const auto &observation : attempt.trace) {
             if (const auto *recovery = std::get_if<LogTraceRecovery>(&observation)) {
@@ -2791,12 +2817,12 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
                 HE_DEBUG(2,Debug::Component::Tracing,"NPC trace lookup slot=%d stop=%s steps=%zu",
                     lookup->slot,logTraceStopName(lookup->stop).data(),lookup->steps.size());
                 std::size_t hop = 0;
-                const auto address = [&](const std::string &value) { return _state->findHost(value) ? value.c_str() : "<unavailable>"; };
+                const auto address = [&](const std::string &value) { return state.findHost(value) ? value.c_str() : "<unavailable>"; };
                 for (const auto &step : lookup->steps) {
-                    const auto outcome = step.outcome == LogTraceOutcome::Origin ? "origin" : step.outcome == LogTraceOutcome::Follow ? "follow" :
+                    const auto hopOutcome = step.outcome == LogTraceOutcome::Origin ? "origin" : step.outcome == LogTraceOutcome::Follow ? "follow" :
                         step.outcome == LogTraceOutcome::Gateway ? "gateway" : "missing";
                     HE_DEBUG(2,Debug::Component::Tracing,"NPC trace hop progress=%zu/%zu bank=%s destination=%s next=%s slot=%d outcome=%s",
-                        ++hop,lookup->steps.size(),address(step.bank),address(step.destination),step.outcome == LogTraceOutcome::Follow ? address(step.next) : "-",step.slot,outcome);
+                        ++hop,lookup->steps.size(),address(step.bank),address(step.destination),step.outcome == LogTraceOutcome::Follow ? address(step.next) : "-",step.slot,hopOutcome);
                     for (const auto &recovery : step.recoveries)
                         HE_DEBUG(2,Debug::Component::Tracing,"NPC trace hop recovery slot=%d kind=%s changed=%d",recovery.slot,
                             recovery.kind == LogRecoveryKind::Marker ? "marker" : "modified",int(recovery.changed));
@@ -2821,45 +2847,86 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         HE_DEBUG(1,Debug::Component::Tracing,"NPC attempt committed investigator=%u mission=%u target=%s outcome=%s culprit-index=%d slot=%d provider=%s admission=%s event=%llu due=%u now=%u policy=%s consumed=%d files-removed=%zu completion=%s investigation=%u news=%d completion-provider=%s caught=%d settlement=%s settlement-provider=%s",
             attempt.investigator,attempt.mission,attempt.target.c_str(),npcAttemptOutcomeName(attempt.outcome).data(),attempt.culprit,attempt.slot,
             attempt.provider.empty()?"none":attempt.provider.c_str(),attempt.admission.empty()?"none":attempt.admission.c_str(),
-            static_cast<unsigned long long>(attempt.eventSequence),attempt.scheduledDate,_state->date,attempt.policy.empty()?"none":attempt.policy.c_str(),
+            static_cast<unsigned long long>(attempt.eventSequence),attempt.scheduledDate,state.date,attempt.policy.empty()?"none":attempt.policy.c_str(),
             int(attempt.consumed),attempt.filesRemoved,attempt.completed&&completionIndex<completionOutcomes.size()?completionOutcomes[completionIndex]:"none",
             attempt.completion.mission,int(attempt.completion.newsPublished),attempt.completionProvider.empty()?"none":attempt.completionProvider.c_str(),int(attempt.caught),settlement,
             attempt.settlementProvider.empty()?"none":attempt.settlementProvider.c_str());
     }
-    if (!d.expiredFines.empty()) {
+}
+
+void SessionSecurityChange::Data::logWorldOutcomes(const SessionState &state) const noexcept {
+    if (!expiredFines.empty()) {
         HE_DEBUG(1, Debug::Component::Tracing,
             "Fine expiry published removed=%zu legal-requests=%zu game-date=%u provider=%s failure-provider=%s",
-            d.expiredFines.size(), d.fineRequests, _state->date,
-            d.fineExpiryProvider.c_str(), d.fineFailureProvider.c_str());
-        for (const auto id : d.expiredFines)
-            HE_DEBUG(2, Debug::Component::Tracing, "Fine expiry committed id=%u game-date=%u", id, _state->date);
+            expiredFines.size(), fineRequests, state.date,
+            fineExpiryProvider.c_str(), fineFailureProvider.c_str());
+        for (const auto id : expiredFines)
+            HE_DEBUG(2, Debug::Component::Tracing, "Fine expiry committed id=%u game-date=%u", id, state.date);
     }
-    for (const auto &operation : d.logs) {
-        const auto event = operation.event == AccessLogEvent::Connect ? "connect" :
+    for (const auto &operation : logs) {
+        const auto eventName = operation.event == AccessLogEvent::Connect ? "connect" :
                            operation.event == AccessLogEvent::Login ? "login" :
                            operation.event == AccessLogEvent::Password ? "password" :
                            operation.event == AccessLogEvent::Console ? "console" : operation.event == AccessLogEvent::FileServer ? "file-server" : "disconnect";
         HE_DEBUG(2, Debug::Component::Tracing,
             "Access logs committed event=%s target=%s appended=%zu marked=%zu scope=%s provider=%s",
-            event, operation.target.c_str(), operation.appended, operation.marked,
-            operation.handled ? "handled" : "unavailable", _security->_logs.provider().c_str());
+            eventName, operation.target.c_str(), operation.appended, operation.marked,
+            operation.handled ? "handled" : "unavailable", owner->_logs.provider().c_str());
     }
-    for (const auto id : d.plot.expiredSpecialAssignments)
+    for (const auto id : plot.expiredSpecialAssignments)
         HE_DEBUG(1, Debug::Component::Mission, "Campaign assignment expired id=%u", id);
-    for (const auto id : d.expiredContributions)
+    for (const auto id : expiredContributions)
         HE_DEBUG(1, Debug::Component::Mission, "Authored assignment expired id=%u", id);
-    if (d.completed) {
-        for (const auto &mission : d.before->missions)
-            if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end() &&
-                std::ranges::find(d.expiredFines, mission.id) == d.expiredFines.end() &&
-                std::ranges::find(d.expiredContributions, mission.id) == d.expiredContributions.end() &&
-                std::ranges::find(d.plot.expiredSpecialAssignments, mission.id) == d.plot.expiredSpecialAssignments.end())
+    if (completed) {
+        for (const auto &mission : before->missions)
+            if (std::ranges::find(state.missions, mission.id, &SessionMission::id) == state.missions.end() &&
+                std::ranges::find(expiredFines, mission.id) == expiredFines.end() &&
+                std::ranges::find(expiredContributions, mission.id) == expiredContributions.end() &&
+                std::ranges::find(plot.expiredSpecialAssignments, mission.id) == plot.expiredSpecialAssignments.end())
                 HE_DEBUG(1, Debug::Component::Mission, "Mission completed id=%u", mission.id);
         HE_DEBUG(1, Debug::Component::Mission, "Mission outcomes committed completed=%u remaining=%zu uplink-score=%d neuromancer-score=%d rank=%u credit=%u",
-                 d.completed, _state->missions.size(), _state->mail ? _state->mail->uplinkScore : 0,
-                 _state->mail ? _state->mail->neuromancerScore : 0, _state->uplinkRating, _state->creditRating);
+                 completed, state.missions.size(), state.mail ? state.mail->uplinkScore : 0,
+                 state.mail ? state.mail->neuromancerScore : 0, state.uplinkRating, state.creditRating);
     }
-    if (!_state->obituary) _revelationReleases += d.plot.revelationReleases;
+}
+
+void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
+    auto &data = *change._data;
+    if (data.bankBinding) {
+        data.publishBankBinding(*_state);
+        change._data.reset();
+        return;
+    }
+
+    const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
+    data.publishComputerLogs(*_state);
+    if (data.computers) {
+        data.publishComputers(*_state);
+        _authentication->commitWorld(data.computers->authority);
+        if (data.computers->score)
+            _state->highSecurityHacks = data.after->highSecurityHacks;
+        if (data.computers->revokeAccess && data.outcome != SecurityCaughtOutcome::Disconnect)
+            revokeAuthentication();
+    }
+    if (data.world)
+        data.publishWorld(*_state);
+    data.publishSharedWorld(*_state);
+    data.logWorldTick(*_state);
+    data.publishConnectionProgress(*_state, _lanPursuit);
+    if (data.outcome == SecurityCaughtOutcome::Disconnect) {
+        endSecurityBypasses();
+        resetLanTraversal();
+        if (data.lan && data.lan->step.caught) _lanPursuit = {};
+        _state->route.swap(data.after->route);
+        _state->connected = false;
+        revokeAuthentication();
+    }
+
+    data.logTrace(previous, _security->_connection.get());
+    data.logInvestigations(*_state);
+    data.logNpcEvents(*_state);
+    data.logWorldOutcomes(*_state);
+    if (!_state->obituary) _revelationReleases += data.plot.revelationReleases;
     change._data.reset();
 }
 } // namespace HackerElite
