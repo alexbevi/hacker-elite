@@ -166,6 +166,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if(name=="absent-role")session.state()->socialSecurity->host.reset();
         const auto user=custom || readOnly ? "readonly" : "readwrite", code=custom || readOnly ? "ro" : "rw";
         if (!restart) {
+            auto &state = *session.state();
+            auto &schedule = *state.worldSchedule;
+            // The isolated social world lacks the person factory resources for NPC dispatch.
+            std::erase_if(schedule.events, [](const auto &event) {
+                return event.kind == WorldEventKind::NpcMissionDispatch;
+            });
+            schedule.insert(WorldEventKind::NpcMissionDispatch, state.date + 7 * 86400);
             session.state()->links.push_back(address);session.state()->codes.push_back({address,userIdAccessCode(user,code)});
             auto &computers=session.state()->companyWorld->computers;
             auto &bank=std::ranges::find(computers,address,&SessionComputer::address)->records;
