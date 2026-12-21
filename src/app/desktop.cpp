@@ -435,8 +435,6 @@ void Desktop::prepareAction(PageAction action, FailureRoute &failure) {
 
     if (source == "bank")
         failure = FailureRoute::Bank;
-    else if (source == "software-market" || source == "stock-registration")
-        failure = FailureRoute::Desktop;
     prepareNavigation(source, action.action);
 }
 void Desktop::prepareAction(CompanyContactPage::Request, FailureRoute &failure) {
@@ -1012,6 +1010,132 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     else
         stageMessage(std::string(prefix) + "unavailable");
 }
+void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
+    using enum RemoteMenuReturn;
+    if (action == SoftwareMarket)
+        failure = FailureRoute::Desktop;
+
+    const auto connected = [&] { return _session->state()->connected; };
+    const auto internalPage = [&](const auto &page) {
+        return connected() && page && destination() == "internal-services";
+    };
+    bool current = false;
+    switch (action) {
+    case LinkList:
+        if (!_links || _links->source() == Links::Source::Saved)
+            throw std::runtime_error("Remote Links close requires its current source");
+        if (_links->source() == Links::Source::Directory) {
+            _effect = Effect::PublicService;
+        } else {
+            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
+            _effect = Effect::RemoteMenu;
+        }
+        return;
+    case StockQuotes:
+        if (!_stockQuotes || !connected() || destination() != "stock-market")
+            throw std::runtime_error("Stock quotes return requires its current connection");
+        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
+        _effect = Effect::RemoteMenu;
+        return;
+    case HostRecords:
+        if (!_hostRecords || !connected())
+            throw std::runtime_error("Host records return requires its current connection");
+        if (destination() == "bank-public") {
+            _nextServiceAccess = serviceAdministrationAccess();
+            _effect = Effect::PublicAdministration;
+        } else if (destination() == "company-internal") {
+            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
+            _effect = Effect::RemoteMenu;
+        } else {
+            throw std::runtime_error("Host records return requires a company or bank menu");
+        }
+        return;
+    case Files:
+        if (destination() == "internal-services") {
+            if (!_files || !_session->remotePrincipal())
+                throw std::logic_error("Internal Services files require their current administrator grant");
+            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
+            _effect = Effect::Administration;
+            return;
+        }
+        if (destination() == "plot-personal") {
+            const auto *principal = _session->remotePrincipal();
+            if (!_files || !principal)
+                throw std::logic_error("Personal files return requires its current connection");
+            _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
+                _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
+            _effect = Effect::PublicService;
+            return;
+        }
+        current = connected() && _files && (destination() == "test-machine" || destination() == "company-internal" ||
+                                            destination() == "mainframe" || _session->lanMainServerPage());
+        break;
+    case Logs:
+        current = connected() && _logs;
+        break;
+    case Console:
+        current = connected() && _console;
+        break;
+    case Criminal:
+        current = connected() && _criminalRecords && destination() == "criminal";
+        break;
+    case Academic:
+    case SocialSecurity:
+        current = connected() && _records && destination() == (action == Academic ? "academic" : "social-security");
+        break;
+    case GatewayCatalogue:
+        current = internalPage(_gateways);
+        break;
+    case Help:
+        current = internalPage(_help);
+        break;
+    case News:
+        current = internalPage(_news);
+        break;
+    case MissionBoard:
+        current = internalPage(_board);
+        break;
+    case SoftwareMarket:
+        current = internalPage(_market);
+        break;
+    case HardwareMarket:
+        current = internalPage(_hardwareMarket);
+        break;
+    }
+    if (!current)
+        throw std::runtime_error("Remote menu return requires its current connection");
+
+    if (action == Logs && (destination() == "internic" || destination() == "bank-public")) {
+        _nextServiceAccess = serviceAdministrationAccess();
+        _effect = Effect::PublicAdministration;
+        return;
+    }
+    if (action == Logs && destination() == "stock-market") {
+        const bool admin = _session->permitsRemote(RemoteOperation::AdministerHost);
+        _nextRemoteAccess = remoteMenuAccess(admin ? RemoteComputerPage::Entry::Administration :
+                                                     RemoteComputerPage::Entry::UserId);
+        _effect = admin ? Effect::Administration : Effect::RemoteMenu;
+        return;
+    }
+    if ((action == Logs || action == Console) &&
+        (destination() == "company-internal" || destination() == "internal-services")) {
+        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
+        _effect = Effect::Administration;
+        return;
+    }
+    if (const auto *principal = _session->remotePrincipal()) {
+        RemoteMenuAccess access{*principal, {}};
+        for (const auto operation : remoteComputerOperations(
+                 *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
+            access.permitted.push_back(_session->permitsRemote(operation));
+        _nextRemoteAccess = std::move(access);
+    } else if (const auto *node = _session->lanMainServerPage();
+               node && _session->retainsLanPage(node->id) && (action == Files || action == Logs || action == Console)) {
+        const auto operations = remoteComputerOperations(RemoteComputerKind::LanMainServer, false);
+        _nextRemoteAccess = RemoteMenuAccess{std::nullopt, std::vector<bool>(operations.size(), false)};
+    }
+    _effect = Effect::RemoteMenu;
+}
 void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
     if (source == "entry") {
         if (!_candidate)
@@ -1122,85 +1246,6 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
             throw std::logic_error("LAN node password requires its current node");
         _effect = Effect::PasswordScreen;
-    } else if (source == "remote-links" && action == "close") {
-        if (!_links || _links->source() == Links::Source::Saved)
-            throw std::runtime_error("Remote Links close requires its current source");
-        if (_links->source() == Links::Source::Directory) {
-            _effect = Effect::PublicService;
-        } else {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-            _effect = Effect::RemoteMenu;
-        }
-    } else if (source == "stock-quotes" && action == "menu") {
-        if (!_stockQuotes || !_session->state()->connected || destination() != "stock-market")
-            throw std::runtime_error("Stock quotes return requires its current connection");
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-        _effect = Effect::RemoteMenu;
-    } else if (source == "host-records" && action == "menu") {
-        if (!_hostRecords || !_session->state()->connected)
-            throw std::runtime_error("Host records return requires its current connection");
-        if (destination() == "bank-public") {
-            _nextServiceAccess = serviceAdministrationAccess();
-            _effect = Effect::PublicAdministration;
-        } else if (destination() == "company-internal") {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-            _effect = Effect::RemoteMenu;
-        } else throw std::runtime_error("Host records return requires a company or bank menu");
-    } else if (source == "file-server" && action == "menu" && destination() == "internal-services") {
-        if (!_files || !_session->remotePrincipal())
-            throw std::logic_error("Internal Services files require their current administrator grant");
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
-        _effect = Effect::Administration;
-    } else if (source == "file-server" && action == "menu" && destination() == "plot-personal") {
-        const auto *principal = _session->remotePrincipal();
-        if (!_files || !principal) throw std::logic_error("Personal files return requires its current connection");
-        _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
-            _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
-        _effect = Effect::PublicService;
-    } else if ((source == "hardware-market" || source == "software-market" || source == "file-server" || source == "logs" || source == "console" || source == "mission-board" ||
-                source == "help" || source == "news" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
-               action == "menu") {
-        if (!_session->state()->connected ||
-            (source == "console" ? !_console : source == "logs" ? !_logs
-             : source == "criminal" ? (!_criminalRecords || destination() != source)
-             : source == "academic" || source == "social-security" ? (!_records || destination() != source)
-             : source == "gateway-catalogue" ? (!_gateways || destination() != "internal-services")
-             : source == "help"            ? (!_help || destination() != "internal-services")
-             : source == "news"            ? (!_news || destination() != "internal-services")
-             : source == "mission-board"   ? (!_board || destination() != "internal-services")
-             : source == "software-market" ? (!_market || destination() != "internal-services")
-             : source == "hardware-market" ? (!_hardwareMarket || destination() != "internal-services")
-                                           : (!_files || (destination() != "test-machine" && destination() != "company-internal" && destination() != "mainframe" && !_session->lanMainServerPage()))))
-            throw std::runtime_error("Remote menu return requires its current connection");
-        if (source=="logs" && (destination()=="internic" || destination()=="bank-public")) {
-            _nextServiceAccess=serviceAdministrationAccess();
-            _effect=Effect::PublicAdministration;
-            return;
-        }
-        if (source == "logs" && destination() == "stock-market") {
-            const bool admin = _session->permitsRemote(RemoteOperation::AdministerHost);
-            _nextRemoteAccess = remoteMenuAccess(admin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId);
-            _effect = admin ? Effect::Administration : Effect::RemoteMenu;
-            return;
-        }
-        if ((source == "logs" || source == "console") && (destination() == "company-internal" || destination() == "internal-services")) {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
-            _effect = Effect::Administration;
-            return;
-        }
-        if (const auto *principal=_session->remotePrincipal()) {
-            RemoteMenuAccess access{*principal,{}};
-            for (const auto operation:remoteComputerOperations(
-                     *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
-                access.permitted.push_back(_session->permitsRemote(operation));
-            _nextRemoteAccess=std::move(access);
-        } else if (const auto *node = _session->lanMainServerPage();
-                   node && _session->retainsLanPage(node->id) &&
-                   (source == "file-server" || source == "logs" || source == "console")) {
-            const auto operations = remoteComputerOperations(RemoteComputerKind::LanMainServer, false);
-            _nextRemoteAccess = RemoteMenuAccess{std::nullopt, std::vector<bool>(operations.size(), false)};
-        }
-        _effect = Effect::RemoteMenu;
     } else if (source == "public-server") {
         if (!_session->state()->connected || destination() != "public-server")
             throw std::runtime_error("Public navigation requires the connected public server");
@@ -3337,14 +3382,14 @@ void Desktop::consume(std::uint32_t now) {
             record("desktop.hardware-market", *error);
             _marketFailure = true;
         }
-        if (_hardwareMarket->takeMenuRequest()) request("hardware-market", "menu", now);
+        if (_hardwareMarket->takeMenuRequest()) request(RemoteMenuReturn::HardwareMarket, now);
     }
     if (_gateways) {
         if (auto error = _gateways->takeError()) {
             record("desktop.gateway-catalogue", *error);
             _gatewayCatalogueFailure = true;
         }
-        if (_gateways->takeMenuRequest()) request("gateway-catalogue", "menu", now);
+        if (_gateways->takeMenuRequest()) request(RemoteMenuReturn::GatewayCatalogue, now);
     }
     if (_help) {
         if (auto error = _help->takeError()) { record("desktop.help", *error); _helpFailure = true; }
@@ -3356,14 +3401,14 @@ void Desktop::consume(std::uint32_t now) {
                 _mailFailure = true;
             }
         }
-        if (_help->takeMenuRequest()) request("help", "menu", now);
+        if (_help->takeMenuRequest()) request(RemoteMenuReturn::Help, now);
     }
     if (_news) {
         if (auto error = _news->takeError()) {
             record("desktop.news", *error);
             _newsFailure = true;
         }
-        if (_news->takeMenuRequest()) request("news", "menu", now);
+        if (_news->takeMenuRequest()) request(RemoteMenuReturn::News, now);
     }
     if (_board) {
         if (auto id = _board->takeAcceptRequest()) {
@@ -3379,7 +3424,7 @@ void Desktop::consume(std::uint32_t now) {
         }
         if (_board) {
             if (auto error = _board->takeError()) { record("desktop.mission-board", *error); _boardFailure = true; }
-            if (_board->takeMenuRequest()) request("mission-board", "menu", now);
+            if (_board->takeMenuRequest()) request(RemoteMenuReturn::MissionBoard, now);
         }
     }
     if (_contact) {
@@ -3389,19 +3434,21 @@ void Desktop::consume(std::uint32_t now) {
     if (_criminalRecords) {
         if (auto error=_criminalRecords->takeError()) { record("desktop.criminal-records",*error); _fileFailure=true; }
         if (_criminalRecords->takeTaskRevealRequest()) _attachTaskViews=true;
-        if (_criminalRecords->takeMenuRequest()) request("criminal","menu",now);
+        if (_criminalRecords->takeMenuRequest()) request(RemoteMenuReturn::Criminal, now);
     }
     if (_records) {
         if (auto error=_records->takeError()) { record("desktop.records",*error); _fileFailure=true; }
-        if (_records->takeMenuRequest()) request(_records->kind()==PersonRecordKind::Academic?"academic":"social-security","menu",now);
+        if (_records->takeMenuRequest())
+            request(_records->kind() == PersonRecordKind::Academic ? RemoteMenuReturn::Academic :
+                                                                    RemoteMenuReturn::SocialSecurity, now);
     }
     if (_hostRecords) {
         if (auto error=_hostRecords->takeError()) { record("desktop.host-records",*error); _fileFailure=true; }
-        if (_hostRecords->takeMenuRequest()) request("host-records","menu",now);
+        if (_hostRecords->takeMenuRequest()) request(RemoteMenuReturn::HostRecords, now);
     }
     if (_stockQuotes) {
         if (auto error = _stockQuotes->takeError()) { record("desktop.stock-market", *error); _fileFailure = true; }
-        if (_stockQuotes->takeMenuRequest()) request("stock-quotes", "menu", now);
+        if (_stockQuotes->takeMenuRequest()) request(RemoteMenuReturn::StockQuotes, now);
     }
     if (_registration)
         if (const auto action = _registration->takeRequest())
@@ -3413,26 +3460,35 @@ void Desktop::consume(std::uint32_t now) {
     if (_console) {
         if (auto error=_console->takeError()) { record("desktop.console",*error); _consoleFailure=true; }
         if (auto change = _console->takeDisconnection()) publishConsoleDisconnection(*change);
-        else if (auto action=_console->takeRequest())
-            request(*action==ConsoleNavigation::Menu ? "console" : "map",*action==ConsoleNavigation::Menu ? "menu" : "disconnect",now);
+        else if (auto action = _console->takeRequest()) {
+            if (*action == ConsoleNavigation::Menu)
+                request(RemoteMenuReturn::Console, now);
+            else
+                request("map", "disconnect", now);
+        }
     }
     if (_logs) {
         if (auto error = _logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
-        if (_logs->takeMenuRequest()) request(_logs->isStatement() ? "bank" : "logs", "menu", now);
+        if (_logs->takeMenuRequest()) {
+            if (_logs->isStatement())
+                request("bank", "menu", now);
+            else
+                request(RemoteMenuReturn::Logs, now);
+        }
     }
     if (_files) {
         if (auto error = _files->takeError()) {
             record("desktop.file-server", *error);
             _fileFailure = true;
         }
-        if (_files->takeMenuRequest()) request("file-server", "menu", now);
+        if (_files->takeMenuRequest()) request(RemoteMenuReturn::Files, now);
     }
     if (_market) {
         if (auto error=_market->takeError()) {
             record("desktop.software-market",*error);
             _marketFailure=true;
         }
-        if (_market->takeMenuRequest()) request("software-market","menu",now);
+        if (_market->takeMenuRequest()) request(RemoteMenuReturn::SoftwareMarket, now);
     }
     if (_computer) {
         if (auto error = _computer->takeError())
@@ -3576,7 +3632,8 @@ void Desktop::consume(std::uint32_t now) {
     if (_links) {
         if (auto request = _links->takeRequest())
             requestLink(std::move(*request), now);
-        if (_links && _links->takeCloseRequest()) request("remote-links","close",now);
+        if (_links && _links->takeCloseRequest())
+            request(RemoteMenuReturn::LinkList, now);
     }
     if (_public) {
         if (auto error = _public->takeError())

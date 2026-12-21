@@ -213,10 +213,14 @@ private:
     struct PasswordSubmission { std::string attempt; };
     struct VoiceAccess {};
     enum class RemotePageRequest { UserId, MainMenu };
+    enum class RemoteMenuReturn {
+        LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
+        GatewayCatalogue, Help, News, MissionBoard, SoftwareMarket, HardwareMarket
+    };
     using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, RemotePageRequest, AgentRegistration,
-                                           RemoteOperation>;
+                                           RemoteOperation, RemoteMenuReturn>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void prepareAction(PageAction action, FailureRoute &failure);
     void prepareAction(CompanyContactPage::Request action, FailureRoute &failure);
@@ -229,6 +233,7 @@ private:
     void prepareAction(RemotePageRequest action, FailureRoute &failure);
     void prepareAction(const AgentRegistration &credentials, FailureRoute &failure);
     void prepareAction(RemoteOperation operation, FailureRoute &failure);
+    void prepareAction(RemoteMenuReturn action, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation);

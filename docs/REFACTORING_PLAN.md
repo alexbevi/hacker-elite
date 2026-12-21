@@ -13,9 +13,10 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Navigation.** Keep return requests from remote pages typed and preserve
-  retained LAN choices, authority checks and source recovery. Continue with
-  banking and connections, removing redundant staging and string conversions.
+- **Navigation.** Keep bank menu and Finance account requests typed. Check
+  account selection, loan and statement access, and failed view preparation.
+  Finish the remaining gateway, map and connection routes, then remove the
+  string-based dispatch path.
 - **Session writes.** Move mail deletion and then rankings RNG publication behind
   checked [session operations](../src/game/game_session.h). Reject stale identity,
   route or grant changes. Failed presentation must leave the RNG unchanged.
