@@ -13,10 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Reduce duplication
 
-- **Pack requirements.** Consolidate common dependencies in the
-  [manifest loader](../src/content/content_pack.cpp). Name the catalog-only
-  mission-generation v25 exception explicitly. Check accepted packs, missing
-  prerequisites, duplicate features and the adjacent versions.
 - **Revelation Tracker.** Remove the [window's](../src/ui/revelation_tracker_window.cpp)
   dependency on application login data. Supply the report separately from the
   controls. Check missing, empty and changing reports, close and selection.

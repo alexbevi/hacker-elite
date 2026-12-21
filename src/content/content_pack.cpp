@@ -12,8 +12,8 @@
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
 #include <set>
-#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -676,62 +676,76 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         fail(context, "requires must include catalogs-v1");
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
+    const auto requireGameplay = [&](std::initializer_list<const char *> orderedFeatures) {
+        if (gameplay)
+            return;
+        for (const auto *feature : orderedFeatures)
+            if (features.contains(feature))
+                fail(context, std::string(feature) + " requires behaviors-v1");
+    };
     const bool missionContributions = features.contains("mission-contributions-v1");
     if (manifest.contains("missions") != missionContributions || (missionContributions && !gameplay))
         fail(context, "missions and mission-contributions-v1 require each other and behaviors-v1");
-    if (features.contains("optional-exports-v1") && !gameplay) fail(context, "optional-exports-v1 requires behaviors-v1");
-    if (features.contains("mission-contact-v2") && !gameplay) fail(context, "mission-contact-v2 requires behaviors-v1");
-    if (features.contains("mission-contact-facts-v1") && !gameplay) fail(context, "mission-contact-facts-v1 requires behaviors-v1");
-    if (features.contains("mission-expiry-v1") && !gameplay) fail(context, "mission-expiry-v1 requires behaviors-v1");
+    requireGameplay({
+        "optional-exports-v1",
+        "mission-contact-v2",
+        "mission-contact-facts-v1",
+        "mission-expiry-v1",
+    });
     if (features.contains("campaign-state-text-v1") && !(gameplay && features.contains("campaign-state-v1")))
         fail(context, "campaign-state-text-v1 requires behaviors-v1 and campaign-state-v1");
     if (features.contains("world-housekeeping-v1") && !features.contains("mission-expiry-v1"))
         fail(context, "world-housekeeping-v1 requires mission-expiry-v1");
-    if (features.contains("rating-change-v1") && !gameplay) fail(context, "rating-change-v1 requires behaviors-v1");
-    if (features.contains("caught-immediate-v2") && !gameplay) fail(context, "caught-immediate-v2 requires behaviors-v1");
-    if (features.contains("incoming-mail-v1") && !gameplay) fail(context, "incoming-mail-v1 requires behaviors-v1");
-    if (features.contains("actor-history-preservation-v1") && !gameplay) fail(context, "actor-history-preservation-v1 requires behaviors-v1");
-    if (features.contains("actor-connections-v1") && !gameplay) fail(context, "actor-connections-v1 requires behaviors-v1");
-    if (features.contains("person-legal-v1") && !gameplay) fail(context, "person-legal-v1 requires behaviors-v1");
-    if (features.contains("actor-ratings-v1") && !gameplay) fail(context, "actor-ratings-v1 requires behaviors-v1");
-    if (features.contains("actor-world-v1") && !gameplay) fail(context, "actor-world-v1 requires behaviors-v1");
-    if (features.contains("player-financial-v1") && !gameplay) fail(context, "player-financial-v1 requires behaviors-v1");
-    if (features.contains("player-runtime-v1") && !gameplay) fail(context, "player-runtime-v1 requires behaviors-v1");
-    if (features.contains("obituary-v1") && !gameplay) fail(context, "obituary-v1 requires behaviors-v1");
-    if (features.contains("world-mail-v12") && !gameplay) fail(context, "world-mail-v12 requires behaviors-v1");
-    if (features.contains("world-mail-v11") && !gameplay) fail(context, "world-mail-v11 requires behaviors-v1");
-    if (features.contains("bank-robbery-v1") && !gameplay) fail(context, "bank-robbery-v1 requires behaviors-v1");
-    if (features.contains("bank-robbery-admission-v1") && !gameplay) fail(context, "bank-robbery-admission-v1 requires behaviors-v1");
-    if (features.contains("bank-robbery-outcome-v1") && !gameplay) fail(context, "bank-robbery-outcome-v1 requires behaviors-v1");
-    if (features.contains("fine-expiry-v2") && !gameplay) fail(context, "fine-expiry-v2 requires behaviors-v1");
-    if (features.contains("fine-failure-v1") && !gameplay) fail(context, "fine-failure-v1 requires behaviors-v1");
-    if (features.contains("fine-payment-v1") && !gameplay) fail(context, "fine-payment-v1 requires behaviors-v1");
-    if (features.contains("player-balance-change-v1") && !gameplay) fail(context, "player-balance-change-v1 requires behaviors-v1");
-    if (features.contains("fine-assignment-v1") && !gameplay) fail(context, "fine-assignment-v1 requires behaviors-v1");
-    if (features.contains("fine-mission-v2") && !gameplay) fail(context, "fine-mission-v2 requires behaviors-v1");
-    if (features.contains("caught-response-v3") && !gameplay) fail(context, "caught-response-v3 requires behaviors-v1");
-    if (features.contains("caught-legal-v1") && !gameplay) fail(context, "caught-legal-v1 requires behaviors-v1");
-    if (features.contains("gateway-seizure-v2") && !gameplay) fail(context, "gateway-seizure-v2 requires behaviors-v1");
+    requireGameplay({
+        "rating-change-v1",
+        "caught-immediate-v2",
+        "incoming-mail-v1",
+        "actor-history-preservation-v1",
+        "actor-connections-v1",
+        "person-legal-v1",
+        "actor-ratings-v1",
+        "actor-world-v1",
+        "player-financial-v1",
+        "player-runtime-v1",
+        "obituary-v1",
+        "world-mail-v12",
+        "world-mail-v11",
+        "bank-robbery-v1",
+        "bank-robbery-admission-v1",
+        "bank-robbery-outcome-v1",
+        "fine-expiry-v2",
+        "fine-failure-v1",
+        "fine-payment-v1",
+        "player-balance-change-v1",
+        "fine-assignment-v1",
+        "fine-mission-v2",
+        "caught-response-v3",
+        "caught-legal-v1",
+        "gateway-seizure-v2",
+    });
     if (!gameplay) {
-        // Preserve the existing allowance for a catalog-only pack declaring v25 alone.
-        for (const auto feature : std::span(missionGenerationFeatures).first(missionGenerationFeatures.size() - 1))
-            if (features.contains(std::string(feature))) fail(context, std::string(feature) + " requires behaviors-v1");
+        for (const auto feature : missionGenerationFeatures) {
+            if (feature != "mission-generation-v25" && features.contains(std::string(feature)))
+                fail(context, std::string(feature) + " requires behaviors-v1");
+        }
     }
-    if (features.contains("all-theft-generation-v1") && !gameplay) fail(context, "all-theft-generation-v1 requires behaviors-v1");
-    if (features.contains("all-deletion-generation-v1") && !gameplay) fail(context, "all-deletion-generation-v1 requires behaviors-v1");
-    if (features.contains("computer-destruction-news-v1") && !gameplay) fail(context, "computer-destruction-news-v1 requires behaviors-v1");
-    if (features.contains("security-offline-recovery-v1") && !gameplay) fail(context, "security-offline-recovery-v1 requires behaviors-v1");
-    if (features.contains("security-offline-recovery-v2") && !gameplay) fail(context, "security-offline-recovery-v2 requires behaviors-v1");
-    if (features.contains("security-offline-recovery-v3") && !gameplay) fail(context, "security-offline-recovery-v3 requires behaviors-v1");
-    if (features.contains("all-deletion-news-v1") && !gameplay) fail(context, "all-deletion-news-v1 requires behaviors-v1");
-    if (features.contains("file-server-v1") && !gameplay) fail(context, "file-server-v1 requires behaviors-v1");
-    if (features.contains("lan-factory-v1") && !gameplay) fail(context, "lan-factory-v1 requires behaviors-v1");
+    requireGameplay({
+        "all-theft-generation-v1",
+        "all-deletion-generation-v1",
+        "computer-destruction-news-v1",
+        "security-offline-recovery-v1",
+        "security-offline-recovery-v2",
+        "security-offline-recovery-v3",
+        "all-deletion-news-v1",
+        "file-server-v1",
+        "lan-factory-v1",
+    });
     if (features.contains("lan-link-anchors-v1") && !features.contains("lan-factory-v1"))
         fail(context, "lan-link-anchors-v1 requires lan-factory-v1");
-    if (features.contains("authored-lan-opening-v1") && !gameplay) fail(context, "authored-lan-opening-v1 requires behaviors-v1");
+    requireGameplay({"authored-lan-opening-v1"});
     if (features.contains("authored-main-server-security-v1") && !features.contains("authored-lan-opening-v1"))
         fail(context, "authored-main-server-security-v1 requires authored-lan-opening-v1");
-    if (features.contains("plot-companies-v1") && !gameplay) fail(context, "plot-companies-v1 requires behaviors-v1");
+    requireGameplay({"plot-companies-v1"});
     const auto sceneVersion = plotSceneVersion(features);
     const bool sceneVersion41 = features.contains("plot-scene-v41");
     if (features.contains("campaign-agent-home-effects-v1") && (!gameplay || sceneVersion < 32))
@@ -741,15 +755,12 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         fail(context, "repeatable-special-v1 requires behaviors-v1 and plot-reply-v22 or plot-scene-v41");
     if (features.contains("repeatable-program-delivery-v1") && (!gameplay || sceneVersion < 35))
         fail(context, "repeatable-program-delivery-v1 requires behaviors-v1 and plot-scene-v35 or later");
-    if (features.contains("plot-opening-v1") && !gameplay) fail(context, "plot-opening-v1 requires behaviors-v1");
+    requireGameplay({"plot-opening-v1"});
     if (features.contains("campaign-version-report-v1") && (!gameplay || sceneVersion < 34))
         fail(context, "campaign-version-report-v1 requires behaviors-v1 and plot-scene-v34 or later");
     if ((features.contains("special-objectives-v1") || features.contains("protovision-completion-v2")) && !gameplay)
         fail(context, "Campaign objective features require behaviors-v1");
-    if (features.contains("campaign-winning-code-v1") && !gameplay)
-        fail(context, "campaign-winning-code-v1 requires behaviors-v1");
-    if (features.contains("campaign-program-versions-v1") && !gameplay)
-        fail(context, "campaign-program-versions-v1 requires behaviors-v1");
+    requireGameplay({"campaign-winning-code-v1", "campaign-program-versions-v1"});
     if (features.contains("plot-opening-v4") && !features.contains("campaign-program-versions-v1"))
         fail(context, "plot-opening-v4 requires campaign-program-versions-v1");
     if ((features.contains("plot-opening-v2") || features.contains("plot-opening-v3") || features.contains("plot-opening-v4")) &&
@@ -791,112 +802,123 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         fail(context, "campaign-infection-headlines-v1 requires plot-program-v4 or plot-scene-v41");
     if (!gameplay)
         requirePlotSceneGameplay(features, context, 21, 23);
-    if (features.contains("plot-reply-v1") && !gameplay) fail(context, "plot-reply-v1 requires behaviors-v1");
-    if (features.contains("plot-reply-v2") && !gameplay) fail(context, "plot-reply-v2 requires behaviors-v1");
-    if (features.contains("plot-reply-v3") && !gameplay) fail(context, "plot-reply-v3 requires behaviors-v1");
-    if (features.contains("plot-reply-v4") && !gameplay) fail(context, "plot-reply-v4 requires behaviors-v1");
-    if (features.contains("plot-reply-v5") && !gameplay) fail(context, "plot-reply-v5 requires behaviors-v1");
-    if (features.contains("plot-reply-v6") && !gameplay) fail(context, "plot-reply-v6 requires behaviors-v1");
-    if (features.contains("plot-reply-v7") && !gameplay) fail(context, "plot-reply-v7 requires behaviors-v1");
-    if (features.contains("plot-reply-v8") && !gameplay) fail(context, "plot-reply-v8 requires behaviors-v1");
-    if (features.contains("plot-reply-v9") && !gameplay) fail(context, "plot-reply-v9 requires behaviors-v1");
-    if (features.contains("plot-reply-v19") && !gameplay) fail(context, "plot-reply-v19 requires behaviors-v1");
-    if (features.contains("plot-reply-v20") && !gameplay) fail(context, "plot-reply-v20 requires behaviors-v1");
-    if (features.contains("plot-reply-v21") && !gameplay) fail(context, "plot-reply-v21 requires behaviors-v1");
-    if (features.contains("plot-reply-v22") && !gameplay) fail(context, "plot-reply-v22 requires behaviors-v1");
-    if (features.contains("plot-reply-v10") && !gameplay) fail(context, "plot-reply-v10 requires behaviors-v1");
-    if (features.contains("plot-reply-v11") && !gameplay) fail(context, "plot-reply-v11 requires behaviors-v1");
-    if (features.contains("plot-reply-v12") && !gameplay) fail(context, "plot-reply-v12 requires behaviors-v1");
-    if (features.contains("plot-recovery-v1") && !gameplay) fail(context, "plot-recovery-v1 requires behaviors-v1");
-    if (features.contains("plot-recovery-v2") && !gameplay) fail(context, "plot-recovery-v2 requires behaviors-v1");
-    if (features.contains("plot-recovery-v3") && !gameplay) fail(context, "plot-recovery-v3 requires behaviors-v1");
-    if (features.contains("plot-recovery-v4") && !gameplay) fail(context, "plot-recovery-v4 requires behaviors-v1");
-    if (features.contains("plot-recovery-v5") && !gameplay) fail(context, "plot-recovery-v5 requires behaviors-v1");
-    if (features.contains("plot-recovery-v6") && !gameplay) fail(context, "plot-recovery-v6 requires behaviors-v1");
+    requireGameplay({
+        "plot-reply-v1",
+        "plot-reply-v2",
+        "plot-reply-v3",
+        "plot-reply-v4",
+        "plot-reply-v5",
+        "plot-reply-v6",
+        "plot-reply-v7",
+        "plot-reply-v8",
+        "plot-reply-v9",
+        "plot-reply-v19",
+        "plot-reply-v20",
+        "plot-reply-v21",
+        "plot-reply-v22",
+        "plot-reply-v10",
+        "plot-reply-v11",
+        "plot-reply-v12",
+        "plot-recovery-v1",
+        "plot-recovery-v2",
+        "plot-recovery-v3",
+        "plot-recovery-v4",
+        "plot-recovery-v5",
+        "plot-recovery-v6",
+    });
     if (features.contains("plot-outbreak-release-v1") && !features.contains("plot-outbreak-v2"))
         fail(context, "plot-outbreak-release-v1 requires plot-outbreak-v2");
     if (features.contains("plot-outbreak-v2") && !(gameplay && features.contains("campaign-state-v1")))
         fail(context, "plot-outbreak-v2 requires behaviors-v1 and campaign-state-v1");
-    if (features.contains("plot-transmission-v1") && !gameplay) fail(context, "plot-transmission-v1 requires behaviors-v1");
-    if (features.contains("plot-outbreak-v1") && !gameplay) fail(context, "plot-outbreak-v1 requires behaviors-v1");
-    if (features.contains("plot-program-v1") && !gameplay) fail(context, "plot-program-v1 requires behaviors-v1");
-    if (features.contains("plot-program-v2") && !gameplay) fail(context, "plot-program-v2 requires behaviors-v1");
-    if (features.contains("plot-program-v3") && !gameplay) fail(context, "plot-program-v3 requires behaviors-v1");
-    if (features.contains("plot-program-v4") && !gameplay) fail(context, "plot-program-v4 requires behaviors-v1");
+    requireGameplay({
+        "plot-transmission-v1",
+        "plot-outbreak-v1",
+        "plot-program-v1",
+        "plot-program-v2",
+        "plot-program-v3",
+        "plot-program-v4",
+    });
     if (features.contains("plot-tracer-install-v1") && !features.contains("plot-program-v4"))
         fail(context, "plot-tracer-install-v1 requires plot-program-v4");
-    if (features.contains("plot-transmission-v2") && !gameplay) fail(context, "plot-transmission-v2 requires behaviors-v1");
-    if (features.contains("plot-transmission-v3") && !gameplay) fail(context, "plot-transmission-v3 requires behaviors-v1");
-    if (features.contains("central-mainframe-v1") && !gameplay) fail(context, "central-mainframe-v1 requires behaviors-v1");
-    if (features.contains("internal-services-v1") && !gameplay) fail(context, "internal-services-v1 requires behaviors-v1");
-    if (features.contains("public-bank-v1") && !gameplay) fail(context, "public-bank-v1 requires behaviors-v1");
-    if (features.contains("computer-revelation-v1") && !gameplay) fail(context, "computer-revelation-v1 requires behaviors-v1");
-    if (features.contains("company-world-v1") && !gameplay) fail(context, "company-world-v1 requires behaviors-v1");
+    requireGameplay({
+        "plot-transmission-v2",
+        "plot-transmission-v3",
+        "central-mainframe-v1",
+        "internal-services-v1",
+        "public-bank-v1",
+        "computer-revelation-v1",
+        "company-world-v1",
+    });
     for (const auto feature : {"company-mainframe-creation-v1", "company-lan-creation-v1", "company-access-terminal-v1"})
         if (features.contains(feature) && !features.contains("company-world-v1") &&
             !features.contains("financial-world-v1") && !features.contains("financial-world-v2"))
             fail(context, std::string(feature) + " requires company-world-v1 or a financial-world feature");
-    if (features.contains("debug-log-v1") && !gameplay) fail(context, "debug-log-v1 requires behaviors-v1");
-    if (features.contains("opening-registration-v1") && !gameplay)
-        fail(context, "opening-registration-v1 requires behaviors-v1");
+    requireGameplay({"debug-log-v1", "opening-registration-v1"});
     if (features.contains("opening-delivery-v1") && !features.contains("session-initialize-v6"))
         fail(context, "opening-delivery-v1 requires session-initialize-v6");
-    for (const auto feature : {"gateway-locations-v1", "session-initialize-v6"})
-        if (features.contains(feature) && !gameplay) fail(context, std::string(feature) + " requires behaviors-v1");
-    if (features.contains("bank-loan-interest-v3") && !gameplay) fail(context, "bank-loan-interest-v3 requires behaviors-v1");
-    if (features.contains("world-mail-v14") && !gameplay) fail(context, "world-mail-v14 requires behaviors-v1");
-    if (features.contains("remove-computer-mission-v1") && !gameplay) fail(context, "remove-computer-mission-v1 requires behaviors-v1");
+    requireGameplay({
+        "gateway-locations-v1",
+        "session-initialize-v6",
+        "bank-loan-interest-v3",
+        "world-mail-v14",
+        "remove-computer-mission-v1",
+    });
     if ((features.contains("world-mail-v16") || features.contains("world-mail-v17") || features.contains("world-mail-v18") ||
          features.contains("world-mail-v19") ||
          features.contains("remove-user-mission-v1") || features.contains("frame-user-mission-v1")) && !gameplay) fail(context, "Mission mail features require behaviors-v1");
-    if (features.contains("world-mail-v15") && !gameplay) fail(context, "world-mail-v15 requires behaviors-v1");
-    if (features.contains("trace-user-mission-v1") && !gameplay) fail(context, "trace-user-mission-v1 requires behaviors-v1");
-    if (features.contains("account-change-mission-v1") && !gameplay) fail(context, "account-change-mission-v1 requires behaviors-v1");
-    if (features.contains("npc-connection-v1") && !gameplay) fail(context, "npc-connection-v1 requires behaviors-v1");
-    if (features.contains("npc-connection-v2") && !gameplay) fail(context, "npc-connection-v2 requires behaviors-v1");
-    if (features.contains("npc-mission-attempt-v1") && !gameplay) fail(context, "npc-mission-attempt-v1 requires behaviors-v1");
-    if (features.contains("npc-mission-assignment-v1") && !gameplay) fail(context, "npc-mission-assignment-v1 requires behaviors-v1");
-    if (features.contains("npc-mission-dispatch-v3") && !gameplay) fail(context, "npc-mission-dispatch-v3 requires behaviors-v1");
-    if (features.contains("log-trace-v2") && !gameplay) fail(context, "log-trace-v2 requires behaviors-v1");
-    if (features.contains("bank-transfer-v1") && !gameplay) fail(context, "bank-transfer-v1 requires behaviors-v1");
-    if (features.contains("bank-transfer-access-v1") && !gameplay) fail(context, "bank-transfer-access-v1 requires behaviors-v1");
-    if (features.contains("ip-probe-v1") && !gameplay) fail(context, "ip-probe-v1 requires behaviors-v1");
-    if (features.contains("file-defrag-v1") && !gameplay) fail(context, "file-defrag-v1 requires behaviors-v1");
-    if (features.contains("security-device-toggle-v1") && !gameplay) fail(context, "security-device-toggle-v1 requires behaviors-v1");
+    requireGameplay({
+        "world-mail-v15",
+        "trace-user-mission-v1",
+        "account-change-mission-v1",
+        "npc-connection-v1",
+        "npc-connection-v2",
+        "npc-mission-attempt-v1",
+        "npc-mission-assignment-v1",
+        "npc-mission-dispatch-v3",
+        "log-trace-v2",
+        "bank-transfer-v1",
+        "bank-transfer-access-v1",
+        "ip-probe-v1",
+        "file-defrag-v1",
+        "security-device-toggle-v1",
+    });
     if ((features.contains("bank-loan-borrowing-v1") || features.contains("bank-loan-borrowing-v2")) && !gameplay)
         fail(context, "bank loan borrowing requires behaviors-v1");
     if ((features.contains("bank-loan-repayment-v1") || features.contains("bank-loan-repayment-v2")) && !gameplay)
         fail(context, "bank loan repayment requires behaviors-v1");
-    if (features.contains("bank-loan-terms-v1") && !gameplay) fail(context, "bank-loan-terms-v1 requires behaviors-v1");
-    if (features.contains("world-authentication-v10") && !gameplay) fail(context, "world-authentication-v10 requires behaviors-v1");
-    if (features.contains("world-security-v10") && !gameplay) fail(context, "world-security-v10 requires behaviors-v1");
-    if (features.contains("world-security-v11") && !gameplay) fail(context, "world-security-v11 requires behaviors-v1");
-    if (features.contains("record-change-mission-v1") && !gameplay) fail(context, "record-change-mission-v1 requires behaviors-v1");
-    if (features.contains("academic-access-v1") && !gameplay) fail(context, "academic-access-v1 requires behaviors-v1");
-    if (features.contains("bank-record-access-v1") && !gameplay) fail(context, "bank-record-access-v1 requires behaviors-v1");
-    if (features.contains("social-security-access-v1") && !gameplay) fail(context, "social-security-access-v1 requires behaviors-v1");
-    if (features.contains("world-population-v2") && !gameplay) fail(context, "world-population-v2 requires behaviors-v1");
-    if (features.contains("world-population-v3") && !gameplay) fail(context, "world-population-v3 requires behaviors-v1");
-    if (features.contains("academic-record-v1") && !gameplay) fail(context, "academic-record-v1 requires behaviors-v1");
-    if (features.contains("social-security-record-v1") && !gameplay) fail(context, "social-security-record-v1 requires behaviors-v1");
-    if (features.contains("criminal-record-v1") && !gameplay) fail(context, "criminal-record-v1 requires behaviors-v1");
-    if (features.contains("high-security-v3") && !gameplay) fail(context, "high-security-v3 requires behaviors-v1");
-    if (features.contains("criminal-world-v1") && !gameplay) fail(context, "criminal-world-v1 requires behaviors-v1");
-    if (features.contains("console-operations-v1") && !gameplay) fail(context, "console-operations-v1 requires behaviors-v1");
-    if (features.contains("access-logs-console-v1") && !gameplay) fail(context, "access-logs-console-v1 requires behaviors-v1");
+    requireGameplay({
+        "bank-loan-terms-v1",
+        "world-authentication-v10",
+        "world-security-v10",
+        "world-security-v11",
+        "record-change-mission-v1",
+        "academic-access-v1",
+        "bank-record-access-v1",
+        "social-security-access-v1",
+        "world-population-v2",
+        "world-population-v3",
+        "academic-record-v1",
+        "social-security-record-v1",
+        "criminal-record-v1",
+        "high-security-v3",
+        "criminal-world-v1",
+        "console-operations-v1",
+        "access-logs-console-v1",
+    });
     if (features.contains("access-logs-file-row-v1") && !features.contains("access-logs-v5"))
         fail(context, "access-logs-file-row-v1 requires access-logs-v5");
-    if (features.contains("access-logs-v5") && !gameplay) fail(context, "access-logs-v5 requires behaviors-v1");
-    if (features.contains("log-undeleter-v1") && !gameplay) fail(context, "log-undeleter-v1 requires behaviors-v1");
-    if (features.contains("log-modifier-v1") && !gameplay) fail(context, "log-modifier-v1 requires behaviors-v1");
-    if (features.contains("log-deleter-v1") && !gameplay) fail(context, "log-deleter-v1 requires behaviors-v1");
-    if (features.contains("financial-world-v1") && !gameplay) fail(context, "financial-world-v1 requires behaviors-v1");
-    if (features.contains("financial-world-v2") && !gameplay) fail(context, "financial-world-v2 requires behaviors-v1");
-    if (features.contains("financial-opening-v1") && !gameplay) fail(context, "financial-opening-v1 requires behaviors-v1");
-    if (features.contains("opening-company-name-pools-v1") && !gameplay)
-        fail(context, "opening-company-name-pools-v1 requires behaviors-v1");
-    if (features.contains("record-opening-v1") && !gameplay) fail(context, "record-opening-v1 requires behaviors-v1");
-    if (features.contains("fixed-world-opening-v1") && !gameplay) fail(context, "fixed-world-opening-v1 requires behaviors-v1");
+    requireGameplay({
+        "access-logs-v5",
+        "log-undeleter-v1",
+        "log-modifier-v1",
+        "log-deleter-v1",
+        "financial-world-v1",
+        "financial-world-v2",
+        "financial-opening-v1",
+        "opening-company-name-pools-v1",
+        "record-opening-v1",
+        "fixed-world-opening-v1",
+    });
     if (features.contains("ordered-fixed-locations-v1") &&
         (!features.contains("fixed-site-opening-v1") || !features.contains("opening-registration-v1")))
         fail(context, "ordered-fixed-locations-v1 requires fixed-site-opening-v1 and opening-registration-v1");
@@ -907,79 +929,81 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         fail(context, "fixed-gateway-opening-v1 requires fixed-world-opening-v1 and initialized-computers-v3");
     if (features.contains("company-factory-v1") && !features.contains("company-world-v1"))
         fail(context, "company-factory-v1 requires company-world-v1");
-    if (features.contains("financial-record-v1") && !gameplay) fail(context, "financial-record-v1 requires behaviors-v1");
+    requireGameplay({"financial-record-v1"});
     if (features.contains("financial-record-bank-index-v1") && !features.contains("financial-record-v1"))
         fail(context, "financial-record-bank-index-v1 requires financial-record-v1");
     if (features.contains("financial-record-bank-birth-v1") && !features.contains("financial-record-bank-index-v1"))
         fail(context, "financial-record-bank-birth-v1 requires financial-record-bank-index-v1");
     if (features.contains("financial-record-agent-code-v1") && !features.contains("financial-record-v1"))
         fail(context, "financial-record-agent-code-v1 requires financial-record-v1");
-    if (features.contains("person-factory-v1") && !gameplay) fail(context, "person-factory-v1 requires behaviors-v1");
-    if (features.contains("company-administrators-v2") && !gameplay) fail(context, "company-administrators-v2 requires behaviors-v1");
-    if (features.contains("company-admin-replacement-v1") && !gameplay) fail(context, "company-admin-replacement-v1 requires behaviors-v1");
-    if (features.contains("voice-phone-v1") && !gameplay) fail(context, "voice-phone-v1 requires behaviors-v1");
-    if (features.contains("voice-identification-v1") && !gameplay) fail(context, "voice-identification-v1 requires behaviors-v1");
-    if (features.contains("initialized-computers-v3") && !gameplay) fail(context, "initialized-computers-v3 requires behaviors-v1");
-    if (features.contains("security-reset-v3") && !gameplay) fail(context, "security-reset-v3 requires behaviors-v1");
-    if (features.contains("recent-hacks-v1") && !gameplay) fail(context, "recent-hacks-v1 requires behaviors-v1");
-    if (features.contains("computer-activity-v1") && !gameplay) fail(context, "computer-activity-v1 requires behaviors-v1");
-    if (features.contains("computer-activity-v2") && !gameplay) fail(context, "computer-activity-v2 requires behaviors-v1");
-    if (features.contains("computer-activity-v3") && !gameplay) fail(context, "computer-activity-v3 requires behaviors-v1");
-    if (features.contains("computer-activity-v4") && !gameplay) fail(context, "computer-activity-v4 requires behaviors-v1");
-    if (features.contains("membership-fee-v1") && !gameplay) fail(context, "membership-fee-v1 requires behaviors-v1");
-    if (features.contains("company-stock-v1") && !gameplay) fail(context, "company-stock-v1 requires behaviors-v1");
-    if (features.contains("company-growth-v1") && !gameplay) fail(context, "company-growth-v1 requires behaviors-v1");
-    if (features.contains("proxy-disable-v1") && !gameplay) fail(context, "proxy-disable-v1 requires behaviors-v1");
-    if (features.contains("lan-locks-v1") && !gameplay) fail(context, "lan-locks-v1 requires behaviors-v1");
-    if (features.contains("lan-isolation-v1") && !gameplay) fail(context, "lan-isolation-v1 requires behaviors-v1");
-    if (features.contains("lan-radio-v1") && !gameplay) fail(context, "lan-radio-v1 requires behaviors-v1");
-    if (features.contains("lan-pursuit-v1") && !gameplay) fail(context, "lan-pursuit-v1 requires behaviors-v1");
-    if (features.contains("lan-probe-v1") && !gameplay) fail(context, "lan-probe-v1 requires behaviors-v1");
-    if (features.contains("lan-probe-v2") && !gameplay) fail(context, "lan-probe-v2 requires behaviors-v1");
-    if (features.contains("lan-spoof-v1") && !gameplay) fail(context, "lan-spoof-v1 requires behaviors-v1");
-    if (features.contains("lan-force-v1") && !gameplay) fail(context, "lan-force-v1 requires behaviors-v1");
-    if (features.contains("lan-scan-v1") && !gameplay) fail(context, "lan-scan-v1 requires behaviors-v1");
-    if (features.contains("firewall-disable-v1") && !gameplay) fail(context, "firewall-disable-v1 requires behaviors-v1");
-    if (features.contains("agent-rankings-v1") && !gameplay) fail(context, "agent-rankings-v1 requires behaviors-v1");
-    if (features.contains("criminal-arrest-v1") && !gameplay) fail(context, "criminal-arrest-v1 requires behaviors-v1");
-    if (features.contains("criminal-edit-v1") && !gameplay) fail(context, "criminal-edit-v1 requires behaviors-v1");
-    if (features.contains("decypher-v1") && !gameplay) fail(context, "decypher-v1 requires behaviors-v1");
-    if (features.contains("decrypter-v1") && !gameplay) fail(context, "decrypter-v1 requires behaviors-v1");
-    if (features.contains("file-delete-mission-v2") && !gameplay) fail(context, "file-delete-mission-v2 requires behaviors-v1");
-    if (features.contains("financial-mission-v2") && !gameplay) fail(context, "financial-mission-v2 requires behaviors-v1");
-    if (features.contains("world-mail-v10") && !gameplay) fail(context, "world-mail-v10 requires behaviors-v1");
-    if (features.contains("world-mail-v9") && !gameplay) fail(context, "world-mail-v9 requires behaviors-v1");
-    if (features.contains("world-mail-v8") && !gameplay) fail(context, "world-mail-v8 requires behaviors-v1");
-    if (features.contains("all-file-theft-v1") && !gameplay) fail(context, "all-file-theft-v1 requires behaviors-v1");
-    if (features.contains("file-mission-v1") && !gameplay) fail(context, "file-mission-v1 requires behaviors-v1");
-    if (features.contains("mission-board-v6") && !gameplay) fail(context, "mission-board-v6 requires behaviors-v1");
+    requireGameplay({
+        "person-factory-v1",
+        "company-administrators-v2",
+        "company-admin-replacement-v1",
+        "voice-phone-v1",
+        "voice-identification-v1",
+        "initialized-computers-v3",
+        "security-reset-v3",
+        "recent-hacks-v1",
+        "computer-activity-v1",
+        "computer-activity-v2",
+        "computer-activity-v3",
+        "computer-activity-v4",
+        "membership-fee-v1",
+        "company-stock-v1",
+        "company-growth-v1",
+        "proxy-disable-v1",
+        "lan-locks-v1",
+        "lan-isolation-v1",
+        "lan-radio-v1",
+        "lan-pursuit-v1",
+        "lan-probe-v1",
+        "lan-probe-v2",
+        "lan-spoof-v1",
+        "lan-force-v1",
+        "lan-scan-v1",
+        "firewall-disable-v1",
+        "agent-rankings-v1",
+        "criminal-arrest-v1",
+        "criminal-edit-v1",
+        "decypher-v1",
+        "decrypter-v1",
+        "file-delete-mission-v2",
+        "financial-mission-v2",
+        "world-mail-v10",
+        "world-mail-v9",
+        "world-mail-v8",
+        "all-file-theft-v1",
+        "file-mission-v1",
+        "mission-board-v6",
+    });
     if ((features.contains("hardware-market-v1") || features.contains("hardware-market-v2")) && !gameplay)
         fail(context, "hardware-market-v1/v2 require behaviors-v1");
-    if (features.contains("security-bypass-v1") && !gameplay) fail(context, "security-bypass-v1 requires behaviors-v1");
-    if (features.contains("gateway-devices-v1") && !gameplay)
-        fail(context, "gateway-devices-v1 requires behaviors-v1");
+    requireGameplay({"security-bypass-v1", "gateway-devices-v1"});
     if (features.contains("gateway-revelation-v1") && !features.contains("gateway-devices-v1"))
         fail(context, "gateway-revelation-v1 requires gateway-devices-v1");
-    if (features.contains("faith-local-v1") && !gameplay)
-        fail(context, "faith-local-v1 requires behaviors-v1");
-    if (features.contains("gateway-exchange-v1") && !gameplay) fail(context, "gateway-exchange-v1 requires behaviors-v1");
-    if (features.contains("gateway-catalogue-v1") && !gameplay) fail(context, "gateway-catalogue-v1 requires behaviors-v1");
-    if (features.contains("file-deleter-v1") && !gameplay) fail(context, "file-deleter-v1 requires behaviors-v1");
-    if (features.contains("voice-transfer-v1") && !gameplay) fail(context, "voice-transfer-v1 requires behaviors-v1");
-    if (features.contains("file-copier-v1") && !gameplay) fail(context, "file-copier-v1 requires behaviors-v1");
-    if (features.contains("password-breaker-v2") && !gameplay) fail(context, "password-breaker-v2 requires behaviors-v1");
-    if (features.contains("software-market-price-v1") && !gameplay)
-        fail(context, "software-market-price-v1 requires behaviors-v1");
+    requireGameplay({
+        "faith-local-v1",
+        "gateway-exchange-v1",
+        "gateway-catalogue-v1",
+        "file-deleter-v1",
+        "voice-transfer-v1",
+        "file-copier-v1",
+        "password-breaker-v2",
+        "software-market-price-v1",
+    });
     if (features.contains("software-market-quotes-v2") && !features.contains("software-market-v1")) fail(context, "software-market-quotes-v2 requires software-market-v1");
-    if (features.contains("software-market-v1") && !gameplay) fail(context, "software-market-v1 requires behaviors-v1");
-    if (features.contains("world-link-policy-v1") && !gameplay) fail(context, "world-link-policy-v1 requires behaviors-v1");
-    if (features.contains("tutorial-progression-v6") && !gameplay) fail(context, "tutorial-progression-v6 requires behaviors-v1");
-    if (features.contains("task-cpu-policy-v1") && !gameplay) fail(context, "task-cpu-policy-v1 requires behaviors-v1");
-    if (features.contains("session-clock-v2") && !gameplay) fail(context, "session-clock-v2 requires behaviors-v1");
-    if (features.contains("session-start-date-v1") && !gameplay) fail(context, "session-start-date-v1 requires behaviors-v1");
+    requireGameplay({
+        "software-market-v1",
+        "world-link-policy-v1",
+        "tutorial-progression-v6",
+        "task-cpu-policy-v1",
+        "session-clock-v2",
+        "session-start-date-v1",
+    });
     if (features.contains("session-world-warm-up-v1") && !features.contains("session-start-date-v1"))
         fail(context, "session-world-warm-up-v1 requires session-start-date-v1");
-    if (features.contains("starter-missions-v1") && !gameplay) fail(context, "starter-missions-v1 requires behaviors-v1");
+    requireGameplay({"starter-missions-v1"});
     for (const auto field : {"script_api", "lua", "behaviors", "replacements"})
         if (manifest.contains(field) != gameplay) fail(context, "behaviors-v1 requires script_api/lua/behaviors/replacements fields");
     if (translations) {

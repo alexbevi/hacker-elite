@@ -206,6 +206,25 @@ class GameplayPack(unittest.TestCase):
             self.manifest["requires"].remove(feature)
         self.selected()
 
+    def test_catalog_only_mission_generation_requirements(self):
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+
+        for versions, error in (
+            ((24,), "mission-generation-v24 requires behaviors-v1"),
+            ((25,), None),
+            ((26,), "unsupported or duplicate required feature 'mission-generation-v26'"),
+            ((25, 24), "mission-generation-v24 requires behaviors-v1"),
+        ):
+            with self.subTest(versions=versions):
+                self.manifest["requires"] = ["catalogs-v1"] + [
+                    f"mission-generation-v{version}" for version in versions
+                ]
+                if error is None:
+                    self.selected()
+                else:
+                    self.rejected(error)
+
     def test_bad_declarations(self):
         original = copy.deepcopy(self.manifest)
         mutations = [
