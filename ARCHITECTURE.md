@@ -82,7 +82,9 @@ Desktop's [active remote page](src/app/desktop.h) owns its view and controls.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. A handler that changes pages must look up the active page
-again before processing another request.
+again before processing another request. During a LAN visit, Desktop can
+retain the router separately while a child screen is active. Returning to the
+router restores that same page and its navigation state.
 
 Desktop's [task windows](src/ui/task_windows.h) own the views for running tasks.
 Drawing and button priority follow the same stacking order. Raising a window

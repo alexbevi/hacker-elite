@@ -378,8 +378,7 @@ private:
     std::unique_ptr<Disconnection> _nextDisconnect;
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
-    std::unique_ptr<RemoteComputerPage> _computer;
-    std::unique_ptr<PublicServicePage> _service, _lanNavigation;
+    std::unique_ptr<PublicServicePage> _lanNavigation;
     class ActiveRemotePage {
     public:
         template <typename Page>
@@ -391,11 +390,20 @@ private:
         Page &install(std::unique_ptr<Page> page) {
             return *_page.emplace<std::unique_ptr<Page>>(std::move(page));
         }
+        template <typename Page>
+        std::unique_ptr<Page> take() {
+            auto *page = std::get_if<std::unique_ptr<Page>>(&_page);
+            if (!page)
+                return {};
+            auto result = std::move(*page);
+            reset();
+            return result;
+        }
         void reset() { _page.emplace<std::monostate>(); }
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
         bool isInternalServicesChild() const;
-        bool isAuthenticationPage() const;
+        bool updatesBeforeRetainedLan() const;
         bool animating() const;
         void update(std::uint32_t now);
         bool event(const SDL_Event &event, std::uint32_t now);
@@ -412,9 +420,12 @@ private:
                      std::unique_ptr<AccountRegistrationPage>, std::unique_ptr<BankTransferPage>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
-                     std::unique_ptr<CompanyContactPage>> _page;
+                     std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
+                     std::unique_ptr<PublicServicePage>> _page;
     };
     ActiveRemotePage _remotePage;
+    RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
+    PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;

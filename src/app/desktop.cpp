@@ -257,8 +257,6 @@ Desktop::~Desktop() {
     _bankView.reset();
     _bank.reset();
     _remotePage.reset();
-    _computer.reset();
-    _service.reset();
     _lanNavigation.reset();
     _public.reset();
     removeGateway();
@@ -398,8 +396,8 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
             if (auto *contacts = _remotePage.get<CompanyContactPage>(); failure == FailureRoute::CompanyContact && contacts)
                 contacts->showError(now);
-            else if (failure == FailureRoute::PublicService && _service)
-                _service->showMessage(title, body, now);
+            else if (auto *service = publicService(); failure == FailureRoute::PublicService && service)
+                service->showMessage(title, body, now);
             else if (failure == FailureRoute::Bank && _bank)
                 _bank->showMessage(title, body, now);
             else if (failure == FailureRoute::Bank && _account)
@@ -545,6 +543,7 @@ void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std
     _effect = Effect::Disconnect;
 }
 void Desktop::preparePublicService(PublicServiceNavigation request) {
+    auto *service = publicService();
     using enum PublicServiceRequest;
     if (request.action == Topic) {
         preparePublicServiceTopic(request.topic);
@@ -552,12 +551,12 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     }
 
     const auto *state = _session->state();
-    if (!_service || !state->connected || !publicServiceKind(*state, state->route.back()))
+    if (!service || !state->connected || !publicServiceKind(*state, state->route.back()))
         throw std::logic_error("Public service requires its current connection");
-    const auto kind = _service->kind();
+    const auto kind = service->kind();
     switch (request.action) {
     case OpenSimulation: {
-        if (!_service->canLaunchSimulation())
+        if (!service->canLaunchSimulation())
             break;
         const auto *principal = _session->remotePrincipal();
         if (!principal || !_session->permitsRemote(RemoteOperation::BrowseGames))
@@ -567,7 +566,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         return;
     }
     case CloseSimulation:
-        if (!_service->isSimulation())
+        if (!service->isSimulation())
             break;
         prepareDisconnect(nullptr, {}, _session->prepareProtovisionClose(*_shared->content));
         return;
@@ -575,14 +574,14 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case CancelPersonalMail:
     case BackToPersonalMail: {
         const auto *principal = _session->remotePrincipal();
-        if (!_service->isPersonalMail() || !principal || !_session->permitsRemote(RemoteOperation::BrowsePersonalComputer))
+        if (!service->isPersonalMail() || !principal || !_session->permitsRemote(RemoteOperation::BrowsePersonalComputer))
             throw std::logic_error("Personal mail action requires the current Mail settings page");
-        const auto message = _service->requestedPersonalMessage();
+        const auto message = service->requestedPersonalMessage();
         if (request.action != BackToPersonalMail && !message)
             throw std::logic_error("Personal mail action requires a message");
         if (request.action == CancelPersonalMail)
             _nextPersonalMailCancel.emplace(_session->preparePersonalMailCancel(*message));
-        const auto rows = _service->personalMailRows();
+        const auto rows = service->personalMailRows();
         _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "mail",
             request.action == ViewPersonalMail ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
         if (_nextPersonalMailCancel) std::erase(*_nextTopicAccess->personalMailRows, *message);
@@ -590,34 +589,34 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         return;
     }
     case Menu:
-        if (kind == PublicServiceKind::Andromeda && (_service->isWelcome() || _service->isTopic())) {
+        if (kind == PublicServiceKind::Andromeda && (service->isWelcome() || service->isTopic())) {
             _nextTopicAccess = PublicServicePage::TopicAccess{std::nullopt, true, {}};
-        } else if (_service->isTopic()) {
+        } else if (service->isTopic()) {
             const auto *principal = _session->remotePrincipal();
             if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
             _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
                 _session->permitsRemote(PublicServicePage::topicOperation(kind)), {}};
         } else if (kind == PublicServiceKind::LanRouter || kind == PublicServiceKind::AccessTerminal ||
                    kind == PublicServiceKind::FixedNotice || !PublicServicePage::topics(kind).empty() ||
-                   (!_service->isWelcome() && !_service->isAdministration())) {
+                   (!service->isWelcome() && !service->isAdministration())) {
             break;
         }
         _effect = Effect::PublicService;
         return;
     case Browse:
-        if (kind != PublicServiceKind::InterNic || _service->isWelcome() || _service->isAdministration())
+        if (kind != PublicServiceKind::InterNic || service->isWelcome() || service->isAdministration())
             break;
         _effect = Effect::RemoteLinks;
         return;
     case Password:
-        if ((kind == PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration()) ||
-            (kind == PublicServiceKind::Introversion && _service->isWelcome())) {
+        if ((kind == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration()) ||
+            (kind == PublicServiceKind::Introversion && service->isWelcome())) {
             _effect = Effect::PasswordScreen;
             return;
         }
         break;
     case LanNodePassword:
-        if (!_service->currentLan() || !(_session->lanPasswordNode() || _session->lanLogServerPage()))
+        if (!service->currentLan() || !(_session->lanPasswordNode() || _session->lanLogServerPage()))
             break;
         _effect = Effect::PasswordScreen;
         return;
@@ -625,50 +624,50 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case LanDisableLocks:
     case LanEnableBridge:
     case LanDisableBridge: {
-        if (!_service->currentLan())
+        if (!service->currentLan())
             break;
         const bool bridge = request.action == LanEnableBridge || request.action == LanDisableBridge;
         const auto *node = _session->currentLanNode();
         if (!node || (node->kind == LanNodeKind::IsolationBridge) != bridge)
             throw std::logic_error("LAN lock command requires its current node");
         const bool enable = request.action == LanEnableLocks || request.action == LanEnableBridge;
-        _nextHighSecurity.emplace(_session->prepareLanLocks(_service->presentation(), enable));
+        _nextHighSecurity.emplace(_session->prepareLanLocks(service->presentation(), enable));
         if (bridge) stageMessage(enable ? "desktop.lan-bridge.enabled" : "desktop.lan-bridge.disabled");
         else stageMessage(enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled");
         _effect = Effect::LanLocks;
         return;
     }
     case LanAuthenticate:
-        if (kind != PublicServiceKind::LanRouter || !_service->currentLan() ||
+        if (kind != PublicServiceKind::LanRouter || !service->currentLan() ||
             !(_session->lanMainServerPage() || _session->lanAuthenticationPage()))
             break;
-        _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
+        _nextHighSecurity.emplace(_session->prepareHighSecurityReview(service->presentation()));
         _effect = Effect::HighParent;
         return;
     case Administration:
-        if (kind != PublicServiceKind::Bank || _service->isAdministration())
+        if (kind != PublicServiceKind::Bank || service->isAdministration())
             break;
-        _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
+        _nextHighSecurity.emplace(_session->prepareHighSecurityReview(service->presentation()));
         _effect = Effect::HighParent;
         return;
     case Logs:
-        if (!_service->isAdministration())
+        if (!service->isAdministration())
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadLogs))
             throw std::runtime_error("Administration log permission changed");
         _effect = Effect::Logs;
         return;
     case Records:
-        if (!_service->isAdministration() || kind != PublicServiceKind::Bank)
+        if (!service->isAdministration() || kind != PublicServiceKind::Bank)
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadRecords))
             throw std::runtime_error("Bank record permission changed");
         _effect = Effect::Records;
         return;
     case About:
-        if (!_service->isAdministration() &&
-            ((kind == PublicServiceKind::Bank && !_service->isWelcome()) ||
-             (kind == PublicServiceKind::Company && _service->isWelcome()))) {
+        if (!service->isAdministration() &&
+            ((kind == PublicServiceKind::Bank && !service->isWelcome()) ||
+             (kind == PublicServiceKind::Company && service->isWelcome()))) {
             _effect = Effect::CompanyContacts;
             return;
         }
@@ -679,23 +678,23 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         _effect = Effect::RemoteUserId;
         return;
     case StockLogin:
-        if (kind != PublicServiceKind::StockMarket || _service->isWelcome())
+        if (kind != PublicServiceKind::StockMarket || service->isWelcome())
             break;
         _effect = Effect::RemoteUserId;
         return;
     case StockInformation:
-        if (kind != PublicServiceKind::StockMarket || _service->isWelcome() || _service->isAdministration())
+        if (kind != PublicServiceKind::StockMarket || service->isWelcome() || service->isAdministration())
             break;
         _effect = Effect::StockInformation;
         return;
     case StockRegister:
-        if (kind != PublicServiceKind::StockMarket || _service->isWelcome())
+        if (kind != PublicServiceKind::StockMarket || service->isWelcome())
             break;
         _registrationService = AccountRegistrationPage::Service::StockMarket;
         _effect = Effect::AccountRegistration;
         return;
     case BankOpen:
-        if (kind != PublicServiceKind::Bank || _service->isAdministration() || !_session->canOpenBankAccount())
+        if (kind != PublicServiceKind::Bank || service->isAdministration() || !_session->canOpenBankAccount())
             break;
         _registrationService = AccountRegistrationPage::Service::Bank;
         _effect = Effect::AccountRegistration;
@@ -710,19 +709,20 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     throw std::logic_error("Unsupported public service navigation");
 }
 void Desktop::preparePublicServiceTopic(std::string_view topicId) {
-    if (!_service || _service->isWelcome() || _service->isTopic())
+    auto *service = publicService();
+    if (!service || service->isWelcome() || service->isTopic())
         throw std::logic_error("Topic requires its current menu");
-    const auto topics = PublicServicePage::topics(_service->kind());
+    const auto topics = PublicServicePage::topics(service->kind());
     const auto topic = std::ranges::find(topics, topicId);
     if (topic == topics.end()) throw std::logic_error("Unknown public service topic");
     std::optional<RemotePrincipal> authority;
-    if (_service->kind() != PublicServiceKind::Andromeda) {
+    if (service->kind() != PublicServiceKind::Andromeda) {
         const auto *principal = _session->remotePrincipal();
-        if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(_service->kind())))
+        if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(service->kind())))
             throw std::logic_error("Topic requires its authorized menu");
         authority = *principal;
     }
-    if (_service->kind() == PublicServiceKind::PlotPersonal && *topic == "files") {
+    if (service->kind() == PublicServiceKind::PlotPersonal && *topic == "files") {
         if (!_session->permitsRemote(RemoteOperation::ListFiles))
             throw std::logic_error("Personal files require their current grant");
         _effect = Effect::Files;
@@ -888,7 +888,7 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
 }
 void Desktop::requireRemoteComputer(FailureRoute &failure) {
     failure = FailureRoute::Desktop;
-    if (!_computer || !_session->state()->connected ||
+    if (!computer() || !_session->state()->connected ||
         (destination() != Destination::InternalServices && destination() != Destination::CompanyInternal &&
          destination() != Destination::FileServer && destination() != Destination::Mainframe && !_session->lanMainServerPage() &&
          destination() != Destination::TestMachine && destination() != Destination::Academic && destination() != Destination::SocialSecurity &&
@@ -896,18 +896,19 @@ void Desktop::requireRemoteComputer(FailureRoute &failure) {
         throw std::runtime_error("Remote page requires its current connection");
 }
 void Desktop::prepareAction(RemotePageRequest action, FailureRoute &failure) {
+    auto *menu = computer();
     requireRemoteComputer(failure);
-    if (action == RemotePageRequest::UserId && _computer->isWelcome()) {
+    if (action == RemotePageRequest::UserId && menu->isWelcome()) {
         if (destination() == Destination::Criminal) {
-            _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_computer->presentation()));
+            _nextHighSecurity.emplace(_session->prepareHighSecurityReview(menu->presentation()));
             _effect = Effect::HighParent;
         } else {
             _effect = Effect::RemoteUserId;
         }
     } else if (action == RemotePageRequest::MainMenu &&
-               (_computer->isAdministration() || _computer->isCampaignVersions() ||
-                _computer->isSecurity() || _computer->isRankings())) {
-        const bool returnToAdmin = _computer->isSecurity() &&
+               (menu->isAdministration() || menu->isCampaignVersions() ||
+                menu->isSecurity() || menu->isRankings())) {
+        const bool returnToAdmin = menu->isSecurity() &&
             (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices);
         _nextRemoteAccess = remoteMenuAccess(returnToAdmin ? RemoteComputerPage::Entry::Administration :
                                                              RemoteComputerPage::Entry::UserId);
@@ -918,19 +919,20 @@ void Desktop::prepareAction(RemotePageRequest action, FailureRoute &failure) {
 }
 void Desktop::prepareAction(const AgentRegistration &credentials, FailureRoute &failure) {
     requireRemoteComputer(failure);
-    if (!_computer->isUserId())
+    if (!computer()->isUserId())
         throw std::runtime_error("Invalid remote page request");
     prepareRemoteLogin(credentials);
 }
 void Desktop::prepareAction(RemoteOperation operation, FailureRoute &failure) {
     requireRemoteComputer(failure);
-    if (_computer->isUserId() || _computer->isSecurity())
+    if (computer()->isUserId() || computer()->isSecurity())
         throw std::runtime_error("Invalid remote page request");
     prepareRemoteOperation(operation);
 }
 void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
+    auto *menu = computer();
     auto authentication = _session->prepareAuthentication(credentials.name, credentials.password,
-        destination() == Destination::Criminal || destination() == Destination::Mainframe ? _computer->presentation() : nullptr);
+        destination() == Destination::Criminal || destination() == Destination::Mainframe ? menu->presentation() : nullptr);
     if (!authentication) {
         _effect = Effect::RemoteDenied;
         return;
@@ -952,7 +954,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         effect = Effect::CustomerBank;
     } else if (destination() == Destination::Criminal || destination() == Destination::Mainframe) {
         _nextHighSecurity.emplace(
-            _session->prepareHighSecurityReturn(_computer->presentation(), std::move(*authentication)));
+            _session->prepareHighSecurityReturn(menu->presentation(), std::move(*authentication)));
         effect = Effect::HighParent;
     } else {
         RemoteMenuAccess access{authentication->principal(), {}};
@@ -966,6 +968,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     _effect = effect;
 }
 void Desktop::prepareRemoteOperation(RemoteOperation operation) {
+    auto *menu = computer();
     const auto prefix = (destination() == Destination::Mainframe || _session->lanMainServerPage()) ? "remote.mainframe." :
                         destination() == Destination::Criminal ? "remote.criminal." :
                         destination() == Destination::Academic ? "remote.academic." :
@@ -974,9 +977,9 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
                         destination() == Destination::StockMarket ? "remote.stock-market." :
                         destination() == Destination::TestMachine ? "remote.test." : "remote.internal.";
     const bool marketLogs = operation == RemoteOperation::ReadLogs && destination() == Destination::StockMarket;
-    _nextRetainedLanChoice = _computer->retainedChoice(operation);
+    _nextRetainedLanChoice = menu->retainedChoice(operation);
     const bool permitted = (_nextRetainedLanChoice || _session->permitsRemote(operation)) &&
-        (!marketLogs || (_computer->isAdministration() && _session->permitsRemote(RemoteOperation::AdministerHost)));
+        (!marketLogs || (menu->isAdministration() && _session->permitsRemote(RemoteOperation::AdministerHost)));
     if (!permitted) {
         stageMessage(std::string(prefix) + "denied");
         return;
@@ -994,12 +997,12 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     else if (operation == RemoteOperation::ReadHelp && destination() == Destination::InternalServices)
         _effect = Effect::Help;
     else if (operation == RemoteOperation::ReadRankings &&
-             _computer->isMainMenu() && destination() == Destination::InternalServices) {
+             menu->isMainMenu() && destination() == Destination::InternalServices) {
         _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
         _nextRemoteAccess->grantEpoch = _session->remoteAccessEpoch();
         _effect = Effect::Rankings;
     } else if (operation == RemoteOperation::ReadCampaignVersions &&
-             _computer->isMainMenu() && destination() == Destination::InternalServices &&
+             menu->isMainMenu() && destination() == Destination::InternalServices &&
              _session->state()->hasCampaignVersionReport()) {
         _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::CampaignVersions);
         _effect = Effect::CampaignVersions;
@@ -1009,20 +1012,20 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     else if (operation == RemoteOperation::ListFiles &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() ||
-              (destination() == Destination::InternalServices && _computer->isAdministration())))
+              (destination() == Destination::InternalServices && menu->isAdministration())))
         _effect = Effect::Files;
     else if (operation == RemoteOperation::AdministerHost &&
-             (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !_computer->isAdministration()) {
+             (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !menu->isAdministration()) {
         _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
         _effect = Effect::Administration;
     } else if (operation == RemoteOperation::AdministerHost &&
                (destination() == Destination::Criminal ||
                 ((destination() == Destination::CompanyInternal || destination() == Destination::InternalServices) &&
-                 _computer->isAdministration()))) {
+                 menu->isAdministration()))) {
         _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Security);
         _effect = Effect::RemoteSecurity;
     } else if (operation == RemoteOperation::AdministerHost &&
-               destination() == Destination::InternalServices && !_computer->isAdministration()) {
+               destination() == Destination::InternalServices && !menu->isAdministration()) {
         _effect = Effect::AdministrationCypher;
     } else if (operation == RemoteOperation::ReadLogs &&
              _session->remoteComputerLogs(nullptr, _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr))
@@ -1470,6 +1473,7 @@ BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAcc
             [session = _session, scope] { return scope->current(*session); }};
 }
 void Desktop::installCustomerBank(std::uint32_t now) {
+    const auto *login = computer();
     if (!live() || destination() != Destination::BankPublic)
         throw std::logic_error("Customer menu requires its connected bank");
     const auto *registration = _remotePage.get<AccountRegistrationPage>();
@@ -1482,7 +1486,7 @@ void Desktop::installCustomerBank(std::uint32_t now) {
             _session->permitsRemote(RemoteOperation::ReadBankAccount),
             _session->permitsRemote(RemoteOperation::ManageBankAccount),
             _session->permitsRemote(RemoteOperation::ReadBankStatement)}};
-    } else if (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
+    } else if (!login || !login->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
                !_nextRemoteAccess->principal || _nextRemoteAccess->permitted.size() != 3) {
         throw std::logic_error("Customer menu requires its accepted bank login");
     }
@@ -1867,9 +1871,10 @@ bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
     return get<HelpPage>() || get<NewsPage>() || get<SoftwareMarketPage>() || get<HardwareMarketPage>() ||
            get<GatewayCataloguePage>() || get<MissionBoardPage>() || get<MissionContactPage>();
 }
-bool Desktop::ActiveRemotePage::isAuthenticationPage() const {
+bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
     return get<HighSecurityPage>() || get<VoiceAnalysisPage>() || get<CompanyContactPage>() ||
-           get<VoicePhonePage>() || get<PasswordScreenPage>();
+           get<VoicePhonePage>() || get<PasswordScreenPage>() || get<RemoteComputerPage>() ||
+           get<PublicServicePage>();
 }
 std::vector<std::shared_ptr<Button>> Desktop::ActiveRemotePage::registrations() const {
     return std::visit([](const auto &page) -> std::vector<std::shared_ptr<Button>> {
@@ -1900,7 +1905,9 @@ bool Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now)
         using Page = std::decay_t<decltype(page)>;
         if constexpr (std::is_same_v<Page, std::unique_ptr<CriminalRecordPage>> ||
                       std::is_same_v<Page, std::unique_ptr<CompanyContactPage>> ||
-                      std::is_same_v<Page, std::unique_ptr<PasswordScreenPage>>)
+                      std::is_same_v<Page, std::unique_ptr<PasswordScreenPage>> ||
+                      std::is_same_v<Page, std::unique_ptr<RemoteComputerPage>> ||
+                      std::is_same_v<Page, std::unique_ptr<PublicServicePage>>)
             return false;
         else if constexpr (requires { page->event(event, now); })
             return page->event(event, now);
@@ -1919,12 +1926,6 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _links->registrations();
     if (_public)
         return _public->registrations();
-    if (_computer)
-        return _computer->registrations();
-    if (_remotePage.isAuthenticationPage())
-        return _remotePage.registrations();
-    if (_service)
-        return _service->registrations();
     if (_remotePage)
         return _remotePage.registrations();
     if (_bank)
@@ -1934,10 +1935,11 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
-    _service.reset();
+    if (publicService())
+        _remotePage.reset();
     if (_lanNavigation && !_lanNavigation->currentLan()) _lanNavigation.reset();
-    _remotePage.reset();
-    _computer.reset();
+    if (_remotePage)
+        _remotePage.reset();
     _accountView.reset();
     _account.reset();
     _bankView.reset();
@@ -1950,11 +1952,12 @@ void Desktop::clearRemote() {
     _public.reset();
 }
 void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role) {
+    auto *service = publicService();
     auto *companyContacts = _remotePage.get<CompanyContactPage>();
     if (!live() || (role ? !companyContacts || !companyContacts->current() :
-        !_service || _service->isAdministration() ||
-        !((_service->kind()==PublicServiceKind::Bank && !_service->isWelcome()) ||
-          (_service->kind()==PublicServiceKind::Company && _service->isWelcome()))))
+        !service || service->isAdministration() ||
+        !((service->kind()==PublicServiceKind::Bank && !service->isWelcome()) ||
+          (service->kind()==PublicServiceKind::Company && service->isWelcome()))))
         throw std::logic_error("Company contact publication requires its current source");
     std::optional<SessionLinkDiscovery> change;
     std::optional<CompanyContactPage::AddButtons> retained;
@@ -2003,19 +2006,20 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
                                                      _session->permitsRemote(RemoteOperation::ReadRecords))};
 }
 void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset, Connection *connection) {
+    auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool protectedChild = highSecurity && highSecurity->kind() == HighSecurityPage::Kind::Parent &&
         (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage());
-    const bool logServer = !lanReset && !connection && _service && _service->currentLan() &&
+    const bool logServer = !lanReset && !connection && service && service->currentLan() &&
         _session->lanLogServerPage();
     const bool lanPassword = !connection && (lanReset || logServer || _session->lanPasswordNode()) &&
-        ((_service && _service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
-    const bool standalone = _service &&
-        ((_service->kind() == PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration()) ||
-         (_service->kind() == PublicServiceKind::Introversion && _service->isWelcome()));
+        ((service && service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
+    const bool standalone = service &&
+        ((service->kind() == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration()) ||
+         (service->kind() == PublicServiceKind::Introversion && service->isWelcome()));
     if (!live() || (connection && lanReset) || (!connection && !protectedChild && !lanPassword && !standalone))
         throw std::logic_error("Password entry requires its current menu or authentication parent");
-    auto removed=lanPassword && _service ? std::vector<std::shared_ptr<Button>>{} : remoteRegistrations();
+    auto removed=lanPassword && service ? std::vector<std::shared_ptr<Button>>{} : remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
@@ -2036,14 +2040,14 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
         if (!_staged || !_messages.show(_staged->first, _staged->second, now))
             throw std::logic_error("LAN reset requires its confirmation dialog");
         _session->commitHighSecurity(*lanReset);
-        _service->resetLanView();
+        service->resetLanView();
     } else if (logServer && !_session->beginLanLogServerPassword()) {
         throw std::logic_error("LAN log-server challenge became stale");
     }
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive=false;
     if (lanPassword) {
-        if (_service) _lanNavigation = std::move(_service);
+        if (service) _lanNavigation = _remotePage.take<PublicServicePage>();
         _lanNavigation->parkLan(true);
     }
     clearRemote();
@@ -2051,8 +2055,9 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
     _attachTaskViews=true;replacement.commit();
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
-    const bool stockInformation = entry == PublicServicePage::Entry::Initial && _service &&
-        _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome() && !_service->isAdministration();
+    auto *service = publicService();
+    const bool stockInformation = entry == PublicServicePage::Entry::Initial && service &&
+        service->kind() == PublicServiceKind::StockMarket && !service->isWelcome() && !service->isAdministration();
     const auto *passwordScreen = _remotePage.get<PasswordScreenPage>();
     const auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool fromAuthentication = passwordScreen || highSecurity;
@@ -2061,7 +2066,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
          !_remotePage.get<LogScreenPage>() && !_remotePage.get<HostRecordPage>() && !_remotePage.get<AccountRegistrationPage>() &&
          !(_remotePage.get<FileServerPage>() && _nextTopicAccess && destination() == Destination::PlotPersonal) &&
          !(_links && _links->source()==Links::Source::Directory) &&
-         (!_service || (!_service->isWelcome() && !_service->isAdministration() && !_nextTopicAccess)) &&
+         (!service || (!service->isWelcome() && !service->isAdministration() && !_nextTopicAccess)) &&
          !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=remoteRegistrations();
@@ -2091,13 +2096,18 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     } else if(_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
     if (_nextPersonalMailCancel) _session->commitPersonalMailCancel(*_nextPersonalMailCancel);
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
-    _expandedActive=false;clearRemote();_service=std::move(next);_service->start();replacement.commit();
+    _expandedActive = false;
+    clearRemote();
+    _remotePage.install(std::move(next)).start();
+    replacement.commit();
 }
 void Desktop::installRemoteLinks() {
-    const bool directory = _service && _service->kind() == PublicServiceKind::InterNic &&
-        !_service->isWelcome() && !_service->isAdministration();
-    const bool company = _computer && !_computer->isWelcome() && !_computer->isUserId() &&
-        !_computer->isAdministration() && destination() == Destination::CompanyInternal;
+    auto *menu = computer();
+    auto *service = publicService();
+    const bool directory = service && service->kind() == PublicServiceKind::InterNic &&
+        !service->isWelcome() && !service->isAdministration();
+    const bool company = menu && !menu->isWelcome() && !menu->isUserId() &&
+        !menu->isAdministration() && destination() == Destination::CompanyInternal;
     if (!live() || (!directory && !company))
         throw std::logic_error("Remote Links publication requires the InterNIC or company Internal Services menu");
     auto removed=remoteRegistrations();
@@ -2127,18 +2137,20 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry, cons
     return access;
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
+    auto *menu = computer();
+    auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
-    const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    const bool fromPublicLogin = _service && !_service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
-        (_service->kind() == PublicServiceKind::Bank || _service->kind() == PublicServiceKind::StockMarket);
-    const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
+    const bool fromWelcome = menu && menu->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
+    const bool fromPublicLogin = service && !service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
+        (service->kind() == PublicServiceKind::Bank || service->kind() == PublicServiceKind::StockMarket);
+    const bool fromMenu = menu && !menu->isUserId() && !menu->isWelcome() && _nextRemoteAccess;
     const bool fromChildWithAccess = _nextRemoteAccess &&
         (_remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
          _remotePage.get<AccountRegistrationPage>() || (_links && _links->source() == Links::Source::Company));
     const bool fromRemoteChild = fromChildWithAccess || _remotePage.isInternalServicesChild() ||
         _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() || _remotePage.get<ConsolePage>() ||
         _remotePage.get<PersonRecordPage>() || _remotePage.get<CriminalRecordPage>();
-    const bool fromLogin = _computer && _computer->isUserId() && _nextAuthentication && _nextRemoteAccess;
+    const bool fromLogin = menu && menu->isUserId() && _nextAuthentication && _nextRemoteAccess;
     if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu &&
                     !fromRemoteChild && !fromLogin))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
@@ -2153,7 +2165,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     std::optional<SessionRankings> rankings;
     if (entry == RemoteComputerPage::Entry::Rankings) {
-        if (!fromMenu || !_computer->isMainMenu())
+        if (!fromMenu || !menu->isMainMenu())
             throw std::logic_error("Rankings require the current authenticated menu");
         rankings.emplace(_session->prepareRankings());
     }
@@ -2176,7 +2188,8 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     else if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
-    clearRemote(); _computer=std::move(next); _computer->start();
+    clearRemote();
+    _remotePage.install(std::move(next)).start();
     // New connections create their initial page without showing hidden tasks.
     _attachTaskViews = !connection;
     replacement.commit();
@@ -2184,7 +2197,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
 void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection) {
     const bool fromAuthentication = _remotePage.get<HighSecurityPage>() ||
         _remotePage.get<PasswordScreenPage>() || _remotePage.get<VoiceAnalysisPage>();
-    if (!live() || (!connection && !fromAuthentication && !_computer && !_service))
+    if (!live() || (!connection && !fromAuthentication && !computer() && !publicService()))
         throw std::logic_error("High-security publication requires its source page");
     auto removed = connection ? remoteRegistrations() : std::vector<std::shared_ptr<Button>>{};
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -2204,10 +2217,10 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     } else if (_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive = false;
-    if (_service && _service->kind() == PublicServiceKind::LanRouter &&
+    if (auto *service = publicService(); service && service->kind() == PublicServiceKind::LanRouter &&
         (_session->lanMainServerPage() || _session->lanAuthenticationPage())) {
-        _service->parkLan();
-        _lanNavigation = std::move(_service);
+        service->parkLan();
+        _lanNavigation = _remotePage.take<PublicServicePage>();
     }
     clearRemote();
     _remotePage.install(std::move(next)).start();
@@ -2244,7 +2257,7 @@ RemoteText Desktop::prepareLanViewToggle() {
     });
     toggle->on(PointerAction::Up, [this](Button &) {
         if (!live() || _messages.visible()) return;
-        auto *page = _lanNavigation ? _lanNavigation.get() : _service.get();
+        auto *page = _lanNavigation ? _lanNavigation.get() : publicService();
         if (!page) return;
         try { page->toggleLanView(); }
         catch (const std::exception &error) { record("desktop.lan-view", error.what()); }
@@ -2449,6 +2462,7 @@ void Desktop::installStockQuotes() {
     replacement.commit();
 }
 void Desktop::installAccountRegistration() {
+    auto *service = publicService();
     const bool confirm = _nextRegistration.has_value();
     const bool bank = _registrationService == AccountRegistrationPage::Service::Bank;
     const auto kind = bank ? PublicServiceKind::Bank : PublicServiceKind::StockMarket;
@@ -2456,7 +2470,7 @@ void Desktop::installAccountRegistration() {
     if (!live() || destination() != (bank ? Destination::BankPublic : Destination::StockMarket) ||
         (confirm ? !registration || !registration->current() || registration->confirmation() ||
                        registration->service() != _registrationService
-                 : !_service || _service->kind() != kind || _service->isWelcome() || _service->isAdministration()))
+                 : !service || service->kind() != kind || service->isWelcome() || service->isAdministration()))
         throw std::logic_error("Account registration publication lost its source");
     auto removed = remoteRegistrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -3093,8 +3107,7 @@ void Desktop::installEffect(std::uint32_t now) {
             throw std::logic_error("LAN node status requires its accepted password");
         _session->commitAuthentication(*_nextAuthentication);
         clearRemote();
-        _service = std::move(_lanNavigation);
-        _service->resumeLanAfterAuthentication();
+        _remotePage.install(std::move(_lanNavigation)).resumeLanAfterAuthentication();
         _buttons.resetInteraction();
         return;
     }
@@ -3103,13 +3116,13 @@ void Desktop::installEffect(std::uint32_t now) {
             throw std::logic_error("LAN authentication status requires its current server");
         _session->commitHighSecurity(*_nextHighSecurity);
         clearRemote();
-        _service = std::move(_lanNavigation);
-        _service->resumeLanAfterAuthentication();
+        _remotePage.install(std::move(_lanNavigation)).resumeLanAfterAuthentication();
         _buttons.resetInteraction();
         return;
     }
     if (_effect == Effect::LanLocks) {
-        if (!_service || !_nextHighSecurity || !_staged)
+        auto *service = publicService();
+        if (!service || !_nextHighSecurity || !_staged)
             throw std::logic_error("LAN lock controls require their current page");
         try {
             const auto navigation = _nextHighSecurity->lanNavigation();
@@ -3120,8 +3133,8 @@ void Desktop::installEffect(std::uint32_t now) {
                 if (!_messages.show(_staged->first, _staged->second, now))
                     throw std::logic_error("LAN lock command requires its confirmation dialog");
                 _session->commitHighSecurity(*_nextHighSecurity);
-                if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) _service->resetLanView();
-                else if (navigation == SessionHighSecurityChange::LanNavigation::OpenView) _service->openLanView();
+                if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) service->resetLanView();
+                else if (navigation == SessionHighSecurityChange::LanNavigation::OpenView) service->openLanView();
             }
             _messages.raise();
         } catch (...) {
@@ -3133,7 +3146,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::PublicAdministration) {
         installPublicService(now,nullptr,PublicServicePage::Entry::Administration);return;
     }
-    if (_effect == Effect::RemoteDenied) { _computer->invalidCredentials(now); return; }
+    if (_effect == Effect::RemoteDenied) { computer()->invalidCredentials(now); return; }
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect==Effect::HighParent) {installHighSecurity(now,HighSecurityPage::Kind::Parent);return;}
     if (_effect==Effect::Cypher) {installHighSecurity(now,HighSecurityPage::Kind::Cypher);return;}
@@ -3199,8 +3212,8 @@ void Desktop::installEffect(std::uint32_t now) {
             _bank->showMessage(_staged->first, _staged->second, now);
         else if (_messageOwner == MessageOwner::Bank && _account)
             _account->showMessage(_staged->first, _staged->second, now);
-        else if (_messageOwner == MessageOwner::PublicService && _service)
-            _service->showMessage(_staged->first,_staged->second,now);
+        else if (auto *service = publicService(); _messageOwner == MessageOwner::PublicService && service)
+            service->showMessage(_staged->first,_staged->second,now);
         else
             _messages.showError(_staged->first, _staged->second, now);
         return;
@@ -3434,10 +3447,10 @@ void Desktop::consume(std::uint32_t now) {
         if (auto attempt = password->takeAttempt())
             request(PasswordSubmission{std::move(*attempt)}, now);
     }
-    if (_service) {
-        if (auto error=_service->takeError()) record("desktop.public-service",*error);
-        if (auto request = _service->takeRequest()) {
-            const auto topic = *request == PublicServiceRequest::Topic ? _service->requestedTopic() : std::string_view{};
+    if (auto *service = publicService()) {
+        if (auto error = service->takeError()) record("desktop.public-service", *error);
+        if (auto request = service->takeRequest()) {
+            const auto topic = *request == PublicServiceRequest::Topic ? service->requestedTopic() : std::string_view{};
             this->request(PublicServiceNavigation{*request, topic}, now);
         }
     }
@@ -3448,8 +3461,7 @@ void Desktop::consume(std::uint32_t now) {
             request(LanNodePassword{}, now);
         else if (action == PublicServiceRequest::LanResume) {
             clearRemote();
-            _service = std::move(_lanNavigation);
-            _service->resumeLan();
+            _remotePage.install(std::move(_lanNavigation)).resumeLan();
             _buttons.resetInteraction();
         }
     }
@@ -3571,18 +3583,18 @@ void Desktop::consume(std::uint32_t now) {
         }
         if (market->takeMenuRequest()) request(RemoteMenuReturn::SoftwareMarket, now);
     }
-    if (_computer) {
-        if (auto error = _computer->takeError())
+    if (auto *menu = computer()) {
+        if (auto error = menu->takeError())
             record("desktop.remote-computer", *error);
-        if (_computer->takeUserIdRequest())
+        if (menu->takeUserIdRequest())
             request(RemotePageRequest::UserId, now);
-        if (_computer && _computer->takeMainMenuRequest())
+        if (auto *current = computer(); current && current->takeMainMenuRequest())
             request(RemotePageRequest::MainMenu, now);
-        if (_computer)
-            if (auto credentials = _computer->takeCredentials())
+        if (auto *current = computer())
+            if (auto credentials = current->takeCredentials())
                 request(std::move(*credentials), now);
-        if (_computer)
-            if (auto operation = _computer->takeRequest())
+        if (auto *current = computer())
+            if (auto operation = current->takeRequest())
                 request(*operation, now);
     }
     if (auto *security = _remotePage.get<HighSecurityPage>())
@@ -3725,8 +3737,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (!live())
         return;
     _now = now;
-    if (_service && _service->isSimulation()) {
-        _service->event(event, now);
+    if (auto *service = publicService(); service && service->isSimulation()) {
+        service->event(event, now);
         consume(now);
         serviceErrors(now);
         return;
@@ -3751,8 +3763,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     for (auto *view : _taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
-    if (_service)
-        _service->setEventTime(now);
+    if (auto *service = publicService())
+        service->setEventTime(now);
     if (_lanNavigation)
         _lanNavigation->setEventTime(now);
     if (_expandedActive)
@@ -3842,11 +3854,11 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             request(GatewayAction::Continue, now);
         return;
     }
-    if (_computer && (_computer->isUserId() || _computer->isWelcome()) && enter && !_messages.visible()) {
-        _computer->event(event,now); consume(now); serviceErrors(now); return;
+    if (auto *menu = computer(); menu && (menu->isUserId() || menu->isWelcome()) && enter && !_messages.visible()) {
+        menu->event(event,now); consume(now); serviceErrors(now); return;
     }
-    if (_service && (_service->isWelcome() || _service->isTopic()) && enter && !_messages.visible()) {
-        if (_session->state()->speed) {_service->event(event,now);consume(now);serviceErrors(now);}
+    if (auto *service = publicService(); service && (service->isWelcome() || service->isTopic()) && enter && !_messages.visible()) {
+        if (_session->state()->speed) {service->event(event,now);consume(now);serviceErrors(now);}
         return;
     }
     if (auto *password = _remotePage.get<PasswordScreenPage>(); password && password->event(event, now)) {
@@ -3855,8 +3867,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
     if (_links)
         _links->event(event, now);
-    else if (_computer)
-        _computer->event(event,now);
+    else if (auto *menu = computer())
+        menu->event(event, now);
     else if (auto *stockQuotes = _remotePage.get<StockMarketPage>())
         stockQuotes->event(event);
     else if (auto *registration = _remotePage.get<AccountRegistrationPage>())
@@ -3878,7 +3890,7 @@ void Desktop::update(std::uint32_t now) {
     if (!live())
         return;
     _now = now;
-    if (_service) _service->dispatchLanRadioTimers(now);
+    if (auto *service = publicService()) service->dispatchLanRadioTimers(now);
     serviceSecurity();
     if (!live()) return;
     _toolbar->update(now, _buttonAnimations);
@@ -3923,13 +3935,10 @@ void Desktop::update(std::uint32_t now) {
         _public->update(now, _buttonAnimations);
     if (_bank)
         _bank->update(now);
-    if (_computer)
-        _computer->update(now);
-    if (_remotePage.isAuthenticationPage())
+    if (_remotePage.updatesBeforeRetainedLan())
         _remotePage.update(now);
-    if (_service) _service->update(now);
     if (_lanNavigation) _lanNavigation->update(now);
-    if (!_remotePage.isAuthenticationPage())
+    if (!_remotePage.updatesBeforeRetainedLan())
         _remotePage.update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
@@ -4133,8 +4142,7 @@ void Desktop::serviceSecurity() {
                         notice->draw();
                         publish();
                         clearRemote();
-                        _service = std::move(notice);
-                        _service->start();
+                        _remotePage.install(std::move(notice)).start();
                         replacement.commit();
                     } else if (entryKind == RemoteComputerKind::Mainframe) {
                         ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
@@ -4147,7 +4155,8 @@ void Desktop::serviceSecurity() {
                         _remotePage.install(std::move(parent)).start();
                         _attachTaskViews = true;
                         replacement.commit();
-                    } else if (reopenSignIn || (change.dispatchesWorld() && _computer && _computer->isMainMenu() &&
+                    } else if (const auto *currentMenu = computer(); reopenSignIn ||
+                               (change.dispatchesWorld() && currentMenu && currentMenu->isMainMenu() &&
                                after->campaignVersionReportEntries() != _session->state()->campaignVersionReportEntries() &&
                                destination() == Destination::InternalServices && _session->remotePrincipal())) {
                         ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
@@ -4158,11 +4167,10 @@ void Desktop::serviceSecurity() {
                         menu->draw();
                         publish();
                         clearRemote();
-                        _computer = std::move(menu);
-                        _computer->start();
+                        _remotePage.install(std::move(menu)).start();
                         replacement.commit();
-                    } else if (_service && _service->isPersonalMail() && !mailDeliveries.empty())
-                        _service->publishPersonalMail(*after, mailDeliveries, publish);
+                    } else if (auto *service = publicService(); service && service->isPersonalMail() && !mailDeliveries.empty())
+                        service->publishPersonalMail(*after, mailDeliveries, publish);
                     else if (auto *board = _remotePage.get<MissionBoardPage>(); change.dispatchesWorld() && board)
                         board->publishWorld(*after, publish);
                     else if (auto *files = _remotePage.get<FileServerPage>(); change.dispatchesWorld() && files)
@@ -4304,8 +4312,7 @@ bool Desktop::animating() const {
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
             (_software && _software->animating()) || (_analysis && _analysis->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
-            (_computer && _computer->animating()) || _remotePage.animating() ||
-            (_service && _service->animating()) ||
+            _remotePage.animating() ||
             (_lanNavigation && _lanNavigation->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
                           (_gateway->lost && _gateway->lost->reveal->active()))) || (_links && _links->animating()) ||
@@ -4347,19 +4354,14 @@ void Desktop::draw() {
     _cpuView->draw(*_cpu);
     _quicksaves.draw();
     _notificationView->draw(*_notifications);
+    const auto *service = publicService();
     if (_links)
         _linksView->draw(*_links);
     else if (_gateway)
         drawGateway(*_gateway);
     else if (_public)
         _public->draw();
-    else if (_computer)
-        _computer->draw();
-    else if (_remotePage.isAuthenticationPage())
-        _remotePage.draw();
-    else if (_service && !_service->isSimulation())
-        _service->draw();
-    else if (_remotePage)
+    else if (_remotePage && (!service || !service->isSimulation()))
         _remotePage.draw();
     else if (_bank)
         _bankView->draw(*_bank);
@@ -4397,11 +4399,12 @@ void Desktop::draw() {
     if (_dialler)
         _dialler->draw();
     _taskWindows.draw();
-    if (_service && _service->isSimulation()) _service->draw();
+    if (auto *service = publicService(); service && service->isSimulation()) service->draw();
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
 }
 TutorialObservation Desktop::tutorialObservation() const {
+    auto *menu = computer();
     const auto pane = _hardware   ? TutorialPane::Hardware
                       : _memory   ? TutorialPane::Memory
                       : _status   ? TutorialPane::Status
@@ -4411,10 +4414,10 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _composer ? TutorialPane::Composer
                                   : TutorialPane::None;
     auto page = TutorialRemotePage::None;
-    if (_computer) {
-        if (_computer->isWelcome())
+    if (menu) {
+        if (menu->isWelcome())
             page = TutorialRemotePage::Welcome;
-        else if (_computer->isUserId())
+        else if (menu->isUserId())
             page = TutorialRemotePage::UserId;
         else
             page = TutorialRemotePage::MainMenu;
