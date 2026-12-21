@@ -263,10 +263,18 @@ private:
     void prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
                            std::optional<SessionConnectionChange> prepared = {});
     void registerGateway(Gateway &page);
-    std::string destination() const;
-    std::string destination(std::string_view address) const;
+    enum class Destination {
+        Unavailable, Gateway, PublicServer, VoicePhone, BankPublic, InternalServices, CompanyInternal,
+        TestMachine, FileServer, PlotPersonal, Academic, SocialSecurity, Criminal, Mainframe, StockMarket,
+        InterNic, CompanyPublic, LanRouter, AccessTerminal, FixedNotice, Introversion, Protovision, Andromeda,
+        LanMainServer
+    };
+    Destination destination() const;
+    Destination destination(std::string_view address) const;
     void requireReleasedLink(const LinkRequest &request) const;
-    void prepareConnection(std::string page);
+    void prepareConnection(Destination destination);
+    void installConnection(std::uint32_t now);
+    static std::optional<RemoteComputerPage::Entry> computerLanding(Destination destination);
     void installConnectionFailure();
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
     std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
@@ -415,7 +423,6 @@ private:
     std::unique_ptr<DesktopDialler> _dialler;
     std::vector<std::string> _nextDialRoute;
     std::string _dialTarget, _nextDialTarget;
-    std::string _nextPublic;
     bool _finishingDial = false;
     MessageOwner _messageOwner = MessageOwner::Desktop;
     std::unique_ptr<Links> _nextLinks;
