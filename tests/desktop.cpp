@@ -92,7 +92,7 @@ private:
     Signal signal;
 };
 #endif
-enum class DesktopCase { All, Frontend, Direct, Autosave };
+enum class DesktopCase { All, Core, Recovery, Gateway, Clock, Frontend, Direct, Autosave };
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,DesktopCase selected) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -153,6 +153,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.session()->generation == 1,
                 "Boot did not retain its first saved session");
         require(frontend.animating(), "Immediate completion would stall the application event loop");
+        frontend.boot()->rebaseClock(Test::bootTime(1107));
     };
     const auto enter = [&](Frontend &frontend) {
         reachBoot(frontend);
@@ -215,12 +216,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     saved->state.draft.body == "Autosave draft and exit",
                 "Exit save omitted visible composer fields");
     };
-    if (selected == DesktopCase::Autosave) {
-        saveDraft();
-        std::cout << "Desktop autosave and exit captured their own drafts\n";
-        return;
-    }
-    if (selected!=DesktopCase::Direct) {
+    const auto navigation = [&] {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -368,225 +364,238 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     saved->state.route == std::vector<std::string>{"127.0.0.1"},
                 "Logoff lost supported state");
         draw(frontend);
-    }
-    if (selected!=DesktopCase::Direct)std::cout<<"Frontend navigation, InterNIC entry and checked logoff passed\n"<<std::flush;
-    if(selected==DesktopCase::Frontend)return;
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        enter(frontend);
-        const auto before = snapshot(profiles);
-        links(frontend, true);
-        frontend.update(2121);
-        const auto &buttons = frontend.desktop()->buttons();
-        const auto row = buttons.get("svb_priority 0");
-        const auto lesson = buttons.get("tutorial_text 1");
-        require(row && row->caption == "Tutorial" && lesson && lesson->caption.find("Welcome") != std::string::npos &&
-                    !buttons.get("svb_priority 1") && !frontend.desktop()->messages().visible() &&
-                    snapshot(profiles) == before,
-                "Gateway Yes did not launch a single visible Tutorial beside Links");
-        draw(frontend);
-        desktopClick(frontend, "tutorial_close 1", 2122);
-        require(!buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1") &&
-                    buttons.get("linksscreen_link 0"),
-                "Closing the Gateway tutorial did not retire the task and leave Links active");
-        desktopClick(frontend, "hud_software", 2123);
-        const auto other = buttons.get("hud_swmenu 10");
-        require(bool(other), "Software category menu was not published");
-        SDL_Event motion{};
-        motion.type = SDL_EVENT_MOUSE_MOTION;
-        motion.motion.windowID = SDL_GetWindowID(window.get());
-        check(SDL_RenderCoordinatesToWindow(renderer.get(), other->bounds.x + 1.f, other->bounds.y + 1.f,
-                                            &motion.motion.x, &motion.motion.y));
-        frontend.event(motion, 2124);
-        desktopClick(frontend, "hud_software 0", 2125);
-        require(buttons.get("tutorial_title 2") && buttons.get("svb_priority 0") &&
-                    !buttons.get("hud_swmenu 10") && !frontend.failed() &&
-                    frontend.audioOutput().hasEffect("sounds/runsoftware.wav") &&
-                    frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == before,
-                "Frontend did not execute and consume the Software launch cue");
-    }
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        reachBoot(frontend);
-        const auto before = snapshot(profiles);
-        const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
-        const auto blocked = profiles / "Agent.state1";
-        fs::create_directory(blocked);
-        Test::finishGatewayBoot(frontend,Test::bootTime(1107));
-        require(frontend.boot() && !frontend.desktop() && !frontend.session()->bootComplete &&
-                    frontend.boot()->messages.visible() && snapshot(profiles) == before,
-                "Failed completion published state or damaged records");
-        frontend.update(30000);
-        require(snapshot(profiles) == before && frontend.boot(), "Completion save retried automatically");
-        const auto image = root / "graphics/worldmapsmall_defcon.tif", parked = root / "parked-desktop-map.tif";
-        fs::rename(image, parked);
-        fs::remove(blocked);
-        auto yes = frontend.boot()->buttons.get("msgbox_yes");
-        require(bool(yes), "Completion failure did not offer explicit retry");
-        click(frontend, yes->bounds, 30001);
-        require(frontend.desktop() && !frontend.boot() && frontend.session()->generation == 2,
-                "Retained desktop/completion did not survive retry without its source image");
-        auto expected = decodeSessionRecord(state, frontend.session()->profile, *shared->content);
-        expected.bootComplete = true;
-        expected.generation = 2;
-        require(encodeSessionRecord(*frontend.session(), *shared->content) ==
-                    encodeSessionRecord(expected, *shared->content),
-                "Completion retry regenerated or changed the world");
-        fs::rename(parked, image);
-        draw(frontend);
-    }
-#ifndef _WIN32
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        reachBoot(frontend);
-        const auto before = snapshot(profiles);
+        std::cout << "Frontend navigation, InterNIC entry and checked logoff passed\n" << std::flush;
+    };
+    const auto recovery = [&] {
         {
-            const WriteLimit limit;
-            Test::finishGatewayBoot(frontend,Test::bootTime(1107));
-        }
-        require(frontend.boot() && !frontend.desktop() && snapshot(profiles) == before &&
-                    !frontend.session()->bootComplete,
-                "Partial completion write leaked publication");
-        click(frontend, frontend.boot()->buttons.get("msgbox_yes")->bounds, 1111);
-        require(frontend.desktop() && frontend.session()->generation == 2, "Partial completion write could not retry");
-    }
-#endif
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        enter(frontend);
-        links(frontend);
-        desktopClick(frontend, "worldmap_smallmap", 1130);
-        desktopClick(frontend, "worldmap " + frontend.session()->links.back(), 1131);
-        desktopClick(frontend, "worldmap_connect", 1132);
-        const auto pending = frontend.desktop()->buttons().get("dialler.number");
-        require(bool(pending), "Logoff fixture did not retain a pending keypad");
-        const auto profile = frontend.session()->profile;
-        const auto before = snapshot(profiles);
-        frontend.desktop()->buttons().activate("hud_sendmail"); frontend.update(1133);
-        frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
-        SDL_Event typed{}; typed.type=SDL_EVENT_TEXT_INPUT; typed.text.windowID=SDL_GetWindowID(window.get()); typed.text.text="Logoff draft";
-        frontend.event(typed,1134);
-        auto expected=*frontend.session(); expected.draft.body="Logoff draft";
-        const auto state = encodeSessionRecord(expected, *shared->content);
-        const auto parked = profiles / "parked-state";
-        fs::rename(profiles / "Agent.state0", parked);
-        fs::create_directory(profiles / "Agent.state0");
-        desktopClick(frontend, "hud_mainmenu", 1140);
-        require(frontend.desktop() && !frontend.login() &&
-                    frontend.desktop()->buttons().get("dialler.number") == pending &&
-                    encodeSessionRecord(*frontend.session(), *shared->content) == state &&
-                    frontend.desktop()->messages().visible(),
-                "Failed logoff changed active session or removed desktop");
-        fs::remove(profiles / "Agent.state0");
-        fs::rename(parked, profiles / "Agent.state0");
-        require(snapshot(profiles) == before, "Failed logoff damaged session bytes/timestamps");
-        frontend.desktop()->messages().close();
-        frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
-        typed.text.text=" retry"; frontend.event(typed,1141);
-        desktopClick(frontend, "hud_mainmenu", 1142);
-        require(frontend.login() && !frontend.session() &&
-                    shared->sessions->load(profile, *shared->content)->state.generation == 3 &&
-                    shared->sessions->load(profile, *shared->content)->state.draft.body == "Logoff draft retry",
-                "Explicit logoff retry failed");
-    }
-    if (selected != DesktopCase::Direct) saveDraft();
-    if (selected!=DesktopCase::Direct)for (const std::string_view variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
-        auto [shared, profiles] = sharedData(variant == "control-conflict" || variant == "bad-tutorial" ? "" : variant);
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        enter(frontend);
-        const auto files = snapshot(profiles);
-        if (std::string_view(variant) == "custom") {
-            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
-                    "Gateway translation changed gameplay identity");
-            require(frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway e\u0301",
-                    "Gateway translation was not selected");
-            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-            require(bool(frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1")),
-                    "Translation changed gateway progression");
-            desktopClick(frontend, "dontruntutorial 0 0 127.0.0.1", 1121);
-            require(bool(frontend.desktop()->buttons().get("linksscreen_link 0")), "Setup did not open Links");
-        } else if (std::string_view(variant) == "bad-tutorial") {
-            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+            auto [shared, profiles] = sharedData();
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            enter(frontend);
+            const auto before = snapshot(profiles);
+            links(frontend, true);
+            frontend.update(2121);
             const auto &buttons = frontend.desktop()->buttons();
-            const auto page = buttons.get("runtutorial 43 0 127.0.0.1");
-            const auto image = root / "graphics/close_h.tif", parked = root / "parked-gateway-tutorial-close.tif";
-            fs::rename(image, parked);
-            desktopClick(frontend, "runtutorial 43 0 127.0.0.1", 1121);
-            fs::rename(parked, image);
-            require(frontend.failed() && frontend.desktop()->messages().visible() &&
-                        buttons.get("runtutorial 43 0 127.0.0.1") == page && !buttons.get("linksscreen_link 0") &&
-                        !buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1"),
-                    "Failed Tutorial launch retired Setup or left a task running");
-        } else {
-            const auto page = frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1");
-            const auto foreign = std::string_view(variant) == "control-conflict"
-                ? frontend.desktop()->buttons().add("caption 0 0", {1, 700, 2, 2}) : nullptr;
-            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-            require(frontend.failed() && frontend.desktop()->messages().visible() &&
-                        frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") == page &&
-                        !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
-                    "Failed setup preparation replaced Started");
-            frontend.desktop()->messages().close();
-            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1121);
-            require(!frontend.desktop()->messages().visible(), "Failed navigation retried");
-            if (foreign) require(frontend.desktop()->buttons().contains(foreign), "Gateway rollback removed a foreign control");
+            const auto row = buttons.get("svb_priority 0");
+            const auto lesson = buttons.get("tutorial_text 1");
+            require(row && row->caption == "Tutorial" && lesson && lesson->caption.find("Welcome") != std::string::npos &&
+                        !buttons.get("svb_priority 1") && !frontend.desktop()->messages().visible() &&
+                        snapshot(profiles) == before,
+                    "Gateway Yes did not launch a single visible Tutorial beside Links");
+            draw(frontend);
+            desktopClick(frontend, "tutorial_close 1", 2122);
+            require(!buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1") &&
+                        buttons.get("linksscreen_link 0"),
+                    "Closing the Gateway tutorial did not retire the task and leave Links active");
+            desktopClick(frontend, "hud_software", 2123);
+            const auto other = buttons.get("hud_swmenu 10");
+            require(bool(other), "Software category menu was not published");
+            SDL_Event motion{};
+            motion.type = SDL_EVENT_MOUSE_MOTION;
+            motion.motion.windowID = SDL_GetWindowID(window.get());
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), other->bounds.x + 1.f, other->bounds.y + 1.f,
+                                                &motion.motion.x, &motion.motion.y));
+            frontend.event(motion, 2124);
+            desktopClick(frontend, "hud_software 0", 2125);
+            require(buttons.get("tutorial_title 2") && buttons.get("svb_priority 0") &&
+                        !buttons.get("hud_swmenu 10") && !frontend.failed() &&
+                        frontend.audioOutput().hasEffect("sounds/runsoftware.wav") &&
+                        frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == before,
+                    "Frontend did not execute and consume the Software launch cue");
         }
-        require(snapshot(profiles) == files, "Gateway navigation changed storage");
-        draw(frontend);
-    }
-    if (selected!=DesktopCase::Direct)for (const auto variant : {"bad-start"}) {
-        auto [shared, profiles] = sharedData(variant);
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        reachBoot(frontend);
-        const auto before = snapshot(profiles);
-        Test::finishGatewayBoot(frontend,Test::bootTime(1107));
-        require(frontend.boot() && !frontend.desktop() && !frontend.session()->bootComplete &&
-                    snapshot(profiles) == before,
-                "Failed gateway preparation fabricated startup success");
-        frontend.boot()->messages.close();
-        click(frontend, frontend.boot()->buttons.get("onboarding_return")->bounds, 1111);
-        require(frontend.login() && !frontend.session() && snapshot(profiles) == before,
-                "Canceling desktop preparation changed saved state");
-    }
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        enter(frontend);
-        desktopClick(frontend, "hud_speed 2", 1120);
-        require(frontend.session()->speed==2,"Desktop did not route speed selection to its C++ header");
-        desktopClick(frontend,"hud_speed 0",1121);
-        require(frontend.session()->speed==0 && frontend.desktop()->messages().visible(),"Desktop did not route pause to its shared dialog");
-        desktopClick(frontend,"msgbox_close",1122);
-        require(frontend.session()->speed==1 && !frontend.desktop()->messages().visible(),"Desktop pause did not resume through its shared input owner");
-    }
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData("clock-count");
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        enter(frontend);
-        const auto date = frontend.session()->date;
-        frontend.update(2000);
-        require(frontend.session()->date == date + 1,
-                "Desktop update invoked the selected session clock more than once");
-    }
-    if (selected!=DesktopCase::Direct) {
-        auto [shared, profiles] = sharedData("clock-failure");
-        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
-        enter(frontend);
-        const auto date = frontend.session()->date;
-        frontend.update(3000);
-        require(frontend.failed() && frontend.desktop()->messages().visible() && frontend.session()->date == date,
-                "Clock failure lost desktop feedback or changed time");
-        frontend.desktop()->messages().close();
-        frontend.update(100000);
-        require(frontend.session()->date == date && !frontend.desktop()->messages().visible(),
-                "Failed clock retried or used a default fallback");
-        draw(frontend);
-    }
-    {
+        {
+            auto [shared, profiles] = sharedData();
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            reachBoot(frontend);
+            const auto before = snapshot(profiles);
+            const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
+            const auto blocked = profiles / "Agent.state1";
+            fs::create_directory(blocked);
+            Test::finishGatewayBoot(frontend,Test::bootTime(1107));
+            require(frontend.boot() && !frontend.desktop() && !frontend.session()->bootComplete &&
+                        frontend.boot()->messages.visible() && snapshot(profiles) == before,
+                    "Failed completion published state or damaged records");
+            frontend.update(30000);
+            require(snapshot(profiles) == before && frontend.boot(), "Completion save retried automatically");
+            const auto image = root / "graphics/worldmapsmall_defcon.tif", parked = root / "parked-desktop-map.tif";
+            fs::rename(image, parked);
+            fs::remove(blocked);
+            auto yes = frontend.boot()->buttons.get("msgbox_yes");
+            require(bool(yes), "Completion failure did not offer explicit retry");
+            click(frontend, yes->bounds, 30001);
+            require(frontend.desktop() && !frontend.boot() && frontend.session()->generation == 2,
+                    "Retained desktop/completion did not survive retry without its source image");
+            auto expected = decodeSessionRecord(state, frontend.session()->profile, *shared->content);
+            expected.bootComplete = true;
+            expected.generation = 2;
+            require(encodeSessionRecord(*frontend.session(), *shared->content) ==
+                        encodeSessionRecord(expected, *shared->content),
+                    "Completion retry regenerated or changed the world");
+            fs::rename(parked, image);
+            draw(frontend);
+        }
+#ifndef _WIN32
+        {
+            auto [shared, profiles] = sharedData();
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            reachBoot(frontend);
+            const auto before = snapshot(profiles);
+            {
+                const WriteLimit limit;
+                Test::finishGatewayBoot(frontend,Test::bootTime(1107));
+            }
+            require(frontend.boot() && !frontend.desktop() && snapshot(profiles) == before &&
+                        !frontend.session()->bootComplete,
+                    "Partial completion write leaked publication");
+            click(frontend, frontend.boot()->buttons.get("msgbox_yes")->bounds, 1111);
+            require(frontend.desktop() && frontend.session()->generation == 2, "Partial completion write could not retry");
+        }
+#endif
+        {
+            auto [shared, profiles] = sharedData();
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            enter(frontend);
+            links(frontend);
+            desktopClick(frontend, "worldmap_smallmap", 1130);
+            desktopClick(frontend, "worldmap " + frontend.session()->links.back(), 1131);
+            desktopClick(frontend, "worldmap_connect", 1132);
+            const auto pending = frontend.desktop()->buttons().get("dialler.number");
+            require(bool(pending), "Logoff fixture did not retain a pending keypad");
+            const auto profile = frontend.session()->profile;
+            const auto before = snapshot(profiles);
+            frontend.desktop()->buttons().activate("hud_sendmail"); frontend.update(1133);
+            frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
+            SDL_Event typed{}; typed.type=SDL_EVENT_TEXT_INPUT; typed.text.windowID=SDL_GetWindowID(window.get()); typed.text.text="Logoff draft";
+            frontend.event(typed,1134);
+            auto expected=*frontend.session(); expected.draft.body="Logoff draft";
+            const auto state = encodeSessionRecord(expected, *shared->content);
+            const auto parked = profiles / "parked-state";
+            fs::rename(profiles / "Agent.state0", parked);
+            fs::create_directory(profiles / "Agent.state0");
+            desktopClick(frontend, "hud_mainmenu", 1140);
+            require(frontend.desktop() && !frontend.login() &&
+                        frontend.desktop()->buttons().get("dialler.number") == pending &&
+                        encodeSessionRecord(*frontend.session(), *shared->content) == state &&
+                        frontend.desktop()->messages().visible(),
+                    "Failed logoff changed active session or removed desktop");
+            fs::remove(profiles / "Agent.state0");
+            fs::rename(parked, profiles / "Agent.state0");
+            require(snapshot(profiles) == before, "Failed logoff damaged session bytes/timestamps");
+            frontend.desktop()->messages().close();
+            frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
+            typed.text.text=" retry"; frontend.event(typed,1141);
+            desktopClick(frontend, "hud_mainmenu", 1142);
+            require(frontend.login() && !frontend.session() &&
+                        shared->sessions->load(profile, *shared->content)->state.generation == 3 &&
+                        shared->sessions->load(profile, *shared->content)->state.draft.body == "Logoff draft retry",
+                    "Explicit logoff retry failed");
+        }
+        saveDraft();
+        std::cout << "Desktop tutorial, completion recovery, logoff recovery and draft saves passed\n" << std::flush;
+    };
+    const auto gateway = [&] {
+        for (const std::string_view variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
+            auto [shared, profiles] = sharedData(variant == "control-conflict" || variant == "bad-tutorial" ? "" : variant);
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            enter(frontend);
+            const auto files = snapshot(profiles);
+            if (std::string_view(variant) == "custom") {
+                require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                        "Gateway translation changed gameplay identity");
+                require(frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway e\u0301",
+                        "Gateway translation was not selected");
+                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+                require(bool(frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1")),
+                        "Translation changed gateway progression");
+                desktopClick(frontend, "dontruntutorial 0 0 127.0.0.1", 1121);
+                require(bool(frontend.desktop()->buttons().get("linksscreen_link 0")), "Setup did not open Links");
+            } else if (std::string_view(variant) == "bad-tutorial") {
+                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+                const auto &buttons = frontend.desktop()->buttons();
+                const auto page = buttons.get("runtutorial 43 0 127.0.0.1");
+                const auto image = root / "graphics/close_h.tif", parked = root / "parked-gateway-tutorial-close.tif";
+                fs::rename(image, parked);
+                desktopClick(frontend, "runtutorial 43 0 127.0.0.1", 1121);
+                fs::rename(parked, image);
+                require(frontend.failed() && frontend.desktop()->messages().visible() &&
+                            buttons.get("runtutorial 43 0 127.0.0.1") == page && !buttons.get("linksscreen_link 0") &&
+                            !buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1"),
+                        "Failed Tutorial launch retired Setup or left a task running");
+            } else {
+                const auto page = frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1");
+                const auto foreign = std::string_view(variant) == "control-conflict"
+                    ? frontend.desktop()->buttons().add("caption 0 0", {1, 700, 2, 2}) : nullptr;
+                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+                require(frontend.failed() && frontend.desktop()->messages().visible() &&
+                            frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") == page &&
+                            !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
+                        "Failed setup preparation replaced Started");
+                frontend.desktop()->messages().close();
+                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1121);
+                require(!frontend.desktop()->messages().visible(), "Failed navigation retried");
+                if (foreign) require(frontend.desktop()->buttons().contains(foreign), "Gateway rollback removed a foreign control");
+            }
+            require(snapshot(profiles) == files, "Gateway navigation changed storage");
+            draw(frontend);
+        }
+        {
+            auto [shared, profiles] = sharedData("bad-start");
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            reachBoot(frontend);
+            const auto before = snapshot(profiles);
+            Test::finishGatewayBoot(frontend,Test::bootTime(1107));
+            require(frontend.boot() && !frontend.desktop() && !frontend.session()->bootComplete &&
+                        snapshot(profiles) == before,
+                    "Failed gateway preparation fabricated startup success");
+            frontend.boot()->messages.close();
+            click(frontend, frontend.boot()->buttons.get("onboarding_return")->bounds, 1111);
+            require(frontend.login() && !frontend.session() && snapshot(profiles) == before,
+                    "Canceling desktop preparation changed saved state");
+        }
+        std::cout << "Desktop gateway translations and preparation rollback passed\n" << std::flush;
+    };
+    const auto clock = [&] {
+        {
+            auto [shared, profiles] = sharedData();
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            enter(frontend);
+            desktopClick(frontend, "hud_speed 2", 1120);
+            require(frontend.session()->speed==2,"Desktop did not route speed selection to its C++ header");
+            desktopClick(frontend,"hud_speed 0",1121);
+            require(frontend.session()->speed==0 && frontend.desktop()->messages().visible(),"Desktop did not route pause to its shared dialog");
+            desktopClick(frontend,"msgbox_close",1122);
+            require(frontend.session()->speed==1 && !frontend.desktop()->messages().visible(),"Desktop pause did not resume through its shared input owner");
+        }
+        {
+            auto [shared, profiles] = sharedData("clock-count");
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            enter(frontend);
+            const auto date = frontend.session()->date;
+            frontend.update(2000);
+            require(frontend.session()->date == date + 1,
+                    "Desktop update invoked the selected session clock more than once");
+        }
+        {
+            auto [shared, profiles] = sharedData("clock-failure");
+            Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+            enter(frontend);
+            require(!frontend.failed() && !frontend.desktop()->messages().visible(),
+                    "Clock failure fixture reached Desktop with a startup error");
+            const auto date = frontend.session()->date;
+            desktopClick(frontend, "hud_speed 2", 1120);
+            require(frontend.session()->speed == 2 && !frontend.failed() && !frontend.desktop()->messages().visible(),
+                    "Desktop did not arm the clock failure fixture at speed 2");
+            frontend.update(3000);
+            require(frontend.failed() && frontend.desktop()->messages().visible() && frontend.session()->date == date,
+                    "Clock failure lost desktop feedback or changed time");
+            frontend.desktop()->messages().close();
+            frontend.update(100000);
+            require(frontend.session()->date == date && !frontend.desktop()->messages().visible(),
+                    "Failed clock retried or used a default fallback");
+            draw(frontend);
+        }
+        std::cout << "Desktop pause, single clock update and clock failure feedback passed\n" << std::flush;
+    };
+    const auto direct = [&] {
         auto [shared, profiles] = sharedData();
         OnboardingProfile profile{{"Direct", "desktop-private-key"},
                                   {3, true},
@@ -709,11 +718,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     saved->state.route == std::vector<std::string>{"127.0.0.1"} && saved->state.savedRoute == route &&
                     saved->state.date == date && saved->state.speed == 1,
                 "Logoff did not preserve saved route/date/speed");
-    }
-    if(selected==DesktopCase::Direct) {
-        std::cout<<"Direct completion, filter ownership and checked logoff passed\n";return;
-    }
-    if (selected!=DesktopCase::Direct) {
+        std::cout << "Direct completion, filter ownership and checked logoff passed\n" << std::flush;
+    };
+    const auto finance = [&] {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         const auto started = SDL_GetTicks();
@@ -759,11 +766,43 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.desktop()->buttons().get("finance_title") && snapshot(profiles) == files,
                 "Frontend account return lost the local pane or wrote storage");
         draw(frontend);
+        std::cout << "Desktop Finance dial and account return passed\n" << std::flush;
+    };
+
+    switch (selected) {
+    case DesktopCase::All:
+        navigation();
+        recovery();
+        gateway();
+        clock();
+        direct();
+        finance();
+        break;
+    case DesktopCase::Core:
+        navigation();
+        direct();
+        finance();
+        break;
+    case DesktopCase::Recovery:
+        recovery();
+        break;
+    case DesktopCase::Gateway:
+        gateway();
+        break;
+    case DesktopCase::Clock:
+        clock();
+        break;
+    case DesktopCase::Frontend:
+        navigation();
+        break;
+    case DesktopCase::Direct:
+        direct();
+        break;
+    case DesktopCase::Autosave:
+        saveDraft();
+        std::cout << "Desktop autosave and exit captured their own drafts\n";
+        break;
     }
-    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
-              << '\n';
-    std::cout << "Desktop entry/pages, single input/update ownership, checked completion/logoff and selected failure "
-                 "contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {
@@ -775,6 +814,10 @@ int main(int argc, char **argv) {
             if (option == "--frontend") selected = DesktopCase::Frontend;
             else if (option == "--direct") selected = DesktopCase::Direct;
             else if (option == "--autosave") selected = DesktopCase::Autosave;
+            else if (option == "--core") selected = DesktopCase::Core;
+            else if (option == "--recovery") selected = DesktopCase::Recovery;
+            else if (option == "--gateway") selected = DesktopCase::Gateway;
+            else if (option == "--clock") selected = DesktopCase::Clock;
             else return 2;
         }
         const auto path = [](const char *x) {

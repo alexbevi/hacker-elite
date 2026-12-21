@@ -375,6 +375,9 @@ label_test_domain(ui
     desktop-world-contract
     desktop-npc-trace-contract
     desktop-contract
+    desktop-recovery-contract
+    desktop-gateway-contract
+    desktop-clock-contract
     links-contract
     links-filter-contract
     compact-map-contract

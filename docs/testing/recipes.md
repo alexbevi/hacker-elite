@@ -197,6 +197,12 @@ elapsed time alone are not reasons to delete assertions.
 
 ## Session fixture lifetime
 
+The Desktop tests share one executable. Select `desktop-contract` for
+navigation, logoff, direct completion and Finance, `desktop-recovery-contract`
+for tutorial launch, failed saves and draft capture, `desktop-gateway-contract`
+for custom and broken gateway screens, and `desktop-clock-contract` for pause,
+clock updates and failure feedback.
+
 `session-autosave-contract` owns scheduler, worker and failure coverage. For
 draft capture, build `desktop-contract` and pass `--autosave` to its Python
 driver with the registered arguments and SDL environment. That scenario checks

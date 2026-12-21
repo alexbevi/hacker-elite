@@ -81,7 +81,7 @@ def fixtures(root, base):
         "org.hackerelite.base:session.clock",
         "session-clock-v2",
         {"advance": ["integer"] * 4},
-        'return {advance=function() error("clock stopped") end}',
+        'return {advance=function(speed) if speed == 2 then error("clock stopped") end; return nil end}',
     )
     manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "nil"
     manifest["id"] = "org.example.clock"
@@ -131,7 +131,8 @@ if __name__ == "__main__":
                 data,
                 base,
                 str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
-                *([flag for flag in ['--frontend', '--direct', '--autosave'] if flag in sys.argv]),
+                *(flag for flag in ("--frontend", "--direct", "--autosave", "--core",
+                                    "--recovery", "--gateway", "--clock") if flag in sys.argv),
             ],
             cwd=temp,
             capture_output=True,
