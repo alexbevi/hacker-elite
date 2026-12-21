@@ -234,17 +234,55 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     shared->sessions->save(state, *shared->content);
     shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "report-text"}, &shared->data));
     auto *translated = shared.get();
+    const auto beforeMakers = snapshot(root / "active");
     {
         Frontend frontend(*window, *renderer, *translated, 0);
         proceed(frontend);
         require(frontend.obituary() &&
                     frontend.obituary()->buttons.get("obituary_mainmenu")->tooltip == "Return from frozen report",
                 "Report bypassed selected catalog");
-        frontend.obituary()->buttons.activate("pi");
-        frontend.update(3000);
-        require(frontend.obituary()->messages.visible() &&
-                    frontend.obituary()->messages.text() == "Credits are unavailable.",
-                "Unsupported credits pretended to navigate");
+        const auto makersBounds = frontend.obituary()->buttons.get("pi")->bounds;
+        send(frontend, makersBounds, SDL_EVENT_MOUSE_BUTTON_DOWN, 2999);
+        send(frontend, makersBounds, SDL_EVENT_MOUSE_BUTTON_UP, 3000);
+        require(frontend.makers() && !frontend.obituary() && !frontend.login() && !frontend.session(),
+                "Makers did not replace the terminal screen");
+        auto &makers = *frontend.makers();
+        require(!makers.buttons.get("recovery_quicksave 0") && !makers.buttons.get("obituary_mainmenu"),
+                "Makers retained obituary controls");
+        const SDL_Rect nameArea{478, 227, 420, 56};
+        const SDL_Rect detailArea{478, 298, 420, 180};
+        const auto emptyName = pixels(frontend, nameArea);
+        const auto emptyDetails = pixels(frontend, detailArea);
+        require(!makers.animating(), "Makers initially selected an entry");
+        const auto delay = makers.buttons.get("makers_delay");
+        require(delay && delay->caption == "Chris Delay", "Missing first Makers entry");
+        send(frontend, delay->bounds, SDL_EVENT_MOUSE_MOTION, 3100);
+        require(makers.animating() && pixels(frontend, detailArea) != emptyDetails, "Hover did not select entry");
+        frontend.update(3199);
+        require(pixels(frontend, nameArea) == emptyName, "Name revealed before the first 100 ms interval");
+        frontend.update(3200);
+        require(pixels(frontend, nameArea) != emptyName, "Name missed the first 100 ms interval");
+        send(frontend, delay->bounds, SDL_EVENT_MOUSE_MOTION, 3250);
+        send(frontend, {10, 100, 10, 10}, SDL_EVENT_MOUSE_MOTION, 3300);
+        frontend.update(4200);
+        require(!makers.animating() && pixels(frontend, nameArea) != emptyName,
+                "Leaving the entry or rehovering it disrupted the reveal");
+        const auto delayDetails = pixels(frontend, detailArea);
+        const auto john = makers.buttons.get("makers_knottenbelt");
+        require(john && john->caption == "John Knottenbelt", "Missing last Makers entry");
+        send(frontend, john->bounds, SDL_EVENT_MOUSE_MOTION, 4300);
+        require(makers.animating() && pixels(frontend, nameArea) == emptyName &&
+                    pixels(frontend, detailArea) != delayDetails,
+                "Changing entries did not replace the details and restart the name");
+        const auto exit = makers.buttons.get("makers_exit");
+        require(bool(exit), "Makers exit control is missing");
+        send(frontend, exit->bounds, SDL_EVENT_MOUSE_BUTTON_DOWN, 4400);
+        send(frontend, exit->bounds, SDL_EVENT_MOUSE_BUTTON_UP, 4401);
+        require(frontend.login() && !frontend.makers() && !frontend.obituary(), "Makers exit did not reach Login");
+        proceed(frontend);
+        require(frontend.obituary() && frontend.obituary()->buttons.get("obituary_name")->caption == "Agent Zoë O'Connor",
+                "The same retired profile did not reopen after viewing Makers");
+        require(snapshot(root / "active") == beforeMakers, "Viewing Makers or reopening the report wrote save files");
     }
     auto stale = prepareTerminalSession(*shared->sessions, *shared->content, profile);
     state.age++;

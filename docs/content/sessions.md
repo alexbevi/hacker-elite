@@ -2084,7 +2084,9 @@ The report reads the captured handle/reason/statistics, never current world valu
 or world.obituary. Its low 16 award bits display in order, with the native total 12.
 Unsupported raw rating indices reject presentation; storage preserves them. Return
 opens Login, and closing or updating the report does not save or advance gameplay.
-The native makers icon reports unavailable until its separate credits screen exists.
+The π button opens Makers from the saved report. Hovering over a contributor
+reveals their details. Exit returns to Login, where the same retired profile
+can be reopened.
 
 Text uses the English obituary.* catalog entries and the existing status rating
 labels. This is a C++ UI contract with no new Lua behavior, host, provider schema or

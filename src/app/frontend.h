@@ -11,6 +11,7 @@
 #include "app/registration_screen.h"
 #include "app/desktop.h"
 #include "app/obituary_screen.h"
+#include "app/makers_screen.h"
 #include "app/disavowed_screen.h"
 #include "ui/loading_sequence.h"
 #include "ui/nearest_gateway.h"
@@ -60,6 +61,7 @@ public:
     LoadingSequence *connection() const { return _connection.get(); }
     GatewayBoot *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
+    MakersScreen *makers() const { return _makers.get(); }
     ObituaryScreen *obituary() const { return _obituary.get(); }
     DisavowedScreen *disavowed() const {
         return connectionLost() ? nullptr : _disavowed.get();
@@ -164,6 +166,7 @@ private:
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
     std::optional<QuicksaveRequest> _pendingQuicksave;
+    std::unique_ptr<MakersScreen> _makers;
     std::unique_ptr<ObituaryScreen> _obituary;
     std::unique_ptr<DisavowedScreen> _disavowed, _pendingDisavowed;
     struct TerminalRecovery {

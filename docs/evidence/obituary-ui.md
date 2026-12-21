@@ -98,9 +98,18 @@ partial-byte caption reveal is introduced. No Lua UI behavior, host or schema is
 added. The current runtime inventory owns content/version counts; the stored
 result remains body 39.
 
-The native makers action opens TheTeam, which is outside this slice. The icon and
-native tooltip are present, but activation explicitly reports that credits are
-unavailable. Demo/warez/plot-specific live interstitials are also unsupported.
+The makers action opens a separate credits screen. In Linux x86 revision
+`1792877132011:0c9fe5fc:47`, `TheTeamInterface::Create` at `0x080f3500`
+registers four hover targets. `TeamMemberHighlight` at `0x080f3860` changes
+the selection only when a different target is entered and starts a caption
+reveal. `Update` at `0x080f3420` advances the selected name in 100 ms steps.
+`ExitClick` at `0x080f3830` opens Login directly. This path has no profile
+or world writes.
+
+[MakersScreen](../../src/app/makers_screen.cpp) uses a text list and authored
+contributor summaries under `makers.*`. Details appear on hover and the name
+reveals in complete graphemes. Demo/warez/plot-specific live interstitials
+are also unsupported.
 The standalone record retains other saved world data alongside the obituary;
 this UI route does not rewrite it into the native terminal-only format.
 

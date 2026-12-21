@@ -19,6 +19,7 @@ class ObituaryScreen {
     void cancel();
     bool animating() const;
     bool takeReturnRequest();
+    bool takeMakersRequest();
     void setQuicksaves(const QuicksaveSlots &slots);
     std::optional<QuicksaveBar::RecoverySlot> takeQuicksaveRequest();
     ButtonManager buttons;

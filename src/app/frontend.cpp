@@ -336,6 +336,7 @@ void Frontend::enterLogin(std::uint32_t now) {
     try {
         finishAutosave();
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        _makers.reset();
         _obituary.reset();
         _disavowed.reset();
         _terminalRecovery.reset();
@@ -416,6 +417,7 @@ void Frontend::consumeMenu(std::uint32_t now) {
 ButtonManager &Frontend::activeButtons() {
     if (_options) return _options->buttons;
     if (_disavowed) return _disavowed->buttons;
+    if (_makers) return _makers->buttons;
     if (_obituary) return _obituary->buttons;
     if (_desktop) return _desktop->buttons();
     if (_boot) return _boot->buttons;
@@ -433,6 +435,7 @@ ButtonManager &Frontend::activeButtons() {
 MessageBox &Frontend::activeMessages() {
     if (_options) return _options->messages;
     if (_disavowed) return _disavowed->messages;
+    if (_makers) return _makers->messages;
     if (_obituary) return _obituary->messages;
     if (_desktop) return _desktop->messages();
     if(_boot)return _boot->messages;
@@ -977,6 +980,23 @@ void Frontend::loadQuicksave(const QuicksaveBar::RecoverySlot &slot, const Onboa
 }
 
 void Frontend::consumeTerminal(std::uint32_t now) {
+    if (_obituary && _obituary->takeMakersRequest()) {
+        try {
+            auto next = std::make_unique<MakersScreen>(*_renderer, *_shared);
+            next->draw();
+            _makers = std::move(next);
+            _obituary.reset();
+            _terminalRecovery.reset();
+            HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=makers");
+        } catch (...) {
+            reportSessionFailure("Makers", "prepare credits screen", std::current_exception());
+            const auto &catalogs = _shared->content->catalogs();
+            _obituary->messages.showError(
+                catalogs.lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+                catalogs.lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+        }
+        return;
+    }
     if (_disavowed ? _disavowed->takeReturnRequest() : _obituary->takeReturnRequest()) {
         enterLogin(now);
         return;
@@ -1269,6 +1289,11 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         consumeTerminal(now);
         return;
     }
+    if (_makers) {
+        _makers->event(event, now);
+        if (_makers->takeExitRequest()) enterLogin(now);
+        return;
+    }
     if (_obituary) {
         _obituary->event(event,now);
         consumeTerminal(now);
@@ -1347,6 +1372,10 @@ void Frontend::update(std::uint32_t now) {
         _disavowed->update(now);
         consumeTerminal(now);
     }
+    else if (_makers) {
+        _makers->update(now);
+        if (_makers->takeExitRequest()) enterLogin(now);
+    }
     else if (_obituary) {
         _obituary->update(now);
         consumeTerminal(now);
@@ -1379,6 +1408,7 @@ void Frontend::update(std::uint32_t now) {
 }
 void Frontend::draw(std::int64_t unixSeconds) {
     if (_disavowed) _disavowed->draw();
+    else if (_makers) _makers->draw();
     else if (_obituary) _obituary->draw();
     else if (_desktop) _desktop->draw();
     else if (_boot) _bootView->draw(*_boot);
@@ -1395,6 +1425,7 @@ void Frontend::draw(std::int64_t unixSeconds) {
 }
 bool Frontend::animating() const {
     if (_disavowed) return _disavowed->animating();
+    if (_makers) return _makers->animating();
     if (_obituary) return _obituary->animating();
     if (_desktop) return _desktop->animating();
     if (_boot) return _boot->animating();

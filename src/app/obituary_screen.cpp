@@ -52,16 +52,14 @@ struct ObituaryScreen::State {
     TooltipView tooltips;
     MessageBoxView dialogs;
     QuicksaveBar quicksaves;
-    std::uint32_t now;
-    bool cancelled = false, returning = false;
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const SessionObituary &o,
-          std::uint32_t time)
+    bool cancelled = false, returning = false, makersRequested = false;
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const SessionObituary &o)
         : renderer(&r), shared(&s), buttons(&b), messages(&m), obituary(o), logo(r, s.assets->images[0]),
           bodyPainter(r, s.assets->fonts, s.assets->theme),
           reason(prepareRemoteText(s.data, s.assets->fonts, formatSessionTextSelection(*s.content, s.locale, o.reason),
                                    RemoteTextStyle::ClippedBody, {20, 240, 400, 50}, reference())),
           tooltips(r, s.assets->fonts, s.assets->theme), dialogs(r, s.assets->fonts, s.assets->theme),
-          quicksaves(r, s, b, m, QuicksaveBar::Placement::Recovery), now(time) {
+          quicksaves(r, s, b, m, QuicksaveBar::Placement::Recovery) {
         if (!s.resources || o.uplink < 0 || std::size_t(o.uplink) >= RatingLabels::uplinkLabels.size() ||
             o.neuromancer < 0 || std::size_t(o.neuromancer) >= RatingLabels::neuromancerLabels.size())
             throw std::runtime_error("Unsupported obituary resources or ratings");
@@ -151,9 +149,7 @@ struct ObituaryScreen::State {
         icon("pi", makersBounds, catalog("makers.tooltip").message.text, "graphics/mainmenu/pi", true);
         icons.back().control->on(PointerAction::Up, [weak = self](Button &) {
             if (auto s = weak.lock(); s && !s->cancelled)
-                s->messages->show(s->shared->content->catalogs().lookup(
-                                      s->shared->locale, "org.hackerelite.base:ui.action.unavailable.title"),
-                                  s->catalog("makers.unavailable"), s->now);
+                s->makersRequested = true;
         });
         const auto mask = std::bit_cast<std::uint32_t>(obituary.specialMissions);
         unsigned column = 0;
@@ -217,10 +213,10 @@ struct ObituaryScreen::State {
     }
 };
 ObituaryScreen::ObituaryScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, const SessionObituary &obituary,
-                               std::uint32_t now)
+                               std::uint32_t)
     : messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                shared.localized),
-      _state(std::make_shared<State>(renderer, shared, buttons, messages, obituary, now)) {
+      _state(std::make_shared<State>(renderer, shared, buttons, messages, obituary)) {
     _state->self = _state;
     _state->start();
 }
@@ -233,16 +229,14 @@ void ObituaryScreen::cancel() {
     messages.close();
     buttons.clear();
 }
-void ObituaryScreen::event(const SDL_Event &event, std::uint32_t now) {
+void ObituaryScreen::event(const SDL_Event &event, std::uint32_t) {
     if (_state->cancelled)
         return;
-    _state->now = now;
     buttons.event(*_state->renderer, event);
 }
 void ObituaryScreen::update(std::uint32_t now) {
     if (_state->cancelled)
         return;
-    _state->now = now;
     messages.update(now);
     buttons.updateTooltip(now);
 }
@@ -255,6 +249,9 @@ bool ObituaryScreen::animating() const {
 }
 bool ObituaryScreen::takeReturnRequest() {
     return std::exchange(_state->returning, false) && !_state->cancelled;
+}
+bool ObituaryScreen::takeMakersRequest() {
+    return std::exchange(_state->makersRequested, false) && !_state->cancelled;
 }
 void ObituaryScreen::setQuicksaves(const QuicksaveSlots &slots) { _state->quicksaves.setSlots(slots); }
 std::optional<QuicksaveBar::RecoverySlot> ObituaryScreen::takeQuicksaveRequest() {
