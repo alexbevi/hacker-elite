@@ -13,10 +13,11 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Navigation.** Keep [Company Contact](../src/app/company_contact_page.h)
-  requests typed through dispatch. Check Back, both phone roles, stale sources
-  and rollback. Continue one navigation family at a time, retiring redundant
-  staged fields and string conversions as their callers disappear.
+- **Navigation.** Pass [public service requests](../src/app/public_service_page.h)
+  directly to Desktop. Preserve topic access, connection checks and page-specific
+  recovery. Continue with local panes, authentication, remote menus and connection
+  requests one family at a time. Remove redundant staging and string conversions
+  as their callers disappear.
 - **Session writes.** Move mail deletion and then rankings RNG publication behind
   checked [session operations](../src/game/game_session.h). Reject stale identity,
   route or grant changes. Failed presentation must leave the RNG unchanged.

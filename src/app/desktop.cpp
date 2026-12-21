@@ -228,8 +228,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _reconnectRecoveredGateway = entry == Entry::GatewayRecovered;
     _candidate = &initial;
     try {
-        dispatch("entry", entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? "upgrade" :
-                          entry == Entry::Restored ? "login" : "started", now);
+        dispatch(PageAction{"entry", entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? "upgrade" :
+                                     entry == Entry::Restored ? "login" : "started"}, now);
         _candidate = nullptr;
     } catch (...) {
         _candidate = nullptr;
@@ -323,11 +323,17 @@ void Desktop::record(std::string_view target, const std::string &why) {
         _error = std::move(text);
 }
 void Desktop::request(std::string source, std::string action, std::uint32_t now) {
+    request(PageAction{source, action}, now);
+}
+void Desktop::request(NavigationRequest navigation, std::uint32_t now) {
     if (!live() || _navigationFailed || _messages.visible())
         return;
-    dispatch(source, action, now);
+    dispatch(navigation, now);
 }
-void Desktop::dispatch(std::string_view source, std::string_view action, std::uint32_t now) {
+void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
+    const auto *pageAction = std::get_if<PageAction>(&navigation);
+    const auto *companyContact = std::get_if<CompanyContactPage::Request>(&navigation);
+    const auto source = pageAction ? pageAction->source : std::string_view{};
     _now = now;
     _dispatching = true;
     _messageOwner = MessageOwner::Desktop;
@@ -371,16 +377,32 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextServiceAccess.reset();
             owner._nextTopicAccess.reset();
             owner._nextPersonalMailCancel.reset();
-            owner._nextCompanyPhone.reset();
             owner._passwordAttempt.reset();
         }
     } call(*this);
     try {
-        prepareNavigation(source, action);
+        if (pageAction)
+            prepareNavigation(pageAction->source, pageAction->action);
+        else if (!_companyContacts || !_companyContacts->current())
+            throw std::runtime_error("Company contact source retired");
         if (_candidate && _effect != Effect::Gateway && _effect != Effect::Links)
             throw std::runtime_error("Desktop start must supply a remote page");
         _sounds.preparePublication();
-        installEffect(now);
+        if (companyContact) {
+            switch (*companyContact) {
+            case CompanyContactPage::Request::Back:
+                installPublicService(now);
+                break;
+            case CompanyContactPage::Request::DirectorPhone:
+                installCompanyContacts(now, CompanyContactRole::ManagingDirector);
+                break;
+            case CompanyContactPage::Request::AdministratorPhone:
+                installCompanyContacts(now, CompanyContactRole::Administrator);
+                break;
+            }
+        } else {
+            installEffect(now);
+        }
         if (_layout)
             _layout->raise();
         if (_software)
@@ -394,13 +416,14 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
         if (_candidate)
             throw;
         if (source == "remote-computer" || source == "high-security" || source == "software-market" ||
-            source == "public-service" || source == "stock-registration" || source == "company-contact" ||
+            source == "public-service" || source == "stock-registration" || companyContact ||
             source == "password-screen" || (source == "bank" && _bankCustomer)) {
             // Failed view preparation keeps the current page and connection.
             record(owner, source == "password-screen" ? "Password destination preparation failed" : why.what());
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
-            if(source=="company-contact" && _companyContacts)_companyContacts->showError(now);
+            if (companyContact && _companyContacts)
+                _companyContacts->showError(now);
             else if(source=="public-service" && _service)_service->showMessage(title,body,now);
             else if (source == "bank" && _bank)
                 _bank->showMessage(title, body, now);
@@ -760,14 +783,6 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
         }
-    } else if (source == "company-contact") {
-        if (!_companyContacts || !_companyContacts->current())
-            throw std::runtime_error("Company contact source retired");
-        if (action == "back") _effect = Effect::PublicService;
-        else if (action == "director" || action == "administrator") {
-            _nextCompanyPhone = action == "director" ? CompanyContactRole::ManagingDirector : CompanyContactRole::Administrator;
-            _effect = Effect::CompanyPhoneAdd;
-        } else throw std::logic_error("Unknown company contact action");
     } else if (source == "password-screen") {
         if (!_passwordScreen || !_passwordScreen->current() || action!="authenticate" || !_passwordAttempt)
             throw std::logic_error("Password publication requires its current field");
@@ -2519,8 +2534,8 @@ void Desktop::updateDialler(std::uint32_t now) {
         ~Completion() { owner._finishingDial = false; }
     } completion(*this);
     // A pending completion still routes beneath an existing Desktop-owned dialog.
-    dispatch("connection", _dialMode == DialMode::Map ? "complete" :
-                           _dialMode == DialMode::Link ? "quick-complete" : "account-complete", now);
+    dispatch(PageAction{"connection", _dialMode == DialMode::Map ? "complete" :
+                                      _dialMode == DialMode::Link ? "quick-complete" : "account-complete"}, now);
     if (_dialler.get() == finished) {
         _dialler.reset();
         _dialTarget.clear();
@@ -2816,7 +2831,6 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::RemoteLinks) {installRemoteLinks();return;}
     if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
-    if (_effect == Effect::CompanyPhoneAdd) {installCompanyContacts(now,_nextCompanyPhone);return;}
     if (_effect == Effect::PasswordScreen) {installPasswordScreen(now);return;}
     if (_effect == Effect::LanNodeStatus) {
         if (!_lanNavigation || !_lanNavigation->currentLan() || !_nextAuthentication || !_session->lanPasswordNode())
@@ -3151,9 +3165,9 @@ void Desktop::drawGateway(const Gateway &page) {
 }
 void Desktop::consume(std::uint32_t now) {
     if(_voiceAnalysis && _voiceAnalysis->takeAccessRequest())request("voice-analysis","access",now);
-    if (_companyContacts) if (auto request = _companyContacts->takeRequest())
-        this->request("company-contact", *request == CompanyContactPage::Request::Back ? "back" :
-            *request == CompanyContactPage::Request::DirectorPhone ? "director" : "administrator", now);
+    if (_companyContacts)
+        if (auto request = _companyContacts->takeRequest())
+            this->request(*request, now);
     if (_passwordScreen) {
         if (auto error=_passwordScreen->takeError()) record("desktop.password-screen",*error);
         if (auto attempt=_passwordScreen->takeAttempt()) {

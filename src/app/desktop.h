@@ -69,6 +69,7 @@
 #include "app/criminal_record_page.h"
 #include <functional>
 #include <span>
+#include <variant>
 
 namespace HackerElite {
 class Desktop {
@@ -165,7 +166,6 @@ private:
         StockInformation,
         RemoteLinks,
         CompanyContacts,
-        CompanyPhoneAdd,
         PasswordScreen,
         LanNodeStatus,
         LanAuthenticationStatus,
@@ -206,7 +206,11 @@ private:
     RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot = nullptr);
     BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope);
     bool live() const;
-    void dispatch(std::string_view source, std::string_view action, std::uint32_t now);
+    struct PageAction {
+        std::string_view source, action;
+    };
+    using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request>;
+    void dispatch(NavigationRequest navigation, std::uint32_t now);
     void prepareNavigation(std::string_view source, std::string_view action);
     void prepareGateway(std::string_view kind, std::span<const std::string> lostLogins = {});
     void prepareLinks();
@@ -282,6 +286,7 @@ private:
     void removeGateway();
     void consume(std::uint32_t now);
     void request(std::string source, std::string action, std::uint32_t now);
+    void request(NavigationRequest navigation, std::uint32_t now);
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation() const;
@@ -356,7 +361,6 @@ private:
     std::unique_ptr<VoicePhonePage> _phone;
     std::unique_ptr<VoiceAnalysisPage> _voiceAnalysis;
     std::unique_ptr<CompanyContactPage> _companyContacts;
-    std::optional<CompanyContactRole> _nextCompanyPhone;
     std::unique_ptr<BankMenu> _bank;
     std::unique_ptr<BankMenuView> _bankView;
     std::unique_ptr<BankAccountPage> _account;
