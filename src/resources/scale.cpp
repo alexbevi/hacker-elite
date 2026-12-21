@@ -71,6 +71,12 @@ Image Image::scaled(int newWidth, int newHeight) const {
         return result;
     }
 
+    // GLU wraps edge samples. A filter footprint crosses each edge at most once.
+    const auto wrap = [](int index, int extent) {
+        if (index < 0)
+            return index + extent;
+        return index >= extent ? index - extent : index;
+    };
     const float ratioX = static_cast<float>(oldWidth) / static_cast<float>(newWidth);
     // The shipped x87 scaler retains the vertical ratio beyond float precision.
     const double ratioY = static_cast<double>(oldHeight) / newHeight;
@@ -89,14 +95,13 @@ Image Image::scaled(int newWidth, int newHeight) const {
             float positionY = lowY;
             for (int sy = static_cast<int>(std::floor(lowY)); positionY < highY; ++sy, positionY = static_cast<float>(sy)) {
                 const float fractionY = std::min(highY, static_cast<float>(sy + 1)) - positionY;
+                const auto row = static_cast<std::size_t>(wrap(sy, oldHeight)) * width;
                 float positionX = lowX;
                 for (int sx = static_cast<int>(std::floor(lowX)); positionX < highX; ++sx, positionX = static_cast<float>(sx)) {
                     const float fractionX = std::min(highX, static_cast<float>(sx + 1)) - positionX;
                     const double fraction = static_cast<double>(fractionX) * fractionY;
                     area += fraction;
-                    // GLU wraps samples crossing either edge, including magnification at the border.
-                    const auto source = (static_cast<std::size_t>((sy + oldHeight) % oldHeight) * width
-                                         + (sx + oldWidth) % oldWidth) * 4;
+                    const auto source = (row + wrap(sx, oldWidth)) * 4;
                     // Match the native wide product followed by a float accumulator store.
                     for (int c = 0; c < 4; ++c)
                         totals[c] = static_cast<float>(totals[c] + static_cast<double>(rgba[source + c] * 257) * fraction);
