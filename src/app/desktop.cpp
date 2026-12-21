@@ -321,9 +321,6 @@ void Desktop::record(std::string_view target, const std::string &why) {
     else
         _error = std::move(text);
 }
-void Desktop::request(std::string source, std::string action, std::uint32_t now) {
-    request(PageAction{source, action}, now);
-}
 void Desktop::request(const NavigationRequest &navigation, std::uint32_t now) {
     if (!live() || _navigationFailed || _messages.visible())
         return;
@@ -394,6 +391,8 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
                 installPublic(page, now);
             } else if (_effect == Effect::BankPage) {
                 installBankPage(std::get<BankAction>(navigation), now);
+            } else if (_effect == Effect::Dial) {
+                installDial(std::get_if<LinkRequest>(&navigation));
             } else {
                 installEffect(now);
             }
@@ -478,9 +477,6 @@ void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
         break;
     }
     throw std::runtime_error("Unknown public-server page");
-}
-void Desktop::prepareAction(PageAction action, FailureRoute &) {
-    prepareNavigation(action.source, action.action);
 }
 void Desktop::prepareAction(CompanyContactPage::Request, FailureRoute &failure) {
     failure = FailureRoute::CompanyContact;
@@ -1229,80 +1225,103 @@ void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
     }
     stageMessage("desktop.bank.unavailable");
 }
-void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
-    if (source == "links" && action == "connect") {
-        const auto address = linkAddress();
-        if (destination(address) == "unavailable")
-            stageMessage("desktop.destination.unavailable");
-        else {
-            const auto &model = *_session->state();
-            auto candidate = model;
-            candidate.connected = false;
-            candidate.route.resize(1);
-            candidate.validate(*_shared->content);
-            _nextConnection = std::make_unique<Connection>(
-                Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-                           _map->connectionCaption(false), model.connected,
-                           _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
-            _nextDialRoute = model.route;
-            _nextDialTarget = address;
-            _nextDialMode = DialMode::Link;
-            _effect = Effect::Dial;
-        }
-    } else if (source == "map" && action == "connect") {
+void Desktop::prepareMapVisibility(bool expanded) {
+    _nextExpanded = expanded;
+    _effect = Effect::Map;
+    _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+}
+void Desktop::prepareAction(CompactMapAction action, FailureRoute &) {
+    if (action == CompactMapAction::Expand)
+        prepareMapVisibility(true);
+    else
+        prepareDisconnect();
+}
+void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
+    switch (action) {
+    case ExpandedMapAction::Close:
+        prepareMapVisibility(false);
+        break;
+    case ExpandedMapAction::Connect:
         if (_session->state()->connected)
             throw std::runtime_error("Map dial requires a disconnected route");
-        if (destination() == "unavailable")
+        if (destination() == "unavailable") {
             stageMessage("desktop.destination.unavailable");
-        else {
+        } else {
             _nextDialMode = DialMode::Map;
             _nextDialRoute = _session->state()->route;
             _effect = Effect::Dial;
         }
-    } else if (source == "connection") {
-        if (!_finishingDial || _session->state()->connected)
-            throw std::runtime_error("Connection publication requires dialler completion");
-        if (action == "account-complete" && _dialMode == DialMode::Account) {
-            if (!accountAvailable())
-                stageMessage("desktop.destination.unavailable");
-            else {
-                prepareAccountConnection();
-                _effect = _nextConnection->change.outcome() == ConnectionOutcome::Allowed ? Effect::Bank
-                                                                                          : Effect::Connect;
-            }
-        } else if ((action == "quick-complete" && _dialMode == DialMode::Link) ||
-                   (action == "complete" && _dialMode == DialMode::Map)) {
-            const auto kind = _dialMode == DialMode::Link ? destination(linkAddress()) : destination();
-            if (kind == "unavailable")
-                stageMessage("desktop.destination.unavailable");
-            else {
-                prepareConnection(kind == "mainframe" ? "mainframe-parent" : kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
-                                  kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
-                                  kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" :
-                                  kind == "stock-market" ? "stock-market-welcome" :
-                                  kind == "voice-phone" || kind == "lan-router" || kind == "access-terminal" ||
-                                  kind == "fixed-notice" || kind == "introversion" || kind == "protovision" ||
-                                  kind == "andromeda" || kind == "plot-personal" ? kind : "about");
-                if (_nextConnection->candidate.connected &&
-                    (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
-                    _sounds.stage(CacheSound{"sounds/login.wav"});
-                _effect = Effect::Connect;
-            }
-        } else
-            throw std::runtime_error("Connection completion mode changed");
-    } else if (source == "lan-view") {
-        if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
-            throw std::logic_error("LAN node password requires its current node");
-        _effect = Effect::PasswordScreen;
-    } else if (source == "map" && action == "disconnect") {
+        break;
+    case ExpandedMapAction::Disconnect:
         prepareDisconnect();
-    } else if (source == "map" && (action == "expand" || action == "close")) {
-        _nextExpanded = action == "expand";
-        _effect = Effect::Map;
-        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
-    } else if (action != "none" && action != "close") {
+        break;
+    case ExpandedMapAction::Save:
+    case ExpandedMapAction::Load:
+    case ExpandedMapAction::Reset:
+    case ExpandedMapAction::Edit:
         stageMessage("desktop.unavailable");
+        break;
     }
+}
+void Desktop::prepareAction(LanNodePassword, FailureRoute &) {
+    if (!_lanNavigation || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
+        throw std::logic_error("LAN node password requires its current node");
+    _effect = Effect::PasswordScreen;
+}
+void Desktop::prepareAction(const LinkRequest &link, FailureRoute &) {
+    requireReleasedLink(link);
+    if (destination(link.address) == "unavailable") {
+        stageMessage("desktop.destination.unavailable");
+        return;
+    }
+    const auto &model = *_session->state();
+    auto candidate = model;
+    candidate.connected = false;
+    candidate.route.resize(1);
+    candidate.validate(*_shared->content);
+    _nextConnection = std::make_unique<Connection>(
+        Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
+                   _map->connectionCaption(false), model.connected,
+                   _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
+    _nextDialRoute = model.route;
+    _nextDialTarget = link.address;
+    _nextDialMode = DialMode::Link;
+    _effect = Effect::Dial;
+}
+void Desktop::prepareAction(DialCompletion, FailureRoute &) {
+    if (!_finishingDial || _session->state()->connected)
+        throw std::runtime_error("Connection publication requires dialler completion");
+    if (_dialMode == DialMode::Account) {
+        if (!accountAvailable()) {
+            stageMessage("desktop.destination.unavailable");
+        } else {
+            prepareAccountConnection();
+            _effect = _nextConnection->change.outcome() == ConnectionOutcome::Allowed ? Effect::Bank : Effect::Connect;
+        }
+        return;
+    }
+    if (_dialMode == DialMode::Link) {
+        if (_candidate || !live())
+            throw std::runtime_error("Link address requires a live released-row/completion call");
+        if (_dialTarget.empty())
+            throw std::runtime_error("Link address requires a released row or quick-link completion");
+    }
+    const auto kind = _dialMode == DialMode::Link ? destination(_dialTarget) : destination();
+    if (kind == "unavailable") {
+        stageMessage("desktop.destination.unavailable");
+        return;
+    }
+    prepareConnection(kind == "mainframe" ? "mainframe-parent" : kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" || kind == "file-server" ? "userid" :
+                      kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
+                      kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : kind == "company-public" ? "company-welcome" :
+                      kind == "stock-market" ? "stock-market-welcome" :
+                      kind == "voice-phone" || kind == "lan-router" || kind == "access-terminal" ||
+                      kind == "fixed-notice" || kind == "introversion" || kind == "protovision" ||
+                      kind == "andromeda" || kind == "plot-personal" ? kind : "about");
+    if (_nextConnection->candidate.connected &&
+        (kind == "mainframe" || kind == "internal-services" || kind == "company-internal" || kind == "file-server" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
+        _sounds.stage(CacheSound{"sounds/login.wav"});
+    _effect = Effect::Connect;
 }
 void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lostLogins) {
     auto page = std::make_unique<Gateway>();
@@ -1762,27 +1781,11 @@ std::string Desktop::destination(std::string_view address) const {
         : address == "234.773.0.666";
     return publicServer ? "public-server" : "unavailable";
 }
-std::string Desktop::linkAddress() const {
+void Desktop::requireReleasedLink(const LinkRequest &request) const {
     if (!_dispatching || _candidate || !live())
         throw std::runtime_error("Link address requires a live released-row/completion call");
-    if (_linkRequest) {
-        if (_expandedActive || !_links || !_links->accepts(*_linkRequest))
-            throw std::runtime_error("Released link changed before publication");
-        return _linkRequest->address;
-    }
-    if (_finishingDial && _dialMode == DialMode::Link && !_dialTarget.empty())
-        return _dialTarget;
-    throw std::runtime_error("Link address requires a released row or quick-link completion");
-}
-void Desktop::requestLink(LinkRequest request, std::uint32_t now) {
-    _linkRequest = std::move(request);
-    struct Release {
-        Desktop &owner;
-        explicit Release(Desktop &value) : owner(value) {}
-        Release(const Release &) = delete;
-        ~Release() { owner._linkRequest.reset(); }
-    } release(*this);
-    this->request("links", "connect", now);
+    if (_expandedActive || !_links || !_links->accepts(request))
+        throw std::runtime_error("Released link changed before publication");
 }
 void Desktop::prepareConnection(std::string page) {
     const auto &model = *_session->state();
@@ -2660,16 +2663,18 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
     if (_dialler)
         _dialler->raise();
 }
-void Desktop::installDial() {
+void Desktop::installDial(const LinkRequest *link) {
     if (!live() || _session->state()->route != _nextDialRoute || _nextDialRoute.empty() ||
         (!_nextConnection && _session->state()->connected))
         throw std::runtime_error("Dial source changed before publication");
     if (_nextConnection) {
         if (_session->state()->connected != _nextConnection->connectedBefore)
             throw std::runtime_error("Dial connection source changed before publication");
-        if (_nextDialMode == DialMode::Link &&
-            (linkAddress() != _nextDialTarget || destination(_nextDialTarget) == "unavailable"))
-            throw std::runtime_error("Quick-link source changed before publication");
+        if (link) {
+            requireReleasedLink(*link);
+            if (link->address != _nextDialTarget || destination(_nextDialTarget) == "unavailable")
+                throw std::runtime_error("Quick-link source changed before publication");
+        }
         if (_nextDialMode == DialMode::Account &&
             (!_nextDialAccount || !matchesAccount(*_nextDialAccount) || _nextDialAccount->bank != _nextDialTarget))
             throw std::runtime_error("Account source changed before publication");
@@ -2741,8 +2746,7 @@ void Desktop::updateDialler(std::uint32_t now) {
         ~Completion() { owner._finishingDial = false; }
     } completion(*this);
     // A pending completion still routes beneath an existing Desktop-owned dialog.
-    dispatch(PageAction{"connection", _dialMode == DialMode::Map ? "complete" :
-                                      _dialMode == DialMode::Link ? "quick-complete" : "account-complete"}, now);
+    dispatch(DialCompletion{}, now);
     if (_dialler.get() == finished) {
         _dialler.reset();
         _dialTarget.clear();
@@ -3015,10 +3019,6 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Bank) {
         installBank(now);
-        return;
-    }
-    if (_effect == Effect::Dial) {
-        installDial();
         return;
     }
     if (_effect == Effect::Connect) {
@@ -3409,7 +3409,7 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _lanNavigation->takeError()) record("desktop.lan-view", *error);
         const auto action = _lanNavigation->takeRequest();
         if (action == PublicServiceRequest::LanNodePassword)
-            request("lan-view", "password", now);
+            request(LanNodePassword{}, now);
         else if (action == PublicServiceRequest::LanResume) {
             clearRemote();
             _service = std::move(_lanNavigation);
@@ -3504,7 +3504,7 @@ void Desktop::consume(std::uint32_t now) {
             if (*action == ConsoleNavigation::Menu)
                 request(RemoteMenuReturn::Console, now);
             else
-                request("map", "disconnect", now);
+                request(CompactMapAction::Disconnect, now);
         }
     }
     if (_logs) {
@@ -3578,12 +3578,10 @@ void Desktop::consume(std::uint32_t now) {
     }
     if (!_layout)
         if (auto r = _map->takeRequest())
-            request("map", *r == CompactMapAction::Expand ? "expand" : "disconnect", now);
+            request(*r, now);
     if (_expandedActive)
-        if (auto r = _expanded->takeRequest()) {
-            constexpr std::array names{"close", "save", "load", "reset", "edit", "connect", "disconnect"};
-            request("map", names[static_cast<unsigned>(r->action)], now);
-        }
+        if (auto r = _expanded->takeRequest())
+            request(r->action, now);
     if (_bank) {
         if (auto error = _bank->takeError())
             record("desktop.bank-menu", *error);
@@ -3665,8 +3663,8 @@ void Desktop::consume(std::uint32_t now) {
         }
     }
     if (_links) {
-        if (auto request = _links->takeRequest())
-            requestLink(std::move(*request), now);
+        if (auto link = _links->takeRequest())
+            request(std::move(*link), now);
         if (_links && _links->takeCloseRequest())
             request(RemoteMenuReturn::LinkList, now);
     }

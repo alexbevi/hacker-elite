@@ -204,9 +204,8 @@ private:
     RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot = nullptr);
     BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope);
     bool live() const;
-    struct PageAction {
-        std::string_view source, action;
-    };
+    struct DialCompletion {};
+    struct LanNodePassword {};
     struct PublicServiceNavigation {
         PublicServiceRequest action;
         std::string_view topic;
@@ -220,7 +219,8 @@ private:
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
         GatewayCatalogue, Help, News, MissionBoard, SoftwareMarket, HardwareMarket
     };
-    using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation, PageAction,
+    using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
+                                           CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
                                            CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
                                            AccountRegistrationPage::Request, RemotePageRequest, AgentRegistration,
@@ -229,7 +229,12 @@ private:
     void prepareAction(Entry entry, FailureRoute &failure);
     void prepareAction(GatewayAction action, FailureRoute &failure);
     void prepareAction(PublicNavigation action, FailureRoute &failure);
-    void prepareAction(PageAction action, FailureRoute &failure);
+    void prepareAction(CompactMapAction action, FailureRoute &failure);
+    void prepareAction(ExpandedMapAction action, FailureRoute &failure);
+    void prepareAction(LanNodePassword action, FailureRoute &failure);
+    void prepareAction(const LinkRequest &action, FailureRoute &failure);
+    void prepareAction(DialCompletion action, FailureRoute &failure);
+    void prepareMapVisibility(bool expanded);
     void prepareAction(CompanyContactPage::Request action, FailureRoute &failure);
     void prepareAction(PublicServiceNavigation action, FailureRoute &failure);
     void prepareAction(const LocalNavigation &, FailureRoute &) {}
@@ -246,7 +251,6 @@ private:
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation);
-    void prepareNavigation(std::string_view source, std::string_view action);
     void preparePublicService(PublicServiceNavigation request);
     void preparePublicServiceTopic(std::string_view topicId);
     void preparePasswordSubmission(std::string_view attempt);
@@ -261,8 +265,7 @@ private:
     void registerGateway(Gateway &page);
     std::string destination() const;
     std::string destination(std::string_view address) const;
-    std::string linkAddress() const;
-    void requestLink(LinkRequest request, std::uint32_t now);
+    void requireReleasedLink(const LinkRequest &request) const;
     void prepareConnection(std::string page);
     void installConnectionFailure();
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
@@ -296,7 +299,7 @@ private:
     void installHelp(std::uint32_t now);
     void installNews();
     void installGateways(std::uint32_t now);
-    void installDial();
+    void installDial(const LinkRequest *link);
     void updateDialler(std::uint32_t now);
     void installDisconnection(const std::function<void()> &publishRemote = {});
     void publishConsoleDisconnection(SessionConsoleChange &change);
@@ -328,7 +331,6 @@ private:
     void drawGateway(const Gateway &page);
     void removeGateway();
     void consume(std::uint32_t now);
-    void request(std::string source, std::string action, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
@@ -413,7 +415,6 @@ private:
     std::unique_ptr<DesktopDialler> _dialler;
     std::vector<std::string> _nextDialRoute;
     std::string _dialTarget, _nextDialTarget;
-    std::optional<LinkRequest> _linkRequest;
     std::string _nextPublic;
     bool _finishingDial = false;
     MessageOwner _messageOwner = MessageOwner::Desktop;

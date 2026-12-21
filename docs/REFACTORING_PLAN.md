@@ -13,10 +13,9 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Navigation.** Pass map, LAN, quick-link and dial completion requests
-  directly. Remove string-based dispatch and recheck released links before
-  publication. Then consolidate destination selection and the connection page
-  mapping. Verify gateway, public, remote, denied and unavailable routes.
+- **Navigation.** Consolidate destination selection and connection page
+  mapping. Verify gateway, public, remote, denied and unavailable routes and
+  preserve login sound selection.
 - **Session writes.** Move mail deletion and then rankings RNG publication behind
   checked [session operations](../src/game/game_session.h). Reject stale identity,
   route or grant changes. Failed presentation must leave the RNG unchanged.
