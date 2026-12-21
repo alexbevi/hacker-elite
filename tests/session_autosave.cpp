@@ -169,6 +169,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(snapshot(profiles) == before && !frontend.animating() && frontend.waitTimeout(60000) == 16 &&
                         frontend.waitTimeout(60550) == 16,
                     "Paused scheduler lost audio wake or saved early");
+            require(!frontend.desktop()->needsRedrawOnTimeout(), "Idle audio wake requested a paused desktop frame");
             auto expected = *frontend.session();
             frontend.update(entered + 62000);
             require(frontend.autosavePending() && frontend.session()->generation == 1,
@@ -214,18 +215,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(restarted.autosavePending() && snapshot(profiles) == once,
                 "Overdue update wrote or collected an autosave still in flight");
 
-        auto speed = restarted.desktop()->buttons().get("hud_speed 1");
-        require(bool(speed), "Missing normal speed control");
+        auto resume = restarted.desktop()->buttons().get("msgbox_close");
+        require(bool(resume), "Missing restored pause control");
         SDL_Event click{};
         click.button.windowID = SDL_GetWindowID(window.get());
         click.button.button = SDL_BUTTON_LEFT;
-        check(SDL_RenderCoordinatesToWindow(renderer.get(), speed->bounds.x + 1.f, speed->bounds.y + 1.f,
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), resume->bounds.x + 1.f, resume->bounds.y + 1.f,
                                             &click.button.x, &click.button.y));
         click.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
         restarted.event(click, resumed + 124001);
         click.type = SDL_EVENT_MOUSE_BUTTON_UP;
         restarted.event(click, resumed + 124001);
         require(restarted.session()->speed == 1, "Input did not update the live state during autosave");
+        require(restarted.desktop()->needsRedrawOnTimeout(), "Resumed desktop stopped drawing");
         release.set_value();
         restarted.requestClose(resumed + 124002);
         const auto final = shared->sessions->load(profile, *shared->content);
@@ -254,7 +256,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::remove(profiles / "Agent.state1");
         messages.close();
         frontend.update(due + 1);
-        require(messages.visible() && frontend.session()->generation == 1,
+        require(messages.visible() && frontend.desktop()->needsRedrawOnTimeout() && frontend.session()->generation == 1,
                 "Autosave failure was hidden or retried each frame");
         frontend.update(due + 10000);
         require(messages.text().find("Automatic save failed") != std::string_view::npos,

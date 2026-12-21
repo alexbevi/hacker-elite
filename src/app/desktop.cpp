@@ -3988,6 +3988,9 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     }
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
+bool Desktop::needsRedrawOnTimeout() const {
+    return !live() || _session->state()->connected || _hardware || _status || !_taskViewOrder.empty() || animating();
+}
 bool Desktop::animating() const {
     return live() &&
            (_session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||

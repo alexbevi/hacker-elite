@@ -174,8 +174,12 @@ int runApp(int argc, char *argv[]) {
             received = SDL_WaitEvent(&event);
             if (!received) return fail("Wait for event");
         }
-        // Check before update so the last frame of a Login or Options animation is presented.
-        redraw = received || !loginScreen || frontend->animating();
+        // Check before update so the last frame of an animation is presented.
+        redraw = received || !frontend || frontend->autosavePending();
+        if (!redraw) {
+            const auto *desktop = frontend->desktop();
+            redraw = desktop ? desktop->needsRedrawOnTimeout() : !loginScreen || frontend->animating();
+        }
         if (received) input.run([&] {
             while (received && running) {
                 if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))

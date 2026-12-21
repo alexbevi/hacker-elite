@@ -91,6 +91,7 @@ public:
     void update(std::uint32_t now);
     void draw();
     bool animating() const;
+    bool needsRedrawOnTimeout() const;
     bool worldClockHeld() const { return _worldUpdates.holdingClock(); }
     void setButtonAnimations(bool enabled) { _buttonAnimations = enabled; }
     bool takeLogoffRequest();
