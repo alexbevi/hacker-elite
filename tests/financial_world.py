@@ -50,8 +50,8 @@ def reference(seed, initial, current, extra=False):
         if not options:
             a = A[:]
             return name()
-        i, endings = options[draw(len(options))]
-        result = a.pop(i) + ' ' + endings[draw(len(endings))]
+        i, endings = options[random.scaled(len(options))]
+        result = a.pop(i) + ' ' + endings[random.scaled(len(endings))]
         return result
 
     def location():
