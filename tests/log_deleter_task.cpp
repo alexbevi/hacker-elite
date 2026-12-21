@@ -36,7 +36,7 @@ auto files(const fs::path &root) {
         result[entry.path().filename()]={Detail::readFile(entry.path(),maxSessionRecordBytes),entry.last_write_time()};
     return result;
 }
-struct Commit final : LogDeleterPresentationCommit {
+struct Commit final : FileToolPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> callback):operation(std::move(callback)) {}
     void publish() noexcept override { operation(); }
@@ -48,7 +48,7 @@ struct View final : LogDeleterPresentation {
     std::vector<LogDeletionSample> samples;
     std::function<void()> preflight,world;
     bool active() const noexcept override { return visible; }
-    std::unique_ptr<LogDeleterPresentationCommit> prepare(const LogDeleterChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const LogDeleterChange &change) override {
         if (preflight) preflight();
         auto observations=std::vector<LogDeletionSample>(change.samples.begin(),change.samples.end());
         return std::make_unique<Commit>([this,change,observations=std::move(observations)] {

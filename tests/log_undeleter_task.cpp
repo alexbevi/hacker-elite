@@ -34,7 +34,7 @@ auto files(const fs::path &root) {
                                                   fs::last_write_time(file.path())});
     return result;
 }
-struct Commit final : LogUndeleterPresentationCommit {
+struct Commit final : FileToolPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> callback) : operation(std::move(callback)) {}
     void publish() noexcept override { operation(); }
@@ -46,7 +46,7 @@ struct View final : LogUndeleterPresentation {
     std::vector<LogRecoverySample> samples;
     std::function<void()> preflight, world;
     bool active() const noexcept override { return visible; }
-    std::unique_ptr<LogUndeleterPresentationCommit> prepare(const LogUndeleterChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const LogUndeleterChange &change) override {
         if (preflight)
             preflight();
         auto observations = std::vector<LogRecoverySample>(change.samples.begin(), change.samples.end());

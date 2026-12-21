@@ -15,7 +15,7 @@ namespace {
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
-struct Commit final : FileCopierPresentationCommit, FileDeleterPresentationCommit, DecrypterPresentationCommit, LogDeleterPresentationCommit {
+struct Commit final : FileToolPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
     void publish() noexcept override { operation(); }
@@ -246,7 +246,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         controls[3]->bounds = {position.x + 140, position.y + 1, 13, 13};
         layoutEditor();
     }
-    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &change) override {
         if (!active()) throw std::runtime_error("File Copier view is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         int width = controls[2]->bounds.w;
@@ -268,7 +268,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         return prepareWindow(std::move(next), width, change.sourcePosition, change.pickup, change.retired);
     }
-    std::unique_ptr<FileDeleterPresentationCommit> prepare(const FileDeleterChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const FileDeleterChange &change) override {
         if (!active()) throw std::runtime_error("File Deleter view is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         int width = controls[2]->bounds.w;
@@ -286,7 +286,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         return prepareWindow(std::move(next), width, change.target, change.pickup, change.retired);
     }
-    std::unique_ptr<DecrypterPresentationCommit> prepare(const DecrypterChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const DecrypterChange &change) override {
         if (!active()) throw std::runtime_error("Decrypter view is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();
         int width = controls[2]->bounds.w;
@@ -302,7 +302,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         return prepareWindow(std::move(next), width, change.target, change.pickup, change.retired);
     }
-    std::unique_ptr<LogDeleterPresentationCommit> prepare(const LogDeleterChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const LogDeleterChange &change) override {
         if (!active()) throw std::runtime_error("Log Deleter view is inactive");
         auto next=std::make_shared<std::unique_ptr<Caption>>();
         int width=controls[2]->bounds.w;
@@ -333,7 +333,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
         return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
     }
-    std::unique_ptr<LogUndeleterPresentationCommit> prepare(const LogUndeleterChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const LogUndeleterChange &change) override {
         if (!active()) throw std::runtime_error("Log Undeleter view is inactive");
         auto next=std::make_shared<std::unique_ptr<Caption>>();
         int width=controls[2]->bounds.w;
@@ -356,8 +356,8 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
         return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
     }
-    std::unique_ptr<LogToolPresentationCommit> prepare(const LogModifierState &next,
-                                                       std::optional<LogTargetPosition> position) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const LogModifierState &next,
+                                                        std::optional<LogTargetPosition> position) override {
         if (!active()) throw std::runtime_error("Log Modifier view is inactive");
         const auto phase = next.phase;
         const auto current = values.modifier->phase;
@@ -379,7 +379,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
     }
-    std::unique_ptr<DecrypterPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
+    std::unique_ptr<FileToolPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
                                                               bool finished) override {
         if (!isDefrag() || !active()) throw std::logic_error("Gateway compaction presentation is inactive");
         auto next = std::make_shared<std::unique_ptr<Caption>>();

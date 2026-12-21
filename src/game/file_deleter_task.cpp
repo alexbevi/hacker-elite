@@ -137,7 +137,7 @@ class GameSession::FileDeleterTask final : public Task {
         } else position.reset();
         const auto serial = _serial;
         const auto view = _view.lock(); const bool visible = view && view->active();
-        auto presentation = std::make_shared<std::unique_ptr<FileDeleterPresentationCommit>>();
+        auto presentation = std::make_shared<std::unique_ptr<FileToolPresentationCommit>>();
         if (visible) {
             *presentation = view->prepare({_state, next, position});
             require(bool(*presentation), "Missing File Deleter target presentation");

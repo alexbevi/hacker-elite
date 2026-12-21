@@ -44,8 +44,8 @@ class FileToolPresentation : public FileCopierPresentation, public FileDeleterPr
                              public LogUndeleterPresentation, public LogModifierPresentation {
 public:
     bool active() const noexcept override = 0;
-    virtual std::unique_ptr<DecrypterPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
-                                                                       bool finished) = 0;
+    virtual std::unique_ptr<FileToolPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
+                                                                      bool finished) = 0;
 };
 
 std::optional<FileToolState> sessionFileTool(GameSession &session, TaskHandle task);

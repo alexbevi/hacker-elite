@@ -26,7 +26,7 @@ auto files(const fs::path &root) {
         result[e.path().filename()]={Detail::readFile(e.path(),maxSessionRecordBytes),e.last_write_time()};
     return result;
 }
-struct Commit final : FileDeleterPresentationCommit {
+struct Commit final : FileToolPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> op):operation(std::move(op)) {}
     void publish() noexcept override { operation(); }
@@ -36,7 +36,7 @@ struct View final : FileDeleterPresentation {
     FileDeleterChange last{};
     std::function<void()> preflight,world;
     bool active() const noexcept override { return visible; }
-    std::unique_ptr<FileDeleterPresentationCommit> prepare(const FileDeleterChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const FileDeleterChange &change) override {
         if (preflight) preflight();
         return std::make_unique<Commit>([this,change] {last=change;});
     }

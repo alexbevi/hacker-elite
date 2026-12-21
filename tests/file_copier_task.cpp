@@ -33,7 +33,7 @@ std::string utf8(const fs::path &p) {
     const auto s = p.u8string();
     return {s.begin(), s.end()};
 }
-struct Commit final : FileCopierPresentationCommit {
+struct Commit final : FileToolPresentationCommit {
     std::function<void()> apply;
     explicit Commit(std::function<void()> value) : apply(std::move(value)) {}
     void publish() noexcept override { apply(); }
@@ -44,7 +44,7 @@ struct View final : FileCopierPresentation {
     FileCopierChange last{};
     std::function<void()> preflight;
     bool active() const noexcept override { return visible; }
-    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &change) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &change) override {
         if (preflight) preflight();
         return std::make_unique<Commit>([this, change] {
             last = change;

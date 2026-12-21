@@ -13,9 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Reduce duplication
 
-- **File tools.** Replace the identical [presentation commits](../src/ui/file_tool_window.cpp)
-  with one publication interface. Keep task-specific preparation and target
-  admission distinct. Check retirement, failed preflight and single publication.
 - **Pack requirements.** Consolidate common dependencies in the
   [manifest loader](../src/content/content_pack.cpp). Name the catalog-only
   mission-generation v25 exception explicitly. Check accepted packs, missing

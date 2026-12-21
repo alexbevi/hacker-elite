@@ -113,9 +113,9 @@ struct Fixture {
     }
 };
 struct CopierView final : FileCopierPresentation {
-    struct Commit final : FileCopierPresentationCommit { void publish() noexcept override {} };
+    struct Commit final : FileToolPresentationCommit { void publish() noexcept override {} };
     bool active() const noexcept override { return true; }
-    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &) override {
         return std::make_unique<Commit>();
     }
 };

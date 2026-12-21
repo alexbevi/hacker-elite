@@ -89,7 +89,7 @@ class GameSession::FileCopierTask final : public Task {
         const bool pickup =
             visible && !retire && eligible &&
             (result.state.phase == FileCopierPhase::Source || result.state.phase == FileCopierPhase::Destination);
-        std::unique_ptr<FileCopierPresentationCommit> presentation;
+        std::unique_ptr<FileToolPresentationCommit> presentation;
         if (visible) {
             presentation =
                 view->prepare({_state, result.state, FileCopierChangeKind::Work, {}, pickup, retire, result.action});
@@ -148,7 +148,7 @@ class GameSession::FileCopierTask final : public Task {
         const bool visible = view && view->active();
         const auto modem = _session._state->gateway.modem;
         const auto definition = _session._state->gateway.definition;
-        auto presentation = std::make_shared<std::unique_ptr<FileCopierPresentationCommit>>();
+        auto presentation = std::make_shared<std::unique_ptr<FileToolPresentationCommit>>();
         if (visible) {
             *presentation = view->prepare({_state, result.state, FileCopierChangeKind::Target,
                                            result.action == FileCopierAction::BindSource ? position : std::nullopt,

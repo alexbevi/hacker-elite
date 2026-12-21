@@ -98,13 +98,13 @@ bool same(const TutorialSnapshot &a, const TutorialSnapshot &b) {
                       a.lesson->narrative.message.text == b.lesson->narrative.message.text && a.lesson->canContinue == b.lesson->canContinue &&
                       a.lesson->hints == b.lesson->hints));
 }
-struct CopierCommit final : FileCopierPresentationCommit {
+struct CopierCommit final : FileToolPresentationCommit {
     void publish() noexcept override {}
 };
 struct CopierView final : FileCopierPresentation {
     bool visible = true;
     bool active() const noexcept override { return visible; }
-    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
+    std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &) override {
         return std::make_unique<CopierCommit>();
     }
 };

@@ -163,7 +163,7 @@ template <class Tool> class GameSession::LogToolTask final : public Task {
         const auto serial = _serial;
         const auto view = _view.lock();
         const bool visible = view && view->active();
-        auto presentation = std::make_shared<std::unique_ptr<LogToolPresentationCommit>>();
+        auto presentation = std::make_shared<std::unique_ptr<FileToolPresentationCommit>>();
         if (visible) {
             *presentation = view->prepare(
                 {_state, next.work, next.outcome, _version, bank->entries().size(), selection.position});
@@ -445,7 +445,7 @@ class GameSession::LogModifierTask final : public Task {
         const auto slot = static_cast<std::size_t>(selection.slot);
         std::optional<Target> target;
         LogModifierState editor{LogModifierPhase::Editing, std::nullopt};
-        auto prepared = std::make_shared<std::unique_ptr<LogToolPresentationCommit>>();
+        auto prepared = std::make_shared<std::unique_ptr<FileToolPresentationCommit>>();
         if (_state.phase != LogModifierPhase::Working && _state.phase != LogModifierPhase::Finished &&
             view && view->active()) {
             const auto &world = *_session._state;
