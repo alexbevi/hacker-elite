@@ -63,6 +63,8 @@ class SessionSecurity {
         std::vector<std::uint32_t> expiredFines, expiredContributions;
         std::size_t fineRequests = 0;
     };
+    class ScheduledDispatch;
+    std::span<const SecuritySystemState> connectedEventSystems(const SessionState &candidate) const;
     EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
                                const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource = nullptr,
                                LoanInterestAccounts interestAccounts = LoanInterestAccounts::Registered);

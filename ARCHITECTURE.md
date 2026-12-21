@@ -57,6 +57,11 @@ until publication. Progress-only world ticks also require explicit commit, with
 no replacement world or views. A terminal result commits through the checked
 save-before-publication path.
 
+[Scheduled dispatch](src/game/session_security.cpp) borrows the session's rules
+and detaches the candidate's queue while it evaluates due events. It restores
+the queue and validates the candidate before returning effects. Opening and
+live updates use the same dispatcher.
+
 [World updates](src/game/session_world_updates.h) keep one prepared proposal
 with a session revision and sequence. Desktop borrows its preview for
 presentation and answers with acceptance or rejection. A duplicate or stale

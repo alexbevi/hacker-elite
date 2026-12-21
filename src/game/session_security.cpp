@@ -650,145 +650,52 @@ MailDispatch SessionSecurity::prepareRecipients(const SessionState &state, const
         return prepareCaughtLegal(*_content,caught,*actor,target,_cancellation);
     }, recipients);
 }
-SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
-        const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource,
-        LoanInterestAccounts interestAccounts) {
-    if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
+class SessionSecurity::ScheduledDispatch {
+public:
+    ScheduledDispatch(SessionSecurity &security, SessionState &after, std::vector<SecurityBreachObservation> &breaches,
+                      const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource &source,
+                      LoanInterestAccounts interestAccounts)
+        : _security(security), _after(after), _breaches(breaches), _disconnectPlayer(disconnectPlayer),
+          _interestAccounts(interestAccounts), _schedule(detachSchedule(after)), _source(source) {}
+
+    EventEffects run();
+
+private:
+    static WorldSchedule detachSchedule(SessionState &candidate);
+    void evaluate(const WorldEvent &event);
+    void dispatchNpcMission(const WorldEvent &event);
+    void attemptNpcMission(const WorldEvent &event);
+    void warnGatewaySeizure(const WorldEvent &event);
+    void resolveGatewaySeizure(const WorldEvent &event);
+    void generateMissions(const WorldEvent &event);
+    void expireFines(const WorldEvent &event);
+
+    SessionSecurity &_security;
+    SessionState &_after;
+    std::vector<SecurityBreachObservation> &_breaches;
+    const CaughtPlayerDisconnect &_disconnectPlayer;
+    LoanInterestAccounts _interestAccounts;
+    WorldSchedule _schedule;
+    EventEffects _effects;
+    const CompanyWorldSource &_source;
+};
+
+WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &candidate) {
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
-    auto schedule = std::move(*after.worldSchedule);
-    after.worldSchedule.reset();
-    EventEffects effects;
-    std::optional<Image> mask;
-    const CompanyWorldSource mountedSource{[&] {
-        if (!mask) mask = loadSessionMask(_resources, after.profile.gateway.defcon);
-        return *mask;
-    }, [read = _resources](std::string_view key) { return read.read(key); }};
-    const auto &source = openingSource ? *openingSource : mountedSource;
+    auto schedule = std::move(*candidate.worldSchedule);
+    candidate.worldSchedule.reset();
+    return schedule;
+}
+
+SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
     for (unsigned pass = 0; pass < 2; ++pass) {
-        const auto oldCount = schedule.events.size();
-        const auto due = schedule.detachDue(after.date);
+        const auto oldCount = _schedule.events.size();
+        const auto due = _schedule.detachDue(_after.date);
         for (const auto &event : due) {
             const WorldDispatchTiming timing(worldEventKindName(event.kind));
             try {
-                if (event.kind == WorldEventKind::PlotScene) {
-                    const auto hosts = after.hosts.size();
-                    effects.plot.merge(runPlotScene(*_content, after, schedule, *event.plot, source, _cancellation));
-                    effects.generated = effects.generated || after.hosts.size() > hosts;
-                } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
-                    auto dispatched=prepareNpcMissionDispatch(*_content,after,schedule,event.date,source,_cancellation);
-                    after=std::move(dispatched.state);schedule=std::move(dispatched.schedule);
-                    dispatched.observation.eventSequence=event.sequence;dispatched.observation.scheduledDate=event.date;
-                    effects.npcBorn=effects.npcBorn||dispatched.observation.created;
-                    effects.generated=effects.generated||dispatched.observation.created;
-                    effects.npcDispatches.push_back(std::move(dispatched.observation));
-                } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
-                    auto attempt = prepareNpcMissionAttempt(*_content,after,schedule,*event.agent,source.read,disconnectPlayer,_cancellation,source);
-                    after = std::move(attempt.state);
-                    effects.generated=effects.generated||(attempt.observation.connection&&attempt.observation.connection->computersAdded);
-                    schedule = std::move(attempt.schedule);
-                    attempt.observation.eventSequence=event.sequence;attempt.observation.scheduledDate=event.date;
-                    effects.npcCaught = effects.npcCaught || attempt.observation.caught;
-                    effects.npcAttempts.push_back(std::move(attempt.observation));
-                } else if (event.kind == WorldEventKind::BankRobbery) {
-                    auto resolved = prepareBankRobberyOutcome(*_content, after, *event.robbery, _cancellation);
-                    if (resolved.outcome == BankRobberyOutcome::Unsupported)
-                        throw std::runtime_error("Bank robbery outcome is unavailable");
-                    after = std::move(resolved.state);
-                } else if (event.hardware) {
-                    deliverHardware(*_content, after, event, _resources, _cancellation);
-                } else if (event.exchange) {
-                    deliverGatewayExchange(*_content, after, *event.exchange, _cancellation);
-                } else if (event.legal) {
-                    after = preparePersonLegal(*_content, after, source, event.kind, *event.legal, _cancellation);
-                    effects.legal = true;
-                } else if (event.kind == WorldEventKind::GatewaySeizureWarning) {
-                    if (!after.gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
-                    GatewaySeizureRule rule(*_content,_cancellation);
-                    const auto &payload = *event.seizure;
-                    const auto delta = rule.warning({payload.name == "PLAYER",payload.gatewayId,after.gateway.instanceId},
-                                                    *after.gateway.proximity);
-                    after.gateway.proximity = std::bit_cast<std::int32_t>(
-                        std::uint32_t(*after.gateway.proximity) + std::uint32_t(delta));
-                } else if (event.kind == WorldEventKind::GatewaySeizure) {
-                    const auto &payload = *event.seizure;
-                    bool resolved = payload.name == "PLAYER";
-                    if (!resolved && after.actorWorld)
-                        for (const auto &actor : after.actorWorld->order) {
-                            const auto person = after.actorFacts(actor);
-                            if (person && person->name == payload.name) { resolved = true; break; }
-                        }
-                    if (!resolved) throw std::runtime_error("Seizure person is unavailable");
-                    GatewaySeizureRule rule(*_content,_cancellation);
-                    const auto outcome = rule.resolve({payload.name == "PLAYER",payload.gatewayId,after.gateway.instanceId});
-                    if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
-                        throw std::runtime_error("Non-escape seizure rating effects are unavailable");
-                    if (outcome.kind == GatewaySeizureKind::Escaped)
-                        after = _mail.prepareGatewayEscape(after, {outcome.uplinkDelta, outcome.neuromancerDelta});
-                    if (outcome.kind == GatewaySeizureKind::Disavowed) {
-                        SessionText reason{"org.hackerelite.base:world.gateway-seizure",
-                            "org.hackerelite.base:seizure.disavowed.reason",
-                            {{"date",formatGameDate(_content->catalogs(),"en",GameDate(after.date)).longText.message.text},
-                             {"reason",formatSessionText(*_content,"en",payload.reason)}}};
-                        after.obituary = captureObituary(*_content,after,std::move(reason),_cancellation);
-                    }
-                } else if (event.kind == WorldEventKind::LoanInterest) {
-                    after.loanInterestNext = event.date;
-                    after = _interest.prepareEvent(after, interestAccounts);
-                    schedule.insert(event.kind, *after.loanInterestNext);
-                } else if (event.kind == WorldEventKind::MissionGeneration) {
-                    const auto people = after.population ? after.population->people.size() : 0;
-                    std::span<const SecuritySystemState> connectedSystems;
-                    if (after.connected) {
-                        const auto entry = _computers.find(after.computerAddressAt(after.route.back()));
-                        if (entry != _computers.end() && entry->second) connectedSystems = entry->second->systems;
-                    }
-                    after = _generation.generate(after, false, &source, connectedSystems);
-                    effects.generated = true;
-                    effects.npcBorn = effects.npcBorn || (after.population && after.population->people.size() > people);
-                    schedule.insert(event.kind, _generation.nextDeadline(event.date));
-                } else if (event.kind == WorldEventKind::MissionDeadline) {
-                    const auto mission = std::ranges::find(after.missions, *event.mission, &SessionMission::id);
-                    if (mission != after.missions.end()) {
-                        effects.expiredContributions.push_back(mission->id);
-                        after.missions.erase(mission);
-                    }
-                } else if (event.kind == WorldEventKind::MissionDueCheck) {
-                    std::vector<std::uint32_t> missionIds;
-                    missionIds.reserve(after.missions.size());
-                    for (const auto &mission : after.missions)
-                        missionIds.push_back(mission.id);
-                    const auto pendingCount = schedule.events.size();
-                    stageFineExpiry(*_content, after, schedule, _cancellation);
-                    for (const auto id : missionIds)
-                        if (std::ranges::find(after.missions, id, &SessionMission::id) == after.missions.end())
-                            effects.expiredFines.push_back(id);
-                    effects.fineRequests += schedule.events.size() - pendingCount;
-                    const auto next = fineExpiryDeadline(*_content, event.date, false, _cancellation);
-                    if (next <= event.date) throw std::runtime_error("Mission due-check deadline did not advance");
-                    schedule.insert(event.kind, next);
-                } else if (event.kind == WorldEventKind::SecurityReset) {
-                    (void)prepareReset(after,std::nullopt,{},&breaches,&schedule,&source.read);
-                    schedule.insert(event.kind,_reset.nextDeadline(event.date));
-                    effects.reset = true;
-                } else if (event.kind == WorldEventKind::RecentHackCheck) {
-                    updateRecentHacks(*_content, after, _cancellation);
-                    schedule.insert(event.kind, recentHackDeadline(*_content, event.date, false, _cancellation));
-                } else if (event.kind == WorldEventKind::CompanyGrowth) {
-                    applyMonthlyCompanyGrowth(*_content, after, _cancellation);
-                    schedule.insert(event.kind, companyGrowthDeadline(*_content, event.date, false, _cancellation));
-                    effects.companyGrowth = true;
-                } else if (event.kind == WorldEventKind::MembershipFee) {
-                    after = prepareMembershipFee(*_content, after, _cancellation);
-                    schedule.insert(event.kind, membershipFeeDeadline(*_content, event.date, false, _cancellation));
-                } else if (event.kind == WorldEventKind::OfferExpiry) {
-                    auto expiry = _expiry.expire(after);
-                    effects.agedComputerLogs = effects.agedComputerLogs || expiry.logsChanged;
-                    after = std::move(expiry.state);
-                    schedule.insert(event.kind, _expiry.nextDeadline(event.date));
-                } else {
-                    throw std::runtime_error("Unknown scheduled world event");
-                }
+                evaluate(event);
             } catch (const ComputerDestructionNewsError &) {
                 throw;
             } catch (const AllDeletionNewsError &) {
@@ -801,13 +708,184 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
                 throw std::runtime_error("Scheduled world event evaluation failed");
             }
         }
-        if (oldCount - due.size() == schedule.events.size()) break;
+        if (oldCount - due.size() == _schedule.events.size()) break;
     }
-    after.loanInterestNext = schedule.firstDeadline(WorldEventKind::LoanInterest);
-    after.worldSchedule = std::move(schedule);
-    if (after.obituary) after.speed = 0;
-    after.validate(*_content);
-    return effects;
+    _after.loanInterestNext = _schedule.firstDeadline(WorldEventKind::LoanInterest);
+    _after.worldSchedule = std::move(_schedule);
+    if (_after.obituary) _after.speed = 0;
+    _after.validate(*_security._content);
+    return std::move(_effects);
+}
+
+void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
+    if (event.kind == WorldEventKind::PlotScene) {
+        const auto hosts = _after.hosts.size();
+        _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source, _security._cancellation));
+        _effects.generated = _effects.generated || _after.hosts.size() > hosts;
+    } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
+        dispatchNpcMission(event);
+    } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
+        attemptNpcMission(event);
+    } else if (event.kind == WorldEventKind::BankRobbery) {
+        auto resolved = prepareBankRobberyOutcome(*_security._content, _after, *event.robbery, _security._cancellation);
+        if (resolved.outcome == BankRobberyOutcome::Unsupported)
+            throw std::runtime_error("Bank robbery outcome is unavailable");
+        _after = std::move(resolved.state);
+    } else if (event.hardware) {
+        deliverHardware(*_security._content, _after, event, _security._resources, _security._cancellation);
+    } else if (event.exchange) {
+        deliverGatewayExchange(*_security._content, _after, *event.exchange, _security._cancellation);
+    } else if (event.legal) {
+        _after = preparePersonLegal(*_security._content, _after, _source, event.kind, *event.legal, _security._cancellation);
+        _effects.legal = true;
+    } else if (event.kind == WorldEventKind::GatewaySeizureWarning) {
+        warnGatewaySeizure(event);
+    } else if (event.kind == WorldEventKind::GatewaySeizure) {
+        resolveGatewaySeizure(event);
+    } else if (event.kind == WorldEventKind::LoanInterest) {
+        _after.loanInterestNext = event.date;
+        _after = _security._interest.prepareEvent(_after, _interestAccounts);
+        _schedule.insert(event.kind, *_after.loanInterestNext);
+    } else if (event.kind == WorldEventKind::MissionGeneration) {
+        generateMissions(event);
+    } else if (event.kind == WorldEventKind::MissionDeadline) {
+        const auto mission = std::ranges::find(_after.missions, *event.mission, &SessionMission::id);
+        if (mission != _after.missions.end()) {
+            _effects.expiredContributions.push_back(mission->id);
+            _after.missions.erase(mission);
+        }
+    } else if (event.kind == WorldEventKind::MissionDueCheck) {
+        expireFines(event);
+    } else if (event.kind == WorldEventKind::SecurityReset) {
+        (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
+        _schedule.insert(event.kind, _security._reset.nextDeadline(event.date));
+        _effects.reset = true;
+    } else if (event.kind == WorldEventKind::RecentHackCheck) {
+        updateRecentHacks(*_security._content, _after, _security._cancellation);
+        _schedule.insert(event.kind, recentHackDeadline(*_security._content, event.date, false, _security._cancellation));
+    } else if (event.kind == WorldEventKind::CompanyGrowth) {
+        applyMonthlyCompanyGrowth(*_security._content, _after, _security._cancellation);
+        _schedule.insert(event.kind, companyGrowthDeadline(*_security._content, event.date, false, _security._cancellation));
+        _effects.companyGrowth = true;
+    } else if (event.kind == WorldEventKind::MembershipFee) {
+        _after = prepareMembershipFee(*_security._content, _after, _security._cancellation);
+        _schedule.insert(event.kind, membershipFeeDeadline(*_security._content, event.date, false, _security._cancellation));
+    } else if (event.kind == WorldEventKind::OfferExpiry) {
+        auto expiry = _security._expiry.expire(_after);
+        _effects.agedComputerLogs = _effects.agedComputerLogs || expiry.logsChanged;
+        _after = std::move(expiry.state);
+        _schedule.insert(event.kind, _security._expiry.nextDeadline(event.date));
+    } else {
+        throw std::runtime_error("Unknown scheduled world event");
+    }
+}
+
+void SessionSecurity::ScheduledDispatch::dispatchNpcMission(const WorldEvent &event) {
+    auto dispatched = prepareNpcMissionDispatch(*_security._content, _after, _schedule, event.date, _source,
+                                                _security._cancellation);
+    _after = std::move(dispatched.state);
+    _schedule = std::move(dispatched.schedule);
+    dispatched.observation.eventSequence = event.sequence;
+    dispatched.observation.scheduledDate = event.date;
+    _effects.npcBorn = _effects.npcBorn || dispatched.observation.created;
+    _effects.generated = _effects.generated || dispatched.observation.created;
+    _effects.npcDispatches.push_back(std::move(dispatched.observation));
+}
+
+void SessionSecurity::ScheduledDispatch::attemptNpcMission(const WorldEvent &event) {
+    auto attempt = prepareNpcMissionAttempt(*_security._content, _after, _schedule, *event.agent, _source.read,
+                                            _disconnectPlayer, _security._cancellation, _source);
+    _after = std::move(attempt.state);
+    _effects.generated = _effects.generated ||
+        (attempt.observation.connection && attempt.observation.connection->computersAdded);
+    _schedule = std::move(attempt.schedule);
+    attempt.observation.eventSequence = event.sequence;
+    attempt.observation.scheduledDate = event.date;
+    _effects.npcCaught = _effects.npcCaught || attempt.observation.caught;
+    _effects.npcAttempts.push_back(std::move(attempt.observation));
+}
+
+void SessionSecurity::ScheduledDispatch::warnGatewaySeizure(const WorldEvent &event) {
+    if (!_after.gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
+    GatewaySeizureRule rule(*_security._content, _security._cancellation);
+    const auto &payload = *event.seizure;
+    const auto delta = rule.warning({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId},
+                                    *_after.gateway.proximity);
+    _after.gateway.proximity = std::bit_cast<std::int32_t>(
+        std::uint32_t(*_after.gateway.proximity) + std::uint32_t(delta));
+}
+
+void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const WorldEvent &event) {
+    const auto &payload = *event.seizure;
+    bool resolved = payload.name == "PLAYER";
+    if (!resolved && _after.actorWorld)
+        for (const auto &actor : _after.actorWorld->order) {
+            const auto person = _after.actorFacts(actor);
+            if (person && person->name == payload.name) {
+                resolved = true;
+                break;
+            }
+        }
+    if (!resolved) throw std::runtime_error("Seizure person is unavailable");
+    GatewaySeizureRule rule(*_security._content, _security._cancellation);
+    const auto outcome = rule.resolve({payload.name == "PLAYER", payload.gatewayId, _after.gateway.instanceId});
+    if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
+        throw std::runtime_error("Non-escape seizure rating effects are unavailable");
+    if (outcome.kind == GatewaySeizureKind::Escaped)
+        _after = _security._mail.prepareGatewayEscape(_after, {outcome.uplinkDelta, outcome.neuromancerDelta});
+    if (outcome.kind == GatewaySeizureKind::Disavowed) {
+        SessionText reason{"org.hackerelite.base:world.gateway-seizure",
+            "org.hackerelite.base:seizure.disavowed.reason",
+            {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
+             {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};
+        _after.obituary = captureObituary(*_security._content, _after, std::move(reason), _security._cancellation);
+    }
+}
+
+void SessionSecurity::ScheduledDispatch::generateMissions(const WorldEvent &event) {
+    const auto people = _after.population ? _after.population->people.size() : 0;
+    _after = _security._generation.generate(_after, false, &_source, _security.connectedEventSystems(_after));
+    _effects.generated = true;
+    _effects.npcBorn = _effects.npcBorn || (_after.population && _after.population->people.size() > people);
+    _schedule.insert(event.kind, _security._generation.nextDeadline(event.date));
+}
+
+void SessionSecurity::ScheduledDispatch::expireFines(const WorldEvent &event) {
+    std::vector<std::uint32_t> missionIds;
+    missionIds.reserve(_after.missions.size());
+    for (const auto &mission : _after.missions)
+        missionIds.push_back(mission.id);
+    const auto pendingCount = _schedule.events.size();
+    stageFineExpiry(*_security._content, _after, _schedule, _security._cancellation);
+    for (const auto id : missionIds)
+        if (std::ranges::find(_after.missions, id, &SessionMission::id) == _after.missions.end())
+            _effects.expiredFines.push_back(id);
+    _effects.fineRequests += _schedule.events.size() - pendingCount;
+    const auto next = fineExpiryDeadline(*_security._content, event.date, false, _security._cancellation);
+    if (next <= event.date) throw std::runtime_error("Mission due-check deadline did not advance");
+    _schedule.insert(event.kind, next);
+}
+
+std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(const SessionState &candidate) const {
+    if (!candidate.connected)
+        return {};
+    const auto entry = _computers.find(candidate.computerAddressAt(candidate.route.back()));
+    if (entry == _computers.end() || !entry->second)
+        return {};
+    return entry->second->systems;
+}
+
+SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
+        const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource,
+        LoanInterestAccounts interestAccounts) {
+    if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
+    std::optional<Image> mask;
+    const CompanyWorldSource mountedSource{[&] {
+        if (!mask) mask = loadSessionMask(_resources, after.profile.gateway.defcon);
+        return *mask;
+    }, [read = _resources](std::string_view key) { return read.read(key); }};
+    const auto &source = openingSource ? *openingSource : mountedSource;
+    return ScheduledDispatch(*this, after, breaches, disconnectPlayer, source, interestAccounts).run();
 }
 void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
                                    LoanInterestAccounts interestAccounts) {
