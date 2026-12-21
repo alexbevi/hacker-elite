@@ -13,8 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Document panes.** Share caption, scroll and panel mechanics where they agree.
-  Preserve reply text, delete, abandonment confirmation and control retirement.
 - **Remote pages.** Give registrations, drawing and retirement one active page
   owner. Migrate one family at a time. Preserve retained LAN navigation, overlays,
   focus and source-page recovery when destination preparation fails.

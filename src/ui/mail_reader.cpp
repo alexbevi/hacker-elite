@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/mail_reader.h"
-#include "ui/restore_clip.h"
-#include "ui/caption_reveal.h"
+#include "ui/document_pane.h"
 #include "i18n/text_buffer.h"
 #include "game/game_date.h"
 #include <algorithm>
@@ -10,26 +9,33 @@
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect panel{725, 187, 296, 534}, title{728, 190, 289, 15}, body{728, 300, 289, 398};
-constexpr std::array headerBounds{SDL_Rect{728, 210, 289, 30}, SDL_Rect{728, 245, 289, 15},
-                                  SDL_Rect{728, 265, 289, 30}};
-constexpr std::array footerBounds{SDL_Rect{728, 703, 95, 15}, SDL_Rect{825, 703, 95, 15}, SDL_Rect{922, 703, 95, 15}};
+constexpr DocumentPane::Layout layout{
+    "email_", {"from", "date", "subject"}, "email_body",
+    {SDL_Rect{728, 210, 289, 30}, SDL_Rect{728, 245, 289, 15}, SDL_Rect{728, 265, 289, 30}},
+    {728, 300, 289, 398}};
 constexpr std::array<std::string_view, 3> slots{"sender", "date", "subject"};
-void check(bool ok) {
-    if (!ok)
-        throw std::runtime_error(SDL_GetError());
+RemoteText mailHeader(const IcuData &data, const FontSet &fonts, const CatalogSelection &value,
+                      SDL_Rect bounds, bool reference) {
+    const bool legacy = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+                        std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
+    if (legacy)
+        return prepareRemoteText(data, fonts, value, RemoteTextStyle::LocalText, bounds, true);
+    RemoteText result{value.message.text,
+                      RemoteTextStyle::LocalText,
+                      FontRole::Small,
+                      bounds,
+                      false,
+                      {},
+                      prepareTextBox(data, value.message.text, value.message.locale, "mail.header", fonts,
+                                     {bounds.x + 10, bounds.y, bounds.w - 10, bounds.h}, FontRole::Small,
+                                     TextAlignment::Start)};
+    result.shaped->baseline = bounds.y + std::max(10, result.shaped->above);
+    return result;
 }
-struct Caption {
-    CatalogSelection target;
-    std::unique_ptr<CaptionReveal> reveal;
-    RemoteText shown;
-};
 } // namespace
 struct MailReader::State {
-    SDL_Renderer *renderer;
     const IcuData *data;
     const ContentSet *content;
-    const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
     GameSession *session;
@@ -37,18 +43,9 @@ struct MailReader::State {
     SessionMessage snapshot;
     std::string locale, agent;
     std::uint64_t revision;
-    bool reference, failed = false, cancelled = false, requested = false;
+    bool failed = false, cancelled = false, requested = false;
     ScriptCancellation cancellation;
-    std::vector<std::shared_ptr<Button>> controls;
-    std::array<std::optional<RemoteText>, 4> labels;
-    std::array<std::string, 4> tips;
-    std::array<std::optional<Caption>, 3> captions;
-    std::optional<CatalogSelection> bodyText;
-    ScrollBarText scrollTips;
-    std::unique_ptr<ScrollText> scroll;
-    ButtonBackgrounds backgrounds;
-    RemoteTextPainter painter;
-    Rgb border;
+    DocumentPane document;
     std::weak_ptr<Button> dialog;
     std::optional<std::string> error;
     std::optional<MailPrefill> pendingReply;
@@ -57,10 +54,10 @@ struct MailReader::State {
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
           MessageBox &m, GameSession &s, NotificationIdentity entry, std::string language, std::uint32_t time,
           bool force, ScriptCancellation token)
-        : renderer(&r), data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), identity(entry),
+        : data(&d), content(&c), buttons(&b), messages(&m), session(&s), identity(entry),
           snapshot(s.state()->messages.at(entry.index)), locale(std::move(language)),
-          agent(s.state()->profile.registration.name), revision(s.revision()), reference(!force && locale == "en"),
-          cancellation(std::move(token)), backgrounds(r, t), painter(r, f, t), border(t.color("PanelBorder").rgb()),
+          agent(s.state()->profile.registration.name), revision(s.revision()),
+          cancellation(std::move(token)), document(r, d, f, t, b, layout, !force && locale == "en", mailHeader),
           now(time) {}
     ~State() { cancel(); }
     bool live() const {
@@ -72,24 +69,11 @@ struct MailReader::State {
         return live() && identity.index < session->state()->messages.size() &&
                session->state()->messages[identity.index].id == identity.id;
     }
-    bool registered() const {
-        return std::ranges::all_of(controls, [&](const auto &b) { return buttons->contains(b); }) &&
-               (!scroll ||
-                std::ranges::all_of(scroll->registrations(), [&](const auto &b) { return buttons->contains(b); }));
-    }
-    void stop() {
-        for (auto &caption : captions)
-            if (caption)
-                caption->reveal->cancel();
-    }
     void cancel() {
         cancelled = true;
         requested = false;
         pendingReply.reset();
-        stop();
-        scroll.reset();
-        for (const auto &control : controls)
-            buttons->remove(control);
+        document.cancel();
         if (auto owned = dialog.lock(); owned && buttons->contains(owned))
             messages->close();
         dialog.reset();
@@ -107,47 +91,26 @@ struct MailReader::State {
             return formatSessionText(*content, locale, host->name);
         return format("invalid", address);
     }
-    RemoteText header(CatalogSelection value, SDL_Rect bounds) const {
-        const bool legacy = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
-                            std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
-        if (legacy)
-            return prepareRemoteText(*data, *fonts, value, RemoteTextStyle::LocalText, bounds, true);
-        RemoteText result{value.message.text,
-                          RemoteTextStyle::LocalText,
-                          FontRole::Small,
-                          bounds,
-                          false,
-                          {},
-                          prepareTextBox(*data, value.message.text, value.message.locale, "mail.header", *fonts,
-                                         {bounds.x + 10, bounds.y, bounds.w - 10, bounds.h}, FontRole::Small,
-                                         TextAlignment::Start)};
-        result.shaped->baseline = bounds.y + std::max(10, result.shaped->above);
-        return result;
-    }
     void fail(const std::exception &why) {
         if (failed)
             return;
         failed = true;
         requested = false;
         pendingReply.reset();
-        stop();
+        document.stop();
         error = why.what();
         if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void prepare(const SessionState &model) {
+    CatalogSelection prepare(const SessionState &model) {
         constexpr std::array<std::string_view, 4> names{"title", "close", "reply", "delete"};
         for (unsigned i = 0; i < names.size(); ++i) {
-            labels[i] = prepareRemoteText(*data, *fonts, catalog(names[i]), RemoteTextStyle::Button,
-                                          i ? footerBounds[i - 1] : title, reference);
-            tips[i] = catalog(std::string(names[i]) + ".tooltip").message.text;
-            buttons->validateTooltip(tips[i]);
+            document.setLabel(i, catalog(names[i]));
+            document.setTooltip(i, catalog(std::string(names[i]) + ".tooltip").message.text);
         }
-        scrollTips = {catalog("scroll.up").message.text, catalog("scroll.track").message.text,
-                      catalog("scroll.down").message.text};
-        for (const auto &tip : {scrollTips.up, scrollTips.track, scrollTips.down})
-            buttons->validateTooltip(tip);
+        document.setScrollTooltips({catalog("scroll.up").message.text, catalog("scroll.track").message.text,
+                                    catalog("scroll.down").message.text});
         const auto fields = GameDate(snapshot.date).fields();
         const auto date = content->catalogs().format(
             locale, "org.hackerelite.base:calendar.short",
@@ -160,12 +123,7 @@ struct MailReader::State {
             auto target = catalog(slots[i], {{"value", values[i]}});
             if (target.message.text.size() > 65536)
                 throw std::runtime_error("Mail caption exceeds 65536 bytes");
-            header(target, headerBounds[i]);
-            auto reveal = std::make_unique<CaptionReveal>(*data);
-            reveal->start(target.message.text, now, 100);
-            auto blank = target;
-            blank.message.text.clear();
-            captions[i] = Caption{std::move(target), std::move(reveal), header(blank, headerBounds[i])};
+            document.prepareCaption(i, std::move(target), now, 100);
         }
         auto text = formatSessionText(*content, locale, snapshot.body);
         if (!snapshot.links.empty()) {
@@ -189,20 +147,20 @@ struct MailReader::State {
         }
         if (snapshot.attachment)
             text += format("attachment", snapshot.attachment->title);
-        bodyText = catalog("body", {{"value", text}});
+        return catalog("body", {{"value", text}});
     }
-    void activate(std::string_view name) {
+    void activate(DocumentPane::Action action) {
         if (!live() || failed || requested || pendingReply || messages->visible())
             return;
         try {
-            if (!registered())
+            if (!document.registered())
                 throw std::runtime_error("Mail registrations changed");
-            if (name == "delete") {
+            if (action == DocumentPane::Action::Delete) {
                 session->deleteInboxMessage(revision, identity.index, identity.id);
                 requested = true;
-            } else if (name == "close" || !current()) {
+            } else if (action == DocumentPane::Action::Close || !current()) {
                 requested = true;
-            } else if (name == "reply") {
+            } else if (action == DocumentPane::Action::Reply) {
                 if (snapshot.sender.empty()) {
                     if (messages->showError(
                             content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -246,46 +204,13 @@ MailReader::MailReader(SDL_Renderer &renderer, const IcuData &data, const Conten
     session.state()->validate(content);
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, entry,
                                      std::move(locale), now, localized, std::move(cancellation));
-    _state->prepare(*session.state());
-    auto &s = *_state;
-    ButtonManager::Replacement transaction(buttons, {});
-    const auto add = [&](std::string id, SDL_Rect bounds) {
-        if (buttons.get(id))
-            throw std::runtime_error("Mail control is already owned");
-        auto control = buttons.add(std::move(id), bounds);
-        s.controls.push_back(control);
-        return control;
-    };
-    auto background = add("localint_background", panel);
-    for (auto a : {PointerAction::Down, PointerAction::Up, PointerAction::Move})
-        background->on(a, {});
-    auto heading = add("email_title", title);
-    heading->caption = s.labels[0]->text;
-    heading->tooltip = s.tips[0];
+    auto body = _state->prepare(*session.state());
     const auto weak = std::weak_ptr<State>(_state);
-    heading->on(PointerAction::Up, [weak](Button &) {
-        if (auto s = weak.lock())
-            s->activate("close");
-    });
-    for (unsigned i = 0; i < 3; ++i) {
-        auto control =
-            add(std::string("email_") + std::string(slots[i] == "sender" ? "from" : slots[i]), headerBounds[i]);
-        for (auto a : {PointerAction::Down, PointerAction::Up, PointerAction::Move})
-            control->on(a, {});
-    }
-    s.scroll = std::make_unique<ScrollText>(renderer, data, fonts, theme, buttons, resources, "email_body", body,
-                                            wrappedTextInput(*s.bodyText, s.reference), s.scrollTips);
-    constexpr std::array actions{"close", "reply", "delete"};
-    for (unsigned i = 0; i < 3; ++i) {
-        auto control = add(std::string("email_") + actions[i], footerBounds[i]);
-        control->caption = s.labels[i + 1]->text;
-        control->tooltip = s.tips[i + 1];
-        control->on(PointerAction::Up, [weak, action = actions[i]](Button &) {
-            if (auto s = weak.lock())
-                s->activate(action);
-        });
-    }
-    transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+    using Action = DocumentPane::Action;
+    _state->document.attach(resources, body, {Action::Close, Action::Reply, Action::Delete}, [weak](Action action) {
+        if (auto state = weak.lock())
+            state->activate(action);
+    }, "Mail control is already owned");
 }
 MailReader::~MailReader() = default;
 void MailReader::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
@@ -293,7 +218,7 @@ void MailReader::event(const SDL_Event &event) {
     auto &s = *_state;
     if (s.live() && ((!s.failed && !s.messages->visible()) || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
                      event.type == SDL_EVENT_WINDOW_FOCUS_LOST))
-        s.scroll->event(event);
+        s.document.event(event);
 }
 void MailReader::update(std::uint32_t now) {
     auto &s = *_state;
@@ -305,20 +230,9 @@ void MailReader::update(std::uint32_t now) {
     if (s.failed || s.requested || s.pendingReply)
         return;
     try {
-        if (!s.registered())
+        if (!s.document.registered())
             throw std::runtime_error("Mail registrations changed");
-        for (unsigned i = 0; i < 3; ++i) {
-            auto &caption = *s.captions[i];
-            caption.reveal->update(now);
-            if (caption.shown.text == caption.reveal->text())
-                continue;
-            auto prefix = caption.target;
-            prefix.message.text = caption.reveal->text();
-            auto prepared = s.header(prefix, headerBounds[i]);
-            auto bytes = prefix.message.text;
-            caption.shown = std::move(prepared);
-            s.controls[i + 2]->caption.swap(bytes);
-        }
+        s.document.updateCaptions(now);
         if (s.session->state()->speed)
             s.poll();
     } catch (const std::exception &why) {
@@ -328,27 +242,9 @@ void MailReader::update(std::uint32_t now) {
 }
 void MailReader::draw() {
     auto &s = *_state;
-    if (!s.live() || !s.registered())
+    if (!s.live() || !s.document.registered())
         return;
-    const RestoreClip restore(s.renderer);
-    check(SDL_SetRenderClipRect(s.renderer, nullptr));
-    s.backgrounds.panel(panel);
-    check(SDL_SetRenderDrawBlendMode(s.renderer, SDL_BLENDMODE_NONE));
-    check(SDL_SetRenderDrawColor(s.renderer, s.border.r, s.border.g, s.border.b, 255));
-    const SDL_FRect frame{float(panel.x), float(panel.y), float(panel.w), float(panel.h)};
-    check(SDL_RenderRect(s.renderer, &frame));
-    s.backgrounds.button(title, s.buttons->state(s.controls[1]));
-    for (unsigned i = 0; i < 3; ++i) {
-        s.backgrounds.button(headerBounds[i], s.buttons->state(s.controls[i + 2]));
-        s.backgrounds.button(footerBounds[i], s.buttons->state(s.controls[i + 5]));
-    }
-    s.painter.draw(*s.labels[0]);
-    for (unsigned i = 0; i < 3; ++i) {
-        s.painter.draw(s.captions[i]->shown);
-        s.painter.draw(*s.labels[i + 1]);
-    }
-    check(SDL_SetRenderClipRect(s.renderer, nullptr));
-    s.scroll->draw();
+    s.document.draw();
 }
 std::optional<MailReplyRequest> MailReader::takeReplyRequest() {
     auto &s = *_state;
@@ -365,18 +261,12 @@ std::optional<MailReplyRequest> MailReader::takeReplyRequest() {
 bool MailReader::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
 bool MailReader::animating() const {
     const auto &s = *_state;
-    return s.live() && !s.failed &&
-           std::ranges::any_of(s.captions, [](const auto &c) { return c && c->reveal->active(); });
+    return s.live() && !s.failed && s.document.animating();
 }
 std::optional<std::string> MailReader::takeError() { return std::exchange(_state->error, {}); }
 NotificationIdentity MailReader::entry() const { return _state->identity; }
 std::vector<std::shared_ptr<Button>> MailReader::registrations() const {
-    auto result = _state->controls;
-    if (_state->scroll) {
-        auto body = _state->scroll->registrations();
-        result.insert(result.end(), body.begin(), body.end());
-    }
-    return result;
+    return _state->document.registrations();
 }
 void MailReader::cancel() { _state->cancel(); }
 } // namespace HackerElite

@@ -1,34 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/mission_pane.h"
-#include "ui/restore_clip.h"
-#include "ui/caption_reveal.h"
+#include "ui/document_pane.h"
 #include "i18n/text_buffer.h"
-#include <algorithm>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect panel{725, 187, 296, 534}, title{728, 190, 289, 15}, body{728, 285, 289, 413};
-constexpr std::array headerBounds{SDL_Rect{728, 210, 289, 15}, SDL_Rect{728, 230, 289, 15},
-                                  SDL_Rect{728, 250, 289, 30}};
-constexpr std::array footerBounds{SDL_Rect{728, 703, 95, 15}, SDL_Rect{825, 703, 95, 15}, SDL_Rect{922, 703, 95, 15}};
-constexpr std::array<std::string_view, 3> slots{"employer", "payment", "description"};
-void check(bool ok) {
-    if (!ok)
-        throw std::runtime_error(SDL_GetError());
-}
-struct Caption {
-    CatalogSelection target;
-    std::unique_ptr<CaptionReveal> reveal;
-    RemoteText shown;
-};
+constexpr DocumentPane::Layout layout{
+    "mission_", {"employer", "payment", "description"}, "mission_details",
+    {SDL_Rect{728, 210, 289, 15}, SDL_Rect{728, 230, 289, 15}, SDL_Rect{728, 250, 289, 30}},
+    {728, 285, 289, 413}};
 } // namespace
 struct MissionPane::State {
-    SDL_Renderer *renderer;
     const IcuData *data;
     const ContentSet *content;
-    const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
     GameSession *session;
@@ -36,20 +22,11 @@ struct MissionPane::State {
     SessionMission snapshot;
     std::string locale, agent;
     std::uint64_t revision;
-    bool reference, failed = false, cancelled = false, requested = false;
+    bool failed = false, cancelled = false, requested = false;
     ScriptCancellation cancellation;
-    std::vector<std::shared_ptr<Button>> controls;
-    std::array<std::optional<RemoteText>, 5> labels;
-    std::array<std::string, 4> tips;
-    bool abandonConfirmed = false;
-    bool pendingAbandon = false;
-    std::array<std::optional<Caption>, 3> captions;
-    std::optional<CatalogSelection> bodyText;
-    ScrollBarText scrollTips;
-    std::unique_ptr<ScrollText> scroll;
-    ButtonBackgrounds backgrounds;
-    RemoteTextPainter painter;
-    Rgb border;
+    DocumentPane document;
+    bool abandonConfirmed = false, pendingAbandon = false;
+    std::optional<RemoteText> confirmLabel;
     std::weak_ptr<Button> dialog;
     std::optional<std::string> error;
     std::optional<MailPrefill> pendingReply;
@@ -58,10 +35,10 @@ struct MissionPane::State {
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
           MessageBox &m, GameSession &s, NotificationIdentity entry, std::string language, std::uint32_t time,
           bool force, ScriptCancellation token)
-        : renderer(&r), data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), identity(entry),
+        : data(&d), content(&c), buttons(&b), messages(&m), session(&s), identity(entry),
           snapshot(s.state()->missions.at(entry.index)), locale(std::move(language)),
-          agent(s.state()->profile.registration.name), revision(s.revision()), reference(!force && locale == "en"),
-          cancellation(std::move(token)), backgrounds(r, t), painter(r, f, t), border(t.color("PanelBorder").rgb()),
+          agent(s.state()->profile.registration.name), revision(s.revision()),
+          cancellation(std::move(token)), document(r, d, f, t, b, layout, !force && locale == "en"),
           now(time) {}
     ~State() { cancel(); }
     bool live() const {
@@ -73,25 +50,12 @@ struct MissionPane::State {
         return live() && identity.index < session->state()->missions.size() &&
                session->state()->missions[identity.index].id == identity.id;
     }
-    bool registered() const {
-        return std::ranges::all_of(controls, [&](const auto &b) { return buttons->contains(b); }) &&
-               (!scroll ||
-                std::ranges::all_of(scroll->registrations(), [&](const auto &b) { return buttons->contains(b); }));
-    }
-    void stop() {
-        for (auto &caption : captions)
-            if (caption)
-                caption->reveal->cancel();
-    }
     void cancel() {
         cancelled = true;
         requested = false;
         pendingReply.reset();
         pendingAbandon = false;
-        stop();
-        scroll.reset();
-        for (const auto &control : controls)
-            buttons->remove(control);
+        document.cancel();
         if (auto owned = dialog.lock(); owned && buttons->contains(owned))
             messages->close();
         dialog.reset();
@@ -106,9 +70,6 @@ struct MissionPane::State {
             return formatSessionText(*content, locale, host->name);
         return catalog("invalid", {{"address", address}}).message.text;
     }
-    RemoteText header(const CatalogSelection &value, SDL_Rect bounds) const {
-        return prepareRemoteText(*data, *fonts, value, RemoteTextStyle::LocalText, bounds, reference);
-    }
     void fail(const std::exception &why) {
         if (failed)
             return;
@@ -116,40 +77,30 @@ struct MissionPane::State {
         requested = false;
         pendingReply.reset();
         pendingAbandon = false;
-        stop();
+        document.stop();
         error = why.what();
         if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void prepare(const SessionState &model) {
+    CatalogSelection prepare(const SessionState &model) {
         constexpr std::array<std::string_view, 4> names{"title", "close", "reply", "abandon"};
         for (unsigned i = 0; i < names.size(); ++i) {
-            labels[i] = prepareRemoteText(*data, *fonts, catalog(names[i]), RemoteTextStyle::Button,
-                                          i ? footerBounds[i - 1] : title, reference);
-            tips[i] = catalog(std::string(names[i]) + ".tooltip").message.text;
-            buttons->validateTooltip(tips[i]);
+            document.setLabel(i, catalog(names[i]));
+            document.setTooltip(i, catalog(std::string(names[i]) + ".tooltip").message.text);
         }
-        scrollTips = {catalog("scroll.up").message.text, catalog("scroll.track").message.text,
-                      catalog("scroll.down").message.text};
-        for (const auto &tip : {scrollTips.up, scrollTips.track, scrollTips.down})
-            buttons->validateTooltip(tip);
-        labels[4] = prepareRemoteText(*data, *fonts, catalog("abandon.confirm"), RemoteTextStyle::Button,
-                                       footerBounds[2], reference);
+        document.setScrollTooltips({catalog("scroll.up").message.text, catalog("scroll.track").message.text,
+                                    catalog("scroll.down").message.text});
+        confirmLabel = document.prepareLabel(3, catalog("abandon.confirm"));
         const std::array values{
             catalog("employer", {{"employer", formatSessionText(*content, locale, snapshot.employer)}}),
             catalog("payment", {{"payment", std::int64_t(snapshot.payment)}}),
             catalog("description", {{"description", formatSessionText(*content, locale, snapshot.description)}})};
-        for (unsigned i = 0; i < slots.size(); ++i) {
+        for (unsigned i = 0; i < values.size(); ++i) {
             auto target = values[i];
             if (target.message.text.size() > 65536)
                 throw std::runtime_error("Mission caption exceeds 65536 bytes");
-            header(target, headerBounds[i]);
-            auto reveal = std::make_unique<CaptionReveal>(*data);
-            reveal->start(target.message.text, now, i == 2 ? 200 : 100);
-            auto blank = target;
-            blank.message.text.clear();
-            captions[i] = Caption{std::move(target), std::move(reveal), header(blank, headerBounds[i])};
+            document.prepareCaption(i, std::move(target), now, i == 2 ? 200 : 100);
         }
         auto text = formatSessionText(*content, locale, snapshot.details);
         if (!snapshot.links.empty()) {
@@ -157,23 +108,22 @@ struct MissionPane::State {
             for (const auto &address : snapshot.links)
                 text += catalog("link", {{"host", hostName(model, address)}}).message.text;
         }
-        bodyText = catalog("body", {{"details", text}});
+        return catalog("body", {{"details", text}});
     }
-    void activate(std::string_view name) {
+    void activate(DocumentPane::Action action) {
         if (!live() || failed || requested || pendingReply || pendingAbandon || messages->visible())
             return;
         try {
-            if (!registered())
+            if (!document.registered())
                 throw std::runtime_error("Mission registrations changed");
-            if (name == "close" || !current())
+            if (action == DocumentPane::Action::Close || !current())
                 requested = true;
-            else if (name == "abandon") {
+            else if (action == DocumentPane::Action::Abandon) {
                 if (!abandonConfirmed) {
-                    auto caption = labels[4]->text;
-                    controls[7]->caption.swap(caption);
+                    document.setLastActionLabel(std::move(*confirmLabel));
                     abandonConfirmed = true;
                 } else pendingAbandon = true;
-            } else if (name == "reply") {
+            } else if (action == DocumentPane::Action::Reply) {
                 const auto &mission = session->state()->missions[identity.index];
                 auto description = formatSessionText(*content, locale, mission.description);
                 MailPrefill fields{mission.contact, catalog("reply.subject").message.text,
@@ -212,46 +162,13 @@ MissionPane::MissionPane(SDL_Renderer &renderer, const IcuData &data, const Cont
     session.state()->validate(content);
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, entry,
                                      std::move(locale), now, localized, std::move(cancellation));
-    _state->prepare(*session.state());
-    auto &s = *_state;
-    ButtonManager::Replacement transaction(buttons, {});
-    const auto add = [&](std::string id, SDL_Rect bounds) {
-        if (buttons.get(id))
-            throw std::runtime_error("Mission control is already owned");
-        auto control = buttons.add(std::move(id), bounds);
-        s.controls.push_back(control);
-        return control;
-    };
-    auto background = add("localint_background", panel);
-    for (auto a : {PointerAction::Down, PointerAction::Up, PointerAction::Move})
-        background->on(a, {});
-    auto heading = add("mission_title", title);
-    heading->caption = s.labels[0]->text;
-    heading->tooltip = s.tips[0];
+    auto body = _state->prepare(*session.state());
     const auto weak = std::weak_ptr<State>(_state);
-    heading->on(PointerAction::Up, [weak](Button &) {
-        if (auto s = weak.lock())
-            s->activate("close");
-    });
-    for (unsigned i = 0; i < 3; ++i) {
-        auto control =
-            add(std::string("mission_") + std::string(slots[i]), headerBounds[i]);
-        for (auto a : {PointerAction::Down, PointerAction::Up, PointerAction::Move})
-            control->on(a, {});
-    }
-    s.scroll = std::make_unique<ScrollText>(renderer, data, fonts, theme, buttons, resources, "mission_details", body,
-                                            wrappedTextInput(*s.bodyText, s.reference), s.scrollTips);
-    constexpr std::array actions{"close", "reply", "abandon"};
-    for (unsigned i = 0; i < 3; ++i) {
-        auto control = add(std::string("mission_") + actions[i], footerBounds[i]);
-        control->caption = s.labels[i + 1]->text;
-        control->tooltip = s.tips[i + 1];
-        control->on(PointerAction::Up, [weak, action = actions[i]](Button &) {
-            if (auto s = weak.lock())
-                s->activate(action);
-        });
-    }
-    transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+    using Action = DocumentPane::Action;
+    _state->document.attach(resources, body, {Action::Close, Action::Reply, Action::Abandon}, [weak](Action action) {
+        if (auto state = weak.lock())
+            state->activate(action);
+    }, "Mission control is already owned");
 }
 MissionPane::~MissionPane() = default;
 void MissionPane::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
@@ -259,7 +176,7 @@ void MissionPane::event(const SDL_Event &event) {
     auto &s = *_state;
     if (s.live() && ((!s.failed && !s.messages->visible()) || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
                      event.type == SDL_EVENT_WINDOW_FOCUS_LOST))
-        s.scroll->event(event);
+        s.document.event(event);
 }
 void MissionPane::update(std::uint32_t now) {
     auto &s = *_state;
@@ -271,20 +188,9 @@ void MissionPane::update(std::uint32_t now) {
     if (s.failed || s.requested || s.pendingReply || s.pendingAbandon)
         return;
     try {
-        if (!s.registered())
+        if (!s.document.registered())
             throw std::runtime_error("Mission registrations changed");
-        for (unsigned i = 0; i < 3; ++i) {
-            auto &caption = *s.captions[i];
-            caption.reveal->update(now);
-            if (caption.shown.text == caption.reveal->text())
-                continue;
-            auto prefix = caption.target;
-            prefix.message.text = caption.reveal->text();
-            auto prepared = s.header(prefix, headerBounds[i]);
-            auto bytes = prefix.message.text;
-            caption.shown = std::move(prepared);
-            s.controls[i + 2]->caption.swap(bytes);
-        }
+        s.document.updateCaptions(now);
         if (s.session->state()->speed)
             s.poll();
     } catch (const std::exception &why) {
@@ -294,27 +200,9 @@ void MissionPane::update(std::uint32_t now) {
 }
 void MissionPane::draw() {
     auto &s = *_state;
-    if (!s.live() || !s.registered())
+    if (!s.live() || !s.document.registered())
         return;
-    const RestoreClip restore(s.renderer);
-    check(SDL_SetRenderClipRect(s.renderer, nullptr));
-    s.backgrounds.panel(panel);
-    check(SDL_SetRenderDrawBlendMode(s.renderer, SDL_BLENDMODE_NONE));
-    check(SDL_SetRenderDrawColor(s.renderer, s.border.r, s.border.g, s.border.b, 255));
-    const SDL_FRect frame{float(panel.x), float(panel.y), float(panel.w), float(panel.h)};
-    check(SDL_RenderRect(s.renderer, &frame));
-    s.backgrounds.button(title, s.buttons->state(s.controls[1]));
-    for (unsigned i = 0; i < 3; ++i) {
-        s.backgrounds.button(headerBounds[i], s.buttons->state(s.controls[i + 2]));
-        s.backgrounds.button(footerBounds[i], s.buttons->state(s.controls[i + 5]));
-    }
-    s.painter.draw(*s.labels[0]);
-    for (unsigned i = 0; i < 3; ++i) {
-        s.painter.draw(s.captions[i]->shown);
-        s.painter.draw(*s.labels[i == 2 && s.abandonConfirmed ? 4 : i + 1]);
-    }
-    check(SDL_SetRenderClipRect(s.renderer, nullptr));
-    s.scroll->draw();
+    s.document.draw();
 }
 std::optional<MailReplyRequest> MissionPane::takeReplyRequest() {
     auto &s = *_state;
@@ -338,18 +226,12 @@ std::optional<NotificationIdentity> MissionPane::takeAbandonRequest() {
 bool MissionPane::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
 bool MissionPane::animating() const {
     const auto &s = *_state;
-    return s.live() && !s.failed &&
-           std::ranges::any_of(s.captions, [](const auto &c) { return c && c->reveal->active(); });
+    return s.live() && !s.failed && s.document.animating();
 }
 std::optional<std::string> MissionPane::takeError() { return std::exchange(_state->error, {}); }
 NotificationIdentity MissionPane::entry() const { return _state->identity; }
 std::vector<std::shared_ptr<Button>> MissionPane::registrations() const {
-    auto result = _state->controls;
-    if (_state->scroll) {
-        auto body = _state->scroll->registrations();
-        result.insert(result.end(), body.begin(), body.end());
-    }
-    return result;
+    return _state->document.registrations();
 }
 void MissionPane::cancel() { _state->cancel(); }
 } // namespace HackerElite
