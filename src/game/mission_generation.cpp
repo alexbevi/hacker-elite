@@ -18,6 +18,7 @@
 #include <array>
 #include <bit>
 #include <exception>
+#include <functional>
 #include <limits>
 #include <map>
 
@@ -48,6 +49,68 @@ FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>>
     return FileBank::restore(std::move(files), std::move(memory), bank.formatted(), next);
 }
 
+class TransferInvestigationHosts {
+public:
+    TransferInvestigationHosts(const SessionState &candidate, const MoneyTransferInvestigation &request,
+                               std::function<void()> active)
+        : _candidate(candidate), _request(request), _active(std::move(active)) {}
+
+    std::size_t sourceIndex() { return facts().source; }
+    const std::string &receiver() { return facts().receiver; }
+
+    void addBindings(std::vector<ScriptHostFunction> &domain) {
+        std::erase_if(domain, [](const auto &binding) {
+            return binding.name.starts_with("hack_") || binding.name == "resource" || binding.name == "trace_account";
+        });
+        domain.push_back({"transfer_source", {}, ScriptKind::Integer,
+            [this](auto) -> ScriptValue { return std::int64_t(sourceIndex() + 1); }});
+        domain.push_back({"transfer_account", {}, ScriptKind::Integer,
+            [this](auto) -> ScriptValue {
+                _active();
+                return std::int64_t(_request.source.number);
+            }});
+        domain.push_back({"transfer_amount", {}, ScriptKind::Integer,
+            [this](auto) -> ScriptValue {
+                _active();
+                return std::int64_t(_request.amount);
+            }});
+        domain.push_back({"transfer_receiver", {}, ScriptKind::String,
+            [this](auto) -> ScriptValue { return receiver(); }});
+        domain.push_back({"transfer_password", {}, ScriptKind::String,
+            [this](auto) -> ScriptValue { return facts().password; }});
+        domain.push_back({"transfer_code", {}, ScriptKind::String,
+            [this](auto) -> ScriptValue { return facts().code; }});
+    }
+
+private:
+    struct Facts {
+        std::size_t source;
+        std::string receiver, password, code;
+    };
+
+    const Facts &facts() {
+        _active();
+        require(_candidate.companyWorld.has_value(), "Money-transfer investigation facts are unavailable");
+        if (!_facts) {
+            const auto &computers = _candidate.companyWorld->computers;
+            const auto source = std::ranges::find(computers, _request.source.bank, &SessionComputer::address);
+            const auto from = _candidate.financialAccount(_request.source);
+            const auto to = _candidate.financialAccount(_request.destination);
+            require(source != computers.end() && from && to,
+                    "Money-transfer investigation requires both canonical accounts");
+            const auto *password = passwordForAccount(*source, _request.source.number);
+            require(password, "Money-transfer source credentials are unavailable");
+            _facts = Facts{std::size_t(source - computers.begin()), std::string(to->owner),
+                           *password, userIdAccessCode(std::to_string(_request.source.number), *password)};
+        }
+        return *_facts;
+    }
+
+    const SessionState &_candidate;
+    const MoneyTransferInvestigation &_request;
+    std::function<void()> _active;
+    std::optional<Facts> _facts;
+};
 } // namespace
 enum class GenerationOperation { Initialize, Generate, StarterTheft, StarterDeletion, ComputerHacked, MoneyTransferred, FileCompleted, LanCaught };
 struct GenerationRequest {
@@ -221,6 +284,11 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         ++board.nextMissionId;
         return std::int64_t(id);
     };
+    std::optional<TransferInvestigationHosts> transferHosts;
+    if (transferred) {
+        require(request.transfer, "Money-transfer investigation facts are unavailable");
+        transferHosts.emplace(candidate, *request.transfer, active);
+    }
     auto hosts = math.bindings();
     hosts.push_back(math.binary32StoreBinding());
     std::vector<ScriptHostFunction> domain{
@@ -590,32 +658,10 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     };
     std::map<std::string, std::string> resources;
     bool accountCreated = false;
-    struct TransferFacts {
-        std::size_t source;
-        std::string receiver, password, code;
-    };
-    std::optional<TransferFacts> capturedTransfer;
-    const auto transferFacts = [&]() -> const TransferFacts & {
-        active(); require(transferred && request.transfer && candidate.companyWorld,
-                          "Money-transfer investigation facts are unavailable");
-        if (!capturedTransfer) {
-            const auto &given = *request.transfer;
-            const auto &computers = candidate.companyWorld->computers;
-            const auto source = std::ranges::find(computers, given.source.bank, &SessionComputer::address);
-            const auto from = candidate.financialAccount(given.source), to = candidate.financialAccount(given.destination);
-            require(source != computers.end() && from && to,
-                    "Money-transfer investigation requires both canonical accounts");
-            const auto *password = passwordForAccount(*source,given.source.number);
-            require(password, "Money-transfer source credentials are unavailable");
-            capturedTransfer = TransferFacts{std::size_t(source - computers.begin()), std::string(to->owner),
-                *password, userIdAccessCode(std::to_string(given.source.number), *password)};
-        }
-        return *capturedTransfer;
-    };
     std::optional<std::size_t> completedComputer;
     const auto incidentIndex = [&]() -> std::size_t {
         if (hacked || lanCaught) return request.computer;
-        if (transferred) return transferFacts().source;
+        if (transferHosts) return transferHosts->sourceIndex();
         active(); require(completed && request.completed && !request.completed->links.empty() && candidate.companyWorld,
                           "Completed mission has no trace link");
         if (!completedComputer) {
@@ -765,7 +811,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 SessionMission mission{id, 6, static_cast<std::uint32_t>(integer(a[2], 0, 65535)), integer(a[3]),
                     text(a[8]), text(a[9]), std::move(details), string(a[7]), target.address, {}, {}, {target.address}};
                 mission.traceHacker = string(a[1]);
-                mission.traceReceiver = transferred ? transferFacts().receiver : std::string{};
+                mission.traceReceiver = transferHosts ? transferHosts->receiver() : std::string{};
                 board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[10]),
                                        integer(a[4], 0, 65535), integer(a[5], -1, 65535)});
                 return std::int64_t(id);
@@ -841,23 +887,8 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         domain.push_back({"completed_target", {}, ScriptKind::Integer,
             [&](std::span<const ScriptValue>) -> ScriptValue { return std::int64_t(incidentIndex() + 1); }});
     }
-    if (transferred) {
-        std::erase_if(domain, [](const auto &binding) {
-            return binding.name.starts_with("hack_") || binding.name == "resource" || binding.name == "trace_account";
-        });
-        domain.push_back({"transfer_source", {}, ScriptKind::Integer,
-            [&](std::span<const ScriptValue>) -> ScriptValue { return std::int64_t(transferFacts().source + 1); }});
-        domain.push_back({"transfer_account", {}, ScriptKind::Integer,
-            [&](std::span<const ScriptValue>) -> ScriptValue { active(); return std::int64_t(request.transfer->source.number); }});
-        domain.push_back({"transfer_amount", {}, ScriptKind::Integer,
-            [&](std::span<const ScriptValue>) -> ScriptValue { active(); return std::int64_t(request.transfer->amount); }});
-        domain.push_back({"transfer_receiver", {}, ScriptKind::String,
-            [&](std::span<const ScriptValue>) -> ScriptValue { return transferFacts().receiver; }});
-        domain.push_back({"transfer_password", {}, ScriptKind::String,
-            [&](std::span<const ScriptValue>) -> ScriptValue { return transferFacts().password; }});
-        domain.push_back({"transfer_code", {}, ScriptKind::String,
-            [&](std::span<const ScriptValue>) -> ScriptValue { return transferFacts().code; }});
-    }
+    if (transferHosts)
+        transferHosts->addBindings(domain);
     const auto factory = [&](const char *name, auto create) {
         domain.push_back({name, {ScriptKind::Integer}, ScriptKind::Integer,
         [&,create](std::span<const ScriptValue> a) -> ScriptValue {
