@@ -7,6 +7,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "ui/task_windows.h"
 #include <SDL3/SDL_main.h>
 #include <cstring>
 #include <fstream>
@@ -37,7 +38,54 @@ Files snapshot(const fs::path &root) {
                                                          e.last_write_time()};
     return result;
 }
+void taskWindowOrdering() {
+    struct Window : TaskWindow {
+        Window(TaskHandle handle, std::vector<TaskHandle> &drawn, std::vector<TaskHandle> &raised)
+            : handle(handle), drawn(drawn), raised(raised) {}
+        TaskHandle task() const override { return handle; }
+        bool active() const override { return live; }
+        void draw() override { drawn.push_back(handle); }
+        void raise() override { raised.push_back(handle); }
+
+        TaskHandle handle;
+        std::vector<TaskHandle> &drawn, &raised;
+        bool live = true;
+    };
+    struct Tool : Window { using Window::Window; };
+    struct Tracker : Window { using Window::Window; };
+
+    constexpr TaskHandle first{1, 1}, middle{1, 2}, last{1, 3};
+    std::vector<TaskHandle> drawn, raised, serviced;
+    TaskWindows windows;
+    windows.add(std::make_unique<Tool>(first, drawn, raised));
+    windows.add(std::make_unique<Tracker>(middle, drawn, raised));
+    windows.add(std::make_unique<Tool>(last, drawn, raised));
+    for (auto *tool : windows.ofType<Tool>()) {
+        serviced.push_back(tool->task());
+        if (tool->task() == first)
+            windows.raiseToFront(first);
+    }
+    windows.draw();
+    windows.raise();
+    require(serviced == std::vector{first, last} && drawn == std::vector{middle, last, first} && raised == drawn,
+            "Task window stacking changed specialist service order or diverged between draw and raise");
+
+    auto *firstTool = dynamic_cast<Tool *>(windows.find(first));
+    require(firstTool, "Raised Tool disappeared from lookup");
+    firstTool->live = false;
+    windows.removeInactive<Tracker>();
+    require(windows.find(first), "Tracker retirement removed a Tool before its service pass");
+    windows.removeInactive<Tool>();
+    windows.remove(last);
+    drawn.clear();
+    raised.clear();
+    windows.draw();
+    windows.raise();
+    require(!windows.find(first) && !windows.find(last) && drawn == std::vector{middle} && raised == drawn,
+            "Removed task window survived in lookup or stacking order");
+}
 void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
+    taskWindowOrdering();
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }

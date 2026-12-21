@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "ui/task_window.h"
+#include <algorithm>
+#include <memory>
+#include <ranges>
+#include <vector>
+
+namespace HackerElite {
+class TaskWindows {
+public:
+    TaskWindows() {
+        _windows.reserve(TaskCpuPolicy::maxTasks);
+        _stacking.reserve(TaskCpuPolicy::maxTasks);
+    }
+
+    void add(std::unique_ptr<TaskWindow> window) {
+        _stacking.push_back(window.get());
+        try {
+            _windows.push_back(std::move(window));
+        } catch (...) {
+            _stacking.pop_back();
+            throw;
+        }
+    }
+
+    TaskWindow *find(TaskHandle task) const {
+        const auto found = std::ranges::find_if(_windows, [task](const auto &window) { return window->task() == task; });
+        return found == _windows.end() ? nullptr : found->get();
+    }
+
+    template<class Window>
+    auto ofType() const {
+        return _windows
+             | std::views::transform([](const auto &window) { return dynamic_cast<Window *>(window.get()); })
+             | std::views::filter([](const auto *window) { return window != nullptr; });
+    }
+
+    bool empty() const { return _windows.empty(); }
+
+    void draw() {
+        for (auto *window : _stacking)
+            window->draw();
+    }
+
+    void raise() {
+        for (auto *window : _stacking)
+            window->raise();
+    }
+
+    void raiseToFront(TaskHandle task) {
+        auto *window = find(task);
+        const auto found = std::ranges::find(_stacking, window);
+        if (found != _stacking.end())
+            std::rotate(found, found + 1, _stacking.end());
+    }
+
+    void remove(TaskHandle task) {
+        eraseIf([task](const TaskWindow &window) { return window.task() == task; });
+    }
+
+    template<class Window>
+    void removeInactive() {
+        eraseIf([](const TaskWindow &window) { return dynamic_cast<const Window *>(&window) && !window.active(); });
+    }
+
+    void clear() {
+        _stacking.clear();
+        _windows.clear();
+    }
+
+private:
+    template<class Predicate>
+    void eraseIf(Predicate predicate) {
+        for (auto it = _windows.begin(); it != _windows.end();) {
+            if (!predicate(**it)) {
+                ++it;
+                continue;
+            }
+            std::erase(_stacking, it->get());
+            it = _windows.erase(it);
+        }
+    }
+
+    std::vector<std::unique_ptr<TaskWindow>> _windows;
+    // Raising changes stacking without changing service order.
+    std::vector<TaskWindow *> _stacking;
+};
+} // namespace HackerElite

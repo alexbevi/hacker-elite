@@ -202,18 +202,6 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop requires a completed candidate and selected resources");
     const auto &content = *shared.content;
     const auto &fonts = shared.assets->fonts;
-    _tutorials.reserve(TaskCpuPolicy::maxTasks);
-    _passwordBreakers.reserve(TaskCpuPolicy::maxTasks);
-    _voiceAnalysers.reserve(TaskCpuPolicy::maxTasks);
-    _traceTrackers.reserve(TaskCpuPolicy::maxTasks);
-    _gatewayDevices.reserve(TaskCpuPolicy::maxTasks);
-    _ipLookups.reserve(TaskCpuPolicy::maxTasks);
-    _agentDirectories.reserve(TaskCpuPolicy::maxTasks);
-    _revelationTrackers.reserve(TaskCpuPolicy::maxTasks);
-    _progressTools.reserve(TaskCpuPolicy::maxTasks);
-    _decyphers.reserve(TaskCpuPolicy::maxTasks);
-    _fileTools.reserve(TaskCpuPolicy::maxTasks);
-    _taskViewOrder.reserve(TaskCpuPolicy::maxTasks);
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
                                         initial, *shared.resources, 1024, shared.localized);
@@ -251,18 +239,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
-    _fileTools.clear();
-    _voiceAnalysers.clear();
-    _traceTrackers.clear();
-    _gatewayDevices.clear();
-    _securityBypasses.clear();
-    _ipLookups.clear();
-    _agentDirectories.clear();
-    _revelationTrackers.clear();
-    _progressTools.clear();
-    _decyphers.clear();
-    _passwordBreakers.clear();
-    _tutorials.clear();
+    _taskWindows.clear();
     _software.reset();
     _dialler.reset();
     _layout.reset();
@@ -3512,16 +3489,18 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     const auto window = SDL_GetWindowID(SDL_GetRenderWindow(_renderer));
     const bool capturedEvent = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window) ||
         (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT);
-    if (capturedEvent && std::ranges::any_of(_tutorials, [](const auto &view) { return view->capturingPointer(); })) {
+    if (capturedEvent && std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) {
+            return view->capturingPointer();
+        })) {
         _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
-        for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
+        for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
         serviceTasks(now);
         return;
     }
     _header->setEventTime(now);
-    for (const auto &view : _decyphers) view->setEventTime(now);
-    for (const auto &view : _voiceAnalysers) view->setEventTime(now);
-    for (const auto &view : _revelationTrackers) view->event(event);
+    for (auto *view : _taskWindows.ofType<DecypherWindow>()) view->setEventTime(now);
+    for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);
+    for (auto *view : _taskWindows.ofType<RevelationTrackerWindow>()) view->event(event);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
     if (_service)
@@ -3555,17 +3534,17 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_account)
         _account->setEventTime(now);
     if (_contact) _contact->setEventTime(now);
-    for (const auto &tool : _fileTools) {
+    for (auto *tool : _taskWindows.ofType<FileToolWindow>()) {
         tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
         tool->setEventTime(now);
     }
-    for (const auto &tool : _fileTools)
+    for (auto *tool : _taskWindows.ofType<FileToolWindow>())
         if (tool->event(event)) {
             serviceErrors(now);
             serviceTasks(now);
             return;
         }
-    for (const auto &tool : _ipLookups)
+    for (auto *tool : _taskWindows.ofType<IpLookupWindow>())
         if (tool->event(event, now)) {
             consume(now);
             serviceErrors(now);
@@ -3649,7 +3628,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     else
         _buttons.event(*_renderer, event);
-    for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
+    for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
     if (_composer) _composer->synchronizeInput();
     consume(now);
     serviceRevelationRelease();
@@ -4086,18 +4065,18 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::needsRedrawOnTimeout() const {
-    return !live() || _session->state()->connected || _hardware || _status || !_taskViewOrder.empty() || animating();
+    return !live() || _session->state()->connected || _hardware || _status || !_taskWindows.empty() || animating();
 }
 bool Desktop::animating() const {
     return live() &&
            (_session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||
-            std::ranges::any_of(_fileTools, [](const auto &view) { return view->animating(); }) ||
-            std::ranges::any_of(_voiceAnalysers, [](const auto &view) { return view->animating(); }) ||
-            std::ranges::any_of(_ipLookups, [](const auto &view) { return view->animating(); }) ||
-            std::ranges::any_of(_traceTrackers, [](const auto &view) { return view->animating(); }) ||
-            std::ranges::any_of(_progressTools, [](const auto &view) { return view->animating(); }) ||
-            std::ranges::any_of(_decyphers, [](const auto &view) { return view->animating(); }) ||
-            std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) ||
+            std::ranges::any_of(_taskWindows.ofType<FileToolWindow>(), [](const auto *view) { return view->animating(); }) ||
+            std::ranges::any_of(_taskWindows.ofType<VoiceAnalyserWindow>(), [](const auto *view) { return view->animating(); }) ||
+            std::ranges::any_of(_taskWindows.ofType<IpLookupWindow>(), [](const auto *view) { return view->animating(); }) ||
+            std::ranges::any_of(_taskWindows.ofType<TraceTrackerWindow>(), [](const auto *view) { return view->animating(); }) ||
+            std::ranges::any_of(_taskWindows.ofType<ProgressToolWindow>(), [](const auto *view) { return view->animating(); }) ||
+            std::ranges::any_of(_taskWindows.ofType<DecypherWindow>(), [](const auto *view) { return view->animating(); }) ||
+            std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) { return view->animating(); }) ||
             (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
             (_software && _software->animating()) || (_analysis && _analysis->animating()) || _toolbar->animating() || _notifications->animating() ||
@@ -4140,7 +4119,7 @@ void Desktop::draw() {
     check(SDL_FlushRenderer(_renderer));
     check(SDL_RenderClear(_renderer));
     std::vector<SDL_Rect> flashBounds;
-    for (const auto &tutorial : _tutorials) tutorial->appendHintBounds(flashBounds);
+    for (auto *tutorial : _taskWindows.ofType<TutorialDaemon>()) tutorial->appendHintBounds(flashBounds);
     _buttonFlash.draw(*_renderer, flashBounds, _now);
     if (!_layout)
         _mapView->draw(*_map);
@@ -4222,9 +4201,7 @@ void Desktop::draw() {
         _software->draw();
     if (_dialler)
         _dialler->draw();
-    for (const auto task : _taskViewOrder)
-        if (auto *window = findTaskWindow(task))
-            window->draw();
+    _taskWindows.draw();
     if (_service && _service->isSimulation()) _service->draw();
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
@@ -4319,19 +4296,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         if (_session->agentDirectory(handle)) _session->openAgentDirectory(handle, *_shared->content);
     } catch (...) {
         _taskSounds.resize(audioSize);
-        std::erase(_taskViewOrder, handle);
-        std::erase_if(_fileTools, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_gatewayDevices, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_securityBypasses, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_ipLookups, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_agentDirectories, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_revelationTrackers, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_progressTools, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_decyphers, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_passwordBreakers, [&](const auto &view) { return view->task() == handle; });
-        std::erase_if(_tutorials, [&](const auto &view) { return view->task() == handle; });
+        _taskWindows.remove(handle);
         if (tasks.active()) {
             try {
                 tasks.remove(handle, TaskRetirement::Failed);
@@ -4343,10 +4308,9 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     }
 }
 void Desktop::presentPasswordBreaker(TaskHandle task) {
-    _passwordBreakers.push_back(std::make_unique<PasswordBreakerWindow>(
+    _taskWindows.add(std::make_unique<PasswordBreakerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
     FileToolWindowOptions options;
@@ -4380,37 +4344,33 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, state, now, _shared->localized, std::move(options));
     attachFileToolPresentation(*_session, state, window->presentation());
-    _fileTools.push_back(std::move(window));
-    _taskViewOrder.push_back(state.interaction.identity.task);
+    _taskWindows.add(std::move(window));
 }
 void Desktop::presentDecypher(TaskHandle task, std::uint32_t now) {
-    _decyphers.push_back(std::make_unique<DecypherWindow>(
+    _taskWindows.add(std::make_unique<DecypherWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
         *_shared->resources, _buttons, *_session, task, now, _shared->localized, [this] {
             const auto *page = currentCypher();
             return page ? page->decypherGrid() : nullptr;
         }));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now) {
-    _progressTools.push_back(std::make_unique<ProgressToolWindow>(
+    _taskWindows.add(std::make_unique<ProgressToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, *_session, task, now, _shared->localized,
         [this](const SessionState &preview, const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("Security publication requires a live Desktop");
             if (_files) _files->publishWorld(preview, publish); else publish();
         }, &_taskSounds));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now) {
-    _voiceAnalysers.push_back(std::make_unique<VoiceAnalyserWindow>(
+    _taskWindows.add(std::make_unique<VoiceAnalyserWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, now, _shared->localized,
         [this] { return _phone ? _phone->observation() : std::nullopt; }, VoiceAnalyserClock{},
         [this](VoicePlaybackAction action,std::string_view name)->std::unique_ptr<VoiceAnalyserCommit>{
             return _voiceAnalysis && _voiceAnalysis->current() ? _voiceAnalysis->preparePlayback(action,name) : nullptr;
         }));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
     const auto publish = [this](const SessionState &preview, const std::function<void()> &commit) {
@@ -4439,73 +4399,47 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
         _links->start();
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     };
-    _ipLookups.push_back(std::make_unique<IpLookupWindow>(
+    _taskWindows.add(std::make_unique<IpLookupWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
         _shared->assets->theme, *_shared->resources, _buttons, _messages, *_session, task, now,
         _shared->localized, publish));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentAgentDirectory(TaskHandle task) {
-    _agentDirectories.push_back(std::make_unique<AgentDirectoryWindow>(
+    _taskWindows.add(std::make_unique<AgentDirectoryWindow>(
         *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
         _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now) {
     if (!_shared->resources) throw std::logic_error("Revelation Tracker requires a live task and resources");
-    _revelationTrackers.push_back(std::make_unique<RevelationTrackerWindow>(
+    _taskWindows.add(std::make_unique<RevelationTrackerWindow>(
         *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
         _shared->assets->theme, *_shared->resources, _buttons, _messages, *_session, task, now, _shared->localized));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
-    _traceTrackers.push_back(std::make_unique<TraceTrackerWindow>(
+    _taskWindows.add(std::make_unique<TraceTrackerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, *_session, task, _taskSounds, now, _shared->localized,
         _taskClock ? _taskClock : TaskClock([this] { return _now; })));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentSecurityBypass(TaskHandle task) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
-    _securityBypasses.push_back(std::make_unique<SecurityBypassWindow>(
+    _taskWindows.add(std::make_unique<SecurityBypassWindow>(
         *_renderer, *_shared->resources, _shared->content->catalogs(), _shared->locale, _buttons, _messages,
         *_session, task));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentGatewayDevice(TaskHandle task) {
-    _gatewayDevices.push_back(std::make_unique<GatewayDeviceWindow>(
+    _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
         *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
         _shared->assets->theme, _buttons, _messages, *_session, task, _shared->localized));
-    _taskViewOrder.push_back(task);
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {
-    _tutorials.push_back(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+    _taskWindows.add(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
         _shared->localized, recreate));
-    _taskViewOrder.push_back(handle);
-}
-TaskWindow *Desktop::findTaskWindow(TaskHandle task) {
-    TaskWindow *window = nullptr;
-    const auto find = [&](const auto &windows) {
-        const auto found = std::ranges::find_if(windows, [&](const auto &view) { return view->task() == task; });
-        if (found == windows.end())
-            return false;
-        window = found->get();
-        return true;
-    };
-    if (find(_fileTools) || find(_voiceAnalysers) || find(_ipLookups) || find(_agentDirectories) ||
-        find(_revelationTrackers) || find(_traceTrackers) || find(_gatewayDevices) || find(_securityBypasses) ||
-        find(_decyphers) || find(_progressTools) || find(_passwordBreakers) || find(_tutorials))
-        return window;
-    return nullptr;
-}
-void Desktop::raiseTask(TaskHandle task) {
-    const auto found = std::ranges::find(_taskViewOrder, task);
-    if (found != _taskViewOrder.end()) std::rotate(found, found + 1, _taskViewOrder.end());
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
     if (auto fileTool = sessionFileTool(*_session, handle)) {
-        if (std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try {
                 presentFileTool(std::move(*fileTool), now);
             } catch (const std::exception &error) {
@@ -4516,60 +4450,60 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         return;
     }
     if (_session->tasks()->active() && _session->decypher(handle)) {
-        if (std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try { presentDecypher(handle, now); }
             catch (const std::exception &error) { record("decypher", error.what()); _taskFailure = true; }
         }
         return;
     }
     if (_session->tasks()->active() && (_session->securityDisable(handle) || _session->lanDiscovery(handle))) {
-        if (std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try { presentProgressTool(handle, now); }
             catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }
         }
         return;
     }
     if (_session->tasks()->active() && _session->securityBypass(handle)) {
-        if (std::ranges::none_of(_securityBypasses, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try { presentSecurityBypass(handle); }
             catch (const std::exception &error) { record("security-bypass", error.what()); _taskFailure = true; }
-        } else raiseTask(handle);
+        } else _taskWindows.raiseToFront(handle);
         return;
     }
     if (_session->tasks()->active() && _session->voiceAnalyser(handle)) {
-        if (std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try { presentVoiceAnalyser(handle, now); }
             catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
-        } else raiseTask(handle);
+        } else _taskWindows.raiseToFront(handle);
         return;
     }
     if (_session->tasks()->active() && _session->revelationTracker(handle)) {
-        if (std::ranges::none_of(_revelationTrackers, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try { presentRevelationTracker(handle, now); }
             catch (const std::exception &error) { record("revelation-tracker", error.what()); _taskFailure = true; }
-        } else raiseTask(handle);
+        } else _taskWindows.raiseToFront(handle);
         return;
     }
     if (_session->tasks()->active() && _session->agentDirectory(handle)) {
-        if (std::ranges::none_of(_agentDirectories, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try { presentAgentDirectory(handle); }
             catch (const std::exception &error) { record("agent-directory", error.what()); _taskFailure = true; }
-        } else raiseTask(handle);
+        } else _taskWindows.raiseToFront(handle);
         return;
     }
     if (_session->tasks()->active() && _session->ipLookup(handle)) {
-        if (std::ranges::none_of(_ipLookups, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try { presentIpLookup(handle, now); }
             catch (const std::exception &error) { record("ip-lookup", error.what()); _taskFailure = true; }
-        } else raiseTask(handle);
+        } else _taskWindows.raiseToFront(handle);
         return;
     }
     if (_session->tasks()->active() && _session->gatewayDevice(handle)) {
         try {
-            if (std::ranges::none_of(_gatewayDevices, [&](const auto &view) { return view->task() == handle; }))
+            if (!_taskWindows.find(handle))
                 presentGatewayDevice(handle);
             else
-                raiseTask(handle);
+                _taskWindows.raiseToFront(handle);
         } catch (const std::exception &error) {
             record("gateway.device", error.what());
             _taskFailure = true;
@@ -4577,7 +4511,7 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         return;
     }
     if (_session->tasks()->active() && _session->traceTracker(handle)) {
-        if (std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try {
                 presentTraceTracker(handle, now);
             } catch (const std::exception &error) {
@@ -4588,7 +4522,7 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         return;
     }
     if (_session->tasks()->active() && _session->passwordBreaker(handle)) {
-        if (std::ranges::none_of(_passwordBreakers, [&](const auto &view) { return view->task() == handle; })) {
+        if (!_taskWindows.find(handle)) {
             try {
                 presentPasswordBreaker(handle);
             } catch (const std::exception &error) {
@@ -4599,7 +4533,7 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         return;
     }
     if (!_session->tasks()->active() || !_session->tutorial(handle) ||
-        std::ranges::any_of(_tutorials, [&](const auto &view) { return view->task() == handle; }))
+        _taskWindows.find(handle))
         return;
     try {
         presentTutorial(handle, now, tutorialObservation());
@@ -4648,7 +4582,7 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     reset();
 }
 void Desktop::serviceGatewayDevices() {
-    for (const auto &view : _gatewayDevices) {
+    for (auto *view : _taskWindows.ofType<GatewayDeviceWindow>()) {
         if (!view->active()) continue;
         try {
             view->update(_now);
@@ -4674,7 +4608,7 @@ void Desktop::serviceGatewayDevices() {
             _taskFailure = true;
         }
     }
-    std::erase_if(_gatewayDevices, [](const auto &view) { return !view->active(); });
+    _taskWindows.removeInactive<GatewayDeviceWindow>();
 }
 void Desktop::serviceSecurityBypasses(std::uint32_t now) {
     if (!_session->tasks()) return;
@@ -4684,7 +4618,7 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
             if (_session->securityBypass(selected)) {
                 try {
                     if (_session->targetSecurityBypass(selected, target->endpoint, target->ordinal)) {
-                        for (const auto &view : _securityBypasses)
+                        for (auto *view : _taskWindows.ofType<SecurityBypassWindow>())
                             if (view->task() == selected) view->anchor(target->bounds, now);
                     }
                 } catch (const std::exception &error) {
@@ -4697,7 +4631,7 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
             }
         }
     }
-    for (const auto &view : _securityBypasses) {
+    for (auto *view : _taskWindows.ofType<SecurityBypassWindow>()) {
         if (!view->active()) continue;
         try {
             const auto request = view->takeRequest();
@@ -4706,7 +4640,7 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
                 switch (*request) {
                 case Request::Select:
                     _session->tasks()->select(view->task());
-                    raiseTask(view->task());
+                    _taskWindows.raiseToFront(view->task());
                     break;
                 case Request::Pause:
                     _session->toggleSecurityBypass(view->task());
@@ -4722,13 +4656,13 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
             _taskFailure = true;
         }
     }
-    std::erase_if(_securityBypasses, [](const auto &view) { return !view->active(); });
+    _taskWindows.removeInactive<SecurityBypassWindow>();
 }
 void Desktop::serviceTasks(std::uint32_t now) {
     serviceGatewayDevices();
     if (!live()) return;
     serviceSecurityBypasses(now);
-    for (const auto &view : _fileTools) {
+    for (auto *view : _taskWindows.ofType<FileToolWindow>()) {
         try {
             view->synchronize(sessionFileToolInteraction(*_session, view->task()));
             view->update(now, _messages.visible());
@@ -4737,28 +4671,28 @@ void Desktop::serviceTasks(std::uint32_t now) {
             _taskFailure = true;
         }
     }
-    std::erase_if(_fileTools, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _voiceAnalysers) {
+    _taskWindows.removeInactive<FileToolWindow>();
+    for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) {
         try { view->update(now, _messages.visible()); }
         catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
     }
-    std::erase_if(_voiceAnalysers, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _ipLookups) {
+    _taskWindows.removeInactive<VoiceAnalyserWindow>();
+    for (auto *view : _taskWindows.ofType<IpLookupWindow>()) {
         try { view->update(now, _messages.visible()); }
         catch (const std::exception &error) { record("ip-lookup", error.what()); _taskFailure = true; }
     }
-    std::erase_if(_ipLookups, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _agentDirectories) {
+    _taskWindows.removeInactive<IpLookupWindow>();
+    for (auto *view : _taskWindows.ofType<AgentDirectoryWindow>()) {
         try { view->update(); }
         catch (const std::exception &error) { record("agent-directory", error.what()); _taskFailure = true; }
     }
-    std::erase_if(_agentDirectories, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _revelationTrackers) {
+    _taskWindows.removeInactive<AgentDirectoryWindow>();
+    for (auto *view : _taskWindows.ofType<RevelationTrackerWindow>()) {
         try { view->update(now); }
         catch (const std::exception &error) { record("revelation-tracker", error.what()); _taskFailure = true; }
     }
-    std::erase_if(_revelationTrackers, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _traceTrackers) {
+    _taskWindows.removeInactive<RevelationTrackerWindow>();
+    for (auto *view : _taskWindows.ofType<TraceTrackerWindow>()) {
         try {
             view->update(now, _messages.visible());
         } catch (const std::exception &error) {
@@ -4766,18 +4700,18 @@ void Desktop::serviceTasks(std::uint32_t now) {
             _taskFailure = true;
         }
     }
-    std::erase_if(_traceTrackers, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _decyphers) {
+    _taskWindows.removeInactive<TraceTrackerWindow>();
+    for (auto *view : _taskWindows.ofType<DecypherWindow>()) {
         try { view->update(now, _messages.visible()); }
         catch (const std::exception &error) { record("decypher", error.what()); _taskFailure = true; }
     }
-    std::erase_if(_decyphers, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _progressTools) {
+    _taskWindows.removeInactive<DecypherWindow>();
+    for (auto *view : _taskWindows.ofType<ProgressToolWindow>()) {
         try { view->update(now, _messages.visible()); }
         catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }
     }
-    std::erase_if(_progressTools, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _passwordBreakers) {
+    _taskWindows.removeInactive<ProgressToolWindow>();
+    for (auto *view : _taskWindows.ofType<PasswordBreakerWindow>()) {
         try {
             view->update(_messages.visible());
         } catch (const std::exception &error) {
@@ -4785,8 +4719,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
             _taskFailure = true;
         }
     }
-    std::erase_if(_passwordBreakers, [](const auto &view) { return !view->active(); });
-    for (const auto &view : _tutorials) {
+    _taskWindows.removeInactive<PasswordBreakerWindow>();
+    for (auto *view : _taskWindows.ofType<TutorialDaemon>()) {
         view->update(now, tutorialObservation());
         if (auto error = view->takeError()) {
             record("tutorial", *error);
@@ -4797,8 +4731,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
             }
         }
     }
-    std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
-    std::erase_if(_taskViewOrder, [&](TaskHandle task) { return !findTaskWindow(task); });
+    _taskWindows.removeInactive<TutorialDaemon>();
     if (auto *tasks = _session->tasks()) {
         try {
             using Action = HudCpu::TaskRequest::Action;
@@ -4826,16 +4759,12 @@ void Desktop::serviceTasks(std::uint32_t now) {
         }
         const auto selected = tasks->selected();
         const auto *analyser = _session->voiceAnalyser(selected);
-        const bool fileTool = std::ranges::any_of(_fileTools, [selected](const auto &view) {
-            return view->task() == selected;
-        });
+        const bool fileTool = dynamic_cast<FileToolWindow *>(_taskWindows.find(selected));
         if ((analyser && analyser->followMouse && _session->state()->speed) || _session->tutorial(selected) || fileTool ||
             _session->revelationTracker(selected))
-            raiseTask(selected);
+            _taskWindows.raiseToFront(selected);
     }
-    for (const auto task : _taskViewOrder)
-        if (auto *window = findTaskWindow(task))
-            window->raise();
+    _taskWindows.raise();
     _messages.raise();
 }
 } // namespace HackerElite

@@ -78,6 +78,11 @@ and text recipes for their accepted rows. Desktop prepares changed rows
 alongside world commands and publishes them after commit. The HUD owns local
 animation, controls and cues.
 
+Desktop's [task windows](src/ui/task_windows.h) own the views for running tasks.
+Drawing and button priority follow the same stacking order. Raising a window
+leaves the order of task updates intact. Desktop services each window type in
+turn and retires its inactive views after the callbacks return.
+
 Desktop supplies [file-tool state](src/game/session_file_tool.h) to the shared
 task window. The window owns its controls, animation and editor. Selection,
 close and log-edit commands return through the session's revision and task

@@ -13,9 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Task ownership.** Move ordered window ownership, lookup, rollback and
-  retirement into one collection. Check stacking, focus, reopen, failed
-  construction and removal during callbacks.
 - **Navigation.** Keep [Company Contact](../src/app/company_contact_page.h)
   requests typed through dispatch. Check Back, both phone roles, stale sources
   and rollback. Continue one navigation family at a time, retiring redundant

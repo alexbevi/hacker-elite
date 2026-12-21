@@ -36,6 +36,7 @@
 #include "ui/public_server_membership.h"
 #include "ui/public_server_menu.h"
 #include "ui/tooltip.h"
+#include "ui/task_windows.h"
 #include "ui/tutorial_daemon.h"
 #include "ui/password_breaker_window.h"
 #include "ui/trace_tracker_window.h"
@@ -287,8 +288,6 @@ private:
     void startTutorial(std::uint32_t now);
     bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
     void installTask(TaskHandle handle, std::uint32_t now);
-    TaskWindow *findTaskWindow(TaskHandle task);
-    void raiseTask(TaskHandle task);
     void presentPasswordBreaker(TaskHandle task);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
@@ -408,20 +407,8 @@ private:
     bool _nextLayoutOpen = false;
     bool _nextSoftwareOpen = false;
     std::unique_ptr<SoftwareLauncher> _software;
-    std::vector<TaskHandle> _taskViewOrder;
     std::vector<SoundCommand> _taskSounds;
-    std::vector<std::unique_ptr<PasswordBreakerWindow>> _passwordBreakers;
-    std::vector<std::unique_ptr<VoiceAnalyserWindow>> _voiceAnalysers;
-    std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
-    std::vector<std::unique_ptr<GatewayDeviceWindow>> _gatewayDevices;
-    std::vector<std::unique_ptr<SecurityBypassWindow>> _securityBypasses;
-    std::vector<std::unique_ptr<IpLookupWindow>> _ipLookups;
-    std::vector<std::unique_ptr<AgentDirectoryWindow>> _agentDirectories;
-    std::vector<std::unique_ptr<RevelationTrackerWindow>> _revelationTrackers;
-    std::vector<std::unique_ptr<ProgressToolWindow>> _progressTools;
-    std::vector<std::unique_ptr<DecypherWindow>> _decyphers;
-    std::vector<std::unique_ptr<FileToolWindow>> _fileTools;
-    std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;
+    TaskWindows _taskWindows;
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
     std::unique_ptr<MailReader> _mail;
