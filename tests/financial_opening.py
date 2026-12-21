@@ -90,6 +90,7 @@ def fixtures(root, base):
     for name, tail in {
         "registration": "return nil",
         "registration-error": "error('financial-opening-private-marker')",
+        "registration-record-budget": "return nil",
     }.items():
         directory = root / name
         manifest = gameplay_pack(directory)
@@ -99,6 +100,18 @@ def fixtures(root, base):
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"registration": declaration}
         manifest["replacements"] = {"org.hackerelite.base:session.registration": "registration"}
+        if name == "registration-record-budget":
+            manifest["requires"].append("academic-record-v1")
+            academic = copy.deepcopy(model["behaviors"]["records.academic"])
+            academic["script"] = "scripts/academic.lua"
+            manifest["behaviors"]["academic"] = academic
+            manifest["replacements"]["org.hackerelite.base:records.academic"] = "academic"
+            (directory / academic["script"]).write_text("""
+return {
+    generate = function() return nil end,
+    registered = function() while true do end end,
+}
+""")
         write_json(directory / "manifest.json", manifest)
         (directory / "scripts/flow.lua").write_text(f"""
 return {{register = function()

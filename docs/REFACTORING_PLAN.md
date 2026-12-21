@@ -13,8 +13,7 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Reduce duplication
 
-- **Script failures.** Preserve typed failures through [person records](../src/game/person_record.cpp)
-  and registration. Then carry failure categories through the
+- **Script failures.** Carry failure categories through the
   [Lua bridge](../src/scripts/detail/context.h) independently of diagnostic text.
   Check cancellation, budgets, ordinary errors and private text redaction.
 

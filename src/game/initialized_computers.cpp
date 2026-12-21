@@ -432,6 +432,7 @@ SessionState prepareOpeningRegistration(const ContentSet &content, const Session
             computer(*host).records.insertSorted(std::move(result.fields), "Name");
             random = SessionRandom(result.randomSeed);
         } catch (const ScriptError &error) {
+            // The registration host boundary converts the nested exception to a Lua error.
             recordFailure = error.reason;
             throw;
         }

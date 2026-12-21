@@ -92,7 +92,8 @@ void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacemen
             "Selected service placement or private candidate ownership differs");
 }
 void verifyRegistration(const ContentSet &base, const ContentSet &openingContent, const ContentSet &custom,
-                        const ContentSet &failing, const OnboardingProfile &profile, const CompanyWorldSource &source) {
+                        const ContentSet &failing, const ContentSet &recordBudget,
+                        const OnboardingProfile &profile, const CompanyWorldSource &source) {
     auto seed = createOpeningSession(base, profile, mask(), SessionRandom(12345), {});
     require(seed.openingRank && seed.state.pendingPlayerBank && !seed.state.pendingPlayerBank->seed &&
                 seed.state.codes.empty() && seed.state.messages.empty() && seed.state.missions.empty(),
@@ -236,6 +237,14 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
         failed = std::string_view(error.what()).find("financial-opening-private-marker") == std::string_view::npos;
     }
     require(failed && occupied.sameWorld(snapshot), "Failed registration exposed its account or records");
+    failed = false;
+    try {
+        (void)prepareOpeningRegistration(recordBudget, occupied, {});
+    } catch (const ScriptError &error) {
+        failed = error.reason == ScriptFailure::Instructions;
+    }
+    require(failed && occupied.sameWorld(snapshot),
+            "Nested academic record budget failure lost its reason or changed the opening");
     auto duplicate = before;
     computer(duplicate, internal).addAccount({profile.registration.name, "fixture-password", 5});
     const auto duplicateSnapshot = duplicate;
@@ -1096,7 +1105,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     verifyOpeningGatewayPlacement(defaults, profile, source, root);
     stage = "Player registration";
     verifyRegistration(defaults, selected("shared-names"), selected("registration"), selected("registration-error"),
-                       profile, source);
+                       selected("registration-record-budget"), profile, source);
     auto seed = createSession(defaults, profile, mask(), SessionRandom(12345), {},
                               SessionCreationFacts::PendingWorld);
     const auto original = seed;

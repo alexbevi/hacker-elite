@@ -87,6 +87,9 @@ PersonRecordCandidate PersonRecordRule::prepare(std::string_view operation, std:
         RecordBank{}.append(fields);
         require(checkActive());
         return {std::move(fields), random.state()};
+    } catch (const ScriptError &error) {
+        _failed = true;
+        throw ScriptError(error.reason, "Person record generation failed: " + _provider);
     } catch (...) {
         _failed = true;
         throw std::runtime_error("Person record generation failed: " + _provider);
