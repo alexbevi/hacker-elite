@@ -6,6 +6,7 @@
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
+#include "game/session_command.h"
 #include "ui/map_route.h"
 #include "ui/map_trace.h"
 #include "ui/text_box.h"
@@ -100,8 +101,7 @@ struct Status {
     std::uint32_t duration;
 };
 struct RouteChange {
-    enum class Target { Route, SavedRoute };
-    Target target;
+    SessionRouteEdit::Target target;
     std::vector<std::string> addresses;
     std::optional<Status> status;
 };
@@ -325,17 +325,17 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                         call->value.action = ExpandedMapAction::Load;
                         route = call->saved.empty() ? std::vector<std::string>{"127.0.0.1"} : call->saved;
                     }
-                    stage(RouteChange{RouteChange::Target::Route, std::move(route), {}});
+                    stage(RouteChange{SessionRouteEdit::Target::Route, std::move(route), {}});
                 }
             } else if (name == "cancel") {
                 if (call->connected || call->route.size() == 1)
                     stage(ExpandedMapRequest{ExpandedMapAction::Close, {}});
                 else
-                    stage(RouteChange{RouteChange::Target::Route, {"127.0.0.1"}, {}});
+                    stage(RouteChange{SessionRouteEdit::Target::Route, {"127.0.0.1"}, {}});
             } else if (name == "connect")
                 stage(ExpandedMapRequest{call->connected ? ExpandedMapAction::Disconnect : ExpandedMapAction::Connect, {}});
             else if (name == "save")
-                stage(RouteChange{RouteChange::Target::SavedRoute, call->route, status("map.expanded.connection-saved")});
+                stage(RouteChange{SessionRouteEdit::Target::SavedRoute, call->route, status("map.expanded.connection-saved")});
             else if (name == "close")
                 stage(ExpandedMapRequest{ExpandedMapAction::Close, {}});
             else
@@ -354,10 +354,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 camera = candidate;
                 position();
             } else if (auto change = std::get_if<RouteChange>(&*staged)) {
-                auto candidate = *session->state();
-                auto &target = change->target == RouteChange::Target::Route ? candidate.route : candidate.savedRoute;
-                target = change->addresses;
-                candidate.validate(*content);
+                SessionRouteEdit edit(*session, *content, change->target, std::move(change->addresses));
                 std::optional<CaptionReveal> caption;
                 if (change->status) {
                     caption.emplace(data, reveal.text());
@@ -365,15 +362,14 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 }
                 sounds.preparePublication();
                 invoking = false;
-                if (change->target == RouteChange::Target::Route)
-                    refresh(candidate, weak_from_this());
+                if (change->target == SessionRouteEdit::Target::Route)
+                    refresh(edit.state(), weak_from_this(), &edit);
+                else
+                    edit.commit(*session);
                 // All validation/allocation precedes publication; the remaining moves cannot throw.
                 static_assert(std::is_nothrow_move_assignable_v<CaptionReveal>);
                 static_assert(std::is_nothrow_move_assignable_v<std::optional<CatalogSelection>>);
                 static_assert(std::is_nothrow_move_constructible_v<SoundCommand>);
-                auto &liveTarget = change->target == RouteChange::Target::Route ? session->state()->route
-                                                                                : session->state()->savedRoute;
-                liveTarget.swap(target);
                 if (caption) {
                     reveal = std::move(*caption);
                     statusSelection = std::move(change->status->selected);
@@ -416,7 +412,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 activate("location", address);
         }
     }
-    void refresh(const SessionState &model, const std::weak_ptr<State> &weak) {
+    void refresh(const SessionState &model, const std::weak_ptr<State> &weak, SessionRouteEdit *edit = nullptr) {
+        const auto publishRoute = [&] {
+            if (edit)
+                edit->commit(*session);
+        };
         auto values = inputs(model);
         auto nextAddresses = model.route;
         std::vector<WorldPoint> nextRoute;
@@ -558,6 +558,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (stopped())
                 throw std::runtime_error("Map preparation cancelled");
             // Retained controls keep their callbacks and interaction. New controls are complete before this point.
+            publishRoute();
             for (const auto &[control, bounds] : positions)
                 control->bounds = bounds;
             replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -566,6 +567,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             layout = std::move(candidate);
             nodes = std::move(next);
             observed = std::move(values);
+        } else {
+            publishRoute();
         }
         connected = model.connected;
         route = std::move(nextRoute);

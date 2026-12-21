@@ -53,6 +53,37 @@ SessionPublication PreparedSessionCommand::completeTerminal(GameSession &session
     return result;
 }
 
+SessionRouteEdit::SessionRouteEdit(GameSession &session, const ContentSet &content, Target target,
+                                   std::vector<std::string> addresses)
+    : _owner(&session), _revision(session.revision()), _target(target) {
+    const auto *state = std::as_const(session).state();
+    if (!state || !state->bootComplete || state->obituary || (state->connected && target == Target::Route))
+        throw std::logic_error("Route edit requires an active session and a writable route");
+    _connected = state->connected;
+    _route = state->route;
+    _savedRoute = state->savedRoute;
+    _candidate = *state;
+    auto &route = target == Target::Route ? _candidate.route : _candidate.savedRoute;
+    route = std::move(addresses);
+    _candidate.validate(content);
+}
+const SessionState &SessionRouteEdit::state() const {
+    if (!_owner)
+        throw std::logic_error("Route edit has no preview");
+    return _candidate;
+}
+void SessionRouteEdit::commit(GameSession &session) {
+    auto *state = session.state();
+    if (_owner != &session || _revision != session.revision() || !state || !state->bootComplete ||
+        state->obituary || state->connected != _connected || state->route != _route || state->savedRoute != _savedRoute)
+        throw std::logic_error("Route edit is stale, consumed or belongs to another session");
+    if (_target == Target::Route)
+        state->route.swap(_candidate.route);
+    else
+        state->savedRoute.swap(_candidate.savedRoute);
+    _owner = nullptr;
+}
+
 PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionCommand command) {
     if (const auto *speed = std::get_if<SetSessionSpeed>(&command)) {
         if (!session.state() || speed->speed > 4)

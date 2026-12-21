@@ -57,6 +57,11 @@ until publication. Progress-only world ticks also require explicit commit, with
 no replacement world or views. A terminal result commits through the checked
 save-before-publication path.
 
+Expanded Map prepares its controls against a validated `SessionRouteEdit` preview.
+Commit checks the session revision, connection state and both routes before
+swapping the edited route. Saving a route while connected leaves the live
+connection and its access grants intact.
+
 [Scheduled dispatch](src/game/session_security.cpp) borrows the session's rules
 and detaches the candidate's queue while it evaluates due events. It restores
 the queue and validates the candidate before returning effects. Opening and

@@ -48,5 +48,25 @@ class PreparedSessionCommand {
     Change _change;
 };
 
+class SessionRouteEdit {
+public:
+    enum class Target { Route, SavedRoute };
+
+    SessionRouteEdit(GameSession &session, const ContentSet &content, Target target, std::vector<std::string> addresses);
+    SessionRouteEdit(const SessionRouteEdit &) = delete;
+    SessionRouteEdit &operator=(const SessionRouteEdit &) = delete;
+
+    const SessionState &state() const;
+    void commit(GameSession &session);
+
+private:
+    const GameSession *_owner;
+    std::uint64_t _revision;
+    Target _target;
+    bool _connected;
+    std::vector<std::string> _route, _savedRoute;
+    SessionState _candidate;
+};
+
 PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionCommand command);
 } // namespace HackerElite

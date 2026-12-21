@@ -4,6 +4,7 @@
 #include "ui/map_route.h"
 #include "ui/map_trace.h"
 #include "app/catalog_login_options.h"
+#include "game/session_command.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -159,6 +160,29 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const auto seed = model.randomSeed;
             const auto files = snapshot(root / "active");
             const auto h1 = model.hosts[1].address, h2 = model.hosts[2].address, h3 = model.hosts[3].address;
+            using Target = SessionRouteEdit::Target;
+            const auto originalRoute = model.route;
+            const auto originalSaved = model.savedRoute;
+            const std::vector<std::string> proposed{"127.0.0.1", h1};
+            SessionRouteEdit edit(session, *shared->content, Target::Route, proposed);
+            require(edit.state().route == proposed && model.route == originalRoute,
+                    "Preparing a route edit changed the live route");
+
+            model.savedRoute = {"127.0.0.1", h2};
+            const auto changedSaved = model.savedRoute;
+            rejects([&] { edit.commit(session); });
+            require(model.route == originalRoute && model.savedRoute == changedSaved,
+                    "Stale route edit changed either live route");
+            model.savedRoute = originalSaved;
+
+            SessionRouteEdit save(session, *shared->content, Target::SavedRoute, proposed);
+            model.route = {"127.0.0.1", h3};
+            const auto changedRoute = model.route;
+            rejects([&] { save.commit(session); });
+            require(model.route == changedRoute && model.savedRoute == originalSaved,
+                    "Stale save edited either live route");
+            model.route = originalRoute;
+
             ButtonManager buttons;
             buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
