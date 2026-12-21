@@ -1946,6 +1946,263 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     }
     return result;
 }
+
+constexpr unsigned baseRecordVersion = 62;
+
+unsigned lanRecordVersion(const SessionState &value) {
+    unsigned version = baseRecordVersion;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.lanTopology && std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) {
+                return node.kind == LanNodeKind::FaxPrinter || node.kind == LanNodeKind::SessionKeyServer;
+            });
+        })) {
+        version = 80;
+    } else if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.lanTopology &&
+                std::ranges::find(computer.lanTopology->nodes, LanNodeKind::LogServer, &LanNode::kind) !=
+                    computer.lanTopology->nodes.end();
+        })) {
+        version = 79;
+    } else if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.layout == ComputerLayout::AccessTerminal;
+        })) {
+        version = 78;
+    } else if (value.companyWorld) {
+        for (const auto &computer : value.companyWorld->computers) {
+            if (computer.lanTopology) {
+                const auto &nodes = computer.lanTopology->nodes;
+                if (std::ranges::any_of(nodes, [](const auto &node) { return node.terminalRadios.size() > 1; })) {
+                    version = 77;
+                    break;
+                }
+                if (std::ranges::any_of(nodes, [](const auto &node) { return node.mainServerGuards.has_value(); })) {
+                    version = 76;
+                } else if (std::ranges::any_of(nodes, [](const auto &node) {
+                    return node.kind == LanNodeKind::RadioTransmitter || node.kind == LanNodeKind::RadioReceiver;
+                })) {
+                    version = std::max(version, 75U);
+                } else if (std::ranges::any_of(nodes, [](const auto &node) { return node.terminalDialUp.has_value(); })) {
+                    version = std::max(version, 74U);
+                } else if (std::ranges::any_of(nodes, [](const auto &node) { return !node.validSubnets.empty(); })) {
+                    version = std::max(version, 73U);
+                } else if (std::ranges::find(nodes, LanNodeKind::IsolationBridge, &LanNode::kind) != nodes.end()) {
+                    version = std::max(version, 72U);
+                } else if (std::ranges::any_of(nodes, [](const auto &node) {
+                    return node.kind == LanNodeKind::Lock || node.kind == LanNodeKind::Authentication;
+                })) {
+                    version = std::max(version, 71U);
+                } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::Terminal, &LanNode::kind) !=
+                    computer.lanTopology->nodes.end()) {
+                    version = std::max(version, 70U);
+                } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
+                    computer.lanTopology->nodes.end()) {
+                    version = std::max(version, 68U);
+                } else if (std::ranges::any_of(computer.lanTopology->links, [](const auto &link) { return link.probe.has_value(); }))
+                    version = std::max(version, 67U);
+                else if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) { return node.scan.has_value(); }))
+                    version = std::max(version, 66U);
+                else version = std::max(version, 65U);
+            }
+            if (version == baseRecordVersion && computer.layout == ComputerLayout::LanRouter) version = 63;
+        }
+    }
+    if (version < 69 && std::ranges::any_of(value.hosts, [](const auto &host) { return host.lanDialUp.has_value(); })) version = 69;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.lanTopology && std::ranges::any_of(computer.lanTopology->links, [](const auto &link) {
+                return link.anchors.has_value();
+            });
+        })) version = 85;
+    if (value.companyWorld) for (const auto &computer : value.companyWorld->computers) {
+        if (!computer.lanTopology) continue;
+        for (const auto &node : computer.lanTopology->nodes) {
+            if (node.kind == LanNodeKind::RadioReceiver && !node.receiverFrequency) version = 88;
+            if (!node.authoredNote) continue;
+            const bool legacy = node.kind == LanNodeKind::Terminal || node.kind == LanNodeKind::FaxPrinter;
+            version = std::max(version, legacy ? 86U : 87U);
+        }
+    }
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.lanTopology && std::ranges::any_of(computer.lanTopology->nodes,
+                [](const auto &node) { return node.mainServerSecurity.has_value(); });
+        })) version = 115;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.lanTopology && computer.lanTopology->hasParallelOrLoopbackLinks();
+        })) version = 116;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.lanTopology && std::ranges::find(computer.lanTopology->nodes, LanNodeKind::FileServer,
+                &LanNode::kind) != computer.lanTopology->nodes.end();
+        })) version = 135;
+    return version;
+}
+
+unsigned worldRecordVersion(const SessionState &value) {
+    unsigned version = baseRecordVersion;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
+            [](const auto &company) { return company.stock.has_value(); })) version = 83;
+    if ((value.worldSchedule && std::ranges::find(value.worldSchedule->events, WorldEventKind::CompanyGrowth,
+            &WorldEvent::kind) != value.worldSchedule->events.end()) ||
+        (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
+            [](const auto &company) { return company.size < 0; }))) version = 84;
+    if (value.initializedWorld) {
+        const auto market = value.initializedWorld->roles.find(InitializedComputerRole::StockMarket);
+        if (market != value.initializedWorld->roles.end()) {
+            version = 89;
+            std::set<std::string, std::less<>> names;
+            for (const auto &account : value.findComputer(market->second)->accounts(InitializedComputerRole::StockMarket)) {
+                if (account.name.empty() || account.password.empty() || !names.insert(account.name).second) {
+                    version = 90;
+                    break;
+                }
+            }
+        }
+    }
+    if (!value.stockHoldings.empty()) version = 91;
+    if (value.initializedWorld && std::ranges::any_of(fixedNoticeRoles,
+            [&](auto role) { return value.initializedWorld->roles.contains(role); }))
+        version = 92;
+    if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::Introversion))
+        version = 93;
+    if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::Protovision))
+        version = 94;
+    if (value.financial && std::ranges::any_of(value.financial->banks, [](const auto &bank) {
+            return std::ranges::any_of(bank.accounts.entries(), [](const auto &account) {
+                return account.holder.has_value();
+            });
+        })) version = 97;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
+            [](const auto &company) { return company.repeatedName.has_value(); })) version = 139;
+    return version;
+}
+
+unsigned campaignRecordVersion(const SessionState &value) {
+    unsigned version = baseRecordVersion;
+    if (value.campaignProgramVersion("revelation")) version = 95;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
+            return computer.layout == ComputerLayout::PlotPersonal;
+        })) version = 96;
+    if (!value.plotAgents.empty()) version = 99;
+    if (value.plotInfections) version = 100;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
+            [](const auto &computer) { return computer.revelationDate.has_value(); })) version = 101;
+    if (value.plotInfectionAttempts) version = 102;
+    if (value.plotTracerAddress) version = 103;
+    if (value.campaignProgramVersion("faith")) version = 108;
+    if (value.plotPhase) version = 111;
+    if (value.plotVictory) version = 112;
+    if (value.plotRecoveryGate) version = 113;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
+            [](const auto &computer) { return computer.siteNotice.has_value(); })) version = 122;
+    if (!value.campaignState.owners().empty()) version = 125;
+    if (value.campaignPrograms && (!value.campaignPrograms->contains("revelation") ||
+        std::ranges::any_of(*value.campaignPrograms, [](const auto &entry) {
+            return entry.first != "revelation" && entry.first != "faith";
+        }))) version = 126;
+    if (value.hasCampaignVersionReport()) version = 127;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
+            [](const auto &computer) { return computer.revelationDate && computer.revelationVersion == 0.0f; }))
+        version = 130;
+    if (value.additionalCampaignVersionReportEntries) version = 131;
+    if (!value.plotPersonNames.empty()) version = 137;
+    if (value.campaignState.hasText()) version = 144;
+    return version;
+}
+
+unsigned missionRecordVersion(const SessionState &value) {
+    unsigned version = baseRecordVersion;
+    if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.specialMission.has_value(); })) version = 104;
+    if (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+            [](const auto &offer) { return offer.mission.specialMission.has_value(); })) version = 105;
+    const auto extendedObjective = [](const SessionMission &mission) {
+        return mission.specialMission && *mission.specialMission >= 32;
+    };
+    if ((value.progress && !value.progress->completedObjectives.empty() &&
+            *value.progress->completedObjectives.rbegin() >= 32) ||
+        std::ranges::any_of(value.missions, extendedObjective) ||
+        (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+            [&](const auto &offer) { return extendedObjective(offer.mission); })))
+        version = 128;
+    if (value.winningCodeMask) version = 129;
+    version = std::max(version, repeatedSpecialMissionVersion(value));
+    const auto hasDeliveryTarget = [](const SessionMission &mission) {
+        return mission.specialMission && !mission.target.empty();
+    };
+    if (std::ranges::any_of(value.missions, hasDeliveryTarget) ||
+        (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+            [&](const auto &offer) { return hasDeliveryTarget(offer.mission); })))
+        version = 136;
+    if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.definition.has_value(); }) ||
+        (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
+            [](const auto &offer) { return offer.mission.definition.has_value(); })))
+        version = 141;
+    if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.ruleState.has_value(); }))
+        version = 142;
+    return version;
+}
+
+unsigned mailRecordVersion(const SessionState &value) {
+    unsigned version = baseRecordVersion;
+    if (!value.personalMail.empty()) version = 106;
+    if (std::ranges::any_of(value.personalMail, [](const auto &row) { return row.status == SessionPersonalMail::Status::Sent; }))
+        version = 107;
+    if (std::ranges::any_of(value.messages, [](const auto &message) { return message.attachment.has_value(); }))
+        version = 109;
+    if (std::ranges::any_of(value.personalMail, [](const auto &row) { return row.additionalPending != 0; }))
+        version = 134;
+    return version;
+}
+
+unsigned scheduleRecordVersion(const SessionState &value) {
+    if (!value.worldSchedule)
+        return baseRecordVersion;
+    const auto &schedule = *value.worldSchedule;
+    unsigned version = baseRecordVersion;
+    if (std::ranges::find(schedule.events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != schedule.events.end())
+        version = 81;
+    if (std::ranges::find(schedule.events, WorldEventKind::MembershipFee, &WorldEvent::kind) != schedule.events.end())
+        version = 82;
+    const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
+    if (runnableScenes || std::ranges::any_of(schedule.pendingPlots,
+            [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))
+        version = 98;
+    if (schedule.pendingPlots.size() > 1 || runnableScenes > 1) version = 114;
+    if (!schedule.pendingPlots.empty() && runnableScenes > 0) version = 120;
+    if (!schedule.hasLegacyEventOrder()) version = 138;
+    if (schedule.firstDeadline(WorldEventKind::MissionDeadline)) version = 143;
+    return version;
+}
+
+unsigned gatewayRecordVersion(const SessionState &value) {
+    const bool pendingHardware = value.worldSchedule && std::ranges::any_of(value.worldSchedule->events,
+        [](const auto &event) { return event.hardware.has_value(); });
+    unsigned version = pendingHardware ? 64 : baseRecordVersion;
+    if (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
+            return event.hardware && event.hardware->kind == HardwareKind::Security;
+        })) version = 117;
+    if (value.gateway.selfDestructed) version = 118;
+    if (value.gateway.readyExchange || (value.worldSchedule &&
+            std::ranges::find(value.worldSchedule->events, WorldEventKind::GatewayExchange,
+                &WorldEvent::kind) != value.worldSchedule->events.end())) version = 119;
+    if (!validUtf8(value.gateway.definition) ||
+        (value.gateway.readyExchange && !validUtf8(value.gateway.readyExchange->definition)) ||
+        (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
+            return event.exchange && !validUtf8(event.exchange->definition);
+        })))
+        version = gatewayNameBytesVersion;
+    if (value.gateway.snapshot || (value.gateway.readyExchange && value.gateway.readyExchange->snapshot) ||
+        (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
+            return event.exchange && event.exchange->snapshot;
+        })))
+        version = gatewaySnapshotVersion;
+    return version;
+}
+
+unsigned minimumRecordVersion(const SessionState &value) {
+    const unsigned randomVersion =
+        std::holds_alternative<SessionRandomState::Linux>(value.randomSeed.value()) ? 140 : baseRecordVersion;
+    return std::max({lanRecordVersion(value), worldRecordVersion(value), campaignRecordVersion(value),
+                     missionRecordVersion(value), mailRecordVersion(value), scheduleRecordVersion(value),
+                     gatewayRecordVersion(value), randomVersion});
+}
 }
 const char *sessionRecordCode(SessionRecordCode code) {
     switch (code) {
@@ -1971,224 +2228,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         auto profile = parseWireJson(std::span(onboarding).subspan(8, onboarding.size() - 12));
-        const bool pendingHardware = value.worldSchedule && std::ranges::any_of(value.worldSchedule->events,
-            [](const auto &event) { return event.hardware.has_value(); });
-        unsigned version = pendingHardware ? 64 : 62;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.lanTopology && std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) {
-                    return node.kind == LanNodeKind::FaxPrinter || node.kind == LanNodeKind::SessionKeyServer;
-                });
-            })) {
-            version = 80;
-        } else if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.lanTopology &&
-                    std::ranges::find(computer.lanTopology->nodes, LanNodeKind::LogServer, &LanNode::kind) !=
-                        computer.lanTopology->nodes.end();
-            })) {
-            version = 79;
-        } else if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.layout == ComputerLayout::AccessTerminal;
-            })) {
-            version = 78;
-        } else if (value.companyWorld) {
-            for (const auto &computer : value.companyWorld->computers) {
-                if (computer.lanTopology) {
-                    const auto &nodes = computer.lanTopology->nodes;
-                    if (std::ranges::any_of(nodes, [](const auto &node) { return node.terminalRadios.size() > 1; })) {
-                        version = 77;
-                        break;
-                    }
-                    if (std::ranges::any_of(nodes, [](const auto &node) { return node.mainServerGuards.has_value(); })) {
-                        version = 76;
-                    } else if (std::ranges::any_of(nodes, [](const auto &node) {
-                        return node.kind == LanNodeKind::RadioTransmitter || node.kind == LanNodeKind::RadioReceiver;
-                    })) {
-                        version = std::max(version, 75U);
-                    } else if (std::ranges::any_of(nodes, [](const auto &node) { return node.terminalDialUp.has_value(); })) {
-                        version = std::max(version, 74U);
-                    } else if (std::ranges::any_of(nodes, [](const auto &node) { return !node.validSubnets.empty(); })) {
-                        version = std::max(version, 73U);
-                    } else if (std::ranges::find(nodes, LanNodeKind::IsolationBridge, &LanNode::kind) != nodes.end()) {
-                        version = std::max(version, 72U);
-                    } else if (std::ranges::any_of(nodes, [](const auto &node) {
-                        return node.kind == LanNodeKind::Lock || node.kind == LanNodeKind::Authentication;
-                    })) {
-                        version = std::max(version, 71U);
-                    } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::Terminal, &LanNode::kind) !=
-                        computer.lanTopology->nodes.end()) {
-                        version = std::max(version, 70U);
-                    } else if (std::ranges::find(computer.lanTopology->nodes, LanNodeKind::MainServer, &LanNode::kind) !=
-                        computer.lanTopology->nodes.end()) {
-                        version = std::max(version, 68U);
-                    } else if (std::ranges::any_of(computer.lanTopology->links, [](const auto &link) { return link.probe.has_value(); }))
-                        version = std::max(version, 67U);
-                    else if (std::ranges::any_of(computer.lanTopology->nodes, [](const auto &node) { return node.scan.has_value(); }))
-                        version = std::max(version, 66U);
-                    else version = std::max(version, 65U);
-                }
-                if (version == 62 && computer.layout == ComputerLayout::LanRouter) version = 63;
-            }
-        }
-        if (version < 69 && std::ranges::any_of(value.hosts, [](const auto &host) { return host.lanDialUp.has_value(); })) version = 69;
-        if (value.worldSchedule && std::ranges::find(value.worldSchedule->events, WorldEventKind::RecentHackCheck,
-                &WorldEvent::kind) != value.worldSchedule->events.end()) version = 81;
-        if (value.worldSchedule && std::ranges::find(value.worldSchedule->events, WorldEventKind::MembershipFee,
-                &WorldEvent::kind) != value.worldSchedule->events.end()) version = 82;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
-                [](const auto &company) { return company.stock.has_value(); })) version = 83;
-        if ((value.worldSchedule && std::ranges::find(value.worldSchedule->events, WorldEventKind::CompanyGrowth,
-                &WorldEvent::kind) != value.worldSchedule->events.end()) ||
-            (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
-                [](const auto &company) { return company.size < 0; }))) version = 84;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.lanTopology && std::ranges::any_of(computer.lanTopology->links, [](const auto &link) {
-                    return link.anchors.has_value();
-                });
-            })) version = 85;
-        if (value.companyWorld) for (const auto &computer : value.companyWorld->computers) {
-            if (!computer.lanTopology) continue;
-            for (const auto &node : computer.lanTopology->nodes) {
-                if (node.kind == LanNodeKind::RadioReceiver && !node.receiverFrequency) version = 88;
-                if (!node.authoredNote) continue;
-                const bool legacy = node.kind == LanNodeKind::Terminal || node.kind == LanNodeKind::FaxPrinter;
-                version = std::max(version, legacy ? 86U : 87U);
-            }
-        }
-        if (value.initializedWorld) {
-            const auto market = value.initializedWorld->roles.find(InitializedComputerRole::StockMarket);
-            if (market != value.initializedWorld->roles.end()) {
-                version = 89;
-                std::set<std::string, std::less<>> names;
-                for (const auto &account : value.findComputer(market->second)->accounts(InitializedComputerRole::StockMarket)) {
-                    if (account.name.empty() || account.password.empty() || !names.insert(account.name).second) {
-                        version = 90;
-                        break;
-                    }
-                }
-            }
-        }
-        if (!value.stockHoldings.empty()) version = 91;
-        if (value.initializedWorld && std::ranges::any_of(fixedNoticeRoles,
-                [&](auto role) { return value.initializedWorld->roles.contains(role); }))
-            version = 92;
-        if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::Introversion))
-            version = 93;
-        if (value.initializedWorld && value.initializedWorld->roles.contains(InitializedComputerRole::Protovision))
-            version = 94;
-        if (value.campaignProgramVersion("revelation")) version = 95;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.layout == ComputerLayout::PlotPersonal;
-            })) version = 96;
-        if (value.financial && std::ranges::any_of(value.financial->banks, [](const auto &bank) {
-                return std::ranges::any_of(bank.accounts.entries(), [](const auto &account) {
-                    return account.holder.has_value();
-                });
-            })) version = 97;
-        bool multiplePlotScenes = false, mixedPlotScenes = false;
-        if (value.worldSchedule) {
-            const auto &schedule = *value.worldSchedule;
-            const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
-            if (runnableScenes || std::ranges::any_of(schedule.pendingPlots,
-                    [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))
-                version = 98;
-            multiplePlotScenes = schedule.pendingPlots.size() > 1 || runnableScenes > 1;
-            mixedPlotScenes = !schedule.pendingPlots.empty() && runnableScenes > 0;
-        }
-        if (!value.plotAgents.empty()) version = 99;
-        if (value.plotInfections) version = 100;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
-                [](const auto &computer) { return computer.revelationDate.has_value(); })) version = 101;
-        if (value.plotInfectionAttempts) version = 102;
-        if (value.plotTracerAddress) version = 103;
-        if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.specialMission.has_value(); })) version = 104;
-        if (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
-                [](const auto &offer) { return offer.mission.specialMission.has_value(); })) version = 105;
-        if (!value.personalMail.empty()) version = 106;
-        if (std::ranges::any_of(value.personalMail, [](const auto &row) { return row.status == SessionPersonalMail::Status::Sent; }))
-            version = 107;
-        if (value.campaignProgramVersion("faith")) version = 108;
-        if (std::ranges::any_of(value.messages, [](const auto &message) { return message.attachment.has_value(); }))
-            version = 109;
-        if (value.plotPhase) version = 111;
-        if (value.plotVictory) version = 112;
-        if (value.plotRecoveryGate) version = 113;
-        if (multiplePlotScenes) version = 114;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.lanTopology && std::ranges::any_of(computer.lanTopology->nodes,
-                    [](const auto &node) { return node.mainServerSecurity.has_value(); });
-            })) version = 115;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.lanTopology && computer.lanTopology->hasParallelOrLoopbackLinks();
-            })) version = 116;
-        if (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
-                return event.hardware && event.hardware->kind == HardwareKind::Security;
-            })) version = 117;
-        if (value.gateway.selfDestructed) version = 118;
-        if (value.gateway.readyExchange || (value.worldSchedule &&
-                std::ranges::find(value.worldSchedule->events, WorldEventKind::GatewayExchange,
-                    &WorldEvent::kind) != value.worldSchedule->events.end())) version = 119;
-        if (mixedPlotScenes) version = 120;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
-                [](const auto &computer) { return computer.siteNotice.has_value(); })) version = 122;
-        if (!value.campaignState.owners().empty()) version = 125;
-        if (value.campaignPrograms && (!value.campaignPrograms->contains("revelation") ||
-            std::ranges::any_of(*value.campaignPrograms, [](const auto &entry) {
-                return entry.first != "revelation" && entry.first != "faith";
-            }))) version = 126;
-        if (value.hasCampaignVersionReport()) version = 127;
-        const auto extendedObjective = [](const SessionMission &mission) {
-            return mission.specialMission && *mission.specialMission >= 32;
-        };
-        if ((value.progress && !value.progress->completedObjectives.empty() &&
-                *value.progress->completedObjectives.rbegin() >= 32) ||
-            std::ranges::any_of(value.missions, extendedObjective) ||
-            (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
-                [&](const auto &offer) { return extendedObjective(offer.mission); })))
-            version = 128;
-        if (value.winningCodeMask) version = 129;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
-                [](const auto &computer) { return computer.revelationDate && computer.revelationVersion == 0.0f; }))
-            version = 130;
-        if (value.additionalCampaignVersionReportEntries) version = 131;
-        version = std::max(version, repeatedSpecialMissionVersion(value));
-        if (std::ranges::any_of(value.personalMail, [](const auto &row) { return row.additionalPending != 0; }))
-            version = 134;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers, [](const auto &computer) {
-                return computer.lanTopology && std::ranges::find(computer.lanTopology->nodes, LanNodeKind::FileServer,
-                    &LanNode::kind) != computer.lanTopology->nodes.end();
-            })) version = 135;
-        const auto hasDeliveryTarget = [](const SessionMission &mission) {
-            return mission.specialMission && !mission.target.empty();
-        };
-        if (std::ranges::any_of(value.missions, hasDeliveryTarget) ||
-            (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
-                [&](const auto &offer) { return hasDeliveryTarget(offer.mission); })))
-            version = 136;
-        if (!value.plotPersonNames.empty()) version = 137;
-        if (value.worldSchedule && !value.worldSchedule->hasLegacyEventOrder()) version = 138;
-        if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
-                [](const auto &company) { return company.repeatedName.has_value(); })) version = 139;
-        if (std::holds_alternative<SessionRandomState::Linux>(value.randomSeed.value())) version = 140;
-        if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.definition.has_value(); }) ||
-            (value.missionBoard && std::ranges::any_of(value.missionBoard->offers,
-                [](const auto &offer) { return offer.mission.definition.has_value(); })))
-            version = 141;
-        if (std::ranges::any_of(value.missions, [](const auto &mission) { return mission.ruleState.has_value(); }))
-            version = 142;
-        if (value.worldSchedule && value.worldSchedule->firstDeadline(WorldEventKind::MissionDeadline))
-            version = 143;
-        if (value.campaignState.hasText()) version = 144;
-        if (!validUtf8(value.gateway.definition) ||
-            (value.gateway.readyExchange && !validUtf8(value.gateway.readyExchange->definition)) ||
-            (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
-                return event.exchange && !validUtf8(event.exchange->definition);
-            })))
-            version = gatewayNameBytesVersion;
-        if (value.gateway.snapshot || (value.gateway.readyExchange && value.gateway.readyExchange->snapshot) ||
-            (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
-                return event.exchange && event.exchange->snapshot;
-            })))
-            version = gatewaySnapshotVersion;
+        const auto version = minimumRecordVersion(value);
         std::vector<std::uint8_t> bytes;
         {
             const Json body{{"version", version}, {"encoding", "UTF-8"},

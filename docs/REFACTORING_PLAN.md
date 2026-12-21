@@ -13,9 +13,9 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Separate game mechanisms
 
-- **Saves.** Extract [version selection](../src/game/session_record.cpp) by
-  domain. Check combinations of features, exact encoded versions, legacy
-  round trips and malformed-record rejection before separating codecs.
+- **Saves.** Separate gateway and campaign encoding and decoding from the
+  [session record](../src/game/session_record.cpp). Preserve exact fields,
+  legacy conversion, validation order and malformed-record rejection.
 - **World updates.** Separate scheduled dispatch from
   [security](../src/game/session_security.cpp), then isolate publication.
   Check ordered events, idle progress, stale worker results and terminal saves.

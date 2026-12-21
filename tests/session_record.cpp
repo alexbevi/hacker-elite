@@ -3532,6 +3532,22 @@ void gatewaySnapshotRecords(SessionState state, const ContentSet &content) {
         invalid["state"]["gateway"]["definition_snapshot"][key] = value;
         rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); }, SessionRecordCode::InvalidFields);
     }
+    auto combined = state;
+    combined.randomSeed = SessionRandom::fromLinuxSeed(7).state();
+    combined.campaignState.set("org.example.text", "clue", std::string("128.185.0.4"));
+    const auto verifyVersion = [&](unsigned version) {
+        const auto encoded = encodeSessionRecord(combined, content);
+        const auto wire = Json::parse(encoded.begin() + 8, encoded.end() - 4);
+        const auto restored = decodeSessionRecord(encoded, combined.profile, content);
+        require(wire["version"] == version, "Combined features selected the wrong record version");
+        require(restored.sameWorld(combined) && encodeSessionRecord(restored, content) == encoded,
+                "Combined features changed during record round trip");
+    };
+    verifyVersion(146);
+    combined.gateway.snapshot.reset();
+    verifyVersion(144);
+    combined.campaignState = state.campaignState;
+    verifyVersion(140);
 }
 
 void campaignStateRecords(SessionState state, const ContentSet &content) {
