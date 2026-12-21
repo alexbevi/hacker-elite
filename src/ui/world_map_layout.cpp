@@ -61,21 +61,20 @@ void WorldMapLayout::changeOccupancy(std::int64_t x, std::int64_t y, int width, 
     const auto left = std::max(x, std::int64_t(_bounds.x)), top = std::max(y, std::int64_t(_bounds.y));
     const auto right = std::min(x + width, std::int64_t(_bounds.x) + _bounds.w);
     const auto bottom = std::min(y + height, std::int64_t(_bounds.y) + _bounds.h);
+    if (left >= right)
+        return;
     for (auto row = top; row < bottom; ++row) {
-        for (auto column = left; column < right; ++column) {
-            auto &count = _occupancy[static_cast<std::size_t>((row - _bounds.y) * _bounds.w + column - _bounds.x)];
-            if (add) {
-                ++count;
-                if (count > 1)
-                    _cost += count;
-            } else {
-                if (!count)
-                    throw std::logic_error("Map label occupancy underflow");
-                --count;
-                if (count)
-                    _cost -= std::int64_t(count) + 1;
-            }
+        std::int64_t overlap = 0;
+        auto minimum = std::numeric_limits<std::uint32_t>::max();
+        const auto start = (row - _bounds.y) * _bounds.w + left - _bounds.x;
+        for (auto &count : std::span(_occupancy).subspan(start, right - left)) {
+            const auto occupied = add ? ++count : count--;
+            minimum = std::min(minimum, occupied);
+            overlap += occupied > 1 ? occupied : 0;
         }
+        if (!minimum)
+            throw std::logic_error("Map label occupancy underflow");
+        _cost += add ? overlap : -overlap;
     }
 }
 void WorldMapLayout::changeMarker(SDL_Point base, bool add) {
