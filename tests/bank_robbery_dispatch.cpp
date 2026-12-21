@@ -2,6 +2,7 @@
 #include "financial_world_fixture.h"
 #include "game/bank_robbery_outcome.h"
 #include "game/game_session.h"
+#include "game/npc_mission_dispatch.h"
 #include "game/player_financial.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -47,9 +48,12 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         seed.bootComplete = true; seed.speed = 1; seed.worldNextUpdate = 0;
         seed.uplinkRating = 9; seed.neuromancerRating = 4; seed.creditRating = 10;
         seed.mail->uplinkScore = 160; seed.mail->neuromancerScore = -16;
+        seed = prepareNpcWorld(defaults, seed);
         seed.worldSchedule = WorldSchedule{}; seed.worldSchedule->missionDueEnabled = false; seed.loanInterestNext = seed.date+1000;
-        for (const auto kind : {WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,
-                WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry}) seed.worldSchedule->insert(kind,seed.date+1000);
+        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
+                WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck,
+                WorldEventKind::NpcMissionDispatch, WorldEventKind::OfferExpiry})
+            seed.worldSchedule->insert(kind, seed.date + 1000);
         const BankTransferSubmission request{{Test::companyInternal,"50"},
             {seed.account.bank,std::to_string(seed.account.number)},500};
         const auto receipt = scenario == Scenario::Caught || scenario == Scenario::Repeated;
