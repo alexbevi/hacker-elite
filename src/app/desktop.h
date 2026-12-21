@@ -277,7 +277,6 @@ private:
     static std::optional<RemoteComputerPage::Entry> computerLanding(Destination destination);
     void installConnectionFailure();
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
-    std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
     void clearRemote();
     void installPublic(PublicNavigation page, std::uint32_t now, Connection *connection = nullptr);
     void installPublicService(std::uint32_t now, Connection *connection = nullptr,
@@ -336,8 +335,6 @@ private:
     void retireMemory();
     void retireStatus();
     void installLayout(bool open);
-    void drawGateway(const Gateway &page);
-    void removeGateway();
     void consume(std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
     void serviceErrors(std::uint32_t now);
@@ -374,10 +371,11 @@ private:
     TaskClock _taskClock;
     const SessionState *_candidate = nullptr;
     Effect _effect = Effect::None;
-    std::unique_ptr<Gateway> _gateway, _nextGateway;
+    ButtonManager _buttons;
+    MessageBox _messages;
+    std::unique_ptr<Gateway> _nextGateway;
     std::unique_ptr<Disconnection> _nextDisconnect;
     std::unique_ptr<Connection> _nextConnection;
-    std::unique_ptr<PublicPage> _public;
     std::unique_ptr<PublicServicePage> _lanNavigation;
     template <typename Controller, typename View>
     struct PairedPage {
@@ -398,6 +396,8 @@ private:
     using AccountPage = PairedPage<BankAccountPage, BankAccountView>;
     class ActiveRemotePage {
     public:
+        ActiveRemotePage();
+        ~ActiveRemotePage();
         template <typename Page>
         Page *get() const {
             const auto *page = std::get_if<std::unique_ptr<Page>>(&_page);
@@ -425,7 +425,7 @@ private:
             reset();
             return result;
         }
-        void reset() { _page.emplace<std::monostate>(); }
+        void reset();
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
         bool isInternalServicesChild() const;
@@ -452,9 +452,12 @@ private:
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
-                     std::unique_ptr<PublicServicePage>, LinksPage, BankPage, AccountPage> _page;
+                     std::unique_ptr<PublicServicePage>, LinksPage, BankPage, AccountPage,
+                     std::unique_ptr<Gateway>, std::unique_ptr<PublicPage>> _page;
     };
     ActiveRemotePage _remotePage;
+    Gateway *gatewayPage() const { return _remotePage.get<Gateway>(); }
+    PublicPage *publicPage() const { return _remotePage.get<PublicPage>(); }
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
     Links *linksPage() const { return _remotePage.controller<LinksPage>(); }
@@ -496,8 +499,6 @@ private:
          _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _helpFailure = false, _newsFailure = false, _mailFailure = false,
          _gatewayCatalogueFailure = false;
     bool _securityFailureReported = false;
-    ButtonManager _buttons;
-    MessageBox _messages;
     QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;
     std::unique_ptr<ExpandedMap> _expanded;

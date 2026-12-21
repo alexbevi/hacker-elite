@@ -90,12 +90,22 @@ private:
 };
 } // namespace
 struct Desktop::Gateway {
+    explicit Gateway(Desktop &owner) : desktop(owner) { controls.reserve(6); }
+    ~Gateway() {
+        for (const auto &control : controls)
+            desktop._buttons.remove(control);
+    }
+    const std::vector<std::shared_ptr<Button>> &registrations() const { return controls; }
+    bool animating() const { return (reveal && reveal->active()) || (lost && lost->reveal->active()); }
+    void draw() const;
+
     struct LostLogins {
         CatalogSelection message;
         RemoteText text;
         std::unique_ptr<CaptionReveal> reveal;
         std::shared_ptr<Button> control;
     };
+    Desktop &desktop;
     GatewayKind kind;
     std::array<RemoteText, 5> text;
     std::array<std::string, 2> tips;
@@ -236,7 +246,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         _candidate = nullptr;
         throw;
     }
-    if (!_gateway && !linksPage())
+    if (!_remotePage)
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
@@ -254,8 +264,6 @@ Desktop::~Desktop() {
     _finance.reset();
     _remotePage.reset();
     _lanNavigation.reset();
-    _public.reset();
-    removeGateway();
 }
 bool Desktop::live() const {
     return _started && _session->revision() == _revision && _session->state() && _session->state()->bootComplete;
@@ -412,20 +420,21 @@ void Desktop::prepareAction(Entry entry, FailureRoute &) {
     _effect = Effect::Gateway;
 }
 void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
-    if (!_gateway)
+    const auto *gateway = gatewayPage();
+    if (!gateway)
         throw std::runtime_error("Gateway action requires its current page");
     if (action == GatewayAction::Continue) {
-        if (_gateway->kind == GatewayKind::Started) {
+        if (gateway->kind == GatewayKind::Started) {
             prepareGateway(GatewayKind::Setup);
             _effect = Effect::Gateway;
-        } else if (_reconnectRecoveredGateway && _gateway->kind == GatewayKind::Upgrade &&
+        } else if (_reconnectRecoveredGateway && gateway->kind == GatewayKind::Upgrade &&
                    _session->state()->connected) {
             _effect = Effect::Public;
-        } else if (_gateway->kind == GatewayKind::Login || _gateway->kind == GatewayKind::Disconnected ||
-                   _gateway->messageScreen) {
+        } else if (gateway->kind == GatewayKind::Login || gateway->kind == GatewayKind::Disconnected ||
+                   gateway->messageScreen) {
             prepareLinks();
         }
-    } else if (_gateway->kind == GatewayKind::Setup) {
+    } else if (gateway->kind == GatewayKind::Setup) {
         prepareLinks();
         if (action == GatewayAction::RunTutorial)
             _effect = Effect::LinksWithTutorial;
@@ -443,7 +452,7 @@ void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
         _effect = Effect::Public;
         return;
     case PublicNavigation::SubmitRegistration:
-        if (_public && _public->registration) {
+        if (const auto *page = publicPage(); page && page->registration) {
             stageMessage("desktop.public.registration.registered");
             return;
         }
@@ -487,10 +496,12 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     _dialTarget.clear();
     _dialAccount.reset();
     _dialMode = DialMode::Map;
-    if (_gateway && _gateway->reveal)
-        _gateway->reveal->cancel();
-    if (_gateway && _gateway->lost)
-        _gateway->lost->reveal->cancel();
+    if (auto *gateway = gatewayPage()) {
+        if (gateway->reveal)
+            gateway->reveal->cancel();
+        if (gateway->lost)
+            gateway->lost->reveal->cancel();
+    }
     record(owner, why.what());
     _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"),
@@ -1308,7 +1319,7 @@ void Desktop::prepareAction(DialCompletion, FailureRoute &) {
     _effect = Effect::Connect;
 }
 void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lostLogins) {
-    auto page = std::make_unique<Gateway>();
+    auto page = std::make_unique<Gateway>(*this);
     page->kind = kind;
     const bool failure = kind == GatewayKind::Offline || kind == GatewayKind::Private;
     const bool upgrade = kind == GatewayKind::Upgrade;
@@ -1391,14 +1402,8 @@ void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lost
         text.text.clear(); text.lines.clear(); text.shaped.reset();
         page->lost.emplace(Gateway::LostLogins{std::move(message), std::move(text), std::move(reveal), {}});
     }
-    drawGateway(*page);
+    page->draw();
     _nextGateway = std::move(page);
-}
-void Desktop::removeGateway() {
-    if (_gateway)
-        for (const auto &b : _gateway->controls)
-            _buttons.remove(b);
-    _gateway.reset();
 }
 void Desktop::installMap(bool expanded) {
     if (_layout) {
@@ -1495,7 +1500,7 @@ void Desktop::installCustomerBank(std::uint32_t now) {
     BankMenuAccess access{
         {permitted[0] && permitted[1], permitted[2] && permitted[1], permitted[1], permitted[1], permitted[1]},
         [session = _session, scope] { return scope->current(*session); }};
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -1544,7 +1549,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     auto access = _bankAccess;
     auto customer = _bankCustomer;
     const auto address = customer ? customer->bank : access->bank;
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -1676,7 +1681,7 @@ void Desktop::installBank(std::uint32_t now) {
     const auto *host = connection.candidate.findHost(access.bank);
     if (!host)
         throw std::runtime_error("Connected bank is missing");
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -1867,6 +1872,9 @@ void Desktop::installConnection(std::uint32_t now) {
         throw std::runtime_error("Unknown public-server page");
     }
 }
+Desktop::ActiveRemotePage::ActiveRemotePage() = default;
+Desktop::ActiveRemotePage::~ActiveRemotePage() = default;
+void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
 bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
     return get<HelpPage>() || get<NewsPage>() || get<SoftwareMarketPage>() || get<HardwareMarketPage>() ||
            get<GatewayCataloguePage>() || get<MissionBoardPage>() || get<MissionContactPage>();
@@ -1921,13 +1929,6 @@ void Desktop::ActiveRemotePage::draw() {
             pageTarget(page)->draw();
     }, _page);
 }
-std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
-    if (_public)
-        return _public->registrations();
-    if (_remotePage)
-        return _remotePage.registrations();
-    return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
-}
 void Desktop::clearRemote() {
     if (publicService())
         _remotePage.reset();
@@ -1936,8 +1937,6 @@ void Desktop::clearRemote() {
         _remotePage.reset();
     _bankAccess.reset();
     _bankCustomer.reset();
-    removeGateway();
-    _public.reset();
 }
 void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role) {
     auto *service = publicService();
@@ -1953,7 +1952,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
         change.emplace(_session->prepareCompanyPhoneLink(companyContacts->contacts(), *role, *_shared->content));
         retained = companyContacts->afterAdding(*role);
     }
-    ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+    ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         change ? change->state() : *_session->state(), now, retained);
     next->draw();
@@ -1964,7 +1963,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
 }
 void Desktop::installVoicePhone(Connection &connection) {
     if (!live()) throw std::logic_error("Voice phone publication requires a live Desktop");
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2007,7 +2006,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
          (service->kind() == PublicServiceKind::Introversion && service->isWelcome()));
     if (!live() || (connection && lanReset) || (!connection && !protectedChild && !lanPassword && !standalone))
         throw std::logic_error("Password entry requires its current menu or authentication parent");
-    auto removed=lanPassword && service ? std::vector<std::shared_ptr<Button>>{} : remoteRegistrations();
+    auto removed=lanPassword && service ? std::vector<std::shared_ptr<Button>>{} : _remotePage.registrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
@@ -2058,7 +2057,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
          (!service || (!service->isWelcome() && !service->isAdministration() && !_nextTopicAccess)) &&
          !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
-    auto removed=remoteRegistrations();
+    auto removed=_remotePage.registrations();
     if ((passwordScreen && _nextAuthentication) || (highSecurity && _nextHighSecurity))
         removed.clear();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
@@ -2099,7 +2098,7 @@ void Desktop::installRemoteLinks() {
         !menu->isAdministration() && destination() == Destination::CompanyInternal;
     if (!live() || (!directory && !company))
         throw std::logic_error("Remote Links publication requires the InterNIC or company Internal Services menu");
-    auto removed=remoteRegistrations();
+    auto removed=_remotePage.registrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
@@ -2147,7 +2146,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu &&
                     !fromRemoteChild && !fromLogin))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
-    auto removed=remoteRegistrations();
+    auto removed=_remotePage.registrations();
     // High-security transactions still validate the original source registrations.
     if (highSecurity) removed.clear();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
@@ -2192,7 +2191,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
         _remotePage.get<PasswordScreenPage>() || _remotePage.get<VoiceAnalysisPage>();
     if (!live() || (!connection && !fromAuthentication && !computer() && !publicService()))
         throw std::logic_error("High-security publication requires its source page");
-    auto removed = connection ? remoteRegistrations() : std::vector<std::shared_ptr<Button>>{};
+    auto removed = connection ? _remotePage.registrations() : std::vector<std::shared_ptr<Button>>{};
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
@@ -2258,7 +2257,7 @@ RemoteText Desktop::prepareLanViewToggle() {
     return text;
 }
 void Desktop::installMarket(std::uint32_t now) {
-    auto removed=remoteRegistrations();
+    auto removed=_remotePage.registrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
@@ -2290,7 +2289,7 @@ void Desktop::installMarket(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installHardwareMarket() {
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2318,7 +2317,7 @@ void Desktop::installHardwareMarket() {
     replacement.commit();
 }
 void Desktop::installFiles(std::uint32_t now) {
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2345,7 +2344,7 @@ void Desktop::installFiles(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installLogs(std::uint32_t now) {
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     // A pending password grant still requires its registered source page.
     if (_nextAuthentication) removed.clear();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -2375,7 +2374,7 @@ void Desktop::installLogs(std::uint32_t now) {
 void Desktop::installConsole(std::uint32_t now) {
     const auto *choice = _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr;
     auto change = _session->prepareConsoleEntry(choice);
-    auto removed=remoteRegistrations();
+    auto removed=_remotePage.registrations();
     const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
@@ -2392,7 +2391,7 @@ void Desktop::installConsole(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installRecords(std::uint32_t now) {
-    auto removed=remoteRegistrations();
+    auto removed=_remotePage.registrations();
     const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
@@ -2427,7 +2426,7 @@ void Desktop::installRecords(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installStockQuotes() {
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto registrations = _expanded->registrations();
@@ -2465,7 +2464,7 @@ void Desktop::installAccountRegistration() {
                        registration->service() != _registrationService
                  : !service || service->kind() != kind || service->isWelcome() || service->isAdministration()))
         throw std::logic_error("Account registration publication lost its source");
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto registrations = _expanded->registrations();
@@ -2493,7 +2492,7 @@ void Desktop::installAccountRegistration() {
     replacement.commit();
 }
 void Desktop::installBoard(std::uint32_t now) {
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2526,7 +2525,7 @@ void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
         return;
     }
 
-    ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+    ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     auto next = std::make_unique<MissionContactPage>(*_renderer, *_shared, _buttons, _messages, *_session, id, outcome, now);
     next->draw();
 
@@ -2551,7 +2550,7 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
         }
 
         auto notifications = prepareWorldPresentation(change.state());
-        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
         auto next = std::make_unique<MissionBoardPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
         next->publishWorld(change.state(), commitContact);
 
@@ -2573,7 +2572,7 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
     }
 }
 void Desktop::installHelp(std::uint32_t now) {
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2596,7 +2595,7 @@ void Desktop::installHelp(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installNews() {
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2620,7 +2619,7 @@ void Desktop::installNews() {
 }
 void Desktop::installGateways(std::uint32_t now) {
     if (_gatewayDefinitions.entries().empty()) _gatewayDefinitions.load(*_shared->resources);
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2676,7 +2675,7 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
     if (!live() || (connection && (_session->state()->connected != connection->connectedBefore ||
                                    _session->state()->route != connection->before)))
         throw std::runtime_error("Connection source changed before publication");
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2713,11 +2712,13 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
     }
     _expandedActive = false;
     clearRemote();
-    _public = std::move(nextPublic);
-    if (nextLinks)
+    if (nextLinks) {
         _remotePage.install(LinksPage{std::move(nextLinks), std::move(nextLinksView)}).start();
-    if (_public && _public->menu)
-        _menuImages = _public->menu->images();
+    } else {
+        auto &page = _remotePage.install(std::move(nextPublic));
+        if (page.menu)
+            _menuImages = page.menu->images();
+    }
     replacement.commit();
     if (_dialler)
         _dialler->raise();
@@ -3197,8 +3198,8 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Message) {
-        if (_messageOwner == MessageOwner::Public && _public)
-            _public->message(_staged->first, _staged->second, now);
+        if (auto *page = publicPage(); _messageOwner == MessageOwner::Public && page)
+            page->message(_staged->first, _staged->second, now);
         else if (auto *bank = bankMenu(); _messageOwner == MessageOwner::Bank && bank)
             bank->showMessage(_staged->first, _staged->second, now);
         else if (auto *account = bankAccount(); _messageOwner == MessageOwner::Bank && account)
@@ -3221,11 +3222,11 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect != Effect::Gateway)
         return;
-    ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+    ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     registerGateway(*_nextGateway);
     installMap(false);
     clearRemote();
-    _gateway = std::move(_nextGateway);
+    _remotePage.install(std::move(_nextGateway));
     replacement.commit();
 }
 void Desktop::registerGateway(Gateway &page) {
@@ -3284,7 +3285,7 @@ void Desktop::registerGateway(Gateway &page) {
 void Desktop::installConnectionFailure() {
     if (!live() || !_nextConnection || !_nextGateway || !_nextGateway->messageScreen)
         throw std::logic_error("Connection failure requires its prepared result and screen");
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
         removed.insert(removed.end(), map.begin(), map.end());
@@ -3302,14 +3303,14 @@ void Desktop::installConnectionFailure() {
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive = false;
     clearRemote();
-    _gateway = std::move(_nextGateway);
+    _remotePage.install(std::move(_nextGateway));
     replacement.commit();
 }
 void Desktop::installDisconnection(const std::function<void()> &publishRemote) {
     if (!live() || !_nextDisconnect || !_nextGateway || (!_session->state()->connected && !publishRemote) ||
         _session->state()->route != _nextDisconnect->before)
         throw std::runtime_error("Disconnect source changed before publication");
-    auto removed = remoteRegistrations();
+    auto removed = _remotePage.registrations();
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
@@ -3344,7 +3345,7 @@ void Desktop::installDisconnection(const std::function<void()> &publishRemote) {
         }
     }
     clearRemote();
-    _gateway = std::move(_nextGateway);
+    _remotePage.install(std::move(_nextGateway));
     replacement.commit();
 }
 void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
@@ -3363,7 +3364,8 @@ void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
     _effect = Effect::None;
 }
 void Desktop::updateGateway(std::uint32_t now) {
-    if (!_gateway || !_gateway->reveal || _navigationFailed)
+    auto *gateway = gatewayPage();
+    if (!gateway || !gateway->reveal || _navigationFailed)
         return;
     try {
         const auto update = [&](CaptionReveal &reveal, const CatalogSelection &message, RemoteText &text,
@@ -3378,21 +3380,22 @@ void Desktop::updateGateway(std::uint32_t now) {
             text = std::move(part);
             control->caption = std::move(caption);
         };
-        update(*_gateway->reveal, *_gateway->message, _gateway->text[2], _gateway->controls[2]);
-        if (_gateway->lost) {
-            auto &lost = *_gateway->lost;
+        update(*gateway->reveal, *gateway->message, gateway->text[2], gateway->controls[2]);
+        if (gateway->lost) {
+            auto &lost = *gateway->lost;
             update(*lost.reveal, lost.message, lost.text, lost.control);
         }
     } catch (const std::exception &why) {
         navigationFailure(why, now);
     }
 }
-void Desktop::drawGateway(const Gateway &page) {
-    const bool clipped = SDL_RenderClipEnabled(_renderer);
+void Desktop::Gateway::draw() const {
+    auto *renderer = desktop._renderer;
+    const bool clipped = SDL_RenderClipEnabled(renderer);
     SDL_Rect old{};
-    check(SDL_GetRenderClipRect(_renderer, &old));
+    check(SDL_GetRenderClipRect(renderer, &old));
     SDL_BlendMode blend;
-    check(SDL_GetRenderDrawBlendMode(_renderer, &blend));
+    check(SDL_GetRenderDrawBlendMode(renderer, &blend));
     struct Restore {
         SDL_Renderer *r;
         bool clipped;
@@ -3402,28 +3405,28 @@ void Desktop::drawGateway(const Gateway &page) {
             SDL_SetRenderClipRect(r, clipped ? &clip : nullptr);
             SDL_SetRenderDrawBlendMode(r, blend);
         }
-    } restore{_renderer, clipped, old, blend};
-    check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
+    } restore{renderer, clipped, old, blend};
+    check(SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE));
 
-    if (page.lost) _gatewayPainter.draw(page.lost->text);
-    for (unsigned i = 0; i < (page.second ? 5U : 4U); ++i) {
-        const auto &part = page.text[i];
+    if (lost) desktop._gatewayPainter.draw(lost->text);
+    for (unsigned i = 0; i < (second ? 5U : 4U); ++i) {
+        const auto &part = text[i];
         if (i < 3) {
-            _gatewayPainter.draw(part);
+            desktop._gatewayPainter.draw(part);
             continue;
         }
         const auto b = part.bounds;
-        const auto button = page.controls.empty() ? std::shared_ptr<Button>{}
-                                                  : page.controls[i + (page.kind == GatewayKind::Disconnected || page.messageScreen ? 0 : 1)];
-        const auto appearance = _buttons.state(button);
-        check(SDL_SetRenderClipRect(_renderer, &b));
-        _gatewayBackgrounds.button(b, appearance);
+        const auto offset = kind == GatewayKind::Disconnected || messageScreen ? 0U : 1U;
+        const auto button = controls.empty() ? std::shared_ptr<Button>{} : controls[i + offset];
+        const auto appearance = desktop._buttons.state(button);
+        check(SDL_SetRenderClipRect(renderer, &b));
+        desktop._gatewayBackgrounds.button(b, appearance);
         if (part.legacy) {
-            const auto width = _shared->assets->fonts.get(FontRole::Small).layoutLegacy(part.text).width;
-            _gatewayLegacy.drawLegacy(part.text, b.x + b.w / 2 - width / 2, b.y + b.h / 2 + 2,
-                                      _shared->assets->theme.color("DefaultText").rgb());
+            const auto width = desktop._shared->assets->fonts.get(FontRole::Small).layoutLegacy(part.text).width;
+            desktop._gatewayLegacy.drawLegacy(part.text, b.x + b.w / 2 - width / 2, b.y + b.h / 2 + 2,
+                                              desktop._shared->assets->theme.color("DefaultText").rgb());
         } else
-            _gatewayPainter.draw(part);
+            desktop._gatewayPainter.draw(part);
     }
 }
 void Desktop::consume(std::uint32_t now) {
@@ -3711,10 +3714,10 @@ void Desktop::consume(std::uint32_t now) {
         if (auto *current = linksPage(); current && current->takeCloseRequest())
             request(RemoteMenuReturn::LinkList, now);
     }
-    if (_public) {
-        if (auto error = _public->takeError())
+    if (auto *page = publicPage()) {
+        if (auto error = page->takeError())
             record("public-server", *error);
-        if (auto action = _public->takeRequest())
+        if (auto action = page->takeRequest())
             request(*action, now);
     }
     if (_software) {
@@ -3831,16 +3834,15 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         }
         return;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && _public && (_public->about || _public->membership) && !_messages.visible() &&
-        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
+    if (auto *page = publicPage(); enter && page && (page->about || page->membership) && !_messages.visible()) {
         if (_session->state()->speed) {
-            _public->enter(*_renderer, event, now);
+            page->enter(*_renderer, event, now);
             consume(now);
         }
         return;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && _gateway && (_gateway->kind == GatewayKind::Disconnected || _gateway->messageScreen) && !_messages.visible() &&
-        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
+    if (const auto *gateway = gatewayPage(); enter && gateway && !_messages.visible() &&
+        (gateway->kind == GatewayKind::Disconnected || gateway->messageScreen)) {
         if (_session->state()->speed)
             request(GatewayAction::Continue, now);
         return;
@@ -3864,9 +3866,9 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         stockQuotes->event(event);
     else if (auto *registration = _remotePage.get<AccountRegistrationPage>())
         registration->event(event);
-    else if (_public && _public->registration && !_messages.visible()) {
+    else if (auto *page = publicPage(); page && page->registration && !_messages.visible()) {
         if (!enter || _session->state()->speed)
-            _public->registration->event(event);
+            page->registration->event(event);
     }
     else
         _buttons.event(*_renderer, event);
@@ -3922,8 +3924,8 @@ void Desktop::update(std::uint32_t now) {
         _memory->update(now);
     if (auto *links = linksPage(); links && _session->state()->speed)
         links->update(now);
-    if (_public)
-        _public->update(now, _buttonAnimations);
+    if (auto *page = publicPage())
+        page->update(now, _buttonAnimations);
     if (auto *bank = bankMenu())
         bank->update(now);
     if (_remotePage.updatesBeforeRetainedLan())
@@ -4127,7 +4129,7 @@ void Desktop::serviceSecurity() {
                                                entryKind == RemoteComputerKind::FileServer) &&
                                               _session->remotePrincipal();
                     if (change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice) {
-                        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+                        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
                         auto notice = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages,
                             *_session, *after, _now);
                         notice->draw();
@@ -4136,7 +4138,7 @@ void Desktop::serviceSecurity() {
                         _remotePage.install(std::move(notice)).start();
                         replacement.commit();
                     } else if (entryKind == RemoteComputerKind::Mainframe) {
-                        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+                        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
                         auto parent = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages,
                             *_session, *after, HighSecurityPage::Kind::Parent, _now,
                             static_cast<std::uint32_t>(SDL_GetTicksNS()));
@@ -4150,7 +4152,7 @@ void Desktop::serviceSecurity() {
                                (change.dispatchesWorld() && currentMenu && currentMenu->isMainMenu() &&
                                after->campaignVersionReportEntries() != _session->state()->campaignVersionReportEntries() &&
                                destination() == Destination::InternalServices && _session->remotePrincipal())) {
-                        ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+                        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
                         auto access = reopenSignIn ? std::nullopt
                             : std::optional{remoteMenuAccess(RemoteComputerPage::Entry::UserId, after)};
                         auto menu = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages,
@@ -4302,11 +4304,8 @@ bool Desktop::animating() const {
             (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
             (_software && _software->animating()) || (_analysis && _analysis->animating()) || _toolbar->animating() || _notifications->animating() ||
-            (_public && _public->animating()) ||
             _remotePage.animating() ||
             (_lanNavigation && _lanNavigation->animating()) ||
-            (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
-                          (_gateway->lost && _gateway->lost->reveal->active()))) ||
             _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
@@ -4346,11 +4345,7 @@ void Desktop::draw() {
     _quicksaves.draw();
     _notificationView->draw(*_notifications);
     const auto *service = publicService();
-    if (_gateway)
-        drawGateway(*_gateway);
-    else if (_public)
-        _public->draw();
-    else if (_remotePage && (!service || !service->isSimulation()))
+    if (_remotePage && (!service || !service->isSimulation()))
         _remotePage.draw();
     if (_lanNavigation) _lanNavigation->draw();
     if (_lanViewToggle) {
@@ -4420,7 +4415,7 @@ TutorialObservation Desktop::tutorialObservation() const {
         }
     } else if (_remotePage.get<GatewayCataloguePage>()) {
         page = TutorialRemotePage::GatewayCatalogue;
-    } else if (_public || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
+    } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>() ||
                _remotePage.get<PasswordScreenPage>()) {

@@ -11,12 +11,6 @@ Compare observable behavior before changing ownership. Preserve rule selection,
 RNG draws, scheduling, callback lifetimes and save compatibility. Separate any
 gameplay change from the refactor. Measure latency independently of source cleanup.
 
-## Simplify Desktop
-
-- **Remote pages.** Migrate the embedded public page and gateway. Keep the
-  existing pause, animation and recovery behavior. Check that failed setup or
-  navigation preserves the source controls and that replacement retires them.
-
 ## Separate game mechanisms
 
 - **Lua hosts.** Extract cohesive groups from [plot](../src/game/plot.cpp),
