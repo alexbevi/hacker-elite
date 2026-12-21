@@ -13,9 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Task windows.** Introduce only the common lifecycle used by
-  [Desktop](../src/app/desktop.cpp). Verify drawing and raising across window
-  types. Keep specialized update order and tutorial observations intact.
 - **Task ownership.** Move ordered window ownership, lookup, rollback and
   retirement into one collection. Check stacking, focus, reopen, failed
   construction and removal during callbacks.

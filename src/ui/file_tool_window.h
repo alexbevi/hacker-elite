@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "ui/task_window.h"
 #include "game/session_file_tool.h"
 #include "resources/resources.h"
 #include "ui/button_manager.h"
@@ -17,25 +18,25 @@ struct FileToolWindowOptions {
     MessageBox *messages = nullptr;
     const Theme *theme = nullptr;
 };
-class FileToolWindow {
+class FileToolWindow : public TaskWindow {
   public:
     // The Desktop owns the task lifetime and supplies published state. Destruction hides the window.
     FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                      const FontSet &fonts, const Resources &resources, ButtonManager &buttons, FileToolState state,
                      std::uint32_t now, bool localized, FileToolWindowOptions options);
-    ~FileToolWindow();
+    ~FileToolWindow() override;
     FileToolWindow(const FileToolWindow &) = delete;
     FileToolWindow &operator=(const FileToolWindow &) = delete;
-    TaskHandle task() const;
+    TaskHandle task() const override;
     std::shared_ptr<FileToolPresentation> presentation() const;
     void synchronize(std::optional<FileToolInteraction> state) noexcept;
-    bool active() const;
+    bool active() const override;
     bool animating() const;
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event);
     void update(std::uint32_t now, bool inputBlocked);
-    void draw();
-    void raise();
+    void draw() override;
+    void raise() override;
 
   private:
     struct State;

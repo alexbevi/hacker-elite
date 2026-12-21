@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "ui/task_window.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "resources/resources.h"
@@ -7,7 +8,7 @@
 #include "ui/button_manager.h"
 
 namespace HackerElite {
-class TraceTrackerWindow {
+class TraceTrackerWindow : public TaskWindow {
   public:
     // Shared services, session and pending audio outlive this view. Destruction
     // hides the interface; Close removes the task. Prediction/mute stay in the task.
@@ -15,15 +16,15 @@ class TraceTrackerWindow {
                        const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
                        TaskHandle task, std::vector<SoundCommand> &audio, std::uint32_t now, bool localized,
                        TaskClock clock = {});
-    ~TraceTrackerWindow();
+    ~TraceTrackerWindow() override;
     TraceTrackerWindow(const TraceTrackerWindow &) = delete;
     TraceTrackerWindow &operator=(const TraceTrackerWindow &) = delete;
-    TaskHandle task() const;
-    bool active() const;
+    TaskHandle task() const override;
+    bool active() const override;
     bool animating() const;
     void update(std::uint32_t now, bool inputBlocked);
-    void draw();
-    void raise();
+    void draw() override;
+    void raise() override;
 
   private:
     struct State;

@@ -287,6 +287,7 @@ private:
     void startTutorial(std::uint32_t now);
     bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
     void installTask(TaskHandle handle, std::uint32_t now);
+    TaskWindow *findTaskWindow(TaskHandle task);
     void raiseTask(TaskHandle task);
     void presentPasswordBreaker(TaskHandle task);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now);

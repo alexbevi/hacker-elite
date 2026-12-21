@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "ui/task_window.h"
 #include "game/game_session.h"
 #include "resources/resources.h"
 #include "ui/button_background.h"
@@ -7,26 +8,26 @@
 
 namespace HackerElite {
 // Presentation only. Shared services and session outlive this task view.
-class TutorialDaemon {
+class TutorialDaemon : public TaskWindow {
 public:
     TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                    const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
                    GameSession &session, TaskHandle task, std::uint32_t now, bool forceLocalized,
                    std::optional<TutorialObservation> recreate);
-    ~TutorialDaemon();
+    ~TutorialDaemon() override;
     TutorialDaemon(const TutorialDaemon &) = delete;
     TutorialDaemon &operator=(const TutorialDaemon &) = delete;
-    TaskHandle task() const;
+    TaskHandle task() const override;
     // Processes UI intents and displays the last accepted rule outcome. Never
     // ticks the rule.
     void update(std::uint32_t now, TutorialObservation observation);
     // After shared pointer dispatch, including releases outside the title.
     void pointerEvent(const SDL_Event &event, bool inputBlocked);
     bool capturingPointer() const;
-    void draw();
+    void draw() override;
     void appendHintBounds(std::vector<SDL_Rect> &bounds) const;
-    void raise();
-    bool active() const;
+    void raise() override;
+    bool active() const override;
     bool animating() const;
     std::optional<std::string> takeError();
     void cancel();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "ui/task_window.h"
 #include "game/gateway_device.h"
 #include "game/task_registry.h"
 #include "ui/button_background.h"
@@ -11,24 +12,24 @@
 namespace HackerElite {
 class GameSession;
 
-class GatewayDeviceWindow {
+class GatewayDeviceWindow : public TaskWindow {
 public:
     enum class Request { Confirm, Close };
     GatewayDeviceWindow(SDL_Renderer &renderer, const IcuData &data, const CatalogSet &catalogs,
                         std::string locale, const FontSet &fonts, const Theme &theme,
                         ButtonManager &buttons, MessageBox &messages, GameSession &session,
                         TaskHandle task, bool localized);
-    ~GatewayDeviceWindow();
+    ~GatewayDeviceWindow() override;
 
-    TaskHandle task() const { return _task; }
-    bool active() const;
+    TaskHandle task() const override { return _task; }
+    bool active() const override;
     bool armed() const { return _phase == Phase::Armed; }
     bool dismissed() const { return _phase == Phase::Missing; }
     void arm(std::uint32_t now);
     void showMissingDevice(std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
-    void raise();
+    void draw() override;
+    void raise() override;
     std::optional<Request> takeRequest(bool canDestruct);
 
 private:

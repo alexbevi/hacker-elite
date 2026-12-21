@@ -4222,32 +4222,9 @@ void Desktop::draw() {
         _software->draw();
     if (_dialler)
         _dialler->draw();
-    for (const auto task : _taskViewOrder) {
-        for (const auto &tool : _fileTools)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _voiceAnalysers)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _ipLookups)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _agentDirectories)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _revelationTrackers)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _traceTrackers)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _gatewayDevices)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _securityBypasses)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _decyphers)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _progressTools)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tool : _passwordBreakers)
-            if (tool->task() == task) tool->draw();
-        for (const auto &tutorial : _tutorials)
-            if (tutorial->task() == task) tutorial->draw();
-    }
+    for (const auto task : _taskViewOrder)
+        if (auto *window = findTaskWindow(task))
+            window->draw();
     if (_service && _service->isSimulation()) _service->draw();
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
@@ -4506,6 +4483,21 @@ void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optiona
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
         _shared->localized, recreate));
     _taskViewOrder.push_back(handle);
+}
+TaskWindow *Desktop::findTaskWindow(TaskHandle task) {
+    TaskWindow *window = nullptr;
+    const auto find = [&](const auto &windows) {
+        const auto found = std::ranges::find_if(windows, [&](const auto &view) { return view->task() == task; });
+        if (found == windows.end())
+            return false;
+        window = found->get();
+        return true;
+    };
+    if (find(_fileTools) || find(_voiceAnalysers) || find(_ipLookups) || find(_agentDirectories) ||
+        find(_revelationTrackers) || find(_traceTrackers) || find(_gatewayDevices) || find(_securityBypasses) ||
+        find(_decyphers) || find(_progressTools) || find(_passwordBreakers) || find(_tutorials))
+        return window;
+    return nullptr;
 }
 void Desktop::raiseTask(TaskHandle task) {
     const auto found = std::ranges::find(_taskViewOrder, task);
@@ -4806,20 +4798,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
         }
     }
     std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
-    std::erase_if(_taskViewOrder, [&](const auto task) {
-        return std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_voiceAnalysers, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_ipLookups, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_agentDirectories, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_revelationTrackers, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_gatewayDevices, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_securityBypasses, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_progressTools, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_tutorials, [&](const auto &view) { return view->task() == task; }) &&
-               std::ranges::none_of(_passwordBreakers, [&](const auto &view) { return view->task() == task; });
-    });
+    std::erase_if(_taskViewOrder, [&](TaskHandle task) { return !findTaskWindow(task); });
     if (auto *tasks = _session->tasks()) {
         try {
             using Action = HudCpu::TaskRequest::Action;
@@ -4854,32 +4833,9 @@ void Desktop::serviceTasks(std::uint32_t now) {
             _session->revelationTracker(selected))
             raiseTask(selected);
     }
-    for (const auto task : _taskViewOrder) {
-        for (const auto &view : _fileTools)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _voiceAnalysers)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _ipLookups)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _agentDirectories)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _revelationTrackers)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _traceTrackers)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _gatewayDevices)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _securityBypasses)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _progressTools)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _decyphers)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _passwordBreakers)
-            if (view->task() == task) view->raise();
-        for (const auto &view : _tutorials)
-            if (view->task() == task) view->raise();
-    }
+    for (const auto task : _taskViewOrder)
+        if (auto *window = findTaskWindow(task))
+            window->raise();
     _messages.raise();
 }
 } // namespace HackerElite
