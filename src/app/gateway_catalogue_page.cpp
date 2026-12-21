@@ -2,6 +2,7 @@
 #include "app/gateway_catalogue_page.h"
 #include "game/gateway_catalogue.h"
 #include "game/player_financial.h"
+#include "i18n/utf8.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
 #include "ui/public_server_controls.h"
@@ -22,7 +23,7 @@ void check(bool value) {
     if (!value) throw std::runtime_error(SDL_GetError());
 }
 bool reference(const CatalogSelection &value) {
-    return value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+    return (value.provider.empty() || value.provider == "org.hackerelite.base") && value.message.locale == "en" &&
            std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
 }
 enum class Kind { Name, Price, Body, Button };
@@ -117,8 +118,13 @@ struct GatewayCataloguePage::State {
         if (!current || catalogue->definition(*current).cpus.empty() || catalogue->definition(*current).memory.empty())
             throw std::runtime_error("Current gateway definition is missing or unusable");
         for (const auto &offer : catalogue->offers()) {
-            auto name = s.content->lookup(gatewayCatalogueTarget, s.locale, offer.name);
-            auto description = s.content->lookup(gatewayCatalogueTarget, s.locale, offer.description);
+            const auto &definition = catalogue->definition(offer.definitionIndex);
+            const auto caption = [&](const std::string &id, const std::string &bytes) {
+                if (!id.empty()) return s.content->lookup(gatewayCatalogueTarget, s.locale, id);
+                return CatalogSelection{{legacyResourceText(bytes), "en", false}, {}, {}};
+            };
+            auto name = caption(offer.name, definition.name);
+            auto description = caption(offer.description, definition.description);
             localized = localized || !reference(name) || !reference(description);
             entries.emplace_back(std::move(name), std::move(description));
         }
@@ -333,8 +339,7 @@ struct GatewayCataloguePage::State {
             paint(cell, color);
         }
     }
-    std::shared_ptr<ImageTexture> thumbnail(std::size_t index) const {
-        const auto path = "graphics/gateway/gateway_t" + std::to_string(index) + ".tif";
+    std::shared_ptr<ImageTexture> thumbnail(const std::string &path) const {
         return std::make_shared<ImageTexture>(*renderer, decodeTiff(shared->resources->read(path), path));
     }
     std::int32_t balance(const SessionState &state) const {
@@ -400,7 +405,7 @@ struct GatewayCataloguePage::State {
                     catalog("stats.right", {{"security", std::int64_t(definition.security.size())},
                                             {"bandwidth", std::int64_t(definition.bandwidth)}}),
                     entries[selected].second};
-                next->picture = thumbnail(definition.imageIndex);
+                next->picture = thumbnail(definition.thumbnailPath());
                 for (unsigned i = 0; i < details.size(); ++i) {
                     next->full[i] = text(targets[i], detailAreas[i], Kind::Body);
                     captions[i] = std::make_unique<CaptionReveal>(shared->data, frame->shown[i].caption.message.text);
@@ -612,7 +617,7 @@ GatewayCataloguePage::GatewayCataloguePage(SDL_Renderer &renderer, const Catalog
     });
     auto initial = std::make_unique<Frame>();
     initial->offset = baseOffset;
-    initial->picture = s.thumbnail(0);
+    initial->picture = s.thumbnail(definitions.entries().front().thumbnailPath());
     for (unsigned i = 0; i < s.details.size(); ++i)
         initial->full[i] = initial->shown[i] = s.text(s.catalog("accessing"), s.detailAreas[i], Kind::Body);
     s.rowsFor(*initial);

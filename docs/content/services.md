@@ -356,15 +356,14 @@ cursor in a save. An unloaded resource catalogue rejects before activation.
 | count() | Number of source definitions, 1..128. |
 | name(index) | Exact legacy name bytes, including padding; never a translated caption. |
 | description(index) | Raw legacy description bytes, before correction or localization. |
-| value(index, field) | Integer metadata. Fields are cost, cpus, memory, upgrades, security, bandwidth, width and height. Memory is the slot count, not Gq. |
-| offer(index, nameId, descriptionId) | Append one catalogue row referring to the source definition and qualified plain-text catalog IDs. Only valid during catalogue. |
+| value(index, field) | Integer metadata. Fields are cost, cpus, memory, upgrades, security, bandwidth, width, height and dynamic. `dynamic` is 1 for a discovered definition and 0 for a stock definition. Memory is the slot count. |
+| offer(index, nameId, descriptionId) | Append a catalogue row for the source definition. Pass qualified plain-text catalog IDs, or two empty strings for the authored text of a discovered model. Only valid during catalogue. |
 
 Read hosts work only inside either export, never at module load. Indices must
 identify a source definition; unknown fields reject. Each source may be offered
 once. Offered definitions require positive CPU/memory capacity and bandwidth as
-an engine integrity constraint. Empty offer lists are allowed. Both text IDs
-must resolve in English through the selected provider's own namespace or direct
-dependencies, using normal catalog authorization. Other locales resolve when
+an engine integrity constraint. Empty offer lists are allowed. Supplied catalog IDs must both resolve in English
+through the selected provider's own namespace or direct dependencies. Other locales resolve when
 the C++ view presents them. No filesystem, presentation, mutation, RNG or clock
 host is provided.
 
@@ -386,20 +385,24 @@ integer-divided by four. The bounded nonnegative resource costs make this exact
 for the recovered x87 expression, including truncation; no binary32 store or
 new numeric host is introduced.
 
-Known default names map to `gateway.catalogue.definition.<id>.name/description`
+Known stock names map to `gateway.catalogue.definition.<id>.name/description`
 catalog entries. English preserves native name padding and corrected description
-text, including VIRTUANET. Catalogs own display text independently of retail
-resource precedence. Replacing a raw description alone does not replace its
-catalog entry. An unknown usable name requires a selected provider with explicit
-text mappings; the default rejects rather than inventing a translation or hiding
-the row. Custom providers can read raw bytes and declare their own localized
-entries. Dynamic data/gateways discovery remains unsupported.
+text, including VIRTUANET. An unknown stock model still requires an explicit
+text mapping. For a discovered definition, the default shows its authored name
+and description. A replacement provider can offer either its own qualified
+catalog IDs or the authored pair.
 
-The feature requires behaviors-v1. Base 0.120.0/runtime v119 version this new
-five-host surface and seventeenth provider; body 8 and numeric patches remain
-unchanged. Saved gameplay fingerprints stay diagnostic. The frozen rule is
-transient and never mutates saved state. T12a3c binds the authenticated C++
-page below; chapter-three semantic observation and progression remain T12b.
+The mounted catalogue also loads single model definitions from `data/gateways/`.
+A definition starts with the model name, followed by its numeric fields,
+description and slot coordinates. The same filename stem identifies the
+thumbnail `<stem>_t.tif` and layout image `<stem>.tif` under `graphics/gateway/`.
+The trade-in quote, hardware capacity and save reopening use the same exact
+model name as the catalogue. Use a UTF-8 model name for save compatibility,
+and keep its definition and art mounted while using the model. [Native discovery and admission](../evidence/gateway-catalogue.md#additional-gateway-definitions).
+
+Runtime v508 adds the discovered-model metadata field and authored label pair
+to the existing host signatures. The catalogue is transient. Saved exchanges
+retain the model name and capacities through the existing save contract.
 
 Default availability/order/quote data belong in the base pack; the view, reveal,
 scrolling, input and localization layout belong in C++. Native description
@@ -408,8 +411,7 @@ separately. Legacy names and image indices remain resource identity, independent
 of translations and sorted rows. Defaults/custom providers must use the same
 ContentSet::activate path and reject unsupported identities/errors without
 silently calling defaults. Viewing/quotes do not authorize or complete an exchange.
-Dynamic definition discovery remains a separate gap. The evidence ledger is
-not a runtime input.
+The evidence ledger is kept with the native observations.
 
 ### Gateway catalogue presentation
 

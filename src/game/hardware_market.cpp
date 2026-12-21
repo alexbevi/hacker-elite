@@ -58,10 +58,8 @@ struct Capacity {
     int bandwidth;
 };
 Capacity capacity(const Resources::Reader &resources, std::string_view name) {
-    const auto bytes = resources.read("data/gatewaydefs.txt");
-    if (bytes.empty()) throw std::runtime_error("Gateway definitions are unavailable for hardware sales");
     GatewayDefinitions definitions;
-    definitions.load(bytes);
+    definitions.load(resources);
     const auto *definition = definitions.find(name);
     if (!definition || definition->cpus.empty() || definition->cpus.size() > 32 ||
         definition->memory.size() > FileBank::maxCapacity / 8 || definition->bandwidth < 0)

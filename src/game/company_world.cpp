@@ -39,15 +39,6 @@ std::int32_t integer(const ScriptValue &value, std::int32_t minimum = INT32_MIN,
     return static_cast<std::int32_t>(number);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
-std::string lanText(std::string_view bytes) {
-    if (validUtf8(bytes)) return std::string(bytes);
-    std::string text;
-    for (const unsigned char byte : bytes) {
-        if (byte >= 128) text.push_back(static_cast<char>(0xc0 | (byte >> 6)));
-        text.push_back(static_cast<char>(byte >= 128 ? (0x80 | (byte & 0x3f)) : byte));
-    }
-    return text;
-}
 std::int32_t recordUplinkRating(const SessionPerson &person) {
     // Legacy record preparation keeps its zero observation without filling history.
     return person.ratings.uplink.value_or(0);
@@ -967,8 +958,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     for (const auto &note : definition->notes) {
                         auto *entry = network.find(note.slot);
                         if (!entry || note.text.empty() || !entry->supportsAuthoredNote()) continue;
-                        if (!entry->authoredNote) entry->authoredNote = lanText(note.text);
-                        else *entry->authoredNote += "\n\n" + lanText(note.text);
+                        if (!entry->authoredNote) entry->authoredNote = legacyResourceText(note.text);
+                        else *entry->authoredNote += "\n\n" + legacyResourceText(note.text);
                     }
                     return {};
                 }});
@@ -1755,8 +1746,8 @@ SessionState prepareAuthoredLans(const ContentSet &content, const SessionState &
             HE_DEBUG(1, Debug::Component::World, "Authored LAN decode failed key=%s reason=%s", key.c_str(), error.what());
             continue;
         }
-        definition->name = lanText(definition->name);
-        definition->company = lanText(definition->company);
+        definition->name = legacyResourceText(definition->name);
+        definition->company = legacyResourceText(definition->company);
         if (!playableLanDefinition(*definition, candidate, nodeSecurity)) {
             HE_DEBUG(1, Debug::Component::World, "Authored LAN skipped key=%s", key.c_str());
             continue;

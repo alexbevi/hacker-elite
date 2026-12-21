@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "resources/resources.h"
+
 #include <cstdint>
 #include <span>
 #include <string>
@@ -9,8 +11,6 @@
 #include <vector>
 
 namespace HackerElite {
-
-class Resources;
 
 struct GatewayPoint {
     int x = 0, y = 0;
@@ -27,12 +27,17 @@ struct GatewayDefinition {
     std::vector<GatewayPoint> cpus, memory, security;
     GatewayPoint modem, power;
     std::size_t imageIndex = 0;
+    std::string artworkStem;
+
+    std::string layoutPath() const;
+    std::string thumbnailPath() const;
 };
 
 class GatewayDefinitions {
 public:
-    // Both overloads throw on failure and preserve the previous catalog.
+    // A failed load preserves the previous catalog.
     void load(const Resources &resources);
+    void load(const Resources::Reader &resources);
     void load(std::span<const std::uint8_t> bytes);
 
     // Borrowed entries remain valid until successful reload or destruction.

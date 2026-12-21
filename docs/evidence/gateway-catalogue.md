@@ -97,11 +97,18 @@ with A good small all rounder. Preserve the raw external bytes and the recovered
 default text decision separately. This is not justification for adding the claim
 or its replacement as unexplained C++ presentation literals.
 
-WorldGenerator::LoadDynamicsGatewayDefs 0x08155180 also reads data/gateways/*.txt,
-derives gateway/<basename>.tif and <basename>_t.tif and admits/sorts them through
-the same world operation. The current standalone resource catalogue loads only
-the base table. Dynamic-definition discovery/authoring remains unsupported and
-must not be silently advertised as implemented by the base-table view.
+### Additional gateway definitions
+
+Read-only Ghidra inspection of the same Linux binary at revision
+`1792877132011:0c9fe5fc:47` confirmed the following:
+
+| Qualified anchor | Observed contract |
+| --- | --- |
+| `Game::NewGame` (`0x0805b6f0`) and `Game::Load` (`0x0805af20`) | Call `WorldGenerator::LoadDynamicsGatewayDefs` (`0x08155180`) after creating the world and its base catalogue. On Load this happens before deserializing gateway references. |
+| `ListDirectory` (`0x080500d0`) | Asks the archive for matching keys, adds loose directory names containing `.txt`, and removes duplicate paths. Each result is opened through the usual archive resource reader. |
+| `GatewayDef::LoadGatewayDefinition` (`0x081174f0`) | Each file contains one definition in the same record format as a base-table entry, starting with its model name. The filename portion before the first dot supplies the diagram `gateway/<stem>.tif` and thumbnail `gateway/<stem>_t.tif`. |
+| `World::CreateGatewayDef` (`0x08170910`) and `GatewayDef::VerifyCorrectness` (`0x081158a0`) | Admits an entry with at least one CPU slot, one memory slot and positive bandwidth, then sorts the combined list by cost and bytewise name (`0x081162a0`). |
+| `Gateway::Load` (`0x081143b0`) and `World::GetGatewayDef` (`0x08170780`) | Relinks the saved model name to the first sorted match after trimming spaces. An unresolved model reaches the native failure path. |
 
 ## Standalone slices and limits
 

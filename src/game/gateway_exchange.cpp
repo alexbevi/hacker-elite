@@ -139,7 +139,7 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
     stopped(cancellation);
     require(hasGatewayExchangeAccess(content), "Gateway purchase requires current Internal Services access");
     GatewayDefinitions definitions;
-    definitions.load(_security->_resources.read("data/gatewaydefs.txt"));
+    definitions.load(_security->_resources);
     GatewayCatalogue catalogue(content, definitions, cancellation);
     const auto &offers = catalogue.offers();
     const auto offer = std::ranges::find_if(offers, [&](const auto &entry) {

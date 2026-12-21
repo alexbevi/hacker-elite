@@ -75,6 +75,31 @@ class GatewayProbe(unittest.TestCase):
                 loose.unlink()
                 self.report(self.probe(*args))
 
+    def test_dynamic_definitions_use_selected_resource_keys(self):
+        for name in NAMES:
+            (self.root / name).write_bytes(archive([]))
+
+        def bare(name, bandwidth=2):
+            return document(name, bandwidth).split(b"\n", 2)[2]
+
+        (self.root / "data.dat").write_bytes(archive([
+            ("data/gatewaydefs.txt", document()),
+            ("data/gateways/nested/extra.first.txt", bare(b"Archive gateway")),
+            ("data/gateways/overlap.txt", bare(b"Lower precedence")),
+            ("data/gateways/duplicate.txt", bare(b"Padded gateway  ")),
+            ("data/gateways/unusable.txt", bare(b"Zero bandwidth", 0)),
+            ("data/gateways/invalid.txt", b"Broken"),
+        ]))
+        loose = self.root / "data" / "gateways"
+        loose.mkdir(parents=True)
+        (loose / "overlap.txt").write_bytes(bare(b"Loose \xe9 gateway  ", 5))
+        result = self.probe("--dataset", "windows-linux", self.root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertCountEqual(
+            [(bytes.fromhex(row["name_hex"]), row["bandwidth"]) for row in json.loads(result.stdout)],
+            [(b"Padded gateway  ", 2), (b"Archive gateway", 2), (b"Loose \xe9 gateway  ", 5)],
+        )
+
     def test_failure_has_no_partial_report(self):
         path = self.root / "truncated.dat"
         path.write_bytes(archive([("gateway", document().replace(

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/gateway_catalogue.h"
+#include "i18n/utf8.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -17,6 +18,10 @@ bool usable(const GatewayDefinition &definition) {
 GatewayCatalogue::GatewayCatalogue(const ContentSet &content, const GatewayDefinitions &definitions,
                                    ScriptCancellation cancellation)
     : _declaredContent(&content), _cancellation(std::move(cancellation)), _definitions(definitions.entries()) {
+    // Session and exchange saves require UTF-8 keys. Keep legacy bytes in the resource parser.
+    std::erase_if(_definitions, [](const auto &definition) {
+        return !definition.artworkStem.empty() && !validUtf8(definition.name);
+    });
     require(!_definitions.empty() && _definitions.size() <= 128, "Gateway catalogue requires loaded definitions");
     const auto selected = content.behavior(gatewayCatalogueTarget);
     const auto catalogue = selected.declaration.exports.find("catalogue");
@@ -52,6 +57,7 @@ GatewayCatalogue::GatewayCatalogue(const ContentSet &content, const GatewayDefin
                          query();
                          const auto &definition = _definitions[source(values[0])];
                          const auto &field = std::get<std::string>(values[1]);
+                         if (field == "dynamic") return std::int64_t(!definition.artworkStem.empty());
                          if (field == "cost") return std::int64_t(definition.cost);
                          if (field == "cpus") return std::int64_t(definition.cpus.size());
                          if (field == "memory") return std::int64_t(definition.memory.size());
@@ -73,6 +79,12 @@ GatewayCatalogue::GatewayCatalogue(const ContentSet &content, const GatewayDefin
                                      std::ranges::none_of(
                                          _offers, [&](const auto &offer) { return offer.definitionIndex == index; }),
                                  "Unusable or duplicate gateway offer");
+                         const auto &name = std::get<std::string>(values[1]);
+                         const auto &description = std::get<std::string>(values[2]);
+                         if (name.empty() && description.empty() && !_definitions[index].artworkStem.empty()) {
+                             _offers.push_back({index, {}, {}});
+                             return {};
+                         }
                          for (std::size_t i = 1; i != 3; ++i) {
                              const auto &id = std::get<std::string>(values[i]);
                              require(!id.empty() && id.size() <= 255 && id.find('\0') == id.npos,

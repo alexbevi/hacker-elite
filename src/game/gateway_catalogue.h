@@ -7,7 +7,7 @@ namespace HackerElite {
 inline constexpr std::string_view gatewayCatalogueTarget = "org.hackerelite.base:gateway.catalogue";
 struct GatewayOffer {
     std::size_t definitionIndex;
-    // Qualified plain-text catalog IDs authorized by the selected provider.
+    // Qualified plain-text catalog IDs authorized by the selected provider, or both empty for authored resource text.
     std::string name, description;
 };
 

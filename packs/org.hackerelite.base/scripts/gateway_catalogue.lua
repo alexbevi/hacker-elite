@@ -30,7 +30,10 @@ return {
       if host.value(i, "cpus") > 0 and host.value(i, "memory") > 0
           and host.value(i, "bandwidth") > 0 then
         local name = host.name(i)
-        local id = assert(text[name], "Gateway definition needs a content text mapping")
+        local id
+        if host.value(i, "dynamic") == 0 then
+          id = assert(text[name], "Gateway definition needs a content text mapping")
+        end
         entries[#entries + 1] = {source = i, name = name, id = id, cost = host.value(i, "cost")}
       end
     end
@@ -39,7 +42,11 @@ return {
       return bytes_before(a.name, b.name)
     end)
     for _, entry in ipairs(entries) do
-      host.offer(entry.source, prefix .. entry.id .. ".name", prefix .. entry.id .. ".description")
+      if entry.id then
+        host.offer(entry.source, prefix .. entry.id .. ".name", prefix .. entry.id .. ".description")
+      else
+        host.offer(entry.source, "", "")
+      end
     end
     return nil
   end,

@@ -112,20 +112,85 @@ private:
     std::size_t _line = 0;
 };
 
-} // namespace
-
-void GatewayDefinitions::load(const Resources &resources) {
-    const auto bytes = resources.read("data/gatewaydefs.txt");
-    load(bytes);
+GatewayDefinition parseDefinition(Reader &reader) {
+    GatewayDefinition entry;
+    entry.name = reader.nonEmptyLine();
+    if (entry.name.size() > 127)
+        reader.fail("gateway name exceeds 127 bytes");
+    Tokens values(reader.nonEmptyLine());
+    std::array<int, 8> fields{};
+    for (auto &field : fields)
+        field = reader.number(values);
+    if (fields[1] > 64 || fields[2] > 1024 || fields[4] > 64 || fields[5] < 1 || fields[6] < 1 || fields[7] < 1 ||
+        fields[6] > 4096 || fields[7] > 4096)
+        reader.fail("invalid slot count, bandwidth or dimensions");
+    const auto description = values.remainder();
+    if (description.size() > 255)
+        reader.fail("gateway description exceeds 255 bytes");
+    entry.description = description;
+    entry.cost = fields[0];
+    entry.maxUpgrades = fields[3];
+    entry.bandwidth = fields[5];
+    entry.width = fields[6];
+    entry.height = fields[7];
+    entry.cpus = reader.locations("cpu", fields[1]);
+    entry.memory = reader.locations("mem", fields[2]);
+    entry.security = reader.locations("sec", fields[4]);
+    entry.modem = reader.locations("modem", 1).front();
+    entry.power = reader.locations("power", 1).front();
+    return entry;
 }
 
-void GatewayDefinitions::load(std::span<const std::uint8_t> bytes) {
+Reader definitionReader(std::span<const std::uint8_t> bytes) {
     if (bytes.empty() || bytes.size() > Detail::maxResourceBytes)
         throw std::runtime_error("Gateway definitions: expected 1 byte to 64 MiB");
     const std::string_view text(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     if (text.find('\0') != std::string_view::npos)
         throw std::runtime_error("Gateway definitions: embedded NUL byte");
-    Reader reader(text);
+    return Reader(text);
+}
+
+} // namespace
+
+std::string GatewayDefinition::layoutPath() const {
+    return "graphics/gateway/" + (artworkStem.empty() ? "gateway" + std::to_string(imageIndex) : artworkStem) + ".tif";
+}
+
+std::string GatewayDefinition::thumbnailPath() const {
+    return "graphics/gateway/" + (artworkStem.empty() ? "gateway_t" + std::to_string(imageIndex) : artworkStem + "_t") + ".tif";
+}
+
+void GatewayDefinitions::load(const Resources &resources) {
+    load(resources.reader());
+}
+
+void GatewayDefinitions::load(const Resources::Reader &resources) {
+    GatewayDefinitions candidate;
+    candidate.load(resources.read("data/gatewaydefs.txt"));
+    for (const auto &path : resources.list("data/gateways", ".txt")) {
+        if (candidate._entries.size() == 128)
+            break;
+        const auto leaf = std::string_view(path).substr(path.rfind('/') + 1);
+        const auto dot = leaf.find('.');
+        if (dot == 0 || dot == leaf.npos)
+            continue;
+        try {
+            const auto bytes = resources.read(path);
+            auto reader = definitionReader(bytes);
+            auto entry = parseDefinition(reader);
+            if (entry.cpus.empty() || entry.cpus.size() > 32 || entry.memory.empty() || candidate.find(entry.name))
+                continue;
+            entry.artworkStem = leaf.substr(0, dot);
+            candidate._entries.push_back(std::move(entry));
+        } catch (const std::runtime_error &) {
+            // Individual optional definitions do not invalidate the stock table.
+        }
+    }
+    _entries.swap(candidate._entries);
+}
+
+void GatewayDefinitions::load(std::span<const std::uint8_t> bytes) {
+    auto reader = definitionReader(bytes);
     reader.line(); // Column headings precede the count, even when empty.
     Tokens header(reader.nonEmptyLine());
     if (header.next() != "numgateways")
@@ -137,34 +202,10 @@ void GatewayDefinitions::load(std::span<const std::uint8_t> bytes) {
     std::vector<GatewayDefinition> entries;
     entries.reserve(static_cast<std::size_t>(count));
     for (int i = 0; i < count; ++i) {
-        GatewayDefinition entry;
-        entry.name = reader.nonEmptyLine();
+        auto entry = parseDefinition(reader);
         entry.imageIndex = static_cast<std::size_t>(i);
-        if (entry.name.size() > 127)
-            reader.fail("gateway name exceeds 127 bytes");
         if (std::any_of(entries.begin(), entries.end(), [&](const auto &old) { return old.name == entry.name; }))
             reader.fail("duplicate gateway name");
-        Tokens values(reader.nonEmptyLine());
-        std::array<int, 8> fields{};
-        for (auto &field : fields)
-            field = reader.number(values);
-        if (fields[1] > 64 || fields[2] > 1024 || fields[4] > 64 || fields[5] < 1 || fields[6] < 1 || fields[7] < 1 ||
-            fields[6] > 4096 || fields[7] > 4096)
-            reader.fail("invalid slot count, bandwidth or dimensions");
-        const auto description = values.remainder();
-        if (description.size() > 255)
-            reader.fail("gateway description exceeds 255 bytes");
-        entry.description = description;
-        entry.cost = fields[0];
-        entry.maxUpgrades = fields[3];
-        entry.bandwidth = fields[5];
-        entry.width = fields[6];
-        entry.height = fields[7];
-        entry.cpus = reader.locations("cpu", fields[1]);
-        entry.memory = reader.locations("mem", fields[2]);
-        entry.security = reader.locations("sec", fields[4]);
-        entry.modem = reader.locations("modem", 1).front();
-        entry.power = reader.locations("power", 1).front();
         entries.push_back(std::move(entry));
     }
     _entries.swap(entries);

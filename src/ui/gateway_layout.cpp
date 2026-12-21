@@ -160,7 +160,7 @@ GatewayLayout::GatewayLayout(SDL_Renderer &renderer, const IcuData &data, const 
         image.setAlpha(.85f);
         return std::make_unique<ImageTexture>(renderer, image);
     };
-    s.diagram = texture("graphics/gateway/gateway" + std::to_string(definition.imageIndex) + ".tif");
+    s.diagram = texture(definition.layoutPath());
     constexpr std::array names{"cpu", "memory", "security", "modem", "power"};
     for (unsigned i = 0; i < 5; ++i)
         if (std::ranges::any_of(s.items, [&](const auto &item) { return item.kind == i && item.filled; }))

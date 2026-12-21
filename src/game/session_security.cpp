@@ -1467,7 +1467,7 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
                 memory < 1 || memory > static_cast<std::int64_t>(FileBank::maxCapacity))
                 throw std::runtime_error("Invalid replacement gateway");
             GatewayDefinitions definitions;
-            definitions.load(_security->_resources.read("data/gatewaydefs.txt"));
+            definitions.load(_security->_resources);
             const auto *definition = definitions.find(std::get<std::string>(args[0]));
             if (!definition) definition = &definitions.entries().front();
             gateway.definition = definition->name;

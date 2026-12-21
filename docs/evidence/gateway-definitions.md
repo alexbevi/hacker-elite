@@ -26,20 +26,23 @@ No native execution, annotation or project mutation was performed.
 The native loader clamps negative cost to zero and rewrites one description
 substring. Its formatted integer reads allow whitespace between either coordinate.
 These behaviors do not establish the stricter source parser's validation limits.
-Dynamic data/gateways/*.txt definitions are a separate loader and remain outside
-this slice. Hardware captions, layout rendering and their selected Lua mapping
-remain subsequent work.
+[Additional gateway definitions](gateway-catalogue.md#additional-gateway-definitions)
+reuse the record parser and derive their artwork from the filename.
 
 ## Standalone mapping and adapters
 
 [GatewayDefinitions](../../src/resources/gateway_definitions.h) owns values and
-slot vectors in the resource library. `load(Resources)` requests exactly
-`data/gatewaydefs.txt` through existing loose-file/archive precedence.
-`load(span)` borrows input only during parsing. Both throw on failure; neither
-replaces the old catalog until the complete candidate is valid. Successful reload
+slot vectors in the resource library. The mounted overload loads
+`data/gatewaydefs.txt` and the listed optional definition files through existing
+resource precedence. The byte-span overload parses only the base-table format.
+A failed base-table parse preserves the old catalogue. Successful reload
 invalidates borrowed entries. `find` compares exact name bytes and padding.
+The mounted loader skips malformed or unusable additions and retains the first
+record for each exact model key. The combined list is bounded to 128 records.
+The gameplay catalogue excludes discovered names that cannot be stored as UTF-8
+keys. Resource probes still report the original bytes.
 
-The adapted source format has these intentional restrictions:
+The adapted base-table format has these intentional restrictions:
 
 - One physical heading line, then a nonempty `numgateways N` line with no extra
   fields. Count is 1..128. Blank/ASCII whitespace-only lines between records are
@@ -85,12 +88,14 @@ indices, multi-line groups, zero groups, supported line endings, valid numeric/
 allocation boundaries, malformed labels/numbers/coordinates, truncation,
 duplicates and replacement failure retaining old pointers. The Python probe
 checks REDSHIRT input, hex output and both synthetic dataset manifests, including
-loose/earlier-archive precedence and malformed override failure without fallback.
-Fixtures are authored and require no retail files.
+loose/earlier-archive precedence and malformed base-table override failure.
+The additional-definition cases check nested archive names, loose override,
+exact duplicates, unusable definitions and preserved legacy bytes. Fixtures
+are authored and require no retail files.
 
 Optional Linux and macOS retail dataset reads
 on the macOS host each return ten definitions, ordered indices 0..9, matching
 padded first name and first bandwidth 1. Installed-probe checks run outside the
 checkout. These are data/parser checks, not native gameplay, UI, image or audio
 parity. Hosted Linux/GCC and Windows/MSVC jobs are configured but were not run
-locally. No dynamic definition, purchasing or default hardware behavior is added.
+locally.

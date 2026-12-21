@@ -48,20 +48,23 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     const bool synthetic = retail.empty();
     // Keep offset cases last: native baseOffset survives page and session replacement.
     for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
-                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "scroll", "offset-retained"}) {
+                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "dynamic", "dynamic-custom", "scroll", "offset-retained"}) {
         const std::string test = scenario;
-        if (!synthetic && (test == "bad-image" || test == "scroll" || test == "offset-retained")) continue;
+        const bool dynamic = test == "dynamic", dynamicCustom = test == "dynamic-custom";
+        if (!synthetic && (dynamic || dynamicCustom || test == "bad-image" || test == "scroll" || test == "offset-retained")) continue;
         std::cout << "Checking " << test << std::endl;
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
-        const auto assets = synthetic ? (test == "scroll" ? root / "scroll-resources" : root) : retail;
+        const auto assets = !synthetic ? retail
+                          : dynamic || dynamicCustom ? root / "dynamic-resources"
+                          : test == "scroll" ? root / "scroll-resources" : root;
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(assets),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         const bool custom = test == "custom" || test == "fallback";
         if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
         if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
-            test == "bad-details" || test == "scroll" || test == "rule-error" || test == "exchange-custom")
+            test == "bad-details" || test == "scroll" || test == "rule-error" || test == "exchange-custom" || dynamicCustom)
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -181,6 +184,18 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         }
         if (desktop.buttons().contains(menu))
             throw std::runtime_error(test + ": entry failed: " + desktop.takeError().value_or("no controller error"));
+        if (dynamicCustom) {
+            advance(2000);
+            require(button("changegateway_title 0")->caption == "Authored Gateway  " &&
+                        button("changegateway_title 1")->caption.empty(),
+                    "Custom provider could not select dynamic authored labels independently of stock offers");
+            click("changegateway_title 0");
+            advance(5000);
+            require(button("changegateway_text")->caption == "Authored gateway description." &&
+                        snapshot() == before && diskSnapshot(home) == disk,
+                    "Custom provider lost the dynamic description or introduced state changes");
+            continue;
+        }
         const bool localized = custom || test == "translated" || test == "bad-details";
         const auto picture = button("changegateway_picture")->bounds;
         require(button("changegateway_title 0")->bounds.x == 20 && button("changegateway_title 9")->bounds.y > 300 &&
@@ -228,7 +243,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(button("changegateway_text")->caption == previous &&
                             button("changegateway_title 9")->caption.empty(),
                         "Empty row destroyed selected details");
-            } else if (test != "access") {
+            } else if (test != "access" && !dynamic) {
                 const int selected = custom ? 0 : 9;
                 const auto old = button("changegateway_text")->caption;
                 std::filesystem::path image;
@@ -338,12 +353,22 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(bool(desktop.buttons().get("changegateway_close")), "Reopening did not reach the catalogue");
         key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
         require(bool(desktop.buttons().get(menu->id())), "Positive-speed Escape failed to return");
-        if (test != "default" && test != "exchange-custom") continue;
+        if (test != "default" && test != "exchange-custom" && !dynamic) continue;
 
         advance(1500);
         session.state()->account.balance = 30000;
         click(menu->id());
         click("changegateway_title 1");
+        if (dynamic) {
+            advance(5000);
+            require(button("changegateway_title 1")->caption.find("Authored Gateway") != std::string::npos &&
+                        button("changegateway_title 2")->caption.find("/CPU") != std::string::npos &&
+                        button("changegateway_text")->caption == "Authored gateway description." &&
+                        button("changegateway_stats1")->caption == "Max CPUs : 3\nMax Memory : 40Gq" &&
+                        colorCount({picture.x + 2, picture.y + 2, 195, 135}, {17, 64, 134}) == 195 * 135,
+                    "Dynamic offer lost its name, description, capacity, cost ordering or source thumbnail");
+        }
+        const auto expectedBalance = dynamic ? 22250 : 21250;
         const auto oldGateway = session.state()->gateway;
         const auto orderBase = snapshot();
         click("changegateway_buy");
@@ -372,12 +397,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             continue;
         }
         const auto pending = pendingGatewayExchange(*session.state());
-        require(pending && session.state()->gateway == oldGateway && session.state()->account.balance == 21250 &&
+        require(pending && session.state()->gateway == oldGateway && session.state()->account.balance == expectedBalance &&
                     session.state()->randomSeed == expectedRandom.state() &&
                     session.state()->messages.size() == initialMessages + 1 &&
                     session.state()->messages.back().subject.key.ends_with("ordered.subject"),
                 "Proceed did not publish the quote, RNG, order and order mail together");
         const auto destination = *pending;
+        if (dynamic)
+            require(destination == GatewayExchange{"Authored Gateway  ", 3, 40, 2, 19000},
+                    "Dynamic exchange did not retain its exact key and actual storage, CPU and security limits");
         const auto paid = snapshot();
         click("changegateway_buy");
         const SDL_Rect pendingCancelBounds{215, 380, 100, 15};
@@ -432,8 +460,31 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     installed.state()->gateway.files == oldGateway.files &&
                     installed.state()->gateway.cpus == oldGateway.cpus &&
                     installed.state()->gateway.definitionValue == destination.value &&
-                    installed.state()->account.balance == 21250,
+                    installed.state()->account.balance == expectedBalance,
                 "Restoring a ready order did not install its paid gateway and preserve fitting hardware");
+        if (dynamic) {
+            installed.save(*shared->sessions, *shared->content);
+            GameSession fresh;
+            restore(fresh);
+            require(fresh.state()->gateway.definition == destination.definition &&
+                        fresh.state()->gateway.definitionValue == destination.value,
+                    "Fresh restore lost the installed dynamic gateway");
+            GatewayDefinitions definitions;
+            definitions.load(shared->resources->reader());
+            const auto *definition = definitions.find(fresh.state()->gateway.definition);
+            require(definition && definition->layoutPath() == "graphics/gateway/custom.tif",
+                    "Installed gateway could not resolve its layout artwork");
+            ButtonManager buttons;
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+            GatewayLayout layout(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
+                shared->assets->theme, buttons, messages, fresh, *definition, *shared->resources, now);
+            layout.draw();
+            const auto picture = buttons.get("gateway_picture");
+            const auto cpu = buttons.get("gateway_cpu 2");
+            require(picture && picture->bounds.w == 200 && picture->bounds.h == 140 &&
+                        cpu && cpu->bounds.x == picture->bounds.x + 5 && cpu->bounds.y == picture->bounds.y + 6,
+                    "Installed gateway layout lost its source dimensions or CPU slot placement");
+        }
         auto downgrade = *installed.state();
         downgrade.gateway.readyExchange = GatewayExchange{oldGateway.definition, 1, 16, 0, 15000};
         downgrade.gateway.cpus = {100, 20, 80};

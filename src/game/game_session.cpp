@@ -334,7 +334,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     GatewayValueSource gatewayValue;
     if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
         GatewayDefinitions definitions;
-        definitions.load(read.read("data/gatewaydefs.txt"));
+        definitions.load(read);
         const auto *definition = definitions.find(key);
         if (!definition) throw std::runtime_error("Current gateway definition is unavailable");
         return std::int32_t(definition->cost);
