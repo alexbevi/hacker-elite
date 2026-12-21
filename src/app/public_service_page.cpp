@@ -670,13 +670,14 @@ struct PublicServicePage::State {
             return;
         }
         const std::array paths{"menuscreenoption.tif","menuscreenoption_h.tif","menuscreenoption_c.tif"};
-        for (unsigned i=0;i<paths.size();++i) {
-            auto image=decodeTiff(shared.resources->read("graphics/"+std::string(paths[i])),paths[i]);image.setAlpha(.85f);
-            images[i]=std::make_unique<ImageTexture>(renderer,image);
-        }
-        if(administration) {
-            auto dimmed=decodeTiff(shared.resources->read("graphics/menuscreenoption.tif"),"menuscreenoption.tif");
-            dimmed.setAlpha(.5f);images[3]=std::make_unique<ImageTexture>(renderer,dimmed);
+        for (unsigned i = 0; i < paths.size(); ++i) {
+            auto image = decodeTiff(shared.resources->read("graphics/" + std::string(paths[i])), paths[i]);
+            image.setAlpha(.85f);
+            images[i] = std::make_unique<ImageTexture>(renderer, image);
+            if (i == 0 && administration && !administrationAccess->logsPermitted) {
+                image.setAlpha(.5f);
+                images[3] = std::make_unique<ImageTexture>(renderer, image);
+            }
         }
         controls.add("menuscreeninterface",{0,0,0,0});
         const bool stockMarket = kind == PublicServiceKind::StockMarket;
@@ -1782,7 +1783,8 @@ void PublicServicePage::draw() {
     } else for(unsigned i=0;i<s.rows.size();++i) {
         const auto &icon=s.icons[i];
         if(icon->bounds.x>=0) {check(SDL_SetRenderClipRect(&s.renderer,&icon->bounds));
-            const auto image=s.administration && i==(s.kind==PublicServiceKind::Bank?1U:0U) && !s.administrationAccess->logsPermitted?3U:static_cast<unsigned>(s.buttons.state(icon));
+            const bool dimmedLogs = s.images[3] && i == (s.kind == PublicServiceKind::Bank ? 1U : 0U);
+            const auto image = dimmedLogs ? 3U : static_cast<unsigned>(s.buttons.state(icon));
             s.images[image]->draw(icon->bounds.x,icon->bounds.y,ImageDrawMode::Opaque);}
         if(s.rows[i]->bounds.x>=0)s.painter.draw(positioned(s.text[2+i],s.rows[i]->bounds));
     }
