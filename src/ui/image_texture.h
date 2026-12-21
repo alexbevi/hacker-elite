@@ -37,6 +37,9 @@ private:
     int _height;
     ImageSampling _sampling;
     TexturePurpose _purpose;
+    mutable SDL_BlendMode _blend = SDL_BLENDMODE_INVALID;
+    mutable Rgb _tint{255, 255, 255};
+    mutable std::uint8_t _opacity = 255;
 };
 
 } // namespace HackerElite

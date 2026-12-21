@@ -47,9 +47,9 @@ attenuate ink by a native current-color alpha: FTGL disabled blending there.
 SDL's destination-alpha behavior remains the limitation documented for
 [image presentation](image-presentation.md).
 
-ImageTexture now accepts an optional RGB tint. Each draw sets its tint, defaulting
-to white, so color changes and following ordinary image draws do not inherit
-stale modulation. SDL's [color modulation contract](https://wiki.libsdl.org/SDL3/SDL_SetTextureColorMod)
+ImageTexture owns its SDL texture and tracks blend mode, tint and opacity.
+It updates each setting only when it changes. Draws default to white tint and
+full opacity, including after a tinted or faded draw. SDL's [color modulation contract](https://wiki.libsdl.org/SDL3/SDL_SetTextureColorMod)
 applies to the copied source RGB. Using white glyph samples yields the requested
 RGB directly; the mask remains binary. Every SDL operation that can fail is
 checked. Unsupported modulation reports an error rather than a silent fallback.

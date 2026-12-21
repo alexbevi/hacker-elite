@@ -75,6 +75,18 @@ void run(bool native) {
     pixel(*frame, 0, 3, {0, 0, 200});
 
     clear(*renderer);
+    texture.draw(0, 0, HackerElite::ImageDrawMode::Blend, {0, 255, 255}, 0);
+    texture.draw(2, 0, HackerElite::ImageDrawMode::Blend, {0, 255, 255});
+    texture.draw(0, 2, HackerElite::ImageDrawMode::Blend);
+    texture.draw(2, 2, HackerElite::ImageDrawMode::Blend);
+    check(SDL_FlushRenderer(renderer.get()));
+    frame = readFrame(*renderer);
+    pixel(*frame, 0, 0, {0, 0, 200});
+    pixel(*frame, 2, 0, {0, 25, 100}, 1);
+    pixel(*frame, 0, 2, {50, 25, 100}, 1);
+    pixel(*frame, 2, 2, {50, 25, 100}, 1);
+
+    clear(*renderer);
     const SDL_Rect clip{1, 1, 1, 1};
     check(SDL_SetRenderClipRect(renderer.get(), &clip));
     texture.draw(0, 0, HackerElite::ImageDrawMode::Opaque);

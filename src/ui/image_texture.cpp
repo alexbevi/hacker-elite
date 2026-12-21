@@ -59,9 +59,21 @@ void ImageTexture::draw(int x, int y, int width, int height, ImageDrawMode mode,
     if (width<=0 || height<=0) throw std::invalid_argument("Image draw dimensions must be positive");
     // Native DrawBlend uses source alpha even when TIFF colour samples are associated.
     const auto blend = mode == ImageDrawMode::Blend ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE;
-    checkSdl(SDL_SetTextureBlendMode(_texture.get(), blend), "Set image blending");
-    checkSdl(SDL_SetTextureColorMod(_texture.get(), tint.r, tint.g, tint.b), "Set image tint");
-    checkSdl(SDL_SetTextureAlphaMod(_texture.get(), opacity), "Set image opacity");
+    if (_blend != blend) {
+        checkSdl(SDL_SetTextureBlendMode(_texture.get(), blend), "Set image blending");
+        _blend = blend;
+    }
+
+    if (_tint.r != tint.r || _tint.g != tint.g || _tint.b != tint.b) {
+        checkSdl(SDL_SetTextureColorMod(_texture.get(), tint.r, tint.g, tint.b), "Set image tint");
+        _tint = tint;
+    }
+
+    if (_opacity != opacity) {
+        checkSdl(SDL_SetTextureAlphaMod(_texture.get(), opacity), "Set image opacity");
+        _opacity = opacity;
+    }
+
     const SDL_FRect destination{static_cast<float>(x), static_cast<float>(y),
                                static_cast<float>(width), static_cast<float>(height)};
     checkSdl(SDL_RenderTexture(_renderer, _texture.get(), nullptr, &destination), "Draw image");
