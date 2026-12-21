@@ -52,18 +52,19 @@ std::vector<Input> inputs(const SessionState &model) {
         if (std::find(order.begin(), order.end(), address) == order.end())
             order.push_back(address);
     for (const auto &host : model.hosts)
-        if (std::find(order.begin(), order.end(), host.address) == order.end())
-            order.push_back(host.address);
+        if (host.display > 2 || host.location.x < 0 || host.location.x >= 594 || host.location.y < 0 ||
+            host.location.y >= 315)
+            throw std::runtime_error("Invalid expanded map location");
     std::set<std::string_view, std::less<>> references;
     for (const auto &message : model.messages)
         references.insert(message.links.begin(), message.links.end());
     for (const auto &mission : model.missions)
         references.insert(mission.links.begin(), mission.links.end());
     std::vector<Input> result;
+    result.reserve(order.size());
     for (const auto &address : order) {
         const auto *host = model.findHost(address);
-        if (!host || host->display > 2 || host->location.x < 0 || host->location.x >= 594 || host->location.y < 0 ||
-            host->location.y >= 315)
+        if (!host)
             throw std::runtime_error("Invalid expanded map location");
         result.push_back({address, host->location, host->name, host->owner, host->display, address == "127.0.0.1",
                           std::find(model.links.begin(), model.links.end(), address) != model.links.end(),
