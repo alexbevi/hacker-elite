@@ -11,6 +11,7 @@
 #include <hb-ft.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -57,6 +58,7 @@ struct Font::Impl {
     std::unique_ptr<std::remove_pointer_t<FT_Face>, decltype(&FT_Done_Face)> face{nullptr, FT_Done_Face};
     std::unique_ptr<hb_font_t, decltype(&hb_font_destroy)> shaper{nullptr, hb_font_destroy};
     FontMetrics metrics{};
+    std::array<FT_UInt, 256> byteIndices;
     std::unordered_map<FT_UInt, Glyph> glyphs;
     std::size_t maskBytes = 0;
 
@@ -77,9 +79,17 @@ struct Font::Impl {
         check(FT_Set_Char_Size(face.get(), 0, points * 64, dpi, dpi), "Set font size");
         const auto &size = face->size->metrics;
         metrics = {points, dpi, size.x_ppem, size.y_ppem, pixels(size.ascender), pixels(size.descender), pixels(size.height)};
+        for (std::size_t i = 0; i < byteIndices.size(); ++i)
+            byteIndices[i] = FT_Get_Char_Index(face.get(), i);
         loadGlyph(0);
         HE_DEBUG(2, Debug::Component::Graphics, "Font prepared family=%s points=%u dpi=%u ppem=%ux%u",
                  face->family_name ? face->family_name : "unknown", points, dpi, size.x_ppem, size.y_ppem);
+    }
+
+    FT_UInt glyphIndex(char32_t codepoint) const {
+        if (codepoint < byteIndices.size())
+            return byteIndices[codepoint];
+        return FT_Get_Char_Index(face.get(), codepoint);
     }
 
     const Glyph &loadGlyph(FT_UInt index) {
@@ -132,7 +142,7 @@ FontCoverageError::FontCoverageError(ByteRange range)
 
 const Glyph &Font::glyph(char32_t codepoint) const {
     validateCodepoint(codepoint);
-    return _impl->loadGlyph(FT_Get_Char_Index(_impl->face.get(), codepoint));
+    return _impl->loadGlyph(_impl->glyphIndex(codepoint));
 }
 
 const Glyph &Font::glyphByIndex(std::uint32_t index) const {
@@ -272,8 +282,8 @@ ShapedRun Font::shapeRangeImpl(const ShapingText &context, std::size_t first, st
 float Font::kerning(char32_t left, char32_t right) const {
     validateCodepoint(left);
     validateCodepoint(right);
-    const auto leftIndex = FT_Get_Char_Index(_impl->face.get(), left);
-    const auto rightIndex = FT_Get_Char_Index(_impl->face.get(), right);
+    const auto leftIndex = _impl->glyphIndex(left);
+    const auto rightIndex = _impl->glyphIndex(right);
     FT_Vector offset{};
     if (leftIndex && rightIndex && FT_HAS_KERNING(_impl->face))
         check(FT_Get_Kerning(_impl->face.get(), leftIndex, rightIndex, FT_KERNING_UNFITTED, &offset), "Read font kerning");
