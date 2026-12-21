@@ -411,6 +411,28 @@ private:
     bool _retired = false;
     LanNavigation _lanNavigation = LanNavigation::Keep;
 };
+class SessionRankings {
+public:
+    SessionRankings(SessionRankings &&other) noexcept
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
+          _principal(std::move(other._principal)), _route(std::move(other._route)), _seed(other._seed),
+          _standings(std::move(other._standings)) {}
+    const AgentRankings &standings() const { return _standings; }
+
+private:
+    friend class GameSession;
+    SessionRankings(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
+                    RemotePrincipal principal, std::vector<std::string> route, SessionRandomState seed)
+        : _owner(owner), _revision(revision), _epoch(epoch), _principal(std::move(principal)),
+          _route(std::move(route)), _seed(seed) {}
+
+    const GameSession *_owner;
+    std::uint64_t _revision, _epoch;
+    RemotePrincipal _principal;
+    std::vector<std::string> _route;
+    SessionRandomState _seed;
+    AgentRankings _standings;
+};
 // One prepared removal. The borrowed session outlives it; moves consume the old
 // handle. No live state changes until commit, and commit never reevaluates Lua.
 class SessionLinkRemoval {
@@ -718,6 +740,8 @@ public:
     // scope, or a retired/cancelled authentication rule.
     const RemotePrincipal *remotePrincipal();
     bool permitsRemote(RemoteOperation operation);
+    SessionRankings prepareRankings();
+    void commitRankings(SessionRankings &rankings);
     // Resolve the authenticated login record's account at the connected bank.
     // Finance's selected current account is never changed by this read.
     std::optional<RemoteBankAccount> remoteBankAccount();

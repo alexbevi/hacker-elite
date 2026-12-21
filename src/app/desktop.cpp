@@ -1009,6 +1009,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     else if (operation == RemoteOperation::ReadRankings &&
              _computer->isMainMenu() && destination() == Destination::InternalServices) {
         _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
+        _nextRemoteAccess->grantEpoch = _session->remoteAccessEpoch();
         _effect = Effect::Rankings;
     } else if (operation == RemoteOperation::ReadCampaignVersions &&
              _computer->isMainMenu() && destination() == Destination::InternalServices &&
@@ -2131,30 +2132,22 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    std::optional<AgentRankings> standings;
-    std::optional<SessionRandomState> standingsSeed;
-    std::vector<std::string> standingsRoute;
-    const auto revision = _session->revision(), grant = _session->remoteAccessEpoch();
+    std::optional<SessionRankings> rankings;
     if (entry == RemoteComputerPage::Entry::Rankings) {
-        if (!fromMenu || !_computer->isMainMenu() || !_session->permitsRemote(RemoteOperation::ReadRankings))
+        if (!fromMenu || !_computer->isMainMenu())
             throw std::logic_error("Rankings require the current authenticated menu");
-        const auto &source = *_session->state();
-        standingsSeed = source.randomSeed;
-        standingsRoute = source.route;
-        standings = prepareAgentRankings(*_shared->content, source);
+        rankings.emplace(_session->prepareRankings());
     }
     auto next=std::make_unique<RemoteComputerPage>(*_renderer,*_shared,_buttons,_messages,*_session,
         connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,_nextRemoteAccess,entry,
-        standings ? &*standings : nullptr);
+        rankings ? &rankings->standings() : nullptr);
     next->draw();
-    if (standings) {
+    if (rankings) {
         const auto *principal = _session->remotePrincipal();
         if (!live() || !principal || _nextRemoteAccess->principal != *principal ||
-            !_session->permitsRemote(RemoteOperation::ReadRankings) || revision != _session->revision() ||
-            grant != _session->remoteAccessEpoch() || _session->state()->route != standingsRoute ||
-            _session->state()->randomSeed != *standingsSeed)
+            _nextRemoteAccess->grantEpoch != _session->remoteAccessEpoch())
             throw std::logic_error("Rankings changed before publication");
-        _session->state()->randomSeed = standings->random;
+        _session->commitRankings(*rankings);
     }
     if (connection) {
         _session->commitConnection(connection->change);

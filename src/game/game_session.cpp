@@ -1011,6 +1011,26 @@ bool GameSession::permitsRemote(RemoteOperation operation) {
     (void)remoteOperationName(operation);
     return remotePrincipal() && permitsRemote(*_remoteAccess, operation);
 }
+SessionRankings GameSession::prepareRankings() {
+    if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content))
+        throw std::logic_error("Rankings require a live session");
+    const auto *principal = remotePrincipal();
+    if (!principal || !permitsRemote(*_remoteAccess, RemoteOperation::ReadRankings))
+        throw std::logic_error("Rankings require the current authenticated menu");
+    SessionRankings rankings(this, _revision, _accessEpoch, *principal, _state->route, _state->randomSeed);
+    rankings._standings = prepareAgentRankings(*_security->_content, *_state);
+    return rankings;
+}
+void GameSession::commitRankings(SessionRankings &rankings) {
+    if (rankings._owner != this || !_state || !_state->bootComplete || rankings._revision != _revision ||
+        rankings._epoch != _accessEpoch || rankings._route != _state->route || rankings._seed != _state->randomSeed)
+        throw std::logic_error("Rankings changed before publication");
+    const auto *principal = remotePrincipal();
+    if (!principal || *principal != rankings._principal || !permitsRemote(*_remoteAccess, RemoteOperation::ReadRankings))
+        throw std::logic_error("Rankings changed before publication");
+    _state->randomSeed = rankings._standings.random;
+    rankings._owner = nullptr;
+}
 bool GameSession::permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation) {
     (void)remoteOperationName(operation);
     if (!currentAuthentication(authentication) || !_authentication || !_authentication->checkActive())

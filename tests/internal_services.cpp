@@ -1483,6 +1483,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto restored = shared->sessions->load(profile, *shared->content);
             require(restored && restored->state.randomSeed == beforeLeader,
                     "Save/reload lost the post-Rankings random stream");
+            auto stale = session.prepareRankings();
+            SessionRandom later(beforeLeader);
+            later.draw(0, INT32_MAX);
+            session.state()->randomSeed = later.state();
+            bool rejected = false;
+            try {
+                session.commitRankings(stale);
+            } catch (const std::logic_error &) {
+                rejected = true;
+            }
+            require(rejected && session.state()->randomSeed == later.state(),
+                    "Stale Rankings publication replaced a newer random seed");
             continue;
         }
         if (testMachine && std::string_view(scenario) == "default") {
