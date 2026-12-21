@@ -13,9 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Reduce duplication
 
-- **Revelation Tracker.** Remove the [window's](../src/ui/revelation_tracker_window.cpp)
-  dependency on application login data. Supply the report separately from the
-  controls. Check missing, empty and changing reports, close and selection.
 - **Script failures.** Preserve typed failures through [person records](../src/game/person_record.cpp)
   and registration. Then carry failure categories through the
   [Lua bridge](../src/scripts/detail/context.h) independently of diagnostic text.

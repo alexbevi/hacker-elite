@@ -4,6 +4,21 @@
 #include <algorithm>
 
 namespace HackerElite {
+std::optional<RevelationTrackerReport> sessionRevelationTrackerReport(const SessionState &state) {
+    if (!state.plotInfections)
+        return std::nullopt;
+
+    RevelationTrackerReport report;
+    report.hasTrackedAddresses = !state.plotInfections->empty();
+    report.infections.reserve(state.plotInfections->size());
+    for (const auto &address : *state.plotInfections) {
+        const auto *computer = state.findComputer(address);
+        if (computer && computer->revelationVersion > 0.0f)
+            report.infections.push_back({address, computer->revelationDate});
+    }
+    return report;
+}
+
 std::string_view sessionHudLocation(const SessionState &state) {
     if (state.route.empty())
         return {};

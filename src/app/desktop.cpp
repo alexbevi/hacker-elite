@@ -4475,8 +4475,10 @@ void Desktop::presentAgentDirectory(TaskHandle task) {
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentRevelationTracker(TaskHandle task, std::uint32_t now) {
+    if (!_shared->resources) throw std::logic_error("Revelation Tracker requires a live task and resources");
     _revelationTrackers.push_back(std::make_unique<RevelationTrackerWindow>(
-        *_renderer, *_shared, _buttons, _messages, *_session, task, now));
+        *_renderer, _shared->data, _shared->content->catalogs(), _shared->locale, _shared->assets->fonts,
+        _shared->assets->theme, *_shared->resources, _buttons, _messages, *_session, task, now, _shared->localized));
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {

@@ -3,6 +3,7 @@
 
 #include "game/session_text.h"
 #include <cstdint>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -27,6 +28,19 @@ struct HudNotificationState {
     std::vector<Message> messages;
     std::vector<Mission> missions;
 };
+
+struct RevelationTrackerReport {
+    struct Infection {
+        std::string address;
+        std::optional<std::uint32_t> date;
+        bool operator==(const Infection &) const = default;
+    };
+    std::vector<Infection> infections;
+    bool hasTrackedAddresses = false;
+    bool operator==(const RevelationTrackerReport &) const = default;
+};
+
+std::optional<RevelationTrackerReport> sessionRevelationTrackerReport(const SessionState &state);
 
 std::string_view sessionHudLocation(const SessionState &state);
 HudHeaderState sessionHudHeader(const SessionState &state);

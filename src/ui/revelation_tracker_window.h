@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "game/session_hud_state.h"
 #include "game/task_registry.h"
 #include "ui/public_server_controls.h"
 #include "ui/scroll_text.h"
 
 namespace HackerElite {
-struct CatalogLoginData;
 class GameSession;
 
 class RevelationTrackerWindow {
 public:
-    RevelationTrackerWindow(SDL_Renderer &renderer, const CatalogLoginData &shared,
+    RevelationTrackerWindow(SDL_Renderer &renderer, const IcuData &data, const CatalogSet &catalogs,
+                            std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources,
                             ButtonManager &buttons, MessageBox &messages, GameSession &session,
-                            TaskHandle task, std::uint32_t now);
+                            TaskHandle task, std::uint32_t now, bool localized);
 
     TaskHandle task() const { return _task; }
     bool active() const;
@@ -23,19 +24,11 @@ public:
     void raise();
 
 private:
-    struct Infection {
-        std::string address;
-        std::optional<std::uint32_t> date;
-        bool operator==(const Infection &) const = default;
-    };
+    CatalogSelection caption(std::string_view key) const;
 
-    struct Report {
-        std::vector<Infection> infections;
-        bool hasTrackedAddresses = false;
-        bool operator==(const Report &) const = default;
-    };
-
-    const CatalogLoginData &_shared;
+    const CatalogSet &_catalogs;
+    std::string _locale;
+    bool _reference;
     GameSession &_session;
     TaskHandle _task;
     const std::uint32_t _listeningUntil;
@@ -44,7 +37,7 @@ private:
     RemoteTextPainter _painter;
     std::vector<std::pair<RemoteText, std::shared_ptr<Button>>> _labels;
     std::unique_ptr<ScrollText> _text;
-    std::optional<Report> _displayed;
+    std::optional<RevelationTrackerReport> _displayed;
     bool _listening = true, _closeRequested = false;
 };
 } // namespace HackerElite
