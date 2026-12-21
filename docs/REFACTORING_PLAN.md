@@ -13,9 +13,6 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Separate game mechanisms
 
-- **Population.** Replace the nested behavior selection in [world creation](../src/game/company_world.cpp) with
-  explicit domain selection. Narrow each factory's inputs. Check opening order,
-  existing-world preservation, generated records and final RNG state.
 - **Saves.** Extract [version selection](../src/game/session_record.cpp) by
   domain. Check combinations of features, exact encoded versions, legacy
   round trips and malformed-record rejection before separating codecs.
