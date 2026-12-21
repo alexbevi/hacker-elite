@@ -128,12 +128,32 @@ and references. Saved gameplay fingerprints are diagnostic. The active selection
 owns live rules. Ghidra establishes native behavior, not the meaning of a new
 modding API. Define that API explicitly from the recovered use case.
 
+## C++ design and readability
+
+- Follow local naming and layout. Use C++20, standard containers and RAII.
+  Prefer values and unique ownership. Make the lifetime of a borrow clear.
+  Keep temporary work local so failure and cancellation discard it together.
+- Give each state transition one owner. Views request changes through checked
+  session operations. Pass the data a view needs and retain only what must
+  survive the call. Preserve snapshots needed for rollback or asynchronous work.
+- Prefer composition. Use a small virtual interface when callers can treat
+  implementations alike. Share a mechanism directly when only the inputs vary.
+  Avoid parallel lists of types, speculative factories and global service locators.
+- Keep typed requests typed across C++ boundaries. Group related inputs so
+  callers cannot accidentally combine incompatible modes. Keep strings at
+  catalog, script, storage and other protocol boundaries.
+- Write one meaningful statement per line. Separate logical steps with blank
+  lines and keep a guard next to the work it protects. Prefer named operations
+  to nested ternaries and long callbacks with implicit captures. Preserve typed
+  failures when adding context.
+- During review, trace one operation from input through publication and cleanup.
+  If adding a peer requires editing several unrelated switches or cleanup lists,
+  look for a missing owner. Introduce an abstraction only for a concrete caller
+  or repeated policy. Avoid unrelated formatting churn and compatibility
+  frameworks for other engines.
+
 ## Code and content
 
-- Follow the layout and naming of the touched module. Use C++20, standard
-  containers and RAII. Prefer values and unique ownership; document borrowed
-  lifetimes. Add an abstraction when a real boundary or duplicated policy needs
-  it. Avoid a compatibility framework for another engine.
 - Keep platform and library details out of game rules. Expose narrow script
   operations with explicit inputs and outcomes. Scripts request state changes
   through validated C++ operations and use the session clock and RNG.

@@ -22,6 +22,11 @@ listening observations separately. During development, run only local macOS
 checks under the [verification policy](../ARCHITECTURE.md#development-verification)
 and [test-selection policy](TESTING.md).
 
+## Maintenance
+
+The [C++ refactoring plan](REFACTORING_PLAN.md) lists the next ownership and
+readability changes and the behavior each must preserve.
+
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
