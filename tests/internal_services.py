@@ -119,11 +119,14 @@ def variants(root, base, test_machine=False):
     folder = root / "password-trace-custom"
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
-    manifest["requires"].append("world-security-v10")
-    declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.security"])
-    declaration["script"] = "scripts/flow.lua"
-    manifest["behaviors"] = {"security": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.security": "security"}
+    manifest["requires"] += ["world-security-v10", "caught-immediate-v2"]
+    manifest["behaviors"] = {}
+    manifest["replacements"] = {}
+    for target, name in (("world.security", "security"), ("world.caught-immediate", "caught-immediate")):
+        declaration = copy.deepcopy(model["behaviors"][target])
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"][name] = declaration
+        manifest["replacements"][f"org.hackerelite.base:{target}"] = name
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text(practice)
     for name, messages in [

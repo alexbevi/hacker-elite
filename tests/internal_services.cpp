@@ -208,13 +208,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                           SessionRandom(12345));
         state.bootComplete = true;
         state.speed = 1;
-        if (logs) {
+        if (logs || tracing || caughtTracker) {
             state.companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
                 {address, "Uplink Test Machine", "Uplink", {0,30,1,{{4,1}}}, 30, true, true,
                     Test::accountRecords({{"admin","rosebud",1}})}}};
             state.initializedWorld.emplace();
             state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkTest,address);
             std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
+            if (tracing || caughtTracker) {
+                // The initialized roles also require a canonical store for the tool purchase.
+                constexpr auto store = "128.185.0.8";
+                state.companyWorld->computers.push_back(
+                    {store, "Uplink Internal Services System", "Uplink", {0, 5, 9, {{1, 5}, {2, 5}, {4, 5}}},
+                     300, true, true, Test::accountRecords({{profile.registration.name, std::string(secret), 5}})});
+                state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, store);
+                std::ranges::find(state.hosts, store, &SessionHost::address)->targetable = false;
+            }
         }
         if (administration) {
             state.companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
@@ -886,6 +895,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 expectedState.randomSeed = model.randomSeed;
                 expectedState.worldNextUpdate =
                     WorldSecurity(*shared->content).idle(model.date, expectedState.worldNextUpdate);
+                auto expectedTarget = std::ranges::find(expectedState.companyWorld->computers, address,
+                                                        &SessionComputer::address);
+                require(expectedTarget != expectedState.companyWorld->computers.end() && expectedTarget->logs,
+                        "Caught fixture has no canonical target log bank");
+                expectedTarget->logs->append({model.date, expectedState.route[routeSize - 2], "PLAYER", 3, 0, {}});
                 expectedState.connected = false;
                 expectedState.route.resize(1);
                 const auto caught = encodeSessionRecord(model, *shared->content);
