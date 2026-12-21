@@ -105,10 +105,10 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
     }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     bool remote() const { return source != Source::Saved; }
-    SessionState *live() const {
+    const SessionState *live() const {
         if (stopped() || !started)
             return nullptr;
-        auto *model = session->state();
+        const auto *model = session->state();
         return model && session->revision() == revision && model->profile.registration.name == agent &&
                        model->profile.gateway == gateway && (source == Source::Saved ||
                            (model->connected && !model->obituary && model->route == route && session->remoteAccessEpoch() == epoch))
@@ -409,7 +409,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             const auto *host = live()->findHost(clicked.address);
             if (!host || host->display > 2)
                 throw std::runtime_error("Clicked link host is unavailable");
-            auto &model = *live();
+            const auto &model = *live();
             if (action == LinkAction::Connect)
                 pending = clicked;
             else if (action == LinkAction::Store) {
@@ -438,13 +438,12 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 publish(std::move(addresses), std::move(selected), std::move(value), rowOffset, index,
                         std::move(prepared), &*removal);
             } else if (action == LinkAction::Display) {
-                const auto display = (host->display + 1) % 3;
-                auto host = std::find_if(model.hosts.begin(), model.hosts.end(),
-                                         [&](const auto &h) { return h.address == clicked.address; });
-                const auto tip = displayTips[display];
-                controls[index][2]->tooltip = tip;
+                const auto expectedDisplay = host->display;
+                const auto display = (expectedDisplay + 1) % 3;
+                auto tip = displayTips[display];
                 buttons->requestTooltip(tip, now);
-                host->display = display;
+                session->setHostDisplay(clicked.address, revision, expectedDisplay, display);
+                controls[index][2]->tooltip.swap(tip);
                 rows[index].display = display;
             }
         } catch (const std::exception &why) {

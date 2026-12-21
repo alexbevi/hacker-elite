@@ -1250,6 +1250,16 @@ std::int32_t GameSession::bankLoanRate(std::int32_t loan) {
     if (!_state || !_security) throw std::logic_error("Loan terms require an active session");
     return _security->_loanTerms.annualRate(loan);
 }
+void GameSession::setHostDisplay(std::string_view address, std::uint64_t revision, unsigned expectedDisplay,
+                                 unsigned display) {
+    if (!_state || !_state->bootComplete || _state->obituary || revision != _revision ||
+        expectedDisplay > 2 || display > 2)
+        throw std::runtime_error("Host display change requires a current session and display mode");
+    const auto host = std::ranges::find(_state->hosts, address, &SessionHost::address);
+    if (host == _state->hosts.end() || host->display != expectedDisplay)
+        throw std::runtime_error("Host display changed before publication");
+    host->display = display;
+}
 std::optional<SessionLinkRemoval> GameSession::prepareLinkRemoval(std::size_t index, std::string_view address) {
     if (!_state || !_state->bootComplete || !_linkPolicy || index >= _state->links.size() ||
         _state->links[index] != address || !_state->findHost(address))

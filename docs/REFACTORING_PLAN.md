@@ -13,7 +13,7 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Separate game mechanisms
 
-- **Session ownership.** Route host display and map edits through checked session
-  operations. Give remote pages that only observe the session a read-only
+- **Session ownership.** Route [map edits](../src/ui/expanded_map.cpp) through
+  checked session operations. Give remote observers a read-only session
   borrow. Check that replacement and cancellation retire callbacks and that
   failed preparation leaves the accepted world unchanged.

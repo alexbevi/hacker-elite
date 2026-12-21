@@ -306,10 +306,12 @@ transient C++ values, not serialized objects or a new Lua userdata API.
 
 Links owns literal ASCII-folded name matching, filtering, full/filtered order,
 row and thumb offsets, scrolling, editing/IME, display cycling, connect intents
-and dialogs in C++. It preflights candidate names/rows/captions before game commit;
-remaining publication uses swaps and bounded widget updates. Denial and failed
-preparation preserve live links and accepted rows. UI-only failure does not
-cancel the game rule. Native two-pass deletion refresh and separate row/thumb
+and dialogs in C++. Links prepares captions and tooltips before changing the
+world. For display changes, `GameSession::setHostDisplay` checks the revision,
+host address and previous mode before updating the host. The view then updates
+its row and control tooltip. Denial and failed preparation preserve live links
+and accepted rows. UI failure leaves the game rule active.
+Native two-pass deletion refresh and separate row/thumb
 behavior remain, along with shared modal/pause/map/lifetime guards. Fixed captions
 resolve through CatalogSet; producer-owned host names retain their authority.
 

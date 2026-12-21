@@ -195,11 +195,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto otherBefore = encodeSessionRecord(*other.state(), *shared->content);
             rejects([&] { other.commitLinkRemoval(*foreign); });
             require(encodeSessionRecord(*other.state(), *shared->content) == otherBefore, "Foreign candidate changed a session");
+            const auto address = session.state()->links[0];
+            const auto beforeDisplay = session.state()->findHost(address)->display;
+            const auto revision = session.revision();
+            const auto displayBefore = encodeSessionRecord(*session.state(), *shared->content);
+            const auto nextDisplay = (beforeDisplay + 1) % 3;
+            rejects([&] { session.setHostDisplay(address, revision, nextDisplay, (beforeDisplay + 2) % 3); });
+            require(encodeSessionRecord(*session.state(), *shared->content) == displayBefore,
+                    "Mismatched display mode mutated the live session");
             auto reset = session.prepareLinkRemoval(0, session.state()->links[0]);
             session.reset();
             rejects([&] { session.commitLinkRemoval(*reset); });
             auto token = std::make_shared<std::atomic_bool>(false);
             prepare(*shared, session, token);
+            const auto *replacementHost = session.state()->findHost(address);
+            const auto &replacementLinks = session.state()->links;
+            require(replacementHost && replacementHost->display == beforeDisplay &&
+                        std::ranges::find(replacementLinks, address) != replacementLinks.end(),
+                    "Replacement is missing the saved link with the original display mode");
+            const auto replacement = encodeSessionRecord(*session.state(), *shared->content);
+            rejects([&] { session.setHostDisplay(address, revision, beforeDisplay, nextDisplay); });
+            require(encodeSessionRecord(*session.state(), *shared->content) == replacement,
+                    "Stale display request mutated the replacement session");
             auto cancelled = session.prepareLinkRemoval(0, session.state()->links[0]);
             const auto active = encodeSessionRecord(*session.state(), *shared->content);
             token->store(true);

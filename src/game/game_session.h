@@ -845,6 +845,7 @@ public:
         const ContentSet &content, ScriptCancellation cancellation = {});
     void commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
                                 ScriptCancellation cancellation = {});
+    void setHostDisplay(std::string_view address, std::uint64_t revision, unsigned expectedDisplay, unsigned display);
     // Null means denied. Unknown/stale saved identity rejects before rule execution.
     std::optional<SessionLinkRemoval> prepareLinkRemoval(std::size_t index, std::string_view address);
     // Recheck owner/revision/full saved list before one no-throw swap. Stale,
