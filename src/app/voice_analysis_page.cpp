@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/voice_analysis_page.h"
+#include "ui/render_state.h"
 #include "game/high_security.h"
 #include "ui/caption_reveal.h"
 #include "ui/image_texture.h"
@@ -19,25 +20,6 @@ struct Commit final : VoiceAnalyserCommit {
     Commit(std::function<bool()> v, std::function<void()> f) : valid(std::move(v)), operation(std::move(f)) {}
     bool current() const noexcept override { return valid(); }
     void publish() noexcept override { operation(); }
-};
-struct RenderState {
-    SDL_Renderer &renderer;
-    SDL_Rect clip{};
-    bool clipped;
-    SDL_BlendMode blend;
-    float r, g, b, a;
-    explicit RenderState(SDL_Renderer &value) : renderer(value), clipped(SDL_RenderClipEnabled(&value)) {
-        check(SDL_GetRenderClipRect(&renderer, &clip));
-        check(SDL_GetRenderDrawBlendMode(&renderer, &blend));
-        check(SDL_GetRenderDrawColorFloat(&renderer, &r, &g, &b, &a));
-    }
-    ~RenderState() {
-        SDL_SetRenderClipRect(&renderer, clipped ? &clip : nullptr);
-        SDL_SetRenderDrawBlendMode(&renderer, blend);
-        SDL_SetRenderDrawColorFloat(&renderer, r, g, b, a);
-    }
-    RenderState(const RenderState &) = delete;
-    RenderState &operator=(const RenderState &) = delete;
 };
 } // namespace
 struct VoiceAnalysisPage::State {

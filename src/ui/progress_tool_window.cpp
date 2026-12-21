@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/progress_tool_window.h"
+#include "ui/render_state.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -21,25 +22,6 @@ struct Caption {
     CaptionReveal reveal;
     std::optional<TextBox> shaped;
     Caption(const IcuData &data, std::string text) : reveal(data, std::move(text)) {}
-};
-struct RenderState {
-    SDL_Renderer &renderer;
-    SDL_Rect clip{};
-    bool clipped;
-    SDL_BlendMode blend;
-    float r, g, b, a;
-    explicit RenderState(SDL_Renderer &value) : renderer(value), clipped(SDL_RenderClipEnabled(&value)) {
-        check(SDL_GetRenderClipRect(&renderer, &clip));
-        check(SDL_GetRenderDrawBlendMode(&renderer, &blend));
-        check(SDL_GetRenderDrawColorFloat(&renderer, &r, &g, &b, &a));
-    }
-    ~RenderState() {
-        SDL_SetRenderClipRect(&renderer, clipped ? &clip : nullptr);
-        SDL_SetRenderDrawBlendMode(&renderer, blend);
-        SDL_SetRenderDrawColorFloat(&renderer, r, g, b, a);
-    }
-    RenderState(const RenderState &) = delete;
-    RenderState &operator=(const RenderState &) = delete;
 };
 }
 std::int32_t securityDisableProgressWidth(const SecurityDisableWork &work) {

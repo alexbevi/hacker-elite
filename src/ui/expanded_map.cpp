@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/expanded_map.h"
+#include "ui/render_state.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
@@ -105,32 +106,6 @@ struct RouteChange {
     std::optional<Status> status;
 };
 using Effect = std::variant<ExpandedMapRequest, float, Status, RouteChange>;
-struct RenderState {
-    SDL_Renderer &renderer;
-    bool clipped;
-    SDL_Rect clip;
-    SDL_BlendMode blend;
-    float r, g, b, a;
-    explicit RenderState(SDL_Renderer &value) : renderer(value), clipped(SDL_RenderClipEnabled(&value)) {
-        check(SDL_GetRenderClipRect(&renderer, &clip));
-        check(SDL_GetRenderDrawBlendMode(&renderer, &blend));
-        check(SDL_GetRenderDrawColorFloat(&renderer, &r, &g, &b, &a));
-    }
-    RenderState(const RenderState &) = delete;
-    RenderState &operator=(const RenderState &) = delete;
-    ~RenderState() {
-        SDL_SetRenderClipRect(&renderer, clipped ? &clip : nullptr);
-        SDL_SetRenderDrawBlendMode(&renderer, blend);
-        SDL_SetRenderDrawColorFloat(&renderer, r, g, b, a);
-    }
-    bool within(SDL_Rect bounds) {
-        SDL_Rect result = bounds;
-        if (clipped && !SDL_GetRectIntersection(&clip, &bounds, &result))
-            return false;
-        check(SDL_SetRenderClipRect(&renderer, &result));
-        return true;
-    }
-};
 } // namespace
 struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     SDL_Renderer *renderer;

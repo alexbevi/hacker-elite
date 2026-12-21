@@ -13,9 +13,9 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Reduce duplication
 
-- **SDL rendering.** Share the repeated render-state guard across task windows,
-  voice analysis and the expanded map. Consolidate clip-only guards separately.
-  Check nested clipping, restoration on early exit and affected drawing cases.
+- **SDL clipping.** Share clip-only guards while preserving caller intersections,
+  explicit clip clearing and unusual blend-mode handling. Check nested clips,
+  restoration on early exit and affected drawing cases.
 - **File tools.** Replace the identical [presentation commits](../src/ui/file_tool_window.cpp)
   with one publication interface. Keep task-specific preparation and target
   admission distinct. Check retirement, failed preflight and single publication.
