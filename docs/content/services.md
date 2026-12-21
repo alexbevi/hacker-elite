@@ -353,7 +353,7 @@ cursor in a save. An unloaded resource catalogue rejects before activation.
 
 | Host | Contract |
 | --- | --- |
-| count() | Number of source definitions, 1..128. |
+| count() | Number of available source definitions. Catalogue sees 1–128 mounted definitions. Quote may also see one installed definition. |
 | name(index) | Exact legacy name bytes, including padding; never a translated caption. |
 | description(index) | Raw legacy description bytes, before correction or localization. |
 | value(index, field) | Integer metadata. Fields are cost, cpus, memory, upgrades, security, bandwidth, width, height and dynamic. `dynamic` is 1 for a discovered definition and 0 for a stock definition. Memory is the slot count. |
@@ -367,10 +367,12 @@ through the selected provider's own namespace or direct dependencies. Other loca
 the C++ view presents them. No filesystem, presentation, mutation, RNG or clock
 host is provided.
 
-C++ quote callers identify an offered row and the current exact legacy name.
-The current definition must exist and be usable, even when a custom provider
-does not offer it. Missing/invalid references reject; they never yield a fake
-zero quote. Lua receives the two source indices and may query the frozen data.
+C++ quote callers identify an offered row and the current gateway. Lua receives
+the two source indices and may query their frozen data. Runtime v509 appends a
+quote-only current source when the installed definition differs from its mounted
+entry or the mounted entry is missing. The current index identifies this copy.
+Catalogue providers still receive only mounted definitions. Older profiles use
+the matching mounted definition and require it to be usable for a quote.
 Its integer result must fit signed 32-bit credits, including negative values.
 Quote is a read-only query; authors must return the same result for the same
 source pair within the frozen snapshot. It must not advance a gameplay rule.
@@ -399,7 +401,7 @@ thumbnail `<stem>_t.tif` and layout image `<stem>.tif` under `graphics/gateway/`
 The trade-in quote, hardware capacity and save reopening use the same exact
 model name as the catalogue. Legacy names retain their original bytes in the
 [save record](sessions.md#saves-and-compatibility) and use the resource text
-conversion for display. Keep the definition and art mounted while using the model. [Native discovery and admission](../evidence/gateway-catalogue.md#additional-gateway-definitions).
+conversion for display. Purchased gateways retain their definition. Keep their artwork mounted. [Native discovery and admission](../evidence/gateway-catalogue.md#additional-gateway-definitions).
 
 Runtime v508 adds the discovered-model metadata field and authored label pair
 to the existing host signatures. The catalogue is transient. Saved exchanges
@@ -479,9 +481,14 @@ capacity and remove security by one-based index. Only
 during that phase. The default removes the slowest CPUs first, preserves the
 positions and identities of files that fit, and reports removed hardware.
 
-The scheduled and ready definitions persist in body 119. The current hardware,
-account and mail retain their existing owners. Runtime v392 adds the exchange
-hosts. Base remains 0.1.0. [Native evidence](../evidence/gateway-catalogue.md#gateway-exchange)
+Body 146 retains the full purchased definition in the pending order, the Ready
+transfer and the installed gateway. After purchase, editing or removing the
+mounted definition leaves the bought model's limits and slot layout intact.
+Hardware limits, tool bandwidth and trade-in value use the installed snapshot.
+The existing player-runtime rule still owns the valuation used by the obituary.
+The market continues to list mounted offers. Earlier records use their existing
+mounted-definition lookup where a definition is needed. Artwork is still loaded
+from mounted resources. [Native evidence](../evidence/gateway-catalogue.md#owned-definitions-through-exchange)
 
 ### Chapter-three progression
 

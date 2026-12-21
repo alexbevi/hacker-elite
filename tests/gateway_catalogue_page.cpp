@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "game/session_creation.h"
+#include "game/gateway_catalogue.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
+#include <fstream>
 #include <map>
 
 using namespace HackerElite;
@@ -403,9 +405,22 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     session.state()->messages.back().subject.key.ends_with("ordered.subject"),
                 "Proceed did not publish the quote, RNG, order and order mail together");
         const auto destination = *pending;
-        if (dynamic)
-            require(destination == GatewayExchange{"Authored Gateway \xe9  ", 3, 40, 2, 19000},
+        require(destination.snapshot.has_value(), "Purchase did not retain the selected model");
+        const auto authoredPath = assets / "data/gateways/custom.extra.txt";
+        std::string authoredBytes;
+        const auto writeDefinition = [&](std::string_view bytes) {
+            std::ofstream file(authoredPath, std::ios::binary);
+            file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+            file.close();
+            require(bool(file), "Cannot rewrite gateway definition fixture");
+        };
+        if (dynamic) {
+            require(destination.definition == "Authored Gateway \xe9  " && destination.maxCpus == 3 &&
+                        destination.maxMemory == 40 && destination.maxSecurity == 2 && destination.value == 19000,
                     "Dynamic exchange did not retain its exact key and actual storage, CPU and security limits");
+            const auto bytes = Detail::readFile(authoredPath, 4096);
+            authoredBytes.assign(bytes.begin(), bytes.end());
+        }
         const auto paid = snapshot();
         click("changegateway_buy");
         const SDL_Rect pendingCancelBounds{215, 380, 100, 15};
@@ -414,6 +429,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 "Pending order altered the world or failed to show only the centered Cancel");
         click("changegateway_close");
         session.save(*shared->sessions, *shared->content);
+        if (dynamic) {
+            auto replacement = authoredBytes;
+            replacement.replace(replacement.find("19000"), 5, "29000");
+            replacement.replace(replacement.find("cpu 1 2 3 4 5 6"), 15, "cpu 1 2 3 4 7 8");
+            writeDefinition(replacement);
+        }
         GameSession reopened;
         restore(reopened);
         auto &world = *reopened.state();
@@ -445,6 +466,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     world.messages.back().subject.key.ends_with("ready.subject"),
                 "Due order did not publish Ready mail while preserving the current gateway");
         reopened.save(*shared->sessions, *shared->content);
+        if (dynamic) std::filesystem::remove(authoredPath);
         GameSession installed;
         auto upgrade = prepareSession(*shared->sessions, *shared->content, profile, {}, {}, nullptr,
                                       shared->resources->reader());
@@ -460,6 +482,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     installed.state()->gateway.files == oldGateway.files &&
                     installed.state()->gateway.cpus == oldGateway.cpus &&
                     installed.state()->gateway.definitionValue == destination.value &&
+                    installed.state()->gateway.snapshot == destination.snapshot &&
                     installed.state()->account.balance == expectedBalance,
                 "Restoring a ready order did not install its paid gateway and preserve fitting hardware");
         if (dynamic) {
@@ -471,9 +494,33 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Fresh restore lost the installed dynamic gateway");
             GatewayDefinitions definitions;
             definitions.load(shared->resources->reader());
-            const auto *definition = definitions.find(fresh.state()->gateway.definition);
-            require(definition && definition->layoutPath() == "graphics/gateway/custom.tif",
-                    "Installed gateway could not resolve its layout artwork");
+            const auto *definition = fresh.state()->gateway.resolveDefinition(definitions);
+            require(!definitions.find(destination.definition) && definition &&
+                        fresh.state()->gateway.snapshot == destination.snapshot &&
+                        definition->layoutPath() == "graphics/gateway/custom.tif" && definition->bandwidth == 12,
+                    "Installed gateway did not resolve retained capacities and artwork after removing its definition");
+            GatewayCatalogue missing(*shared->content, definitions);
+            require(!missing.find(destination.definition) &&
+                        missing.quote(0, destination.definition, definition) == 750,
+                    "Trade-in of an orphaned model did not use its retained cost without adding an offer");
+            auto replacement = authoredBytes;
+            replacement.replace(replacement.find("19000"), 5, "29000");
+            replacement.replace(replacement.find("cpu 1 2 3 4 5 6"), 15, "cpu 1 2 3 4 7 8");
+            writeDefinition(replacement);
+            definitions.load(shared->resources->reader());
+            GatewayCatalogue changed(*shared->content, definitions);
+            const auto index = changed.find(destination.definition);
+            require(index && changed.definition(*index).cost == 29000 &&
+                        changed.quote(0, destination.definition, definition) == 750 &&
+                        changed.quote(0, destination.definition) == -6750,
+                    "Purchased trade-in and legacy trade-in did not resolve the retained and mounted models respectively");
+            const auto customContent = ContentSet::load({base, root / "dynamic-custom"}, &shared->data);
+            GatewayCatalogue customTradeIn(customContent, definitions);
+            require(customTradeIn.offers().size() == 1 && customTradeIn.offers().front().definitionIndex == *index &&
+                        customTradeIn.quote(0, destination.definition, definition) == 12 &&
+                        customTradeIn.quote(0, destination.definition) == 17,
+                    "Selected catalogue failed to isolate the purchased quote source from mounted offers");
+            writeDefinition(authoredBytes);
             ButtonManager buttons;
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
             {

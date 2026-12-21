@@ -108,7 +108,7 @@ Read-only Ghidra inspection of the same Linux binary at revision
 | `ListDirectory` (`0x080500d0`) | Asks the archive for matching keys, adds loose directory names containing `.txt`, and removes duplicate paths. Each result is opened through the usual archive resource reader. |
 | `GatewayDef::LoadGatewayDefinition` (`0x081174f0`) | Each file contains one definition in the same record format as a base-table entry, starting with its model name. The filename portion before the first dot supplies the diagram `gateway/<stem>.tif` and thumbnail `gateway/<stem>_t.tif`. |
 | `World::CreateGatewayDef` (`0x08170910`) and `GatewayDef::VerifyCorrectness` (`0x081158a0`) | Admits an entry with at least one CPU slot, one memory slot and positive bandwidth, then sorts the combined list by cost and bytewise name (`0x081162a0`). |
-| `Gateway::Load` (`0x081143b0`) and `World::GetGatewayDef` (`0x08170780`) | Relinks the saved model name to the first sorted match after trimming spaces. An unresolved model reaches the native failure path. |
+| `Gateway::Load` (`0x081143b0`) and `World::GetGatewayDef` (`0x08170780`) | The older name-based load branch relinks the saved name to the first sorted match after trimming spaces. An unresolved name reaches the native failure path in that branch. |
 | `ChangeGatewayScreenInterface::BuyConfirmClick` (`0x0808d750`) and `ChangeGatewayEvent::Save` (`0x08169480`) | Capture the selected definition in the order and serialize it using the definition writer. `Gateway::Save` (`0x08113810`) uses the same writer for the installed and ready definitions. |
 | `GatewayDef::Save` (`0x08115a40`) and `SaveDynamicString` (`0x08056bd0`) | Write the name from the definition's 128-byte field as a bounded length, the original bytes and a terminating NUL. The writer does no character conversion. |
 
@@ -281,6 +281,22 @@ SHA-256 were verified. The retail executable was not run.
 | ChangeGatewayEvent::Save / Load, Gateway::Save | `0x08169480` / `0x081695c0` / `0x08113810` | The event and ready gateway each persist a definition copy. The scheduled-order check visits events, so a ready transfer and a later scheduled exchange can coexist. |
 | App::LoadGame / Gateway::ExchangeGatewayComplete | `0x0804de90` / `0x08114cc0` | Apply the ready definition on login, clear the self-destruct flag at `Gateway+0x3c`, zero proximity at `Gateway+0x40`, increment gateway identity, drop the first slowest CPU until capacity fits, delete entire files touching removed memory slots and shrink the bank. Scanning and deleting security entries advances the index after each deletion. Notify about removed hardware. |
 | WorldGenerator::GenerateLocalMachine | `0x081557a0` | Page 10 shows Upgrade complete with an OK return to gateway Links. |
+
+### Owned definitions through exchange
+
+Read-only Linux Ghidra inspection at revision `1792877132011:0c9fe5fc:47`
+found the `SAV61` version boundary at `0x081afe4a`. From that version,
+`ChangeGatewayEvent::Load` (`0x081695c0`) and `Gateway::Load` (`0x081143b0`)
+allocate and load their own definitions. Catalogue lookup by name or index
+belongs to older load branches.
+
+| Qualified anchor | Observed contract |
+| --- | --- |
+| `ChangeGatewayEvent::SetNewGateway` (`0x08169520`) | The confirmation captures a copy of the selected definition before the event is scheduled. |
+| `GatewayDef::Save` and `GatewayDef::Load` (`0x08115a40`, `0x08115e90`) | Persist the raw name and description, artwork references, price, capacities, bandwidth, dimensions and slot coordinates. The artwork files are read separately. |
+| `ChangeGatewayEvent::Run` (`0x081698c0`), `Gateway::ExchangeGatewayComplete` (`0x08114cc0`) and `Gateway::SetGateway` (`0x08114330`) | Transfer the order's definition to Ready and install from that definition. The installed gateway owns another copy. |
+| `ChangeGatewayScreenInterface::GetGatewayPrice` (`0x0808c540`) | The current gateway's trade-in value comes from its owned definition. The offer price comes from the current catalogue. |
+| `Gateway::GetBandwidth` (`0x08113700`) | Read bandwidth from the owned definition and cap it by the installed modem. |
 
 The confirmation retains the catalogue title and subtitle. Its text rectangle
 is `(40,130,400,250)`. The `100×15` Proceed and Cancel buttons begin at

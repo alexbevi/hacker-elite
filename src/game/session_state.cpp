@@ -336,6 +336,10 @@ void SessionComputer::addAccount(SessionComputerAccount account, AccountAdmissio
     records.append({{"Name", std::move(account.name)}, {"Password", std::move(account.password)},
                     {"Security", std::to_string(account.security)}});
 }
+const GatewayDefinition *SessionGateway::resolveDefinition(const GatewayDefinitions &mounted) const {
+    return snapshot ? &*snapshot : mounted.find(definition);
+}
+
 void SessionDraft::validate() const {
     require(text(to, 127) && text(subject, 127) && text(body, 32768) && claims.size() <= 256);
     if (attachment) attachment->validate();
@@ -780,6 +784,11 @@ void SessionState::validate(const ContentSet &content) const {
         require(!population || population->academicHost != criminal->host);
         require(!socialSecurity || socialSecurity->host != criminal->host);
     }
+    if (gateway.snapshot)
+        require(gateway.snapshot->validSnapshot() && gateway.snapshot->name == gateway.definition &&
+                gateway.cpus.size() <= gateway.snapshot->cpus.size() &&
+                gateway.memory <= gateway.snapshot->memory.size() * 8 &&
+                gateway.security.size() <= gateway.snapshot->security.size());
     require(!gateway.definition.empty() && gateway.definition.size() <= 127 && gateway.definition.find('\0') == std::string::npos && !gateway.cpus.empty() && gateway.cpus.size() <= 32
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000
         && gateway.security.size() <= 256 && gateway.upgrades.size() <= 256 && gateway.files.memory().size() == gateway.memory);

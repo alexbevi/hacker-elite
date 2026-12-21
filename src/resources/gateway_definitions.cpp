@@ -152,6 +152,25 @@ Reader definitionReader(std::span<const std::uint8_t> bytes) {
 
 } // namespace
 
+bool GatewayDefinition::validSnapshot() const {
+    const auto validPoint = [](GatewayPoint point) {
+        return point.x >= 0 && point.x <= 32767 && point.y >= 0 && point.y <= 32767;
+    };
+    return !name.empty() && name.size() <= 127 && name.find_first_of("\r\n") == name.npos &&
+           name.find('\0') == name.npos && description.size() <= 255 &&
+           description.find_first_of("\r\n") == description.npos && description.find('\0') == description.npos &&
+           cost >= 0 && cost <= 999999999 && maxUpgrades >= 0 && maxUpgrades <= 999999999 &&
+           bandwidth > 0 && bandwidth <= 999999999 && width > 0 && width <= 4096 && height > 0 && height <= 4096 &&
+           !cpus.empty() && cpus.size() <= 32 && !memory.empty() && memory.size() <= 1024 && security.size() <= 64 &&
+           std::ranges::all_of(cpus, validPoint) && std::ranges::all_of(memory, validPoint) &&
+           std::ranges::all_of(security, validPoint) && validPoint(modem) && validPoint(power) &&
+           imageIndex < 128 && artworkStem.size() <= 255 &&
+           (artworkStem.empty() || imageIndex == 0) &&
+           std::ranges::none_of(artworkStem, [](unsigned char c) {
+               return c < 32 || c == 127 || c == '/' || c == '\\' || c == '.' || c == ':';
+           });
+}
+
 std::string GatewayDefinition::layoutPath() const {
     return "graphics/gateway/" + (artworkStem.empty() ? "gateway" + std::to_string(imageIndex) : artworkStem) + ".tif";
 }
@@ -181,7 +200,7 @@ void GatewayDefinitions::load(const Resources::Reader &resources) {
             if (entry.cpus.empty() || entry.cpus.size() > 32 || entry.memory.empty() || candidate.find(entry.name))
                 continue;
             entry.artworkStem = leaf.substr(0, dot);
-            candidate._entries.push_back(std::move(entry));
+            if (entry.validSnapshot()) candidate._entries.push_back(std::move(entry));
         } catch (const std::runtime_error &) {
             // Individual optional definitions do not invalidate the stock table.
         }

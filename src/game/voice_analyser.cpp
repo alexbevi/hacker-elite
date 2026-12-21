@@ -265,7 +265,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
             const auto *file = destination->atMemory(memory);
             const auto loaded = file ? sample(before, firstToken(file->data.title)) : std::nullopt;
             if (loaded) {
-                const auto *gateway = _gateways.find(before.gateway.definition);
+                const auto *gateway = before.gateway.resolveDefinition(_gateways);
                 require(gateway && gateway->bandwidth > 0, "Voice Analyser gateway definition is unavailable");
                 *transfer = std::make_unique<VoiceTransferRule>(_content, _token);
                 next.required = (*transfer)->required(file->data.size, before.gateway.modem, gateway->bandwidth);

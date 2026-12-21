@@ -332,7 +332,9 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
             [&](const auto &person) { return std::ranges::any_of(person.missions, fine); })))
         throw std::runtime_error("Fine offer or NPC execution is unavailable");
     GatewayValueSource gatewayValue;
-    if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
+    if (state->gateway.snapshot)
+        gatewayValue = [cost = state->gateway.snapshot->cost](std::string_view) { return std::int32_t(cost); };
+    else if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
         GatewayDefinitions definitions;
         definitions.load(read);
         const auto *definition = definitions.find(key);

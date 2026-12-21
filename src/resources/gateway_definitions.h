@@ -29,6 +29,8 @@ struct GatewayDefinition {
     std::size_t imageIndex = 0;
     std::string artworkStem;
 
+    bool operator==(const GatewayDefinition &) const = default;
+    bool validSnapshot() const;
     std::string layoutPath() const;
     std::string thumbnailPath() const;
 };

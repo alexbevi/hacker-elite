@@ -2533,9 +2533,9 @@ void Desktop::installLocal(std::string_view page) {
             _memory = std::move(pane);
             selected = HudAction::Memory;
         } else if (page == "hardware") {
-            if (_gatewayDefinitions.entries().empty())
+            if (!_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
                 _gatewayDefinitions.load(*_shared->resources);
-            const auto *definition = _gatewayDefinitions.find(_session->state()->gateway.definition);
+            const auto *definition = _session->state()->gateway.resolveDefinition(_gatewayDefinitions);
             if (!definition)
                 throw std::runtime_error("Selected gateway definition is missing");
             auto pane = std::make_unique<HardwarePane>(_shared->data, *_shared->content, _shared->locale,
@@ -2645,9 +2645,9 @@ void Desktop::installLayout(bool open) {
         replacement.commit();
         return;
     }
-    if (_gatewayDefinitions.entries().empty())
+    if (!_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
         _gatewayDefinitions.load(*_shared->resources);
-    const auto *definition = _gatewayDefinitions.find(_session->state()->gateway.definition);
+    const auto *definition = _session->state()->gateway.resolveDefinition(_gatewayDefinitions);
     if (!definition)
         throw std::runtime_error("Selected gateway definition is missing");
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
@@ -4205,7 +4205,8 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
         if (revelation) _sounds.stage(PlaySound{"sounds/revelation.wav", .25f});
         _sounds.stage(PlaySound{"sounds/runsoftware.wav", 1});
         _sounds.preparePublication();
-        if ((selection.title == "File_Copier" || selection.title == "Voice_Analyser") && _gatewayDefinitions.entries().empty())
+        if ((selection.title == "File_Copier" || selection.title == "Voice_Analyser") &&
+            !_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
             _gatewayDefinitions.load(*_shared->resources);
         const auto launchTime = revelation ? std::optional(_taskClock ? _taskClock() : now) : std::nullopt;
         const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,

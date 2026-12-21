@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_text.h"
+#include "resources/gateway_definitions.h"
 #include "game/bank_transfer_submission.h"
 #include <cstdint>
 #include <functional>
@@ -55,6 +56,7 @@ struct GatewayExchange {
     std::string definition;
     std::uint32_t maxCpus, maxMemory, maxSecurity;
     std::int32_t value;
+    std::optional<GatewayDefinition> snapshot = {};
     void validate() const;
     bool operator==(const GatewayExchange &) const = default;
 };

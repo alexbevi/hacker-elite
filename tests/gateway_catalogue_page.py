@@ -73,7 +73,15 @@ return {
     end
     return nil
   end,
-  quote = function() return 17 end,
+  quote = function(candidate, current)
+    if host.value(current, "cost") == 19000 then
+      assert(current == host.count() and current ~= candidate)
+      assert(host.name(current) == host.name(candidate))
+      assert(host.value(current, "dynamic") == 1 and host.value(candidate, "cost") == 29000)
+      return host.value(current, "bandwidth")
+    end
+    return 17
+  end,
 }
 """
         elif name == "scroll":

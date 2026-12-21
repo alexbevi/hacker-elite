@@ -3502,6 +3502,38 @@ void accountLogRecords(SessionState state, const ContentSet &content) {
     rejects([&]{decodeSessionRecord(wireFrame(full),state.profile,content);},SessionRecordCode::InvalidFields);
 }
 
+void gatewaySnapshotRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    auto &gateway = state.gateway;
+    GatewayDefinition definition;
+    definition.name = gateway.definition;
+    definition.description = "Legacy description \xe9";
+    definition.artworkStem = "owned_gateway";
+    definition.cost = 15000;
+    definition.bandwidth = 12;
+    definition.width = 200;
+    definition.height = 140;
+    definition.cpus.resize(gateway.cpus.size());
+    definition.memory.resize((gateway.memory + 7) / 8);
+    definition.security.resize(gateway.security.size());
+    gateway.definitionValue = 15500;
+    gateway.snapshot = definition;
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    require(body["version"] == 146 && decodeSessionRecord(bytes, state.profile, content).gateway == gateway,
+            "Purchased gateway definition did not round trip");
+
+    auto invalid = body;
+    invalid["version"] = 145;
+    rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); }, SessionRecordCode::InvalidFields);
+    for (const auto &[key, value] : std::array<std::pair<const char *, Json>, 4>{{
+             {"artwork_stem", "../outside"}, {"bandwidth", 0}, {"cost", -1}, {"cpus", Json::array()}}}) {
+        invalid = body;
+        invalid["state"]["gateway"]["definition_snapshot"][key] = value;
+        rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
+}
+
 void campaignStateRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.setCampaignProgramVersion("revelation", 0.2f);
@@ -3838,6 +3870,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     companyWorldRecords(state, content);
     revelationRecords(state, content);
     campaignStateRecords(state, content);
+    gatewaySnapshotRecords(state, content);
     populationRecords(state, content);
     socialSecurityRecords(state, content);
     initializedWorldRecords(state, content);

@@ -57,10 +57,10 @@ struct Capacity {
     std::size_t cpus, memory, security;
     int bandwidth;
 };
-Capacity capacity(const Resources::Reader &resources, std::string_view name) {
+Capacity capacity(const Resources::Reader &resources, const SessionGateway &gateway) {
     GatewayDefinitions definitions;
-    definitions.load(resources);
-    const auto *definition = definitions.find(name);
+    if (!gateway.snapshot) definitions.load(resources);
+    const auto *definition = gateway.resolveDefinition(definitions);
     if (!definition || definition->cpus.empty() || definition->cpus.size() > 32 ||
         definition->memory.size() > FileBank::maxCapacity / 8 || definition->bandwidth < 0)
         throw std::runtime_error("Current gateway has no usable hardware limits");
@@ -102,7 +102,7 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
     const HardwareOrder &order, const Resources::Reader &resources, ScriptCancellation cancellation) {
     order.validate();
     require(candidate.worldSchedule && candidate.mail);
-    const auto limits = capacity(resources, candidate.gateway.definition);
+    const auto limits = capacity(resources, candidate.gateway);
     const auto balance = candidate.financial ? playerBalance(content, candidate, cancellation) : candidate.account.balance;
     bool running = false;
     std::optional<std::pair<std::uint32_t, std::uint32_t>> dates;
@@ -150,7 +150,7 @@ void deliverHardware(const ContentSet &content, SessionState &candidate, const W
                      const Resources::Reader &resources, ScriptCancellation cancellation) {
     const auto &order = event.hardware.value();
     const bool warning = event.kind == WorldEventKind::HardwareWarning;
-    const auto limits = warning ? Capacity{} : capacity(resources, candidate.gateway.definition);
+    const auto limits = warning ? Capacity{} : capacity(resources, candidate.gateway);
     bool running = false;
     struct Delivery {
         std::string action;

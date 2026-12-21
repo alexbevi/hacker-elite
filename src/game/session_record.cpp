@@ -1332,8 +1332,9 @@ HardwareOrder hardwareValue(const Json &value, unsigned version) {
     return {kind, unsigned32(value.at("amount")), signed32(value.at("price"))};
 }
 constexpr unsigned gatewayNameBytesVersion = 145;
+constexpr unsigned gatewaySnapshotVersion = 146;
 
-Json gatewayNameJson(const std::string &name) {
+Json gatewayBytesJson(const std::string &name) {
     if (validUtf8(name)) return name;
     auto bytes = Json::array();
     for (const unsigned char byte : name)
@@ -1341,9 +1342,9 @@ Json gatewayNameJson(const std::string &name) {
     return bytes;
 }
 
-std::string gatewayNameValue(const Json &value, unsigned version) {
-    if (value.is_string()) return boundedString(value, 127);
-    require(version >= gatewayNameBytesVersion && value.is_array() && !value.empty() && value.size() <= 127);
+std::string gatewayBytesValue(const Json &value, unsigned version, std::size_t maximum = 127) {
+    if (value.is_string()) return boundedString(value, maximum);
+    require(version >= gatewayNameBytesVersion && value.is_array() && !value.empty() && value.size() <= maximum);
     std::string name;
     name.reserve(value.size());
     for (const auto &item : value) {
@@ -1355,14 +1356,51 @@ std::string gatewayNameValue(const Json &value, unsigned version) {
     return name;
 }
 
+Json gatewaySnapshotJson(const GatewayDefinition &definition) {
+    const auto point = [](GatewayPoint value) { return Json::array({value.x, value.y}); };
+    const auto slots = [&](const auto &locations) {
+        auto result = Json::array();
+        for (const auto value : locations) result.push_back(point(value));
+        return result;
+    };
+    return {{"description", gatewayBytesJson(definition.description)}, {"cost", definition.cost},
+        {"max_upgrades", definition.maxUpgrades}, {"bandwidth", definition.bandwidth},
+        {"width", definition.width}, {"height", definition.height}, {"cpus", slots(definition.cpus)},
+        {"memory", slots(definition.memory)}, {"security", slots(definition.security)},
+        {"modem", point(definition.modem)}, {"power", point(definition.power)},
+        {"image_index", definition.imageIndex}, {"artwork_stem", gatewayBytesJson(definition.artworkStem)}};
+}
+
+GatewayDefinition gatewaySnapshotValue(const Json &value, std::string_view name, unsigned version) {
+    fields(value, {"description", "cost", "max_upgrades", "bandwidth", "width", "height", "cpus",
+                   "memory", "security", "modem", "power", "image_index", "artwork_stem"});
+    const auto point = [](const Json &item) {
+        require(item.is_array() && item.size() == 2);
+        return GatewayPoint{signed32(item[0]), signed32(item[1])};
+    };
+    GatewayDefinition result{std::string(name), gatewayBytesValue(value.at("description"), version, 255),
+        signed32(value.at("cost")), signed32(value.at("max_upgrades")), signed32(value.at("bandwidth")),
+        signed32(value.at("width")), signed32(value.at("height")), array(value.at("cpus"), point, 32),
+        array(value.at("memory"), point, 1024), array(value.at("security"), point, 64),
+        point(value.at("modem")), point(value.at("power")), unsigned32(value.at("image_index")),
+        gatewayBytesValue(value.at("artwork_stem"), version, 255)};
+    require(result.validSnapshot());
+    return result;
+}
+
 Json exchangeJson(const GatewayExchange &order) {
-    return {{"definition", gatewayNameJson(order.definition)}, {"cpus", order.maxCpus}, {"memory", order.maxMemory},
-            {"security", order.maxSecurity}, {"value", order.value}};
+    Json result{{"definition", gatewayBytesJson(order.definition)}, {"cpus", order.maxCpus}, {"memory", order.maxMemory},
+        {"security", order.maxSecurity}, {"value", order.value}};
+    if (order.snapshot) result["definition_snapshot"] = gatewaySnapshotJson(*order.snapshot);
+    return result;
 }
 GatewayExchange exchangeValue(const Json &value, unsigned version) {
-    fields(value, {"definition", "cpus", "memory", "security", "value"});
-    GatewayExchange result{gatewayNameValue(value.at("definition"), version), unsigned32(value.at("cpus")),
+    fields(value, {"definition", "cpus", "memory", "security", "value"},
+        version >= gatewaySnapshotVersion && value.contains("definition_snapshot") ? "definition_snapshot" : nullptr);
+    GatewayExchange result{gatewayBytesValue(value.at("definition"), version), unsigned32(value.at("cpus")),
         unsigned32(value.at("memory")), unsigned32(value.at("security")), signed32(value.at("value"))};
+    if (value.contains("definition_snapshot"))
+        result.snapshot = gatewaySnapshotValue(value.at("definition_snapshot"), result.definition, version);
     result.validate();
     return result;
 }
@@ -1517,7 +1555,7 @@ Json stateJson(const SessionState &state, unsigned version) {
         {"player_convictions", state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
-        {"gateway", {{"definition", gatewayNameJson(state.gateway.definition)}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
+        {"gateway", {{"definition", gatewayBytesJson(state.gateway.definition)}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
             {"memory", state.gateway.memory}, {"security", state.gateway.security}, {"upgrades", state.gateway.upgrades}, {"files", bankJson(state.gateway.files)}}},
         {"account", {{"bank", state.account.bank}, {"number", state.account.number}, {"balance", state.account.balance}, {"loan", state.account.loan}, {"logs", std::move(logs)}}},
         {"hosts", std::move(hosts)}, {"links", state.links}, {"codes", codesJson(state.codes)}, {"route", state.route}, {"saved_route", state.savedRoute},
@@ -1530,6 +1568,7 @@ Json stateJson(const SessionState &state, unsigned version) {
         {"surnames", state.personNames->surnames}, {"aliases", state.personNames->aliases}};
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
     if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
+    if (state.gateway.snapshot) result["gateway"]["definition_snapshot"] = gatewaySnapshotJson(*state.gateway.snapshot);
     if (state.gateway.definitionValue) result["gateway"]["definition_value"] = *state.gateway.definitionValue;
     if (state.gateway.selfDestructed) result["gateway"]["self_destructed"] = true;
     if (state.gateway.readyExchange) result["gateway"]["ready_exchange"] = exchangeJson(*state.gateway.readyExchange);
@@ -1836,8 +1875,9 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 36 && gateway.contains("proximity") ? "proximity" : nullptr,
         version >= 38 && gateway.contains("definition_value") ? "definition_value" : nullptr,
         version >= 118 && gateway.contains("self_destructed") ? "self_destructed" : nullptr,
-        version >= 119 && gateway.contains("ready_exchange") ? "ready_exchange" : nullptr);
-    result.gateway = {gatewayNameValue(gateway.at("definition"), version), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
+        version >= 119 && gateway.contains("ready_exchange") ? "ready_exchange" : nullptr,
+        version >= gatewaySnapshotVersion && gateway.contains("definition_snapshot") ? "definition_snapshot" : nullptr);
+    result.gateway = {gatewayBytesValue(gateway.at("definition"), version), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
     if (gateway.contains("instance_id") && !gateway.at("instance_id").is_null())
@@ -1847,6 +1887,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     if (gateway.contains("definition_value") && !gateway.at("definition_value").is_null())
         result.gateway.definitionValue = signed32(gateway.at("definition_value"));
     if (gateway.contains("self_destructed")) result.gateway.selfDestructed = boolean(gateway.at("self_destructed"));
+    if (gateway.contains("definition_snapshot"))
+        result.gateway.snapshot = gatewaySnapshotValue(gateway.at("definition_snapshot"), result.gateway.definition, version);
     if (gateway.contains("ready_exchange")) result.gateway.readyExchange = exchangeValue(gateway.at("ready_exchange"), version);
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), signed32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
@@ -2142,6 +2184,11 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
                 return event.exchange && !validUtf8(event.exchange->definition);
             })))
             version = gatewayNameBytesVersion;
+        if (value.gateway.snapshot || (value.gateway.readyExchange && value.gateway.readyExchange->snapshot) ||
+            (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
+                return event.exchange && event.exchange->snapshot;
+            })))
+            version = gatewaySnapshotVersion;
         std::vector<std::uint8_t> bytes;
         {
             const Json body{{"version", version}, {"encoding", "UTF-8"},
@@ -2167,7 +2214,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > gatewayNameBytesVersion))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > gatewaySnapshotVersion))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

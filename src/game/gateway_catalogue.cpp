@@ -31,26 +31,26 @@ GatewayCatalogue::GatewayCatalogue(const ContentSet &content, const GatewayDefin
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
                          query();
-                         return std::int64_t(_definitions.size());
+                         return std::int64_t(_definitions.size() + bool(_quoteSnapshot));
                      }});
     hosts.push_back(
         {"name", {ScriptKind::Integer}, ScriptKind::String, [this](std::span<const ScriptValue> values) -> ScriptValue {
              query();
-             return _definitions[source(values[0])].name;
+             return sourceDefinition(values[0]).name;
          }});
     hosts.push_back({"description",
                      {ScriptKind::Integer},
                      ScriptKind::String,
                      [this](std::span<const ScriptValue> values) -> ScriptValue {
                          query();
-                         return _definitions[source(values[0])].description;
+                         return sourceDefinition(values[0]).description;
                      }});
     hosts.push_back({"value",
                      {ScriptKind::Integer, ScriptKind::String},
                      ScriptKind::Integer,
                      [this](std::span<const ScriptValue> values) -> ScriptValue {
                          query();
-                         const auto &definition = _definitions[source(values[0])];
+                         const auto &definition = sourceDefinition(values[0]);
                          const auto &field = std::get<std::string>(values[1]);
                          if (field == "dynamic") return std::int64_t(!definition.artworkStem.empty());
                          if (field == "cost") return std::int64_t(definition.cost);
@@ -106,6 +106,7 @@ void GatewayCatalogue::fail() {
     _failed = true;
     _phase = Phase::Idle;
     _declaredContent = nullptr;
+    _quoteSnapshot = nullptr;
     if (_instance) _instance->cancel();
 }
 bool GatewayCatalogue::checkActive() {
@@ -117,8 +118,12 @@ void GatewayCatalogue::query() {
 }
 std::size_t GatewayCatalogue::source(const ScriptValue &value) const {
     const auto index = std::get<std::int64_t>(value);
-    require(index >= 1 && std::uint64_t(index) <= _definitions.size(), "Invalid gateway source index");
+    require(index >= 1 && std::uint64_t(index) <= _definitions.size() + bool(_quoteSnapshot), "Invalid gateway source index");
     return static_cast<std::size_t>(index - 1);
+}
+const GatewayDefinition &GatewayCatalogue::sourceDefinition(const ScriptValue &value) const {
+    const auto index = source(value);
+    return index == _definitions.size() ? *_quoteSnapshot : _definitions[index];
 }
 const GatewayDefinition &GatewayCatalogue::definition(std::size_t index) const {
     if (index >= _definitions.size()) throw std::invalid_argument("Unknown gateway definition");
@@ -129,18 +134,24 @@ std::optional<std::size_t> GatewayCatalogue::find(std::string_view legacyName) c
         if (_definitions[i].name == legacyName) return i;
     return {};
 }
-std::int32_t GatewayCatalogue::quote(std::size_t offerIndex, std::string_view currentGateway) {
+std::int32_t GatewayCatalogue::quote(std::size_t offerIndex, std::string_view currentGateway,
+                                     const GatewayDefinition *snapshot) {
     if (!checkActive()) throw std::runtime_error("Gateway catalogue is inactive");
-    const auto current = find(currentGateway);
-    if (offerIndex >= _offers.size() || !current || !usable(_definitions[*current]))
+    const auto mounted = find(currentGateway);
+    const auto *current = snapshot ? snapshot : mounted ? &_definitions[*mounted] : nullptr;
+    if (offerIndex >= _offers.size() || !current || !usable(*current) || current->name != currentGateway)
         throw std::invalid_argument("Gateway quote requires a real offer and usable current gateway");
     try {
         _phase = Phase::Quote;
+        if (snapshot && (!mounted || *snapshot != _definitions[*mounted]))
+            _quoteSnapshot = snapshot;
+        const auto currentIndex = _quoteSnapshot ? _definitions.size() : *mounted;
         const std::array<ScriptValue, 2> arguments{std::int64_t(_offers[offerIndex].definitionIndex + 1),
-                                                   std::int64_t(*current + 1)};
+                                                   std::int64_t(currentIndex + 1)};
         const auto result = std::get<std::int64_t>(_instance->invoke("quote", arguments, _cancellation));
         require(result >= INT32_MIN && result <= INT32_MAX && checkActive(), "Invalid gateway quote");
         _phase = Phase::Idle;
+        _quoteSnapshot = nullptr;
         return static_cast<std::int32_t>(result);
     } catch (...) {
         fail();

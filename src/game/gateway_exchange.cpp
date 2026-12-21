@@ -121,6 +121,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
                 gateway.security.size() <= order.maxSecurity, "Gateway exchange provider left hardware outside capacity");
     gateway.definition = order.definition;
     gateway.definitionValue = order.value;
+    gateway.snapshot = order.snapshot;
     gateway.selfDestructed = false;
     gateway.proximity = 0;
     if (gateway.instanceId)
@@ -149,12 +150,13 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
     require(offer != offers.end(), "The selected gateway is no longer offered");
     const auto &target = catalogue.definition(offer->definitionIndex);
     GatewayExchange order{target.name, std::uint32_t(target.cpus.size()), std::uint32_t(target.memory.size() * 8),
-                          std::uint32_t(target.security.size()), target.cost};
+                          std::uint32_t(target.security.size()), target.cost, target};
     order.validate();
     auto before = std::make_unique<SessionState>(*_state);
     auto after = std::make_unique<SessionState>(*before);
     require(after->worldSchedule && after->mail, "Gateway purchase requires a world schedule and inbox");
-    const auto quote = catalogue.quote(std::size_t(offer - offers.begin()), before->gateway.definition);
+    const auto quote = catalogue.quote(std::size_t(offer - offers.begin()), before->gateway.definition,
+                                       before->gateway.snapshot ? &*before->gateway.snapshot : nullptr);
     auto outcome = GatewayPurchaseOutcome::QuoteChanged;
     if (quote == acceptedQuote) {
         SessionRandom random(after->randomSeed);

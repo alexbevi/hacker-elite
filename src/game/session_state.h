@@ -378,6 +378,8 @@ struct SessionGateway {
     std::optional<std::int32_t> definitionValue = {};
     bool selfDestructed = false;
     std::optional<GatewayExchange> readyExchange = {};
+    std::optional<GatewayDefinition> snapshot = {};
+    const GatewayDefinition *resolveDefinition(const GatewayDefinitions &mounted) const;
     bool operator==(const SessionGateway &) const = default;
 };
 struct SessionMissionContact {

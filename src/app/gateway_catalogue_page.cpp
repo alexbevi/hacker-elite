@@ -115,7 +115,8 @@ struct GatewayCataloguePage::State {
         registration = world->profile.registration;
         catalogue = std::make_unique<GatewayCatalogue>(*s.content, definitions);
         const auto current = catalogue->find(world->gateway.definition);
-        if (!current || catalogue->definition(*current).cpus.empty() || catalogue->definition(*current).memory.empty())
+        if (!world->gateway.snapshot &&
+            (!current || catalogue->definition(*current).cpus.empty() || catalogue->definition(*current).memory.empty()))
             throw std::runtime_error("Current gateway definition is missing or unusable");
         for (const auto &offer : catalogue->offers()) {
             const auto &definition = catalogue->definition(offer.definitionIndex);
@@ -352,7 +353,7 @@ struct GatewayCataloguePage::State {
             next.currentGateway = world.gateway.definition;
             next.quotes.clear();
             for (std::size_t i = 0; i < entries.size(); ++i)
-                next.quotes.push_back(catalogue->quote(i, next.currentGateway));
+                next.quotes.push_back(catalogue->quote(i, next.currentGateway, world.gateway.snapshot ? &*world.gateway.snapshot : nullptr));
         }
         if (preview || !next.available || next.balance != world.account.balance) {
             next.balance = world.account.balance;
@@ -454,7 +455,8 @@ struct GatewayCataloguePage::State {
             const auto selected = frame->selected;
             if (selected < 0 || std::size_t(selected) >= entries.size()) return;
             const auto &world = *session->state();
-            const auto quote = catalogue->quote(selected, world.gateway.definition);
+            const auto quote = catalogue->quote(selected, world.gateway.definition,
+                                                world.gateway.snapshot ? &*world.gateway.snapshot : nullptr);
             if (quote > balance(world)) return;
             auto next = std::make_unique<Confirmation>();
             CatalogSelection body;
@@ -540,7 +542,8 @@ GatewayCataloguePage::GatewayCataloguePage(SDL_Renderer &renderer, const Catalog
         int nameWidth = 0;
         for (std::size_t i = 0; i < s.entries.size(); ++i) {
             const auto price = s.catalog(
-                "price", {{"cost", std::int64_t(s.catalogue->quote(i, session.state()->gateway.definition))}});
+                "price", {{"cost", std::int64_t(s.catalogue->quote(i, session.state()->gateway.definition,
+                    session.state()->gateway.snapshot ? &*session.state()->gateway.snapshot : nullptr))}});
             const auto line =
                 prepareTextLine(shared.data, price.message.text, price.message.locale, "gateway.catalogue",
                                 shared.assets->fonts, {0, 0, 330, 40}, FontRole::Small);

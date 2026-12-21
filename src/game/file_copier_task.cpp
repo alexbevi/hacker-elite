@@ -117,7 +117,7 @@ class GameSession::FileCopierTask final : public Task {
         } leave{_busy};
         const auto *destination = bank(address);
         require(destination, "File Copier target bank is missing");
-        const auto *gateway = _gateways.find(_session._state->gateway.definition);
+        const auto *gateway = _session._state->gateway.resolveDefinition(_gateways);
         require(gateway && gateway->bandwidth > 0, "Current File Copier gateway definition is missing");
         const auto *file = destination->atMemory(memory);
         const auto *source = sourceFile();

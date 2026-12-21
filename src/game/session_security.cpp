@@ -1472,6 +1472,7 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
             if (!definition) definition = &definitions.entries().front();
             gateway.definition = definition->name;
             gateway.definitionValue = definition->cost;
+            gateway.snapshot.reset();
             gateway.cpus = {static_cast<std::uint32_t>(cpu)};
             gateway.modem = static_cast<std::uint32_t>(modem);
             gateway.memory = static_cast<std::uint32_t>(memory);
@@ -2481,6 +2482,8 @@ void GameSession::publishSecurity(SessionSecurityChange &change) noexcept {
         if (_state->gateway.definition != d.after->gateway.definition)
             _state->gateway.definition.swap(d.after->gateway.definition);
         _state->gateway.definitionValue = d.after->gateway.definitionValue;
+        if (_state->gateway.snapshot != d.after->gateway.snapshot)
+            _state->gateway.snapshot.swap(d.after->gateway.snapshot);
         _state->gateway.instanceId = d.after->gateway.instanceId;
         _state->gateway.selfDestructed = d.after->gateway.selfDestructed;
         if (_state->gateway.upgrades != d.after->gateway.upgrades)

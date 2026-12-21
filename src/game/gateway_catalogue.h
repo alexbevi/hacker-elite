@@ -23,7 +23,8 @@ public:
     // C++ indices are zero-based; Lua source indices are one-based.
     const GatewayDefinition &definition(std::size_t index) const;
     std::optional<std::size_t> find(std::string_view legacyName) const;
-    std::int32_t quote(std::size_t offerIndex, std::string_view currentGateway);
+    std::int32_t quote(std::size_t offerIndex, std::string_view currentGateway,
+                       const GatewayDefinition *snapshot = nullptr);
     bool checkActive();
 
 private:
@@ -35,6 +36,8 @@ private:
     ScriptCancellation _cancellation;
     std::unique_ptr<BehaviorInstance> _instance;
     std::vector<GatewayDefinition> _definitions;
+    const GatewayDefinition *_quoteSnapshot = nullptr;
+    const GatewayDefinition &sourceDefinition(const ScriptValue &value) const;
     std::vector<GatewayOffer> _offers;
     Phase _phase = Phase::Idle;
     bool _failed = false;
