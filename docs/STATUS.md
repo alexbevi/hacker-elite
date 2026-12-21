@@ -14,7 +14,7 @@ The [runtime inventory](runtime-inventory.md) points to code and checks.
 | Very Fast latency | Measure interactive speed during due events and reproduce the paused draw/present delays. [Clock mapping](evidence/session-clock.md#very-fast-dispatch). |
 | Installed Cocoa walkthrough | Check default/custom views, focus, movement, cleanup and restore. Generated pointer coordinates missed controls; resolve delivery or use physical input. [Record](evidence/cocoa-input-readiness.md). |
 | Physical input and IME | Physical typing, composition/cancellation, candidate selection and CJK remain unverified. Generated input is not physical-input evidence. [Delivery checks](evidence/cocoa-input-readiness.md#composition-event-delivery-2026-11-13). |
-| Tutorial CPU row | Reproduce the reported missing row at the CPU/Finance lesson. Synthetic and Metal checks show the row; the original failure remains unexplained. [Checks](evidence/hud-cpu.md). |
+| Tutorial CPU row | Reproduce the reported missing row at the CPU/Finance lesson. Synthetic and Metal checks show the row. Capture the failing frame, active task list and Tutorial window position. [Checks](evidence/hud-cpu.md#cpu-lesson-with-finance-open). |
 | Intro stutter and audible output | Listen on a real device for intro/music continuity and tutorial/UI cues. Decoder/refill and dummy-audio checks do not resolve the report. [Mechanism](evidence/audio-output.md). |
 
 Start acceptance work with the Cocoa walkthrough. Obtain physical-input and

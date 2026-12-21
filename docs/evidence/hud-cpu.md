@@ -99,6 +99,24 @@ installed content; remote jobs were not run. Task execution/utilization, map/Lin
 real desktop entry and native runtime/raster/audio/gameplay parity remain pending
 or unverified. The original checkout and captured source bytes remain unchanged.
 
+## CPU lesson with Finance open
+
+In Linux x86 revision `1792877132011:0c9fe5fc:47`,
+`HUDInterface::FinanceClick` at `0x0806c2b0` opens local page 9 or closes
+the local pane. Both paths reach `SvbShowAllTasks` through
+`LocalInterface::RunScreen` at `0x08079ad0`. Finance does not remove the
+CPU controls. In macOS x86-64 revision `1792887617858:aebc3458:3`, the
+Tutorial callback at `0x100092160` also highlights `svb_priority_mask 0`.
+The row builder at `0x1000b6460` creates a zero-width bar and two priority
+arrows. The draw callback at `0x1000b6310` draws the name independently of
+the width. The macOS executable SHA-256 is
+`05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c`.
+
+Standalone Finance replaces only its local-pane controls. The Desktop
+synchronizes the CPU rows independently from the live task list. If the
+reported failure recurs, retain the full frame, active task list and Tutorial
+window position to distinguish a missing row from an obscured one.
+
 ## Missing Tutorial row investigation, 2026-11-11
 
 The reported chapter-one screenshot has no task row beneath CPU usage. Fresh
