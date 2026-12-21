@@ -13,10 +13,9 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Navigation.** Pass remote login credentials and menu operations directly
-  to their handlers. Check grants, retained LAN choices and failed destination
-  preparation. Continue with menu returns, banking and connections. Remove
-  redundant staging and string conversions.
+- **Navigation.** Keep return requests from remote pages typed and preserve
+  retained LAN choices, authority checks and source recovery. Continue with
+  banking and connections, removing redundant staging and string conversions.
 - **Session writes.** Move mail deletion and then rankings RNG publication behind
   checked [session operations](../src/game/game_session.h). Reject stale identity,
   route or grant changes. Failed presentation must leave the RNG unchanged.

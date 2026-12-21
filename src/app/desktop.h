@@ -178,6 +178,7 @@ private:
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
+    enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };
     struct AccountIdentity {
         std::string agent, bank;
         std::int32_t number;
@@ -211,11 +212,26 @@ private:
     using LocalNavigation = std::variant<HudAction, LayoutAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
     struct VoiceAccess {};
-    using AuthenticationNavigation = std::variant<PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
-                                                  AccountRegistrationPage::Request>;
+    enum class RemotePageRequest { UserId, MainMenu };
     using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation,
-                                           LocalNavigation, AuthenticationNavigation>;
+                                           LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
+                                           AccountRegistrationPage::Request, RemotePageRequest, AgentRegistration,
+                                           RemoteOperation>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
+    void prepareAction(PageAction action, FailureRoute &failure);
+    void prepareAction(CompanyContactPage::Request action, FailureRoute &failure);
+    void prepareAction(PublicServiceNavigation action, FailureRoute &failure);
+    void prepareAction(const LocalNavigation &, FailureRoute &) {}
+    void prepareAction(const PasswordSubmission &action, FailureRoute &failure);
+    void prepareAction(VoiceAccess action, FailureRoute &failure);
+    void prepareAction(HighSecurityPage::Request action, FailureRoute &failure);
+    void prepareAction(AccountRegistrationPage::Request action, FailureRoute &failure);
+    void prepareAction(RemotePageRequest action, FailureRoute &failure);
+    void prepareAction(const AgentRegistration &credentials, FailureRoute &failure);
+    void prepareAction(RemoteOperation operation, FailureRoute &failure);
+    void requireRemoteComputer(FailureRoute &failure);
+    void prepareRemoteLogin(const AgentRegistration &credentials);
+    void prepareRemoteOperation(RemoteOperation operation);
     void prepareNavigation(std::string_view source, std::string_view action);
     void preparePublicService(PublicServiceNavigation request);
     void preparePublicServiceTopic(std::string_view topicId);
@@ -359,8 +375,6 @@ private:
     std::unique_ptr<HelpPage> _help;
     std::unique_ptr<NewsPage> _news;
     std::unique_ptr<GatewayCataloguePage> _gateways;
-    std::optional<AgentRegistration> _remoteCredentials;
-    std::optional<RemoteOperation> _remoteOperation;
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
