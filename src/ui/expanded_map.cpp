@@ -86,7 +86,7 @@ struct Node {
     bool temporary;
     std::string tooltip, controlId;
     int popupWidth, popupHeight;
-    std::unique_ptr<ImageTexture> panel;
+    std::shared_ptr<const ImageTexture> panel;
 };
 struct Request {
     ExpandedMapRequest value;
@@ -450,6 +450,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         auto nextCaption = (model.connected ? disconnectText : connectText).text;
         auto nextTip = model.connected ? catalog("map.disconnect.tooltip").message.text : tips[8];
         if (values != observed) {
+            std::map<std::pair<int, int>, std::shared_ptr<const ImageTexture>> panels;
+            for (const auto &node : nodes)
+                panels[{node.popupWidth, node.popupHeight}] = node.panel;
             std::vector<Node> next;
             unsigned temporary = 0;
             for (const auto &input : values) {
@@ -468,11 +471,13 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 buttons->validateTooltip(tooltip.message.text);
                 const int width = std::min(camera.bounds().w - 2, std::max(ip.width, owner.width) + 10);
                 const int height = ip.legacy && owner.legacy ? 26 : ip.height + owner.height + 6;
-                auto panel = std::make_unique<ImageTexture>(
-                    *renderer, makeButtonBackground(width, height, {8 / 255.f, 20 / 255.f, 0},
-                                                    {8 / 255.f, 20 / 255.f, 124 / 255.f}));
+                auto &panel = panels[{width, height}];
+                if (!panel)
+                    panel = std::make_shared<ImageTexture>(
+                        *renderer, makeButtonBackground(width, height, {8 / 255.f, 20 / 255.f, 0},
+                                                        {8 / 255.f, 20 / 255.f, 124 / 255.f}));
                 next.push_back({input, std::move(name), std::move(ip), std::move(owner), color, temp,
-                                tooltip.message.text, id, width, height, std::move(panel)});
+                                tooltip.message.text, id, width, height, panel});
             }
             const auto matching = [](const Node &a, const Node &b) {
                 return a.input.address == b.input.address && a.input.point == b.input.point &&
