@@ -209,12 +209,20 @@ private:
     };
     enum class LayoutAction { Open, Close };
     using LocalNavigation = std::variant<HudAction, LayoutAction, NotificationRequest, MailReplyRequest>;
+    struct PasswordSubmission { std::string attempt; };
+    struct VoiceAccess {};
+    using AuthenticationNavigation = std::variant<PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
+                                                  AccountRegistrationPage::Request>;
     using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation,
-                                           LocalNavigation>;
+                                           LocalNavigation, AuthenticationNavigation>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void prepareNavigation(std::string_view source, std::string_view action);
     void preparePublicService(PublicServiceNavigation request);
     void preparePublicServiceTopic(std::string_view topicId);
+    void preparePasswordSubmission(std::string_view attempt);
+    void prepareVoiceAccess();
+    void prepareHighSecurity(HighSecurityPage::Request action);
+    void prepareAccountRegistration(AccountRegistrationPage::Request action);
     void prepareGateway(std::string_view kind, std::span<const std::string> lostLogins = {});
     void prepareLinks();
     void stageMessage(std::string_view key);
@@ -362,7 +370,6 @@ private:
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
-    std::optional<std::string> _passwordAttempt;
     std::unique_ptr<VoicePhonePage> _phone;
     std::unique_ptr<VoiceAnalysisPage> _voiceAnalysis;
     std::unique_ptr<CompanyContactPage> _companyContacts;

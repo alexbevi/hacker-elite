@@ -370,7 +370,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextServiceAccess.reset();
             owner._nextTopicAccess.reset();
             owner._nextPersonalMailCancel.reset();
-            owner._passwordAttempt.reset();
         }
     } call(*this);
     try {
@@ -383,6 +382,18 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             if (service->action != PublicServiceRequest::Topic)
                 failure = FailureRoute::PublicService;
             preparePublicService(*service);
+        } else if (const auto *authentication = std::get_if<AuthenticationNavigation>(&navigation)) {
+            if (const auto *password = std::get_if<PasswordSubmission>(authentication)) {
+                failure = FailureRoute::Password;
+                preparePasswordSubmission(password->attempt);
+            } else if (const auto *security = std::get_if<HighSecurityPage::Request>(authentication)) {
+                failure = FailureRoute::Desktop;
+                prepareHighSecurity(*security);
+            } else if (std::holds_alternative<VoiceAccess>(*authentication)) {
+                prepareVoiceAccess();
+            } else {
+                prepareAccountRegistration(std::get<AccountRegistrationPage::Request>(*authentication));
+            }
         } else if (!local) {
             const auto &[source, action] = std::get<PageAction>(navigation);
             if (source == "public-server")
@@ -392,10 +403,7 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
 
             if (source == "bank")
                 failure = FailureRoute::Bank;
-            else if (source == "password-screen")
-                failure = FailureRoute::Password;
-            else if (source == "remote-computer" || source == "high-security" ||
-                     source == "software-market" || source == "stock-registration")
+            else if (source == "remote-computer" || source == "software-market" || source == "stock-registration")
                 failure = FailureRoute::Desktop;
             prepareNavigation(source, action);
         }
@@ -697,6 +705,157 @@ void Desktop::preparePublicServiceTopic(std::string_view topicId) {
         _effect = Effect::PublicService;
     }
 }
+void Desktop::preparePasswordSubmission(std::string_view attempt) {
+    if (!_passwordScreen || !_passwordScreen->current())
+        throw std::logic_error("Password publication requires its current field");
+    auto authentication = _session->preparePasswordAuthentication(attempt, _passwordScreen->presentation());
+    if (!authentication)
+        return;
+
+    const auto kind = publicServiceKind(*_session->state(), _session->state()->route.back());
+    if (const auto *node = _session->lanPasswordNode()) {
+        _nextAuthentication.emplace(std::move(*authentication));
+        _effect = node->kind == LanNodeKind::LogServer ? Effect::Logs : Effect::LanNodeStatus;
+    } else if (destination() == "bank-public" || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
+        _nextHighSecurity.emplace(
+            _session->prepareHighSecurityReturn(_passwordScreen->presentation(), std::move(*authentication)));
+        _effect = Effect::HighParent;
+    } else if (kind && *kind != PublicServiceKind::Andromeda && !PublicServicePage::topics(*kind).empty()) {
+        _nextTopicAccess = PublicServicePage::TopicAccess{authentication->principal(),
+            _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
+        _nextAuthentication.emplace(std::move(*authentication));
+        _effect = Effect::PublicService;
+    } else {
+        _nextServiceAccess = serviceAdministrationAccess(&*authentication);
+        _nextAuthentication.emplace(std::move(*authentication));
+        _effect = Effect::PublicAdministration;
+    }
+    _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+}
+void Desktop::prepareVoiceAccess() {
+    if (!_voiceAnalysis || !_voiceAnalysis->current())
+        throw std::logic_error("Voice return requires its current child");
+    if (auto authentication = _voiceAnalysis->authenticate()) {
+        _nextHighSecurity.emplace(
+            _session->prepareHighSecurityReturn(_voiceAnalysis->presentation(), std::move(*authentication)));
+        _effect = Effect::HighParent;
+    }
+}
+void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
+    if (!_highSecurity || (destination() != "criminal" && destination() != "internal-services" &&
+        destination() != "bank-public" && destination() != "mainframe" && !_session->lanMainServerPage() &&
+        !_session->lanAuthenticationPage()))
+        throw std::logic_error("Cypher navigation requires its current page");
+
+    using enum HighSecurityPage::Request;
+    using Kind = HighSecurityPage::Kind;
+    const auto kind = _highSecurity->kind();
+    switch (action) {
+    case Password:
+        if (kind != Kind::Parent)
+            break;
+        _effect = destination() == "bank-public" || _session->lanMainServerPage() || _session->lanAuthenticationPage()
+            ? Effect::PasswordScreen : Effect::RemoteUserId;
+        return;
+    case Voice:
+        if (kind != Kind::Parent)
+            break;
+        _effect = Effect::VoiceAnalysis;
+        return;
+    case Cypher:
+        if (kind != Kind::Parent)
+            break;
+        _effect = Effect::Cypher;
+        return;
+    case Proceed:
+        if (kind == Kind::AdministrationCypher) {
+            if (auto authentication = _highSecurity->authenticateCypher()) {
+                RemoteMenuAccess access{authentication->principal(), {}, _session->remoteAccessEpoch() + 1};
+                for (const auto operation : remoteAdministrationOperations(RemoteComputerKind::Uplink))
+                    access.permitted.push_back(_session->permitsRemote(*authentication, operation));
+                _nextRemoteAccess = std::move(access);
+                _nextAuthentication.emplace(std::move(*authentication));
+                _effect = Effect::Administration;
+            }
+            return;
+        }
+        if (kind == Kind::Cypher) {
+            if (auto authentication = _highSecurity->authenticateCypher()) {
+                _nextHighSecurity.emplace(
+                    _session->prepareHighSecurityReturn(_highSecurity->presentation(), std::move(*authentication)));
+                _effect = Effect::HighParent;
+            }
+            return;
+        }
+        if (kind != Kind::Parent)
+            break;
+        _nextHighSecurity.emplace(_session->prepareHighSecurityFinish(_highSecurity->presentation()));
+        if (const auto *authentication = _nextHighSecurity->authentication()) {
+            if (_session->lanAuthenticationPage()) {
+                _effect = Effect::LanAuthenticationStatus;
+            } else if (destination() == "bank-public") {
+                _nextServiceAccess = serviceAdministrationAccess(authentication);
+                _effect = Effect::PublicAdministration;
+            } else {
+                RemoteMenuAccess access{authentication->principal(), {}};
+                for (const auto operation : remoteComputerOperations(
+                         *connectedRemoteComputerKind(*_session, *_session->state()),
+                         _session->state()->hasCampaignVersionReport()))
+                    access.permitted.push_back(_session->permitsRemote(*authentication, operation));
+                _nextRemoteAccess = std::move(access);
+                _effect = Effect::Remote;
+            }
+        } else {
+            _effect = Effect::HighDenied;
+        }
+        return;
+    case Target:
+        if (kind == Kind::Parent)
+            break;
+        if (const auto selected = _session->tasks()->selected()) {
+            if (_session->decypher(selected))
+                _session->targetDecypher(selected);
+            else
+                _session->tasks()->completeTarget(selected);
+        }
+        return;
+    }
+    throw std::logic_error("Unsupported high-security navigation");
+}
+void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action) {
+    if (!_registration || !_registration->current())
+        throw std::logic_error("Registration requires its current page");
+    _registrationService = _registration->service();
+    const bool bank = _registrationService == AccountRegistrationPage::Service::Bank;
+    if (destination() != (bank ? "bank-public" : "stock-market"))
+        throw std::logic_error("Registration requires its connected service");
+
+    using enum AccountRegistrationPage::Request;
+    const bool confirmed = _registration->confirmation();
+    if (action == Continue && confirmed) {
+        if (bank) {
+            _effect = Effect::CustomerBank;
+        } else {
+            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
+            _effect = Effect::RemoteMenu;
+        }
+    } else if (action == Cancel && !confirmed) {
+        _effect = Effect::PublicService;
+    } else if (action == Submit && !confirmed) {
+        const auto fields = _registration->fields();
+        auto change = bank
+            ? _session->prepareBankAccountOpening(fields[0], fields[1], fields[2], *_shared->content)
+            : _session->prepareStockRegistration(fields[0], fields[1], fields[2], *_shared->content);
+        if (change) {
+            _nextRegistration.emplace(std::move(*change));
+            _effect = Effect::AccountRegistration;
+        } else {
+            stageMessage(bank ? "bank.registration.rejected" : "stock-market.registration.rejected");
+        }
+    } else {
+        throw std::logic_error("Unsupported account registration navigation");
+    }
+}
 void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
     if (source == "entry") {
         if (!_candidate)
@@ -815,36 +974,6 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         } else {
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
-        }
-    } else if (source == "password-screen") {
-        if (!_passwordScreen || !_passwordScreen->current() || action!="authenticate" || !_passwordAttempt)
-            throw std::logic_error("Password publication requires its current field");
-        if (auto authentication=_session->preparePasswordAuthentication(*_passwordAttempt,_passwordScreen->presentation())) {
-            const auto kind = publicServiceKind(*_session->state(), _session->state()->route.back());
-            if (const auto *node = _session->lanPasswordNode()) {
-                _nextAuthentication.emplace(std::move(*authentication));
-                _effect = node->kind == LanNodeKind::LogServer ? Effect::Logs : Effect::LanNodeStatus;
-            } else if (destination() == "bank-public" || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
-                _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_passwordScreen->presentation(),std::move(*authentication)));
-                _effect=Effect::HighParent;
-            } else if (kind && *kind != PublicServiceKind::Andromeda && !PublicServicePage::topics(*kind).empty()) {
-                _nextTopicAccess = PublicServicePage::TopicAccess{authentication->principal(),
-                    _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
-                _nextAuthentication.emplace(std::move(*authentication));
-                _effect = Effect::PublicService;
-            } else {
-                _nextServiceAccess=serviceAdministrationAccess(&*authentication);
-                _nextAuthentication.emplace(std::move(*authentication));
-                _effect=Effect::PublicAdministration;
-            }
-            _sounds.stage(PlaySound{"sounds/login.wav",.25f});
-        }
-    } else if (source=="voice-analysis") {
-        if(!_voiceAnalysis || !_voiceAnalysis->current() || action!="access")
-            throw std::logic_error("Voice return requires its current child");
-        if(auto authentication=_voiceAnalysis->authenticate()) {
-            _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_voiceAnalysis->presentation(),std::move(*authentication)));
-            _effect=Effect::HighParent;
         }
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
@@ -967,79 +1096,6 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect = Effect::Records;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
-    } else if (source=="high-security") {
-        if (!_highSecurity || (destination()!="criminal" && destination()!="internal-services" && destination()!="bank-public" && destination()!="mainframe" && !_session->lanMainServerPage() &&
-            !_session->lanAuthenticationPage()))
-            throw std::logic_error("Cypher navigation requires its current page");
-        if (action=="password" && _highSecurity->kind()==HighSecurityPage::Kind::Parent)
-            _effect = destination() == "bank-public" || _session->lanMainServerPage() || _session->lanAuthenticationPage()
-                ? Effect::PasswordScreen : Effect::RemoteUserId;
-        else if(action=="voice" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::VoiceAnalysis;
-        else if (action=="cypher" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::Cypher;
-        else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::AdministrationCypher) {
-            auto authentication = _highSecurity->authenticateCypher();
-            if (authentication) {
-                RemoteMenuAccess access{authentication->principal(), {}, _session->remoteAccessEpoch() + 1};
-                for (const auto operation : remoteAdministrationOperations(RemoteComputerKind::Uplink))
-                    access.permitted.push_back(_session->permitsRemote(*authentication, operation));
-                _nextRemoteAccess = std::move(access);
-                _nextAuthentication.emplace(std::move(*authentication));
-                _effect = Effect::Administration;
-            }
-        } else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::Cypher) {
-            auto authentication=_highSecurity->authenticateCypher();
-            if (authentication) {
-                _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_highSecurity->presentation(),std::move(*authentication)));
-                _effect=Effect::HighParent;
-            }
-        } else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) {
-            _nextHighSecurity.emplace(_session->prepareHighSecurityFinish(_highSecurity->presentation()));
-            const auto *authentication=_nextHighSecurity->authentication();
-            if (!authentication) _effect=Effect::HighDenied;
-            else if (_session->lanAuthenticationPage()) _effect = Effect::LanAuthenticationStatus;
-            else if(destination()=="bank-public") {
-                _nextServiceAccess=serviceAdministrationAccess(authentication);
-                _effect=Effect::PublicAdministration;
-            }
-            else {
-                RemoteMenuAccess access{authentication->principal(),{}};
-                for (const auto operation : remoteComputerOperations(
-                         *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
-                    access.permitted.push_back(_session->permitsRemote(*authentication,operation));
-                _nextRemoteAccess=std::move(access);_effect=Effect::Remote;
-            }
-        } else if (action == "target" && _highSecurity->kind() != HighSecurityPage::Kind::Parent) {
-            const auto selected = _session->tasks()->selected();
-            if (selected) {
-                if (_session->decypher(selected)) _session->targetDecypher(selected);
-                else _session->tasks()->completeTarget(selected);
-            }
-        } else throw std::logic_error("Unsupported high-security navigation");
-    } else if (source == "account-registration") {
-        if (!_registration || !_registration->current())
-            throw std::logic_error("Registration requires its current page");
-        _registrationService = _registration->service();
-        const bool bank = _registrationService == AccountRegistrationPage::Service::Bank;
-        if (destination() != (bank ? "bank-public" : "stock-market"))
-            throw std::logic_error("Registration requires its connected service");
-        if (action == "continue" && _registration->confirmation()) {
-            if (bank) _effect = Effect::CustomerBank;
-            else {
-                _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-                _effect = Effect::RemoteMenu;
-            }
-        } else if (action == "cancel" && !_registration->confirmation()) {
-            _effect = Effect::PublicService;
-        } else if (action == "submit" && !_registration->confirmation()) {
-            const auto fields = _registration->fields();
-            auto change = bank
-                ? _session->prepareBankAccountOpening(fields[0], fields[1], fields[2], *_shared->content)
-                : _session->prepareStockRegistration(fields[0], fields[1], fields[2], *_shared->content);
-            if (change) {
-                _nextRegistration.emplace(std::move(*change));
-                _effect = Effect::AccountRegistration;
-            } else stageMessage(bank ? "bank.registration.rejected" : "stock-market.registration.rejected");
-        } else throw std::logic_error("Unsupported account registration navigation");
     } else if (source == "stock-quotes" && action == "menu") {
         if (!_stockQuotes || !_session->state()->connected || destination() != "stock-market")
             throw std::runtime_error("Stock quotes return requires its current connection");
@@ -3212,17 +3268,15 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
-    if(_voiceAnalysis && _voiceAnalysis->takeAccessRequest())request("voice-analysis","access",now);
+    if (_voiceAnalysis && _voiceAnalysis->takeAccessRequest())
+        request(AuthenticationNavigation{VoiceAccess{}}, now);
     if (_companyContacts)
         if (auto request = _companyContacts->takeRequest())
             this->request(*request, now);
     if (_passwordScreen) {
         if (auto error=_passwordScreen->takeError()) record("desktop.password-screen",*error);
-        if (auto attempt=_passwordScreen->takeAttempt()) {
-            _passwordAttempt=std::move(*attempt);
-            request("password-screen","authenticate",now);
-            _passwordAttempt.reset();
-        }
+        if (auto attempt = _passwordScreen->takeAttempt())
+            request(AuthenticationNavigation{PasswordSubmission{std::move(*attempt)}}, now);
     }
     if (_service) {
         if (auto error=_service->takeError()) record("desktop.public-service",*error);
@@ -3314,12 +3368,9 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _stockQuotes->takeError()) { record("desktop.stock-market", *error); _fileFailure = true; }
         if (_stockQuotes->takeMenuRequest()) request("stock-quotes", "menu", now);
     }
-    if (_registration) {
-        using Request = AccountRegistrationPage::Request;
+    if (_registration)
         if (const auto action = _registration->takeRequest())
-            request("account-registration", *action == Request::Submit ? "submit" :
-                *action == Request::Cancel ? "cancel" : "continue", now);
-    }
+            request(AuthenticationNavigation{*action}, now);
     if (_transfer) {
         if (auto error = _transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
         if (_transfer->takeMenuRequest()) request("bank", "menu", now);
@@ -3363,10 +3414,9 @@ void Desktop::consume(std::uint32_t now) {
             _remoteOperation.reset();
         }
     }
-    if (_highSecurity) if (const auto request=_highSecurity->takeRequest()) {
-        constexpr std::array actions{"password","cypher","proceed","target","voice"};
-        this->request("high-security",actions[static_cast<unsigned>(*request)],now);
-    }
+    if (_highSecurity)
+        if (const auto action = _highSecurity->takeRequest())
+            request(AuthenticationNavigation{*action}, now);
     if (_software)
         if (auto error = _software->takeError()) record("desktop.software", *error);
     if (auto e = _header->takeError())
