@@ -22,6 +22,11 @@ listening observations separately. During development, run only local macOS
 checks under the [verification policy](../ARCHITECTURE.md#development-verification)
 and [test-selection policy](TESTING.md).
 
+## Maintenance
+
+The [Desktop refactoring plan](DESKTOP_REFACTORING_PLAN.md) tracks open work on
+navigation, input and presentation ownership.
+
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission

@@ -158,9 +158,6 @@ private:
         Rankings,
         RemoteSecurity,
         Administration,
-        Files,
-        Logs,
-        Console,
         Records,
         StockQuotes,
         AccountRegistration,
@@ -294,9 +291,12 @@ private:
     void installMarket(std::uint32_t now);
     RemoteText prepareLanViewToggle();
     void installHardwareMarket();
-    void installFiles(std::uint32_t now);
-    void installLogs(std::uint32_t now);
-    void installConsole(std::uint32_t now);
+    void prepareRemoteToolPublication();
+    void installFiles(std::uint32_t now, SessionAuthentication *authentication = nullptr,
+                      const RetainedLanMenuChoice *choice = nullptr);
+    void installLogs(std::uint32_t now, SessionAuthentication *authentication = nullptr,
+                     const RetainedLanMenuChoice *choice = nullptr);
+    void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
     void installRecords(std::uint32_t now);
     void installStockQuotes();
     void installAccountRegistration();
@@ -467,7 +467,6 @@ private:
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
-    std::optional<RetainedLanMenuChoice> _nextRetainedLanChoice;
     std::optional<SessionAccountRegistration> _nextRegistration;
     AccountRegistrationPage::Service _registrationService = AccountRegistrationPage::Service::StockMarket;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;

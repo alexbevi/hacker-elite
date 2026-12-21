@@ -342,7 +342,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextRegistration.reset();
             owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
-            owner._nextRetainedLanChoice.reset();
             owner._nextServiceAccess.reset();
             owner._nextTopicAccess.reset();
             owner._nextPersonalMailCancel.reset();
@@ -662,7 +661,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadLogs))
             throw std::runtime_error("Administration log permission changed");
-        _effect = Effect::Logs;
+        installLogs(_now);
         return;
     case Records:
         if (!service->isAdministration() || kind != PublicServiceKind::Bank)
@@ -732,7 +731,7 @@ void Desktop::preparePublicServiceTopic(std::string_view topicId) {
     if (service->kind() == PublicServiceKind::PlotPersonal && *topic == "files") {
         if (!_session->permitsRemote(RemoteOperation::ListFiles))
             throw std::logic_error("Personal files require their current grant");
-        _effect = Effect::Files;
+        installFiles(_now);
     } else {
         _nextTopicAccess = PublicServicePage::TopicAccess{std::move(authority), true, std::string(*topic)};
         _effect = Effect::PublicService;
@@ -748,8 +747,13 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
 
     const auto kind = publicServiceKind(*_session->state(), _session->state()->route.back());
     if (const auto *node = _session->lanPasswordNode()) {
+        if (node->kind == LanNodeKind::LogServer) {
+            _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+            installLogs(_now, &*authentication);
+            return;
+        }
         _nextAuthentication.emplace(std::move(*authentication));
-        _effect = node->kind == LanNodeKind::LogServer ? Effect::Logs : Effect::LanNodeStatus;
+        _effect = Effect::LanNodeStatus;
     } else if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
         _nextHighSecurity.emplace(
             _session->prepareHighSecurityReturn(passwordScreen->presentation(), std::move(*authentication)));
@@ -945,13 +949,15 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         return;
     }
 
-    auto effect = Effect::Remote;
     if (destination() == Destination::FileServer) {
         if (!_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
             throw std::runtime_error("File server admission was denied");
-        _nextAuthentication.emplace(std::move(*authentication));
-        effect = Effect::Files;
-    } else if (destination() == Destination::BankPublic) {
+        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+        installFiles(_now, &*authentication);
+        return;
+    }
+    auto effect = Effect::Remote;
+    if (destination() == Destination::BankPublic) {
         _nextRemoteAccess = RemoteMenuAccess{
             authentication->principal(),
             {_session->permitsRemote(*authentication, RemoteOperation::ReadBankAccount),
@@ -984,8 +990,9 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
                         destination() == Destination::StockMarket ? "remote.stock-market." :
                         destination() == Destination::TestMachine ? "remote.test." : "remote.internal.";
     const bool marketLogs = operation == RemoteOperation::ReadLogs && destination() == Destination::StockMarket;
-    _nextRetainedLanChoice = menu->retainedChoice(operation);
-    const bool permitted = (_nextRetainedLanChoice || _session->permitsRemote(operation)) &&
+    const auto retainedChoice = menu->retainedChoice(operation);
+    const auto *choice = retainedChoice ? &*retainedChoice : nullptr;
+    const bool permitted = (choice || _session->permitsRemote(operation)) &&
         (!marketLogs || (menu->isAdministration() && _session->permitsRemote(RemoteOperation::AdministerHost)));
     if (!permitted) {
         stageMessage(std::string(prefix) + "denied");
@@ -1020,7 +1027,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() ||
               (destination() == Destination::InternalServices && menu->isAdministration())))
-        _effect = Effect::Files;
+        installFiles(_now, nullptr, choice);
     else if (operation == RemoteOperation::AdministerHost &&
              (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !menu->isAdministration()) {
         _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
@@ -1035,11 +1042,11 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
                destination() == Destination::InternalServices && !menu->isAdministration()) {
         _effect = Effect::AdministrationCypher;
     } else if (operation == RemoteOperation::ReadLogs &&
-             _session->remoteComputerLogs(nullptr, _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr))
-        _effect = Effect::Logs;
+             _session->remoteComputerLogs(nullptr, choice))
+        installLogs(_now, nullptr, choice);
     else if (operation == RemoteOperation::OpenConsole &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe || _session->lanMainServerPage()))
-        _effect = Effect::Console;
+        installConsole(_now, choice);
     else if (operation == RemoteOperation::ListLinks && destination() == Destination::CompanyInternal)
         _effect = Effect::RemoteLinks;
     else if (operation == RemoteOperation::ReadRecords &&
@@ -2316,7 +2323,14 @@ void Desktop::installHardwareMarket() {
     _remotePage.install(std::move(next));
     replacement.commit();
 }
-void Desktop::installFiles(std::uint32_t now) {
+void Desktop::prepareRemoteToolPublication() {
+    if (_candidate)
+        throw std::runtime_error("Desktop start must supply a remote page");
+    _sounds.preparePublication();
+}
+void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authentication,
+                           const RetainedLanMenuChoice *choice) {
+    prepareRemoteToolPublication();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2328,12 +2342,13 @@ void Desktop::installFiles(std::uint32_t now) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    const auto *choice = _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr;
     auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-        _nextAuthentication ? &*_nextAuthentication : nullptr, choice);
+                                                 authentication, choice);
     next->draw();
-    if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
-    else _session->recordFileServerEntry(choice);
+    if (authentication)
+        _session->commitAuthentication(*authentication);
+    else
+        _session->recordFileServerEntry(choice);
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
@@ -2343,10 +2358,11 @@ void Desktop::installFiles(std::uint32_t now) {
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-void Desktop::installLogs(std::uint32_t now) {
-    auto removed = _remotePage.registrations();
+void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authentication,
+                          const RetainedLanMenuChoice *choice) {
+    prepareRemoteToolPublication();
     // A pending password grant still requires its registered source page.
-    if (_nextAuthentication) removed.clear();
+    auto removed = authentication ? std::vector<std::shared_ptr<Button>>{} : _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         const auto map = _expanded->registrations();
@@ -2358,10 +2374,10 @@ void Desktop::installLogs(std::uint32_t now) {
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-        LogScreenSource::Computer, _nextAuthentication ? &*_nextAuthentication : nullptr,
-        _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr);
+                                                LogScreenSource::Computer, authentication, choice);
     next->draw();
-    if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
+    if (authentication)
+        _session->commitAuthentication(*authentication);
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
@@ -2371,21 +2387,28 @@ void Desktop::installLogs(std::uint32_t now) {
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-void Desktop::installConsole(std::uint32_t now) {
-    const auto *choice = _nextRetainedLanChoice ? &*_nextRetainedLanChoice : nullptr;
+void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice) {
+    prepareRemoteToolPublication();
     auto change = _session->prepareConsoleEntry(choice);
-    auto removed=_remotePage.registrations();
-    const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
+    auto removed = _remotePage.registrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
-        const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
     }
-    ButtonManager::Replacement replacement(_buttons,removed);
-    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next=std::make_unique<ConsolePage>(*_renderer,*_shared,_buttons,_messages,*_session,now,choice);
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice);
     next->draw();
     _session->commitConsole(change);
-    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive=false;
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
     clearRemote();
     _remotePage.install(std::move(next)).start();
     replacement.commit();
@@ -3163,12 +3186,6 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::StockQuotes) { installStockQuotes(); return; }
     if (_effect == Effect::AccountRegistration) { installAccountRegistration(); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
-    if (_effect == Effect::Logs) { installLogs(now); return; }
-    if (_effect == Effect::Console) { installConsole(now); return; }
-    if (_effect == Effect::Files) {
-        installFiles(now);
-        return;
-    }
     if (_effect == Effect::RemoteMenu) {
         installComputer(now);
         return;

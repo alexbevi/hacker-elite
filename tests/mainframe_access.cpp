@@ -1903,7 +1903,15 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     const auto *work = game.passwordBreaker(breaker);
     require(work && work->targeted && work->progress.nominal == 300, "Incorrect log-server password task binding");
     t.click("passwordbreaker_close " + std::to_string(breaker.instance));
-    t.button("passwordscreen_password")->caption = "fixture-log-code";
+    const auto passwordField = t.button("passwordscreen_password");
+    const auto takeLoginCues = [&] {
+        return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const auto &command) {
+            const auto *play = std::get_if<PlaySound>(&command);
+            return play && play->resource == "sounds/login.wav";
+        });
+    };
+    (void)takeLoginCues();
+    passwordField->caption = "fixture-log-code";
     if (rollback || f.name == "lan-log-server-denied") {
         bool failure = false;
         for (unsigned i = 0; i < 8 && !failure; ++i) {
@@ -1914,6 +1922,8 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                     !t.desktop.buttons().get("logscreen_maintitle"),
                 "Rejected Logs entry changed the password page, log bank or access");
         require(game.currentLanNode()->id == (rollback ? pageLess : 2u), "Rejected Logs entry moved the active node");
+        require(t.desktop.buttons().contains(passwordField) && takeLoginCues() == 0,
+                "Rejected Logs entry retired the password field or published its login cue");
         return;
     }
     t.frames(8);
@@ -1921,6 +1931,8 @@ void lanLogServerJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 !game.permitsRemote(RemoteOperation::ListFiles) && !game.permitsRemote(RemoteOperation::OpenConsole) &&
                 t.button("logscreen_maintitle")->caption == "Log Server",
             "Log-server password did not publish its single scoped grant and log");
+    require(!t.desktop.buttons().contains(passwordField) && takeLoginCues() == 1,
+            "Accepted Logs entry retained the password field or missed its single login cue");
     t.click("logscreen_close");
     t.frames(3);
     require(game.atLanLogServer() && game.permitsRemote(RemoteOperation::ReadLogs), "Log close followed an absent next page");
