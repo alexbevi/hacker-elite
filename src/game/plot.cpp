@@ -447,6 +447,100 @@ std::optional<PlotRun> invokePlotProgram(const ContentSet &content, SessionState
                                         const PlotProgramInvocation &invocation, ScriptCancellation cancellation);
 std::size_t observeInfection(const ContentSet &content, SessionState &candidate, WorldSchedule *schedule,
                       std::string_view address, SessionRandom &random, const ScriptCancellation &cancellation);
+class PlotRoles {
+public:
+    PlotRoles(SessionState &candidate, std::function<void()> active)
+        : _candidate(candidate), _active(std::move(active)) {}
+
+    const std::string &role(const ScriptValue &key) const {
+        _active();
+        const auto &name = std::get<std::string>(key);
+        require(validPlotRole(name), "Invalid plot role");
+        return name;
+    }
+    const SessionPerson *personForRole(const ScriptValue &key) const {
+        const auto found = _candidate.plotAgents.find(role(key));
+        return found == _candidate.plotAgents.end() ? nullptr : _candidate.findPerson(found->second);
+    }
+    const std::string *savedPersonName(const ScriptValue &key) const {
+        const auto found = _candidate.plotPersonNames.find(role(key));
+        return found == _candidate.plotPersonNames.end() ? nullptr : &found->second;
+    }
+    const SessionPerson *personByName(std::string_view name) const {
+        if (!_candidate.population) return nullptr;
+        const auto &people = _candidate.population->people;
+        const auto found = std::ranges::find(people, name, &SessionPerson::name);
+        return found == people.end() ? nullptr : &*found;
+    }
+    void rememberPersonName(const std::string &name, const std::string &person) {
+        require(_candidate.campaignPrograms.has_value(), "Plot state is unavailable");
+        require(_candidate.plotPersonNames.contains(name) || _candidate.plotPersonNames.size() < maxPlotRoles,
+                "Plot person name table is full");
+        _candidate.plotPersonNames.insert_or_assign(name, person);
+    }
+    const SessionPerson *agentBySavedName(const ScriptValue &key) const {
+        const auto *name = savedPersonName(key);
+        const auto *person = name ? personByName(*name) : personForRole(key);
+        return person && person->agent ? person : nullptr;
+    }
+    std::string_view alias(const ScriptValue &key, bool preferSavedName) const {
+        const auto *person = preferSavedName ? agentBySavedName(key) : personForRole(key);
+        return person && person->agent ? std::string_view(person->agent->handle) : std::string_view{};
+    }
+
+private:
+    SessionState &_candidate;
+    std::function<void()> _active;
+};
+
+void addAgentNewsHosts(std::vector<ScriptHostFunction> &hosts, const PlotHosts &capabilities, PlotRoles &roles,
+                       const std::function<void(std::span<const ScriptValue>, MessageArguments)> &appendNews,
+                       const std::function<const SessionPerson &(const ScriptValue &)> &agent) {
+    using enum ScriptKind;
+    if (capabilities.agentNews) {
+        hosts.push_back({"agent_news", {Integer, String, String, String}, Boolean,
+            [&roles, appendNews, preferSavedName = capabilities.savedAgentAliases](auto args) -> ScriptValue {
+                const auto alias = roles.alias(args[3], preferSavedName);
+                if (alias.empty()) return false;
+                appendNews(args, {{"alias", std::string(alias)}});
+                return true;
+            }});
+    }
+    if (capabilities.agentNameNews) {
+        hosts.push_back({"agent_name_news", {Integer, String, String, String}, Boolean,
+            [&roles, appendNews, snapshotNames = capabilities.snapshotAgentNames](auto args) -> ScriptValue {
+                if (snapshotNames) {
+                    if (const auto *name = roles.savedPersonName(args[3])) {
+                        appendNews(args, {{"person", *name}});
+                        return true;
+                    }
+                }
+                const auto *person = roles.personForRole(args[3]);
+                if (!person || person->name.empty()) return false;
+                appendNews(args, {{"person", person->name}});
+                return true;
+            }});
+    }
+    if (capabilities.snapshotAgentNames && !capabilities.savedPersonNames) {
+        hosts.push_back({"remember_agent_name", {String, Integer}, Nil, [&roles, agent](auto args) -> ScriptValue {
+            const auto &role = roles.role(args[0]);
+            roles.rememberPersonName(role, agent(args[1]).name);
+            return {};
+        }});
+    }
+    if (capabilities.inquiryLogs) {
+        hosts.push_back({"agent_pair_news", {Integer, String, String, String, String}, Boolean,
+            [&roles, appendNews, preferSavedName = capabilities.savedAgentAliases](auto args) -> ScriptValue {
+                const auto lead = roles.alias(args[3], preferSavedName);
+                if (lead.empty()) return false;
+                const auto runner = roles.alias(args[4], preferSavedName);
+                if (runner.empty()) return false;
+                appendNews(args, {{"lead", std::string(lead)}, {"runner", std::string(runner)}});
+                return true;
+            }});
+    }
+}
+
 PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::string_view operation,
                 SessionState &candidate, WorldSchedule &schedule, std::span<const ScriptValue> arguments,
                 PlotHosts capabilities, ScriptCancellation cancellation) {
@@ -457,6 +551,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Plot operation cancelled");
         require(invoking, "Plot hosts require an active callback");
     };
+    PlotRoles roles(candidate, active);
     const auto sceneText = [&](const ScriptValue &key, std::size_t limit, MessageArguments arguments = {}) {
         SessionText text{std::string(behavior), std::get<std::string>(key), std::move(arguments)};
         require(!text.key.empty() && text.key.size() <= 255 &&
@@ -2002,115 +2097,42 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return {};
         }});
     }
-    const auto plotRole = [&](const ScriptValue &key) -> const std::string & {
-        active();
-        const auto &role = std::get<std::string>(key);
-        require(validPlotRole(role), "Invalid plot role");
-        return role;
-    };
-    const auto rolePerson = [&](const ScriptValue &key) -> const SessionPerson * {
-        const auto found = candidate.plotAgents.find(plotRole(key));
-        return found == candidate.plotAgents.end() ? nullptr : candidate.findPerson(found->second);
-    };
-    const auto savedPersonName = [&](const ScriptValue &key) -> const std::string * {
-        const auto found = candidate.plotPersonNames.find(plotRole(key));
-        return found == candidate.plotPersonNames.end() ? nullptr : &found->second;
-    };
-    const auto personByName = [&](std::string_view name) -> const SessionPerson * {
-        if (!candidate.population) return nullptr;
-        const auto &people = candidate.population->people;
-        const auto found = std::ranges::find(people, name, &SessionPerson::name);
-        return found == people.end() ? nullptr : &*found;
-    };
-    const auto rememberPersonName = [&](const std::string &role, const std::string &name) {
-        require(candidate.campaignPrograms.has_value(), "Plot state is unavailable");
-        require(candidate.plotPersonNames.contains(role) || candidate.plotPersonNames.size() < maxPlotRoles,
-                "Plot person name table is full");
-        candidate.plotPersonNames.insert_or_assign(role, name);
-    };
-    const auto rolePersonByName = [&](const ScriptValue &key) -> const SessionPerson * {
-        const auto *name = savedPersonName(key);
-        const auto *person = name ? personByName(*name) : rolePerson(key);
-        return person && person->agent ? person : nullptr;
-    };
     if (capabilities.savedPersonNames && capabilities.scenePersonAssignment) {
         hosts.push_back({"remember_scene_person_name", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto &role = plotRole(args[0]);
+            const auto &role = roles.role(args[0]);
             if (std::get<std::int64_t>(args[1]) == 0) {
                 candidate.plotPersonNames.erase(role);
             } else {
-                rememberPersonName(role, scenePerson(args[1]).name);
+                roles.rememberPersonName(role, scenePerson(args[1]).name);
             }
             return {};
         }});
     }
     if (capabilities.savedPersonNames && capabilities.campaignTraceEvidence) {
         hosts.push_back({"campaign_saved_person", {String, Integer}, Integer, [&](auto args) -> ScriptValue {
-            if (const auto *name = savedPersonName(args[0])) {
-                const auto *person = personByName(*name);
+            if (const auto *name = roles.savedPersonName(args[0])) {
+                const auto *person = roles.personByName(*name);
                 return person ? std::int64_t(person->id) : std::int64_t(0);
             }
             const auto id = std::get<std::int64_t>(args[1]);
             return id > 0 && id <= std::numeric_limits<PersonId>::max() ? id : std::int64_t(0);
         }});
     }
-    const auto roleAlias = [&](const ScriptValue &key) -> std::string_view {
-        const auto *person = capabilities.savedAgentAliases ? rolePersonByName(key) : rolePerson(key);
-        return person && person->agent ? std::string_view(person->agent->handle) : std::string_view{};
-    };
-    if (capabilities.agentNews) {
-        hosts.push_back({"agent_news", {Integer, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
-            const auto alias = roleAlias(args[3]);
-            if (alias.empty()) return false;
-            appendNews(args, {{"alias", std::string(alias)}});
-            return true;
-        }});
-    }
-    if (capabilities.agentNameNews) {
-        hosts.push_back({"agent_name_news", {Integer, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
-            if (capabilities.snapshotAgentNames) {
-                if (const auto *name = savedPersonName(args[3])) {
-                    appendNews(args, {{"person", *name}});
-                    return true;
-                }
-            }
-            const auto *person = rolePerson(args[3]);
-            if (!person || person->name.empty()) return false;
-            appendNews(args, {{"person", person->name}});
-            return true;
-        }});
-    }
-    if (capabilities.snapshotAgentNames && !capabilities.savedPersonNames) {
-        hosts.push_back({"remember_agent_name", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto &role = plotRole(args[0]);
-            rememberPersonName(role, agent(args[1]).name);
-            return {};
-        }});
-    }
-    if (capabilities.inquiryLogs) {
-        hosts.push_back({"agent_pair_news", {Integer, String, String, String, String}, Boolean, [&](auto args) -> ScriptValue {
-            const auto lead = roleAlias(args[3]);
-            if (lead.empty()) return false;
-            const auto runner = roleAlias(args[4]);
-            if (runner.empty()) return false;
-            appendNews(args, {{"lead", std::string(lead)}, {"runner", std::string(runner)}});
-            return true;
-        }});
-    }
+    addAgentNewsHosts(hosts, capabilities, roles, appendNews, agent);
     if (capabilities.roles) {
         hosts.push_back({"remember_agent", {String, Integer}, Nil, [&](auto a) -> ScriptValue {
-            const auto &role = plotRole(a[0]);
+            const auto &role = roles.role(a[0]);
             const auto &person = agent(a[1]);
             require(candidate.campaignPrograms.has_value(), "Plot state is unavailable");
             require(candidate.plotAgents.contains(role) || candidate.plotAgents.size() < maxPlotRoles,
                     "Plot role table is full");
             candidate.plotAgents.insert_or_assign(role, person.id);
             if (capabilities.snapshotAgentNames && capabilities.savedPersonNames)
-                rememberPersonName(role, person.name);
+                roles.rememberPersonName(role, person.name);
             return {};
         }});
         hosts.push_back({"remembered_agent", {String}, Integer, [&](auto a) -> ScriptValue {
-            const auto found = candidate.plotAgents.find(plotRole(a[0]));
+            const auto found = candidate.plotAgents.find(roles.role(a[0]));
             if (found == candidate.plotAgents.end()) return std::int64_t(0);
             const auto &people = cohort();
             const auto position = std::ranges::find(people, found->second);
@@ -2229,15 +2251,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 hosts.push_back({"close_saved_agent_home", {String, Integer, String, String, String}, Boolean,
                     [&, closeHome, closureMask](auto args) -> ScriptValue {
                         const auto mask = closureMask(args[1], capabilities.retainHomeTracking);
-                        if (const auto *name = savedPersonName(args[0])) {
+                        if (const auto *name = roles.savedPersonName(args[0])) {
                             const auto *home = sceneHome(*name);
                             return home ? closeHome(*name, home->address, args.subspan(2), mask) : ScriptValue{false};
                         }
-                        const auto *person = rolePerson(args[0]);
+                        const auto *person = roles.personForRole(args[0]);
                         return person ? closeHome(person->name, person->localHost, args.subspan(2), mask) : ScriptValue{false};
                     }});
                 hosts.push_back({"remembered_agent_by_name", {String}, Integer, [&](auto args) -> ScriptValue {
-                    const auto *person = rolePersonByName(args[0]);
+                    const auto *person = roles.agentBySavedName(args[0]);
                     if (!person) return std::int64_t(0);
                     const auto &people = cohort();
                     const auto position = std::ranges::find(people, person->id);
