@@ -11,7 +11,7 @@ public:
     struct AddButtons { std::array<bool, 2> visible; };
     // Shared services, renderer and session outlive this embedded page.
     CompanyContactPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
+        MessageBox &messages, const GameSession &session, const SessionState &snapshot, std::uint32_t now,
         std::optional<AddButtons> retainedButtons = {});
     ~CompanyContactPage();
     CompanyContactPage(const CompanyContactPage &) = delete;

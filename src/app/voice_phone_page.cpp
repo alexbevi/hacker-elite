@@ -22,7 +22,7 @@ struct VoicePhonePage::State {
         double delay;
     };
     SDL_Renderer &renderer;
-    GameSession &session;
+    const GameSession &session;
     ButtonManager &buttons;
     PublicServerControls controls;
     RemoteTextPainter painter;
@@ -36,7 +36,7 @@ struct VoicePhonePage::State {
     std::size_t next = 0;
     bool started = false;
     double deadline;
-    State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
+    State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &g,
           const SessionState &snapshot, std::uint32_t seed, Clock timer)
         : renderer(renderer), session(g), buttons(b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
@@ -114,7 +114,7 @@ struct VoicePhonePage::State {
     }
 };
 VoicePhonePage::VoicePhonePage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
-                               GameSession &g, const SessionState &snapshot, std::uint32_t seed, Clock timer)
+                               const GameSession &g, const SessionState &snapshot, std::uint32_t seed, Clock timer)
     : _state(std::make_unique<State>(r, s, b, m, g, snapshot, seed, std::move(timer))) {}
 VoicePhonePage::~VoicePhonePage() = default;
 void VoicePhonePage::start() noexcept {

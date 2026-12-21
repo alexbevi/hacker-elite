@@ -18,7 +18,7 @@ struct CompanyContactPage::State {
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
     ButtonManager &buttons;
-    GameSession &session;
+    const GameSession &session;
     PublicServerControls controls;
     RemoteTextPainter painter;
     ButtonBackgrounds backgrounds;
@@ -34,7 +34,7 @@ struct CompanyContactPage::State {
     std::array<std::shared_ptr<Button>, 2> addControls;
     std::shared_ptr<Button> back;
     std::optional<Request> request;
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &game,
           const SessionState &snapshot, std::uint32_t time, std::optional<AddButtons> retained)
         : renderer(r), shared(s), buttons(b), session(game),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
@@ -114,7 +114,7 @@ struct CompanyContactPage::State {
     }
 };
 CompanyContactPage::CompanyContactPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
-    GameSession &game, const SessionState &snapshot, std::uint32_t now, std::optional<AddButtons> retained)
+    const GameSession &game, const SessionState &snapshot, std::uint32_t now, std::optional<AddButtons> retained)
     : _state(std::make_shared<State>(r, s, b, m, game, snapshot, now, retained)) {
     _state->self = _state;
     ButtonManager::Replacement replacement(b, std::span<const std::shared_ptr<Button>>{});

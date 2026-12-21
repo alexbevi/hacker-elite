@@ -14,7 +14,7 @@ class VoicePhonePage {
     using Clock = std::function<double()>;
     // Shared services and the session outlive this embedded page.
     VoicePhonePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                   MessageBox &messages, GameSession &session, const SessionState &snapshot,
+                   MessageBox &messages, const GameSession &session, const SessionState &snapshot,
                    std::uint32_t uiSeed, Clock clock = {});
     ~VoicePhonePage();
     VoicePhonePage(const VoicePhonePage &) = delete;

@@ -18,7 +18,7 @@ struct AccountRegistrationPage::State {
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
     ButtonManager &buttons;
-    GameSession &session;
+    const GameSession &session;
     PublicServerControls controls;
     RemoteTextPainter painter;
     ButtonBackgrounds backgrounds;
@@ -32,7 +32,7 @@ struct AccountRegistrationPage::State {
     bool confirmed, started = false;
     std::optional<Request> request;
 
-    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &game,
           Service kind, bool confirmation)
         : renderer(r), shared(s), buttons(b), session(game),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
@@ -94,7 +94,7 @@ struct AccountRegistrationPage::State {
 };
 
 AccountRegistrationPage::AccountRegistrationPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b,
-        MessageBox &m, GameSession &game, Service service, bool confirmation)
+        MessageBox &m, const GameSession &game, Service service, bool confirmation)
     : _state(std::make_shared<State>(r, s, b, m, game, service, confirmation)) {
     ButtonManager::Replacement replacement(b, std::span<const std::shared_ptr<Button>>{});
     _state->present(_state);

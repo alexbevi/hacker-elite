@@ -13,7 +13,7 @@ public:
     enum class Request { Submit, Cancel, Continue };
     enum class Service { StockMarket, Bank };
     AccountRegistrationPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                            MessageBox &messages, GameSession &session, Service service, bool confirmation);
+                            MessageBox &messages, const GameSession &session, Service service, bool confirmation);
     ~AccountRegistrationPage();
     void start();
     void event(const SDL_Event &event);
