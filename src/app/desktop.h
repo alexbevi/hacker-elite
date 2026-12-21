@@ -209,9 +209,15 @@ private:
     struct PageAction {
         std::string_view source, action;
     };
-    using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request>;
+    struct PublicServiceNavigation {
+        PublicServiceRequest action;
+        std::string_view topic;
+    };
+    using NavigationRequest = std::variant<PageAction, CompanyContactPage::Request, PublicServiceNavigation>;
     void dispatch(NavigationRequest navigation, std::uint32_t now);
     void prepareNavigation(std::string_view source, std::string_view action);
+    void preparePublicService(PublicServiceNavigation request);
+    void preparePublicServiceTopic(std::string_view topicId);
     void prepareGateway(std::string_view kind, std::span<const std::string> lostLogins = {});
     void prepareLinks();
     void stageMessage(std::string_view key);

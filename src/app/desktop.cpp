@@ -331,18 +331,12 @@ void Desktop::request(NavigationRequest navigation, std::uint32_t now) {
     dispatch(navigation, now);
 }
 void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
-    const auto *pageAction = std::get_if<PageAction>(&navigation);
+    enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };
+    auto failure = FailureRoute::Navigation;
     const auto *companyContact = std::get_if<CompanyContactPage::Request>(&navigation);
-    const auto source = pageAction ? pageAction->source : std::string_view{};
     _now = now;
     _dispatching = true;
     _messageOwner = MessageOwner::Desktop;
-    if (source == "public-server")
-        _messageOwner = MessageOwner::Public;
-    else if (source == "bank")
-        _messageOwner = MessageOwner::Bank;
-    else if (source == "public-service" || source == "public-topic")
-        _messageOwner = MessageOwner::PublicService;
     struct Call {
         Desktop &owner;
         explicit Call(Desktop &d) : owner(d) {}
@@ -381,10 +375,31 @@ void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
         }
     } call(*this);
     try {
-        if (pageAction)
-            prepareNavigation(pageAction->source, pageAction->action);
-        else if (!_companyContacts || !_companyContacts->current())
-            throw std::runtime_error("Company contact source retired");
+        if (companyContact) {
+            failure = FailureRoute::CompanyContact;
+            if (!_companyContacts || !_companyContacts->current())
+                throw std::runtime_error("Company contact source retired");
+        } else if (const auto *service = std::get_if<PublicServiceNavigation>(&navigation)) {
+            _messageOwner = MessageOwner::PublicService;
+            if (service->action != PublicServiceRequest::Topic)
+                failure = FailureRoute::PublicService;
+            preparePublicService(*service);
+        } else {
+            const auto &[source, action] = std::get<PageAction>(navigation);
+            if (source == "public-server")
+                _messageOwner = MessageOwner::Public;
+            else if (source == "bank")
+                _messageOwner = MessageOwner::Bank;
+
+            if (source == "bank")
+                failure = FailureRoute::Bank;
+            else if (source == "password-screen")
+                failure = FailureRoute::Password;
+            else if (source == "remote-computer" || source == "high-security" ||
+                     source == "software-market" || source == "stock-registration")
+                failure = FailureRoute::Desktop;
+            prepareNavigation(source, action);
+        }
         if (_candidate && _effect != Effect::Gateway && _effect != Effect::Links)
             throw std::runtime_error("Desktop start must supply a remote page");
         _sounds.preparePublication();
@@ -415,19 +430,18 @@ void Desktop::dispatch(NavigationRequest navigation, std::uint32_t now) {
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
-        if (source == "remote-computer" || source == "high-security" || source == "software-market" ||
-            source == "public-service" || source == "stock-registration" || companyContact ||
-            source == "password-screen" || (source == "bank" && _bankCustomer)) {
+        if (failure != FailureRoute::Navigation && (failure != FailureRoute::Bank || _bankCustomer)) {
             // Failed view preparation keeps the current page and connection.
-            record(owner, source == "password-screen" ? "Password destination preparation failed" : why.what());
+            record(owner, failure == FailureRoute::Password ? "Password destination preparation failed" : why.what());
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
-            if (companyContact && _companyContacts)
+            if (failure == FailureRoute::CompanyContact && _companyContacts)
                 _companyContacts->showError(now);
-            else if(source=="public-service" && _service)_service->showMessage(title,body,now);
-            else if (source == "bank" && _bank)
+            else if (failure == FailureRoute::PublicService && _service)
+                _service->showMessage(title, body, now);
+            else if (failure == FailureRoute::Bank && _bank)
                 _bank->showMessage(title, body, now);
-            else if (source == "bank" && _account)
+            else if (failure == FailureRoute::Bank && _account)
                 _account->showMessage(title, body, now);
             else _messages.showError(title,body,now);
             return;
@@ -492,6 +506,193 @@ void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std
                       preview ? Disconnection::Reason::Remote : Disconnection::Reason::User});
     prepareGateway("disconnected", lost);
     _effect = Effect::Disconnect;
+}
+void Desktop::preparePublicService(PublicServiceNavigation request) {
+    using enum PublicServiceRequest;
+    if (request.action == Topic) {
+        preparePublicServiceTopic(request.topic);
+        return;
+    }
+
+    const auto *state = _session->state();
+    if (!_service || !state->connected || !publicServiceKind(*state, state->route.back()))
+        throw std::logic_error("Public service requires its current connection");
+    const auto kind = _service->kind();
+    switch (request.action) {
+    case OpenSimulation: {
+        if (!_service->canLaunchSimulation())
+            break;
+        const auto *principal = _session->remotePrincipal();
+        if (!principal || !_session->permitsRemote(RemoteOperation::BrowseGames))
+            throw std::logic_error("Simulation requires its authorized briefing");
+        _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "simulation"};
+        _effect = Effect::PublicService;
+        return;
+    }
+    case CloseSimulation:
+        if (!_service->isSimulation())
+            break;
+        prepareDisconnect(nullptr, {}, _session->prepareProtovisionClose(*_shared->content));
+        return;
+    case ViewPersonalMail:
+    case CancelPersonalMail:
+    case BackToPersonalMail: {
+        const auto *principal = _session->remotePrincipal();
+        if (!_service->isPersonalMail() || !principal || !_session->permitsRemote(RemoteOperation::BrowsePersonalComputer))
+            throw std::logic_error("Personal mail action requires the current Mail settings page");
+        const auto message = _service->requestedPersonalMessage();
+        if (request.action != BackToPersonalMail && !message)
+            throw std::logic_error("Personal mail action requires a message");
+        if (request.action == CancelPersonalMail)
+            _nextPersonalMailCancel.emplace(_session->preparePersonalMailCancel(*message));
+        const auto rows = _service->personalMailRows();
+        _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "mail",
+            request.action == ViewPersonalMail ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
+        if (_nextPersonalMailCancel) std::erase(*_nextTopicAccess->personalMailRows, *message);
+        _effect = Effect::PublicService;
+        return;
+    }
+    case Menu:
+        if (kind == PublicServiceKind::Andromeda && (_service->isWelcome() || _service->isTopic())) {
+            _nextTopicAccess = PublicServicePage::TopicAccess{std::nullopt, true, {}};
+        } else if (_service->isTopic()) {
+            const auto *principal = _session->remotePrincipal();
+            if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
+            _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
+                _session->permitsRemote(PublicServicePage::topicOperation(kind)), {}};
+        } else if (kind == PublicServiceKind::LanRouter || kind == PublicServiceKind::AccessTerminal ||
+                   kind == PublicServiceKind::FixedNotice || !PublicServicePage::topics(kind).empty() ||
+                   (!_service->isWelcome() && !_service->isAdministration())) {
+            break;
+        }
+        _effect = Effect::PublicService;
+        return;
+    case Browse:
+        if (kind != PublicServiceKind::InterNic || _service->isWelcome() || _service->isAdministration())
+            break;
+        _effect = Effect::RemoteLinks;
+        return;
+    case Password:
+        if ((kind == PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration()) ||
+            (kind == PublicServiceKind::Introversion && _service->isWelcome())) {
+            _effect = Effect::PasswordScreen;
+            return;
+        }
+        break;
+    case LanNodePassword:
+        if (!_service->currentLan() || !(_session->lanPasswordNode() || _session->lanLogServerPage()))
+            break;
+        _effect = Effect::PasswordScreen;
+        return;
+    case LanEnableLocks:
+    case LanDisableLocks:
+    case LanEnableBridge:
+    case LanDisableBridge: {
+        if (!_service->currentLan())
+            break;
+        const bool bridge = request.action == LanEnableBridge || request.action == LanDisableBridge;
+        const auto *node = _session->currentLanNode();
+        if (!node || (node->kind == LanNodeKind::IsolationBridge) != bridge)
+            throw std::logic_error("LAN lock command requires its current node");
+        const bool enable = request.action == LanEnableLocks || request.action == LanEnableBridge;
+        _nextHighSecurity.emplace(_session->prepareLanLocks(_service->presentation(), enable));
+        if (bridge) stageMessage(enable ? "desktop.lan-bridge.enabled" : "desktop.lan-bridge.disabled");
+        else stageMessage(enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled");
+        _effect = Effect::LanLocks;
+        return;
+    }
+    case LanAuthenticate:
+        if (kind != PublicServiceKind::LanRouter || !_service->currentLan() ||
+            !(_session->lanMainServerPage() || _session->lanAuthenticationPage()))
+            break;
+        _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
+        _effect = Effect::HighParent;
+        return;
+    case Administration:
+        if (kind != PublicServiceKind::Bank || _service->isAdministration())
+            break;
+        _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
+        _effect = Effect::HighParent;
+        return;
+    case Logs:
+        if (!_service->isAdministration())
+            break;
+        if (!_session->permitsRemote(RemoteOperation::ReadLogs))
+            throw std::runtime_error("Administration log permission changed");
+        _effect = Effect::Logs;
+        return;
+    case Records:
+        if (!_service->isAdministration() || kind != PublicServiceKind::Bank)
+            break;
+        if (!_session->permitsRemote(RemoteOperation::ReadRecords))
+            throw std::runtime_error("Bank record permission changed");
+        _effect = Effect::Records;
+        return;
+    case About:
+        if (!_service->isAdministration() &&
+            ((kind == PublicServiceKind::Bank && !_service->isWelcome()) ||
+             (kind == PublicServiceKind::Company && _service->isWelcome()))) {
+            _effect = Effect::CompanyContacts;
+            return;
+        }
+        break;
+    case Manage:
+        if (kind != PublicServiceKind::Bank || remoteComputerKind(*state, state->route.back()) != RemoteComputerKind::Bank)
+            break;
+        _effect = Effect::RemoteUserId;
+        return;
+    case StockLogin:
+        if (kind != PublicServiceKind::StockMarket || _service->isWelcome())
+            break;
+        _effect = Effect::RemoteUserId;
+        return;
+    case StockInformation:
+        if (kind != PublicServiceKind::StockMarket || _service->isWelcome() || _service->isAdministration())
+            break;
+        _effect = Effect::StockInformation;
+        return;
+    case StockRegister:
+        if (kind != PublicServiceKind::StockMarket || _service->isWelcome())
+            break;
+        _registrationService = AccountRegistrationPage::Service::StockMarket;
+        _effect = Effect::AccountRegistration;
+        return;
+    case BankOpen:
+        if (kind != PublicServiceKind::Bank || _service->isAdministration() || !_session->canOpenBankAccount())
+            break;
+        _registrationService = AccountRegistrationPage::Service::Bank;
+        _effect = Effect::AccountRegistration;
+        return;
+    case LanResume:
+    case Unavailable:
+        stageMessage(kind == PublicServiceKind::Bank ? "desktop.bank.unavailable" : "desktop.destination.unavailable");
+        return;
+    case Topic:
+        break;
+    }
+    throw std::logic_error("Unsupported public service navigation");
+}
+void Desktop::preparePublicServiceTopic(std::string_view topicId) {
+    if (!_service || _service->isWelcome() || _service->isTopic())
+        throw std::logic_error("Topic requires its current menu");
+    const auto topics = PublicServicePage::topics(_service->kind());
+    const auto topic = std::ranges::find(topics, topicId);
+    if (topic == topics.end()) throw std::logic_error("Unknown public service topic");
+    std::optional<RemotePrincipal> authority;
+    if (_service->kind() != PublicServiceKind::Andromeda) {
+        const auto *principal = _session->remotePrincipal();
+        if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(_service->kind())))
+            throw std::logic_error("Topic requires its authorized menu");
+        authority = *principal;
+    }
+    if (_service->kind() == PublicServiceKind::PlotPersonal && *topic == "files") {
+        if (!_session->permitsRemote(RemoteOperation::ListFiles))
+            throw std::logic_error("Personal files require their current grant");
+        _effect = Effect::Files;
+    } else {
+        _nextTopicAccess = PublicServicePage::TopicAccess{std::move(authority), true, std::string(*topic)};
+        _effect = Effect::PublicService;
+    }
 }
 void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
     const auto closeLocal = [&] {
@@ -649,127 +850,6 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             }
         } else
             throw std::runtime_error("Connection completion mode changed");
-    } else if (source == "public-service") {
-        if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
-            throw std::logic_error("Public service requires its current connection");
-        if (action == "open-simulation" && _service->canLaunchSimulation()) {
-            const auto *principal = _session->remotePrincipal();
-            if (!principal || !_session->permitsRemote(RemoteOperation::BrowseGames))
-                throw std::logic_error("Simulation requires its authorized briefing");
-            _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "simulation"};
-            _effect = Effect::PublicService;
-        } else if (action == "close-simulation" && _service->isSimulation()) {
-            prepareDisconnect(nullptr, {}, _session->prepareProtovisionClose(*_shared->content));
-        } else if (action == "personal-mail-view" || action == "personal-mail-cancel" || action == "personal-mail-back") {
-            const auto *principal = _session->remotePrincipal();
-            if (!_service->isPersonalMail() || !principal || !_session->permitsRemote(RemoteOperation::BrowsePersonalComputer))
-                throw std::logic_error("Personal mail action requires the current Mail settings page");
-            const auto message = _service->requestedPersonalMessage();
-            if (action != "personal-mail-back" && !message) throw std::logic_error("Personal mail action requires a message");
-            if (action == "personal-mail-cancel")
-                _nextPersonalMailCancel.emplace(_session->preparePersonalMailCancel(*message));
-            const auto rows = _service->personalMailRows();
-            _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "mail",
-                action == "personal-mail-view" ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
-            if (_nextPersonalMailCancel) std::erase(*_nextTopicAccess->personalMailRows, *message);
-            _effect = Effect::PublicService;
-        } else if (action == "menu" && _service->kind() == PublicServiceKind::Andromeda &&
-                   (_service->isWelcome() || _service->isTopic())) {
-            _nextTopicAccess = PublicServicePage::TopicAccess{std::nullopt, true, {}};
-            _effect = Effect::PublicService;
-        } else if (action == "menu" && _service->isTopic()) {
-            const auto *principal = _session->remotePrincipal();
-            if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
-            _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
-                _session->permitsRemote(PublicServicePage::topicOperation(_service->kind())), {}};
-            _effect = Effect::PublicService;
-        } else if (action=="menu" && _service->kind() != PublicServiceKind::LanRouter &&
-            _service->kind() != PublicServiceKind::AccessTerminal && _service->kind() != PublicServiceKind::FixedNotice &&
-            PublicServicePage::topics(_service->kind()).empty() &&
-            (_service->isWelcome() || _service->isAdministration())) _effect=Effect::PublicService;
-        else if (action=="browse" && _service->kind()==PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration())
-            _effect=Effect::RemoteLinks;
-        else if (action=="password" &&
-                 ((_service->kind()==PublicServiceKind::InterNic && !_service->isWelcome() && !_service->isAdministration()) ||
-                  (_service->kind()==PublicServiceKind::Introversion && _service->isWelcome()))) _effect=Effect::PasswordScreen;
-        else if (action == "lan-node-password" && _service->currentLan() &&
-                 (_session->lanPasswordNode() || _session->lanLogServerPage()))
-            _effect = Effect::PasswordScreen;
-        else if ((action == "lan-enable-locks" || action == "lan-disable-locks" ||
-                  action == "lan-enable-bridge" || action == "lan-disable-bridge") && _service->currentLan()) {
-            const bool bridge = action == "lan-enable-bridge" || action == "lan-disable-bridge";
-            const auto *node = _session->currentLanNode();
-            if (!node || (node->kind == LanNodeKind::IsolationBridge) != bridge)
-                throw std::logic_error("LAN lock command requires its current node");
-            const bool enable = action == "lan-enable-locks" || action == "lan-enable-bridge";
-            _nextHighSecurity.emplace(_session->prepareLanLocks(_service->presentation(), enable));
-            if (bridge) stageMessage(enable ? "desktop.lan-bridge.enabled" : "desktop.lan-bridge.disabled");
-            else stageMessage(enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled");
-            _effect = Effect::LanLocks;
-        } else if (action == "lan-authenticate" && _service->kind() == PublicServiceKind::LanRouter &&
-                   _service->currentLan() && (_session->lanMainServerPage() || _session->lanAuthenticationPage())) {
-            _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
-            _effect = Effect::HighParent;
-        }
-        else if (action=="administration" && _service->kind()==PublicServiceKind::Bank && !_service->isAdministration()) {
-            _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_service->presentation()));
-            _effect=Effect::HighParent;
-        }
-        else if (action=="logs" && _service->isAdministration()) {
-            if (!_session->permitsRemote(RemoteOperation::ReadLogs))
-                throw std::runtime_error("Administration log permission changed");
-            _effect=Effect::Logs;
-        }
-        else if (action=="records" && _service->isAdministration() && _service->kind()==PublicServiceKind::Bank) {
-            if (!_session->permitsRemote(RemoteOperation::ReadRecords))
-                throw std::runtime_error("Bank record permission changed");
-            _effect=Effect::Records;
-        }
-        else if (action == "about" && !_service->isAdministration() &&
-                 ((_service->kind() == PublicServiceKind::Bank && !_service->isWelcome()) ||
-                  (_service->kind() == PublicServiceKind::Company && _service->isWelcome()))) _effect = Effect::CompanyContacts;
-        else if (action == "manage" && _service->kind() == PublicServiceKind::Bank &&
-                 remoteComputerKind(*_session->state(), _session->state()->route.back()) ==
-                     RemoteComputerKind::Bank)
-            _effect = Effect::RemoteUserId;
-        else if (action == "stock-login" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome())
-            _effect = Effect::RemoteUserId;
-        else if (action == "stock-information" && _service->kind() == PublicServiceKind::StockMarket &&
-                 !_service->isWelcome() && !_service->isAdministration())
-            _effect = Effect::StockInformation;
-        else if (action == "stock-register" && _service->kind() == PublicServiceKind::StockMarket && !_service->isWelcome()) {
-            _registrationService = AccountRegistrationPage::Service::StockMarket;
-            _effect = Effect::AccountRegistration;
-        } else if (action == "bank-open" && _service->kind() == PublicServiceKind::Bank && !_service->isAdministration() &&
-                   _session->canOpenBankAccount()) {
-            _registrationService = AccountRegistrationPage::Service::Bank;
-            _effect = Effect::AccountRegistration;
-        }
-        else if (action == "unavailable")
-            stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
-                                                                     : "desktop.destination.unavailable");
-        else throw std::logic_error("Unsupported public service navigation");
-    } else if (source == "public-topic") {
-        if (!_service || _service->isWelcome() || _service->isTopic())
-            throw std::logic_error("Topic requires its current menu");
-        const auto topics = PublicServicePage::topics(_service->kind());
-        const auto topic = std::ranges::find(topics, action);
-        if (topic == topics.end()) throw std::logic_error("Unknown public service topic");
-        std::optional<RemotePrincipal> authority;
-        if (_service->kind() != PublicServiceKind::Andromeda) {
-            const auto *principal = _session->remotePrincipal();
-            if (!principal || !_session->permitsRemote(PublicServicePage::topicOperation(_service->kind())))
-                throw std::logic_error("Topic requires its authorized menu");
-            authority = *principal;
-        }
-        if (_service->kind() == PublicServiceKind::PlotPersonal && *topic == "files") {
-            if (!_session->permitsRemote(RemoteOperation::ListFiles))
-                throw std::logic_error("Personal files require their current grant");
-            _effect = Effect::Files;
-        } else {
-            _nextTopicAccess = PublicServicePage::TopicAccess{std::move(authority), true, std::string(*topic)};
-            _effect = Effect::PublicService;
-        }
     } else if (source == "lan-view") {
         if (!_lanNavigation || action != "password" || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
             throw std::logic_error("LAN node password requires its current node");
@@ -3179,33 +3259,8 @@ void Desktop::consume(std::uint32_t now) {
     if (_service) {
         if (auto error=_service->takeError()) record("desktop.public-service",*error);
         if (auto request = _service->takeRequest()) {
-            if (*request == PublicServiceRequest::Topic)
-                this->request("public-topic", std::string(_service->requestedTopic()), now);
-            else this->request("public-service",
-                          *request == PublicServiceRequest::About    ? "about"
-                          : *request == PublicServiceRequest::Menu     ? "menu"
-                          : *request == PublicServiceRequest::Browse   ? "browse"
-                          : *request == PublicServiceRequest::Manage ? "manage"
-                          : *request == PublicServiceRequest::StockLogin ? "stock-login"
-                          : *request == PublicServiceRequest::StockRegister ? "stock-register"
-                          : *request == PublicServiceRequest::StockInformation ? "stock-information"
-                          : *request == PublicServiceRequest::BankOpen ? "bank-open"
-                          : *request == PublicServiceRequest::Password ? "password"
-                          : *request == PublicServiceRequest::Logs ? "logs"
-                          : *request == PublicServiceRequest::Records ? "records"
-                          : *request == PublicServiceRequest::Administration ? "administration"
-                          : *request == PublicServiceRequest::LanAuthenticate ? "lan-authenticate"
-                          : *request == PublicServiceRequest::LanNodePassword ? "lan-node-password"
-                          : *request == PublicServiceRequest::LanEnableLocks ? "lan-enable-locks"
-                          : *request == PublicServiceRequest::LanDisableLocks ? "lan-disable-locks"
-                          : *request == PublicServiceRequest::LanEnableBridge ? "lan-enable-bridge"
-                          : *request == PublicServiceRequest::LanDisableBridge ? "lan-disable-bridge"
-                          : *request == PublicServiceRequest::OpenSimulation ? "open-simulation"
-                          : *request == PublicServiceRequest::ViewPersonalMail ? "personal-mail-view"
-                          : *request == PublicServiceRequest::CancelPersonalMail ? "personal-mail-cancel"
-                          : *request == PublicServiceRequest::BackToPersonalMail ? "personal-mail-back"
-                          : *request == PublicServiceRequest::CloseSimulation ? "close-simulation" : "unavailable",
-                          now);
+            const auto topic = *request == PublicServiceRequest::Topic ? _service->requestedTopic() : std::string_view{};
+            this->request(PublicServiceNavigation{*request, topic}, now);
         }
     }
     if (_lanNavigation) {
