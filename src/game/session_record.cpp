@@ -1553,6 +1553,137 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
     result.validate();
     return result;
 }
+void appendCampaignFields(Json &result, const SessionState &state, unsigned version) {
+    if (state.campaignPrograms && version >= 126) {
+        result["campaign_programs"] = *state.campaignPrograms;
+    } else {
+        if (const auto stored = state.campaignProgramVersion("revelation")) result["plot_revelation_version"] = *stored;
+        if (const auto stored = state.campaignProgramVersion("faith")) result["plot_faith_version"] = *stored;
+    }
+    if (state.plotPhase) result["plot_phase"] = {{"act", state.plotPhase->act}, {"scene", state.plotPhase->scene}};
+    for (const auto &[owner, values] : state.campaignState.owners())
+        for (const auto &[key, value] : values)
+            result["campaign_state"][owner][key] = std::visit([](const auto &entry) { return Json(entry); }, value);
+    if (state.hasCampaignVersionReport()) {
+        Json rows = Json::array();
+        for (const auto &row : state.campaignVersionReport)
+            rows.push_back({{"program", row.program}, {"label", textJson(row.label)}});
+        result["campaign_version_report"] = std::move(rows);
+        if (state.additionalCampaignVersionReportEntries)
+            result["campaign_version_report_extra_entries"] = state.additionalCampaignVersionReportEntries;
+    }
+    if (state.plotVictory) {
+        const auto &victory = *state.plotVictory;
+        result["plot_victory"] = {{"description", textJson(victory.description)},
+                                  {"code", victory.code ? Json(*victory.code) : Json(nullptr)}};
+    }
+    if (state.plotRecoveryGate) result["plot_recovery_gate"] = *state.plotRecoveryGate;
+    if (!state.plotAgents.empty()) {
+        auto roles = Json::array();
+        for (const auto &[role, person] : state.plotAgents) roles.push_back({{"role", role}, {"person", person}});
+        result["plot_agents"] = std::move(roles);
+    }
+    if (!state.plotPersonNames.empty()) {
+        auto names = Json::array();
+        for (const auto &[role, name] : state.plotPersonNames) names.push_back({{"role", role}, {"name", name}});
+        result["plot_agent_names"] = std::move(names);
+    }
+    if (state.plotInfections) result["plot_infections"] = *state.plotInfections;
+    if (state.plotInfectionAttempts) result["plot_infection_attempts"] = *state.plotInfectionAttempts;
+    if (state.plotTracerAddress) result["plot_tracer_address"] = *state.plotTracerAddress;
+}
+
+void readCampaignFields(const Json &value, SessionState &result, unsigned version) {
+    if (value.contains("plot_revelation_version"))
+        result.setCampaignProgramVersion("revelation", binary32(value.at("plot_revelation_version"), 0.0f, std::numeric_limits<float>::max()));
+    if (value.contains("plot_faith_version")) {
+        require(result.campaignPrograms.has_value());
+        result.setCampaignProgramVersion("faith", binary32(value.at("plot_faith_version"), 0.0f, std::numeric_limits<float>::max()));
+    }
+    if (value.contains("campaign_programs")) {
+        const auto &programs = value.at("campaign_programs");
+        require(programs.is_object() && programs.size() <= SessionState::maxCampaignPrograms);
+        result.campaignPrograms.emplace();
+        for (const auto &[name, stored] : programs.items())
+            result.setCampaignProgramVersion(name, binary32(stored, 0.0f, std::numeric_limits<float>::max()));
+    }
+    if (version >= 111 && value.contains("plot_phase")) {
+        const auto &phase = value.at("plot_phase");
+        fields(phase, {"act", "scene"});
+        result.plotPhase = PlotScene{unsigned32(phase.at("act")), unsigned32(phase.at("scene"))};
+    }
+    if (version >= 112 && value.contains("plot_victory")) {
+        const auto &victory = value.at("plot_victory");
+        fields(victory, {"description", "code"});
+        result.plotVictory = SessionCampaignVictory{text(victory.at("description"), version),
+            victory.at("code").is_null() ? std::nullopt : std::optional(string(victory.at("code")))};
+    }
+    if (version >= 113 && value.contains("plot_recovery_gate"))
+        result.plotRecoveryGate = boolean(value.at("plot_recovery_gate"));
+    if (version >= 121 && version < 124 && value.contains("plot_site_visited") && boolean(value.at("plot_site_visited"))) {
+        require(result.campaignPrograms.has_value());
+        result.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, 1);
+    }
+    if (version >= 124 && value.contains("campaign_state")) {
+        const auto &owners = value.at("campaign_state");
+        const auto maxOwners = version == 124 ? 32u : CampaignState::maxOwners;
+        const auto maxValues = version == 124 ? 64u : CampaignState::maxValuesPerOwner;
+        require(owners.is_object() && !owners.empty() && owners.size() <= maxOwners);
+        for (const auto &[owner, values] : owners.items()) {
+            require(values.is_object() && !values.empty() && values.size() <= maxValues);
+            for (const auto &[key, entry] : values.items()) {
+                if (version >= 144 && entry.is_string()) result.campaignState.set(owner, key, string(entry));
+                else result.campaignState.set(owner, key, signed64(entry));
+            }
+        }
+    }
+    if (version >= 110 && version < 125 && value.contains("plot_faction")) {
+        const auto faction = signed32(value.at("plot_faction"));
+        require(result.campaignPrograms && faction >= -1 && faction <= 1);
+        const auto scoped = result.campaignState.get(baseCampaignOwner, campaignFactionKey);
+        require(!scoped || *scoped == faction);
+        result.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+    }
+    if (value.contains("plot_versions_published") && boolean(value.at("plot_versions_published")))
+        result.campaignVersionReport = SessionState::legacyCampaignVersionReport();
+    if (value.contains("campaign_version_report")) {
+        result.campaignVersionReport = array(value.at("campaign_version_report"), [version](const Json &row) {
+            fields(row, {"program", "label"});
+            return SessionState::CampaignVersionRow{boundedString(row.at("program"), 64), text(row.at("label"), version)};
+        }, SessionState::maxCampaignVersionRows);
+        require(result.hasCampaignVersionReport());
+    }
+    if (value.contains("campaign_version_report_extra_entries")) {
+        result.additionalCampaignVersionReportEntries = unsigned32(value.at("campaign_version_report_extra_entries"));
+        require(result.additionalCampaignVersionReportEntries > 0);
+    }
+    if (version >= 99 && value.contains("plot_agents")) {
+        const auto &roles = value.at("plot_agents");
+        require(roles.is_array() && !roles.empty() && roles.size() <= maxPlotRoles);
+        for (const auto &row : roles) {
+            fields(row, {"role", "person"});
+            require(result.plotAgents.emplace(boundedString(row.at("role"), 64), unsigned32(row.at("person"))).second);
+        }
+    }
+    if (version >= 137 && value.contains("plot_agent_names")) {
+        const auto &names = value.at("plot_agent_names");
+        require(names.is_array() && !names.empty() && names.size() <= maxPlotRoles);
+        for (const auto &row : names) {
+            fields(row, {"role", "name"});
+            require(result.plotPersonNames.emplace(boundedString(row.at("role"), 64),
+                                                  boundedString(row.at("name"), 127)).second);
+        }
+    }
+    if (version >= 100 && value.contains("plot_infections")) {
+        result.plotInfections = array(value.at("plot_infections"),
+            [](const Json &address) { return boundedString(address, 23); }, maxWorldHosts);
+    }
+    if (version >= 102 && value.contains("plot_infection_attempts"))
+        result.plotInfectionAttempts = unsigned32(value.at("plot_infection_attempts"));
+    if (version >= 103 && value.contains("plot_tracer_address"))
+        result.plotTracerAddress = boundedString(value.at("plot_tracer_address"), 23);
+}
+
 Json stateJson(const SessionState &state, unsigned version) {
     auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
     auto logs = accountLogsJson(state.account.logs);
@@ -1615,43 +1746,7 @@ Json stateJson(const SessionState &state, unsigned version) {
         if (version >= 128) progress["completed_objectives"] = state.progress->completedObjectives;
         else progress["special_missions"] = state.progress->legacySpecialMask();
     }
-    if (state.campaignPrograms && version >= 126) {
-        result["campaign_programs"] = *state.campaignPrograms;
-    } else {
-        if (const auto stored = state.campaignProgramVersion("revelation")) result["plot_revelation_version"] = *stored;
-        if (const auto stored = state.campaignProgramVersion("faith")) result["plot_faith_version"] = *stored;
-    }
-    if (state.plotPhase) result["plot_phase"] = {{"act", state.plotPhase->act}, {"scene", state.plotPhase->scene}};
-    for (const auto &[owner, values] : state.campaignState.owners())
-        for (const auto &[key, value] : values)
-            result["campaign_state"][owner][key] = std::visit([](const auto &entry) { return Json(entry); }, value);
-    if (state.hasCampaignVersionReport()) {
-        Json rows = Json::array();
-        for (const auto &row : state.campaignVersionReport)
-            rows.push_back({{"program", row.program}, {"label", textJson(row.label)}});
-        result["campaign_version_report"] = std::move(rows);
-        if (state.additionalCampaignVersionReportEntries)
-            result["campaign_version_report_extra_entries"] = state.additionalCampaignVersionReportEntries;
-    }
-    if (state.plotVictory) {
-        const auto &victory = *state.plotVictory;
-        result["plot_victory"] = {{"description", textJson(victory.description)},
-                                  {"code", victory.code ? Json(*victory.code) : Json(nullptr)}};
-    }
-    if (state.plotRecoveryGate) result["plot_recovery_gate"] = *state.plotRecoveryGate;
-    if (!state.plotAgents.empty()) {
-        auto roles = Json::array();
-        for (const auto &[role, person] : state.plotAgents) roles.push_back({{"role", role}, {"person", person}});
-        result["plot_agents"] = std::move(roles);
-    }
-    if (!state.plotPersonNames.empty()) {
-        auto names = Json::array();
-        for (const auto &[role, name] : state.plotPersonNames) names.push_back({{"role", role}, {"name", name}});
-        result["plot_agent_names"] = std::move(names);
-    }
-    if (state.plotInfections) result["plot_infections"] = *state.plotInfections;
-    if (state.plotInfectionAttempts) result["plot_infection_attempts"] = *state.plotInfectionAttempts;
-    if (state.plotTracerAddress) result["plot_tracer_address"] = *state.plotTracerAddress;
+    appendCampaignFields(result, state, version);
     if (!state.personalMail.empty()) {
         auto rows = Json::array();
         for (const auto &message : state.personalMail) {
@@ -1722,94 +1817,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
     if (value.contains("winning_code_mask")) result.winningCodeMask = unsigned32(value.at("winning_code_mask"));
-    if (value.contains("plot_revelation_version"))
-        result.setCampaignProgramVersion("revelation", binary32(value.at("plot_revelation_version"), 0.0f, std::numeric_limits<float>::max()));
-    if (value.contains("plot_faith_version")) {
-        require(result.campaignPrograms.has_value());
-        result.setCampaignProgramVersion("faith", binary32(value.at("plot_faith_version"), 0.0f, std::numeric_limits<float>::max()));
-    }
-    if (value.contains("campaign_programs")) {
-        const auto &programs = value.at("campaign_programs");
-        require(programs.is_object() && programs.size() <= SessionState::maxCampaignPrograms);
-        result.campaignPrograms.emplace();
-        for (const auto &[name, stored] : programs.items())
-            result.setCampaignProgramVersion(name, binary32(stored, 0.0f, std::numeric_limits<float>::max()));
-    }
-    if (version >= 111 && value.contains("plot_phase")) {
-        const auto &phase = value.at("plot_phase");
-        fields(phase, {"act", "scene"});
-        result.plotPhase = PlotScene{unsigned32(phase.at("act")), unsigned32(phase.at("scene"))};
-    }
-    if (version >= 112 && value.contains("plot_victory")) {
-        const auto &victory = value.at("plot_victory");
-        fields(victory, {"description", "code"});
-        result.plotVictory = SessionCampaignVictory{text(victory.at("description"), version),
-            victory.at("code").is_null() ? std::nullopt : std::optional(string(victory.at("code")))};
-    }
-    if (version >= 113 && value.contains("plot_recovery_gate"))
-        result.plotRecoveryGate = boolean(value.at("plot_recovery_gate"));
-    if (version >= 121 && version < 124 && value.contains("plot_site_visited") && boolean(value.at("plot_site_visited"))) {
-        require(result.campaignPrograms.has_value());
-        result.campaignState.set(baseCampaignOwner, campaignSiteVisitedKey, 1);
-    }
-    if (version >= 124 && value.contains("campaign_state")) {
-        const auto &owners = value.at("campaign_state");
-        const auto maxOwners = version == 124 ? 32u : CampaignState::maxOwners;
-        const auto maxValues = version == 124 ? 64u : CampaignState::maxValuesPerOwner;
-        require(owners.is_object() && !owners.empty() && owners.size() <= maxOwners);
-        for (const auto &[owner, values] : owners.items()) {
-            require(values.is_object() && !values.empty() && values.size() <= maxValues);
-            for (const auto &[key, value] : values.items()) {
-                if (version >= 144 && value.is_string()) result.campaignState.set(owner, key, string(value));
-                else result.campaignState.set(owner, key, signed64(value));
-            }
-        }
-    }
-    if (version >= 110 && version < 125 && value.contains("plot_faction")) {
-        const auto faction = signed32(value.at("plot_faction"));
-        require(result.campaignPrograms && faction >= -1 && faction <= 1);
-        const auto scoped = result.campaignState.get(baseCampaignOwner, campaignFactionKey);
-        require(!scoped || *scoped == faction);
-        result.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
-    }
-    if (value.contains("plot_versions_published") && boolean(value.at("plot_versions_published")))
-        result.campaignVersionReport = SessionState::legacyCampaignVersionReport();
-    if (value.contains("campaign_version_report")) {
-        result.campaignVersionReport = array(value.at("campaign_version_report"), [version](const Json &row) {
-            fields(row, {"program", "label"});
-            return SessionState::CampaignVersionRow{boundedString(row.at("program"), 64), text(row.at("label"), version)};
-        }, SessionState::maxCampaignVersionRows);
-        require(result.hasCampaignVersionReport());
-    }
-    if (value.contains("campaign_version_report_extra_entries")) {
-        result.additionalCampaignVersionReportEntries = unsigned32(value.at("campaign_version_report_extra_entries"));
-        require(result.additionalCampaignVersionReportEntries > 0);
-    }
-    if (version >= 99 && value.contains("plot_agents")) {
-        const auto &roles = value.at("plot_agents");
-        require(roles.is_array() && !roles.empty() && roles.size() <= maxPlotRoles);
-        for (const auto &row : roles) {
-            fields(row, {"role", "person"});
-            require(result.plotAgents.emplace(boundedString(row.at("role"), 64), unsigned32(row.at("person"))).second);
-        }
-    }
-    if (version >= 137 && value.contains("plot_agent_names")) {
-        const auto &names = value.at("plot_agent_names");
-        require(names.is_array() && !names.empty() && names.size() <= maxPlotRoles);
-        for (const auto &row : names) {
-            fields(row, {"role", "name"});
-            require(result.plotPersonNames.emplace(boundedString(row.at("role"), 64),
-                                                  boundedString(row.at("name"), 127)).second);
-        }
-    }
-    if (version >= 100 && value.contains("plot_infections")) {
-        result.plotInfections = array(value.at("plot_infections"),
-            [](const Json &address) { return boundedString(address, 23); }, maxWorldHosts);
-    }
-    if (version >= 102 && value.contains("plot_infection_attempts"))
-        result.plotInfectionAttempts = unsigned32(value.at("plot_infection_attempts"));
-    if (version >= 103 && value.contains("plot_tracer_address"))
-        result.plotTracerAddress = boundedString(value.at("plot_tracer_address"), 23);
+    readCampaignFields(value, result, version);
     if (version >= 106 && value.contains("personal_mail"))
         result.personalMail = array(value.at("personal_mail"), [version](const Json &row) {
             const bool repeated = version >= 134 && row.contains("additional_pending");
