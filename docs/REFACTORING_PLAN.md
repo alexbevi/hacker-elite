@@ -13,10 +13,9 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Remote pages.** Move Links, the bank menu and account details into the
-  active page owner with their views. Then migrate the embedded public page
-  and gateway. Check focus, paused updates, callback retirement and source-page
-  recovery when preparation fails.
+- **Remote pages.** Migrate the embedded public page and gateway. Keep the
+  existing pause, animation and recovery behavior. Check that failed setup or
+  navigation preserves the source controls and that replacement retires them.
 
 ## Separate game mechanisms
 

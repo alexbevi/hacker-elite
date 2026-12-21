@@ -379,6 +379,23 @@ private:
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<PublicServicePage> _lanNavigation;
+    template <typename Controller, typename View>
+    struct PairedPage {
+        std::unique_ptr<Controller> controller;
+        std::unique_ptr<View> view;
+
+        auto registrations() const { return controller->registrations(); }
+        void draw() const { view->draw(*controller); }
+        bool animating() const {
+            if constexpr (requires { controller->animating(); })
+                return controller->animating();
+            else
+                return false;
+        }
+    };
+    using LinksPage = PairedPage<Links, LinksView>;
+    using BankPage = PairedPage<BankMenu, BankMenuView>;
+    using AccountPage = PairedPage<BankAccountPage, BankAccountView>;
     class ActiveRemotePage {
     public:
         template <typename Page>
@@ -389,6 +406,15 @@ private:
         template <typename Page>
         Page &install(std::unique_ptr<Page> page) {
             return *_page.emplace<std::unique_ptr<Page>>(std::move(page));
+        }
+        template <typename Pair>
+        auto *controller() const {
+            const auto *page = std::get_if<Pair>(&_page);
+            return page ? page->controller.get() : nullptr;
+        }
+        template <typename Controller, typename View>
+        Controller &install(PairedPage<Controller, View> page) {
+            return *_page.emplace<PairedPage<Controller, View>>(std::move(page)).controller;
         }
         template <typename Page>
         std::unique_ptr<Page> take() {
@@ -410,6 +436,11 @@ private:
         void draw();
 
     private:
+        template <typename Page>
+        static Page *pageTarget(const std::unique_ptr<Page> &page) { return page.get(); }
+        template <typename Page>
+        static const Page *pageTarget(const Page &page) { return &page; }
+
         std::variant<std::monostate, std::unique_ptr<HelpPage>, std::unique_ptr<NewsPage>,
                      std::unique_ptr<SoftwareMarketPage>, std::unique_ptr<HardwareMarketPage>,
                      std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
@@ -421,11 +452,14 @@ private:
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
-                     std::unique_ptr<PublicServicePage>> _page;
+                     std::unique_ptr<PublicServicePage>, LinksPage, BankPage, AccountPage> _page;
     };
     ActiveRemotePage _remotePage;
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
+    Links *linksPage() const { return _remotePage.controller<LinksPage>(); }
+    BankMenu *bankMenu() const { return _remotePage.controller<BankPage>(); }
+    BankAccountPage *bankAccount() const { return _remotePage.controller<AccountPage>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
@@ -436,10 +470,6 @@ private:
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
-    std::unique_ptr<BankMenu> _bank;
-    std::unique_ptr<BankMenuView> _bankView;
-    std::unique_ptr<BankAccountPage> _account;
-    std::unique_ptr<BankAccountView> _accountView;
     std::unique_ptr<SessionSecurityChange> _nextAccountSelection;
     std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
@@ -450,8 +480,7 @@ private:
     std::string _dialTarget, _nextDialTarget;
     bool _finishingDial = false;
     MessageOwner _messageOwner = MessageOwner::Desktop;
-    std::unique_ptr<Links> _nextLinks;
-    std::unique_ptr<LinksView> _nextLinksView;
+    std::optional<LinksPage> _nextLinks;
     bool _expandedActive = false, _nextExpanded = false;
     SoundCommandQueue _sounds;
     bool _reconnectRecoveredGateway = false;
@@ -476,7 +505,6 @@ private:
     std::unique_ptr<HudHeader> _header;
     std::unique_ptr<HudCpu> _cpu;
     std::unique_ptr<HudNotifications> _notifications;
-    std::unique_ptr<Links> _links;
     GatewayDefinitions _gatewayDefinitions;
     std::unique_ptr<GatewayLayout> _layout;
     std::unique_ptr<SoftwareLauncher> _software;
@@ -501,7 +529,6 @@ private:
     std::unique_ptr<HudHeaderView> _headerView;
     std::unique_ptr<HudCpuView> _cpuView;
     std::unique_ptr<HudNotificationsView> _notificationView;
-    std::unique_ptr<LinksView> _linksView;
     RemoteTextPainter _gatewayPainter;
     std::optional<RemoteText> _lanViewToggle;
     TextRenderer _gatewayLegacy;

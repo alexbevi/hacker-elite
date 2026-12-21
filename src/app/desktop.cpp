@@ -236,7 +236,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         _candidate = nullptr;
         throw;
     }
-    if (!_gateway && !_links)
+    if (!_gateway && !linksPage())
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
@@ -252,10 +252,6 @@ Desktop::~Desktop() {
     _hardware.reset();
     _financeView.reset();
     _finance.reset();
-    _accountView.reset();
-    _account.reset();
-    _bankView.reset();
-    _bank.reset();
     _remotePage.reset();
     _lanNavigation.reset();
     _public.reset();
@@ -271,8 +267,8 @@ void Desktop::start(std::uint32_t now) noexcept {
     _revision = _session->revision();
     _started = true;
     _map->start();
-    if (_links)
-        _links->start();
+    if (auto *links = linksPage())
+        links->start();
     _notifications->start();
     _toolbar->rebaseClock(now);
     _notifications->rebaseClock(now);
@@ -333,7 +329,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextAccountSelection.reset();
             owner._nextDialAccount.reset();
             owner._nextDialMode = DialMode::Map;
-            owner._nextLinksView.reset();
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
             owner._nextRegistration.reset();
@@ -398,10 +393,10 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
                 contacts->showError(now);
             else if (auto *service = publicService(); failure == FailureRoute::PublicService && service)
                 service->showMessage(title, body, now);
-            else if (failure == FailureRoute::Bank && _bank)
-                _bank->showMessage(title, body, now);
-            else if (failure == FailureRoute::Bank && _account)
-                _account->showMessage(title, body, now);
+            else if (auto *bank = bankMenu(); failure == FailureRoute::Bank && bank)
+                bank->showMessage(title, body, now);
+            else if (auto *account = bankAccount(); failure == FailureRoute::Bank && account)
+                account->showMessage(title, body, now);
             else _messages.showError(title,body,now);
             return;
         }
@@ -508,15 +503,16 @@ void Desktop::stageMessage(std::string_view key) {
     _effect = Effect::Message;
 }
 void Desktop::prepareLinks() {
-    if (_links)
+    if (linksPage())
         throw std::runtime_error("Links is already active");
-    _nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
+    auto controller = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
                                          _shared->locale, _shared->assets->fonts, _buttons, _messages,
                                          *_session, _candidate ? *_candidate : *_session->state(),
                                          *_shared->resources, 768, _shared->localized);
-    _nextLinksView =
-        std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *_nextLinks);
-    _nextLinksView->draw(*_nextLinks);
+    auto view =
+        std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *controller);
+    view->draw(*controller);
+    _nextLinks.emplace(LinksPage{std::move(controller), std::move(view)});
     _effect = Effect::Links;
 }
 void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins,
@@ -1053,16 +1049,18 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
     };
     bool current = false;
     switch (action) {
-    case LinkList:
-        if (!_links || _links->source() == Links::Source::Saved)
+    case LinkList: {
+        const auto *links = linksPage();
+        if (!links || links->source() == Links::Source::Saved)
             throw std::runtime_error("Remote Links close requires its current source");
-        if (_links->source() == Links::Source::Directory) {
+        if (links->source() == Links::Source::Directory) {
             _effect = Effect::PublicService;
         } else {
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
         }
         return;
+    }
     case StockQuotes:
         if (!_remotePage.get<StockMarketPage>() || !connected() || destination() != Destination::StockMarket)
             throw std::runtime_error("Stock quotes return requires its current connection");
@@ -1524,18 +1522,18 @@ void Desktop::installCustomerBank(std::uint32_t now) {
     _expandedActive = false;
     clearRemote();
     _bankCustomer = std::move(scope);
-    _bank = std::move(menu);
-    _bankView = std::move(view);
-    _menuImages = _bank->images();
-    _bank->start();
+    auto &published = _remotePage.install(BankPage{std::move(menu), std::move(view)});
+    _menuImages = published.images();
+    published.start();
     _attachTaskViews = true;
     replacement.commit();
 }
 bool Desktop::bankAvailable() const {
     const auto *logs = _remotePage.get<LogScreenPage>();
-    if (live() && _bankCustomer && (_bank || _account || _remotePage.get<BankTransferPage>() || (logs && logs->isStatement())))
+    const bool atBank = bankMenu() || bankAccount();
+    if (live() && _bankCustomer && (atBank || _remotePage.get<BankTransferPage>() || (logs && logs->isStatement())))
         return _bankCustomer->current(*_session);
-    if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || (!_bank && !_account))
+    if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || !atBank)
         return false;
     const auto &model = *_session->state();
     return model.connected && !model.route.empty() && model.route.back() == _bankAccess->bank;
@@ -1600,16 +1598,18 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     clearRemote();
     _bankAccess = std::move(access);
     _bankCustomer = std::move(customer);
-    _account = std::move(account);
-    _accountView = std::move(accountView);
-    _bank = std::move(menu);
-    _bankView = std::move(menuView);
-    if (transfer) _remotePage.install(std::move(transfer)).start();
-    if (statement) _remotePage.install(std::move(statement)).start();
-    if (_bank)
-        _menuImages = _bank->images();
-    if (_bank && _bankCustomer)
-        _bank->start();
+    if (account) {
+        _remotePage.install(AccountPage{std::move(account), std::move(accountView)});
+    } else if (transfer) {
+        _remotePage.install(std::move(transfer)).start();
+    } else if (statement) {
+        _remotePage.install(std::move(statement)).start();
+    } else {
+        auto &bank = _remotePage.install(BankPage{std::move(menu), std::move(menuView)});
+        _menuImages = bank.images();
+        if (_bankCustomer)
+            bank.start();
+    }
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
@@ -1719,11 +1719,10 @@ void Desktop::installBank(std::uint32_t now) {
         _bankCustomer = std::move(customer);
     else
         _bankAccess = std::move(access);
-    _bank = std::move(menu);
-    _bankView = std::move(view);
+    auto &published = _remotePage.install(BankPage{std::move(menu), std::move(view)});
     if (_bankCustomer)
-        _bank->start();
-    _menuImages = _bank->images();
+        published.start();
+    _menuImages = published.images();
     replacement.commit();
     if (_dialler)
         _dialler->raise();
@@ -1781,7 +1780,8 @@ Desktop::Destination Desktop::destination(std::string_view address) const {
 void Desktop::requireReleasedLink(const LinkRequest &request) const {
     if (!_dispatching || _candidate || !live())
         throw std::runtime_error("Link address requires a live released-row/completion call");
-    if (_expandedActive || !_links || !_links->accepts(request))
+    const auto *links = linksPage();
+    if (_expandedActive || !links || !links->accepts(request))
         throw std::runtime_error("Released link changed before publication");
 }
 void Desktop::prepareConnection(Destination expected) {
@@ -1881,23 +1881,23 @@ std::vector<std::shared_ptr<Button>> Desktop::ActiveRemotePage::registrations() 
         if constexpr (std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
             return {};
         else
-            return page->registrations();
+            return pageTarget(page)->registrations();
     }, _page);
 }
 bool Desktop::ActiveRemotePage::animating() const {
     return std::visit([](const auto &page) {
-        if constexpr (requires { page->animating(); })
-            return page->animating();
+        if constexpr (requires { pageTarget(page)->animating(); })
+            return pageTarget(page)->animating();
         else
             return false;
     }, _page);
 }
 void Desktop::ActiveRemotePage::update(std::uint32_t now) {
     std::visit([now](const auto &page) {
-        if constexpr (requires { page->update(now); })
-            page->update(now);
-        else if constexpr (requires { page->update(); })
-            page->update();
+        if constexpr (requires { pageTarget(page)->update(now); })
+            pageTarget(page)->update(now);
+        else if constexpr (requires { pageTarget(page)->update(); })
+            pageTarget(page)->update();
     }, _page);
 }
 bool Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now) {
@@ -1909,8 +1909,8 @@ bool Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now)
                       std::is_same_v<Page, std::unique_ptr<RemoteComputerPage>> ||
                       std::is_same_v<Page, std::unique_ptr<PublicServicePage>>)
             return false;
-        else if constexpr (requires { page->event(event, now); })
-            return page->event(event, now);
+        else if constexpr (requires { pageTarget(page)->event(event, now); })
+            return pageTarget(page)->event(event, now);
         else
             return false;
     }, _page);
@@ -1918,20 +1918,14 @@ bool Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now)
 void Desktop::ActiveRemotePage::draw() {
     std::visit([](const auto &page) {
         if constexpr (!std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
-            page->draw();
+            pageTarget(page)->draw();
     }, _page);
 }
 std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
-    if (_links)
-        return _links->registrations();
     if (_public)
         return _public->registrations();
     if (_remotePage)
         return _remotePage.registrations();
-    if (_bank)
-        return _bank->registrations();
-    if (_account)
-        return _account->registrations();
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
@@ -1940,15 +1934,9 @@ void Desktop::clearRemote() {
     if (_lanNavigation && !_lanNavigation->currentLan()) _lanNavigation.reset();
     if (_remotePage)
         _remotePage.reset();
-    _accountView.reset();
-    _account.reset();
-    _bankView.reset();
-    _bank.reset();
     _bankAccess.reset();
     _bankCustomer.reset();
     removeGateway();
-    _linksView.reset();
-    _links.reset();
     _public.reset();
 }
 void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role) {
@@ -2055,6 +2043,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
     _attachTaskViews=true;replacement.commit();
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
+    const auto *links = linksPage();
     auto *service = publicService();
     const bool stockInformation = entry == PublicServicePage::Entry::Initial && service &&
         service->kind() == PublicServiceKind::StockMarket && !service->isWelcome() && !service->isAdministration();
@@ -2065,7 +2054,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
         (!connection && !stockInformation && !_remotePage.get<CompanyContactPage>() && !fromAuthentication &&
          !_remotePage.get<LogScreenPage>() && !_remotePage.get<HostRecordPage>() && !_remotePage.get<AccountRegistrationPage>() &&
          !(_remotePage.get<FileServerPage>() && _nextTopicAccess && destination() == Destination::PlotPersonal) &&
-         !(_links && _links->source()==Links::Source::Directory) &&
+         !(links && links->source()==Links::Source::Directory) &&
          (!service || (!service->isWelcome() && !service->isAdministration() && !_nextTopicAccess)) &&
          !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
@@ -2122,7 +2111,10 @@ void Desktop::installRemoteLinks() {
         ScriptCancellation{},directory ? Links::Source::Directory : Links::Source::Company);
     auto view=std::make_unique<LinksView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);view->draw(*next);
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
-    _expandedActive=false;clearRemote();_links=std::move(next);_linksView=std::move(view);_links->start();replacement.commit();
+    _expandedActive = false;
+    clearRemote();
+    _remotePage.install(LinksPage{std::move(next), std::move(view)}).start();
+    replacement.commit();
 }
 RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot) {
     const auto *principal = _session->remotePrincipal();
@@ -2137,6 +2129,7 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry, cons
     return access;
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
+    const auto *links = linksPage();
     auto *menu = computer();
     auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
@@ -2146,7 +2139,7 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     const bool fromMenu = menu && !menu->isUserId() && !menu->isWelcome() && _nextRemoteAccess;
     const bool fromChildWithAccess = _nextRemoteAccess &&
         (_remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
-         _remotePage.get<AccountRegistrationPage>() || (_links && _links->source() == Links::Source::Company));
+         _remotePage.get<AccountRegistrationPage>() || (links && links->source() == Links::Source::Company));
     const bool fromRemoteChild = fromChildWithAccess || _remotePage.isInternalServicesChild() ||
         _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() || _remotePage.get<ConsolePage>() ||
         _remotePage.get<PersonRecordPage>() || _remotePage.get<CriminalRecordPage>();
@@ -2721,10 +2714,8 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
     _expandedActive = false;
     clearRemote();
     _public = std::move(nextPublic);
-    _links = std::move(nextLinks);
-    _linksView = std::move(nextLinksView);
-    if (_links)
-        _links->start();
+    if (nextLinks)
+        _remotePage.install(LinksPage{std::move(nextLinks), std::move(nextLinksView)}).start();
     if (_public && _public->menu)
         _menuImages = _public->menu->images();
     replacement.commit();
@@ -3208,10 +3199,10 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Message) {
         if (_messageOwner == MessageOwner::Public && _public)
             _public->message(_staged->first, _staged->second, now);
-        else if (_messageOwner == MessageOwner::Bank && _bank)
-            _bank->showMessage(_staged->first, _staged->second, now);
-        else if (_messageOwner == MessageOwner::Bank && _account)
-            _account->showMessage(_staged->first, _staged->second, now);
+        else if (auto *bank = bankMenu(); _messageOwner == MessageOwner::Bank && bank)
+            bank->showMessage(_staged->first, _staged->second, now);
+        else if (auto *account = bankAccount(); _messageOwner == MessageOwner::Bank && account)
+            account->showMessage(_staged->first, _staged->second, now);
         else if (auto *service = publicService(); _messageOwner == MessageOwner::PublicService && service)
             service->showMessage(_staged->first,_staged->second,now);
         else
@@ -3223,10 +3214,9 @@ void Desktop::installEffect(std::uint32_t now) {
         if (_effect == Effect::LinksWithTutorial)
             startTutorial(now);
         clearRemote();
-        _links = std::move(_nextLinks);
-        _linksView = std::move(_nextLinksView);
+        auto &links = _remotePage.install(std::move(*_nextLinks));
         if (_started)
-            _links->start();
+            links.start();
         return;
     }
     if (_effect != Effect::Gateway)
@@ -3611,8 +3601,8 @@ void Desktop::consume(std::uint32_t now) {
     if (_expanded)
         if (auto e = _expanded->takeError())
             record("desktop.expanded-map", *e);
-    if (_links)
-        if (auto e = _links->takeError())
+    if (auto *links = linksPage())
+        if (auto e = links->takeError())
             record("desktop.links", *e);
     if (_header->takeLogoffRequest())
         _logoff = true;
@@ -3635,18 +3625,18 @@ void Desktop::consume(std::uint32_t now) {
     if (_expandedActive)
         if (auto r = _expanded->takeRequest())
             request(r->action, now);
-    if (_bank) {
-        if (auto error = _bank->takeError())
+    if (auto *bank = bankMenu()) {
+        if (auto error = bank->takeError())
             record("desktop.bank-menu", *error);
-        if (auto action = _bank->takeRequest())
+        if (auto action = bank->takeRequest())
             request(*action, now);
     }
-    if (_account) {
-        if (auto error = _account->takeError())
+    if (auto *account = bankAccount()) {
+        if (auto error = account->takeError())
             record("desktop.bank-account", *error);
-        if (const auto loan = _account->takeLoanRequest())
+        if (const auto loan = account->takeLoanRequest())
             request(*loan == LoanOperation::Borrow ? BankAction::Borrow : BankAction::Repay, now);
-        else if (_account->takeMenuRequest())
+        else if (account->takeMenuRequest())
             request(BankAction::ReturnToMenu, now);
     }
     if (_finance) {
@@ -3715,10 +3705,10 @@ void Desktop::consume(std::uint32_t now) {
                 request(LocalNavigation{LayoutAction::Open}, now);
         }
     }
-    if (_links) {
-        if (auto link = _links->takeRequest())
+    if (auto *links = linksPage()) {
+        if (auto link = links->takeRequest())
             request(std::move(*link), now);
-        if (_links && _links->takeCloseRequest())
+        if (auto *current = linksPage(); current && current->takeCloseRequest())
             request(RemoteMenuReturn::LinkList, now);
     }
     if (_public) {
@@ -3769,8 +3759,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _lanNavigation->setEventTime(now);
     if (_expandedActive)
         _expanded->setEventTime(now);
-    if (_links)
-        _links->setEventTime(now);
+    if (auto *links = linksPage())
+        links->setEventTime(now);
     if (_finance)
         _finance->setEventTime(now);
     if (_hardware)
@@ -3789,10 +3779,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_layout)
         _layout->setEventTime(now);
-    if (_bank)
-        _bank->setEventTime(now);
-    if (_account)
-        _account->setEventTime(now);
+    if (auto *bank = bankMenu())
+        bank->setEventTime(now);
+    if (auto *account = bankAccount())
+        account->setEventTime(now);
     if (auto *contact = _remotePage.get<MissionContactPage>()) contact->setEventTime(now);
     for (auto *tool : _taskWindows.ofType<FileToolWindow>()) {
         tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
@@ -3832,9 +3822,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _composer->setEventTime(now);
         if (!enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && _account && !_messages.visible()) {
+    if (auto *account = bankAccount(); event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
+        account && !_messages.visible()) {
         if (_session->state()->speed) {
-            _account->escape();
+            account->escape();
             consume(now);
             serviceErrors(now);
         }
@@ -3865,8 +3856,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         consume(now);serviceErrors(now);serviceTasks(now);return;
     }
     if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
-    if (_links)
-        _links->event(event, now);
+    if (auto *links = linksPage())
+        links->event(event, now);
     else if (auto *menu = computer())
         menu->event(event, now);
     else if (auto *stockQuotes = _remotePage.get<StockMarketPage>())
@@ -3929,19 +3920,19 @@ void Desktop::update(std::uint32_t now) {
         _composer->update(now);
     if (_memory && _session->state()->speed)
         _memory->update(now);
-    if (_links && _session->state()->speed)
-        _links->update(now);
+    if (auto *links = linksPage(); links && _session->state()->speed)
+        links->update(now);
     if (_public)
         _public->update(now, _buttonAnimations);
-    if (_bank)
-        _bank->update(now);
+    if (auto *bank = bankMenu())
+        bank->update(now);
     if (_remotePage.updatesBeforeRetainedLan())
         _remotePage.update(now);
     if (_lanNavigation) _lanNavigation->update(now);
     if (!_remotePage.updatesBeforeRetainedLan())
         _remotePage.update(now);
-    if (_account && _session->state()->speed)
-        _account->update(now);
+    if (auto *account = bankAccount(); account && _session->state()->speed)
+        account->update(now);
     consume(now);
     serviceRevelationRelease();
     serviceErrors(now);
@@ -4311,11 +4302,11 @@ bool Desktop::animating() const {
             (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
             (_software && _software->animating()) || (_analysis && _analysis->animating()) || _toolbar->animating() || _notifications->animating() ||
-            (_public && _public->animating()) || (_bank && _bank->animating()) ||
+            (_public && _public->animating()) ||
             _remotePage.animating() ||
             (_lanNavigation && _lanNavigation->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
-                          (_gateway->lost && _gateway->lost->reveal->active()))) || (_links && _links->animating()) ||
+                          (_gateway->lost && _gateway->lost->reveal->active()))) ||
             _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
@@ -4355,18 +4346,12 @@ void Desktop::draw() {
     _quicksaves.draw();
     _notificationView->draw(*_notifications);
     const auto *service = publicService();
-    if (_links)
-        _linksView->draw(*_links);
-    else if (_gateway)
+    if (_gateway)
         drawGateway(*_gateway);
     else if (_public)
         _public->draw();
     else if (_remotePage && (!service || !service->isSimulation()))
         _remotePage.draw();
-    else if (_bank)
-        _bankView->draw(*_bank);
-    else if (_account)
-        _accountView->draw(*_account);
     if (_lanNavigation) _lanNavigation->draw();
     if (_lanViewToggle) {
         const auto state = _buttons.state(_buttons.get("hud_lanview"));
@@ -4435,7 +4420,7 @@ TutorialObservation Desktop::tutorialObservation() const {
         }
     } else if (_remotePage.get<GatewayCataloguePage>()) {
         page = TutorialRemotePage::GatewayCatalogue;
-    } else if (_public || _bank || _account || _remotePage.get<LogScreenPage>() ||
+    } else if (_public || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>() ||
                _remotePage.get<PasswordScreenPage>()) {
@@ -4600,11 +4585,12 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
             if (notifications) _notifications->publishChange(*notifications);
             return;
         }
-        if (!_links || _links->source()!=Links::Source::Saved || _session->state()->links == preview.links) {
+        const auto *links = linksPage();
+        if (!links || links->source() != Links::Source::Saved || _session->state()->links == preview.links) {
             commit();
             return;
         }
-        ButtonManager::Replacement replacement(_buttons, _links->registrations());
+        ButtonManager::Replacement replacement(_buttons, links->registrations());
         auto next = std::make_unique<Links>(
             *_renderer, _shared->assets->theme, _shared->data, *_shared->content, _shared->locale,
             _shared->assets->fonts, _buttons, _messages, *_session, preview, *_shared->resources, 768,
@@ -4612,9 +4598,7 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
         auto view = std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *next);
         view->draw(*next);
         commit();
-        _links = std::move(next);
-        _linksView = std::move(view);
-        _links->start();
+        _remotePage.install(LinksPage{std::move(next), std::move(view)}).start();
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     };
     _taskWindows.add(std::make_unique<IpLookupWindow>(
