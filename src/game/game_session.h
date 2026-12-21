@@ -564,6 +564,7 @@ public:
     // complete catalog document. The retained composer draft is preserved.
     SessionMailSend prepareDocumentMail(std::string_view subjectKey, std::string_view bodyKey);
     void commitMailSend(SessionMailSend &change);
+    bool deleteInboxMessage(std::uint64_t revision, std::size_t index, std::uint32_t id);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();
     std::optional<std::int32_t> displayedTraceCursor() const;

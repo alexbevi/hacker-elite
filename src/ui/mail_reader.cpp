@@ -197,10 +197,10 @@ struct MailReader::State {
         try {
             if (!registered())
                 throw std::runtime_error("Mail registrations changed");
-            if (name == "close" || !current())
+            if (name == "delete") {
+                session->deleteInboxMessage(revision, identity.index, identity.id);
                 requested = true;
-            else if (name == "delete") {
-                session->state()->messages.erase(session->state()->messages.begin() + identity.index);
+            } else if (name == "close" || !current()) {
                 requested = true;
             } else if (name == "reply") {
                 if (snapshot.sender.empty()) {

@@ -610,6 +610,15 @@ MailAdmission SessionMailSend::outcome() const {
     if (!_data) throw std::logic_error("Consumed mail preparation");
     return _data->result.outcome;
 }
+bool GameSession::deleteInboxMessage(std::uint64_t revision, std::size_t index, std::uint32_t id) {
+    if (!_state || !_state->bootComplete || revision != _revision)
+        return false;
+    auto &messages = _state->messages;
+    if (index >= messages.size() || messages[index].id != id)
+        return false;
+    messages.erase(messages.begin() + index);
+    return true;
+}
 SessionMailSend GameSession::prepareMissionAbandonment(std::uint32_t id) {
     if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content))
         throw std::logic_error("Mission abandonment requires a live session");

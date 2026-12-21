@@ -212,15 +212,24 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     {
         auto shared = load();
         GameSession session;
+        const auto previousRevision = session.revision();
+        require(!session.deleteInboxMessage(previousRevision, 0, 0), "Missing session accepted mail deletion");
         prepare(*shared, session);
         auto &model = *session.state();
+        const auto originalId = model.messages[0].id;
+        require(!session.deleteInboxMessage(previousRevision, 0, originalId) &&
+                    model.messages.size() == 1 && model.messages[0].id == originalId,
+                "Stale revision deleted the current inbox message");
         auto next = model.messages[0];
         next.id = model.mail->nextMessageId++;
         model.messages.push_back(next);
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
         desktop.update(1101);
-        model.messages.erase(model.messages.begin());
+        require(session.deleteInboxMessage(session.revision(), 0, originalId), "Current inbox deletion failed");
+        require(!session.deleteInboxMessage(session.revision(), 0, originalId) &&
+                    model.messages.size() == 1 && model.messages[0].id == next.id,
+                "Stale inbox identity deleted the shifted message");
         desktop.update(2000);
         require(bool(desktop.buttons().get("email_title")), "Reader poll lost its strict integral-second interval");
         model.speed = 0;

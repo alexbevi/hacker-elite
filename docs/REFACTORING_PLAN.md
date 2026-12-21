@@ -13,8 +13,8 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Session writes.** Move mail deletion and then rankings RNG publication behind
-  checked [session operations](../src/game/game_session.h). Reject stale identity,
+- **Session writes.** Move rankings RNG publication behind a checked
+  [session operation](../src/game/game_session.h). Reject stale revision, seed,
   route or grant changes. Failed presentation must leave the RNG unchanged.
 - **Document panes.** Share caption, scroll and panel mechanics where they agree.
   Preserve reply text, delete, abandonment confirmation and control retirement.
