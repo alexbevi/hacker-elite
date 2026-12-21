@@ -19,7 +19,9 @@ struct DisavowedScreen::State {
     MessageBox *messages;
     ImageTexture logo;
     RemoteTextPainter painter;
+    const Kind kind;
     const bool campaign;
+    const RemoteTextStyle bodyStyle;
     const SDL_Rect bodyBounds;
     CatalogSelection target;
     RemoteText shown;
@@ -35,21 +37,23 @@ struct DisavowedScreen::State {
     bool returning = false, cancelled = false;
     bool reference() const { return !shared->localized && shared->locale == "en"; }
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, std::uint32_t time,
-          std::optional<CatalogSelection> campaignNarrative)
+          std::optional<CatalogSelection> campaignNarrative, Kind presentation)
         : renderer(&r), shared(&s), buttons(&b), messages(&m), logo(r,s.assets->images[0]),
           painter(r,s.assets->fonts,s.assets->theme),
-          campaign(campaignNarrative.has_value()),
-          bodyBounds(campaign ? SDL_Rect{248, 210, 528, 300} : SDL_Rect{120, 130, 450, 200}),
+          kind(presentation), campaign(campaignNarrative.has_value()),
+          bodyStyle(kind == Kind::ConnectionLost ? RemoteTextStyle::Button : RemoteTextStyle::ClippedBody),
+          bodyBounds(kind == Kind::ConnectionLost ? SDL_Rect{220, 230, 450, 200} : campaign ? SDL_Rect{248, 210, 528, 300} : SDL_Rect{120, 130, 450, 200}),
           target(campaign ? std::move(*campaignNarrative)
-                          : s.content->catalogs().lookup(s.locale,"org.hackerelite.base:disavowed.body")),
-          shown(prepareRemoteText(s.data,s.assets->fonts,target,RemoteTextStyle::ClippedBody,bodyBounds,reference())),
+                          : s.content->catalogs().lookup(s.locale,kind == Kind::ConnectionLost ? "org.hackerelite.base:connection-lost.body"
+                                                                                         : "org.hackerelite.base:disavowed.body")),
+          shown(prepareRemoteText(s.data,s.assets->fonts,target,bodyStyle,bodyBounds,reference())),
           reveal(s.data," "), tooltips(r,s.assets->fonts,s.assets->theme),
           dialogs(r,s.assets->fonts,s.assets->theme), quicksaves(r,s,b,m,QuicksaveBar::Placement::Recovery),
           phaseStart(time), now(time) {
         if (!s.resources) throw std::runtime_error("Disavowed resources are unavailable");
         auto blank = target; blank.message.text = " ";
-        shown = prepareRemoteText(s.data,s.assets->fonts,blank,RemoteTextStyle::ClippedBody,bodyBounds,reference());
-        body = b.add("disavowed",bodyBounds); body->caption = " ";
+        shown = prepareRemoteText(s.data,s.assets->fonts,blank,bodyStyle,bodyBounds,reference());
+        body = b.add(kind == Kind::ConnectionLost ? "connection_lost" : "disavowed",bodyBounds); body->caption = " ";
         const auto tooltip = s.content->catalogs().lookup(s.locale,"org.hackerelite.base:obituary.return.tooltip").message.text;
         b.enableTooltips(s.data,s.assets->fonts,s.locale,768,reference());
         b.validateTooltip(tooltip);
@@ -59,7 +63,7 @@ struct DisavowedScreen::State {
             icons[i] = std::make_unique<ImageTexture>(r,pixels);
         }
         ButtonManager::Replacement preparation(b,{});
-        returningButton = b.add("disavowed_mainmenu",returnBounds);
+        returningButton = b.add(kind == Kind::ConnectionLost ? "connection_lost_mainmenu" : "disavowed_mainmenu",returnBounds);
         returningButton->tooltip = tooltip;
     }
     void bind() {
@@ -84,7 +88,7 @@ struct DisavowedScreen::State {
         reveal.update(now);
         if (shown.text != reveal.text()) {
             auto prefix=target; prefix.message.text=reveal.text();
-            auto next=prepareRemoteText(shared->data,shared->assets->fonts,prefix,RemoteTextStyle::ClippedBody,
+            auto next=prepareRemoteText(shared->data,shared->assets->fonts,prefix,bodyStyle,
                                         bodyBounds,reference());
             shown=std::move(next); body->caption=shown.text;
         }
@@ -96,7 +100,7 @@ struct DisavowedScreen::State {
         check(SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE));
         check(SDL_SetRenderDrawColor(renderer,background.r,background.g,background.b,255));
         check(SDL_RenderClear(renderer));
-        if (!campaign) logo.draw(342,75,425,60,ImageDrawMode::Blend);
+        if (!campaign && kind != Kind::ConnectionLost) logo.draw(342,75,425,60,ImageDrawMode::Blend);
         painter.draw(shown);
         if (buttons->state(body)!=ButtonState::Normal) {
             const auto color=shared->assets->theme.color("TextBorder").rgb();
@@ -110,18 +114,19 @@ struct DisavowedScreen::State {
             icons[state==ButtonState::Pressed?2:state==ButtonState::Highlighted?1:0]->draw(
                 returnBounds.x,returnBounds.y,returnBounds.w,returnBounds.h,ImageDrawMode::Blend);
         }
-        quicksaves.draw();
+        if (kind != Kind::ConnectionLost) quicksaves.draw();
         tooltips.draw(*buttons); dialogs.draw(*messages);
     }
 };
 DisavowedScreen::DisavowedScreen(SDL_Renderer &r,const CatalogLoginData &s,std::uint32_t now,
-                                 std::optional<CatalogSelection> campaignNarrative)
+                                 std::optional<CatalogSelection> campaignNarrative, Kind presentation)
     : messages(s.data,buttons,s.assets->fonts,s.content->catalogs(),s.locale,1024,768,s.localized),
-      _state(std::make_shared<State>(r,s,buttons,messages,now,std::move(campaignNarrative))) {
+      _state(std::make_shared<State>(r,s,buttons,messages,now,std::move(campaignNarrative),presentation)) {
     _state->self=_state;
     _state->bind();
 }
 DisavowedScreen::~DisavowedScreen() { cancel(); }
+DisavowedScreen::Kind DisavowedScreen::kind() const { return _state->kind; }
 void DisavowedScreen::start(std::uint32_t now) noexcept { _state->phaseStart=_state->now=now; }
 void DisavowedScreen::event(const SDL_Event &event,std::uint32_t now) {
     if (_state->cancelled) return; _state->now=now; buttons.event(*_state->renderer,event);

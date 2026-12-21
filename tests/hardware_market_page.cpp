@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "app/frontend.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
@@ -279,6 +279,101 @@ void deviceJourney(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
             "Revelation did not replace the gateway and retire at its deadline without an installed device");
     desktop.update(now += 1000);
     require(state.gateway.instanceId == 9 && !desktop.takeError(), "Revelation repeated the reset or reported an error");
+}
+void gatewayLossJourney(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData &shared,
+                        const OnboardingProfile &profile, bool custom) {
+    Frontend front(window, renderer, shared, 0);
+    std::uint32_t now = 0;
+    const auto login = [&] {
+        require(front.login() && front.login()->input.replace("userid_name", profile.registration.name) &&
+                    front.login()->input.replace("userid_code", "irrelevant"),
+                "Gateway loss fixture could not fill Login");
+        SDL_Event enter{};
+        enter.type = SDL_EVENT_KEY_DOWN;
+        enter.key.key = SDLK_RETURN;
+        enter.key.windowID = SDL_GetWindowID(&window);
+        front.event(enter, ++now);
+        require(front.desktop() && front.session() && !front.connectionLost(), "Profile did not open in Desktop");
+    };
+    const auto click = [&](ButtonManager &buttons, std::string_view id, bool hover = false) {
+        const auto button = buttons.get(id);
+        if (!button) throw std::runtime_error("Missing gateway loss control: " + std::string(id));
+        float x = 0, y = 0;
+        sdl(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 2.f, button->bounds.y + 2.f, &x, &y));
+        SDL_Event event{};
+        if (hover) {
+            event.type = SDL_EVENT_MOUSE_MOTION;
+            event.motion.windowID = SDL_GetWindowID(&window);
+            event.motion.x = x;
+            event.motion.y = y;
+        } else {
+            event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event.button.windowID = SDL_GetWindowID(&window);
+            event.button.button = SDL_BUTTON_LEFT;
+            event.button.x = x;
+            event.button.y = y;
+        }
+        front.event(event, ++now);
+    };
+    login();
+    click(front.desktop()->buttons(), "okbutton 0 0 127.0.0.1");
+    const auto launch = [&] {
+        auto &buttons = front.desktop()->buttons();
+        click(buttons, "hud_software");
+        front.update(now += 600);
+        click(buttons, "hud_swmenu 2", true);
+        front.update(now += 600);
+        for (const auto &row : buttons.drawing()) {
+            if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Gateway_Nuke")) {
+                click(buttons, row.button->id());
+                for (const auto &control : buttons.drawing())
+                    if (control.button->id().starts_with("gatenuke_yes "))
+                        return control.button->id().substr(std::string("gatenuke_yes ").size());
+                break;
+            }
+        }
+        throw std::runtime_error("Installed Gateway_Nuke did not open");
+    };
+    const auto generation = front.session()->generation;
+    auto nuke = launch();
+    click(front.desktop()->buttons(), "gatenuke_yes " + nuke);
+    click(front.desktop()->buttons(), "gatenuke_no " + nuke);
+    require(front.desktop() && front.session()->generation == generation && !front.session()->gateway.selfDestructed,
+            "Cancellation changed or saved the gateway");
+    nuke = launch();
+    click(front.desktop()->buttons(), "gatenuke_yes " + nuke);
+    click(front.desktop()->buttons(), "gatenuke_yes " + nuke);
+    for (unsigned frame = 0; !front.connectionLost() && frame < 500; ++frame) {
+        SDL_Delay(1);
+        front.update(++now);
+    }
+    require(front.connectionLost() && !front.desktop() && !front.session() && !front.obituary(),
+            "Confirmed destruction did not enter Connection Lost");
+    auto &buttons = front.connectionLost()->buttons;
+    require(buttons.get("connection_lost")->caption == " " && !buttons.get("connection_lost_mainmenu"),
+            "Connection Lost did not start blank");
+    const auto saved = shared.sessions->load(profile, *shared.content);
+    require(saved && saved->state.gateway.selfDestructed && !saved->state.obituary &&
+                saved->state.generation == generation + 1 &&
+                saved->state.gateway.cpus == std::vector<std::uint32_t>{custom ? 80u : 60u},
+            "Connection Lost did not save the playable replacement once");
+    front.update(now += 4000);
+    require(buttons.get("connection_lost")->caption == " " && !buttons.get("connection_lost_mainmenu"),
+            "Connection Lost revealed at the four-second equality boundary");
+    front.update(now += 2000);
+    front.update(now += 4000);
+    require(buttons.get("connection_lost")->caption == "Connection to the gateway lost." &&
+                !buttons.get("connection_lost_mainmenu"),
+            "Return appeared within four seconds of the caption");
+    front.update(now += 1000);
+    click(buttons, "connection_lost_mainmenu");
+    require(front.login() && !front.session() && !front.connectionLost(), "Return did not reach Login");
+    login();
+    require(!front.session()->gateway.selfDestructed &&
+                front.desktop()->buttons().get("messagescreen_click 0 127.0.0.1"),
+            "Reopening did not consume the flag and show Upgrade complete");
+    require(front.session()->connected && front.session()->route.back() == "234.773.0.666",
+            "Reopening did not connect to the Uplink Public Access Server");
 }
 void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::path &root,
              const std::filesystem::path &icu, const std::filesystem::path &base,
@@ -748,6 +843,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
     GameSession devices;
     restore(devices);
     deviceJourney(window, renderer, *shared, devices, custom);
+    gatewayLossJourney(window, renderer, *shared, profile, custom);
 }
 } // namespace
 

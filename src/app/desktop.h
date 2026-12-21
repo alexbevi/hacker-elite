@@ -74,7 +74,7 @@ class Desktop {
 public:
     // Borrowed only until the next remote-page replacement; C++ tools resolve it anew.
     HighSecurityPage *currentCypher();
-    enum class Entry { Booted, Restored, GatewayExchanged };
+    enum class Entry { Booted, Restored, GatewayExchanged, GatewayRecovered };
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.
     Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session, const SessionState &initial,
@@ -104,6 +104,9 @@ public:
     // checked save path, and retires Desktop after update returns.
     void setTerminalPublication(TerminalPublication callback) {
         _terminalPublication = std::move(callback);
+    }
+    void setGatewayLossPublication(TerminalPublication callback) {
+        _gatewayLossPublication = std::move(callback);
     }
     std::optional<std::string> takeError();
     bool takeDiagnosticFailure();
@@ -305,7 +308,7 @@ private:
     GameSession *_session;
     SessionWorldUpdates _worldUpdates;
     bool _buttonAnimations = true;
-    TerminalPublication _terminalPublication;
+    TerminalPublication _terminalPublication, _gatewayLossPublication;
     std::uint64_t _revision = 0;
     std::uint32_t _now = 0;
     TaskClock _taskClock;
@@ -374,6 +377,7 @@ private:
     std::unique_ptr<LinksView> _nextLinksView;
     bool _expandedActive = false, _nextExpanded = false;
     SoundCommandQueue _sounds;
+    bool _reconnectRecoveredGateway = false;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     struct DiagnosticNotice {
         Debug::ErrorReference reference;

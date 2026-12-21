@@ -290,6 +290,7 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionState> before, after;
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
+    bool gatewayReplacement = false;
     bool world = false, dispatchAllowed = false, caught = false, actorChanges = false;
     bool beforeValidated = false;
     bool companyGrowth = false;
@@ -1524,6 +1525,7 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
     data->before = std::make_unique<SessionState>(*_state);
     data->after = std::make_unique<SessionState>(*_state);
     data->after->gateway = std::move(gateway);
+    data->gatewayReplacement = true;
     data->world = true;
     data->outcome = SecurityCaughtOutcome::Disconnect;
     std::vector<std::string> lost;
@@ -2363,10 +2365,25 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
 }
 SessionPublication GameSession::completeTerminal(SessionSecurityChange &change, const SessionStorage &storage,
                                                  const ContentSet &content) {
+    if (!change.state().obituary)
+        throw std::logic_error("Terminal publication requires an obituary");
+    return saveRetiringSecurity(change, storage, content);
+}
+SessionPublication GameSession::completeGatewayLoss(SessionSecurityChange &change, const SessionStorage &storage,
+                                                     const ContentSet &content) {
+    const auto &after = change.state();
+    if (!change._data->gatewayReplacement || after.obituary || !after.gateway.selfDestructed)
+        throw std::logic_error("Gateway loss publication requires a playable replacement");
+    const auto result = saveRetiringSecurity(change, storage, content);
+    if (_tasks) _tasks->cancel();
+    return result;
+}
+SessionPublication GameSession::saveRetiringSecurity(SessionSecurityChange &change, const SessionStorage &storage,
+                                                       const ContentSet &content) {
     validateSecurityPublication(change);
     auto &d = *change._data;
-    if (!d.world || !d.after || !d.after->obituary || content.sha256() != _gameplayFingerprint || _revision == UINT64_MAX)
-        throw std::logic_error("Terminal publication requires a current complete candidate");
+    if (!d.world || !d.after || content.sha256() != _gameplayFingerprint || _revision == UINT64_MAX)
+        throw std::logic_error("Checked publication requires a current complete candidate");
     d.after->generation = _state->generation;
     const auto result = storage.save(*d.after,content);
     const auto generation = d.after->generation;

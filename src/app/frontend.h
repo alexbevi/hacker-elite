@@ -61,7 +61,12 @@ public:
     GatewayBoot *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
     ObituaryScreen *obituary() const { return _obituary.get(); }
-    DisavowedScreen *disavowed() const { return _disavowed.get(); }
+    DisavowedScreen *disavowed() const {
+        return connectionLost() ? nullptr : _disavowed.get();
+    }
+    DisavowedScreen *connectionLost() const {
+        return _disavowed && _disavowed->kind() == DisavowedScreen::Kind::ConnectionLost ? _disavowed.get() : nullptr;
+    }
     const SessionState *session() const { return _session.state(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }

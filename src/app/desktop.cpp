@@ -156,9 +156,10 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _headerView = std::make_unique<HudHeaderView>(renderer, fonts, shared.assets->theme, *_header);
     _cpuView = std::make_unique<HudCpuView>(renderer, fonts);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
+    _reconnectRecoveredGateway = entry == Entry::GatewayRecovered;
     _candidate = &initial;
     try {
-        dispatch("entry", entry == Entry::GatewayExchanged ? "upgrade" :
+        dispatch("entry", entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? "upgrade" :
                           entry == Entry::Restored ? "login" : "started", now);
         _candidate = nullptr;
     } catch (...) {
@@ -237,6 +238,24 @@ void Desktop::start(std::uint32_t now) noexcept {
     _notifications->start();
     _toolbar->rebaseClock(now);
     _notifications->rebaseClock(now);
+    if (_reconnectRecoveredGateway) {
+        try {
+            constexpr std::string_view publicServer = "234.773.0.666";
+            const auto &state = *_session->state();
+            if (!state.findHost(publicServer) || destination(publicServer) != "public-server") return;
+            auto route = state.route;
+            route.push_back(std::string(publicServer));
+            auto change = _session->prepareConnection(std::move(route), true, *_shared->content);
+            if (!change.connected()) return;
+            auto location = _header->prepareLocation(sessionHudLocation(*change.state()));
+            auto mapCaption = _map->connectionCaption(true);
+            _session->commitConnection(change);
+            _header->publishLocation(std::move(location));
+            _map->publishConnectionCaption(std::move(mapCaption));
+        } catch (const std::exception &error) {
+            HE_DEBUG(1, Debug::Component::Ui, "Gateway recovery could not open the public server: %s", error.what());
+        }
+    }
 }
 void Desktop::record(std::string_view target, const std::string &why) {
     auto text = std::string(target) + ": " + why;
@@ -478,6 +497,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (_gateway->kind == "started" && action == "continue") {
             prepareGateway("setup");
             _effect = Effect::Gateway;
+        } else if (_reconnectRecoveredGateway && _gateway->kind == "upgrade" && action == "continue" &&
+                   _session->state()->connected) {
+            _nextPublic = "menu";
+            _effect = Effect::Public;
         } else if ((_gateway->kind == "login" || _gateway->kind == "disconnected" || _gateway->messageScreen) && action == "continue") {
             prepareLinks();
         } else if (_gateway->kind == "setup" && (action == "skip" || action == "tutorial")) {
@@ -3619,9 +3642,11 @@ void Desktop::update(std::uint32_t now) {
     updateDialler(now);
     updateGateway(now);
     serviceTasks(now);
+    if (!live()) return;
     serviceDeferredCampaignTasks();
+    if (!live()) return;
     try {
-        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { serviceCampaignTask(task); };
+        const TaskTickCompletion afterTick = [this](const TaskRecord &task) { if (live()) serviceCampaignTask(task); };
         if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation(), afterTick);
         else _session->updateTasks([this] { return _now; }, tutorialObservation(), afterTick);
     } catch (Debug::DiagnosticError &error) {
@@ -3638,7 +3663,9 @@ void Desktop::update(std::uint32_t now) {
         record("tasks", error.what());
         _taskFailure = true;
     }
+    if (!live()) return;
     serviceTasks(now);
+    if (!live()) return;
     _messages.update(now);
     _buttons.updateTooltip(now);
 }
@@ -3674,7 +3701,7 @@ void Desktop::serviceCampaignTask(const TaskRecord &task) {
         if (task.title == "Revelation") {
             if (auto change = _session->prepareRevelationDestruction(task.handle, *_shared->content)) {
                 publishGatewayDestruction(*change);
-                tasks->remove(task.handle, TaskRetirement::Finished);
+                if (live()) tasks->remove(task.handle, TaskRetirement::Finished);
             }
         } else if (const auto result = _session->applyFaithTick(task.handle)) {
             _taskSounds.emplace_back(PlaySound{"sounds/faith.wav", .25f});
@@ -4487,6 +4514,19 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
     }
 }
 void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
+    if (_gatewayLossPublication) {
+        if (!_shared->sessions)
+            throw std::logic_error("Gateway loss requires session storage");
+        bool accepted = false;
+        _gatewayLossPublication(change.state(), _now, [&] {
+            auto result = _session->completeGatewayLoss(change, *_shared->sessions, *_shared->content);
+            accepted = true;
+            return result;
+        });
+        if (!accepted)
+            throw std::logic_error("Gateway loss presenter did not accept the replacement");
+        return;
+    }
     const auto reset = [&] {
         _nextDisconnect.reset();
         _nextGateway.reset();
@@ -4531,6 +4571,7 @@ void Desktop::serviceGatewayDevices() {
                     continue;
                 }
                 publishGatewayDestruction(*change);
+                if (!live()) return;
             }
             _session->tasks()->remove(view->task(), TaskRetirement::Closed);
         } catch (const std::exception &error) {
@@ -4590,6 +4631,7 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
 }
 void Desktop::serviceTasks(std::uint32_t now) {
     serviceGatewayDevices();
+    if (!live()) return;
     serviceSecurityBypasses(now);
     for (const auto &view : _fileTools) {
         try {

@@ -400,6 +400,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
     *state = prepareMailState(content, *state, cancellation);
     const bool exchange = origin == SessionOrigin::Restored && state->gateway.readyExchange.has_value();
     if (exchange) installGatewayExchange(content, *state, cancellation);
+    const bool recoveredGateway = origin == SessionOrigin::Restored && state->gateway.selfDestructed;
+    if (recoveredGateway) state->gateway.selfDestructed = false;
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld) {
         std::optional<Image> mask;
@@ -468,6 +470,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
                           std::move(autosave), std::move(linkPolicy), std::move(tasks),
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
     opening._gatewayExchanged = exchange;
+    opening._gatewayRecovered = recoveredGateway && !exchange;
     if (opening._state->unregisteredOpening()) opening._pendingRegisteredRank = registeredRank;
     return opening;
 }

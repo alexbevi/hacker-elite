@@ -43,6 +43,9 @@ def fixture(root, base):
         (root / f"graphics/{name}.tif").write_bytes(
             tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
         )
+    (root / "graphics/mainmenu").mkdir(exist_ok=True)
+    for suffix in ("", "_h", "_c"):
+        (root / f"graphics/mainmenu/exitgame{suffix}.tif").write_bytes(tiff(40, 40, 3, bytes([30, 60, 90]) * 1600))
     custom = root / "custom"
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"

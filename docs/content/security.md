@@ -496,7 +496,8 @@ Views continue borrowing the stable old storage until Desktop returns; Frontend
 then retires Desktop and resets the session before installing the prepared screen.
 No clocks, tasks or autosaves survive that transition. Save/preflight failure
 retains Desktop, the live world and the due events. The shipped campaign
-narratives, demo/warez and nuke interstitials remain open.
+narratives and demo/warez interstitials remain open. [Gateway loss](services.md#gateway-device-drivers)
+saves a playable replacement through the same checked publication mechanism.
 
 Disavowed starts blank. Native whole-second timing requires strictly more than
 four seconds before starting the caption and another four before registering

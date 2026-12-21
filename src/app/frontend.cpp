@@ -861,6 +861,18 @@ void Frontend::enterDesktop(std::uint32_t now) {
     }
 }
 void Frontend::bindTerminalPublication(Desktop &desktop) {
+    desktop.setGatewayLossPublication([this](const SessionState &, std::uint32_t now,
+                                             const Desktop::TerminalAcceptance &accept) {
+        const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
+        auto next = std::make_unique<DisavowedScreen>(*_renderer, *_shared, now, std::nullopt,
+                                                      DisavowedScreen::Kind::ConnectionLost);
+        next->draw();
+        finishAutosave();
+        const auto result = accept();
+        next->start(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+        _pendingDisavowed = std::move(next);
+        if (result.cleanup) std::fputs("Hacker Elite: Gateway loss saved; staging cleanup needs attention\n", stderr);
+    });
     desktop.setTerminalPublication([this](const SessionState &after, std::uint32_t now,
                                           const Desktop::TerminalAcceptance &accept) {
         if (!after.obituary || after.obituary->demo || after.obituary->warez)
@@ -896,7 +908,8 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
 }
 std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionOpening &opening, std::uint32_t now) {
     const auto &state = *opening.state();
-    const auto entry = opening.gatewayExchanged() ? Desktop::Entry::GatewayExchanged : Desktop::Entry::Restored;
+    const auto entry = opening.gatewayExchanged() ? Desktop::Entry::GatewayExchanged
+                      : opening.gatewayRecovered() ? Desktop::Entry::GatewayRecovered : Desktop::Entry::Restored;
     auto desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, state, now, entry,
         [] { return static_cast<std::uint32_t>(SDL_GetTicks()); }, WorldUpdateExecution::Background);
     desktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
@@ -1066,7 +1079,7 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         _disavowed=std::move(_pendingDisavowed);
         _autosaveNotice.reset(); _exitSaveFailed.reset();
         _onboardingProfile.reset(); _registrationDraft.reset();
-        HE_DEBUG(1,Debug::Component::Ui,"Frontend entered view=disavowed");
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", connectionLost() ? "connection-lost" : "disavowed");
         return;
     }
     serviceSounds(_desktop->takeSoundCommands());

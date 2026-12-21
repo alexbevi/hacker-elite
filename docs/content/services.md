@@ -308,8 +308,19 @@ starting hardware and selected starter files, advances the known instance ID and
 records the self-destruct flag and zero proximity. File IDs continue from the
 prior bank's next ID.
 The same candidate clears the live route through the checked disconnect path.
-Pending orders and legal events retain their saved payloads. [Native driver
-evidence](../evidence/hardware-market.md#security-device-drivers)
+Pending orders and legal events retain their saved payloads. Desktop prepares the
+Connection Lost screen and saves the playable replacement before leaving the
+session. A failed preflight or save leaves the live gateway in place. Both driver
+confirmation and Revelation's gateway reset use this path.
+The screen begins blank, reveals its message after more than four whole seconds,
+and enables Return to Login more than four whole seconds later.
+
+On login the saved gateway flag is consumed during playable recovery. A ready
+exchange takes precedence. Recovery opens Upgrade Complete and connects to the
+known Uplink Public Access Server. A missing host or refused connection leaves
+the page usable while disconnected. See the [native recovery
+sequence](../evidence/obituary-ui.md#gateway-connection-loss) and the [driver
+evidence](../evidence/hardware-market.md#security-device-drivers).
 
 ## Gateway catalogue recovery
 

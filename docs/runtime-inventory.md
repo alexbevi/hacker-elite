@@ -168,6 +168,7 @@ Target IDs use the prefix `org.hackerelite.base:`. Use the
 
 | Controller | Owner | Focused checks | Contract |
 | --- | --- | --- | --- |
+| Connection Lost | [Frontend](../src/app/frontend.cpp), [timed screen](../src/app/disavowed_screen.cpp), [checked save](../src/game/session_security.cpp) | [Gateway driver and recovery](../tests/hardware_market_page.py) | [Gateway device drivers](content/services.md#gateway-device-drivers), [native recovery](evidence/obituary-ui.md#gateway-connection-loss) |
 | Login Options | [OptionsScreen](../src/app/options_screen.cpp), [Frontend](../src/app/frontend.cpp), [Preferences](../src/config/preferences.cpp) | [Apply, Cancel and restart](../tests/audio_preferences.cpp) | [Options screen](evidence/audio-settings.md#options-screen) |
 | Completed missions in Status | [StatusPane](../src/ui/status_pane.cpp), [shared award labels](../src/ui/campaign_award_labels.h) | [Status](../tests/status.py), [ending report](../tests/obituary_screen.py) | [Completed missions](content/sessions.md#completed-missions-in-status) |
 | InterNIC directory | [Links](../src/ui/links.cpp), [link discovery](../src/game/link_discovery.h), [Desktop](../src/app/desktop.cpp) | [directory/contact](../tests/company_contact.py), [public entry](../tests/public_service_entry.py), [gateway Links](../tests/links.py) | [Directory contract](content/authentication.md#internic-directory) |

@@ -101,6 +101,7 @@ public:
     // after consumption; destination preparation can inspect it without writes.
     const SessionState *state() const { return _state.get(); }
     bool gatewayExchanged() const { return _gatewayExchanged; }
+    bool gatewayRecovered() const { return _gatewayRecovered; }
     bool runningInMenus() const { return _menuResources.has_value(); }
     void updateOpeningMenus(std::uint32_t now);
     void registerOpeningPlayer(const AgentRegistration &registration, const ContentSet &content);
@@ -123,7 +124,7 @@ private:
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
-    bool _gatewayExchanged = false;
+    bool _gatewayExchanged = false, _gatewayRecovered = false;
     std::optional<StoredSession> _stored;
     std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
@@ -552,6 +553,8 @@ public:
     // and retires the revision; destroy borrowed UI before resetting this session.
     SessionPublication completeTerminal(SessionSecurityChange &change, const SessionStorage &storage,
                                        const ContentSet &content);
+    SessionPublication completeGatewayLoss(SessionSecurityChange &change, const SessionStorage &storage,
+                                           const ContentSet &content);
     // Bind selected failure effects to one assigned ID and the captured world.
     SessionMailSend prepareMissionAbandonment(std::uint32_t id);
     // Capture an owned visible draft, then preflight the proposed UI. Publication
@@ -955,6 +958,8 @@ private:
                                                                    std::optional<std::int64_t> revelationElapsed);
     const SessionSecuritySnapshot *boundSecurity() const;
     void validateSecurityPublication(const SessionSecurityChange &change);
+    SessionPublication saveRetiringSecurity(SessionSecurityChange &change, const SessionStorage &storage,
+                                            const ContentSet &content);
     void publishSecurity(SessionSecurityChange &change) noexcept;
     std::vector<std::int32_t> securityAccounts(const SessionState &state);
     std::vector<std::int32_t> securityAccounts(const SessionState &state, WorldAuthentication &authentication);

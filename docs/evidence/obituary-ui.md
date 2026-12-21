@@ -30,7 +30,21 @@ execution or database changes were performed.
 The saved-report route and live interstitial are separate native contracts.
 Supported saved fatal seizure events now use the ordinary Disavowed route after
 checked save and canonical capture. Admission of new caught events and the escape,
-demo/warez, nuke and plot branches remain separate work.
+demo/warez and plot branches remain separate work. The live gateway-loss route
+is described below.
+
+## Gateway connection loss
+
+Read-only Ghidra inspection of the same Linux binary at revision
+`1792877132011:0c9fe5fc:47` confirms these branches:
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| `GatewayNuke::NukeGateway` and `Revelation::Tick` | `0x080c5910`, `0x080d8ab0` | Both call `Gateway::Nuke` (`0x081152c0`) on the Player gateway and reset the current connection. The reset sets `Gateway+0x3c`, which is `Player+0x2ec`. Revelation reaches this reset after its deadline when the plot release flag is clear. |
+| `App::Update` and `MainMenu::RunScreen` | `0x0804dad0`, `0x080ec430` | A set gateway flag takes the save-and-close branch even during live play. Save the still-playable profile before stopping it. The gateway flag selects main-menu screen 6, Connection Lost, before the obituary and campaign interstitial branches. |
+| `ConnectionLostInterface::Create` and `Update` | `0x080e8710`, `0x080e8580` | Register a blank caption at `(220,230,450,200)`. On the first visible update strictly more than four whole wall seconds later, begin revealing the gateway-loss message and resample time. Strictly more than four seconds after that, register Return at `(width-40,height-40,32,32)` with the exit-game bitmaps. |
+| `ConnectionLostInterface::ReturnToMainMenuClick` | `0x080e87b0` | Open Login directly. |
+| `Gateway::Save`, `Gateway::Load` and `App::LoadGame` | `0x08113810`, `0x081143b0`, `0x0804de90` | Persist the gateway flag. On playable restore, an installed-ready exchange takes precedence. Otherwise clear the flag, connect to the Uplink Public Access Server, and open the local Upgrade complete page (10). Ordinary playable opens use page 3. |
 
 ## Captions and geometry
 
