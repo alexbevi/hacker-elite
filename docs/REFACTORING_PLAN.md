@@ -13,9 +13,10 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Simplify Desktop
 
-- **Remote pages.** Give registrations, drawing and retirement one active page
-  owner. Migrate one family at a time. Preserve retained LAN navigation, overlays,
-  focus and source-page recovery when destination preparation fails.
+- **Remote pages.** Move files, logs and console into the active remote page
+  owner next. Continue with records and accounts, authentication and public
+  services, then paired views and the gateway. Check retained LAN navigation,
+  overlays, focus and source-page recovery when preparation fails.
 
 ## Separate game mechanisms
 

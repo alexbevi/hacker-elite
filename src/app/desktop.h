@@ -382,8 +382,33 @@ private:
     std::unique_ptr<HighSecurityPage> _highSecurity;
     std::unique_ptr<PublicServicePage> _service, _lanNavigation;
     std::unique_ptr<PasswordScreenPage> _passwordScreen;
-    std::unique_ptr<SoftwareMarketPage> _market;
-    std::unique_ptr<HardwareMarketPage> _hardwareMarket;
+    class ActiveRemotePage {
+    public:
+        template <typename Page>
+        Page *get() const {
+            const auto *page = std::get_if<std::unique_ptr<Page>>(&_page);
+            return page ? page->get() : nullptr;
+        }
+        template <typename Page>
+        Page &install(std::unique_ptr<Page> page) {
+            return *_page.emplace<std::unique_ptr<Page>>(std::move(page));
+        }
+        void reset() { _page.emplace<std::monostate>(); }
+        explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
+        std::vector<std::shared_ptr<Button>> registrations() const;
+        bool isInternalServicesChild() const;
+        bool animating() const;
+        void update(std::uint32_t now);
+        bool event(const SDL_Event &event, std::uint32_t now);
+        void draw();
+
+    private:
+        std::variant<std::monostate, std::unique_ptr<HelpPage>, std::unique_ptr<NewsPage>,
+                     std::unique_ptr<SoftwareMarketPage>, std::unique_ptr<HardwareMarketPage>,
+                     std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
+                     std::unique_ptr<MissionContactPage>> _page;
+    };
+    ActiveRemotePage _remotePage;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<LogScreenPage> _logs;
     std::unique_ptr<ConsolePage> _console;
@@ -394,11 +419,6 @@ private:
     std::unique_ptr<AccountRegistrationPage> _registration;
     std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
-    std::unique_ptr<MissionBoardPage> _board;
-    std::unique_ptr<MissionContactPage> _contact;
-    std::unique_ptr<HelpPage> _help;
-    std::unique_ptr<NewsPage> _news;
-    std::unique_ptr<GatewayCataloguePage> _gateways;
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<RemoteMenuAccess> _nextRemoteAccess;

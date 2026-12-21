@@ -7,6 +7,7 @@
 #include "ui/public_server_controls.h"
 #include <ctime>
 #include <utility>
+#include <type_traits>
 
 namespace HackerElite {
 namespace {
@@ -264,13 +265,7 @@ Desktop::~Desktop() {
     _logs.reset();
     _console.reset();
     _transfer.reset();
-    _gateways.reset();
-    _help.reset();
-    _news.reset();
-    _board.reset();
-    _contact.reset();
-    _market.reset();
-    _hardwareMarket.reset();
+    _remotePage.reset();
     _computer.reset();
     _highSecurity.reset();
     _companyContacts.reset();
@@ -1126,22 +1121,22 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
         current = connected() && _records && destination() == (action == Academic ? Destination::Academic : Destination::SocialSecurity);
         break;
     case GatewayCatalogue:
-        current = internalPage(_gateways);
+        current = internalPage(_remotePage.get<GatewayCataloguePage>());
         break;
     case Help:
-        current = internalPage(_help);
+        current = internalPage(_remotePage.get<HelpPage>());
         break;
     case News:
-        current = internalPage(_news);
+        current = internalPage(_remotePage.get<NewsPage>());
         break;
     case MissionBoard:
-        current = internalPage(_board);
+        current = internalPage(_remotePage.get<MissionBoardPage>());
         break;
     case SoftwareMarket:
-        current = internalPage(_market);
+        current = internalPage(_remotePage.get<SoftwareMarketPage>());
         break;
     case HardwareMarket:
-        current = internalPage(_hardwareMarket);
+        current = internalPage(_remotePage.get<HardwareMarketPage>());
         break;
     }
     if (!current)
@@ -1874,6 +1869,46 @@ void Desktop::installConnection(std::uint32_t now) {
         throw std::runtime_error("Unknown public-server page");
     }
 }
+bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
+    return get<HelpPage>() || get<NewsPage>() || get<SoftwareMarketPage>() || get<HardwareMarketPage>() ||
+           get<GatewayCataloguePage>() || get<MissionBoardPage>() || get<MissionContactPage>();
+}
+std::vector<std::shared_ptr<Button>> Desktop::ActiveRemotePage::registrations() const {
+    return std::visit([](const auto &page) -> std::vector<std::shared_ptr<Button>> {
+        if constexpr (std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
+            return {};
+        else
+            return page->registrations();
+    }, _page);
+}
+bool Desktop::ActiveRemotePage::animating() const {
+    return std::visit([](const auto &page) {
+        if constexpr (requires { page->animating(); })
+            return page->animating();
+        else
+            return false;
+    }, _page);
+}
+void Desktop::ActiveRemotePage::update(std::uint32_t now) {
+    std::visit([now](const auto &page) {
+        if constexpr (!std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
+            page->update(now);
+    }, _page);
+}
+bool Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now) {
+    return std::visit([&](const auto &page) {
+        if constexpr (requires { page->event(event, now); })
+            return page->event(event, now);
+        else
+            return false;
+    }, _page);
+}
+void Desktop::ActiveRemotePage::draw() {
+    std::visit([](const auto &page) {
+        if constexpr (!std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
+            page->draw();
+    }, _page);
+}
 std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_links)
         return _links->registrations();
@@ -1888,8 +1923,8 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_passwordScreen) return _passwordScreen->registrations();
     if (_service)
         return _service->registrations();
-    if (_market)
-        return _market->registrations();
+    if (_remotePage)
+        return _remotePage.registrations();
     if (_records) return _records->registrations();
     if (_hostRecords) return _hostRecords->registrations();
     if (_stockQuotes) return _stockQuotes->registrations();
@@ -1899,12 +1934,6 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_logs) return _logs->registrations();
     if (_console) return _console->registrations();
     if (_transfer) return _transfer->registrations();
-    if (_board) return _board->registrations();
-    if (_contact) return _contact->registrations();
-    if (_help) return _help->registrations();
-    if (_news) return _news->registrations();
-    if (_gateways) return _gateways->registrations();
-    if (_hardwareMarket) return _hardwareMarket->registrations();
     if (_bank)
         return _bank->registrations();
     if (_account)
@@ -1918,8 +1947,7 @@ void Desktop::clearRemote() {
     _service.reset();
     if (_lanNavigation && !_lanNavigation->currentLan()) _lanNavigation.reset();
     _passwordScreen.reset();
-    _contact.reset();
-    _gateways.reset();
+    _remotePage.reset();
     _records.reset();
     _hostRecords.reset();
     _stockQuotes.reset();
@@ -1929,11 +1957,6 @@ void Desktop::clearRemote() {
     _logs.reset();
     _console.reset();
     _transfer.reset();
-    _help.reset();
-    _news.reset();
-    _board.reset();
-    _market.reset();
-    _hardwareMarket.reset();
     _computer.reset();
     _highSecurity.reset();
     _accountView.reset();
@@ -2119,8 +2142,9 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     const bool fromMenu = _computer && !_computer->isUserId() && !_computer->isWelcome() && _nextRemoteAccess;
     const bool fromRemoteChild = _nextRemoteAccess && (_hostRecords || _stockQuotes || _registration ||
         (_links && _links->source() == Links::Source::Company));
-    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu && !_market && !_files && !_logs && !_console &&
-                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_news && !_gateways && !_hardwareMarket && !fromRemoteChild &&
+    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu &&
+                    !_remotePage.isInternalServicesChild() && !_files && !_logs && !_console &&
+                    !_records && !_criminalRecords && !fromRemoteChild &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -2253,7 +2277,8 @@ void Desktop::installMarket(std::uint32_t now) {
     next->draw();
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
-    clearRemote(); _market=std::move(next); _market->start();
+    clearRemote();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 void Desktop::installHardwareMarket() {
@@ -2281,7 +2306,7 @@ void Desktop::installHardwareMarket() {
     }
     _expandedActive = false;
     clearRemote();
-    _hardwareMarket = std::move(next);
+    _remotePage.install(std::move(next));
     replacement.commit();
 }
 void Desktop::installFiles(std::uint32_t now) {
@@ -2478,17 +2503,17 @@ void Desktop::installBoard(std::uint32_t now) {
     }
     _expandedActive = false;
     clearRemote();
-    _board = std::move(next);
-    _board->start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
-    if (!_board || !live() || _messages.visible())
+    auto *board = _remotePage.get<MissionBoardPage>();
+    if (!board || !live() || _messages.visible())
         return;
     auto start = _session->prepareMissionContact(id, *_shared->content);
     const auto outcome = start.outcome();
     if (outcome != MissionContactOutcome::Eligible && outcome != MissionContactOutcome::CriminalRefusal) {
-        _board->showContactOutcome(outcome);
+        board->showContactOutcome(outcome);
         return;
     }
 
@@ -2498,12 +2523,12 @@ void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
 
     _session->commitMissionContact(start);
     clearRemote();
-    _contact = std::move(next);
-    _contact->start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) {
-    if (!_contact || !live() || _messages.visible())
+    auto *contact = _remotePage.get<MissionContactPage>();
+    if (!contact || !live() || _messages.visible())
         return;
     try {
         auto change = _session->prepareMissionContactQuestion(question);
@@ -2512,7 +2537,7 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
             _session->commitMissionContact(change);
         };
         if (outcome != MissionContactOutcome::Agreed && outcome != MissionContactOutcome::Refused) {
-            _contact->answer(question, change, commitContact);
+            contact->answer(question, change, commitContact);
             return;
         }
 
@@ -2522,8 +2547,7 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
         next->publishWorld(change.state(), commitContact);
 
         clearRemote();
-        _board = std::move(next);
-        _board->start();
+        _remotePage.install(std::move(next)).start();
         replacement.commit();
         if (notifications)
             _notifications->publishChange(*notifications);
@@ -2559,8 +2583,7 @@ void Desktop::installHelp(std::uint32_t now) {
     }
     _expandedActive = false;
     clearRemote();
-    _help = std::move(next);
-    _help->start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 void Desktop::installNews() {
@@ -2583,8 +2606,7 @@ void Desktop::installNews() {
     }
     _expandedActive = false;
     clearRemote();
-    _news = std::move(next);
-    _news->start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 void Desktop::installGateways(std::uint32_t now) {
@@ -2613,8 +2635,7 @@ void Desktop::installGateways(std::uint32_t now) {
     }
     _expandedActive = false;
     clearRemote();
-    _gateways = std::move(next);
-    _gateways->start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(PublicNavigation page, std::uint32_t now) {
@@ -3427,23 +3448,23 @@ void Desktop::consume(std::uint32_t now) {
             _buttons.resetInteraction();
         }
     }
-    if (_hardwareMarket) {
-        if (auto error = _hardwareMarket->takeError()) {
+    if (auto *hardwareMarket = _remotePage.get<HardwareMarketPage>()) {
+        if (auto error = hardwareMarket->takeError()) {
             record("desktop.hardware-market", *error);
             _marketFailure = true;
         }
-        if (_hardwareMarket->takeMenuRequest()) request(RemoteMenuReturn::HardwareMarket, now);
+        if (hardwareMarket->takeMenuRequest()) request(RemoteMenuReturn::HardwareMarket, now);
     }
-    if (_gateways) {
-        if (auto error = _gateways->takeError()) {
+    if (auto *gateways = _remotePage.get<GatewayCataloguePage>()) {
+        if (auto error = gateways->takeError()) {
             record("desktop.gateway-catalogue", *error);
             _gatewayCatalogueFailure = true;
         }
-        if (_gateways->takeMenuRequest()) request(RemoteMenuReturn::GatewayCatalogue, now);
+        if (gateways->takeMenuRequest()) request(RemoteMenuReturn::GatewayCatalogue, now);
     }
-    if (_help) {
-        if (auto error = _help->takeError()) { record("desktop.help", *error); _helpFailure = true; }
-        if (auto mail = _help->takeMailRequest()) {
+    if (auto *help = _remotePage.get<HelpPage>()) {
+        if (auto error = help->takeError()) { record("desktop.help", *error); _helpFailure = true; }
+        if (auto mail = help->takeMailRequest()) {
             try {
                 publishMail(*mail);
             } catch (const std::exception &error) {
@@ -3451,35 +3472,40 @@ void Desktop::consume(std::uint32_t now) {
                 _mailFailure = true;
             }
         }
-        if (_help->takeMenuRequest()) request(RemoteMenuReturn::Help, now);
+        if (help->takeMenuRequest()) request(RemoteMenuReturn::Help, now);
     }
-    if (_news) {
-        if (auto error = _news->takeError()) {
+    if (auto *news = _remotePage.get<NewsPage>()) {
+        if (auto error = news->takeError()) {
             record("desktop.news", *error);
             _newsFailure = true;
         }
-        if (_news->takeMenuRequest()) request(RemoteMenuReturn::News, now);
+        if (news->takeMenuRequest()) request(RemoteMenuReturn::News, now);
     }
-    if (_board) {
-        if (auto id = _board->takeAcceptRequest()) {
-            _board->accept(*id, [this](SessionMissionAdmission &admission) {
+    if (auto *board = _remotePage.get<MissionBoardPage>()) {
+        if (auto id = board->takeAcceptRequest()) {
+            board->accept(*id, [this](SessionMissionAdmission &admission) {
                 auto notifications = prepareWorldPresentation(admission.state());
                 _session->commitMissionAdmission(admission);
                 if (notifications) _notifications->publishChange(*notifications);
             });
         }
-        if (auto id=_board->takeContactRequest()) {
-            try { installContact(*id,now); }
-            catch (const std::exception &error) { record("desktop.contact.start",error.what());_boardFailure=true; }
+        if (auto *currentBoard = _remotePage.get<MissionBoardPage>()) {
+            if (auto id = currentBoard->takeContactRequest()) {
+                try { installContact(*id, now); }
+                catch (const std::exception &error) { record("desktop.contact.start", error.what()); _boardFailure = true; }
+            }
         }
-        if (_board) {
-            if (auto error = _board->takeError()) { record("desktop.mission-board", *error); _boardFailure = true; }
-            if (_board->takeMenuRequest()) request(RemoteMenuReturn::MissionBoard, now);
+        if (auto *currentBoard = _remotePage.get<MissionBoardPage>()) {
+            if (auto error = currentBoard->takeError()) { record("desktop.mission-board", *error); _boardFailure = true; }
+            if (currentBoard->takeMenuRequest()) request(RemoteMenuReturn::MissionBoard, now);
         }
     }
-    if (_contact) {
-        if (auto question=_contact->takeQuestionRequest()) answerContact(*question,now);
-        if (_contact) if (auto error=_contact->takeError()) {record("desktop.contact",*error);_boardFailure=true;}
+    if (auto *contact = _remotePage.get<MissionContactPage>()) {
+        if (auto question = contact->takeQuestionRequest())
+            answerContact(*question, now);
+        if (auto *currentContact = _remotePage.get<MissionContactPage>()) {
+            if (auto error = currentContact->takeError()) { record("desktop.contact", *error); _boardFailure = true; }
+        }
     }
     if (_criminalRecords) {
         if (auto error=_criminalRecords->takeError()) { record("desktop.criminal-records",*error); _fileFailure=true; }
@@ -3533,12 +3559,12 @@ void Desktop::consume(std::uint32_t now) {
         }
         if (_files->takeMenuRequest()) request(RemoteMenuReturn::Files, now);
     }
-    if (_market) {
-        if (auto error=_market->takeError()) {
+    if (auto *market = _remotePage.get<SoftwareMarketPage>()) {
+        if (auto error=market->takeError()) {
             record("desktop.software-market",*error);
             _marketFailure=true;
         }
-        if (_market->takeMenuRequest()) request(RemoteMenuReturn::SoftwareMarket, now);
+        if (market->takeMenuRequest()) request(RemoteMenuReturn::SoftwareMarket, now);
     }
     if (_computer) {
         if (auto error = _computer->takeError())
@@ -3750,7 +3776,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _bank->setEventTime(now);
     if (_account)
         _account->setEventTime(now);
-    if (_contact) _contact->setEventTime(now);
+    if (auto *contact = _remotePage.get<MissionContactPage>()) contact->setEventTime(now);
     for (auto *tool : _taskWindows.ofType<FileToolWindow>()) {
         tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
         tool->setEventTime(now);
@@ -3779,20 +3805,11 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         serviceErrors(now);
         return;
     }
-    if (_help && _help->event(event,now)) { consume(now); serviceErrors(now); return; }
-    if (_news && _news->event(event, now)) { consume(now); serviceErrors(now); return; }
-    if (_hardwareMarket && _hardwareMarket->event(event, now)) {
+    if (_remotePage.event(event, now)) {
         consume(now);
         serviceErrors(now);
         return;
     }
-    if (_gateways && _gateways->event(event, now)) {
-        consume(now);
-        serviceErrors(now);
-        return;
-    }
-    if (_board && _board->event(event,now)) { consume(now); serviceErrors(now); return; }
-    if (_market && _market->event(event,now)) { consume(now); serviceErrors(now); return; }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
     if (_composer) {
         _composer->setEventTime(now);
@@ -3910,10 +3927,7 @@ void Desktop::update(std::uint32_t now) {
     if (_passwordScreen) _passwordScreen->update(now);
     if (_service) _service->update(now);
     if (_lanNavigation) _lanNavigation->update(now);
-    if (_market)
-        _market->update(now);
-    if (_hardwareMarket)
-        _hardwareMarket->update(now);
+    _remotePage.update(now);
     if (_records) _records->update(now);
     if (_hostRecords) _hostRecords->update(now);
     if (_stockQuotes) _stockQuotes->update();
@@ -3922,11 +3936,6 @@ void Desktop::update(std::uint32_t now) {
     if (_logs) _logs->update(now);
     if (_console) _console->update(now);
     if (_transfer) _transfer->update(now);
-    if (_board) _board->update(now);
-    if (_contact) _contact->update(now);
-    if (_help) _help->update(now);
-    if (_news) _news->update(now);
-    if (_gateways) _gateways->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
     consume(now);
@@ -4160,7 +4169,8 @@ void Desktop::serviceSecurity() {
                         replacement.commit();
                     } else if (_service && _service->isPersonalMail() && !mailDeliveries.empty())
                         _service->publishPersonalMail(*after, mailDeliveries, publish);
-                    else if (change.dispatchesWorld() && _board) _board->publishWorld(*after, publish);
+                    else if (auto *board = _remotePage.get<MissionBoardPage>(); change.dispatchesWorld() && board)
+                        board->publishWorld(*after, publish);
                     else if (change.dispatchesWorld() && _files) _files->publishWorld(*after, publish);
                     else if (change.dispatchesWorld() && _logs) _logs->publishWorld(*after, publish);
                     else publish();
@@ -4259,8 +4269,8 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
         auto commands = _phone->takeSoundCommands();
         result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
     }
-    if (_market) {
-        auto commands=_market->takeSoundCommands();
+    if (auto *market = _remotePage.get<SoftwareMarketPage>()) {
+        auto commands=market->takeSoundCommands();
         result.insert(result.end(),std::make_move_iterator(commands.begin()),std::make_move_iterator(commands.end()));
     }
     if (_notifications && live()) {
@@ -4298,13 +4308,13 @@ bool Desktop::animating() const {
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
             (_software && _software->animating()) || (_analysis && _analysis->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
-            (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
-            (_hardwareMarket && _hardwareMarket->animating()) || (_stockQuotes && _stockQuotes->animating()) ||
+            (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || _remotePage.animating() ||
+            (_stockQuotes && _stockQuotes->animating()) ||
             (_registration && _registration->animating()) ||
             (_phone && _phone->animating()) || (_voiceAnalysis && _voiceAnalysis->animating()) || (_passwordScreen && _passwordScreen->animating()) || (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_lanNavigation && _lanNavigation->animating()) ||
-            (_console && _console->animating()) || (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) ||
-            (_news && _news->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
+            (_console && _console->animating()) ||
+            (_records && _records->animating()) || (_transfer && _transfer->animating()) ||
             (_gateway && ((_gateway->reveal && _gateway->reveal->active()) ||
                           (_gateway->lost && _gateway->lost->reveal->active()))) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -4360,20 +4370,8 @@ void Desktop::draw() {
     else if (_passwordScreen) _passwordScreen->draw();
     else if (_service && !_service->isSimulation())
         _service->draw();
-    else if (_help)
-        _help->draw();
-    else if (_news)
-        _news->draw();
-    else if (_gateways)
-        _gateways->draw();
-    else if (_hardwareMarket)
-        _hardwareMarket->draw();
-    else if (_board)
-        _board->draw();
-    else if (_contact)
-        _contact->draw();
-    else if (_market)
-        _market->draw();
+    else if (_remotePage)
+        _remotePage.draw();
     else if (_criminalRecords) _criminalRecords->draw();
     else if (_records) _records->draw();
     else if (_hostRecords) _hostRecords->draw();
@@ -4432,18 +4430,19 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _mission  ? TutorialPane::Mission
                       : _composer ? TutorialPane::Composer
                                   : TutorialPane::None;
-    const auto helpPage = !_help                                  ? TutorialRemotePage::None
-                          : _help->kind() == HelpPage::Kind::Root ? TutorialRemotePage::HelpRoot
-                          : _help->kind() == HelpPage::Kind::Menu ? TutorialRemotePage::HelpMenu
+    const auto *help = _remotePage.get<HelpPage>();
+    const auto helpPage = !help                                  ? TutorialRemotePage::None
+                          : help->kind() == HelpPage::Kind::Root ? TutorialRemotePage::HelpRoot
+                          : help->kind() == HelpPage::Kind::Menu ? TutorialRemotePage::HelpMenu
                                                                   : TutorialRemotePage::HelpDocument;
     const auto page = _computer                        ? (_computer->isWelcome()  ? TutorialRemotePage::Welcome
                                                           : _computer->isUserId() ? TutorialRemotePage::UserId
                                                                                   : TutorialRemotePage::MainMenu)
-                      : _market                        ? TutorialRemotePage::SoftwareSales
+                      : _remotePage.get<SoftwareMarketPage>() ? TutorialRemotePage::SoftwareSales
                       : _files                         ? TutorialRemotePage::FileServer
-                      : _board                         ? TutorialRemotePage::MissionBoard
-                      : _help                          ? helpPage
-                      : _gateways                      ? TutorialRemotePage::GatewayCatalogue
+                      : _remotePage.get<MissionBoardPage>() ? TutorialRemotePage::MissionBoard
+                      : help                           ? helpPage
+                      : _remotePage.get<GatewayCataloguePage>() ? TutorialRemotePage::GatewayCatalogue
                       : (_public || _bank || _account || _logs || _hostRecords || _stockQuotes || _registration || _transfer || _passwordScreen) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;

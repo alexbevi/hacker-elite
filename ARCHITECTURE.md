@@ -78,6 +78,12 @@ and text recipes for their accepted rows. Desktop prepares changed rows
 alongside world commands and publishes them after commit. The HUD owns local
 animation, controls and cues.
 
+Desktop's active remote page owns the current Internal Services child view.
+A replacement prepares its controls and draws while the source page remains
+alive. Once preparation succeeds, Desktop retires the old page and publishes
+the new controls. A handler that changes pages must look up the active page
+again before processing another request.
+
 Desktop's [task windows](src/ui/task_windows.h) own the views for running tasks.
 Drawing and button priority follow the same stacking order. Raising a window
 leaves the order of task updates intact. Desktop services each window type in
