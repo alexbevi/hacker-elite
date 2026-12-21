@@ -29,8 +29,8 @@ and [test-selection policy](TESTING.md).
   covers investigations and access logs.
 - Use the [mission authoring guide](content/mission-authoring.md) to build,
   validate, translate and reopen a contributed file job.
-- Functional bank account closure would require standalone behavior. Both
-  inspected retail builds leave accounts intact. See
+- Deferred standalone enhancement: let players close additional bank accounts.
+  Both inspected retail builds leave accounts intact. See
   [native account closure](evidence/financial-missions.md#bank-account-closure).
 - See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending
   coverage. Release signing, notarization, installers and online pack
