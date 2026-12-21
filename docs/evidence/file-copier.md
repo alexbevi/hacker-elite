@@ -66,6 +66,22 @@ path. Copying preserves metadata. Close removes the task; shared TaskManager
 save/load drops transient tasks rather than serializing source pointers/counters.
 No copier-specific sound request occurs in these methods.
 
+### Message target reachability
+
+Read-only Ghidra inspection of Linux x86 revision `1792877132011:0c9fe5fc:47`
+confirmed that `FileCopier::SetTarget` (`0x080c1be0`) handles object type 3.
+It clones the source, calls `Message::AttachData` (`0x08162ec0`) and sets
+phase 3. `AttachData` replaces the previous attachment with an owned copy.
+
+The stock composer does not expose that task target. `SendMailInterface::Create`
+(`0x0807da30`) binds File to `FileClick` (`0x0807e960`), which toggles the
+file list. `AttachFileClick` (`0x0807e990`) selects from gateway Memory and
+calls `Message::AttachData` directly. The callable references to
+`TaskManager::SetProgramTarget` (`0x080dbce0`) are the cypher, UserID,
+File Server, LAN, Logs, Memory, password and Connection Analysis controls.
+None supplies the composer's Message object. This establishes an internal
+attachment branch and a separate player-operated picker in the inspected build.
+
 ## Numeric stores
 
 SetTarget at 0x080c1cec first FILDs size and FSTPs it to binary32. Bandwidth is

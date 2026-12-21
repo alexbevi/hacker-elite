@@ -34,10 +34,11 @@ translations, UTF-8 editing and preparation failures.
 
 This is C++ UX and metadata ownership; there is no new Lua behavior/host, catalog,
 runtime identity or schema. Standalone draft persistence remains an intentional
-extension: native Message serialization omits attached Data. File Copier's direct
-Message target and incoming attachments remain unsupported; the tutorial's File
-picker path is implemented. Sending/evaluation remains T10b, and chapter-two
-observation/acceptance remains T11.
+extension: native Message serialization omits attached Data. The tutorial uses
+the implemented File picker. The copier's internal
+[Message target](file-copier.md#message-target-reachability) has no verified stock
+composer control. Incoming attachments remain unsupported. Sending/evaluation
+remains T10b, and chapter-two observation/acceptance remains T11.
 
 ## Native reference
 
