@@ -12,7 +12,7 @@ class HardwarePane {
 public:
     // ICU data, session, content, fonts, controls and dialogs outlive this pane.
     HardwarePane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                 ButtonManager &buttons, MessageBox &messages, GameSession &session,
+                 ButtonManager &buttons, MessageBox &messages, const GameSession &session,
                  const GatewayDefinition &definition, std::uint32_t now, bool forceLocalized = false,
                  ScriptCancellation cancellation = {});
     ~HardwarePane();

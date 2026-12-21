@@ -11,7 +11,7 @@ public:
     // All shared services outlive this local pane. Mission is captured by value.
     MissionPane(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
-               GameSession &session, const Resources &resources, NotificationIdentity entry, std::uint32_t now,
+               const GameSession &session, const Resources &resources, NotificationIdentity entry, std::uint32_t now,
                bool forceLocalized = false, ScriptCancellation cancellation = {});
     ~MissionPane();
     MissionPane(const MissionPane &) = delete;

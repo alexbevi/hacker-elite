@@ -10,7 +10,7 @@ class StatusPane {
 public:
     // ICU data, session, content, fonts, controls and dialogs outlive this pane.
     StatusPane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-               ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now,
+               ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
                bool forceLocalized = false, ScriptCancellation cancellation = {});
     ~StatusPane();
     StatusPane(const StatusPane &) = delete;

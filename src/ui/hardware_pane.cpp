@@ -39,7 +39,7 @@ struct HardwarePane::State {
     const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
-    GameSession *session;
+    const GameSession *session;
     SessionGateway snapshot;
     std::string locale, agent;
     std::uint64_t revision;
@@ -53,7 +53,7 @@ struct HardwarePane::State {
     std::optional<std::string> error;
     std::uint32_t now;
     bool cancelled = false, failed = false;
-    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
+    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, const GameSession &s,
           std::string language, std::uint32_t time, bool localized, ScriptCancellation token)
         : data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), snapshot(s.state()->gateway),
           locale(std::move(language)), agent(s.state()->profile.registration.name),
@@ -131,7 +131,7 @@ struct HardwarePane::State {
     }
 };
 HardwarePane::HardwarePane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                           ButtonManager &buttons, MessageBox &messages, GameSession &session,
+                           ButtonManager &buttons, MessageBox &messages, const GameSession &session,
                            const GatewayDefinition &definition, std::uint32_t now, bool localized,
                            ScriptCancellation cancellation) {
     if (!session.state() || !session.state()->bootComplete || definition.bandwidth < 1 ||

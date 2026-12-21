@@ -16,7 +16,7 @@ class FinancePane {
 public:
     // Session, content, fonts and shared controls/dialogs outlive this local pane.
     FinancePane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                ButtonManager &buttons, MessageBox &messages, GameSession &session, bool forceLocalized = false,
+                ButtonManager &buttons, MessageBox &messages, const GameSession &session, bool forceLocalized = false,
                 ScriptCancellation cancellation = {});
     ~FinancePane();
     FinancePane(const FinancePane &) = delete;

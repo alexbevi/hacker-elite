@@ -17,7 +17,7 @@ struct MissionPane::State {
     const ContentSet *content;
     ButtonManager *buttons;
     MessageBox *messages;
-    GameSession *session;
+    const GameSession *session;
     NotificationIdentity identity;
     SessionMission snapshot;
     std::string locale, agent;
@@ -33,7 +33,7 @@ struct MissionPane::State {
     std::optional<std::uint32_t> lastPoll;
     std::uint32_t now;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
-          MessageBox &m, GameSession &s, NotificationIdentity entry, std::string language, std::uint32_t time,
+          MessageBox &m, const GameSession &s, NotificationIdentity entry, std::string language, std::uint32_t time,
           bool force, ScriptCancellation token)
         : data(&d), content(&c), buttons(&b), messages(&m), session(&s), identity(entry),
           snapshot(s.state()->missions.at(entry.index)), locale(std::move(language)),
@@ -154,7 +154,7 @@ struct MissionPane::State {
 };
 MissionPane::MissionPane(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                        const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
-                       GameSession &session, const Resources &resources, NotificationIdentity entry, std::uint32_t now,
+                       const GameSession &session, const Resources &resources, NotificationIdentity entry, std::uint32_t now,
                        bool localized, ScriptCancellation cancellation) {
     if (!session.state() || !session.state()->bootComplete || entry.kind != NotificationKind::Mission ||
         entry.index >= session.state()->missions.size() || session.state()->missions[entry.index].id != entry.id)

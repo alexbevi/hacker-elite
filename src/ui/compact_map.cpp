@@ -59,7 +59,7 @@ struct CompactMap::State {
     GatewaySelection gateway;
     ButtonManager *buttons;
     MessageBox *messages;
-    GameSession *session;
+    const GameSession *session;
     SDL_Rect bounds;
     Presentation initial;
     Image image;
@@ -74,7 +74,7 @@ struct CompactMap::State {
     unsigned phase = 0;
     bool started = false, failed = false, cancelled = false;
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
-          ButtonManager &manager, MessageBox &dialogs, GameSession &owner, const SessionState &model, SDL_Rect rect,
+          ButtonManager &manager, MessageBox &dialogs, const GameSession &owner, const SessionState &model, SDL_Rect rect,
           ScriptCancellation token)
         : data(runtime), content(&packs), fonts(&faces), locale(std::move(language)),
           agent(model.profile.registration.name), gateway(model.profile.gateway), buttons(&manager), messages(&dialogs),
@@ -138,7 +138,7 @@ struct CompactMap::State {
     }
 };
 CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                       ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
+                       ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
                        const Resources &resources, int width, bool force, ScriptCancellation cancellation) {
     for (auto id : ids)
         if (buttons.get(id))

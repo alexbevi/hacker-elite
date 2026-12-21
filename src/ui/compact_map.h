@@ -12,7 +12,7 @@ enum class CompactMapAction { Expand, Disconnect };
 class CompactMap {
 public:
     CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-               ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
+               ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
                const Resources &resources, int screenWidth, bool forceLocalized = false,
                ScriptCancellation cancellation = {});
     ~CompactMap();

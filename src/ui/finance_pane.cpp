@@ -52,7 +52,7 @@ struct FinancePane::State {
     const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
-    GameSession *session;
+    const GameSession *session;
     std::string locale, agent;
     std::uint64_t revision;
     bool reference;
@@ -67,13 +67,13 @@ struct FinancePane::State {
     std::uint32_t now = 0;
     enum class Call { None, Start, Advance, Activate } call = Call::None;
     bool cancelled = false, failed = false;
-    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
+    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, const GameSession &s,
           std::string language, bool localized, ScriptCancellation token)
         : data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), locale(std::move(language)),
           agent(s.state()->profile.registration.name), revision(s.revision()), reference(!localized && locale == "en"),
           cancellation(std::move(token)) {}
     ~State() { cancel(); }
-    SessionState *live() const {
+    const SessionState *live() const {
         const auto model = session->state();
         return !cancelled && !(cancellation && cancellation->load()) && model && model->bootComplete &&
                        session->revision() == revision && model->profile.registration.name == agent
@@ -287,7 +287,7 @@ struct FinancePane::State {
     }
 };
 FinancePane::FinancePane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                         ButtonManager &buttons, MessageBox &messages, GameSession &session, bool localized,
+                         ButtonManager &buttons, MessageBox &messages, const GameSession &session, bool localized,
                          ScriptCancellation cancellation) {
     if (!session.state() || !session.state()->bootComplete)
         throw std::runtime_error("Finance requires a live booted session");

@@ -13,6 +13,7 @@ gameplay change from the refactor. Measure latency independently of source clean
 
 ## Separate game mechanisms
 
-- **Session ownership.** Narrow the public session interface by caller. Start
-  with remaining mutable view access. Keep one authoritative world and verify
-  that replacement and cancellation retire all affected callbacks.
+- **Session ownership.** Route host display and map edits through checked session
+  operations. Give remote pages that only observe the session a read-only
+  borrow. Check that replacement and cancellation retire callbacks and that
+  failed preparation leaves the accepted world unchanged.

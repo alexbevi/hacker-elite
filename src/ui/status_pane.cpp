@@ -48,7 +48,7 @@ struct StatusPane::State {
     const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
-    GameSession *session;
+    const GameSession *session;
     unsigned uplinkRating, neuromancerRating;
     std::string locale, agent;
     std::uint64_t revision;
@@ -62,7 +62,7 @@ struct StatusPane::State {
     std::optional<std::string> error;
     std::uint32_t now;
     bool cancelled = false, failed = false;
-    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
+    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, const GameSession &s,
           std::string language, std::uint32_t time, bool localized, ScriptCancellation token)
         : data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s),
           uplinkRating(s.state()->uplinkRating), neuromancerRating(s.state()->neuromancerRating),
@@ -139,7 +139,7 @@ struct StatusPane::State {
     }
 };
 StatusPane::StatusPane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                       ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now,
+                       ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
                        bool localized, ScriptCancellation cancellation) {
     if (!session.state() || !session.state()->bootComplete)
         throw std::runtime_error("Status requires a live booted session");
