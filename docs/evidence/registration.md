@@ -46,6 +46,14 @@ Labels are at 80,140/170/200,170x20; fields at 270,140/170/200,170x20. Headings
 are at 80,60 and 80,80; body at 80,270,360x100; Done at 270,400,100x20.
 [Configured input evidence](configured-input.md) records field drawing/masking.
 
+## Returning-agent refusal
+
+A read-only check of Linux x86 revision `1792877132011:0c9fe5fc:47`
+confirmed that Script33 reports an existing registration before checking any
+submitted field. The refusal returns directly, retaining the form and leaving
+world and profile state intact. Membership Continue opens the same form on an
+existing Desktop connection. Done and Return use the configured script button.
+
 ## Source and standalone mapping
 
 Registration checks duplicate agent names after native field validation.

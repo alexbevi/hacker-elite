@@ -3,6 +3,9 @@
 #include "debug/log.h"
 #include "game/plot.h"
 #include "ui/caption_reveal.h"
+#include "ui/login_input.h"
+#include "ui/public_server_controls.h"
+#include <ctime>
 #include <utility>
 
 namespace HackerElite {
@@ -19,6 +22,71 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
+class PublicRegistrationForm {
+public:
+    PublicRegistrationForm(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                           MessageBox &messages)
+        : controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale, shared.localized,
+                   {&buttons, &messages}),
+          _painter(renderer, shared.assets->fonts, shared.assets->theme),
+          _backgrounds(renderer, shared.assets->theme), _buttons(buttons) {
+        const auto &fonts = shared.assets->fonts;
+        const auto &catalogs = shared.content->catalogs();
+        const bool reference = !shared.localized && shared.locale == "en";
+        const auto text = [&](std::string_view id, RemoteTextStyle style, SDL_Rect bounds) {
+            return prepareRemoteText(shared.data, fonts, catalogs.lookup(shared.locale, id), style, bounds, reference);
+        };
+        _captions.push_back(text("org.hackerelite.base:registration.title", RemoteTextStyle::Title, {80, 60, 350, 25}));
+        _captions.push_back(text("org.hackerelite.base:registration.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
+        _captions.push_back(text("org.hackerelite.base:desktop.public.registration.privacy", RemoteTextStyle::Body, {80, 270, 360, 100}));
+
+        constexpr auto submit = "publicserver_registration_done";
+        constexpr std::array ids{"publicserver_registration_name", "publicserver_registration_password",
+                                 "publicserver_registration_confirmation"};
+        constexpr std::array labels{"org.hackerelite.base:registration.name.label",
+                                    "org.hackerelite.base:registration.password.label",
+                                    "org.hackerelite.base:registration.confirmation.label"};
+        InputConfiguration layout{{}, submit};
+        for (std::size_t i = 0; i < ids.size(); ++i) {
+            const auto y = 140 + static_cast<int>(i) * 30;
+            _captions.push_back(text(labels[i], RemoteTextStyle::Button, {80, y, 170, 20}));
+            controls.add(ids[i], {270, y, 170, 20});
+            buttons.makeEditable(ids[i]);
+            layout.fields.push_back({ids[i], i == 0 ? InputFieldStyle::BoxedText : InputFieldStyle::Password});
+        }
+        _doneText = text("org.hackerelite.base:registration.done", RemoteTextStyle::Button, {270, 400, 100, 20});
+        _done = controls.add(submit, _doneText->bounds);
+        _done->caption = _doneText->text;
+        _done->on(PointerAction::Up, [weak = std::weak_ptr<bool>(_submitted)](Button &) {
+            if (const auto submitted = weak.lock())
+                *submitted = true;
+        });
+        _input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, shared.data, fonts, buttons,
+            messages, catalogs, shared.assets->theme, shared.locale, reference, std::move(layout));
+    }
+
+    void event(const SDL_Event &event) { _input->event(event); }
+    bool takeSubmit() { return std::exchange(*_submitted, false); }
+    bool animating() const { return _input->animating(); }
+    void draw() {
+        for (const auto &caption : _captions)
+            _painter.draw(caption);
+        _backgrounds.button(_done->bounds, _buttons.state(_done));
+        _painter.draw(*_doneText);
+        _input->draw(std::time(nullptr));
+    }
+
+    PublicServerControls controls;
+private:
+    RemoteTextPainter _painter;
+    ButtonBackgrounds _backgrounds;
+    ButtonManager &_buttons;
+    std::vector<RemoteText> _captions;
+    std::optional<RemoteText> _doneText;
+    std::shared_ptr<Button> _done;
+    std::shared_ptr<bool> _submitted = std::make_shared<bool>(false);
+    std::unique_ptr<LoginInput> _input;
+};
 } // namespace
 struct Desktop::Gateway {
     struct LostLogins {
@@ -56,10 +124,13 @@ struct Desktop::PublicPage {
     std::unique_ptr<PublicServerAbout> about;
     std::unique_ptr<PublicServerMenu> menu;
     std::unique_ptr<PublicServerMembership> membership;
+    std::unique_ptr<PublicRegistrationForm> registration;
     std::unique_ptr<PublicServerAboutView> aboutView;
     std::unique_ptr<PublicServerMenuView> menuView;
     std::unique_ptr<PublicServerMembershipView> membershipView;
     const std::vector<std::shared_ptr<Button>> &registrations() const {
+        if (registration)
+            return registration->controls.registrations();
         return about ? about->registrations() : menu ? menu->registrations() : membership->registrations();
     }
     void update(std::uint32_t now, bool animateButtons) {
@@ -67,7 +138,7 @@ struct Desktop::PublicPage {
             about->update(now);
         else if (menu)
             menu->update(now, animateButtons);
-        else
+        else if (membership)
             membership->update(now);
     }
     void draw() {
@@ -75,18 +146,28 @@ struct Desktop::PublicPage {
             aboutView->draw(*about);
         else if (menu)
             menuView->draw(*menu);
-        else
+        else if (membership)
             membershipView->draw(*membership);
+        else
+            registration->draw();
     }
     void message(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
+        if (registration) {
+            registration->controls.showError(title, body, now);
+            return;
+        }
         auto *controls = about ? about->_controls.get() : menu ? menu->_controls.get() : membership->_controls.get();
         controls->show(title, body, now);
     }
-    bool animating() const { return about ? about->animating() : menu ? menu->animating() : membership->animating(); }
+    bool animating() const { if (registration) return registration->animating(); return about ? about->animating() : menu ? menu->animating() : membership->animating(); }
     std::optional<std::string> takeError() {
+        if (registration)
+            return {};
         return about ? about->takeError() : menu ? menu->takeError() : membership->takeError();
     }
     std::optional<std::string> takeRequest() {
+        if (registration && registration->takeSubmit())
+            return "refuse-registration";
         if (about && about->takeMenuRequest())
             return "menu";
         if (menu)
@@ -1007,9 +1088,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "public-server") {
         if (!_session->state()->connected || destination() != "public-server")
             throw std::runtime_error("Public navigation requires the connected public server");
-        if (action == "registration")
-            stageMessage("desktop.public.registration.unavailable");
-        else if (action == "about" || action == "menu" || action == "membership") {
+        if (action == "refuse-registration" && _public && _public->registration)
+            stageMessage("desktop.public.registration.registered");
+        else if (action == "about" || action == "menu" || action == "membership" || action == "registration") {
             _nextPublic = action;
             _effect = Effect::Public;
         } else
@@ -2321,6 +2402,8 @@ std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view pag
         next->membership = std::make_unique<PublicServerMembership>(shared.data, shared.content->catalogs(), shared.locale, fonts,
                                                                     shared.localized, now, _buttons, _messages);
         next->membershipView = std::make_unique<PublicServerMembershipView>(*_renderer, fonts, theme);
+    } else if (page == "registration") {
+        next->registration = std::make_unique<PublicRegistrationForm>(*_renderer, shared, _buttons, _messages);
     } else
         throw std::runtime_error("Unknown public-server page");
     next->draw();
@@ -3560,6 +3643,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _stockQuotes->event(event);
     else if (_registration)
         _registration->event(event);
+    else if (_public && _public->registration && !_messages.visible()) {
+        if (!enter || _session->state()->speed)
+            _public->registration->event(event);
+    }
     else
         _buttons.event(*_renderer, event);
     for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());

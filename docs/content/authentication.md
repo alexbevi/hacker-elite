@@ -999,6 +999,14 @@ InterNIC Browse opens the directory below; Admin opens PasswordScreenPage for a 
 retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
 now passes through the preceding initialized-service checks.
 
+### Returning-agent registration
+
+On a live Desktop connection to Uplink Public Access, Register as an Agent
+opens Membership and Continue opens the registration form. Done or Return
+reports that the player is already registered and keeps the form open. The
+refusal leaves the active profile and saved game intact.
+[Native route](../evidence/registration.md#returning-agent-refusal).
+
 ### Ordinary-company access terminals
 
 The saved `access-terminal` layout reaches an information page through normal

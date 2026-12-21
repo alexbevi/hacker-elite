@@ -445,19 +445,51 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.speed = 0;
         key(desktop, now + 1105);
         require(!desktop.messages().visible(), "Paused membership Return advanced");
-        click(desktop, "publicserver_continue", now + 1106);
-        require(desktop.messages().visible() && model.connected && desktop.buttons().get("publicserver_continue"),
-                "Desktop membership silently registered another agent");
-        desktop.messages().close();
-        click(desktop, "publicserver_cancel", now + 1107);
-        desktop.update(now + 2207);
-        click(desktop, "publicserver_option0", now + 2208);
+        click(desktop, "publicserver_cancel", now + 1106);
+        desktop.update(now + 2206);
+        click(desktop, "publicserver_option0", now + 2207);
         require(bool(desktop.buttons().get("publicserver_message")), "Menu About route failed");
-        click(desktop, "worldmap_connect", now + 2209);
+        model.speed = 1;
+        key(desktop, now + 2208);
+        desktop.update(now + 3208);
+        click(desktop, "publicserver_option1", now + 3209);
+        const auto membership = desktop.buttons().get("publicserver_continue");
+        const auto beforeRegistration = model;
+        model.speed = 0;
+        click(desktop, "publicserver_continue", now + 3210);
+        const auto name = desktop.buttons().get("publicserver_registration_name");
+        const auto password = desktop.buttons().get("publicserver_registration_password");
+        const auto confirmation = desktop.buttons().get("publicserver_registration_confirmation");
+        const auto done = desktop.buttons().get("publicserver_registration_done");
+        require(name && password && confirmation && done && name->caption.empty() && password->caption.empty() &&
+                    confirmation->caption.empty() && !desktop.messages().visible() &&
+                    !desktop.buttons().contains(membership) && !desktop.buttons().get("publicserver_cancel") &&
+                    !desktop.buttons().get("onboarding_return"),
+                "Membership Continue did not publish the embedded registration form");
+        key(desktop, now + 3211);
+        require(!desktop.messages().visible(), "Paused registration Return submitted");
+        model.speed = 1;
+        for (const bool viaKeyboard : {false, true}) {
+            if (viaKeyboard)
+                key(desktop, now + 3213);
+            else
+                click(desktop, "publicserver_registration_done", now + 3212);
+            const auto error = desktop.buttons().get("msgbox_title");
+            require(desktop.messages().visible() && error && error->caption == "Registration refused" &&
+                        desktop.buttons().contains(name) && desktop.buttons().contains(password) &&
+                        desktop.buttons().contains(confirmation) && desktop.buttons().contains(done) &&
+                        model.connected && model.route == planned && model.profile == beforeRegistration.profile &&
+                        model.sameWorld(beforeRegistration) && snapshot(root / "active") == files,
+                    "Returning-agent submission changed the form, connection, profile, world or saves");
+            desktop.messages().close();
+        }
+        click(desktop, "worldmap_connect", now + 3214);
+        require(!desktop.buttons().contains(done) && !desktop.buttons().contains(name),
+                "Disconnect left public registration controls active");
         require(!model.connected && desktop.buttons().get("disconnectedscreen_message") &&
                     model.route == std::vector<std::string>{"127.0.0.1"},
                 "Normal connected map did not disconnect");
-        click(desktop, "disconnectedscreen_click 0 127.0.0.1", now + 2210);
+        click(desktop, "disconnectedscreen_click 0 127.0.0.1", now + 3215);
         require(bool(desktop.buttons().get("linksscreen_link 0")), "Disconnect did not return to Links");
         require(model.savedRoute == saved && model.randomSeed == seed && model.date == date &&
                     model.generation == generation && session.revision() == revision &&
