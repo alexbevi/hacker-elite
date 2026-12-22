@@ -205,9 +205,9 @@ mail views out of these diagnostics; do not log caption reveal or redraws.
 During development, test only on the local macOS host. Local build/install and
 focused checks are sufficient for development slices and migration/tutorial
 checkpoints. Do not run Windows/Linux tests, start test containers or VMs,
-discover remote test hosts, or trigger hosted CI without a new explicit user
-request. Earlier cross-platform test requests are superseded. Keep portable code
-and the existing cross-platform build/CI configuration. Missing other-OS,
+discover remote test hosts, or manually trigger hosted CI without a new
+explicit user request. An authorized push can start the configured workflows.
+Keep portable code and the existing cross-platform build/CI configuration. Missing other-OS,
 architecture or hosted-CI results do not block
 development or plan retirement. This supersedes older platform gates in plans
 and evidence records. See [the decision](ARCHITECTURE.md#development-verification).
@@ -234,7 +234,7 @@ An unresolved relevant failure keeps the slice incomplete.
 
 ## Finish and commit
 
-The user authorizes local automatic commits for completed narrow slices. After
+The user authorizes commits and pushes for verified narrow slices. After
 verification, stage only the slice's files, check the staged diff and commit.
 Update durable contracts when they change and `docs/STATUS.md` when scope or
 open acceptance changes. For delivered capability changes, update affected
@@ -243,13 +243,16 @@ Preserve the checklist scope. Reassess partial credit and run
 `python3 tools/audit_coverage.py --write` to refresh the counts, strict
 completion and estimated playable coverage.
 Slices without capability changes need no audit edit.
-Stop at that checkpoint unless the user requested further slices.
-Do not commit failing or unfinished work just to reach a checkpoint. Do not amend
-unrelated history.
+Integrate the verified commit into the main checkout and push the integration
+branch to its configured upstream. Check the outgoing commits before pushing
+and verify that the remote branch contains the slice. Report the commit and
+remote branch, or the blocker if the push cannot complete. Stop at that
+checkpoint unless the user requested further slices. Keep failing or unfinished
+work out of the commit and preserve existing history.
 
 Use Conventional Commits for Git messages, for example
 `feat(resources): mount REDSHIRT archives` or
 `fix(ui): cancel callbacks when a screen closes`. Prefer one short subject.
 Add a body only when it explains a reason or constraint the diff cannot show.
-Code comments remain ordinary technical prose. Auto-commit authorization
-does not include pushing or publishing.
+Code comments remain ordinary technical prose. Release tags and other
+publication require a separate request.

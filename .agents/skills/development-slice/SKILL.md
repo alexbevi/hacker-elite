@@ -1,6 +1,6 @@
 ---
 name: development-slice
-description: Implement, verify and locally commit one bounded Hacker Elite change with focused checks and current contracts.
+description: Implement, verify, commit and push one bounded Hacker Elite change with focused checks and current contracts.
 ---
 
 # Complete one development slice
@@ -57,12 +57,14 @@ coding tasks use separate worktrees.
    `python3 tools/audit_coverage.py --write` to validate the groups and refresh
    strict completion and estimated playable coverage. Review the resulting
    audit diff before staging.
-5. **Integrate.** Stage only this slice, inspect the staged diff, run
+5. **Integrate and push.** Stage only this slice, inspect the staged diff, run
    `git diff --cached --check`, and commit verified work with a short Conventional
    Commit subject. Check the main checkout before integrating. After a fix or
    rebase, rerun checks whose source, linked dependencies, content or fixtures
-   changed, plus any failed check the change addresses. Report the commit,
-   checked revisions and limits, then stop unless more slices were requested.
+   changed, plus any failed check the change addresses. Follow the
+   [push policy](../../../AGENTS.md#finish-and-commit) after integration. Report
+   the commit, verified remote branch, checks and limits, then stop unless more
+   slices were requested.
 
 For the first three mission slices after adopting the replay workflow, include
 elapsed time to the first decisive result and to verified integration in the
