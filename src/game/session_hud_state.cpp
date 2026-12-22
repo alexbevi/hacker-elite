@@ -4,6 +4,15 @@
 #include <algorithm>
 
 namespace HackerElite {
+HudStatusState sessionHudStatus(const SessionState &state) {
+    HudStatusState view{{state.uplinkRating, state.neuromancerRating}, {}};
+    if (state.progress) {
+        const auto &completed = state.progress->completedObjectives;
+        view.completedObjectives.assign(completed.begin(), completed.end());
+    }
+    return view;
+}
+
 std::optional<RevelationTrackerReport> sessionRevelationTrackerReport(const SessionState &state) {
     if (!state.plotInfections)
         return std::nullopt;

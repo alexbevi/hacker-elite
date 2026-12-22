@@ -34,6 +34,12 @@ Files snapshot(const fs::path &root) {
                                                          e.last_write_time()};
     return result;
 }
+StatusPane statusPane(const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+                      const GameSession &session, ScriptCancellation cancellation = {}) {
+    return StatusPane(shared.data, *shared.content, "en", shared.assets->fonts, buttons, messages,
+                      sessionHudStatus(*session.state()),
+                      [cancellation = std::move(cancellation)] { return !cancellation || !cancellation->load(); }, 0);
+}
 void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
@@ -168,6 +174,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(caption(desktop, "status_uplinkrating").ends_with("Registered") &&
                     !desktop.buttons().get("status_completed"),
                 "Status repolled its entry snapshot");
+        const auto agent = model.profile.registration.name;
+        model.profile.registration.name = "Different Agent";
+        desktop.buttons().activate("status_title");
+        model.profile.registration.name = agent;
+        desktop.update(7000);
+        require(desktop.buttons().get("status_title") && desktop.takeSoundCommands().empty(),
+                "A stale Status callback closed the pane");
         click(desktop, "status_title", 7001);
         require(!desktop.buttons().get("status_title") && desktop.takeSoundCommands().size() == 1 &&
                     desktop.buttons().contains(remote),
@@ -213,7 +226,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         restored.publish(opening, *shared->content);
         ButtonManager reopened;
         MessageBox messages(shared->data, reopened, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        StatusPane pane(shared->data, *shared->content, "en", shared->assets->fonts, reopened, messages, restored, 0);
+        auto pane = statusPane(*shared, reopened, messages, restored);
         require(restored.state()->progress == model.progress && reopened.get("status_completed 5") &&
                     reopened.get("status_completed 5")->caption == "MaidenFlight" && !reopened.get("status_completed 16"),
                 "Completed mission labels did not survive session restore");
@@ -236,7 +249,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             session.state()->uplinkRating = i;
             const auto n = std::min(i, 10u);
             session.state()->neuromancerRating = n;
-            StatusPane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, 0);
+            auto pane = statusPane(*shared, buttons, messages, session);
             pane.update(10000);
             require(buttons.get("status_uplinkrating")->caption ==
                             "GRADE " + std::to_string(17 - i) + " UPLINK AGENT\nRating: " + uplink[i] &&
@@ -350,7 +363,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
-            StatusPane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, 0);
+            auto pane = statusPane(*shared, buttons, messages, session);
             buttons.activate("status_title");
             buttons.activate("status_title");
             require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Status Close was not one-shot");
@@ -378,8 +391,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         {
-            StatusPane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, 0,
-                            false, token);
+            auto pane = statusPane(*shared, buttons, messages, session, token);
             buttons.remove("status_title");
             const auto replacement = buttons.add("status_title", {0, 0, 1, 1});
             token->store(true);

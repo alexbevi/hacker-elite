@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "game/game_session.h"
+#include "game/session_hud_state.h"
 #include "ui/button_background.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
 
+#include <functional>
+
 namespace HackerElite {
 class StatusPane {
 public:
-    // ICU data, session, content, fonts, controls and dialogs outlive this pane.
+    using IsCurrent = std::function<bool()>;
+    // Shared presentation services and any borrows in isCurrent outlive the pane.
     StatusPane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-               ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
-               bool forceLocalized = false, ScriptCancellation cancellation = {});
+               ButtonManager &buttons, MessageBox &messages, const HudStatusState &snapshot,
+               IsCurrent isCurrent, std::uint32_t now, bool forceLocalized = false);
     ~StatusPane();
     StatusPane(const StatusPane &) = delete;
     StatusPane &operator=(const StatusPane &) = delete;
@@ -37,7 +40,7 @@ public:
 private:
     friend class Desktop;
     // Validate future ratings; an open native Status pane keeps its entry snapshot.
-    void preflight(const StatusPane &pane, const SessionState &model);
+    void preflight(const StatusPane &pane, HudStatusRatings model);
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
     ButtonBackgrounds _backgrounds;

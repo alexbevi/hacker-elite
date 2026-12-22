@@ -2913,9 +2913,16 @@ void Desktop::installLocal(HudAction pane) {
             retireLocal();
             _localPane.install(std::move(next));
         } else if (pane == HudAction::Status) {
-            auto next =
-                std::make_unique<StatusPane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-                                             _buttons, _messages, *_session, _now, _shared->localized);
+            const auto &state = *_session->state();
+            auto isCurrent = [session = _session, revision = _session->revision(),
+                              agent = state.profile.registration.name] {
+                const auto *current = session->state();
+                return current && current->bootComplete && session->revision() == revision &&
+                       current->profile.registration.name == agent;
+            };
+            auto next = std::make_unique<StatusPane>(_shared->data, *_shared->content, _shared->locale,
+                _shared->assets->fonts, _buttons, _messages, sessionHudStatus(state), std::move(isCurrent),
+                _now, _shared->localized);
             auto view = std::make_unique<StatusPaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*next);
             retireLocal();
@@ -3837,7 +3844,7 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
         finance->view->preflight(*finance->controller, after);
     if (const auto *status = _localPane.pair<StatusLocalPane>();
         status && (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
-        status->view->preflight(*status->controller, after);
+        status->view->preflight(*status->controller, {after.uplinkRating, after.neuromancerRating});
     return notifications;
 }
 void Desktop::publishMail(PreparedSessionCommand &change) {

@@ -116,6 +116,8 @@ high-security entry each take a single typed source that identifies the
 state to present and any session change to commit.
 
 Desktop owns one active local pane. Paired views retire with their controllers.
+Status receives an entry snapshot of ratings and completed objectives. Desktop
+provides the current-session check and passes only proposed ratings to preview.
 Replacing a pane stores the current Compose draft or Memory view state as
 appropriate. The software launcher and gateway layout own separate overlays.
 

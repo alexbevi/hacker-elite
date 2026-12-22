@@ -16,6 +16,17 @@ struct HudHeaderState {
     std::string location;
 };
 
+struct HudStatusRatings {
+    unsigned uplinkRating, neuromancerRating;
+};
+
+struct HudStatusState {
+    HudStatusRatings ratings;
+    std::vector<std::uint32_t> completedObjectives;
+};
+
+HudStatusState sessionHudStatus(const SessionState &state);
+
 struct HudNotificationState {
     struct Message {
         std::uint32_t id;

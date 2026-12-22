@@ -48,12 +48,9 @@ struct StatusPane::State {
     const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
-    const GameSession *session;
-    unsigned uplinkRating, neuromancerRating;
-    std::string locale, agent;
-    std::uint64_t revision;
+    IsCurrent isCurrent;
+    std::string locale;
     bool reference;
-    ScriptCancellation cancellation;
     std::weak_ptr<State> self;
     std::vector<std::shared_ptr<Button>> controls;
     std::weak_ptr<Button> dialog;
@@ -62,18 +59,12 @@ struct StatusPane::State {
     std::optional<std::string> error;
     std::uint32_t now;
     bool cancelled = false, failed = false;
-    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, const GameSession &s,
-          std::string language, std::uint32_t time, bool localized, ScriptCancellation token)
-        : data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s),
-          uplinkRating(s.state()->uplinkRating), neuromancerRating(s.state()->neuromancerRating),
-          locale(std::move(language)), agent(s.state()->profile.registration.name), revision(s.revision()),
-          reference(!localized && locale == "en"), cancellation(std::move(token)), now(time) {}
+    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m,
+          IsCurrent current, std::string language, std::uint32_t time, bool localized)
+        : data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), isCurrent(std::move(current)),
+          locale(std::move(language)), reference(!localized && locale == "en"), now(time) {}
     ~State() { cancel(); }
-    bool live() const {
-        const auto model = session->state();
-        return !cancelled && !(cancellation && cancellation->load()) && model && model->bootComplete &&
-               session->revision() == revision && model->profile.registration.name == agent;
-    }
+    bool live() const { return !cancelled && isCurrent(); }
     bool registered() const {
         return std::ranges::all_of(controls, [&](const auto &button) { return buttons->contains(button); });
     }
@@ -139,15 +130,15 @@ struct StatusPane::State {
     }
 };
 StatusPane::StatusPane(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                       ButtonManager &buttons, MessageBox &messages, const GameSession &session, std::uint32_t now,
-                       bool localized, ScriptCancellation cancellation) {
-    if (!session.state() || !session.state()->bootComplete)
+                       ButtonManager &buttons, MessageBox &messages, const HudStatusState &snapshot,
+                       IsCurrent isCurrent, std::uint32_t now, bool localized) {
+    if (!isCurrent || !isCurrent())
         throw std::runtime_error("Status requires a live booted session");
-    if (session.state()->uplinkRating >= uplinkLabels.size() ||
-        session.state()->neuromancerRating >= neuromancerLabels.size())
+    const auto &ratingValues = snapshot.ratings;
+    if (ratingValues.uplinkRating >= uplinkLabels.size() || ratingValues.neuromancerRating >= neuromancerLabels.size())
         throw std::runtime_error("Unsupported agent rating");
-    _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, std::move(locale), now,
-                                     localized, std::move(cancellation));
+    _state = std::make_shared<State>(data, content, fonts, buttons, messages, std::move(isCurrent),
+                                     std::move(locale), now, localized);
     auto &s = *_state;
     s.self = _state;
     s.page = std::make_unique<Page>();
@@ -159,19 +150,19 @@ StatusPane::StatusPane(const IcuData &data, const ContentSet &content, std::stri
     page.criminal = s.prepare(s.catalog("heading.criminal"), Style::MiniTitle,
                               {criminal.x, criminal.y, 1024 - criminal.x, criminal.h});
     buttons.validateTooltip(page.closeTooltip);
-    s.caption(0, s.catalog("uplink", {{"grade", std::int64_t(17 - s.uplinkRating)},
-                                     {"rating", s.catalog(uplinkLabels[s.uplinkRating]).message.text}}));
-    s.caption(1, s.catalog("neuromancer", {{"rating", s.catalog(neuromancerLabels[s.neuromancerRating]).message.text}}));
+    s.caption(0, s.catalog("uplink", {{"grade", std::int64_t(17 - ratingValues.uplinkRating)},
+                                     {"rating", s.catalog(uplinkLabels[ratingValues.uplinkRating]).message.text}}));
+    s.caption(1, s.catalog("neuromancer",
+                           {{"rating", s.catalog(neuromancerLabels[ratingValues.neuromancerRating]).message.text}}));
     s.caption(2, s.catalog("none"));
-    if (const auto &progress = session.state()->progress) {
-        for (const auto objective : progress->completedObjectives) {
-            if (objective >= campaignAwardLabels.size()) break;
-            const auto label = std::string(campaignAwardLabelPrefix) + std::string(campaignAwardLabels[objective]);
-            const auto index = static_cast<int>(page.awards.size());
-            const SDL_Rect row{733 + (index % 2) * 140, 503 + (index / 2) * 18, 140, 18};
-            const auto selected = content.catalogs().lookup(s.locale, label);
-            page.awards.push_back({objective, s.prepare(selected, Style::ClippedText, row)});
-        }
+    for (const auto objective : snapshot.completedObjectives) {
+        if (objective >= campaignAwardLabels.size())
+            break;
+        const auto label = std::string(campaignAwardLabelPrefix) + std::string(campaignAwardLabels[objective]);
+        const auto index = static_cast<int>(page.awards.size());
+        const SDL_Rect row{733 + (index % 2) * 140, 503 + (index / 2) * 18, 140, 18};
+        const auto selected = content.catalogs().lookup(s.locale, label);
+        page.awards.push_back({objective, s.prepare(selected, Style::ClippedText, row)});
     }
     if (!page.awards.empty())
         page.completedHeading = s.prepare(s.catalog("heading.completed"), Style::MiniTitle, awardsHeading);
@@ -252,7 +243,7 @@ std::vector<std::shared_ptr<Button>> StatusPane::registrations() const {
 StatusPaneView::StatusPaneView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _backgrounds(renderer, theme), _text(renderer, fonts, theme),
       _border(theme.color("PanelBorder").rgb()) {}
-void StatusPaneView::preflight(const StatusPane &pane, const SessionState &model) {
+void StatusPaneView::preflight(const StatusPane &pane, HudStatusRatings model) {
     const auto &state = *pane._state;
     if (!state.live() || state.failed || !state.registered() || model.uplinkRating >= uplinkLabels.size() ||
         model.neuromancerRating >= neuromancerLabels.size())
