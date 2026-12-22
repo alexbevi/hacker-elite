@@ -36,12 +36,9 @@ Proxy outcomes. C++ preflights every row and result before checked publication.
 Done or unfocused Escape discards drafts; focused Escape clears a field.
 Only accepted raw record bytes persist. Reopen starts disconnected and recreates
 search/fields from the canonical saved bank, without storing scan/focus/drafts.
-The 36 remote.social-security.* English entries own captions, headings, tooltips
-and results. value uses one named string argument value; title is plain.
-English inventory is 1344. Base 0.162.0, runtime v155, 35 providers/70 exports,
-37 runtime files, null schemas and body 20 remain unchanged. Catalog-only changes
-do not change the gameplay fingerprint. The recovered Log in button is 80 pixels
-wide in both academic and social welcome screens. Test Machine retains its
+The `remote.social-security.*` catalog owns labels and results. The value
+recipe takes a named string `value`. The title is plain text. The 80-pixel
+Log in button is shared by the academic and social welcome screens. Test Machine retains its
 160-pixel Start the test button. [Evidence](../evidence/social-security.md#ms8d4b-social-screens)
 records native mappings and the local verification scope.
 

@@ -75,7 +75,8 @@ slot order because historical native indices were not stored. Missing metadata
 becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Deleter,
 10 for Tutorial and explicitly unknown 0 otherwise. A valid occupied attachment
 slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
-A normal checked save now writes version 7. Older engines reject that new format.
+See [save compatibility](sessions.md#saves-and-compatibility) for current write
+formats and legacy reads.
 
 Storage alone does not prove playable mission completion. The
 [generated academic journey](../evidence/academic-records.md#ms8c5c-paid-academic-journey)
@@ -140,11 +141,9 @@ publishing it. It preserves RNG/date, generation, profile, account, messages,
 missions and all existing banks, including holes, capacity and deleted/empty
 state. initialize, the date rule and deliver do not run. Failed preparation or
 cancellation leaves live owners and stored records intact. The existing stale-
-snapshot and generation checks still protect publication. No upgrade save is
-forced; normal autosave/explicit save writes version 7.
+snapshot and generation checks still protect publication. Opening does not force an upgrade write. Later saves use the normal codec.
 
 Once initialized, replacing content does not refill or resize those banks. A
 future content-state migration needs an explicit operation. Required provider
-failures are errors, never reasons to call a default rule. The remote file server,
-remote credentials/logs, file-transfer tasks and randomized placement remain
-separate work. Persistent recurring gameplay and L3 acceptance remain open.
+failures are errors, never reasons to call a default rule. See [remote access](authentication.md), [logs](logs.md) and
+[file tools](file-tools.md) for operations on initialized banks.

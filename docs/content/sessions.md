@@ -2,6 +2,10 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+Jump to [opening and warm-up](#session-starting-date-and-world-warm-up),
+[campaign state](#opening-campaign-state), [session opening](#session-opening),
+[quicksaves](#quicksaves) or [save compatibility](#saves-and-compatibility).
+
 ## Session random stream
 
 New games seed a per-session implementation of the pinned Linux game's glibc
@@ -1864,48 +1868,16 @@ records when the opening links enter the Player's list.
 
 ## Session records
 
-Historical version-1 codec. [The current security contract](security.md#saved-counters-and-transient-tracing) writes
-version 6 and reads versions 1/2/3/4/5. Pure decoding remains separate from the
-one-time file upgrade during session preparation.
+HESESS01 stores session state as UTF-8 JSON, with an eight-byte magic prefix
+and a little-endian CRC32 over the preceding bytes. The
+[codec](../../src/game/session_record.cpp) enforces the 4 MiB record limit.
+[Save compatibility](#saves-and-compatibility) defines the supported bodies and how the active selection applies on restore.
+The record stores typed catalog references, not rendered text.
 
-HESESS01 carries the supported SessionState independently of Lua VM instances.
-The root version-1 UTF-8 JSON object has version, encoding, profile and state,
-preceded by the eight-byte magic and followed by little-endian CRC32 over all
-preceding bytes. Total size is at most 4 MiB. The nested profile is the existing
-HEONBD01 JSON body and retains canonical resolved gameplay identity/SHA-256,
-selected schema metadata and diagnostic release versions. It uses that codec's
-validation and 256-KiB limit. Unknown fields/versions, duplicate keys, depth over
-32, invalid UTF-8/NUL or narrowing numeric conversions reject the whole record.
-Native retail save import is unsupported. See the current save contract for standalone conversions.
-
-State preserves all supported fields and requires nonzero generation and valid RNG state.
-It stores each text reference's behavior, key and typed arguments, never rendered
-English. An argument is an object with type string/integer/number and value;
-integer-valued doubles retain number type. References allow at most 64 named
-arguments, 255-byte argument names and 32768-byte strings. Existing formatter
-signatures/numeric limits apply. Software versions represent their exact binary32
-value as JSON numbers. No implicit rounding is accepted on decode.
-
-Restore validates the saved and expected connected agent/gateway against the
-frozen selection before returning a candidate. Gameplay/provider/schema changes
-fail explicitly. Catalog-only contributions, catalog bytes and diagnostic releases
-do not change compatibility, but referenced keys, authority and signatures must
-still resolve. Restore runs no initializer, date rule or delivery callback and
-retains saved RNG/date, mail/mission, route and boot values. Later live-open policy
-may disconnect/reset the connection; decoding itself does not.
-
-The initial provider VMs have transient locals. Nonempty required state-schema
-metadata is rejected as unsupported-provider-state until persistent provider state
-has a public export/import contract. Do not claim schema metadata saves Lua locals.
-Future mission persistence must extend that contract explicitly. No new script
-host, feature, text or base/runtime version is introduced here: base 0.20.0/runtime
-v20, API 1 and Lua/numeric patches remain fixed.
-
-This codec and the installed --restore probe are read-only with respect to profile
-storage. They do not select slots, publish files, advance generation, regenerate
-content or install live state. M9b2 adds generation-checked two-slot publication and
-retry. Record bytes contain credentials; inspection JSON omits their values. See
-[evidence](../evidence/session-record.md) for source/native boundaries and checks.
+The decoder validates the record without selecting a slot, running Lua or
+writing files. The profile payload uses the HEONBD01 codec. Inspection output
+redacts credentials. See [codec evidence](../evidence/session-record.md) for the
+original record layout and verification limits.
 
 <a id="implemented-m9b2-session-storage"></a>
 
@@ -1979,19 +1951,15 @@ advances generation through storage only. Failure preserves pending and old live
 state; success consumes the preparation once. No allocation or validation follows
 a successful first save. Reset releases memory and preserves files.
 
-This is a C++ ownership/open mechanism, not a new scripting capability. Starting
-policy/text still uses the selected base/custom behaviors; restore never falls back
-to a default rule. The disconnected home route is the native/source open invariant.
-No new host, feature, catalog, provider state, base/runtime tag or wire version is
-introduced: base 0.20.0/runtime v20, API 1, HESESS01/HEONBD01 and dependency/toolchain
-pins remain fixed. Persistent provider state is still explicitly unsupported.
+C++ owns opening and publication. The active selection supplies the rules.
+Restore does not rerun initialization or fall back to the default provider.
 
 Cancellation applies before commit; a completed save is not reported cancelled.
 Storage remains quiescent. Main-thread callers prepare their destination before
 publish and install it through a nonthrowing handoff afterward. The installed --open
-probe exercises the owner, with lazy mask/seed arguments and redacted output. The
-application's boot destination/routing remains M9c2. See
-[evidence](../evidence/session-opening.md) for native/source findings and exact scope.
+probe exercises the owner, with lazy mask/seed arguments and redacted output. See
+[startup and boot evidence](../evidence/session-startup.md) for the frontend
+handoff and [opening evidence](../evidence/session-opening.md) for verification.
 
 ## Gateway instance identity
 

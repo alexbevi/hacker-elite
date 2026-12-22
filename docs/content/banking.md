@@ -153,8 +153,7 @@ principal, including negative values, and accepts a nonnegative signed-32-bit
 whole percentage.
 There is no float coercion, implicit percent division, account mutation or host
 function. The default Lua rule uses inclusive thresholds 3000/7000/10000 for
-20/40/70, then 100. Negative principals display the first tier, 20%. Runtime v262
-records the signed input domain; base remains 0.1.0.
+20/40/70, then 100. Negative principals display the first tier, 20%.
 [Interest charging](#l3b1-loan-interest-candidates) has separate eligibility,
 arithmetic and scheduling.
 

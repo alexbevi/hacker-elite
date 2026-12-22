@@ -2,6 +2,9 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+Jump to the [security rule](#security-rule), [legal requests](#caught-legal-request-candidates),
+[seizure and endings](#pending-seizure-execution-and-ordinary-endings) or [Console](#selected-console-operations).
+
 ## Immediate caught-effect candidates
 
 `org.hackerelite.base:world.caught-immediate` requires caught-immediate-v2 and
@@ -605,16 +608,12 @@ executor above publishes supported ordinary terminal requests.
 
 ## Security rule
 
-[T8b1](../evidence/connection-tracing.md) recovers connection tracing, monitor scans,
-account-delay arithmetic, caught actions and Trace Tracker presentation. The
-current `org.hackerelite.base:world.security` requires behaviors-v1 and
-world-security-v11 under base 0.1.0/runtime v393, with null state_schema.
-It owns trace/monitor evaluation, descriptions and target permissions. Caught
-consequences belong to the independently selected phases above.
-[WorldSecurity](../../src/game/world_security.h) activates base and replacements
-through ContentSet::activate. T8b2b adds session ownership, prepared publication
-and saved caught counters. T8b2c connects real target/login/calendar dispatch and
-prepared C++ disconnect presentation. T8b3 adds the separate C++ tracker observer.
+The selected `org.hackerelite.base:world.security` rule requires
+`behaviors-v1`, `world-security-v11` and a null state schema. It evaluates
+traces and monitors, describes systems and checks target permissions.
+The independently selected rules above handle caught consequences.
+[Connection-tracing evidence](../evidence/connection-tracing.md) covers the
+native timing, arithmetic and Tracker presentation.
 
 ```text
 describe(address, bank: string) -> nil
@@ -1393,8 +1392,9 @@ a remote connection, grant or trace. Unknown-phase read-only adapters still reje
 mutation. Default/custom local/public/test/Internal/bank/InterNIC saved Desktop
 continuation now passes the [supported UI acceptance](authentication.md#initialized-service-ui-acceptance),
 including unknown/empty role restoration and changed live reset rules. This closes
-the supported initialized-target gate. The social generator remains gated on its
-search/edit controller and generated-job acceptance. See the [initial task mapping](../evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
+the initialized-target check. See [Social Security screens](services.md#social-security-screens)
+and [paid Social Security missions](../evidence/social-security.md#ms8d5b1-paid-social-journey)
+for coverage beyond initialization. See the [initial task mapping](../evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
 and [initialized routing integration](authentication.md#initialized-opening-and-local-tool-routing).
 [Firewall recovery](../evidence/firewall-disable.md) records its native lifecycle,
 40/80 costs and extra disable-phase trace requests. The shared task check runs
@@ -1473,8 +1473,8 @@ C++ modal. No selected task/row is a no-op. Tutorial and Trace Tracker inherit
 empty native bank-target handlers; Password Breaker rejects this object type
 before work/RNG/tracing. These supported ignored targets only end selection.
 An unmodeled task rejects explicitly, even if its title matches a supported one.
-File Copier and its Lua work outcome remain T9b; this is not a copy success API.
-Remote access logs remain unsupported, separate from purchase-account logs.
+[File Copier](file-tools.md#file-copier-rule) handles selected transfer work.
+[Remote Logs](logs.md#remote-computer-logs) use their own access and edit rules.
 
 The remote.files catalog family contains title/subtitle, header.filename/size/
 encryption/compression, free-space, row.tooltip, close.tooltip, denied.title/body,

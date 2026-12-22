@@ -201,11 +201,8 @@ Player histories. Fine and robbery queries receive original-only projections;
 statement reads and log-deletion publication retain each actual account owner.
 Catalog entries expose type-1 metadata with null raw fields for receipt queries.
 Editing preserves untouched recipes and original evidence, formatting only edited
-visible copies under the existing adapter contract. No second history, Lua host
-or gameplay rule is introduced. Runtime v260 records the
-increased validated logging capacity; the base remains 0.1.0. This representation
-supports lossless current-account selection and live opening of known additional
-Player accounts.
+visible copies. The same history is available after selecting or opening
+another known Player account.
 
 Finance lists and selects known Player accounts. The authenticated bank account
 page provides [borrowing](banking.md#current-account-loan-borrowing) and
@@ -241,8 +238,6 @@ not clamped or reinitialized when promoted. Selection and reversal preserve the
 full list, credentials, cursors, histories and unrelated world state across saves.
 Subsequent selected balance changes address the promoted owner.
 
-This is a C++ ownership mechanism. Runtime v261 records the signed account/loan
-observations supplied to existing rules; no Lua export, host or feature is added.
 New-session account initialization keeps its existing number/loan bounds.
 GameSession::prepareCurrentAccount retains a complete captured world and returns
 a checked selection command. It prepares owner promotion/demotion and selected

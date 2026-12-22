@@ -415,15 +415,15 @@ prepares news then investigation together as a private candidate.
 The [deferred mail owner](mail.md#all-theft-completion-mail) now composes claims
 and publishes the complete candidate atomically. Automatic/Contact admission
 accepts known typed ALL theft offers while older unknown objectives remain
-unsupported. Default ALL generation remains gated. Default vectors and
-custom failure/replacement tests are in [all_file_theft.py](../../tests/all_file_theft.py).
+unsupported. See [live ALL theft generation](missions.md#live-all-theft-generation)
+for base offer preparation and [ALL-theft checks](../../tests/all_file_theft.py)
+for default vectors and custom failure/replacement cases.
 
 ## Voice Analyser download work
 
 `org.hackerelite.base:tasks.voice-transfer` requires `voice-transfer-v1`,
-`behaviors-v1` and null `state_schema`. Base 0.221.0/runtime v210 adds the
-selected [VoiceTransferRule](../../src/game/voice_transfer.h) and default
-[scripts/voice_transfer.lua](../../packs/org.hackerelite.base/scripts/voice_transfer.lua).
+`behaviors-v1` and a null state schema.
+[VoiceTransferRule](../../src/game/voice_transfer.h) activates the provider.
 [Native recovery](../evidence/voice-analyser.md#version-2-file-loading-and-storage)
 establishes this version-2 work calculation separately from the C++ analyser UI.
 
@@ -535,13 +535,11 @@ and bank administration parent are covered by the separate
 
 ## File Copier rule
 
-T9b1 implements org.hackerelite.base:tasks.file-copier under file-copier-v1,
-behaviors-v1 and null state_schema in base 0.111.0/runtime v111. The selected
-[FileCopierRule](../../src/game/file_copier.h) activates through ContentSet::activate;
-default and replacement providers use the same context and candidate validator.
-[Native evidence](../evidence/file-copier.md) supplies the default phases and numeric
-stores. T9b2b connects its session task and C++ view; T9c1 publishes bank placement.
-Mail attachment publication remains T10.
+The selected `org.hackerelite.base:tasks.file-copier` provider requires
+`file-copier-v1`, `behaviors-v1` and a null state schema.
+[Native evidence](../evidence/file-copier.md) records the phases and work rules.
+See [file banks](files.md) for placement and [mail](mail.md#composer-send)
+for sending a copied file.
 
 ```text
 evaluate(event: string, phase, required, completed: integer) -> nil

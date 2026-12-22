@@ -2,6 +2,9 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+Jump to [company generation](#selected-company-generation), [computer activity](#computer-activity),
+[fixed services](#fixed-services-during-session-opening) or [LAN definitions](#mounted-lan-definitions).
+
 ### Computer Revelation birth observations
 
 The optional `computer-revelation-v1` feature adds one host to the selected

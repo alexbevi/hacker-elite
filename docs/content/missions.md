@@ -2,6 +2,9 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+Jump to [mission generation](#initial-ordinary-mission-generation), [scheduled events](#scheduled-world-events),
+[board visibility](#mission-board-data-and-visibility) or [file-mission acceptance](#file-mission-acceptance).
+
 Selected campaign scenes and replies can issue and settle direct Player
 [special assignments](sessions.md#special-assignments). Their type-0 records
 use the shared mission ID counter. Selected scenes can also list these

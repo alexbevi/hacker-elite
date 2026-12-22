@@ -2,6 +2,9 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+Jump to [recipient routing](#named-recipient-routing), [Send admission](#send-admission),
+[campaign replies](#campaign-replies) or [Composer Send](#composer-send).
+
 ## Mail routing and result candidates
 
 The selected `org.hackerelite.base:world.mail` provider requires
@@ -457,8 +460,6 @@ without another reward, while unmatched mail to a known employer is silent.
 Full, half and already-paid statuses retain their existing numeric semantics.
 Raw sender identity and producer-authorized employer text remain separate.
 
-Runtime v129 accounts for the two new bindings; nineteen behaviors/forty-one
-exports and body 10 are unchanged. Old world-mail-v1/v2 declarations reject.
 Saved company mailboxes and queued IDs persist without a Lua heap or new field.
 Cross-recipient dispatch visits the saved actor cohort in raw-name tree preorder.
 On an admitted connected tick with world-security-v11, the Player node
@@ -801,10 +802,8 @@ catalog-driven and may differ from these raw facts.
 No clock, RNG, world-generation, mail or UI host is available. Activation/query
 errors, wrong result types, invalid UTF-8, overlong/NUL results, budget exhaustion
 and cancellation reject without fallback. VM locals are not persistent state.
-The query does not mutate its input, change saved state or write files. No new
-behavior/provider, catalog ID, state schema or body version is added: eighteen
-providers and body 9 remain. Current replacements need all five exports and an
-exact base dependency; no v4 compatibility path is retained.
+The query does not mutate state or write files. See the [base manifest](../../packs/org.hackerelite.base/manifest.json)
+for the complete initializer declaration.
 
 The existing message_sender boundary stays limited to initializer-owned messages.
 It is not used with a fabricated message to look up a bank name. Interest uses
@@ -817,11 +816,10 @@ records the generator, name capacity and notice use sites.
 
 ### Send admission
 
-T10b4c1 implements GameSession::prepareMailSend(draft, locale) and commitMailSend.
-The caller supplies an owned snapshot of accepted visible text, attachment and
-claims. Preparation publishes nothing. Its move-only SessionMailSend exposes a
+To prepare Send, the caller supplies an owned copy of the accepted text,
+attachment and claims. Preparation publishes nothing. The result exposes a
 read-only proposed world and Queued/Delivered/Bounced outcome for C++ preflight.
-T10b4c2 connects the composer through [the C++ Send path](#composer-send).
+The [composer](#composer-send) publishes only after preflight.
 
 Selected world.mail route chooses the canonical destination, independently of
 active missions and translations. PLAYER or the selected player alias delivers

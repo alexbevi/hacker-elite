@@ -2,6 +2,9 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+Jump to [bank customer pages](#customer-bank-pages), [public entry](#public-company-bank-and-internic-entry),
+[LAN entry](#external-lan-router) or [remembered codes](#remembered-code-storage).
+
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
@@ -157,10 +160,7 @@ disconnected or retired page callbacks cannot act. Changed role/phone facts reje
 a captured Add request instead of granting a different phone behind stale text.
 That source check is a standalone integrity adaptation.
 
-This is a C++ mechanism/UI slice, with no Lua behavior, VM surface, gameplay timing,
-RNG or save-field change. The existing identity/link/host facts retain discoveries
-across saved restarts. Runtime v276 and body 60 remain unchanged; the base pack
-stays at 0.1.0.
+Contact discovery persists through the existing link and host records.
 [Native mapping](../evidence/voice-identification.md#administrator-phone-discovery),
 [default/catalog, failure, restart and saved-phone checks](../../tests/company_contact.py).
 
@@ -948,11 +948,7 @@ same canonical credential query; it adds no difficulty override or fallback.
 Known preparation and already canonical computers remain unchanged. Older saved
 zero values, custom values, records/IDs, credentials, systems, RNG and schedules
 are preserved. Missing banks receive 100; custom initializers can choose another
-value through the existing declarations. No generic bank entry controller or
-PasswordScreen secret is added. Runtime v154, all API features/signatures, body 20,
-provider/export/file counts, null schemas and English messages are unchanged.
-The resolved gameplay SHA-256 is
-`36073883fde487cab6a85c8f36022cee339db5ef7036d805a21e5a763c0e9440`.
+value through the initializer.
 [Native evidence and checks](../evidence/initialized-computers.md#bank-customer-userid-correction).
 
 ### Public company, bank and InterNIC entry

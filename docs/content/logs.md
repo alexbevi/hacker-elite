@@ -162,7 +162,7 @@ independent. [Native page entry](../evidence/file-servers.md#file-server-entry-f
 
 #### File Server row access
 
-Runtime v463 adds `access-logs-file-row-v1`, which requires `access-logs-v5`
+`access-logs-file-row-v1` requires `access-logs-v5`
 and the `file_row() -> boolean` export. The base declares the export
 optional for earlier providers. `file_row_text() -> string` is available
 inside that callback. It formats the selected file's raw title through
