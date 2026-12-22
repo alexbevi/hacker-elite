@@ -2921,33 +2921,17 @@ void Desktop::updateDialler(std::uint32_t now) {
 }
 void Desktop::ActiveLocalPane::reset() { _pane.emplace<std::monostate>(); }
 std::vector<std::shared_ptr<Button>> Desktop::ActiveLocalPane::registrations() const {
-    return std::visit([](const auto &pane) -> std::vector<std::shared_ptr<Button>> {
-        if constexpr (requires { pane.registrations(); })
-            return pane.registrations();
-        else if constexpr (std::is_same_v<std::decay_t<decltype(pane)>, std::unique_ptr<ConnectionAnalysisPane>>) {
-            const auto controls = pane->registrations();
-            return {controls.begin(), controls.end()};
-        } else if constexpr (requires { pane->registrations(); })
-            return pane->registrations();
-        else
-            return {};
-    }, _pane);
+    if (const auto *pane = presentation<const PanePresentation>(_pane))
+        return pane->registrations();
+    return {};
 }
 void Desktop::ActiveLocalPane::draw() {
-    std::visit([](const auto &pane) {
-        if constexpr (requires { pane.draw(); })
-            pane.draw();
-        else if constexpr (requires { pane->draw(); })
-            pane->draw();
-    }, _pane);
+    if (auto *pane = presentation<PanePresentation>(_pane))
+        pane->draw();
 }
 bool Desktop::ActiveLocalPane::animating() const {
-    return std::visit([](const auto &pane) {
-        if constexpr (requires { pane->animating(); })
-            return pane->animating();
-        else
-            return false;
-    }, _pane);
+    const auto *pane = presentation<const PanePresentation>(_pane);
+    return pane && pane->animating();
 }
 void Desktop::retireLocal() {
     if (auto *compose = composer())

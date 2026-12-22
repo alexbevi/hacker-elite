@@ -103,7 +103,9 @@ Console receive any pending authentication or retained LAN menu choice directly
 from the entry handler. The password controls remain registered until a pending
 LAN log-server grant commits.
 
-Desktop owns one active local pane. Paired views retire with their controllers.
+Desktop owns one active local pane. Its [presentation interface](src/ui/pane_presentation.h)
+covers drawing, control registration and animation. Desktop retains typed access
+for pane-specific operations. Paired views retire with their controllers.
 Replacing a pane stores the current Compose draft or Memory view state as
 appropriate. The software launcher and gateway layout own separate overlays.
 
@@ -317,7 +319,7 @@ The base pack is `org.hackerelite.base`. Default and custom rules use
 validation. Provider errors never fall back silently to a default rule.
 The selection lazily compiles provider source in memory and reuses immutable
 chunks across fresh execution VMs. The
-[activation contract](docs/content/runtime.md#implemented-m5b2-selection-and-activation)
+[activation contract](docs/content/runtime.md#selection-and-activation)
 defines cache ownership and heap limits.
 Host operations expose semantic inputs and candidate outputs, not writable
 world pointers or UI controls. The [pack guide](docs/CONTENT_PACKS.md) owns

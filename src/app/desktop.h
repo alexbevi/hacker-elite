@@ -31,6 +31,7 @@
 #include "ui/software_launcher.h"
 #include "ui/mail_reader.h"
 #include "ui/mission_pane.h"
+#include "ui/pane_presentation.h"
 #include "ui/mail_composer.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_membership.h"
@@ -498,9 +499,20 @@ private:
     TaskWindows _taskWindows;
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
-    using FinanceLocalPane = PairedPage<FinancePane, FinancePaneView>;
-    using HardwareLocalPane = PairedPage<HardwarePane, HardwarePaneView>;
-    using StatusLocalPane = PairedPage<StatusPane, StatusPaneView>;
+    template <typename Controller, typename View>
+    struct PairedLocalPane final : PanePresentation {
+        PairedLocalPane(std::unique_ptr<Controller> controller, std::unique_ptr<View> view)
+            : controller(std::move(controller)), view(std::move(view)) {}
+
+        std::unique_ptr<Controller> controller;
+        std::unique_ptr<View> view;
+
+        void draw() override { view->draw(*controller); }
+        std::vector<std::shared_ptr<Button>> registrations() const override { return controller->registrations(); }
+    };
+    using FinanceLocalPane = PairedLocalPane<FinancePane, FinancePaneView>;
+    using HardwareLocalPane = PairedLocalPane<HardwarePane, HardwarePaneView>;
+    using StatusLocalPane = PairedLocalPane<StatusPane, StatusPaneView>;
     class ActiveLocalPane {
     public:
         template <typename Pane>
@@ -522,6 +534,18 @@ private:
         bool animating() const;
 
     private:
+        template <typename Presentation>
+        static Presentation *presentation(auto &slot) {
+            return std::visit([](auto &pane) -> Presentation * {
+                if constexpr (std::is_same_v<std::decay_t<decltype(pane)>, std::monostate>)
+                    return nullptr;
+                else if constexpr (requires { pane.get(); })
+                    return pane.get();
+                else
+                    return &pane;
+            }, slot);
+        }
+
         std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, FinanceLocalPane, HardwareLocalPane,
                      std::unique_ptr<MemoryPane>, StatusLocalPane, std::unique_ptr<MailComposer>,
                      std::unique_ptr<MailReader>, std::unique_ptr<MissionPane>> _pane;

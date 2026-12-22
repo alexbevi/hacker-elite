@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+
 #include "app/catalog_login_options.h"
 #include "game/world_security.h"
 #include "ui/button_background.h"
+#include "ui/pane_presentation.h"
 #include "ui/remote_text.h"
 #include "ui/image_texture.h"
 
@@ -10,11 +12,11 @@ namespace HackerElite {
 class GameSession;
 class MessageBox;
 
-class ConnectionAnalysisPane {
+class ConnectionAnalysisPane final : public PanePresentation {
 public:
     ConnectionAnalysisPane(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                            const MessageBox &messages, GameSession &session, std::uint32_t now);
-    ~ConnectionAnalysisPane();
+    ~ConnectionAnalysisPane() override;
     ConnectionAnalysisPane(const ConnectionAnalysisPane &) = delete;
     ConnectionAnalysisPane &operator=(const ConnectionAnalysisPane &) = delete;
 
@@ -25,10 +27,12 @@ public:
     };
     std::optional<TargetRequest> takeTargetRequest();
     void update(GameSession &session, std::uint32_t now);
-    void draw();
+    void draw() override;
     bool takeCloseRequest();
-    std::span<const std::shared_ptr<Button>> registrations() const { return _controls; }
-    bool animating() const { return !_target.empty(); }
+    std::vector<std::shared_ptr<Button>> registrations() const override {
+        return {_controls.begin(), _controls.end()};
+    }
+    bool animating() const override { return !_target.empty(); }
 
 private:
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const;
