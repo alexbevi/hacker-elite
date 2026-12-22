@@ -334,7 +334,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextConnection.reset();
             owner._nextDialRoute.clear();
             owner._nextDialTarget.clear();
-            owner._nextAccountSelection.reset();
             owner._nextDialAccount.reset();
             owner._nextDialMode = DialMode::Map;
             owner._nextLinks.reset();
@@ -367,8 +366,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
                     installCompanyContacts(now, CompanyContactRole::Administrator);
                     break;
                 }
-            } else if (_effect == Effect::BankPage) {
-                installBankPage(std::get<BankAction>(navigation), now);
             } else if (_effect == Effect::Dial) {
                 installDial(std::get_if<LinkRequest>(&navigation));
             } else {
@@ -1189,9 +1186,10 @@ void Desktop::prepareAction(const FinancialAccountReference &account, FailureRou
     if (account.bank != current.bank || account.number != current.number) {
         if (!_finance || !_financeView)
             throw std::logic_error("Finance selection is missing");
-        _nextAccountSelection =
-            std::make_unique<SessionSecurityChange>(_session->prepareCurrentAccount(account));
-        _effect = Effect::CurrentAccount;
+        auto change = _session->prepareCurrentAccount(account);
+        prepareNavigationPublication();
+        _financeView->preflight(*_finance, change.state());
+        _session->commitSecurity(change);
     } else if (accountAvailable()) {
         prepareAccountDial();
         _effect = Effect::Dial;
@@ -1210,20 +1208,21 @@ void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
     switch (action) {
     case Leave:
         if (_bankCustomer) {
-            _effect = Effect::PublicService;
+            prepareNavigationPublication();
+            installPublicService(_now);
             return;
         }
         break;
     case Account:
     case ReturnToMenu:
-        _effect = Effect::BankPage;
+        installBankPage(action, _now);
         return;
     case Statement:
     case Transfer:
     case Borrow:
     case Repay:
         if (_bankCustomer) {
-            _effect = Effect::BankPage;
+            installBankPage(action, _now);
             return;
         }
         break;
@@ -1549,6 +1548,7 @@ bool Desktop::bankAvailable() const {
     return model.connected && !model.route.empty() && model.route.back() == _bankAccess->bank;
 }
 void Desktop::installBankPage(BankAction action, std::uint32_t now) {
+    prepareNavigationPublication();
     if (!bankAvailable())
         throw std::runtime_error("Bank grant changed before page publication");
     auto access = _bankAccess;
@@ -3087,13 +3087,6 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
-    if (_effect == Effect::CurrentAccount) {
-        if (!_finance || !_financeView || !_nextAccountSelection)
-            throw std::logic_error("Finance selection is missing");
-        _financeView->preflight(*_finance, _nextAccountSelection->state());
-        _session->commitSecurity(*_nextAccountSelection);
-        return;
-    }
     if (_effect == Effect::CustomerBank) {
         installCustomerBank(now);
         return;

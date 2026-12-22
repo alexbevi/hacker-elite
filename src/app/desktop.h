@@ -170,9 +170,7 @@ private:
         LanLocks,
         PublicAdministration,
         Bank,
-        CustomerBank,
-        BankPage,
-        CurrentAccount
+        CustomerBank
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
@@ -470,7 +468,6 @@ private:
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
-    std::unique_ptr<SessionSecurityChange> _nextAccountSelection;
     std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
     DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;
