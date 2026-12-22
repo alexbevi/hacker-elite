@@ -864,7 +864,7 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
     const bool confirmed = registration->confirmation();
     if (action == Continue && confirmed) {
         if (bank) {
-            _effect = Effect::CustomerBank;
+            installCustomerBank(_now);
         } else {
             _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
             _effect = Effect::RemoteMenu;
@@ -945,16 +945,14 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         installFiles(_now, &*authentication);
         return;
     }
-    auto effect = Effect::Remote;
     if (destination() == Destination::BankPublic) {
-        _nextRemoteAccess = RemoteMenuAccess{
-            authentication->principal(),
-            {_session->permitsRemote(*authentication, RemoteOperation::ReadBankAccount),
-             _session->permitsRemote(*authentication, RemoteOperation::ManageBankAccount),
-             _session->permitsRemote(*authentication, RemoteOperation::ReadBankStatement)}};
-        _nextAuthentication.emplace(std::move(*authentication));
-        effect = Effect::CustomerBank;
-    } else if (destination() == Destination::Criminal || destination() == Destination::Mainframe) {
+        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+        installCustomerBank(_now, &*authentication);
+        return;
+    }
+
+    auto effect = Effect::Remote;
+    if (destination() == Destination::Criminal || destination() == Destination::Mainframe) {
         _nextHighSecurity.emplace(
             _session->prepareHighSecurityReturn(menu->presentation(), std::move(*authentication)));
         effect = Effect::HighParent;
@@ -1465,30 +1463,36 @@ BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAcc
     return {{read && manage, statement && manage, manage, manage, manage},
             [session = _session, scope] { return scope->current(*session); }};
 }
-void Desktop::installCustomerBank(std::uint32_t now) {
-    const auto *login = computer();
+void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *authentication) {
+    prepareNavigationPublication();
     if (!live() || destination() != Destination::BankPublic)
         throw std::logic_error("Customer menu requires its connected bank");
+
+    const auto *login = computer();
     const auto *registration = _remotePage.get<AccountRegistrationPage>();
-    const bool opened = registration && registration->confirmation() && registration->current() &&
-        registration->service() == AccountRegistrationPage::Service::Bank;
-    if (opened) {
-        const auto *principal = _session->remotePrincipal();
-        if (!principal) throw std::logic_error("Customer menu requires its opened account");
-        _nextRemoteAccess = RemoteMenuAccess{*principal, {
-            _session->permitsRemote(RemoteOperation::ReadBankAccount),
-            _session->permitsRemote(RemoteOperation::ManageBankAccount),
-            _session->permitsRemote(RemoteOperation::ReadBankStatement)}};
-    } else if (!login || !login->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
-               !_nextRemoteAccess->principal || _nextRemoteAccess->permitted.size() != 3) {
-        throw std::logic_error("Customer menu requires its accepted bank login");
+    if (authentication) {
+        if (!login || !login->isUserId())
+            throw std::logic_error("Customer menu requires its accepted bank login");
+    } else if (!registration || !registration->confirmation() || !registration->current() ||
+               registration->service() != AccountRegistrationPage::Service::Bank) {
+        throw std::logic_error("Customer menu requires its opened account");
     }
 
-    auto scope = std::make_shared<BankCustomerAccess>(BankCustomerAccess{
-        _session->state()->route.back(), *_nextRemoteAccess->principal, _session->revision()});
-    const auto &permitted = _nextRemoteAccess->permitted;
+    const auto *principal = authentication ? &authentication->principal() : _session->remotePrincipal();
+    if (!principal)
+        throw std::logic_error("Customer menu requires an authenticated principal");
+
+    const auto acceptedPrincipal = *principal;
+    const auto permits = [&](RemoteOperation operation) {
+        return authentication ? _session->permitsRemote(*authentication, operation) : _session->permitsRemote(operation);
+    };
+    const bool readAccount = permits(RemoteOperation::ReadBankAccount);
+    const bool manageAccount = permits(RemoteOperation::ManageBankAccount);
+    const bool readStatement = permits(RemoteOperation::ReadBankStatement);
+    auto scope = std::make_shared<BankCustomerAccess>(
+        BankCustomerAccess{_session->state()->route.back(), acceptedPrincipal, _session->revision()});
     BankMenuAccess access{
-        {permitted[0] && permitted[1], permitted[2] && permitted[1], permitted[1], permitted[1], permitted[1]},
+        {readAccount && manageAccount, readStatement && manageAccount, manageAccount, manageAccount, manageAccount},
         [session = _session, scope] { return scope->current(*session); }};
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -1508,7 +1512,8 @@ void Desktop::installCustomerBank(std::uint32_t now) {
     auto view =
         std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
     view->draw(*menu);
-    if (!opened) _session->commitAuthentication(*_nextAuthentication);
+    if (authentication)
+        _session->commitAuthentication(*authentication);
     scope->epoch = _session->remoteAccessEpoch();
     if (_expandedActive) {
         _map->setAnimation(animation);
@@ -3085,10 +3090,6 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
-    if (_effect == Effect::CustomerBank) {
-        installCustomerBank(now);
-        return;
-    }
     if (_effect == Effect::Remote) { installComputer(now); return; }
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
     if (_effect == Effect::StockInformation) {

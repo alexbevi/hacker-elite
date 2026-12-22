@@ -164,8 +164,7 @@ private:
         LanNodeStatus,
         LanAuthenticationStatus,
         LanLocks,
-        PublicAdministration,
-        CustomerBank
+        PublicAdministration
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
@@ -189,7 +188,7 @@ private:
     void startAccountDial();
     Connection prepareAccountConnection();
     void installBank(Connection &connection, std::uint32_t now);
-    void installCustomerBank(std::uint32_t now);
+    void installCustomerBank(std::uint32_t now, SessionAuthentication *authentication = nullptr);
     RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot = nullptr);
     BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope);
     bool live() const;
