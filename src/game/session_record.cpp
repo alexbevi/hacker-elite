@@ -523,9 +523,18 @@ SessionMissionBoard boardValue(const Json &value, unsigned version) {
     })};
 }
 Json recordsJson(const RecordBank &bank) {
-    auto entries = Json::array();
-    for (const auto &record : bank.entries()) entries.push_back({{"id", record.id}, {"fields", record.fields}});
-    return {{"next_id", bank.nextId()}, {"entries", std::move(entries)}};
+    Json::array_t entries;
+    entries.reserve(bank.entries().size());
+    for (const auto &record : bank.entries()) {
+        auto &entry = entries.emplace_back(Json::object());
+        entry["id"] = record.id;
+        entry["fields"] = record.fields;
+    }
+
+    Json result = Json::object();
+    result["next_id"] = bank.nextId();
+    result["entries"] = std::move(entries);
+    return result;
 }
 RecordBank recordsValue(const Json &value) {
     fields(value, {"next_id", "entries"});
