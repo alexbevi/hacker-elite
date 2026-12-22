@@ -171,6 +171,10 @@ alone does not implement the whole caught action.
 
 ### Boot and restore
 
+Frontend owns one public-server screen at a time. About, Menu and Membership
+keep their controller and view together and replace the active screen after
+preparation succeeds.
+
 The public server can prepare a private world with an unregistered Player.
 The first menu update runs the clock before admitting a world sweep. The
 frontend keeps the same world through Player registration and gateway setup.

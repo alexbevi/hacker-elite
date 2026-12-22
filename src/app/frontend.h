@@ -23,6 +23,9 @@
 #include "ui/public_server_membership.h"
 #include <functional>
 #include <future>
+#include <stdexcept>
+#include <type_traits>
+#include <variant>
 
 namespace HackerElite {
 class Frontend {
@@ -53,9 +56,9 @@ public:
     LoginScreen *login() const { return _login.get(); }
     OptionsScreen *options() const { return _options.get(); }
     LoadingSequence *loading() const { return _loading.get(); }
-    PublicServerAbout *about() const { return _about.get(); }
-    PublicServerMenu *publicMenu() const { return _menu.get(); }
-    PublicServerMembership *membership() const { return _membership.get(); }
+    PublicServerAbout *about() const;
+    PublicServerMenu *publicMenu() const;
+    PublicServerMembership *membership() const;
     NearestGateway *gateway() const { return _gateway.get(); }
     GatewayExplanation *explanation() const { return _explanation.get(); }
     LoadingSequence *connection() const { return _connection.get(); }
@@ -130,6 +133,7 @@ private:
     void consumeMenu(std::uint32_t now);
     void enterMembership(std::uint32_t now);
     void consumeMembership(std::uint32_t now);
+    void consumePublicScreen(std::uint32_t now);
     MessageBox &activeMessages();
     ButtonManager &activeButtons();
     SDL_Window *_window;
@@ -192,12 +196,29 @@ private:
     std::unique_ptr<LoadingSequenceView> _connectionView;
     std::unique_ptr<LoadingSequence> _loading;
     std::unique_ptr<LoadingSequenceView> _loadingView;
-    std::unique_ptr<PublicServerAbout> _about;
-    std::unique_ptr<PublicServerAboutView> _aboutView;
-    std::unique_ptr<PublicServerMenu> _menu;
-    std::unique_ptr<PublicServerMenuView> _menuView;
-    std::unique_ptr<PublicServerMembership> _membership;
-    std::unique_ptr<PublicServerMembershipView> _membershipView;
+    template <typename Controller, typename View>
+    struct PublicScreen {
+        std::unique_ptr<Controller> controller;
+        std::unique_ptr<View> view;
+    };
+    using AboutScreen = PublicScreen<PublicServerAbout, PublicServerAboutView>;
+    using MenuScreen = PublicScreen<PublicServerMenu, PublicServerMenuView>;
+    using MembershipScreen = PublicScreen<PublicServerMembership, PublicServerMembershipView>;
+    std::variant<std::monostate, AboutScreen, MenuScreen, MembershipScreen> _publicScreen;
+
+    bool hasPublicScreen() const { return !std::holds_alternative<std::monostate>(_publicScreen); }
+
+    template <typename Result = void, typename Action>
+    Result visitPublicScreen(Action action) const {
+        return std::visit([&action](const auto &screen) -> Result {
+            using Screen = std::decay_t<decltype(screen)>;
+            if constexpr (std::is_same_v<Screen, std::monostate>)
+                throw std::logic_error("Frontend has no public server screen");
+            else
+                return action(screen);
+        }, _publicScreen);
+    }
+
     std::shared_ptr<const PublicServerMenuImages> _menuImages;
     bool _close = false, _failed = false;
 };
