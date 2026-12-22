@@ -197,6 +197,17 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     }
     breachRules(content,cs[0],source);
     const auto variant=[&](const char *name){return ContentSet::load({base,root/name},&data);};
+    {
+        const auto pack = variant("restore-flag");
+        SecurityResetRule restore(pack);
+        auto captured = cs;
+        const AccessLog clean{100, "relay", "NPC", 2, 0, {}};
+        captured[0].logs = AccessLogBank::restore({{clean, clean}});
+        const auto result = restore.sweep(captured, 12345);
+        require(result.logs.empty() && result.observations.size() == 2 &&
+                    captured[0].logs->entries()[0].visible == clean,
+                "Restoring a staged flag lost its history or published an unchanged log bank");
+    }
     const auto custom=variant("custom"); SecurityResetRule selected(custom);
     SessionRandom draw(12345);(void)draw.draw(7,7);
     const SecurityResetCandidate expected{{{0,900,"Lua β"}},{{0,2}},{},draw.state()};

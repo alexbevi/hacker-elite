@@ -167,6 +167,13 @@ return {change_codes=change,check=function(i)return nil end,sweep=change,disconn
 next_deadline=function(d,i) return i and d+3 or d+7 end}'''
     scripts = {
         'custom': custom,
+        'restore-flag': default.replace('sweep=sweep', '''sweep=function()
+            host.log_set_suspicion(0, 0, 2, "paired")
+            assert(host.log_suspicion(0, 0) == 2)
+            host.log_set_suspicion(0, 0, 0, "paired")
+            assert(host.log_suspicion(0, 0) == 0)
+            return nil
+        end'''),
         'paths': default.replace('data/wordlist.txt', 'data/lua-reset.txt'),
         'empty': 'return {check=function(i)return nil end,sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}',
         'fresh': 'local n=0;local function f() n=n+1;host.password(0,0,tostring(n));return nil end;return {change_codes=f,check=function(i)return nil end,sweep=f,disconnect=f,next_deadline=function(d,i)n=n+1;return d+n end}',
