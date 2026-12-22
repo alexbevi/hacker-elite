@@ -11,6 +11,7 @@
 #include <cerrno>
 #include <chrono>
 #include <fstream>
+#include <initializer_list>
 #include <random>
 
 namespace HackerElite {
@@ -155,7 +156,7 @@ struct Staging {
         return error;
     }
     ~Staging() { clear(); }
-    fs::path write(const fs::path &root, std::span<const std::uint8_t> bytes) {
+    fs::path write(const fs::path &root, std::initializer_list<std::span<const std::uint8_t>> parts) {
         std::error_code error;
         std::random_device entropy;
         static std::atomic_uint sequence{0};
@@ -170,7 +171,10 @@ struct Staging {
         const auto path = directory / "record";
         errno = 0; std::ofstream output(path, std::ios::binary);
         if (!output) fail(SessionStorageCode::Io, ioError());
-        errno = 0; output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size())); output.flush();
+        errno = 0;
+        for (const auto part : parts)
+            output.write(reinterpret_cast<const char *>(part.data()), static_cast<std::streamsize>(part.size()));
+        output.flush();
         const bool written = !output.fail(); const auto writeError = written ? std::error_code{} : ioError();
         errno = 0; output.close();
         if (!written || output.fail()) fail(SessionStorageCode::Io, written ? ioError() : writeError);
@@ -393,7 +397,7 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
         auto saved = state; ++saved.generation;
         const auto bytes = encodeSessionRecord(saved, content);
         stage = "write staging record";
-        const auto temporary = staging.write(root, bytes);
+        const auto temporary = staging.write(root, {bytes});
         HE_DEBUG(2, Debug::Component::SaveLoad, "Session record staged bytes=%zu", bytes.size());
         stage = "recheck profile and save slots";
         checkCheckpoint(root, state.profile, content);
@@ -465,15 +469,14 @@ SessionPublication SessionStorage::saveQuicksave(unsigned slot, const std::optio
     const auto directory = quickDirectory(root, state.profile, true);
     const auto destination = quickPath(directory, slot);
     if (readQuickFile(destination) != expected) fail(SessionStorageCode::Stale);
-    std::vector<std::uint8_t> bytes(quickMagic.begin(), quickMagic.end());
+    std::vector<std::uint8_t> header(quickMagic.begin(), quickMagic.end());
     const auto savedAt = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()).time_since_epoch().count();
     if (savedAt <= 0 || static_cast<std::uint64_t>(savedAt) > maxSavedAt) fail(SessionStorageCode::Record);
-    appendQuickNumber(bytes, state.date, 4);
-    appendQuickNumber(bytes, static_cast<std::uint64_t>(savedAt), 8);
+    appendQuickNumber(header, state.date, 4);
+    appendQuickNumber(header, static_cast<std::uint64_t>(savedAt), 8);
     const auto record = encodeSessionRecord(state, content);
-    bytes.insert(bytes.end(), record.begin(), record.end());
     Staging staging;
-    const auto temporary = staging.write(directory, bytes);
+    const auto temporary = staging.write(directory, {header, record});
     checkCheckpoint(root, state.profile, content);
     if (quickDirectory(root, state.profile) != directory || readQuickFile(destination) != expected)
         fail(SessionStorageCode::Stale);
