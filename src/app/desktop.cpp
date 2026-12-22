@@ -1234,21 +1234,21 @@ void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
     }
     stageMessage("desktop.bank.unavailable");
 }
-void Desktop::prepareMapVisibility(bool expanded) {
-    _nextExpanded = expanded;
-    _effect = Effect::Map;
+void Desktop::changeMapVisibility(bool expanded) {
     _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    prepareNavigationPublication();
+    installMap(expanded);
 }
 void Desktop::prepareAction(CompactMapAction action, FailureRoute &) {
     if (action == CompactMapAction::Expand)
-        prepareMapVisibility(true);
+        changeMapVisibility(true);
     else
         prepareDisconnect();
 }
 void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
     switch (action) {
     case ExpandedMapAction::Close:
-        prepareMapVisibility(false);
+        changeMapVisibility(false);
         break;
     case ExpandedMapAction::Connect:
         if (_session->state()->connected)
@@ -2323,14 +2323,14 @@ void Desktop::installHardwareMarket() {
     _remotePage.install(std::move(next));
     replacement.commit();
 }
-void Desktop::prepareRemoteToolPublication() {
+void Desktop::prepareNavigationPublication() {
     if (_candidate)
         throw std::runtime_error("Desktop start must supply a remote page");
     _sounds.preparePublication();
 }
 void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authentication,
                            const RetainedLanMenuChoice *choice) {
-    prepareRemoteToolPublication();
+    prepareNavigationPublication();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2360,7 +2360,7 @@ void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authenticat
 }
 void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authentication,
                           const RetainedLanMenuChoice *choice) {
-    prepareRemoteToolPublication();
+    prepareNavigationPublication();
     // A pending password grant still requires its registered source page.
     auto removed = authentication ? std::vector<std::shared_ptr<Button>>{} : _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -2388,7 +2388,7 @@ void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authenticati
     replacement.commit();
 }
 void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice) {
-    prepareRemoteToolPublication();
+    prepareNavigationPublication();
     auto change = _session->prepareConsoleEntry(choice);
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -3208,10 +3208,6 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Disconnect) {
         installDisconnection();
-        return;
-    }
-    if (_effect == Effect::Map) {
-        installMap(_nextExpanded);
         return;
     }
     if (_effect == Effect::Message) {

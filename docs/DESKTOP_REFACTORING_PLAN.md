@@ -7,7 +7,7 @@ Keep preparation, state commit, control retirement and cue publication in
 their observed order. Remove each item when its acceptance checks pass.
 
 1. **Remaining navigation effects.** Migrate one family per slice. Start with
-   map visibility and uncomplicated public navigation. Handle connection,
+   uncomplicated public navigation. Handle connection,
    authentication and bank flows separately. Check stale sources, the original
    dialog owner and failed publication for each family.
 2. **Local panes.** Make one owner enforce the existing exclusive pane lifetime.

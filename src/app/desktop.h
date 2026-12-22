@@ -135,7 +135,6 @@ private:
         Gateway,
         Links,
         LinksWithTutorial,
-        Map,
         Disconnect,
         Dial,
         Connect,
@@ -231,7 +230,7 @@ private:
     void prepareAction(LanNodePassword action, FailureRoute &failure);
     void prepareAction(const LinkRequest &action, FailureRoute &failure);
     void prepareAction(DialCompletion action, FailureRoute &failure);
-    void prepareMapVisibility(bool expanded);
+    void changeMapVisibility(bool expanded);
     void prepareAction(CompanyContactPage::Request action, FailureRoute &failure);
     void prepareAction(PublicServiceNavigation action, FailureRoute &failure);
     void prepareAction(const LocalNavigation &, FailureRoute &) {}
@@ -291,7 +290,7 @@ private:
     void installMarket(std::uint32_t now);
     RemoteText prepareLanViewToggle();
     void installHardwareMarket();
-    void prepareRemoteToolPublication();
+    void prepareNavigationPublication();
     void installFiles(std::uint32_t now, SessionAuthentication *authentication = nullptr,
                       const RetainedLanMenuChoice *choice = nullptr);
     void installLogs(std::uint32_t now, SessionAuthentication *authentication = nullptr,
@@ -483,7 +482,7 @@ private:
     bool _finishingDial = false;
     MessageOwner _messageOwner = MessageOwner::Desktop;
     std::optional<LinksPage> _nextLinks;
-    bool _expandedActive = false, _nextExpanded = false;
+    bool _expandedActive = false;
     SoundCommandQueue _sounds;
     bool _reconnectRecoveredGateway = false;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
