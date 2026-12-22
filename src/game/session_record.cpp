@@ -37,6 +37,10 @@ Json parseWireJson(std::span<const std::uint8_t> bytes) {
             break;
         case Event::key:
             ++memberCounts[depth - 1];
+            [[fallthrough]];
+        case Event::value:
+            if (parsed.is_string())
+                require(parsed.get_ref<const std::string &>().find('\0') == std::string::npos);
             break;
         case Event::object_end:
             // The JSON object retains one member per decoded key.
@@ -56,13 +60,6 @@ void fields(const Json &value, std::initializer_list<const char *> keys, Optiona
     for (const auto key : extras) if (key) { ++expected; require(value.contains(key)); }
     require(value.size() == expected);
     for (const auto key : keys) require(value.contains(key));
-}
-void rejectNuls(const Json &value) {
-    if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
-    if (value.is_structured()) for (const auto &[key, item] : value.items()) {
-        if (value.is_object()) require(key.find('\0') == key.npos);
-        rejectNuls(item);
-    }
 }
 std::uint32_t unsigned32(const Json &value) {
     require(value.is_number_unsigned() && value <= UINT32_MAX);
@@ -2269,7 +2266,6 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         if (little32(bytes.data() + bytes.size() - 4) != static_cast<std::uint32_t>(mz_crc32(MZ_CRC32_INIT, bytes.data(), bytes.size() - 4)))
             fail(SessionRecordCode::Checksum);
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
-        rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
         if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > gatewaySnapshotVersion))
             fail(SessionRecordCode::Version);
