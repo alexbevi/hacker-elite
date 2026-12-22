@@ -249,6 +249,8 @@ known saved facts are preserved. Gameplay fingerprints are diagnostic: current
 pack selection owns live rules. Native retail save import and arbitrary
 serialized provider state remain unsupported. Exact versions and conversion
 rules live in [Saves and compatibility](docs/content/sessions.md#saves-and-compatibility).
+The [schedule codec](src/game/session_record_schedule.cpp) owns event payloads
+and the version rules for scheduled and retained events.
 
 Frontend captures the Desktop draft and an owned session snapshot on the main
 thread. One background autosave job runs checked storage on that snapshot using

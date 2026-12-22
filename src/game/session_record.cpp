@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_limits.h"
 #include "game/session_record.h"
+#include "game/session_record_codec.h"
 #include "game/session_random_json.h"
 #include "content/content_set.h"
 #include "debug/session_encoding.h"
@@ -10,7 +11,6 @@
 #include "profiles/onboarding_detail.h"
 #include "profiles/onboarding_identity.h"
 #include <miniz.h>
-#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -20,11 +20,9 @@
 
 namespace HackerElite {
 namespace {
-using Json = nlohmann::json;
+using namespace SessionRecordCodec;
 thread_local std::uint64_t recordEncodes = 0;
 constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
-[[noreturn]] void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
-void require(bool condition) { if (!condition) fail(); }
 Json parseWireJson(std::span<const std::uint8_t> bytes) {
     constexpr int maxDepth = 32;
     std::array<std::size_t, maxDepth + 1> memberCounts{};
@@ -52,49 +50,12 @@ Json parseWireJson(std::span<const std::uint8_t> bytes) {
         return true;
     });
 }
-template<class... OptionalKeys>
-void fields(const Json &value, std::initializer_list<const char *> keys, OptionalKeys... optionalKeys) {
-    const std::array<const char *, sizeof...(OptionalKeys)> extras{optionalKeys...};
-    require(value.is_object());
-    auto expected = keys.size();
-    for (const auto key : extras) if (key) { ++expected; require(value.contains(key)); }
-    require(value.size() == expected);
-    for (const auto key : keys) require(value.contains(key));
-}
-std::uint32_t unsigned32(const Json &value) {
-    require(value.is_number_unsigned() && value <= UINT32_MAX);
-    return value.get<std::uint32_t>();
-}
-std::int64_t signed64(const Json &value) {
-    require(value.is_number_integer() && (!value.is_number_unsigned() || value.get<std::uint64_t>() <= INT64_MAX));
-    return value.get<std::int64_t>();
-}
-std::int32_t signed32(const Json &value) {
-    const auto number = signed64(value);
-    require(number >= INT32_MIN && number <= INT32_MAX);
-    return static_cast<std::int32_t>(number);
-}
-bool boolean(const Json &value) { require(value.is_boolean()); return value.get<bool>(); }
-std::string boundedString(const Json &value, std::size_t maximum) {
-    require(value.is_string());
-    const auto &text = value.get_ref<const std::string &>();
-    require(text.size() <= maximum && text.find('\0') == text.npos);
-    return text;
-}
-std::string string(const Json &value) { return boundedString(value, 32768); }
 float binary32(const Json &value, float minimum = std::numeric_limits<float>::denorm_min(), float maximum = 1000) {
     require(value.is_number());
     const auto number = value.get<double>();
     require(std::isfinite(number) && number >= minimum && number <= maximum);
     const auto result = static_cast<float>(number);
     require(static_cast<double>(result) == number);
-    return result;
-}
-template<class F> auto array(const Json &value, F decode, std::size_t maximum = 256) {
-    require(value.is_array() && value.size() <= maximum);
-    std::vector<decltype(decode(value))> result;
-    result.reserve(value.size());
-    for (const auto &item : value) result.push_back(decode(item));
     return result;
 }
 std::vector<std::string> strings(const Json &value) { return array(value, string); }
@@ -110,56 +71,6 @@ SessionRandomState randomState(const Json &value, unsigned version) {
     state.oldest = static_cast<std::uint8_t>(oldest);
     std::ranges::transform(words, state.words.begin(), unsigned32);
     return SessionRandomState(state);
-}
-Json textJson(const SessionText &text) {
-    auto arguments = Json::object();
-    for (const auto &[key, value] : text.arguments) {
-        std::visit([&](const auto &item) {
-            using T = std::decay_t<decltype(item)>;
-            constexpr auto type = std::is_same_v<T, std::string> ? "string" : std::is_same_v<T, std::int64_t> ? "integer" : "number";
-            if constexpr (std::is_same_v<T, double>) require(std::isfinite(item));
-            auto &argument = arguments[key];
-            argument["type"] = type;
-            argument["value"] = item;
-        }, value);
-    }
-    auto references = Json::object();
-    for (const auto &[name, leaf] : text.references) references[name] = textJson(leaf);
-
-    Json result = Json::object();
-    result["behavior"] = text.behavior;
-    result["key"] = text.key;
-    result["arguments"] = std::move(arguments);
-    result["references"] = std::move(references);
-    return result;
-}
-SessionText text(const Json &value, unsigned version, bool leaf = false) {
-    fields(value, {"behavior", "key", "arguments"}, version >= 7 ? "references" : nullptr);
-    SessionText result{string(value.at("behavior")), string(value.at("key")), {}};
-    const auto &arguments = value.at("arguments");
-    require(arguments.is_object() && arguments.size() <= 64);
-    for (const auto &[key, item] : arguments.items()) {
-        require(!key.empty() && key.size() <= 255 && key.find('\0') == key.npos);
-        fields(item, {"type", "value"});
-        const auto type = string(item.at("type"));
-        const auto &argument = item.at("value");
-        if (type == "string") result.arguments.emplace(key, string(argument));
-        else if (type == "integer") result.arguments.emplace(key, signed64(argument));
-        else if (type == "number") {
-            require(argument.is_number_float() && std::isfinite(argument.get<double>()));
-            result.arguments.emplace(key, argument.get<double>());
-        } else fail();
-    }
-    if (version >= 7) {
-        const auto &references = value.at("references");
-        require(references.is_object() && references.size() + result.arguments.size() <= 64 &&
-            (!leaf || references.empty()));
-        for (const auto &[name, reference] : references.items()) {
-            require(!name.empty() && name.size() <= 64 && !result.arguments.contains(name));
-            result.references.emplace(name, text(reference, version, true));
-        }
-    }
-    return result;
 }
 Json codesJson(const std::vector<SessionCode> &codes) {
     auto result = Json::array();
@@ -1273,32 +1184,6 @@ SessionNpcWorld npcWorldValue(const Json &value, unsigned version) {
             array(item.at("missions"), [version](const Json &mission) { return missionValue(mission, version); })};
     })};
 }
-Json seizureJson(const GatewaySeizureEventData &value) {
-    Json result{{"name", value.name}, {"gateway_id", value.gatewayId}, {"reason", textJson(value.reason)}};
-    if (value.wrappedDate) result["wrapped_date"] = *value.wrappedDate;
-    return result;
-}
-GatewaySeizureEventData seizureValue(const Json &value, unsigned version, bool warning) {
-    fields(value, {"name", "gateway_id", "reason"}, warning && value.contains("wrapped_date") ? "wrapped_date" : nullptr);
-    GatewaySeizureEventData result{string(value.at("name")), signed32(value.at("gateway_id")), text(value.at("reason"), version)};
-    if (value.contains("wrapped_date") && !value.at("wrapped_date").is_null()) result.wrappedDate = unsigned32(value.at("wrapped_date"));
-    return result;
-}
-Json legalJson(const PersonLegalEventData &value, bool arrest) {
-    Json result{{"name", value.name}, {"reason", textJson(value.reason)}};
-    if (arrest) result["address"] = value.address ? Json(*value.address) : Json(nullptr);
-    if (value.wrappedDate) result["wrapped_date"] = *value.wrappedDate;
-    return result;
-}
-PersonLegalEventData legalValue(const Json &value, unsigned version, bool arrest, bool warning) {
-    fields(value, {"name", "reason"}, arrest ? "address" : nullptr,
-        warning && value.contains("wrapped_date") ? "wrapped_date" : nullptr);
-    PersonLegalEventData result{string(value.at("name")), text(value.at("reason"), version)};
-    if (arrest && !value.at("address").is_null()) result.address = boundedString(value.at("address"), 23);
-    if (value.contains("wrapped_date") && !value.at("wrapped_date").is_null())
-        result.wrappedDate = unsigned32(value.at("wrapped_date"));
-    return result;
-}
 Json newsTextJson(const SessionNewsText &value) {
     if (const auto *literal = std::get_if<std::string>(&value)) return *literal;
     return textJson(std::get<SessionText>(value));
@@ -1338,27 +1223,6 @@ SessionObituary obituaryValue(const Json &value, unsigned version) {
         signed32(value.at("money")), signed32(value.at("uplink")), signed32(value.at("neuromancer")),
         signed32(value.at("special_missions")), signed32(value.at("lives_ruined")), signed32(value.at("systems_destroyed")),
         signed32(value.at("high_security_hacks")), signed32(value.at("score")), boolean(value.at("demo")), boolean(value.at("warez"))};
-}
-Json robberyJson(const BankRobberyEventData &value) {
-    const auto &request = value.transfer;
-    return {{"source_bank", request.source.bank}, {"source_account", request.source.account},
-        {"destination_bank", request.destination.bank}, {"destination_account", request.destination.account},
-        {"amount", request.amount}, {"attempt_date", value.attemptDate}};
-}
-BankRobberyEventData robberyValue(const Json &value) {
-    fields(value, {"source_bank", "source_account", "destination_bank", "destination_account", "amount", "attempt_date"});
-    return {{{boundedString(value.at("source_bank"), 127), boundedString(value.at("source_account"), 127)},
-             {boundedString(value.at("destination_bank"), 127), boundedString(value.at("destination_account"), 127)},
-             signed32(value.at("amount"))}, unsigned32(value.at("attempt_date"))};
-}
-Json hardwareJson(const HardwareOrder &order) {
-    return {{"category", hardwareKindName(order.kind)}, {"amount", order.amount}, {"price", order.price}};
-}
-HardwareOrder hardwareValue(const Json &value, unsigned version) {
-    fields(value, {"category", "amount", "price"});
-    const auto kind = parseHardwareKind(string(value.at("category")));
-    require(kind != HardwareKind::Security || version >= 117);
-    return {kind, unsigned32(value.at("amount")), signed32(value.at("price"))};
 }
 constexpr unsigned gatewayNameBytesVersion = 145;
 constexpr unsigned gatewaySnapshotVersion = 146;
@@ -1417,22 +1281,6 @@ GatewayDefinition gatewaySnapshotValue(const Json &value, std::string_view name,
     return result;
 }
 
-Json exchangeJson(const GatewayExchange &order) {
-    Json result{{"definition", gatewayBytesJson(order.definition)}, {"cpus", order.maxCpus}, {"memory", order.maxMemory},
-        {"security", order.maxSecurity}, {"value", order.value}};
-    if (order.snapshot) result["definition_snapshot"] = gatewaySnapshotJson(*order.snapshot);
-    return result;
-}
-GatewayExchange exchangeValue(const Json &value, unsigned version) {
-    fields(value, {"definition", "cpus", "memory", "security", "value"},
-        version >= gatewaySnapshotVersion && value.contains("definition_snapshot") ? "definition_snapshot" : nullptr);
-    GatewayExchange result{gatewayBytesValue(value.at("definition"), version), unsigned32(value.at("cpus")),
-        unsigned32(value.at("memory")), unsigned32(value.at("security")), signed32(value.at("value"))};
-    if (value.contains("definition_snapshot"))
-        result.snapshot = gatewaySnapshotValue(value.at("definition_snapshot"), result.definition, version);
-    result.validate();
-    return result;
-}
 Json gatewayJson(const SessionGateway &gateway) {
     Json result{{"definition", gatewayBytesJson(gateway.definition)}, {"cpus", gateway.cpus}, {"modem", gateway.modem},
         {"memory", gateway.memory}, {"security", gateway.security}, {"upgrades", gateway.upgrades},
@@ -1467,119 +1315,6 @@ SessionGateway gatewayValue(const Json &gateway, unsigned version) {
     if (gateway.contains("definition_snapshot"))
         result.snapshot = gatewaySnapshotValue(gateway.at("definition_snapshot"), result.definition, version);
     if (gateway.contains("ready_exchange")) result.readyExchange = exchangeValue(gateway.at("ready_exchange"), version);
-    return result;
-}
-Json scheduleJson(const WorldSchedule &schedule) {
-    auto events = Json::array();
-    for (const auto &event : schedule.events) {
-        Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
-        if (event.agent) item["agent"] = *event.agent;
-        if (event.mission) item["mission"] = *event.mission;
-        if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
-        if (event.legal) item["legal"] = legalJson(*event.legal,
-            event.kind == WorldEventKind::Arrest || event.kind == WorldEventKind::ArrestWarning);
-        if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
-        if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
-        if (event.exchange) item["exchange"] = exchangeJson(*event.exchange);
-        if (event.plot) item["plot"] = {{"act", event.plot->act}, {"scene", event.plot->scene}};
-        events.push_back(std::move(item));
-    }
-    Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
-    if (schedule.missionDueEnabled) result["mission_due_enabled"] = *schedule.missionDueEnabled;
-    const auto pendingJson = [](const PlotSceneEvent &pending) {
-        return Json{{"date", pending.date}, {"sequence", pending.sequence}, {"act", pending.act}, {"scene", pending.scene}};
-    };
-    if (schedule.pendingPlots.size() == 1) {
-        result["pending_plot"] = pendingJson(schedule.pendingPlots.front());
-    } else if (!schedule.pendingPlots.empty()) {
-        auto pending = Json::array();
-        for (const auto &scene : schedule.pendingPlots) pending.push_back(pendingJson(scene));
-        result["pending_plots"] = std::move(pending);
-    }
-    return result;
-}
-WorldSchedule scheduleValue(const Json &value, unsigned version) {
-    fields(value, {"next_sequence", "events"}, version >= 48 && value.contains("mission_due_enabled") ? "mission_due_enabled" : nullptr,
-           version >= 95 && value.contains("pending_plot") ? "pending_plot" : nullptr,
-           version >= 114 && value.contains("pending_plots") ? "pending_plots" : nullptr);
-    require(value.at("next_sequence").is_number_unsigned());
-    WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
-        array(value.at("events"), [version](const Json &item) {
-            require(item.is_object() && item.contains("kind"));
-            const auto kind = string(item.at("kind"));
-            const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";
-            const bool arrest = kind == "arrest" || kind == "arrest-warning";
-            const bool shooting = kind == "shot-by-feds" || kind == "shot-by-feds-warning";
-            const bool legal = arrest || shooting;
-            const bool robbery = kind == "bank-robbery";
-            const bool hardware = kind == "hardware-warning" || kind == "hardware-install";
-            const bool plot = kind == "plot-scene";
-            const bool exchange = kind == "gateway-exchange";
-            const bool missionDeadline = kind == "mission-deadline";
-            fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
-                version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
-                version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
-                version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr,
-                version >= 143 && missionDeadline ? "mission" : nullptr);
-            std::optional<WorldEventKind> parsed;
-            for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
-                    WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
-                    WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt,
-                    WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
-                    WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
-                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
-                    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck,
-                    WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::PlotScene,
-                    WorldEventKind::GatewayExchange, WorldEventKind::MissionDeadline})
-                if (kind == worldEventKindName(candidate)) parsed = candidate;
-            require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
-                    (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
-                    (*parsed != WorldEventKind::MissionDueCheck || version >= 48) &&
-                    (*parsed != WorldEventKind::RecentHackCheck || version >= 81) &&
-                    (*parsed != WorldEventKind::MembershipFee || version >= 82) &&
-                    (*parsed != WorldEventKind::CompanyGrowth || version >= 84) &&
-                    ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
-                     version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
-                    (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
-                    (!missionDeadline || version >= 143) && item.at("sequence").is_number_unsigned());
-            std::optional<PlotScene> scene;
-            if (plot) {
-                const auto &payload = item.at("plot");
-                fields(payload, {"act", "scene"});
-                scene = PlotScene{unsigned32(payload.at("act")), unsigned32(payload.at("scene"))};
-            }
-            return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
-                *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
-                seizure ? std::optional(seizureValue(item.at("seizure"), version,
-                    *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
-                legal ? std::optional(legalValue(item.at("legal"), version, arrest,
-                    *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
-                robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
-                hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene,
-                exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt,
-                missionDeadline ? std::optional(unsigned32(item.at("mission"))) : std::nullopt};
-        }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
-    if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
-    const auto pendingValue = [](const Json &pending) {
-        fields(pending, {"date", "sequence", "act", "scene"});
-        require(pending.at("sequence").is_number_unsigned());
-        return PlotSceneEvent{unsigned32(pending.at("date")), pending.at("sequence").get<std::uint64_t>(),
-                              unsigned32(pending.at("act")), unsigned32(pending.at("scene"))};
-    };
-    if (value.contains("pending_plot")) {
-        require(!value.contains("pending_plots"));
-        const auto scene = pendingValue(value.at("pending_plot"));
-        require(version >= 98 || (scene.act == 1 && scene.scene == 2));
-        result.pendingPlots.push_back(scene);
-    } else if (value.contains("pending_plots")) {
-        result.pendingPlots = array(value.at("pending_plots"), pendingValue, 260);
-        require(result.pendingPlots.size() > 1);
-    }
-    const auto runnableScenes = std::ranges::count(result.events, WorldEventKind::PlotScene, &WorldEvent::kind);
-    require(version >= 114 || runnableScenes <= 1);
-    require(version >= 120 || result.pendingPlots.empty() || runnableScenes == 0);
-    require(version >= 138 || result.hasLegacyEventOrder());
-    result.validate();
     return result;
 }
 void appendCampaignFields(Json &result, const SessionState &state, unsigned version) {
@@ -1997,7 +1732,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     return result;
 }
 
-constexpr unsigned baseRecordVersion = 62;
+
 
 unsigned lanRecordVersion(const SessionState &value) {
     unsigned version = baseRecordVersion;
@@ -2201,26 +1936,6 @@ unsigned mailRecordVersion(const SessionState &value) {
     return version;
 }
 
-unsigned scheduleRecordVersion(const SessionState &value) {
-    if (!value.worldSchedule)
-        return baseRecordVersion;
-    const auto &schedule = *value.worldSchedule;
-    unsigned version = baseRecordVersion;
-    if (std::ranges::find(schedule.events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != schedule.events.end())
-        version = 81;
-    if (std::ranges::find(schedule.events, WorldEventKind::MembershipFee, &WorldEvent::kind) != schedule.events.end())
-        version = 82;
-    const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
-    if (runnableScenes || std::ranges::any_of(schedule.pendingPlots,
-            [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))
-        version = 98;
-    if (schedule.pendingPlots.size() > 1 || runnableScenes > 1) version = 114;
-    if (!schedule.pendingPlots.empty() && runnableScenes > 0) version = 120;
-    if (!schedule.hasLegacyEventOrder()) version = 138;
-    if (schedule.firstDeadline(WorldEventKind::MissionDeadline)) version = 143;
-    return version;
-}
-
 unsigned gatewayRecordVersion(const SessionState &value) {
     const bool pendingHardware = value.worldSchedule && std::ranges::any_of(value.worldSchedule->events,
         [](const auto &event) { return event.hardware.has_value(); });
@@ -2250,10 +1965,80 @@ unsigned minimumRecordVersion(const SessionState &value) {
     const unsigned randomVersion =
         std::holds_alternative<SessionRandomState::Linux>(value.randomSeed.value()) ? 140 : baseRecordVersion;
     return std::max({lanRecordVersion(value), worldRecordVersion(value), campaignRecordVersion(value),
-                     missionRecordVersion(value), mailRecordVersion(value), scheduleRecordVersion(value),
+                     missionRecordVersion(value), mailRecordVersion(value), scheduleRecordVersion(value.worldSchedule),
                      gatewayRecordVersion(value), randomVersion});
 }
 }
+namespace SessionRecordCodec {
+Json textJson(const SessionText &text) {
+    auto arguments = Json::object();
+    for (const auto &[key, value] : text.arguments) {
+        std::visit([&](const auto &item) {
+            using T = std::decay_t<decltype(item)>;
+            constexpr auto type = std::is_same_v<T, std::string> ? "string" : std::is_same_v<T, std::int64_t> ? "integer" : "number";
+            if constexpr (std::is_same_v<T, double>) require(std::isfinite(item));
+            auto &argument = arguments[key];
+            argument["type"] = type;
+            argument["value"] = item;
+        }, value);
+    }
+    auto references = Json::object();
+    for (const auto &[name, leaf] : text.references) references[name] = textJson(leaf);
+
+    Json result = Json::object();
+    result["behavior"] = text.behavior;
+    result["key"] = text.key;
+    result["arguments"] = std::move(arguments);
+    result["references"] = std::move(references);
+    return result;
+}
+SessionText text(const Json &value, unsigned version, bool leaf) {
+    fields(value, {"behavior", "key", "arguments"}, version >= 7 ? "references" : nullptr);
+    SessionText result{string(value.at("behavior")), string(value.at("key")), {}};
+    const auto &arguments = value.at("arguments");
+    require(arguments.is_object() && arguments.size() <= 64);
+    for (const auto &[key, item] : arguments.items()) {
+        require(!key.empty() && key.size() <= 255 && key.find('\0') == key.npos);
+        fields(item, {"type", "value"});
+        const auto type = string(item.at("type"));
+        const auto &argument = item.at("value");
+        if (type == "string") result.arguments.emplace(key, string(argument));
+        else if (type == "integer") result.arguments.emplace(key, signed64(argument));
+        else if (type == "number") {
+            require(argument.is_number_float() && std::isfinite(argument.get<double>()));
+            result.arguments.emplace(key, argument.get<double>());
+        } else fail();
+    }
+    if (version >= 7) {
+        const auto &references = value.at("references");
+        require(references.is_object() && references.size() + result.arguments.size() <= 64 &&
+            (!leaf || references.empty()));
+        for (const auto &[name, reference] : references.items()) {
+            require(!name.empty() && name.size() <= 64 && !result.arguments.contains(name));
+            result.references.emplace(name, text(reference, version, true));
+        }
+    }
+    return result;
+}
+
+Json exchangeJson(const GatewayExchange &order) {
+    Json result{{"definition", gatewayBytesJson(order.definition)}, {"cpus", order.maxCpus}, {"memory", order.maxMemory},
+        {"security", order.maxSecurity}, {"value", order.value}};
+    if (order.snapshot) result["definition_snapshot"] = gatewaySnapshotJson(*order.snapshot);
+    return result;
+}
+GatewayExchange exchangeValue(const Json &value, unsigned version) {
+    fields(value, {"definition", "cpus", "memory", "security", "value"},
+        version >= gatewaySnapshotVersion && value.contains("definition_snapshot") ? "definition_snapshot" : nullptr);
+    GatewayExchange result{gatewayBytesValue(value.at("definition"), version), unsigned32(value.at("cpus")),
+        unsigned32(value.at("memory")), unsigned32(value.at("security")), signed32(value.at("value"))};
+    if (value.contains("definition_snapshot"))
+        result.snapshot = gatewaySnapshotValue(value.at("definition_snapshot"), result.definition, version);
+    result.validate();
+    return result;
+}
+} // namespace SessionRecordCodec
+
 const char *sessionRecordCode(SessionRecordCode code) {
     switch (code) {
         case SessionRecordCode::UnsupportedFormat: return "unsupported-format";

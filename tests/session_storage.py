@@ -1501,7 +1501,7 @@ class SessionStorage(unittest.TestCase):
         legacy['state']['world_schedule']['events'] = events
         self.write(0, 17, legacy)
         self.invoke(packs=packs, error='invalid-fields', readonly=True)
-        future = copy.deepcopy(body); future['version'] = 72
+        future = copy.deepcopy(body); future['version'] = 2**32
         self.write(0, 17, future)
         self.invoke(packs=packs, error='version', readonly=True)
         full = copy.deepcopy(body)
