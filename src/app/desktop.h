@@ -310,6 +310,8 @@ private:
     void installComposer(const MailReplyRequest *reply = nullptr);
     void installLayout(bool open);
     void consume(std::uint32_t now);
+    template <typename Page>
+    void consumeMenuRequest(RemoteMenuReturn action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
@@ -396,6 +398,16 @@ private:
             auto result = std::move(*page);
             reset();
             return result;
+        }
+        struct MenuRequest {
+            std::optional<std::string> error;
+            bool back = false;
+        };
+        template <typename Page>
+        MenuRequest takeMenuRequest() {
+            if (auto *page = get<Page>())
+                return {page->takeError(), page->takeMenuRequest()};
+            return {};
         }
         void reset();
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }

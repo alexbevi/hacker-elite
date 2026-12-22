@@ -3370,6 +3370,16 @@ void Desktop::Gateway::draw() const {
             desktop._gatewayPainter.draw(part);
     }
 }
+template <typename Page>
+void Desktop::consumeMenuRequest(RemoteMenuReturn action, std::string_view component, bool &failure, std::uint32_t now) {
+    const auto pending = _remotePage.takeMenuRequest<Page>();
+    if (pending.error) {
+        record(component, *pending.error);
+        failure = true;
+    }
+    if (pending.back)
+        request(action, now);
+}
 void Desktop::consume(std::uint32_t now) {
     if (auto *voice = _remotePage.get<VoiceAnalysisPage>(); voice && voice->takeAccessRequest())
         request(VoiceAccess{}, now);
@@ -3399,20 +3409,8 @@ void Desktop::consume(std::uint32_t now) {
             _buttons.resetInteraction();
         }
     }
-    if (auto *hardwareMarket = _remotePage.get<HardwareMarketPage>()) {
-        if (auto error = hardwareMarket->takeError()) {
-            record("desktop.hardware-market", *error);
-            _marketFailure = true;
-        }
-        if (hardwareMarket->takeMenuRequest()) request(RemoteMenuReturn::HardwareMarket, now);
-    }
-    if (auto *gateways = _remotePage.get<GatewayCataloguePage>()) {
-        if (auto error = gateways->takeError()) {
-            record("desktop.gateway-catalogue", *error);
-            _gatewayCatalogueFailure = true;
-        }
-        if (gateways->takeMenuRequest()) request(RemoteMenuReturn::GatewayCatalogue, now);
-    }
+    consumeMenuRequest<HardwareMarketPage>(RemoteMenuReturn::HardwareMarket, "desktop.hardware-market", _marketFailure, now);
+    consumeMenuRequest<GatewayCataloguePage>(RemoteMenuReturn::GatewayCatalogue, "desktop.gateway-catalogue", _gatewayCatalogueFailure, now);
     if (auto *help = _remotePage.get<HelpPage>()) {
         if (auto error = help->takeError()) { record("desktop.help", *error); _helpFailure = true; }
         if (auto mail = help->takeMailRequest()) {
@@ -3425,13 +3423,7 @@ void Desktop::consume(std::uint32_t now) {
         }
         if (help->takeMenuRequest()) request(RemoteMenuReturn::Help, now);
     }
-    if (auto *news = _remotePage.get<NewsPage>()) {
-        if (auto error = news->takeError()) {
-            record("desktop.news", *error);
-            _newsFailure = true;
-        }
-        if (news->takeMenuRequest()) request(RemoteMenuReturn::News, now);
-    }
+    consumeMenuRequest<NewsPage>(RemoteMenuReturn::News, "desktop.news", _newsFailure, now);
     if (auto *board = _remotePage.get<MissionBoardPage>()) {
         if (auto id = board->takeAcceptRequest()) {
             board->accept(*id, [this](SessionMissionAdmission &admission) {
@@ -3469,14 +3461,8 @@ void Desktop::consume(std::uint32_t now) {
             request(records->kind() == PersonRecordKind::Academic ? RemoteMenuReturn::Academic :
                                                                     RemoteMenuReturn::SocialSecurity, now);
     }
-    if (auto *hostRecords = _remotePage.get<HostRecordPage>()) {
-        if (auto error=hostRecords->takeError()) { record("desktop.host-records",*error); _fileFailure=true; }
-        if (hostRecords->takeMenuRequest()) request(RemoteMenuReturn::HostRecords, now);
-    }
-    if (auto *stockQuotes = _remotePage.get<StockMarketPage>()) {
-        if (auto error = stockQuotes->takeError()) { record("desktop.stock-market", *error); _fileFailure = true; }
-        if (stockQuotes->takeMenuRequest()) request(RemoteMenuReturn::StockQuotes, now);
-    }
+    consumeMenuRequest<HostRecordPage>(RemoteMenuReturn::HostRecords, "desktop.host-records", _fileFailure, now);
+    consumeMenuRequest<StockMarketPage>(RemoteMenuReturn::StockQuotes, "desktop.stock-market", _fileFailure, now);
     if (auto *registration = _remotePage.get<AccountRegistrationPage>())
         if (const auto action = registration->takeRequest())
             request(*action, now);
@@ -3503,20 +3489,8 @@ void Desktop::consume(std::uint32_t now) {
                 request(RemoteMenuReturn::Logs, now);
         }
     }
-    if (auto *files = _remotePage.get<FileServerPage>()) {
-        if (auto error = files->takeError()) {
-            record("desktop.file-server", *error);
-            _fileFailure = true;
-        }
-        if (files->takeMenuRequest()) request(RemoteMenuReturn::Files, now);
-    }
-    if (auto *market = _remotePage.get<SoftwareMarketPage>()) {
-        if (auto error=market->takeError()) {
-            record("desktop.software-market",*error);
-            _marketFailure=true;
-        }
-        if (market->takeMenuRequest()) request(RemoteMenuReturn::SoftwareMarket, now);
-    }
+    consumeMenuRequest<FileServerPage>(RemoteMenuReturn::Files, "desktop.file-server", _fileFailure, now);
+    consumeMenuRequest<SoftwareMarketPage>(RemoteMenuReturn::SoftwareMarket, "desktop.software-market", _marketFailure, now);
     if (auto *menu = computer()) {
         if (auto error = menu->takeError())
             record("desktop.remote-computer", *error);
