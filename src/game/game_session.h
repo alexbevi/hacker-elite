@@ -877,6 +877,7 @@ private:
                                     ScriptCancellation cancellation, const TerminalSessionOpening *terminal);
     friend class SessionMailSend;
     friend class SessionPersonalMailCancel;
+    friend class SessionBankTransfer;
     enum class PublicationAccess { Session, Connection };
     struct PublicationScope {
         const GameSession *owner;

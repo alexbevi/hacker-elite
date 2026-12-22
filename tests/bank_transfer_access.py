@@ -8,11 +8,12 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import gameplay_pack, no_offers
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
+    no_offers(root, model)
     for name, source in {
         'allow': 'return {permits=function() return "allowed" end}',
         'deny': 'return {permits=function() return "access-denied" end}',

@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import message, write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import gameplay_pack, no_offers
 from public_service_entry import prepare as public_assets
 from tiff_probe import tiff
 
@@ -26,16 +26,7 @@ def fixtures(root, base):
     for suffix in ['', '_h', '_c']:
         (root / f'graphics/close{suffix}.tif').write_bytes(tiff(13,13,3,bytes([30,60,90])*169))
     model=json.loads((base/'manifest.json').read_text())
-    # The two-person page fixture does not populate every bank for mission generation.
-    folder=root/'no-offers'
-    pack=gameplay_pack(folder);pack['dependencies']={'org.hackerelite.base':model['version']}
-    pack['id']='org.example.customer-offers'
-    pack['requires'].append('mission-generation-v15')
-    d=copy.deepcopy(model['behaviors']['missions.generate']);d['script']='scripts/flow.lua'
-    pack['behaviors']={'generation':d}
-    pack['replacements']={'org.hackerelite.base:missions.generate':'generation'}
-    (folder/'scripts/flow.lua').write_text('return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=function() return nil end, generate=function() return nil end, next_deadline=function(date) return date+3600 end}')
-    write_json(folder/'manifest.json',pack)
+    no_offers(root, model)
     rule='''return {initialize=function(n,initial)
 host.world();host.reference_current()
 local t="org.hackerelite.base:world.population.identity"

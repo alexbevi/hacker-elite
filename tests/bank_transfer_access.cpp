@@ -88,8 +88,8 @@ void outcome(Fixture &fixture, const BankTransferRequest &input, Outcome expecte
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restore) {
     IcuData icu(data);
-    const auto content = ContentSet::load({base}, &icu);
-    const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / name}, &icu); };
+    const auto content = ContentSet::load({base, root / "no-offers"}, &icu);
+    const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / "no-offers", root / name}, &icu); };
     if (restore) {
         const auto changed = selected("deny");
         const OnboardingProfile profile{{"Agent", "transfer-session-private-key"}, {3, true},
@@ -111,7 +111,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Restart lost transferred balances");
         const auto &entry = state.findFinancialBank(request.source.bank)->find(request.source.number)->value;
         const auto &logs = std::get<OwnedFinancialAccount>(entry).logs.entries();
-        require(logs.size() == 1 && logs.back().original && logs.back().original->owner == "Agent" &&
+        require(logs.size() == 1 && logs.back().original && logs.back().original->owner == "PLAYER" &&
                     logs.back().original == logs.back().visible,
                 "Restart lost the actual Player's original evidence");
         auto opening = prepareSession(storage, changed, profile, {});

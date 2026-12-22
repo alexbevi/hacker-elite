@@ -310,6 +310,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             auto declined = f.game.prepareLoanRepayment(*account, 120, content);
             require(declined.outcome() == SessionBankTransferOutcome::Refused && !declined.state(),
                     "Custom refusal fell back to the default repayment rule");
+            f.game.commitBankTransfer(declined, content);
+            bool rejected = false;
+            try { f.game.commitBankTransfer(declined, content); }
+            catch (const std::logic_error &) { rejected = true; }
+            require(rejected, "A consumed refusal could be committed again");
         } else {
             bool failed = false;
             try {

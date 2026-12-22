@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import copy
+
 from catalog_fixture import message, write_json
 
 SOURCE = "-- Original fixture é\nreturn {run=function(x) return x+1 end}\n"
@@ -50,3 +52,24 @@ def gameplay_pack(root):
         },
     )
     return manifest
+
+
+def no_offers(root, model):
+    """Keep small worlds from generating offers that require banks they lack."""
+    folder = root / "no-offers"
+    pack = gameplay_pack(folder)
+    pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+    pack["id"] = "org.example.customer-offers"
+    pack["requires"].append("mission-generation-v15")
+    declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
+    declaration["script"] = "scripts/flow.lua"
+    pack["behaviors"] = {"generation": declaration}
+    pack["replacements"] = {"org.hackerelite.base:missions.generate": "generation"}
+    (folder / "scripts/flow.lua").write_text(
+        'return {file_completed=function()return "declined" end,'
+        'money_transferred=function() return "declined" end,'
+        'computer_hacked=function() return "declined" end,'
+        'initialize=function() return nil end, generate=function() return nil end,'
+        'next_deadline=function(date) return date+3600 end}'
+    )
+    write_json(folder / "manifest.json", pack)
