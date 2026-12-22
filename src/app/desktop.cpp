@@ -4246,6 +4246,10 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     result.insert(result.end(), std::make_move_iterator(_taskSounds.begin()),
                   std::make_move_iterator(_taskSounds.end()));
     _taskSounds.clear();
+    if (auto *service = publicService()) {
+        auto commands = service->takeSoundCommands();
+        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
+    }
     if (auto *phone = _remotePage.get<VoicePhonePage>()) {
         auto commands = phone->takeSoundCommands();
         result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));

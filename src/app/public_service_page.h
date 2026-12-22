@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/public_server_controls.h"
 
@@ -62,6 +63,7 @@ public:
     bool animating() const;
     std::optional<PublicServiceRequest> takeRequest();
     std::optional<std::string> takeError();
+    std::vector<SoundCommand> takeSoundCommands();
     void showMessage(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now);
     const std::vector<std::shared_ptr<Button>> &registrations() const;
 private:

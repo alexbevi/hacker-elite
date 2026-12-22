@@ -86,7 +86,12 @@ struct PublicServicePage::State {
             {192, 260}, {390, 226}, {650, 226}, {808, 260},
             {192, 460}, {390, 500}, {650, 500}, {808, 460}
         }};
-        std::array<std::optional<std::uint32_t>, positions.size()> pulses;
+        struct Pulse {
+            std::size_t node;
+            std::uint32_t startedAt;
+        };
+        std::vector<Pulse> pulses;
+        std::size_t pendingSounds = 0;
         std::array<std::shared_ptr<Button>, positions.size()> nodes;
         std::shared_ptr<Button> close;
     };
@@ -527,8 +532,10 @@ struct PublicServicePage::State {
                 prepareRemoteText(shared.data, shared.assets->fonts, key, RemoteTextStyle::Button, rect, false));
             pointerFeedback(button);
             button->on(PointerAction::Up, [weak=self, i](Button &) {
-                if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
-                    s->simulation->pulses[i] = s->now;
+                const auto s = weak.lock();
+                if (!s || !s->live() || !s->simulation || s->controls.messages().visible()) return;
+                s->simulation->pulses.push_back({i, s->now});
+                ++s->simulation->pendingSounds;
             });
             simulation->nodes[i] = std::move(button);
         }
@@ -583,15 +590,16 @@ struct PublicServicePage::State {
             backgrounds.button(caption.bounds, buttons.state(button));
             painter.draw(caption);
         };
-        for (std::size_t i = 0; i < simulation->nodes.size(); ++i) {
+        for (std::size_t i = 0; i < simulation->nodes.size(); ++i)
             paintButton(text[2 + i], simulation->nodes[i]);
-            if (const auto start = simulation->pulses[i]) {
-                const float scale = static_cast<float>(now - *start) / pulseDuration;
+        if (!simulation->pulses.empty()) {
+            check(SDL_SetRenderClipRect(&renderer, nullptr));
+            check(SDL_SetRenderDrawColor(&renderer, 114, 219, 176, 255));
+            for (const auto &event : simulation->pulses) {
+                const float scale = static_cast<float>(now - event.startedAt) / pulseDuration;
                 const float width = 54 + scale * 65, height = 38 + scale * 65;
-                const auto [x, y] = Simulation::positions[i];
+                const auto [x, y] = Simulation::positions[event.node];
                 const SDL_FRect pulse{x - width / 2, y - height / 2, width, height};
-                check(SDL_SetRenderClipRect(&renderer, nullptr));
-                check(SDL_SetRenderDrawColor(&renderer, 114, 219, 176, 255));
                 check(SDL_RenderRect(&renderer, &pulse));
             }
         }
@@ -1613,8 +1621,9 @@ void PublicServicePage::update(std::uint32_t now) {
             return;
         }
         if (s.simulation) {
-            for (auto &pulse : s.simulation->pulses)
-                if (pulse && now - *pulse >= State::pulseDuration) pulse.reset();
+            std::erase_if(s.simulation->pulses, [now](const auto &pulse) {
+                return now - pulse.startedAt >= State::pulseDuration;
+            });
             return;
         }
         s.refreshLan();
@@ -1649,13 +1658,20 @@ bool PublicServicePage::animating() const {
     const auto *page = s.nodeStatusPage();
     return s.live() && ((s.reveal && s.reveal->active()) ||
         (s.launcher && s.launcher->reveal.active()) ||
-        (s.simulation && std::ranges::any_of(s.simulation->pulses, [](const auto &pulse) { return pulse.has_value(); })) ||
+        (s.simulation && !s.simulation->pulses.empty()) ||
         (s.lan && s.lan->preview && s.lan->preview->reveal.active()) ||
         (s.lan && s.lan->transmitter && !s.lan->transmitter->signalDeadlines.empty()) ||
         (page && !s.lan->parked && page->reveal && page->reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
 }
 std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
     const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
+}
+std::vector<SoundCommand> PublicServicePage::takeSoundCommands() {
+    auto &s = *_state;
+    if (!s.live() || !s.simulation || s.simulation->pendingSounds == 0) return {};
+    std::vector<SoundCommand> result(s.simulation->pendingSounds, PlaySound{"sounds/zap.wav", .25f});
+    s.simulation->pendingSounds = 0;
+    return result;
 }
 bool PublicServicePage::isTopic() const { return _state->topicPage(); }
 bool PublicServicePage::isPersonalMail() const { return _state->personalMailPage(); }

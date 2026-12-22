@@ -2254,8 +2254,43 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
                 "The exercise began with the wrong saved progress");
         const auto previousNews = *state->news;
         t.click("protovision_simulation_open");
+        constexpr auto node = "protovision_simulation_node 0";
+        const auto takeZaps = [&] {
+            return std::ranges::count_if(t.desktop.takeSoundCommands(), [](const SoundCommand &command) {
+                const auto *sound = std::get_if<PlaySound>(&command);
+                return sound && sound->resource == "sounds/zap.wav";
+            });
+        };
+        const auto pulseEdges = [&] {
+            t.desktop.draw();
+            const SDL_Rect bounds = t.button(node)->bounds;
+            const SDL_Rect sample{bounds.x + bounds.w / 2, bounds.y - 35, 1, 35};
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(&renderer, &sample), SDL_DestroySurface);
+            check(bool(pixels));
+            int edges = 0;
+            for (int y = 0; y < pixels->h; ++y) {
+                std::uint8_t red, green, blue, alpha;
+                check(SDL_ReadSurfacePixel(pixels.get(), 0, y, &red, &green, &blue, &alpha));
+                if (red == 114 && green == 219 && blue == 176) ++edges;
+            }
+            return edges;
+        };
+        takeZaps();
+        require(pulseEdges() == 0, "A new exercise carried over a practice pulse");
+        t.click(node);
+        t.wait(2);
+        t.click(node);
+        t.wait(2);
+        require(takeZaps() == 2 && takeZaps() == 0 && pulseEdges() == 2,
+                "Repeated clicks did not produce independent pulses and one zap each");
+        t.wait(8);
+        require(pulseEdges() == 1, "The older practice pulse did not expire independently");
+        t.wait(1);
+        require(pulseEdges() == 0, "The remaining practice pulse did not expire");
         for (int i = 0; i < 8; ++i)
             t.click("protovision_simulation_node " + std::to_string(i));
+        require(takeZaps() == 8, "Clicking every practice node did not produce one zap per node");
         if (checkpoint == SimulationTest::Standard)
             desktopCapture(renderer, t, root / "protovision-simulation-entry.bmp");
         t.key(SDLK_RETURN); t.wait(2);
@@ -2268,6 +2303,8 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
             require(t.desktop.takeError().has_value() && t.desktop.messages().visible() &&
                         t.desktop.buttons().get("protovision_simulation_close") && f.record() == beforeExercise,
                     "A failing native completion rule published an effect or retired the exercise");
+            t.desktop.buttons().activate(node);
+            require(takeZaps() == 0, "A modal accepted a practice signal underneath it");
             return;
         }
         t.click("protovision_simulation_close");

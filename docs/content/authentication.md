@@ -773,7 +773,8 @@ The first row opens the briefing with a five-second caption reveal. The second
 shows the clue about the unlisted Introversion site without displaying its
 address. Both pages return to the same menu by click or Return. The briefing
 reveals the exercise launcher over the following second. The exercise uses an
-original eight-node signal grid. Selecting a node starts a transient pulse.
+original eight-node signal grid. Each accepted click starts its own
+1,200 ms pulse and requests a cue. Multiple pulses on one node can overlap.
 Return leaves the exercise open.
 
 Close evaluates the selected stateless `world.protovision-completion` rule.

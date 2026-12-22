@@ -261,8 +261,11 @@ dispatches those generic types to separate game controllers.
 `PlotGenerator::PlayerCompletedSpecialMission` `0x08143f20` reads that bit
 from its own `+0x270` field at World `+0x64`. `CompanyUplink::CreateNews`
 `0x08103730` stamps an unset article date with the current world date and
-prepends the article. The map marker callback appends to the screen's own
-presentation list. It does not mark the special mission complete.
+prepends the article. In Linux x86 revision `1792877132011:0c9fe5fc:47`,
+the marker callback allocates and timestamps an event before appending it
+to the screen's presentation list. Repeated clicks on one marker each add an event and
+request `sounds/zap.wav` through the mounted resource system. A click
+does not mark the special mission complete.
 
 `PlotGenerator::GetSpecialMissionsCompleted` `0x08143f40` returns the complete
 mask. `GameObituary::Evaluate` `0x0805c430` copies it to the obituary. The
@@ -272,7 +275,8 @@ The close callback supplies headline and details without changing those fields.
 The [standalone game server](../content/authentication.md#protovision-game-server)
 routes the saved difficulty −1 challenge through the shared password controller.
 The briefing, hints, and the exercise use original captions and an abstract
-signal grid. The grid pulses use the UI clock and consume no session RNG.
+signal grid. Each click starts a separate 1,200 ms pulse on the UI clock
+and requests the mounted cue. The pulses consume no session RNG.
 Completion sets bit 11 in the existing saved mask and prepends the dated news
 recipe with the checked disconnect. The default rule preserves the native
 first-close condition. A selected replacement can decline completion.
