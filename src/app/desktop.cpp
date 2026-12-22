@@ -367,10 +367,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
                     installCompanyContacts(now, CompanyContactRole::Administrator);
                     break;
                 }
-            } else if (_effect == Effect::Public) {
-                const auto page = std::holds_alternative<GatewayAction>(navigation)
-                    ? PublicNavigation::Menu : std::get<PublicNavigation>(navigation);
-                installPublic(page, now);
             } else if (_effect == Effect::BankPage) {
                 installBankPage(std::get<BankAction>(navigation), now);
             } else if (_effect == Effect::Dial) {
@@ -428,7 +424,8 @@ void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
             _effect = Effect::Gateway;
         } else if (_reconnectRecoveredGateway && gateway->kind == GatewayKind::Upgrade &&
                    _session->state()->connected) {
-            _effect = Effect::Public;
+            prepareNavigationPublication();
+            installPublic(PublicNavigation::Menu, _now);
         } else if (gateway->kind == GatewayKind::Login || gateway->kind == GatewayKind::Disconnected ||
                    gateway->messageScreen) {
             prepareLinks();
@@ -448,7 +445,8 @@ void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
     case PublicNavigation::Menu:
     case PublicNavigation::Membership:
     case PublicNavigation::Registration:
-        _effect = Effect::Public;
+        prepareNavigationPublication();
+        installPublic(action, _now);
         return;
     case PublicNavigation::SubmitRegistration:
         if (const auto *page = publicPage(); page && page->registration) {

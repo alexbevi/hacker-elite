@@ -160,7 +160,6 @@ private:
         Records,
         StockQuotes,
         AccountRegistration,
-        Public,
         PublicService,
         StockInformation,
         RemoteLinks,
