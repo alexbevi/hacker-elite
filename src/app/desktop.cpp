@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
 #include "ui/caption_reveal.h"
@@ -1904,20 +1905,13 @@ void Desktop::ActiveRemotePage::update(std::uint32_t now) {
             pageTarget(page)->update();
     }, _page);
 }
-Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now) {
-    return std::visit([&](const auto &page) {
-        using Page = std::decay_t<decltype(page)>;
-        if constexpr (std::is_same_v<Page, std::unique_ptr<CriminalRecordPage>>)
-            return page->event(event, now) ? EventResult::HandledWithTaskRefresh : EventResult::Unhandled;
-        else if constexpr (std::is_same_v<Page, std::unique_ptr<PasswordScreenPage>> ||
-                           std::is_same_v<Page, std::unique_ptr<RemoteComputerPage>> ||
-                           std::is_same_v<Page, std::unique_ptr<PublicServicePage>>)
-            return EventResult::Unhandled;
-        else if constexpr (requires { pageTarget(page)->event(event, now); })
-            return pageTarget(page)->event(event, now) ? EventResult::Handled : EventResult::Unhandled;
-        else
-            return EventResult::Unhandled;
-    }, _page);
+Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(const SDL_Event &event, std::uint32_t now) {
+    auto *page = dynamic_cast<RemotePageInput *>(presentation<PanePresentation>(_page));
+    if (!page)
+        return EventResult::Unhandled;
+
+    const auto handled = get<CriminalRecordPage>() ? EventResult::HandledWithTaskRefresh : EventResult::Handled;
+    return page->event(event, now) ? handled : EventResult::Unhandled;
 }
 bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t now, bool enter, bool running, bool modal) {
     if (auto *links = controller<LinksPage>())
@@ -3716,7 +3710,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             return;
         }
     using RemoteEvent = ActiveRemotePage::EventResult;
-    const auto remoteEvent = _remotePage.event(event, now);
+    const auto remoteEvent = _remotePage.earlyEvent(event, now);
     if (remoteEvent != RemoteEvent::Unhandled) {
         consume(now);
         if (remoteEvent == RemoteEvent::HandledWithTaskRefresh)

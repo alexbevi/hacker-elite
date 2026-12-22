@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/remote_page_input.h"
 #include "game/game_session.h"
 #include "ui/public_server_controls.h"
-#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class CompanyContactPage final : public PanePresentation {
+class CompanyContactPage final : public RemotePageInput {
 public:
     enum class Request { Back, DirectorPhone, AdministratorPhone };
     struct AddButtons { std::array<bool, 2> visible; };
@@ -19,7 +19,7 @@ public:
     CompanyContactPage &operator=(const CompanyContactPage &) = delete;
     void start() noexcept;
     bool current() const;
-    bool event(const SDL_Event &event, std::uint32_t now);
+    bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;
     std::optional<Request> takeRequest();

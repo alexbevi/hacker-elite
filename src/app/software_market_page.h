@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/remote_page_input.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
 #include <functional>
-#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class SoftwareMarketPage final : public PanePresentation {
+class SoftwareMarketPage final : public RemotePageInput {
   public:
     // Shared services, renderer and stable session outlive this embedded page.
     SoftwareMarketPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -21,7 +21,7 @@ class SoftwareMarketPage final : public PanePresentation {
     void start() noexcept;
     // Observe scrollbar grabs before Desktop dispatches shared controls once.
     // True consumes Escape, which requests return to the current host's menu.
-    bool event(const SDL_Event &event, std::uint32_t now);
+    bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;

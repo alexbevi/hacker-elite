@@ -2,13 +2,13 @@
 #pragma once
 #include "game/session_command.h"
 #include "app/catalog_login_options.h"
+#include "app/remote_page_input.h"
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
-#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class HelpPage final : public PanePresentation {
+class HelpPage final : public RemotePageInput {
   public:
     enum class Kind { Root, Menu, Document };
     // Shared services, renderer and session outlive this embedded page tree.
@@ -18,7 +18,7 @@ class HelpPage final : public PanePresentation {
     HelpPage(const HelpPage &) = delete;
     HelpPage &operator=(const HelpPage &) = delete;
     void start() noexcept;
-    bool event(const SDL_Event &event, std::uint32_t now);
+    bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;

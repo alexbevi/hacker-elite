@@ -96,6 +96,9 @@ Desktop's [active remote page](src/app/desktop.h) owns its view and controls.
 It shares the [presentation interface](src/ui/pane_presentation.h) with the
 active local pane for drawing, control snapshots and animation. Each slot
 retains typed access for its navigation requests and other specific operations.
+[Early remote input](src/app/remote_page_input.h) runs before form dispatch.
+Desktop routes password, computer and public-service input in their own phases
+so modal priority and task refresh stay with the event loop.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. A handler that changes pages must look up the active page
