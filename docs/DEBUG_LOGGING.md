@@ -1,8 +1,5 @@
 # Debug logging
 
-Implemented, 2026-11-13. The core, CLI, Lua bridge and initial component sites
-are complete. Git retains the completed instrumentation checklist.
-
 Debug output is off by default. Numeric verbosity is cumulative, from 1 through
 5. It is independent of error severity; essential errors remain visible when
 debugging is off.

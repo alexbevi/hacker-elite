@@ -4,11 +4,8 @@
 
 ## Script debug logging
 
-Runtime org.hackerelite.lua-5.5.1.v124 adds the common host function
-`host.debug(component, level, message) -> nil`. Packs using it declare
-`debug-log-v1` alongside `behaviors-v1`. Base 0.125.0 declares this capability;
-exact test/replacement dependencies advance with it. There is no new behavior,
-export or saved field.
+To call `host.debug(component, level, message) -> nil`, declare
+`debug-log-v1` alongside `behaviors-v1`.
 
 Component is a name from [the central registry](../../src/debug/components.def).
 The tracing component is accepted from runtime org.hackerelite.lua-5.5.1.v170

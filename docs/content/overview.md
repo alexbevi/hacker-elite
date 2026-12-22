@@ -29,12 +29,11 @@ lists active exports, host capabilities, state and test fixtures. The
 Development verification follows the [local macOS policy](../../ARCHITECTURE.md#development-verification).
 [Saves and compatibility](sessions.md#saves-and-compatibility) defines restore policy.
 
-Provider-owned persistent state remains unsupported. The required bounded
-[recurring gameplay acceptance](../evidence/recurring-interest.md) now passes locally
-for native-backed loan interest and a custom cap through the same public API.
-Canonical loan/deadline state survives session/process restarts, and existing
-bank/mail UI displays the consequences. This does not support arbitrary stateful
-providers or establish physical-input, audible or full native gameplay parity.
+Campaign rules can persist [bounded pack-owned data](sessions.md#pack-owned-campaign-state).
+The [script boundary](../script-boundary.md#extension-and-persistence-contracts)
+defines the separate limits on persisting Lua VM state. The
+[loan-interest replay](../evidence/recurring-interest.md) records the local
+default and custom save/reload checks.
 
 ## Document ownership
 

@@ -1015,8 +1015,8 @@ not supply generation, admission, console commands or offline recovery.
 Mail-parent or host changes also select world-mail-contract, session-mail-contract,
 trace-user-mail-contract, account-change-mail-contract and
 mission-reward-balance-contract for retained claim/reward consumers.
-The new feature/export/host surface selects gameplay-pack-contract; English
-text selects base-catalog-contract. No save wire field changes in this slice.
+Changes to feature, export or host surfaces select `gameplay-pack-contract`.
+Changes to English text select `base-catalog-contract`.
 
 
 ## Revelation observations in saves
@@ -1043,7 +1043,7 @@ also select world-population-contract, social-security-world-contract,
 criminal-world-contract, financial-world-contract, person-factory-contract,
 file-server-factory-contract and internal-services-factory-contract. Existing
 copied-script replacements in public-service-entry-contract and ALL birth checks
-must declare the new feature. Gameplay-pack-contract owns feature admission.
+must declare the new feature. `gameplay-pack-contract` owns feature admission.
 These checks establish birth observations and retained RNG, not infection,
 offline recovery, destruction news or plot completion.
 
@@ -1066,7 +1066,7 @@ to its mapped driver command to check the Player connection and grant through
 shutdown and recovery. Carry the unchanged running
 paths with security-reset-contract, session-security-reset-contract,
 security-reset-schedule-contract, trace-breach-contract and all-deletion-news-contract.
-Gameplay-pack-contract checks feature admission. Base-catalog-contract checks
+`gameplay-pack-contract` checks feature admission. `base-catalog-contract` checks
 the English recipes. The recovery checks use synthetic worlds and selected
 rules. Built-in campaign disinfection outcomes remain open.
 
@@ -1077,5 +1077,5 @@ log entries have been staged. Its modem case keeps the dial-up route when the
 physical computer goes offline. The transmission cases cover duplicate draws,
 counted resistance, custom decline and rollback, and publication of a computer
 born from an empty pool. The outbreak fixture checks selected news, scheduling
-and RNG, including rollback after a late error. Session-record-contract checks
+and RNG, including rollback after a late error. `session-record-contract` checks
 infection dates, known and unknown attempt totals, and malformed records.

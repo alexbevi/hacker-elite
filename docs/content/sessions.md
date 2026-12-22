@@ -1707,15 +1707,14 @@ private queue.
 
 ## Implemented M9a3 session creation
 
-Historical initialization host inventory. [T7a2](files.md#gateway-file-bank-contract)
-replaces software with gateway_file; T7a3 adds initialize_files under
-session-initialize-v3. [T10b4b](mail.md#raw-sender-facts) adds the current v4 sender query.
-
-Base 0.20.0/runtime v20 add gateway-locations-v1 and session-initialize-v1. Each
-requires behaviors-v1. Base state schemas are null; locals are transient and the
-engine owns the produced values. API 1, Lua/numeric patches, HEONBD01 and pinned
-dependencies stay fixed. The new behaviors/hosts change gameplay identity, so older
-checkpoints require explicit migration. Current examples/fixtures pin base 0.21.0.
+The initialized session owns values produced by the selected rules. The host
+inventory below starts with the original creation phases. Later phases add
+[gateway files](files.md#gateway-file-bank-contract),
+[raw senders](mail.md#raw-sender-facts) and [opening delivery](#opening-delivery).
+For replacements, use the active
+[base manifest](../../packs/org.hackerelite.base/manifest.json) for the feature
+and export declarations, and [save compatibility](#saves-and-compatibility) for
+restore policy.
 
 `org.hackerelite.base:world.gateway-locations` exports exactly
 `coordinate(index: integer, defcon: boolean, axis: string) -> integer`.
@@ -1931,18 +1930,16 @@ All other fields, typed text, RNG/date and deliveries are preserved. A caller
 retries the same candidate; it must not acquire another seed or rerun rules.
 Cleanup errors after publication are warnings, not permission to repeat delivery.
 
-This is a C++ transport/storage mechanism, with no Lua filesystem capability or new
-host, behavior, feature, catalog, provider-state schema or runtime version. Base
-0.20.0/runtime v20, API 1, HESESS01/HEONBD01 and dependency/toolchain pins remain fixed.
-Required persistent Lua state stays explicitly unsupported pending its public API.
+The C++ storage mechanism owns filesystem access. See
+[saves and compatibility](#saves-and-compatibility) for provider state and restore policy.
 
 The directory must exist and be quiescent; snapshot checks are not cross-process
 locking. Symbolic/nonregular entries, multiple hard links and ASCII case aliases
 are rejected. POSIX files/staging use 0600/0700; Windows inherits the directory ACL.
 No ACL management, fsync/power-loss or concurrent-writer guarantee is claimed.
 See [storage evidence](../evidence/session-storage.md) for publication guidance,
-source/native differences and checks. Live owner/clock, boot and restoration routing
-remain subsequent slices; the developer probe alone does not activate a session.
+source/native differences and checks, and [session opening](#implemented-m9c1-session-opening)
+for live restore and boot.
 
 ## Implemented M9c1 session opening
 

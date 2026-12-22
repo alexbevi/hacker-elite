@@ -715,9 +715,8 @@ retain their existing arrival/reflow and selection semantics. Custom rewards,
 ratings and mail use the same C++ consumers as defaults. This changes no Lua
 signature, provider/schema identity, save body or content version.
 
-T10b4b/T10b4c must still supply raw-sender reply routing and checked admission/
-Send. Backend and Desktop checks use authored queues; they do not
-prove real Send, complete tutorial gameplay or the recurring-rule acceptance.
+The authored-queue checks cover delivery. See [Send admission](#send-admission)
+for checked submission and [raw sender facts](#raw-sender-facts) for reply routing.
 
 ### Composed mission claims
 
@@ -733,12 +732,8 @@ Default Lua still requires the captured description as a literal body substring.
 A partially revealed body or an edit that removes the description cannot bypass
 that predicate. A saved French reply can still match after an English/pseudo
 locale reopen, because delivery uses its captured text rather than a new catalog
-lookup. New manually composed submissions still need admission-time claim capture
-in T10b4c; this slice captures Mission Reply only.
-
-No new Lua host/export, behavior ID, catalog key, state schema or runtime identity
-is introduced. Fifteen providers, base/runtime v114 and body 7 remain unchanged.
-T10b4b below supplies raw sender recovery/routing; admission/Send remain T10b4c.
+lookup. For manually composed submissions, [Send admission](#send-admission)
+captures missing claims from the current mission view.
 
 ### Raw sender facts
 
@@ -793,8 +788,8 @@ and retained draft intact; Close/Delete remain available after dismissing it.
 Version-3 initializer requirements retire. Custom initializers must implement
 this same export and use the v4 feature plus an exact base dependency. No new host,
 behavior/provider, schema or body version is introduced; fifteen providers remain.
-Saved gameplay fingerprints remain diagnostic, so supported older worlds reopen
-under the current selection. Admission and actual Send remain T10b4c.
+Supported older worlds reopen under the active selection. See
+[Send admission](#send-admission) for how composed mail enters the queue.
 
 ### Canonical computer names
 
@@ -895,10 +890,8 @@ the selected rule. Explicit saves retain their existing separate ownership.
 
 The existing world dispatcher consumes queued recipient heads under its strict
 computer-before-person gate; no timer is added. Default/custom admitted Data and
-manual claims reach that same path after save/reload. No Lua signature, host,
-feature, schema, provider, base/runtime version or body version changes. Only the
-literal catalog recipe is added under base/runtime v115. T10b4c2 below supplies
-the UI handoff and completes T10b4's local automated acceptance.
+manual claims reach that same path after save/reload. See
+[Composer Send](#composer-send) for the UI handoff.
 
 ### Saved Player replies
 

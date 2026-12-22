@@ -213,10 +213,9 @@ requires positive finite versions up to 1000. T11b does not broaden that format
 or claim negative-version file support. Existing valid metadata is transported
 without rounding or filtering beyond the owning model's validation.
 
-Current replacements require v6 and the exact base 0.125.0 dependency.
-T11b added no chapter-two event/hint/catalog or persisted field. Fifteen
-providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
-binds fresh current providers and drops transient tasks as before.
+Declare `tutorial-progression-v6` and use the exact base dependency shown in the
+[replacement fixture](../../tests/fixtures/rule-packs/org.example.tutorial/manifest.json).
+Restore binds providers from the active selection and drops transient tutorial tasks.
 
 ### Chapter-two progression
 
