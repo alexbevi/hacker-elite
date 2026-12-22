@@ -1705,25 +1705,29 @@ void readCampaignFields(const Json &value, SessionState &result, unsigned versio
 }
 
 Json stateJson(const SessionState &state, unsigned version) {
-    auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
-    auto logs = accountLogsJson(state.account.logs);
+    Json::array_t hosts;
+    hosts.reserve(state.hosts.size());
     for (const auto &host : state.hosts) {
-        Json value{{"address", host.address},
-                         {"targetable", host.targetable ? Json(*host.targetable) : Json(nullptr)},
-                         {"name", textJson(host.name)},
-                         {"owner", textJson(host.owner)},
-                         {"x", host.location.x},
-                         {"y", host.location.y},
-                         {"listed", host.listed},
-                         {"display", host.display},
-                         {"files", host.files ? bankJson(*host.files) : Json(nullptr)},
-                         {"recent_hacks",
-                          {{"recent", host.recentHacks.recent},
-                           {"current_period", host.recentHacks.currentPeriod},
-                           {"previous_period", host.recentHacks.previousPeriod}}}};
+        auto &value = hosts.emplace_back(Json::object());
+        value["address"] = host.address;
+        value["targetable"] = host.targetable ? Json(*host.targetable) : Json(nullptr);
+        value["name"] = textJson(host.name);
+        value["owner"] = textJson(host.owner);
+        value["x"] = host.location.x;
+        value["y"] = host.location.y;
+        value["listed"] = host.listed;
+        value["display"] = host.display;
+        value["files"] = host.files ? bankJson(*host.files) : Json(nullptr);
+
+        auto &hacks = value["recent_hacks"];
+        hacks["recent"] = host.recentHacks.recent;
+        hacks["current_period"] = host.recentHacks.currentPeriod;
+        hacks["previous_period"] = host.recentHacks.previousPeriod;
         if (host.lanDialUp) value["lan_dial_up"] = {{"computer", host.lanDialUp->computer}, {"node", host.lanDialUp->node}};
-        hosts.push_back(std::move(value));
     }
+
+    auto logs = accountLogsJson(state.account.logs);
+    auto messages = Json::array(), missions = Json::array();
     for (const auto &message : state.messages) messages.push_back(messageJson(message));
     for (const auto &mission : state.missions) missions.push_back(missionJson(mission));
     Json result{{"generation", state.generation}, {"random_state", sessionRandomStateJson(state.randomSeed)}, {"date", state.date},
