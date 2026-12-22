@@ -8,8 +8,6 @@ To call `host.debug(component, level, message) -> nil`, declare
 `debug-log-v1` alongside `behaviors-v1`.
 
 Component is a name from [the central registry](../../src/debug/components.def).
-The tracing component is accepted from runtime org.hackerelite.lua-5.5.1.v170
-through the existing debug-log-v1 binding; no new feature or host is required.
 Level must be an integer 1..5 without coercion, and message must contain 1..1024
 bytes. Validation applies even when output is disabled. Messages share the C++
 verbosity/component filter and stderr stream, with host-owned behavior, provider,
@@ -23,10 +21,7 @@ call fails the selected provider through the existing host-error path, without
 default fallback. Diagnostic formatting/output uses bounded stack storage and
 cannot unwind a valid operation. Default and custom providers use the same API.
 
-Logging options are not saved, hashed or passed into rules. Adding this host
-surface advances the runtime contract and therefore gameplay identity; adding
-calls to a rule changes its normal source identity. Saved gameplay fingerprints
-remain diagnostic under the existing save contract. No state schema changes.
+Logging options do not enter saved state or gameplay identity.
 See [logging policy](../DEBUG_LOGGING.md) for the level/component inventory and
 the ban on entered text, credentials, payloads and repeated per-tick output.
 

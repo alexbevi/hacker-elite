@@ -4,9 +4,8 @@
 
 ## Decrypter work rule
 
-MS8b1 adds selected `org.hackerelite.base:tasks.decrypter`, requiring decrypter-v1
-and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.151.0/runtime v145
-include this provider among 30 behaviors and 60 exports. Its two exports are:
+The selected `org.hackerelite.base:tasks.decrypter` provider requires
+`decrypter-v1`, `behaviors-v1` and a null state schema. It exports:
 
 ```text
 required(size: integer) -> integer
@@ -175,10 +174,8 @@ documents the original live transit behavior.
 
 ## File Deleter work rule
 
-MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
-file-deleter-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base
-0.151.0/runtime v145 include this provider among 30 behaviors and 60 total exports.
-Its two stateless exports are:
+The selected `org.hackerelite.base:tasks.file-deleter` provider requires
+`file-deleter-v1`, `behaviors-v1` and a null state schema. It exports:
 
 ```text
 required(size: integer) -> integer
@@ -597,21 +594,14 @@ No filename, UI control, clock, RNG, arbitrary file or navigation host is expose
 [The fast-copy test fixture](../../tests/fixtures/rule-packs/org.example.file-copier/manifest.json) halves
 required work and uses a minimum of one. That is a deliberate custom difference;
 its other phases/outcomes match the default. Script overrides cannot bypass the
-validated C++ effect capabilities. The API has no display/narrative keys or UI
-catalog changes in this slice. Thirteen providers are game rules/data; body 6
-and saved fields stay unchanged. Transient task counters/source references are
-not serialized Lua locals. This candidate rule does not close L3 recurring
-world-rule/save/restart acceptance or the full tutorial.
+validated C++ effect capabilities. The copier task and its counters are transient.
 
-T9b2a supplies the C++ last-target mechanism needed by the copier view. Checked
+Checked
 file/UserID targets record completion separately from manual deselection. A
 view can reselect only its still-live completed origin, with no intervening
-selection or explicit empty drop. Lua cannot request selection or inspect these
-handles. This adds no host, behavior, catalog, persistent field or runtime change;
-base/runtime v113 and body 7 remain current; this File Copier API is unchanged.
+selection or explicit empty drop. The selected rule does not read or set the view selection.
 
-T9b2b activates the selected rule through the real installed-software route.
-The task copies the selected retail gateway catalog at admission, then supplies
+The installed File Copier task copies the selected retail gateway catalog at admission, then supplies
 current modem and definition bandwidth on each source target. File-server
 permission still runs before row/task evaluation. Source binding retains the
 session's remote host identity and memory slot; subsequent work rereads that
@@ -659,8 +649,5 @@ source/counters and requests pickup. Pausing can retain phase 3 after storage.
 
 Memory and File Server preflight their proposed text before durable publication;
 Memory also accepts its prepared page at commit. Provider/preflight failure does
-not insert a file or call another provider. Copied Data uses existing body-6
-storage and survives save/reload; transient copier state still drops on restore.
-Mail attachment targets remain T10. Base/runtime v111, thirteen providers and the
-Lua API are unchanged. Custom work changes are checked separately from default
-native timing; this transient task does not close L3 recurring-rule acceptance.
+not insert a file or call another provider. Copied Data survives save and reload. The copier task is transient.
+See the [mail contract](mail.md) for attachments.

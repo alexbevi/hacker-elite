@@ -4,8 +4,6 @@
 
 ## Assigned-mission failure preparation
 
-MS6a implements backend abandonment under world-mail-v4. MS6b connects the
-mission pane's native confirmation to the checked outcome.
 `GameSession::prepareMissionAbandonment(id)` captures one live assigned mission
 and the complete world. It uses the session's retained SessionMail/MailRule
 owner and selected `world.mail.process("abandon")` through ContentSet::activate.
@@ -324,8 +322,7 @@ mission.board.ui.contact.*. They own introductions, choices, speaker/entry
 formatting and rejected-start feedback. Game replies retain the selected rule's
 SessionText authority and existing missions.contact.* references. Catalog-only
 overrides do not change gameplay identity. Fixed native row bounds clip longer
-text using the existing remote text painter; this slice adds no alternate layout
-or bundled language. [Native mapping and checks](../evidence/ordinary-missions.md#ms7b-contact-controller)
+text in the remote text painter. [Native mapping and checks](../evidence/ordinary-missions.md#ms7b-contact-controller)
 separate default behavior, custom outcomes and rendering limits.
 
 ## Contact fact preparation

@@ -303,8 +303,8 @@ normal installed tools, memory-row targeting, live password/voice/cypher pages,
 version-4 bank-log deletion and final administration/Logs navigation. It checks
 selected row order and voice level, denial, destination failure, stale password
 proofs, customer isolation, reset reentry and fresh-process continuation from a
-saved partial parent. The 17 new remote.bank/public-service.bank.admin English
-IDs own these captions. Base 0.227.0 keeps runtime v212 and body 46 unchanged.
+saved partial parent. English bank administration captions use the `remote.bank` and
+`public-service.bank.admin` catalogs.
 Synthetic captures do not establish native raster, physical-input or audible parity.
 
 Bank administration separately permits records.read at security <=10 in the

@@ -4,19 +4,16 @@
 
 ## Tutorial progression, chapter 1
 
-The v3 Tutorial binding supplies the first mail's sender, matching native
-step 1.22. [Setter evidence](../evidence/tutorial-chapter-one.md#sender-mapping-correction)
-supersedes the earlier subject-field mapping. C++ passes the reference;
-the selected Lua provider decides which sender satisfies its lesson.
+The first-mail lesson checks the sender. C++ passes the sender reference to
+the selected rule. See [native sender mapping](../evidence/tutorial-chapter-one.md#sender-mapping-correction).
 
-T4's C++ MissionPane presents the existing SessionMission. The initialization
-provider retains authority over employer, description, details and attached
-host names. The `desktop.mission.*` catalogs own headers, controls, reply
+The mission pane preserves the text producer for the employer, description,
+details and attached host names. The `desktop.mission.*` catalogs own headers, controls, reply
 formatting and unsupported-action feedback. Reply captures a current mission
 identity and prefills the existing composer. The selected tutorial observes
 `mission` and targets the live `mission_close` control through its existing
 `close-mission` hint. The opaque panel covers the halo under the recovered
-draw order. Abandonment consequences remain with the later mission rules.
+draw order. [Mission failure rules](mission-contact.md) handle abandonment.
 [Evidence](../evidence/mission-details.md) records the native mapping and limits.
 
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
