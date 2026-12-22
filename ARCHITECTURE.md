@@ -118,6 +118,8 @@ state to present and any session change to commit.
 Desktop owns one active local pane. Paired views retire with their controllers.
 Status receives an entry snapshot of ratings and completed objectives. Desktop
 provides the current-session check and passes only proposed ratings to preview.
+Hardware and Status prepare caption changes as a batch and publish only while
+the pane is current.
 Replacing a pane stores the current Compose draft or Memory view state as
 appropriate. The software launcher and gateway layout own separate overlays.
 

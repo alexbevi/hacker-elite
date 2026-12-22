@@ -2,7 +2,7 @@
 
 #include "ui/hardware_pane.h"
 #include "ui/restore_clip.h"
-#include "ui/caption_reveal.h"
+#include "ui/pane_caption.h"
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -22,15 +22,10 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-struct Caption {
-    CatalogSelection target;
-    std::unique_ptr<CaptionReveal> reveal;
-    RemoteText shown;
-};
 struct Page {
     RemoteText title, hardware, upgrades, layout;
     std::string closeTooltip, layoutTooltip;
-    std::array<std::optional<Caption>, 5> captions;
+    std::array<std::optional<PaneCaption>, 5> captions;
 };
 } // namespace
 struct HardwarePane::State {
@@ -105,7 +100,7 @@ struct HardwarePane::State {
         reveal->start(target.message.text, now, static_cast<std::uint32_t>(duration));
         auto blank = target;
         blank.message.text.clear();
-        page->captions[index] = Caption{std::move(target), std::move(reveal), prepare(blank, Style::LocalText, region)};
+        page->captions[index] = PaneCaption{std::move(target), std::move(reveal), prepare(blank, Style::LocalText, region)};
     }
     void failure(const std::exception &why) {
         if (failed)
@@ -210,27 +205,12 @@ void HardwarePane::update(std::uint32_t now) {
     try {
         if (!s.registered())
             throw std::runtime_error("Hardware registrations changed");
-        std::array<std::optional<RemoteText>, 5> prepared;
-        std::array<std::string, 5> captions;
-        for (unsigned i = 0; i < 5; ++i) {
-            auto &caption = *s.page->captions[i];
-            caption.reveal->update(now);
-            if (caption.shown.text == caption.reveal->text())
-                continue;
-            auto prefix = caption.target;
-            prefix.message.text = caption.reveal->text();
-            prepared[i] = s.prepare(prefix, Style::LocalText, bounds[captionControls[i]]);
-            captions[i] = prefix.message.text;
-        }
-        if (!s.live()) {
+        const auto prepare = [&s](const CatalogSelection &value, SDL_Rect region) {
+            return s.prepare(value, Style::LocalText, region);
+        };
+        if (!publishPaneCaptions(s.page->captions, captionControls, s.controls, now,
+                                 prepare, [&s] { return s.live(); }))
             s.cancel();
-            return;
-        }
-        for (unsigned i = 0; i < 5; ++i)
-            if (prepared[i]) {
-                s.page->captions[i]->shown = std::move(*prepared[i]);
-                s.controls[captionControls[i]]->caption.swap(captions[i]);
-            }
     } catch (const std::exception &why) {
         s.failure(why);
     }

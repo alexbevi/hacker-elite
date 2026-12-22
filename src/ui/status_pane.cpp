@@ -4,7 +4,7 @@
 #include "ui/restore_clip.h"
 #include "ui/campaign_award_labels.h"
 #include "ui/rating_labels.h"
-#include "ui/caption_reveal.h"
+#include "ui/pane_caption.h"
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -25,11 +25,6 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-struct Caption {
-    CatalogSelection target;
-    std::unique_ptr<CaptionReveal> reveal;
-    RemoteText shown;
-};
 struct Page {
     struct Award {
         std::uint32_t objective;
@@ -37,7 +32,7 @@ struct Page {
     };
     RemoteText title, ratings, criminal;
     std::string closeTooltip;
-    std::array<std::optional<Caption>, 3> captions;
+    std::array<std::optional<PaneCaption>, 3> captions;
     std::optional<RemoteText> completedHeading;
     std::vector<Award> awards;
 };
@@ -104,7 +99,7 @@ struct StatusPane::State {
         reveal->start(target.message.text, now, static_cast<std::uint32_t>(duration));
         auto blank = target;
         blank.message.text.clear();
-        page->captions[index] = Caption{std::move(target), std::move(reveal), prepare(blank, Style::LocalText, region)};
+        page->captions[index] = PaneCaption{std::move(target), std::move(reveal), prepare(blank, Style::LocalText, region)};
     }
     void failure(const std::exception &why) {
         if (failed)
@@ -209,27 +204,12 @@ void StatusPane::update(std::uint32_t now) {
     try {
         if (!s.registered())
             throw std::runtime_error("Status registrations changed");
-        std::array<std::optional<RemoteText>, 3> prepared;
-        std::array<std::string, 3> captions;
-        for (unsigned i = 0; i < 3; ++i) {
-            auto &caption = *s.page->captions[i];
-            caption.reveal->update(now);
-            if (caption.shown.text == caption.reveal->text())
-                continue;
-            auto prefix = caption.target;
-            prefix.message.text = caption.reveal->text();
-            prepared[i] = s.prepare(prefix, Style::LocalText, bounds[captionControls[i]]);
-            captions[i] = prefix.message.text;
-        }
-        if (!s.live()) {
+        const auto prepare = [&s](const CatalogSelection &value, SDL_Rect region) {
+            return s.prepare(value, Style::LocalText, region);
+        };
+        if (!publishPaneCaptions(s.page->captions, captionControls, s.controls, now,
+                                 prepare, [&s] { return s.live(); }))
             s.cancel();
-            return;
-        }
-        for (unsigned i = 0; i < 3; ++i)
-            if (prepared[i]) {
-                s.page->captions[i]->shown = std::move(*prepared[i]);
-                s.controls[captionControls[i]]->caption.swap(captions[i]);
-            }
     } catch (const std::exception &why) {
         s.failure(why);
     }

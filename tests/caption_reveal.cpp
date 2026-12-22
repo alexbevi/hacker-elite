@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/caption_reveal.h"
+#include "ui/pane_caption.h"
 #include "content/content_pack.h"
 
 #include <array>
@@ -98,6 +99,53 @@ void clocks(const IcuData &data) {
     caption.update(16777267);
     require(caption.text() == "a", "Clock was reduced to elapsed time before native float rounding");
 }
+
+void panePublication(const IcuData &data) {
+    ButtonManager buttons;
+    const SDL_Rect bounds{0, 0, 100, 20};
+    const std::array controls{buttons.add("first", bounds), buttons.add("second", bounds)};
+    constexpr std::array indices{0u, 1u};
+    std::array<std::optional<PaneCaption>, 2> captions;
+    const auto text = [bounds](std::string label) {
+        return RemoteText{std::move(label), RemoteTextStyle::LocalText, FontRole::Small, bounds, false, {}, {}};
+    };
+    for (const auto index : indices) {
+        const auto &control = controls[index];
+        CatalogSelection target{};
+        target.message.text = control->id();
+        auto reveal = std::make_unique<CaptionReveal>(data);
+        reveal->start(target.message.text, 0, 1);
+        control->caption = "old";
+        captions[index].emplace(PaneCaption{std::move(target), std::move(reveal), text("old")});
+    }
+    bool fail = true;
+    bool current = true;
+    const auto prepare = [&](const CatalogSelection &value, SDL_Rect) {
+        if (fail && value.message.text == "second")
+            throw std::runtime_error("Second caption could not be prepared");
+        return text(value.message.text);
+    };
+    const auto publish = [&] {
+        return publishPaneCaptions(captions, indices, controls, 1, prepare, [&] { return current; });
+    };
+    const auto requireUnchanged = [&] {
+        for (const auto index : indices)
+            require(captions[index]->shown.text == "old" && controls[index]->caption == "old",
+                    "Partial caption batch reached the pane or button");
+    };
+
+    rejects(publish, "Second caption could not be prepared");
+    requireUnchanged();
+    fail = false;
+    current = false;
+    require(!publish(), "An invalidated pane accepted its prepared captions");
+    requireUnchanged();
+    current = true;
+    require(publish(), "The prepared caption batch did not publish");
+    for (const auto index : indices)
+        require(captions[index]->shown.text == controls[index]->id() && controls[index]->caption == controls[index]->id(),
+                "Published pane text and button captions disagree");
+}
 }
 
 #ifdef _WIN32
@@ -109,6 +157,7 @@ int main(int argc, char *argv[]) {
         if (argc != 3) return 2;
         const IcuData data(argv[1]);
         nativeTiming(data, argv[2]); ownership(data); unicodeAndFailure(data); clocks(data);
+        panePublication(data);
         std::cout << "Caption timing, Unicode boundaries, replacement, completion and cancellation passed\n";
         return 0;
     } catch (const std::exception &error) { std::cerr << "Caption reveal: " << error.what() << '\n'; return 1; }
