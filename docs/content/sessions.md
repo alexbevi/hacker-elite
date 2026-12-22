@@ -188,7 +188,7 @@ names, the lead's home layout and file bank, and the scene 3 deadline on reopen.
 `agent_news(type, headline_key, details_key, saved_role) -> boolean`.
 It resolves a saved role and captures the current Agent alias in the
 `alias` details argument. An unavailable Agent or alias returns false.
-Runtime v468 adds `saved-agent-alias-v1`, which requires
+`saved-agent-alias-v1` requires
 `plot-agent-name-snapshot-v1`. For providers that opt in, `agent_news` and
 `agent_pair_news` look up a captured real name first. A missing Agent for
 that name yields false. A role with no name snapshot uses the saved Person
@@ -201,7 +201,6 @@ advances. The notice path consumes no draw and schedules no successor.
 The saved replay checks the available runner-up with only the saved name in
 both orders against the nine ordinary notifications. It preserves the alias
 on the bulletin and one scene 4 deadline after reopening.
-Runtime v402 adds the news host.
 
 #### Campaign scene queue
 
@@ -255,13 +254,12 @@ fresh update can dispatch the original due work from the current queue.
 The startup check reopens a generated first save and observes the default
 scene only after the deadline. A separate replacement-provider journey
 checks both dispatches and uses the first scene's saved Agent role in a
-successor after reopening. Runtime v376 records the parallel scheduling hosts.
+successor after reopening.
 [Native parallel deadlines](../evidence/ordinary-missions.md#parallel-campaign-scenes)
 
-Runtime v436 adds `plot-scene-calendar-v1` for providers with `plot-scene-v41`.
-It exposes the opening's checked `date(year, month, day, hour)` conversion
-during a scheduled scene. Act 1 scene 1 sets the phase and resets Revelation
-to `0.2f`. It draws one hour from 0 through 11 on 25 March 2010 and queues
+With `plot-scene-calendar-v1` and `plot-scene-v41`, scenes can use the opening's
+checked `date(year, month, day, hour)` conversion. Act 1 scene 1 sets the phase
+and resets Revelation to `0.2f`. It draws one hour from 0 through 11 on 25 March 2010 and queues
 scene 2 at that date. Each dispatch inserts a separate deadline, including
 when scene 2 is already queued.
 
@@ -365,16 +363,16 @@ alongside an assignment.
 Replies can supply [a variable award and independent rating changes](mail.md#variable-awards-for-delivery-replies)
 when settlement depends on the delivered files.
 
-Runtime v465 adds `special-assignment-contact-v1` for `plot-scene-v41` and
-`plot-recovery-v6`. The opted-in callback can call
+With `special-assignment-contact-v1`, `plot-scene-v41` and
+`plot-recovery-v6` providers can call
 `special_assignment_contact(number) -> string` to read the saved contact of
 the first matching assignment. It returns an empty string when the objective
 is absent or already complete. CounterAttack recovery uses the same contact
 comparison as the campaign mail rule. The query uses existing assignment data
 and adds no save fields.
 
-Runtime v479 adds `plot-scene-repeatable-award-v1` for `plot-scene-v41`.
-It replaces `complete_special` with
+With `plot-scene-repeatable-award-v1`, `plot-scene-v41` providers replace
+`complete_special` with
 `complete_repeatable_special(number, against, receipt_key) -> boolean`.
 With `special-assignment-contact-v1`, it also replaces
 `special_assignment_contact` with
@@ -1182,9 +1180,9 @@ Under version 41, `format_delivery_bank` and `try_delivery_program` can
 operate on a captured offline File Server without restarting it.
 
 With `repeatable-special-v1` and `plot-scene-v41`,
-`assign_repeatable_special_for_player` (runtime v455),
-`assign_repeatable_special_delivery_with_credentials` (runtime v456) and
-`assign_repeatable_special` (runtime v459) take the same arguments as
+`assign_repeatable_special_for_player`,
+`assign_repeatable_special_delivery_with_credentials` and
+`assign_repeatable_special` take the same arguments as
 their original hosts. Each appends a distinct assignment even if the
 objective is already assigned or completed. A board offer for the same
 objective still conflicts. The base scene uses these

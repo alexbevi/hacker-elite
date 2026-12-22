@@ -28,10 +28,8 @@ publication and saved restoration. A rejected call or later script failure
 publishes nothing. Known world/role phases and reused File Servers keep their
 saved observations without invoking birth rules.
 
-Runtime v276 includes this host; base remains 0.1.0. This API captures birth
-state. It does not infect a computer, supply an infection date, disinfect it,
-create destruction news or perform plot effects. Those remain separate gameplay
-operations. [Native contract](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
+The birth observation records the initial state. Infection, recovery and
+destruction news have separate rules. [Native contract](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
 
 ### Criminal-database role and cypher storage
 
@@ -888,10 +886,8 @@ the refusal as native code does. Resources remain mounted-data inputs chosen by
 Lua. Display uses world.computer.mainframe, world.company.name and
 access-log.file-access. Account identities, filenames and addresses stay raw.
 
-Runtime v277 includes same-company type-4 names; base remains 0.1.0 and save body
-remains 60. Known challenge/voice/cypher, files, logs and Revelation facts use
-existing storage. Module calls, invalid scope/fields, source failure, script
-failure/budgets and cancellation discard the complete candidate without fallback.
+A failed or cancelled constructor discards the whole candidate without
+fallback.
 The default budget is 8 MiB, one million instructions and 65536 host calls.
 [Focused checks](../../tests/central_mainframe_factory.py) compare independent
 native draw/numeric vectors, custom rows, rollback and fresh-process saved
@@ -1046,8 +1042,8 @@ lan_anchored_link(address: string, from, to, visibility, threshold, difficulty: 
                    from_x, from_y, to_x, to_y: number) -> nil
 ```
 
-Runtime v473 exposes `lan_anchored_link` to generated LAN providers declaring
-`lan-link-anchors-v1` with `lan-factory-v1`. The four fractions use the
+Declare `lan-link-anchors-v1` with `lan-factory-v1` to call
+`lan_anchored_link` during generation. The four fractions use the
 number type and range from 0.0 to 1.0 inclusive. They are stored as
 binary32 offsets relative to the endpoint node rectangles. The default anchors
 the router entrance and the level-zero and level-one main-server exit at

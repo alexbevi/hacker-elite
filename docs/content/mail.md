@@ -1429,15 +1429,15 @@ The rule publishes the receipt before crediting the account and applying a
 Settlement keeps the files, removes the assignment, records completion and
 schedules [scene (13, 1)](sessions.md#campaign-agent-status) seven days later.
 
-Runtime v400 adds the claim query and extended arithmetic to v13 replies.
-`plot-reply-v20` inherits v19 in runtime v439 and adds
+`plot-reply-v13` supports the claim query and extended arithmetic.
+`plot-reply-v20` inherits v19 and provides
 `campaign_delivery_receipt(sender, sender_key, subject_key, body_key, coverage_kind, coverage, reader, payment)`.
 It stages a Player notice with strings `coverage_kind` and `reader` and
 integers `coverage` and `payment` as named body arguments. The caller selects
 the values and can pass the returned notice ID to `publish_notice`. Older
 directory receipt keys remain renderable for saved mail.
 
-`plot-reply-v21` inherits v20 in runtime v440. It exposes the contact and
+`plot-reply-v21` inherits v20 and exposes the contact and
 description of an assignment that is still saved after objective completion.
 `withdraw_completed_special(number) -> boolean` removes that assignment and
 returns true when completion is recorded and the assignment is present. The
@@ -1445,7 +1445,7 @@ base rule uses it after publishing `plot.directory.withdrawn-details` for a
 matching objective 10 claim. The withdrawal needs no delivery bank and has
 no payout, rating change or new deadline.
 
-`plot-reply-v22` inherits v21 in runtime v441. `reply_scope(objective)`
+`plot-reply-v22` inherits v21. `reply_scope(objective)`
 returns `contact` before the assignment scan, `assignment` at a matching
 special objective, `skip` at another objective, or `combined` with an older
 mail provider. During an assignment call the rule can handle a retry or
