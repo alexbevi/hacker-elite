@@ -1,8 +1,10 @@
 # Catalogs and text
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
-## Implemented M4b translation selection
+<a id="implemented-m4b-translation-selection"></a>
+
+## Translation selection
 
 Enable packs by passing an explicit list of directories to CatalogSet or the
 probe. The engine does not scan folders or automatically enable dependencies.
@@ -57,8 +59,7 @@ The declared `locales/training.fr.json` uses the same catalog schema:
 The two supported `requires` values may appear in either order, once each.
 `catalogs-v1` is always required. `translations-v1` permits and requires the
 `dependencies` object and `translations` array. Without that feature, those
-fields fail. Unknown fields/features still fail; an older M4a reader rejects
-the new required feature. No incompatible format-version change is needed.
+fields fail. The parser rejects unknown fields and features.
 
 Dependencies map pack IDs to exact supported release strings, such as `1.0.0`.
 There are no ranges or automatic upgrades. Self dependencies, missing packs,
@@ -68,7 +69,7 @@ may declare dependencies without contributing translations; it still needs
 catalogs at the same time. Duplicate identity is an error even for two copies
 of `org.hackerelite.base`; paths and input order do not select a winner.
 
-An owned namespace keeps the M4a default-locale/catalog rules. A translation-only
+An owned namespace follows the [manifest catalog rules](manifest.md). A translation-only
 pack uses `default_locale: null`, empty `catalogs`, and at least one contribution.
 It has no owned string namespace or fallback text. A pack combining owned text
 with contributions retains a declared default locale and nonempty owned catalogs.
@@ -81,8 +82,7 @@ catalog. New locales and previously untranslated keys may be added with an empty
 `replaces` list. Every entry already present in the owner's exact locale/key
 must be named in `replaces`. Replacing owner-default text also needs that explicit
 declaration. A replacement key must be unique and supplied by this contribution;
-stale targets and duplicate namespace/locale declarations fail. Paths share the
-M4a spelling/containment checks and must be distinct across the pack's own and
+stale targets and duplicate namespace/locale declarations fail. Catalog paths must satisfy the manifest spelling and containment checks and must be distinct across the pack's own and
 contributed catalogs.
 
 Two enabled contributors supplying the same namespace/locale/key conflict, even
@@ -101,7 +101,7 @@ to the probe JSON; `pack`/`version` continue to identify the namespace owner.
 
 A selection accepts 1..128 explicitly enabled packs, at most 128 dependencies
 and 256 contributions per pack, and 256 MiB of combined manifest/catalog input.
-Per-file/per-pack M4a limits still apply. These are input limits, not a total
+The manifest and catalog file limits also apply. These are input limits, not a total
 allocation budget. Parsing/resolution stages a new owned snapshot. Failure
 preserves the caller's existing selection; lookup reads no files. An unresolved
 ContentPack candidate with dependencies/contributions rejects direct lookup.
@@ -109,13 +109,13 @@ ContentPack candidate with dependencies/contributions rejects direct lookup.
 Translation-only changes do not affect [gameplay identity](runtime.md#implemented-m5b2-selection-and-activation).
 [Selection evidence](../evidence/catalog-selection.md) records checks and limits.
 
-## M4c1 formatter boundary
+<a id="m4c1-formatter-boundary"></a>
 
-The independent [Message API](../../src/i18n/message.h) and developer probe now
-implement stable ICU MessageFormat 1. M4c2 connects it to catalogs below through
-an explicit capability and formatted-message schema. Plain entries keep literal
-braces and accept no arguments. An older reader rejects the new capability
-rather than displaying raw syntax.
+## Formatter boundary
+
+The [Message API](../../src/i18n/message.h) uses ICU MessageFormat 1. Declare
+`messageformat-v1` for formatted catalog entries. Plain text keeps literal
+braces and takes no arguments.
 
 The formatter uses a named signature with `String`, `Integer` and `Number`
 arguments, supplied as UTF-8 strings, signed integers and finite doubles. Names
@@ -158,7 +158,9 @@ retain their data owner and copies share immutable pattern/signature storage;
 format calls serialize access to ICU's internal caches. Detailed sources and
 checks are in [formatting evidence](../evidence/message-formatting.md).
 
-## Implemented M4c2 formatted catalogs
+<a id="implemented-m4c2-formatted-catalogs"></a>
+
+## Formatted catalogs
 
 A pack declaring any formatted owned or contributed entry adds `messageformat-v1`
 to `requires`. Translation contributors still need `translations-v1` and the
@@ -246,7 +248,9 @@ checks. No retail strings, Lua providers, saved gameplay identity or GUI layout
 were added. M4c3 supplies Unicode editing/reveal/layout; M4d integrates native
 base strings with the preview.
 
-## M4c3a Unicode text boundaries
+<a id="m4c3a-unicode-text-boundaries"></a>
+
+## Unicode text boundaries
 
 Catalog/formatter output remains UTF-8. The C++ TextBuffer now supplies extended
 grapheme boundaries, editing and reveal for that output. This adds no catalog
@@ -278,7 +282,9 @@ choosing safe reveal boundaries. M6 must integrate SDL input/IME and visual care
 mapping, and recover credential/profile/file encoding limits. A localized label
 must never become a resource path, protocol value, behavior/save key or identity.
 
-## M4c3b1 shaped run boundary
+<a id="m4c3b1-shaped-run-boundary"></a>
+
+## Shaped run boundary
 
 The C++ Font owner can now shape one uniform script/direction run with explicit
 language. This adds no pack schema, Lua operation or font-selection manifest.
@@ -300,7 +306,9 @@ fallback or UI claim for a whole language at the run level.
 [Run-shaping evidence](../evidence/run-shaping.md) records the pinned library, original
 Latin/Greek/Arabic fixture, explicit properties and remaining support limits.
 
-## M4c3b2 paragraph boundary
+<a id="m4c3b2-paragraph-boundary"></a>
+
+## Paragraph boundary
 
 TextParagraph now resolves one unwrapped UTF-8 block into logical script/level
 runs and a separate visual run order. The caller selects forced LTR/RTL or
@@ -317,7 +325,9 @@ to the original UTF-8 text. Missing required glyphs fail the candidate, without
 silently retrying the owner default or using system fonts. Paragraph results
 are unwrapped and do not define caret stops.
 
-## M4c3b3 wrapped text boundary
+<a id="m4c3b3-wrapped-text-boundary"></a>
+
+## Wrapped text boundary
 
 TextParagraph can now find locale-specific ICU break opportunities and wrap by
 shaped advance width. It uses the selected entry's language, not the host locale.
@@ -337,7 +347,9 @@ positioned UI drawing and visual caret/IME behavior are not supplied here.
 [Wrapping evidence](../evidence/text-wrapping.md) specifies the greedy policy, resource
 limits and fixtures.
 
-## M4c3b4 font fallback boundary
+<a id="m4c3b4-font-fallback-boundary"></a>
+
+## Font fallback boundary
 
 The C++ FontCascade now supplies explicitly ordered font bytes to paragraph/wrap
 layout. A whole grapheme uses one covering face; adjacent choices coalesce before
@@ -359,7 +371,9 @@ sizes do not establish equal ink bounds or usable typography.
 [Fallback evidence](../evidence/font-fallback.md) records coverage, work limits
 and fixture checks.
 
-## M4c3b5 drawing boundary
+<a id="m4c3b5-drawing-boundary"></a>
+
+## Drawing boundary
 
 TextRenderer now draws visual-order shaped runs using their exact retained font
 list, glyph IDs, offsets and advances. Per-face texture caches keep identical

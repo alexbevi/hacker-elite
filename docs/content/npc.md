@@ -1,6 +1,6 @@
 # NPC storage and dispatch
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ### Canonical actor cohort storage
 

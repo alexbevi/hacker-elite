@@ -1,6 +1,6 @@
 # World generation and computer storage
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ### Computer Revelation birth observations
 
@@ -273,7 +273,7 @@ opening. Providers opt in to each host separately.
 `company-access-terminal-v1` exposes `access_terminal(address: string) -> nil`.
 Call it after declaring a new untargetable type-0 computer to capture its
 `access-terminal` layout and empty log bank. The company initializer chooses
-the terminal count, locations and fields. Runtime v302 exposes this host.
+the terminal count, locations and fields.
 The pack version stays at 0.1.0. Terminals use [save body 78](sessions.md#saves-and-compatibility).
 Financial initialization can opt in to the same company creation hosts.
 [Financial preparation](financial-world.md#selected-financial-world-preparation)
@@ -549,7 +549,7 @@ A fixed location owns its display recipes and must receive a matching
 computer in the same invocation.
 `initialize_stock(company) -> nil` initializes a company declared in this
 phase once at the current game date. The password writer also accepts newly
-declared fixed sites. Runtime v321 adds these bindings.
+declared fixed sites.
 
 When both `session.initialize` and `world.initialized-computers` declare
 `ordered-fixed-locations-v1` and the selected providers support phased opening
@@ -617,7 +617,7 @@ company with the requested name and a new public service. Its declared
 computers belong to that company. The default shares the ordinary company
 constructor for public access, Internal Services, mainframe, LAN, access
 terminals and stock. It publishes through the opening candidate and resumes
-the fixed-site rule with its updated RNG. Runtime v386 adds this operation.
+the fixed-site rule with its updated RNG.
 The ordinary officer phase fills the company's director and administrator.
 [Native constructor and draw order](../evidence/initialized-computers.md#remaining-fixed-site-births)
 

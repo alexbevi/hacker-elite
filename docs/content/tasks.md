@@ -1,12 +1,11 @@
 # Tasks and CPU policy
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Session-owned transient tasks
 
-T3a3a's [TaskRegistry](../../src/game/task_registry.h) consumes the CPU and Tutorial
-contracts below. It adds no Lua export, host, rule or persistent state schema.
-Base 0.97.0/runtime v97 and all eight existing scripts stay fixed. That slice retained v97 save compatibility. Translation-only contributions keep gameplay identity.
+[TaskRegistry](../../src/game/task_registry.h) owns live tasks and dispatches
+work through the selected CPU policy.
 
 GameSession prepares the empty registry before publication. Failed preparation,
 save, logoff or publication keeps live tasks. Successful restore/replacement,
@@ -50,10 +49,7 @@ new task mutation, widget or clock hosts in Lua.
 
 [The registry contract](../../tests/task_registry.py) checks actual default/custom
 dispatch, callback mutation/lifetime, time, selected failures and session
-save/load teardown. [Evidence](../evidence/task-registry.md) records the native
-mapping. Desktop clock/observation wiring, CPU-column/view/target lifecycle and
-the visible daemon remain T3a3b/T3b. These transient checks do not satisfy L3's
-durable recurring-gameplay/restart requirement.
+save/load teardown. [Native mapping](../evidence/task-registry.md).
 
 ## IP Probe
 
@@ -569,10 +565,8 @@ cycle(cpu_speed: integer, elapsed_ms: integer, game_speed: integer) -> nil
 Return explicit `nil`; returning no values is a contract error. The game-owned
 [TaskCpuPolicy](../../src/game/task_cpu_policy.h) selects/activates through
 ContentSet::activate. It owns a VM and numeric scratch arena, independent of
-views and of the selection/files after activation. It computes checked
-candidates without changing caller state or invoking tasks. T3a3a's registry
-publishes them with session ownership and ordered headless dispatch. Desktop
-wiring, CPU rows and a visible launcher remain T3a3b/T3b.
+views and of the selection/files after activation. The policy prepares checked candidates. The session registry publishes them
+and dispatches tasks in order.
 
 ### Cycle, allocation and work outcomes
 
@@ -695,11 +689,7 @@ per invocation. The independent C++ scratch/count bounds apply even when a
 custom provider chooses other valid VM limits. Maximum-size default add/change/
 remove calls are tested within these budgets.
 
-Base 0.97.0/runtime org.hackerelite.lua-5.5.1.v97 add this feature, selected rule,
-three exports and fourteen context hosts. All eight providers are game rules/data.
-API 1, existing saved fields/schema/wire formats, catalogs and seven other rule
-signatures stay fixed. v96 saves reject unchanged without conversion; catalog-
-only contributions preserve gameplay identity. The [custom-provider test fixture](../../tests/fixtures/rule-packs/org.example.cpu-policy/manifest.json)
+The [custom-provider test fixture](../../tests/fixtures/rule-packs/org.example.cpu-policy/manifest.json)
 gives a new task all CPU, leaves other allocations unchanged, uses a 5 ms cycle
 with cpu_speed // 5 budget and doubles per-task work within the host's numeric
 bounds. It deliberately differs from native. The

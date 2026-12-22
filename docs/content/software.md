@@ -1,6 +1,6 @@
 # Software and challenges
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Software market contract
 
@@ -196,8 +196,7 @@ window/listening acceptance.
 ## Decypher work candidates
 
 org.hackerelite.base:tasks.decypher requires decypher-v1, behaviors-v1 and null
-state_schema. Runtime v162/base 0.169.0 add this API without changing numeric
-patches, the English catalogue or record body 22:
+state_schema and these exports:
 
 ~~~text
 target(difficulty: integer, monitor_running: boolean) -> nil

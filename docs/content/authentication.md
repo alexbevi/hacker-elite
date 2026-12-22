@@ -1,6 +1,6 @@
 # Remote authentication and permissions
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Remote authentication and permissions
 
@@ -656,12 +656,6 @@ remain distinct from full saved Desktop acceptance.
 
 ### Initialized opening and local tool routing
 
-Base 0.160.0/runtime v154 advance security to world-security-v8 for the singleton
-local evaluation input. Authentication remains v5. Provider/module/export/runtime
-file counts, null schemas, body 20 and 1289 English messages are unchanged. The
-resolved gameplay SHA-256 is
-`b0e2b77ea77be489d273c364d30086380b994c53d8232941bd7b25aff21a11af`.
-
 prepareSession now prepares initialized facts after ordinary company, population
 and social preparation when supplied the application's world source. Creation
 passes new_world=true; restoring a missing phase passes false, preserving unknown
@@ -946,8 +940,7 @@ requires UserID sign-in.
 
 ### Bank customer UserID difficulty
 
-Base 0.161.0 corrects the default initialized player bank's login_difficulty to
-100. GeneratePublicBankServer 0x08157500 sets customer UserIDScreen 2 to that value,
+The initialized Player bank uses customer login difficulty 100. GeneratePublicBankServer 0x08157500 sets customer UserIDScreen 2 to that value,
 separately from its generated admin PasswordScreen 13 at difficulty 300. This is
 Lua initial metadata in world.initialized-computers. C++ observes it through the
 same canonical credential query; it adds no difficulty override or fallback.
@@ -1549,8 +1542,7 @@ macOS host. [Native mapping and limits](../evidence/initialized-computers.md#pub
 
 ### Connection admission
 
-Base 0.129.0/runtime v128 add connection to authentication-v4, retaining nineteen
-behaviors and adding the forty-first export. It receives the target and immediate
+The `connection` export receives the target and immediate
 preceding route address, their raw canonical company identities, and the target's
 running/externally-open facts. Missing canonical companies are empty strings;
 initialized targets without canonical facts receive true for both flags. No
@@ -1653,10 +1645,6 @@ limits; this slice adds entry evidence for the dedicated UserID transition.
 
 ### Ordinary target interface
 
-Base 0.130.0 adds the C++ type-2 target controller mapping and English captions.
-Runtime v128, authentication-v4/security-v5, nineteen behaviors/forty-one exports
-and saved body 10 are unchanged. No Lua UX behavior or presentation host is added.
-
 Desktop and RemoteComputer select a canonical type-2 computer before considering
 initialized IP adapters. Other canonical types do not acquire a type-2 screen
 through an address match. Public type-1 computers can be route hops; their own
@@ -1724,8 +1712,7 @@ records delivered scope and the generated-target UI/copy check.
 
 ### Canonical account observations
 
-Base 0.128.0/runtime v127 advance authentication to v3 and security to v5. Exports
-and saved body 10 are unchanged. GameSession captures canonical company/computer
+GameSession captures canonical company/computer
 facts when preparing its rule owners. Known facts, including empty account/system
 lists, are explicit data. They do not trigger an initializer fallback.
 
@@ -1819,7 +1806,7 @@ candidate or authentication VM is serialized. Native security serialization is
 not claimed. Existing supported saves retain their field layout and reopen
 with fresh selected rules; saved gameplay metadata remains diagnostic.
 
-Base 0.100.0/runtime v100 version the new binding. The
+The
 [custom test fixture](../../tests/fixtures/rule-packs/org.example.authentication/manifest.json)
 deliberately grants level 8 and rejects hardware purchasing through the same
 public API. It is transient authentication policy, not L3 recurring saved-game
@@ -1868,8 +1855,8 @@ separate work. Neither these transient permissions nor translated UI close L3.
 
 ### Test-machine presentation
 
-T6b extends the same C++ RemoteComputerPage to the test machine. Real saved-link
-and bounced-map routes first publish its native welcome page. Start the test or
+Dialling the test machine from Links or a bounced map route opens its welcome
+page. Start the test or
 Return reaches an empty UserID form, without authentication or fabricated known
 codes. The welcome text reveals over two seconds and can be advanced earlier.
 Native form behavior and connection-scoped grants are shared with Internal
@@ -1893,12 +1880,10 @@ maps these limits and the C++/Lua owners.
 
 ## Remembered-code storage
 
-T8a3a adds the C++ [remembered-code mechanism](../../src/game/access_codes.h) and
-[its native evidence](../evidence/access-codes.md). Lua decides when a discovery
-occurs; SessionState::rememberCode operates on a prepared world candidate and
-performs no authentication, RNG consumption or disk write. T8a3b uses this on a
-prepared candidate when the selected cracking rule completes. It is not a new
-Lua behavior or direct world-write host.
+The [remembered-code mechanism](../../src/game/access_codes.h) stores
+discoveries on a prepared world candidate. Recording a code does not
+authenticate an account, consume RNG or write a save. See
+[native evidence](../evidence/access-codes.md).
 
 The player's bank can hold multiple codes per host. Exact host/value duplicates
 are unchanged. Two- or four-quote values use the first quoted field as their

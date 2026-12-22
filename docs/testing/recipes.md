@@ -4,79 +4,32 @@
 
 ## Add or remove coverage
 
-session-security-contract owns the tracing logger's accepted state/RNG matrix,
-levels, filtering, terminal cursor and retirement checks for default/custom rules.
-For Desktop publication, build internal-services-contract and select
-password-trace-view-failure, tracker-caught-hidden or tracker-caught-closed with
-tests/internal_services.py --scenario NAME --trace-logging --test-machine.
-The shared hidden-view fixture also has a tracker-recreate scenario. These use
-synthetic resources and the local macOS host, not native input/audio acceptance.
+### Tracing and log tools
 
-Computer access-log storage shares financial-bank-contract's paired-value checks.
-session-record-contract covers unknown/empty/populated banks, sparse originals,
-malformed wire and body-24 conversion; session-storage-contract covers failed and
-stale saves, retry and no-write fresh-process inspection. The corresponding probe
-matrices retain independent wire/compatibility cases. Pair with
-financial-world-contract when changing the shared raw-log owner or codec.
+Use the [tracing plan](../TRACING_PLAN.md#scope-and-owning-checks) to choose
+the rule, task or UI check. For a trace that ends while its window is hidden
+or closed, run the applicable Internal Services scenario:
 
-session-access-logs-contract owns selected connection/login/disconnect records,
-the reverse-scan suspicion boundary, original-only holes, refused/replaced/caught
-connections, whole-world stale rejection, late provider failure, logging equality
-and no-write fresh-process opening. Pair session-security-contract and
-session-security-reset-contract for teardown/order changes; financial-access-contract
-covers customer login authority. Feature/VM changes also select
-gameplay-pack-contract; login catalog changes select base-catalog-contract.
-security-reset-schedule-contract checks body-18 unknown banks against live
-preparation and preserves the saved bytes while recurring rules resume.
+```sh
+python3 tests/internal_services.py --scenario NAME --trace-logging --test-machine
+```
 
-remote-logs-contract uses the existing Internal Services fixture's named Logs
-scenarios through actual connection/UserID/menu publication. It covers visible
-physical order/holes, action/date text, parity pixels, retained scrolling and
-thumb grabs, copied/retired read scope, unknown/empty banks, fallback fonts,
-selected denial, failed entry and no-write observation. Tracing output excludes
-row payloads. Select internal-services-contract for shared navigation changes and
-base-catalog-contract for catalog changes. Captures are synthetic; they do not
-establish native visual or physical-input parity.
+Use the CTest environment and working directory from the
+[test selection guide](../TESTING.md). Choose `password-trace-view-failure`,
+`tracker-caught-hidden`, `tracker-caught-closed` or `tracker-recreate`.
 
-log-deleter-contract compares selected Lua with an independent per-unit oracle
-for target admission, sixty-unit removal, twenty-one-unit shifting, holes,
-versions 1..4, originals, replacement order, location traversal/RNG and
-disconnection. It includes maximum banks, large allocations, custom work/edits,
-fresh VMs, invalid hosts/results, late-error rollback and cancellation. Build its
-target and run the same-named CTest. The feature/runtime boundary also selects
-gameplay-pack-contract, and the new evidence text selects base-catalog-contract.
-These rule checks do not publish a live task or establish Proxy/Monitor/UI acceptance.
+Pair storage changes with `session-record-contract` and
+`session-storage-contract`. For access-log admission, use
+`session-access-logs-contract`. Include `financial-world-contract` when changing
+the shared log owner or codec and `security-reset-schedule-contract` for the
+legacy unknown-bank reset path.
 
-log-undeleter-contract compares selected recovery with an independent per-unit
-native oracle, including the separate startup unit, 60-unit recovery, reset,
-version independence, sparse slots, null/empty fields and captured original copies.
-Custom providers cover changed cost, suppression, fresh VMs, declaration/host
-rejection, late failure and cancellation. This check covers private candidates;
-it does not prove a live task, rendered recovery or saved trace workflow.
+Use the Log Deleter or Undeleter rule check for arithmetic and cancellation,
+the task check for publication and saved continuation, and the UI check for
+window lifetime and captions. Run the other tool's checks when changing their
+shared window or lifecycle. The UI scenarios use synthetic resources.
 
-log-undeleter-task-contract covers installed recovery across computer, NPC-account
-and mixed current-account banks, selected work, Proxy/Monitor ordering, hidden
-pause, captured source, late failure, stale publication, disconnection and later
-selection. Default/custom saved pairs reopen in fresh processes without a task
-or grant; tracing on/off must produce identical records. log-undeleter-ui-contract
-uses the Desktop fixture for default/custom and burst recovery, English fallback,
-Proxy denial, failed completion caption rollback, geometry, row refresh and Close.
-Shared lifecycle/window changes also select the corresponding Log Deleter checks.
-These synthetic checks do not establish retail pixels or physical input.
-
-log-deleter-task-contract owns typed computer/NPC-account targeting, Proxy and
-Monitor admission, hidden pause, completion/pickup, checked bank/RNG publication,
-stale and failed preflight, selection preservation and current-account rejection.
-It compares logging off/on complete records and fresh-process restoration for
-default and custom work. log-deleter-ui-contract reuses Internal Services with
-six named Desktop scenarios for HUD launch, physical-row dispatch, movement
-independent work, batched completion, version-4 truncation, fallback text, Proxy
-denial and invalid-caption rollback. Build internal-services-contract for this
-driver. world-security-contract checks both target permissions and the new event;
-financial-customer-contract covers the shared statement binding, and
-file-deleter-task-contract guards the shared window mechanism. Retain rule,
-gameplay-pack and base-catalog checks when their inputs are unchanged. Captures
-and synthetic events do not prove physical input, audio or native visual parity.
+### Remote entry and other controllers
 
 ordinary-target-contract also owns company administration entry and its existing
 selected permissions. Its named admin scenarios cover row identities/timing,

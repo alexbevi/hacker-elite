@@ -1,16 +1,12 @@
 # File banks
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Gateway file-bank contract
 
-T7a2 implements the gateway portion of the [native bank contract](../evidence/file-banks.md).
-T7a3 introduced **session-initialize-v3** under base 0.103.0/runtime v103;
-[the current v5 contract](mail.md#canonical-computer-names) also requires message_sender and computer_name.
-The old software host and v1/v2 feature declarations are rejected. There is one
-mutable inventory per bank. The existing initializer owns initialize, deliver and
-initialize_files() -> nil; the [file phase](#remote-banks-and-one-time-file-initialization)
-below supplies remote data without rerunning the world initializer.
+Each bank has one mutable inventory. The initializer fills the starting gateway
+and runs a [separate file phase](#remote-banks-and-one-time-file-initialization)
+for remote banks. See [native bank evidence](../evidence/file-banks.md).
 
 The selected `org.hackerelite.base:session.initialize` now receives:
 
@@ -87,12 +83,10 @@ supplies the later UI/payment/restart check for that family.
 
 ## Remote banks and one-time file initialization
 
-T7a3 extends the existing selected session.initialize provider, rather than
-introducing a second starting-content rule. The current session-initialize-v6
-requires null state_schema, initialize/deliver/initialize_files() -> nil and the
-host-free [message_sender](mail.md#raw-sender-facts) and [computer_name](mail.md#canonical-computer-names) queries. Update earlier replacement
-manifests and implement initialize_files when moving from v2. No compatibility host or default
-fallback is provided for failed custom content.
+The selected `session.initialize` provider owns this phase. Declare
+`session-initialize-v6` and match the exports in the
+[base manifest](../../packs/org.hackerelite.base/manifest.json).
+Failed custom initialization has no default fallback.
 
 The phased opening runs initialize_files after placing the fixed services and
 before warm-up. The simpler creation path runs it on the created candidate.

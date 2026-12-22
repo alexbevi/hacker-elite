@@ -1,6 +1,6 @@
 # Mission generation and offers
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 Selected campaign scenes and replies can issue and settle direct Player
 [special assignments](sessions.md#special-assignments). Their type-0 records
@@ -1980,7 +1980,7 @@ With a nonempty global computer index, an empty filtered pool and a known
 financial world, the default draws a company and calls the selected public_bank
 factory. The first selector uses the returned bank directly. Type 7 runs its
 second selector after refreshing the pool, so a singleton bank still consumes
-one destination draw. Runtime v339 includes the query. Older providers keep
+one destination draw. Older providers keep
 their earlier host set.
 
 A selected undeclared bank stops the branch after selection. A known empty
@@ -2234,8 +2234,7 @@ Contact retains explicit unsupported feedback. There is no unsolicited save.
 
 ### Mission board presentation
 
-T12a1c adds MissionBoardPage and the real Internal Services Mission list route.
-C++ owns row registration, dates, captions/colors, scroll/selection, reveal and
+The Internal Services Mission list opens the board. C++ owns row registration, dates, captions/colors, scroll/selection, reveal and
 Exit/Escape navigation. Public details use formatSessionTextSelection, preserving
 producer authority, typed arguments/references and the actual resolved language
 for shaping. Stable BBmessage/bbs_* identities remain untranslated. UI labels,
@@ -2265,12 +2264,8 @@ recurring generation or paid ordinary gameplay.
 
 ## File-mission acceptance
 
-T10b2a adds `org.hackerelite.base:missions.file-copy` under `file-mission-v1`,
-`behaviors-v1` and null `state_schema`. Base 0.112.0/runtime v112 now has fourteen
-game providers. API 1, Lua/numeric patches, dependency/toolchain pins and body-6
-records are unchanged. The runtime/version change updates gameplay identity;
-saved fingerprints remain diagnostic under the current restore policy. Existing
-examples and fixtures pin the new base release.
+The selected `org.hackerelite.base:missions.file-copy` provider evaluates
+claims under `file-mission-v1` and uses a null state schema.
 
 [FileMissionRule](../../src/game/file_mission.h) activates the selected provider
 through ContentSet::activate and exports exactly:

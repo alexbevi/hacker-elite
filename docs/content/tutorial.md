@@ -1,6 +1,6 @@
 # Tutorial and links
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Tutorial progression, chapter 1
 
@@ -102,14 +102,7 @@ host.lesson("org.example.tutorial:inspect-finance", "org.example.tutorial:financ
 host.hint("finance")
 ```
 
-Base 0.99.0 and runtime `org.hackerelite.lua-5.5.1.v99` version the corrected
-sender argument. Primitive arity/types, hints and saved fields/formats stay fixed.
-That revision required v3 and migrated the fifth argument to sender references.
-T11b introduced v4 observations below; T11c now requires v5 and rejects
-v1/v2/v3/v4 declarations. The custom Finance fixture uses v5 too.
-Older saved gameplay metadata remains diagnostic; restoring supported world
-state binds fresh rules to the current selection and never restores a tutorial
-cursor. Catalog-only contributions still preserve gameplay identity.
+Restoring a save binds the active rules and discards the tutorial cursor.
 See [hint evidence](../evidence/tutorial-hints.md) for unchanged presentation.
 
 Each call stages its outcome, invokes the exact declared export, validates the
@@ -151,10 +144,7 @@ See [replay evidence](../evidence/tutorial-replay.md) for UI and acceptance limi
 
 ### Chapter-two observation reads
 
-T11b introduced `tutorial-progression-v4` under base 0.116.0/runtime v116. The
-advance signature, lesson/hint/suspend operations and null state schema remain
-unchanged in current v6. T11c adds chapter-two selection/progression below; T12b adds chapter three.
-These reads report facts needed by
+The selected rule reads the facts needed by
 [the recovered predicates](../evidence/tutorial-chapter-two.md), without deciding
 whether an objective is complete.
 
@@ -219,11 +209,8 @@ Restore binds providers from the active selection and drops transient tutorial t
 
 ### Chapter-two progression
 
-T11c extends the same selected `tutorial.progression` provider under base
-0.117.0/runtime v117 and tutorial-progression-v5. `select-hack` begins chapter
-two at its welcome; `select-desktop` begins chapter one. The C++ chapter picker
-dispatches those intents; T12b adds chapter three below. The custom Finance
-example handles all three selections through the same public API.
+`select-desktop` starts chapter one and `select-hack` starts chapter two. The
+C++ chapter picker sends the intent to the selected rule.
 
 Default Lua owns all 75 chapter-two entry/completion branches, inherited Next
 and latch flags, exact host/title/version predicates and wrong-site/route-reset
@@ -263,8 +250,7 @@ provenance map native branches/strings to the implemented owners. No new host,
 provider, persisted field or format is added; the event/hint contract versions
 from v4 to v5 and all current exact base pins advance together.
 
-T2b introduced the original `tutorial-progression-v1` provider in base 0.96.0
-and runtime v96. The current [custom-provider fixture](../../tests/fixtures/rule-packs/org.example.tutorial/manifest.json)
+The [custom-provider fixture](../../tests/fixtures/rule-packs/org.example.tutorial/manifest.json)
 changes the objective to Finance and supplies its own narrative using the same
 API. The [contract](../../tests/tutorial_progression.py) checks default/custom rules,
 translation identity, atomic errors and transient save/reload separately.
@@ -275,7 +261,9 @@ implemented; see [current scope and open acceptance](../STATUS.md). Durable prov
 state remains unsupported. The separate [recurring-interest proof](../evidence/recurring-interest.md)
 establishes persistent recurring gameplay; transient tutorial checks alone do not.
 
-## L2b link permission and C++ Links view
+<a id="l2b-link-permission-and-c-links-view"></a>
+
+## Link permission and C++ Links view
 
 Target org.hackerelite.base:world.link-policy requires behaviors-v1 and
 world-link-policy-v1. It declares null state_schema and exactly
@@ -322,16 +310,10 @@ omits it. Saved bookmark addresses remain ordered, bounded and unique in the
 existing list format. Routes and other world references still require known
 locations. [Native evidence](../evidence/links.md#expired-saved-bookmarks).
 
-Base 0.95.0/runtime v95 retire desktop.links, desktop_links.lua, activate/filter/
-matches, apply_filter/request_connect/remove/set_display/show_message and
-both desktop-links-v1/desktop-links-filter-v1. Add world.link-policy,
-world-link-policy-v1 and can_remove. All six providers are game rules/data.
-Catalog IDs, API 1 and saved fields/schema/wire formats stay fixed. v94 sessions
-reject unchanged without conversion; translations preserve gameplay identity.
 [The custom test fixture](../../tests/fixtures/rule-packs/org.example.link-policy/manifest.json)
 protects the test machine instead of InterNIC, deliberately differing from native.
 Its deletion persists through ordinary save/reload, using the same game operation
-and C++ UI. This one-shot permission does not satisfy the L3 recurring-rule gate.
+and C++ UI.
 [Evidence](../evidence/world-link-policy.md) records native/source contracts and limits.
 
 ## IP Lookup and discovered Links

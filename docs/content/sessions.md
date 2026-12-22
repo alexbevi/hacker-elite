@@ -1,6 +1,6 @@
 # Session lifecycle and saves
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Session random stream
 
@@ -391,7 +391,7 @@ assignments by saved objective number 0 through 31. Board offers and completed
 bits have separate owners. A scene can check this result and
 `special_completed` before requesting RNG or creating delivery resources.
 The query sees assignments made earlier in the same scene and uses the same
-saved objective number after reopening. Runtime v396 adds the host.
+saved objective number after reopening.
 [Native assignment guard](../evidence/session-start-date.md#opening-notifications-and-object-updates)
 
 `plot-scene-v26` inherits version 25. It exposes the company count, one-based
@@ -554,8 +554,7 @@ When both resolve, it publishes the original bulletin and sets Revelation to
 the bulletin and version without drawing RNG. The successful scene scales
 three draws by the location count and appends three deletion entries
 with original file names and the native log metadata. It draws one final hour and
-schedules scene 5 for seven days plus that hour. Runtime v403 adds the two
-hosts. The startup check covers both missing-input branches, draw order,
+schedules scene 5 for seven days plus that hour. The startup check covers both missing-input branches, draw order,
 paired originals and reopening before dispatch and after publication.
 [Native scene log writes](../evidence/ordinary-missions.md#campaign-computer-logs)
 
@@ -676,7 +675,7 @@ miss.
 `plot-scene-v30` adds `agent_personal_address(index) -> string`. It returns
 the indexed Agent's own captured personal computer address when the computer
 and its file bank are available. An unavailable home returns an empty string.
-Runtime v404 adds this host.
+
 
 In Act 1 scene 5 the default rule connects the saved lead to ARC and appends
 a separate paired copy log before checking the lead's home. A missing home
@@ -764,7 +763,7 @@ orders preserve the bulletin and the federal investigation deadline on reopen.
 
 `plot-scene-agent-name-news-v1` requires `plot-scene-v41` and adds
 `agent_name_news(type, headline_key, details_key, saved_role) -> boolean`.
-Runtime v442 adds the host. It can read the live Person name from a saved
+It can read the live Person name from a saved
 Agent role and pass it as the `person` details argument. An unavailable name
 returns false without publishing.
 
@@ -1705,7 +1704,9 @@ records restore with this observation absent. A later run replaces the address.
 hosts at the recipient update and can schedule a scene on that update's
 private queue.
 
-## Implemented M9a3 session creation
+<a id="implemented-m9a3-session-creation"></a>
+
+## Session creation
 
 The initialized session owns values produced by the selected rules. The host
 inventory below starts with the original creation phases. Later phases add
@@ -1861,7 +1862,9 @@ deliveries, their grants and resulting RNG. Restore reads them from storage.
 VM contract v319 introduced the deferred invocation and ID semantics. v464
 records when the opening links enter the Player's list.
 
-## Implemented M9b1 session records
+<a id="implemented-m9b1-session-records"></a>
+
+## Session records
 
 Historical version-1 codec. [The current security contract](security.md#saved-counters-and-transient-tracing) writes
 version 6 and reads versions 1/2/3/4/5. Pure decoding remains separate from the
@@ -1906,7 +1909,9 @@ content or install live state. M9b2 adds generation-checked two-slot publication
 retry. Record bytes contain credentials; inspection JSON omits their values. See
 [evidence](../evidence/session-record.md) for source/native boundaries and checks.
 
-## Implemented M9b2 session storage
+<a id="implemented-m9b2-session-storage"></a>
+
+## Session storage
 
 SessionStorage publishes HESESS01 to the connected profile's NAME.state0/state1.
 It rereads .usr/.tmp and checks exact agent/gateway plus frozen gameplay/schema
@@ -1941,7 +1946,9 @@ See [storage evidence](../evidence/session-storage.md) for publication guidance,
 source/native differences and checks, and [session opening](#implemented-m9c1-session-opening)
 for live restore and boot.
 
-## Implemented M9c1 session opening
+<a id="implemented-m9c1-session-opening"></a>
+
+## Session opening
 
 Frontend loads one compatible storage snapshot for terminal/live routing and passes
 it into prepareLoadedSession. Other callers can ask prepareSession to load its own
@@ -3041,7 +3048,9 @@ contracts and resolved providers/dependencies. Catalog bytes, chosen locale,
 display metadata and translation-only packs are tracked separately. The live
 session uses a fixed gameplay selection. Pack edits take effect on the next open.
 
-## Implemented M9d session clock
+<a id="implemented-m9d-session-clock"></a>
+
+## Session clock
 
 Selected `org.hackerelite.base:session.clock` uses session-clock-v2, API 1/Lua 5.5
 and null state_schema. Its sole export is

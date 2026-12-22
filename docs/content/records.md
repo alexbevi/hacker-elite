@@ -1,6 +1,6 @@
 # Computer records and permissions
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ### Criminal session opening
 
@@ -1030,10 +1030,7 @@ revoke login, tracing or password authority. Account projection changes and malf
 invalidate them. Whole-world transaction snapshots continue to include all data,
 so this does not weaken stale effect/record-publication checks.
 
-Base 0.151.0/runtime v145 include the provider/export among 30 behaviors/60 exports,
-all null schemas. Numeric patches and the academic bank/edit fields are unchanged.
-The academic screens below use this kernel; type-4 claims and generation remain
-separate work. See [the evidence](../evidence/academic-records.md#ms8c3a-academic-edit-kernel).
+See [native academic edit rules](../evidence/academic-records.md#ms8c3a-academic-edit-kernel).
 
 ### Social-security edit permissions and publication
 
@@ -1073,12 +1070,7 @@ retain fields under body 20; restore activates no access provider and restores n
 transient grant. Academic edits now also bind live security and its epoch, so a
 transient bypass is observed without adding it to saved canonical systems.
 
-Base 0.162.0/runtime v155 add this provider/export: 35 modules/behaviors, 70 exports,
-37 runtime files and null schemas. English inventory 1308 and body 20 are unchanged.
-Numeric patches and existing export signatures are unchanged. Gameplay SHA-256 is
-469d7dbd0e13e7e44f6c04bebcbd94a32183da7a459b89b0dfd47c1a8ced4490.
-These are kernel/API contracts; social search/edit screens and generated jobs
-remain separate. [Native mapping and checks](../evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication).
+See [native Social Security edit rules](../evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication).
 
 ### Academic screens and text areas
 
@@ -1159,8 +1151,7 @@ The selected factory below consumes these pools in an owned candidate.
 `org.hackerelite.base:world.person-factory` requires person-factory-v1 and
 behaviors-v1, API 1/Lua 5.5, null state_schema and exactly
 `create(kind: string) -> integer`. Kind is the protocol value person or agent.
-Base 0.201.0/runtime v195 declares this provider separately from world.population;
-both use world_population.lua. Custom initializers retain their existing exports.
+This provider is selected separately from `world.population`.
 
 [preparePersonCreation](../../src/game/world_population.h) requires captured company,
 population, initialized, social, criminal, financial, NPC and actor domains. It
@@ -1415,7 +1406,7 @@ declare known absence, in which case its corresponding command consumes no
 RNG or storage. The default generates each person's social, criminal,
 academic and [financial records](financial-world.md#financial-session-opening)
 in that order when all domains participate. A provider failure discards the
-complete opening candidate. Runtime v308 adds these hosts. The database
+complete opening candidate. The database
 exports and persisted records keep their existing shapes.
 
 The [opening check](../../tests/financial_opening.py) verifies the database

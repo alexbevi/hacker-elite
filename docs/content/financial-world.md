@@ -1,6 +1,6 @@
 # Financial world and transfers
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ### Financial world storage
 
@@ -148,7 +148,7 @@ and the holder to complete UTF-8 characters within 32 bytes. It compares the
 holder against the existing account owners at this bank before drawing a
 number. Default allocation adds a scaled draw below 999999 and wraps as
 signed 32-bit. Numeric collisions redraw from that updated cursor. The
-default opens with zero balance and loan. Runtime v337 includes this host contract.
+default opens with zero balance and loan.
 See the [native evidence](../evidence/financial-missions.md#opening-an-additional-account).
 
 C++ writes the holder on the financial account and adds one security-3
@@ -1114,7 +1114,7 @@ provider with `initial=true` and carries forward its RNG and account history.
 The default calls it after the person's academic record. An empty financial
 domain has no per-person calls. Both hosts belong to the stateless population
 initializer. In other preparation paths `open_financial_world` returns false
-and `opening_financial_record` rejects. Runtime v307 adds these hosts. The
+and `opening_financial_record` rejects. The
 provider export signatures and save fields are unchanged.
 
 Providers that use the older opening contract receive the completed population
@@ -1156,7 +1156,7 @@ The selected bank initializer can then read either list with
 `opening_company_naming_pool(kind: string) -> string`. The keys are
 `prefixes` and `suffixes`. The host transports temporary data between
 the two private candidates. Both scripts own their draws and the lists
-are absent from saved state. Runtime v379 adds the two bindings. Date-only
+are absent from saved state. Date-only
 and legacy opening keep their separate financial name pools.
 
 The ordinary and bank phases use scaled prefix and suffix draws for each

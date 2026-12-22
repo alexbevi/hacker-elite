@@ -1,6 +1,6 @@
 # Security rules
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Immediate caught-effect candidates
 
@@ -385,11 +385,9 @@ disconnect/reset, warnings and fines compose before this phase in the
 [saved type-6 caller](npc.md#saved-trace-attempt-execution) and
 [active caller](#active-caught-publication). Other caught callers remain unfinished.
 
-Base 0.229.0/runtime v214 move scheduling out of world.gateway-seizure into this
-provider. Gateway-seizure-v2 retains only warning and resolve; the old v1 feature
-and ordinary-only schedule export are retired. Custom scheduling replacements
-must target world.caught-legal. Body 46 is unchanged. Saved pending events do not
-reactivate their scheduling provider on opening or execution.
+Replace `world.caught-legal` to change scheduling. The gateway-seizure provider
+handles warnings and resolution. Opening or executing a saved event does not
+rerun scheduling.
 [Native mapping](../evidence/caught-legal-events.md),
 [independent vectors and saved execution](../../tests/caught_legal.py).
 
@@ -1427,7 +1425,7 @@ C++. No new UX Lua behavior or hardcoded fallback is authorized by this recovery
 
 ### File-target permission
 
-T9a2a adds file_target_allowed() -> boolean to world-security-v4. C++ validates
+Before calling `file_target_allowed() -> boolean`, C++ validates
 and captures one SecurityComputer before invoking the selected instance. The
 export can read that computer and its ordered systems through the getters above.
 It receives no account, route, login, task, file, clock or RNG authority. Descriptor,
@@ -1443,12 +1441,8 @@ C++ still owns authorization, current bank/FileId/memory identity, task lifetime
 target dispatch and the localized denial dialog. No Lua UI host is introduced.
 T9a2b connects this query to the C++ file-server page and checked target handoff.
 
-Base 0.110.0/runtime v110 retire world-security-v3. Replacements must declare the
-new feature and all five exports. Current examples pin base 0.113.0. The File
-Copier and file-mission additions leave the security API unchanged. The v110 checkpoint had
-twelve providers. Security state_schema stays null. Body 6 and saved fields
-do not change; older
-standalone saves reopen under the active rules without inspection writes.
+Standalone saves reopen under the active rules. Read-only inspection does not
+invoke the file-target policy.
 [The evidence](../evidence/file-server.md#t9a2a-selected-file-target-permission)
 records the native predicate and its limits. This stateless query does not close
 L3 recurring gameplay or the full tutorial.
@@ -1840,8 +1834,7 @@ settles eligible cleanup and queues the later report.
 `plot-scene-v41`. It adds `include_company: boolean` as the last argument to
 `infection_news` and to the scene's infection-with-news host. When true,
 the headline key must accept the target's `company` as a named string.
-When false, the headline takes no arguments. Runtime v446 adds these
-bindings. Providers without the feature use the two-argument Console host
+When false, the headline takes no arguments. Providers without the feature use the two-argument Console host
 and the five-argument scene host.
 
 The base rules name the company at attempt totals zero, one and two.

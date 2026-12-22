@@ -1,6 +1,6 @@
 # Mission failure and contacts
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Assigned-mission failure preparation
 
@@ -292,12 +292,8 @@ providers. The [C++ Contact controller](#contact-presentation) presents this run
 
 ### Contact presentation
 
-MS7b connects the mission board's Contact action to C++ MissionContactPage and
-Desktop. Selected missions.contact still owns eligibility, information replies,
-terms, attempts, RNG and agreement/refusal outcomes. The controller adds no Lua
-behavior, host, export or persistent field. At that checkpoint, base 0.138.0
-versioned its English catalogs; runtime v135, 23 behaviors/50 exports, null
-schemas and body 13 were unchanged.
+The mission board opens Contact in C++. The selected `missions.contact` rule
+owns eligibility, terms, attempts and agreement or refusal.
 
 C++ owns the native header, fourteen transcript rows, eight two-column choices
 and criminal-refusal-only choice. It drains a FIFO one line at a time, retaining
@@ -335,10 +331,8 @@ separate default behavior, custom outcomes and rendering limits.
 ## Contact fact preparation
 
 `org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
-behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.151.0/runtime v145
-includes this provider and its bindings; the 30 behaviors declare 60 exports.
-It supplies durable game facts, separately from Contact eligibility, negotiation
-and C++ chat/navigation. Its stateless exports are:
+`behaviors-v1` and a null state schema. It supplies game facts separately from
+eligibility, negotiation and presentation. It exports:
 
 ```text
 convictions() -> string

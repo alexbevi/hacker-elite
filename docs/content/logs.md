@@ -1,6 +1,6 @@
 # Computer logs, deletion and recovery
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ### Computer access-log storage
 

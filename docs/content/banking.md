@@ -1,8 +1,10 @@
 # Bank loans and interest
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
-## L3b1 loan-interest candidates
+<a id="l3b1-loan-interest-candidates"></a>
+
+## Loan-interest candidates
 
 Target `org.hackerelite.base:bank.loan-interest` requires behaviors-v1 and
 bank-loan-interest-v3, null state_schema, exactly
@@ -59,7 +61,9 @@ bytes; the UI preflights its own locale. Custom keys require producer authority.
 [The capped test fixture](../../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json)
 uses the same API to cap each account at five credits with its own text.
 
-## L3b2 persisted loan-interest schedule
+<a id="l3b2-persisted-loan-interest-schedule"></a>
+
+## Persisted loan-interest schedule
 
 The [save contract](sessions.md#saves-and-compatibility) retains the deadlines
 and insertion identities of all pending interest events in the
@@ -85,7 +89,9 @@ save later persists the prepared deadline; merely opening never writes the upgra
 The explicit storage-probe --save-current prepares missing state, while --load
 remains read-only. Storage requires a quiescent directory.
 
-## L3b3b live loan interest
+<a id="l3b3b-live-loan-interest"></a>
+
+## Live loan interest
 
 SessionSecurity retains the same selected terms used by bank pages and one
 BankLoanInterest borrower. Reset/replacement cancels both; retained commands keep
@@ -138,7 +144,9 @@ all Player loans in a retained account page. The canonical
 owns this C++ publication. [Earned additional-account fine payment](../evidence/fines.md#earned-additional-account-payment)
 now has its separate saved UI journey.
 
-## L2a bank loan terms and C++ account view
+<a id="l2a-bank-loan-terms-and-c-account-view"></a>
+
+## Bank loan terms and C++ account view
 
 Target org.hackerelite.base:bank.loan-terms requires behaviors-v1 and
 bank-loan-terms-v1. It declares null state_schema and exactly
@@ -180,17 +188,8 @@ latches the page; preparation failure publishes no controls. UI-only failure
 never cancels the session rule. Fixed owner/number, button identities and borrowed
 callback lifetimes stay independent of translated text.
 
-Retire desktop.bank-account, scripts/bank_account.lua, desktop-bank-account-v1,
-start/advance/activate and seven hosts: present, field, balance, loan, update,
-request and show_message. No presentation API replaces them. Base 0.94.0/runtime
-v94 adds bank.loan-terms/bank-loan-terms-v1 and annual_rate. Six providers remain:
-five game rules/data and one mixed Links controller. API 1, catalogs and saved
-fields/schema/wire formats stay fixed. v93 sessions reject unchanged without a
-converter; translation-only contributions preserve gameplay identity. Account
-text remains under org.hackerelite.base:desktop.bank.account. and resolves through
-CatalogSet, independent of terms selection. Replacements use explicit gameplay
-selection; translations use catalog contributions. [Evidence](../evidence/bank-loan-terms.md)
-records native/source contracts, error ownership and checks.
+Find current rule declarations in the
+[base manifest](../../packs/org.hackerelite.base/manifest.json).
 
 ## Current-account loan repayment
 

@@ -4,7 +4,7 @@ The bank's View All Accounts uses C++ HostRecordPage and the
 [bank record contract](records.md#bank-administration-records), including
 noneditable values, owner projection, ordinal browsing and checked Commit/logs.
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ### Social-security screens
 
@@ -188,11 +188,7 @@ there is no additional receipt-success sound. Body/Subject remain qualified
 references through body-8 save/reload and locale/catalog changes. Raw sender stays
 the captured fact used by Reply, independently of the rendered From caption.
 
-Base 0.119.0 versions the default canonical-data addition; examples and fixture
-dependencies advance together. All Lua exports/hosts, numeric/VM contracts, sixteen
-providers and body 8 are unchanged, so scriptRuntimeContract remains v118. No new
-state field or compatibility conversion is needed. See
-[receipt provenance](../evidence/internal-services-help.md).
+See [native receipt evidence](../evidence/internal-services-help.md).
 
 ## Hardware upgrades
 
@@ -492,12 +488,8 @@ from mounted resources. [Native evidence](../evidence/gateway-catalogue.md#owned
 
 ### Chapter-three progression
 
-T12b extends tutorial.progression under tutorial-progression-v6, base 0.121.0 and
-runtime v120. select-future starts chapter three through the same selected
-advance export. v1/v2/v3/v4/v5 requirements are retired; enabled examples and
-fixtures update their exact base pins. Host/export signatures, seventeen game
-providers, numeric patches and body 8 remain unchanged. Gameplay identity changes;
-saved fingerprints remain diagnostic and loaded sessions bind current providers.
+`select-future` starts chapter three through the same selected `advance`
+export. See the [tutorial contract](tutorial.md).
 There is no saved chapter or VM state.
 
 Default Lua owns 28 narrated entries and the final menu return, inherited Next/

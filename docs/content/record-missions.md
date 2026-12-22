@@ -1,6 +1,6 @@
 # Financial and record mission objectives
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ### Financial mission objectives and claims
 
@@ -319,18 +319,13 @@ invoking Lua or writing files. Subsequent explicit saves use body 28. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 
-Storage adds no Lua export or catalog message. The selected evaluator below uses
-these existing objective fields without a new save schema. Default mail dispatch
-now evaluates type-4 claims through the selected predicate; generation retains
-its supported file families until MS8c5. See
-[native/storage evidence](../evidence/academic-records.md#ms8c4a-record-objective-storage).
+The evaluator uses existing saved objective fields. See
+[native and storage evidence](../evidence/academic-records.md#ms8c4a-record-objective-storage).
 
 ### Selected record-change predicate
 
 `org.hackerelite.base:missions.record-change` uses record-change-mission-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. This provider was introduced
-in base 0.150.0/runtime v144. Current base 0.151.0/runtime v145 retain
-30 behaviors/60 exports. Its one export is:
+`behaviors-v1` and a null state schema. It exports:
 
 ```text
 evaluate(recipient, body, contact, description, record, field, first, second: string) -> string

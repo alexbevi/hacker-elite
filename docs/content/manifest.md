@@ -1,6 +1,6 @@
 # Pack manifests
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Default and custom content
 
@@ -57,7 +57,9 @@ formats the submitted catalog keys with the same arguments as the game. Test
 additional dates for conditional offers. The probe has no session world, so
 verify real targets, mailbox delivery, progress and deadlines in play.
 
-## Implemented M4a manifest and plain catalogs
+<a id="implemented-m4a-manifest-and-plain-catalogs"></a>
+
+## Manifest and plain catalogs
 
 The catalog probe reads one directory and validates every declared catalog
 before publishing a text snapshot. It neither scans for packs nor runs Lua.

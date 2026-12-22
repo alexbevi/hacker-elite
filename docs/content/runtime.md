@@ -1,6 +1,6 @@
 # Lua execution and replacement
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Script debug logging
 
@@ -66,7 +66,9 @@ scheduled-event descriptions where needed; reconstruct execution on load.
 Do not serialize closures, VM stacks, object pointers or arbitrary Lua objects.
 Record API/state migrations before changing persisted contracts.
 
-## Implemented M5a execution boundary
+<a id="implemented-m5a-execution-boundary"></a>
+
+## Execution boundary
 
 [ScriptProgram](../../src/scripts/program.h) owns one isolated VM per
 execution owner. Source modules return a table of named
@@ -87,7 +89,9 @@ surface; gameplay ordering must not depend on unspecified `pairs` order.
 The pinned Lua 5.5.1 build and its two upstream numeric fixes are part of
 the [runtime contract](../../src/scripts/contract.h) used in gameplay fingerprints.
 
-## Implemented M5b1 behavior candidates
+<a id="implemented-m5b1-behavior-candidates"></a>
+
+## Behavior candidates
 
 ContentPack now owns catalog and gameplay candidate data; it replaces the former
 CatalogPack class name. Manifest `format_version` stays 1. `behaviors-v1` enables
@@ -165,7 +169,9 @@ Pure catalog packs have no gameplay record. The resolver must add actual
 providers/gameplay dependency relationships to form a session identity; the
 per-pack digest is not that identity or an implemented save-compatibility check.
 
-## Implemented M5b2 selection and activation
+<a id="implemented-m5b2-selection-and-activation"></a>
+
+## Selection and activation
 
 [ContentSet](../../src/content/content_set.h) loads one explicit enabled selection,
 reusing CatalogSet's identity/exact-version/dependency/cycle/catalog checks.

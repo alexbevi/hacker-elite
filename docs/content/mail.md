@@ -1,14 +1,11 @@
 # Mail routing and results
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Mail routing and result candidates
 
-T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v19, behaviors-v1 and
-null state_schema. MS2c added canonical company mailbox observations during route;
-MS6a adds captured assigned-mission failure outcomes during process.
-The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
+The selected `org.hackerelite.base:world.mail` provider requires
+`world-mail-v19`, `behaviors-v1` and a null state schema. The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
 missions.financial-query, missions.fine-payment, missions.all-file-theft,
 missions.account-change, missions.trace-user, missions.remove-computer,
@@ -46,7 +43,7 @@ world-mail-v18 adds the route-only host person_recipient_known(). It reports
 whether the current To resolves to a Person or Agent in the saved actor
 cohort. The company mailbox hosts retain their existing scope. Older providers
 receive the earlier host set. The selected provider may decline a known person.
-There is no fallback after a decline. Runtime v338 includes this host.
+There is no fallback after a decline.
 
 A routed person uses the existing pending submission queue, including the
 attachment, captured claims and saved inbox predecessor. The commit checks the
@@ -97,7 +94,7 @@ one life ruined and also record systems destroyed for `completed-destruction`.
 Those counters precede common payment, the -20 moral change, link hiding and
 assignment removal. The existing counter hosts require matching results and
 prevent duplicate effects. Failed child rules and stale publication discard
-the candidate. Runtime v280 introduces the new bindings. The
+the candidate. The
 [native record](../evidence/ordinary-missions.md#frame-user-claims) describes
 which evidence the mission checks.
 
@@ -541,7 +538,7 @@ steps publishes or saves. The binding semantics belong to the
 Raw fields reject NUL/invalid UTF-8 and preserve the draft/file bounds. Message
 and mission collections are bounded to 256. Current history plus new payment logs
 must fit the shared 4,096-slot [Player history bound](financial-world.md#player-account-storage).
-Runtime v260 records this increased logging host capacity. Responses must fit
+Responses must fit
 the remaining inbox capacity; there is no eviction. A reply field has at most 32
 unique arguments and references combined. Field/name/namespace/signature errors reject the candidate.
 Formatted reply keys are resolved after all typed arguments/references are staged.
@@ -593,7 +590,7 @@ one-shot result does not establish recurring-rule/provider-state acceptance.
 
 ### Mail storage in body 7
 
-T10b3a adds storage, not live dispatch. SessionDraft now owns its claim snapshots
+SessionDraft owns claim snapshots
 alongside raw text and optional Data. Queued records own a full copy of that draft,
 a nonzero ID/date, raw sender and canonical non-player mailbox. Queue IDs are
 strictly increasing; next_queue_id must exceed every retained ID. The inbox's
@@ -605,8 +602,7 @@ The optional mail object stores signed-int32 uplink_score and neuromancer_score,
 allocation cursors and pending mail. Absence means selected initialization is
 still required, not zero scores. Displayed ranks remain in the existing ratings
 object. Missions store signed-int32 payment_status; hosts store nullable boolean
-targetable. Unknown targetability is not false. The next dispatch slice must
-obtain these facts through the selected rule/data owner before evaluating mail.
+targetable. Unknown targetability is not false. Dispatch resolves missing facts through the selected owner before evaluating mail.
 
 SessionText now stores references alongside arguments. Each of at most 64
 combined names is unique; a reference cannot collide with a literal argument.
@@ -619,28 +615,20 @@ An inbox message's raw sender is stored separately from its translated From text
 
 world_next_update is the existing shared gate's uint32 cursor. Security
 preparation/commit now reads/writes it through SessionState and rejects a stale
-cursor. The same value must gate future computer-before-person dispatch. Unlike
+cursor. The same cursor gates computer-before-person dispatch. Unlike
 native serialization, standalone stores both queued Data and this cursor so a
 reload does not lose the attachment or repeat a sweep at the strict boundary.
 Transient trace/connection state continues to reset on open.
 
-Readers accept bodies 1..7; writers emit 7. Older bodies gain empty reference/
-claim collections, empty raw sender, unknown targetability, absent mail scores/
-queues and cursor zero. The existing unpaid mission subset gains payment status
-zero. Structural decode executes no Lua and writes no files. The next selected
-preparation must initialize missing scores/facts explicitly; it must not regenerate
-inboxes, missions or files. Body-7 null mail/targetability also preserves an older
-world saved before that upgrade. Base/runtime v113, fifteen providers, Lua/numeric
-patches and public rule signatures are unchanged.
-
-Live queue admission, selected fact initialization, one-time publication, UI
-preflight and duplicate/save-retry acceptance remain T10b3b/T10b4. No mission
-completion or recurring-rule acceptance follows from a codec round trip.
+Records before body 7 have no saved claims, raw sender, mail scores or
+recipient queues. The world cursor and unpaid mission payment status default
+to zero. Decoding does not run Lua or write files. Live preparation fills missing
+facts without regenerating inboxes, missions or files. See
+[save compatibility](sessions.md#saves-and-compatibility).
 
 ### Prepared world mail
 
-T10b3b1 extends world.mail to `world-mail-v2` under base 0.114.0/runtime v114.
-The three existing exports retain their signatures. The fourth is
+The selected targetability query is
 `targetable(address: string) -> string`, with no hosts, returning targetable,
 protected or unsupported. Unsupported leaves the saved host fact unknown. The
 base identifies only 128.185.0.4 as protected from the recovered generator;
@@ -737,9 +725,7 @@ captures missing claims from the current mission view.
 
 ### Raw sender facts
 
-T10b4b adds session-initialize-v4 under base 0.115.0/runtime v115. The selected
-org.hackerelite.base:session.initialize provider retains its three nil-returning
-initialize/deliver/initialize_files exports and must additionally declare:
+The selected initializer resolves a missing raw sender with:
 
 ```text
 message_sender(message_id: integer, from_key, subject_key: string) -> string
@@ -785,18 +771,13 @@ to localize displayed From and reply framing separately. If the raw fact remains
 unknown, existing failure feedback and an explicit diagnostic leave the reader
 and retained draft intact; Close/Delete remain available after dismissing it.
 
-Version-3 initializer requirements retire. Custom initializers must implement
-this same export and use the v4 feature plus an exact base dependency. No new host,
-behavior/provider, schema or body version is introduced; fifteen providers remain.
-Supported older worlds reopen under the active selection. See
+The [base manifest](../../packs/org.hackerelite.base/manifest.json) declares all
+required initializer exports. Supported older worlds reopen under the active selection. See
 [Send admission](#send-admission) for how composed mail enters the queue.
 
 ### Canonical computer names
 
-L3b3a adds session-initialize-v5 under base 0.124.0/runtime v123 and retires v4.
-The same selected org.hackerelite.base:session.initialize provider now declares
-five exports with null state_schema. Alongside initialize/deliver/initialize_files
-and message_sender, it supplies:
+The selected initializer resolves a canonical computer name with:
 
 ```text
 computer_name(name_key: string) -> string
@@ -992,7 +973,7 @@ so the normal unknown-recipient bounce handles a reply.
 `campaign_player_notice` and `notice_attach_program` hosts on replies. It
 adds `credit_player(amount, receipt_key) -> nil`. The amount must be a positive
 signed 32-bit integer. The selected Player balance-change rule owns the credit
-and account history. Runtime v421 exposes the reply hosts.
+and account history.
 
 A Player message to `internal@ARC.net` in Act 2 scene 1 triggers the welcome,
 a 3 Gq Revelation 1.0 program attachment and a 10,000 credit deposit. The
@@ -1067,7 +1048,7 @@ to record an objective without an active assignment. Calling
 `continue_reply() -> nil` and returning `false` keeps the campaign effects in
 the candidate for ordinary mail evaluation. This outcome cannot defer or
 claim the head. Any failure in either evaluation discards the whole update.
-Runtime v422 exposes these hosts.
+
 [Native contact and settlement](../evidence/ordinary-missions.md#maiden-flight-contact)
 
 #### Act 3 Revelation submissions
@@ -1124,7 +1105,7 @@ owner-qualified English catalog text without arguments, bounded to 127 bytes.
 in order on the private candidate. Published IDs no longer accept grants or
 attachments. The confirmation uses this host so it appears before any
 promotion notices. Unpublished notices still append after the callback.
-Runtime v424 adds these hosts.
+
 [Native Tracer reply](../evidence/ordinary-missions.md#tracer-outcomes)
 
 #### Darwin delivery reply
@@ -1152,7 +1133,7 @@ remaining Darwin assignment and the first award intact.
 `campaign_data_notice(sender, sender_key, subject_key, body_key, units)`.
 It stages a Player notice with `player` and positive unsigned 32-bit `units`
 arguments in the body. It returns an ordinary notice ID, including for use
-with `publish_notice`. Runtime v426 adds the host.
+with `publish_notice`.
 [Native Darwin reply](../evidence/ordinary-missions.md#darwin-delivery-reply)
 [Paired Linux delivery boundary](../evidence/ordinary-missions.md#linux-darwin-replies-at-the-45-gq-boundary)
 
@@ -1323,7 +1304,7 @@ query uses the first exact match in saved computer order. It returns an
 empty string if that computer has no captured bank. The slot queries
 accept any captured computer bank. The base pack uses this capability
 for Darwin and Infiltration. Directory deliveries still start with the
-assignment's saved address. Runtime v478 adds the capability.
+assignment's saved address.
 [Native first-match selection](../evidence/ordinary-missions.md#campaign-delivery-bank-name-order)
 
 #### Attached programs

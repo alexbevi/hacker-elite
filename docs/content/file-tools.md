@@ -1,6 +1,6 @@
 # File tools and file missions
 
-[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+[Content pack contracts](../CONTENT_PACKS.md)
 
 ## Decrypter work rule
 
