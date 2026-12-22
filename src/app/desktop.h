@@ -135,11 +135,6 @@ private:
         Gateway,
         Links,
         LinksWithTutorial,
-        HighParent,
-        Cypher,
-        VoiceAnalysis,
-        AdministrationCypher,
-        HighDenied,
         Market,
         HardwareMarket,
         Board,
@@ -152,9 +147,6 @@ private:
         StockInformation,
         RemoteLinks,
         CompanyContacts,
-        PasswordScreen,
-        LanNodeStatus,
-        LanAuthenticationStatus,
         LanLocks,
         PublicAdministration
     };
@@ -274,7 +266,9 @@ private:
                                             SessionHighSecurityChange *>;
     void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
                          std::optional<RemoteMenuAccess> access = {}, ComputerTransition transition = {});
-    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection = nullptr);
+    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection = nullptr,
+                             SessionHighSecurityChange *change = nullptr);
+    void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now);
     void installMarket(std::uint32_t now);
     RemoteText prepareLanViewToggle();
