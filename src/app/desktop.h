@@ -130,6 +130,7 @@ private:
     struct Disconnection;
     struct PublicPage;
     struct Connection;
+    class RemotePageReplacement;
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
     enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };

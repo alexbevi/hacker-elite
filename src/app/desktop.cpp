@@ -2311,15 +2311,52 @@ RemoteText Desktop::prepareLanViewToggle() {
     });
     return text;
 }
+class Desktop::RemotePageReplacement {
+public:
+    enum class SourceControls { Replace, Keep };
+
+    explicit RemotePageReplacement(Desktop &desktop, SourceControls source = SourceControls::Replace)
+        : _desktop(desktop),
+          _animation(desktop._expandedActive ? desktop._expanded->animation() : desktop._map->animation()),
+          _controls(desktop._buttons, controlsToRemove(desktop, source)) {
+        if (_desktop._expandedActive) {
+            _controls.attach(_desktop._map->registrations());
+            _desktop._mapView->draw(*_desktop._map);
+        }
+    }
+
+    template <typename Page>
+    void publish(std::unique_ptr<Page> page) {
+        static_assert(noexcept(page->start()), "Publication requires a non-throwing page start");
+        if (_desktop._expandedActive) {
+            _desktop._map->setAnimation(_animation);
+            _desktop._expanded->clearStatus();
+        }
+        _desktop._expandedActive = false;
+        _desktop.clearRemote();
+        _desktop._remotePage.install(std::move(page)).start();
+        _controls.commit();
+    }
+
+private:
+    static std::vector<std::shared_ptr<Button>> controlsToRemove(const Desktop &desktop, SourceControls source) {
+        auto removed = source == SourceControls::Keep ? std::vector<std::shared_ptr<Button>>{}
+                                                      : desktop._remotePage.registrations();
+        if (desktop._expandedActive) {
+            const auto map = desktop._expanded->registrations();
+            removed.insert(removed.end(), map.begin(), map.end());
+        }
+        return removed;
+    }
+
+    Desktop &_desktop;
+    MapAnimation _animation;
+    ButtonManager::Replacement _controls;
+};
+
 void Desktop::installMarket(std::uint32_t now) {
     prepareNavigationPublication();
-    auto removed=_remotePage.registrations();
-    const auto animation=_expandedActive?_expanded->animation():_map->animation();
-    if (_expandedActive) {
-        const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons,removed);
-    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    RemotePageReplacement replacement(*this);
     auto next=std::make_unique<SoftwareMarketPage>(*_renderer,*_shared,_buttons,_messages,*_session,now,
         [this](SessionSoftwarePurchase &purchase) {
             auto notifications = prepareWorldPresentation(*purchase.state());
@@ -2338,11 +2375,7 @@ void Desktop::installMarket(std::uint32_t now) {
             if (toolbar) toolbar->commit(ButtonManager::Replacement::Interaction::Retain);
         });
     next->draw();
-    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
-    _expandedActive=false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installHardwareMarket() {
     prepareNavigationPublication();
@@ -2381,17 +2414,7 @@ void Desktop::prepareNavigationPublication() {
 void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authentication,
                            const RetainedLanMenuChoice *choice) {
     prepareNavigationPublication();
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this);
     auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
                                                  authentication, choice);
     next->draw();
@@ -2399,69 +2422,30 @@ void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authenticat
         _session->commitAuthentication(*authentication);
     else
         _session->recordFileServerEntry(choice);
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authentication,
                           const RetainedLanMenuChoice *choice) {
     prepareNavigationPublication();
-    // A pending password grant still requires its registered source page.
-    auto removed = authentication ? std::vector<std::shared_ptr<Button>>{} : _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    // Keep the registered password controls until the grant commits.
+    const auto sourceControls = authentication ? RemotePageReplacement::SourceControls::Keep
+                                               : RemotePageReplacement::SourceControls::Replace;
+    RemotePageReplacement replacement(*this, sourceControls);
     auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
                                                 LogScreenSource::Computer, authentication, choice);
     next->draw();
     if (authentication)
         _session->commitAuthentication(*authentication);
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice) {
     prepareNavigationPublication();
     auto change = _session->prepareConsoleEntry(choice);
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this);
     auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice);
     next->draw();
     _session->commitConsole(change);
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installRecords(std::uint32_t now) {
     prepareNavigationPublication();
@@ -2501,17 +2485,7 @@ void Desktop::installRecords(std::uint32_t now) {
 }
 void Desktop::installStockQuotes() {
     prepareNavigationPublication();
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto registrations = _expanded->registrations();
-        removed.insert(removed.end(), registrations.begin(), registrations.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this);
     auto next = std::make_unique<StockMarketPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         [this](SessionStockTrade &trade) {
             auto notifications = prepareWorldPresentation(trade.state());
@@ -2519,14 +2493,7 @@ void Desktop::installStockQuotes() {
             if (notifications) _notifications->publishChange(*notifications);
         });
     next->draw();
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
                                          SessionAccountRegistration *change) {
@@ -2570,27 +2537,10 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
 }
 void Desktop::installBoard(std::uint32_t now) {
     prepareNavigationPublication();
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this);
     auto next = std::make_unique<MissionBoardPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
     next->draw();
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
     auto *board = _remotePage.get<MissionBoardPage>();
@@ -2651,66 +2601,22 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
 }
 void Desktop::installHelp(std::uint32_t now) {
     prepareNavigationPublication();
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this);
     auto next = std::make_unique<HelpPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
     next->draw();
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installNews() {
     prepareNavigationPublication();
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this);
     auto next = std::make_unique<NewsPage>(*_renderer, *_shared, _buttons, _messages, *_session);
     next->draw();
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 void Desktop::installGateways(std::uint32_t now) {
     prepareNavigationPublication();
     if (_gatewayDefinitions.entries().empty()) _gatewayDefinitions.load(*_shared->resources);
-    auto removed = _remotePage.registrations();
-    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
-        const auto map = _expanded->registrations();
-        removed.insert(removed.end(), map.begin(), map.end());
-    }
-    ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
-        replacement.attach(_map->registrations());
-        _mapView->draw(*_map);
-    }
+    RemotePageReplacement replacement(*this);
     auto next = std::make_unique<GatewayCataloguePage>(*_renderer, *_shared, _buttons, _messages, *_session,
         _gatewayDefinitions, now, [this](SessionGatewayPurchase &purchase) {
             auto notifications = prepareWorldPresentation(purchase.state());
@@ -2718,14 +2624,7 @@ void Desktop::installGateways(std::uint32_t now) {
             if (notifications) _notifications->publishChange(*notifications);
         });
     next->draw();
-    if (_expandedActive) {
-        _map->setAnimation(animation);
-        _expanded->clearStatus();
-    }
-    _expandedActive = false;
-    clearRemote();
-    _remotePage.install(std::move(next)).start();
-    replacement.commit();
+    replacement.publish(std::move(next));
 }
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(PublicNavigation page, std::uint32_t now) {
     auto next = std::make_unique<PublicPage>();

@@ -101,10 +101,12 @@ Desktop routes password, computer and public-service input in their own phases
 so modal priority and task refresh stay with the event loop.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
-the new controls. A handler that changes pages must look up the active page
-again before processing another request. During a LAN visit, Desktop can
-retain the router separately while a child screen is active. Returning to the
-router restores that same page and its navigation state. Files, Logs and
+the new controls. For prepared pages with a non-throwing start, Desktop shares
+the map and control replacement. Each installer owns any session commit
+that must succeed before activation. A handler that changes pages must look up
+the active page again before processing another request. During a LAN visit,
+Desktop can retain the router separately while a child screen is active.
+Returning to the router restores that same page and its navigation state. Files, Logs and
 Console receive any pending authentication or retained LAN menu choice directly
 from the entry handler. The password controls remain registered until a pending
 LAN log-server grant commits.
