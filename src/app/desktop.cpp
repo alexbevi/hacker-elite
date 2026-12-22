@@ -334,7 +334,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
             owner._nextHighSecurity.reset();
-            owner._nextRemoteAccess.reset();
             owner._nextServiceAccess.reset();
             owner._nextTopicAccess.reset();
             owner._nextPersonalMailCancel.reset();
@@ -672,12 +671,12 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case Manage:
         if (kind != PublicServiceKind::Bank || remoteComputerKind(*state, state->route.back()) != RemoteComputerKind::Bank)
             break;
-        _effect = Effect::RemoteUserId;
+        installComputer(_now);
         return;
     case StockLogin:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())
             break;
-        _effect = Effect::RemoteUserId;
+        installComputer(_now);
         return;
     case StockInformation:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome() || service->isAdministration())
@@ -783,8 +782,10 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
     case Password:
         if (kind != Kind::Parent)
             break;
-        _effect = destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()
-            ? Effect::PasswordScreen : Effect::RemoteUserId;
+        if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage())
+            _effect = Effect::PasswordScreen;
+        else
+            installComputer(_now);
         return;
     case Voice:
         if (kind != Kind::Parent)
@@ -802,9 +803,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
                 RemoteMenuAccess access{authentication->principal(), {}, _session->remoteAccessEpoch() + 1};
                 for (const auto operation : remoteAdministrationOperations(RemoteComputerKind::Uplink))
                     access.permitted.push_back(_session->permitsRemote(*authentication, operation));
-                _nextRemoteAccess = std::move(access);
-                _nextAuthentication.emplace(std::move(*authentication));
-                _effect = Effect::Administration;
+                installComputer(_now, RemoteComputerPage::Entry::Administration, std::move(access), &*authentication);
             }
             return;
         }
@@ -831,8 +830,9 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
                          *connectedRemoteComputerKind(*_session, *_session->state()),
                          _session->state()->hasCampaignVersionReport()))
                     access.permitted.push_back(_session->permitsRemote(*authentication, operation));
-                _nextRemoteAccess = std::move(access);
-                _effect = Effect::Remote;
+                auto change = std::move(*_nextHighSecurity);
+                _nextHighSecurity.reset();
+                installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(access), &change);
             }
         } else {
             _effect = Effect::HighDenied;
@@ -866,8 +866,7 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
         if (bank) {
             installCustomerBank(_now);
         } else {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-            _effect = Effect::RemoteMenu;
+            installComputerMenu(RemoteComputerPage::Entry::UserId);
         }
     } else if (action == Cancel && !confirmed) {
         prepareNavigationPublication();
@@ -903,16 +902,15 @@ void Desktop::prepareAction(RemotePageRequest action, FailureRoute &failure) {
             _nextHighSecurity.emplace(_session->prepareHighSecurityReview(menu->presentation()));
             _effect = Effect::HighParent;
         } else {
-            _effect = Effect::RemoteUserId;
+            installComputer(_now);
         }
     } else if (action == RemotePageRequest::MainMenu &&
                (menu->isAdministration() || menu->isCampaignVersions() ||
                 menu->isSecurity() || menu->isRankings())) {
         const bool returnToAdmin = menu->isSecurity() &&
             (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices);
-        _nextRemoteAccess = remoteMenuAccess(returnToAdmin ? RemoteComputerPage::Entry::Administration :
-                                                             RemoteComputerPage::Entry::UserId);
-        _effect = returnToAdmin ? Effect::Administration : Effect::RemoteMenu;
+        const auto entry = returnToAdmin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
+        installComputerMenu(entry);
     } else {
         throw std::runtime_error("Invalid remote page request");
     }
@@ -934,7 +932,8 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     auto authentication = _session->prepareAuthentication(credentials.name, credentials.password,
         destination() == Destination::Criminal || destination() == Destination::Mainframe ? menu->presentation() : nullptr);
     if (!authentication) {
-        _effect = Effect::RemoteDenied;
+        prepareNavigationPublication();
+        menu->invalidCredentials(_now);
         return;
     }
 
@@ -951,21 +950,20 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         return;
     }
 
-    auto effect = Effect::Remote;
     if (destination() == Destination::Criminal || destination() == Destination::Mainframe) {
         _nextHighSecurity.emplace(
             _session->prepareHighSecurityReturn(menu->presentation(), std::move(*authentication)));
-        effect = Effect::HighParent;
-    } else {
-        RemoteMenuAccess access{authentication->principal(), {}};
-        for (const auto operation : remoteComputerOperations(
-                 *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
-            access.permitted.push_back(_session->permitsRemote(*authentication, operation));
-        _nextRemoteAccess = std::move(access);
-        _nextAuthentication.emplace(std::move(*authentication));
+        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+        _effect = Effect::HighParent;
+        return;
     }
+
+    RemoteMenuAccess access{authentication->principal(), {}};
+    for (const auto operation : remoteComputerOperations(
+             *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
+        access.permitted.push_back(_session->permitsRemote(*authentication, operation));
     _sounds.stage(PlaySound{"sounds/login.wav", .25f});
-    _effect = effect;
+    installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(access), &*authentication);
 }
 void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     auto *menu = computer();
@@ -999,14 +997,13 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         _effect = Effect::Help;
     else if (operation == RemoteOperation::ReadRankings &&
              menu->isMainMenu() && destination() == Destination::InternalServices) {
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
-        _nextRemoteAccess->grantEpoch = _session->remoteAccessEpoch();
-        _effect = Effect::Rankings;
+        auto access = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
+        access.grantEpoch = _session->remoteAccessEpoch();
+        installComputer(_now, RemoteComputerPage::Entry::Rankings, std::move(access));
     } else if (operation == RemoteOperation::ReadCampaignVersions &&
              menu->isMainMenu() && destination() == Destination::InternalServices &&
              _session->state()->hasCampaignVersionReport()) {
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::CampaignVersions);
-        _effect = Effect::CampaignVersions;
+        installComputerMenu(RemoteComputerPage::Entry::CampaignVersions);
     } else if (operation == RemoteOperation::ExchangeGateway &&
              destination() == Destination::InternalServices)
         _effect = Effect::Gateways;
@@ -1017,14 +1014,12 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installFiles(_now, nullptr, choice);
     else if (operation == RemoteOperation::AdministerHost &&
              (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !menu->isAdministration()) {
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
-        _effect = Effect::Administration;
+        installComputerMenu(RemoteComputerPage::Entry::Administration);
     } else if (operation == RemoteOperation::AdministerHost &&
                (destination() == Destination::Criminal ||
                 ((destination() == Destination::CompanyInternal || destination() == Destination::InternalServices) &&
                  menu->isAdministration()))) {
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Security);
-        _effect = Effect::RemoteSecurity;
+        installComputerMenu(RemoteComputerPage::Entry::Security);
     } else if (operation == RemoteOperation::AdministerHost &&
                destination() == Destination::InternalServices && !menu->isAdministration()) {
         _effect = Effect::AdministrationCypher;
@@ -1061,16 +1056,14 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
         if (links->source() == Links::Source::Directory) {
             _effect = Effect::PublicService;
         } else {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-            _effect = Effect::RemoteMenu;
+            installComputerMenu(RemoteComputerPage::Entry::UserId);
         }
         return;
     }
     case StockQuotes:
         if (!_remotePage.get<StockMarketPage>() || !connected() || destination() != Destination::StockMarket)
             throw std::runtime_error("Stock quotes return requires its current connection");
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-        _effect = Effect::RemoteMenu;
+        installComputerMenu(RemoteComputerPage::Entry::UserId);
         return;
     case HostRecords:
         if (!_remotePage.get<HostRecordPage>() || !connected())
@@ -1079,8 +1072,7 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
             _nextServiceAccess = serviceAdministrationAccess();
             _effect = Effect::PublicAdministration;
         } else if (destination() == Destination::CompanyInternal) {
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::UserId);
-            _effect = Effect::RemoteMenu;
+            installComputerMenu(RemoteComputerPage::Entry::UserId);
         } else {
             throw std::runtime_error("Host records return requires a company or bank menu");
         }
@@ -1090,8 +1082,7 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
         if (destination() == Destination::InternalServices) {
             if (!files || !_session->remotePrincipal())
                 throw std::logic_error("Internal Services files require their current administrator grant");
-            _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
-            _effect = Effect::Administration;
+            installComputerMenu(RemoteComputerPage::Entry::Administration);
             return;
         }
         if (destination() == Destination::PlotPersonal) {
@@ -1149,29 +1140,28 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
     }
     if (action == Logs && destination() == Destination::StockMarket) {
         const bool admin = _session->permitsRemote(RemoteOperation::AdministerHost);
-        _nextRemoteAccess = remoteMenuAccess(admin ? RemoteComputerPage::Entry::Administration :
-                                                     RemoteComputerPage::Entry::UserId);
-        _effect = admin ? Effect::Administration : Effect::RemoteMenu;
+        const auto entry = admin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
+        installComputerMenu(entry);
         return;
     }
     if ((action == Logs || action == Console) &&
         (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices)) {
-        _nextRemoteAccess = remoteMenuAccess(RemoteComputerPage::Entry::Administration);
-        _effect = Effect::Administration;
+        installComputerMenu(RemoteComputerPage::Entry::Administration);
         return;
     }
+    std::optional<RemoteMenuAccess> menuAccess;
     if (const auto *principal = _session->remotePrincipal()) {
         RemoteMenuAccess access{*principal, {}};
         for (const auto operation : remoteComputerOperations(
                  *connectedRemoteComputerKind(*_session, *_session->state()), _session->state()->hasCampaignVersionReport()))
             access.permitted.push_back(_session->permitsRemote(operation));
-        _nextRemoteAccess = std::move(access);
+        menuAccess = std::move(access);
     } else if (const auto *node = _session->lanMainServerPage();
                node && _session->retainsLanPage(node->id) && (action == Files || action == Logs || action == Console)) {
         const auto operations = remoteComputerOperations(RemoteComputerKind::LanMainServer, false);
-        _nextRemoteAccess = RemoteMenuAccess{std::nullopt, std::vector<bool>(operations.size(), false)};
+        menuAccess = RemoteMenuAccess{std::nullopt, std::vector<bool>(operations.size(), false)};
     }
-    _effect = Effect::RemoteMenu;
+    installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(menuAccess));
 }
 void Desktop::prepareAction(const FinancialAccountReference &account, FailureRoute &) {
     const auto &current = _session->state()->account;
@@ -1830,7 +1820,7 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         return;
     }
     if (const auto entry = computerLanding(connection.destination)) {
-        installComputer(now, &connection, *entry);
+        installComputer(now, *entry, {}, &connection);
         return;
     }
     switch (connection.destination) {
@@ -2120,7 +2110,19 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry, cons
     for (const auto operation : operations) access.permitted.push_back(_session->permitsRemote(operation));
     return access;
 }
-void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
+void Desktop::installComputerMenu(RemoteComputerPage::Entry entry) {
+    installComputer(_now, entry, remoteMenuAccess(entry));
+}
+void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry,
+                              std::optional<RemoteMenuAccess> access, ComputerTransition transition) {
+    prepareNavigationPublication();
+    const auto *connect = std::get_if<Connection *>(&transition);
+    auto *connection = connect ? *connect : nullptr;
+    const auto *authenticate = std::get_if<SessionAuthentication *>(&transition);
+    auto *authentication = authenticate ? *authenticate : nullptr;
+    const auto *finish = std::get_if<SessionHighSecurityChange *>(&transition);
+    auto *securityChange = finish ? *finish : nullptr;
+
     const auto *links = linksPage();
     auto *menu = computer();
     auto *service = publicService();
@@ -2128,14 +2130,14 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     const bool fromWelcome = menu && menu->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
     const bool fromPublicLogin = service && !service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
         (service->kind() == PublicServiceKind::Bank || service->kind() == PublicServiceKind::StockMarket);
-    const bool fromMenu = menu && !menu->isUserId() && !menu->isWelcome() && _nextRemoteAccess;
-    const bool fromChildWithAccess = _nextRemoteAccess &&
+    const bool fromMenu = menu && !menu->isUserId() && !menu->isWelcome() && access;
+    const bool fromChildWithAccess = access &&
         (_remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
          _remotePage.get<AccountRegistrationPage>() || (links && links->source() == Links::Source::Company));
     const bool fromRemoteChild = fromChildWithAccess || _remotePage.isInternalServicesChild() ||
         _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() || _remotePage.get<ConsolePage>() ||
         _remotePage.get<PersonRecordPage>() || _remotePage.get<CriminalRecordPage>();
-    const bool fromLogin = menu && menu->isUserId() && _nextAuthentication && _nextRemoteAccess;
+    const bool fromLogin = menu && menu->isUserId() && authentication && access;
     if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu &&
                     !fromRemoteChild && !fromLogin))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
@@ -2154,14 +2156,20 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
             throw std::logic_error("Rankings require the current authenticated menu");
         rankings.emplace(_session->prepareRankings());
     }
-    auto next=std::make_unique<RemoteComputerPage>(*_renderer,*_shared,_buttons,_messages,*_session,
-        connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,_nextRemoteAccess,entry,
-        rankings ? &rankings->standings() : nullptr);
+    const auto *snapshot = _session->state();
+    if (connection)
+        snapshot = &connection->candidate;
+    else if (securityChange)
+        snapshot = &securityChange->state();
+
+    auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+                                                     *snapshot, now, access, entry,
+                                                     rankings ? &rankings->standings() : nullptr);
     next->draw();
     if (rankings) {
         const auto *principal = _session->remotePrincipal();
-        if (!live() || !principal || _nextRemoteAccess->principal != *principal ||
-            _nextRemoteAccess->grantEpoch != _session->remoteAccessEpoch())
+        if (!live() || !principal || access->principal != *principal ||
+            access->grantEpoch != _session->remoteAccessEpoch())
             throw std::logic_error("Rankings changed before publication");
         _session->commitRankings(*rankings);
     }
@@ -2169,8 +2177,8 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
-    } else if (_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
-    else if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
+    } else if (securityChange) _session->commitHighSecurity(*securityChange);
+    else if (authentication) _session->commitAuthentication(*authentication);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote();
@@ -3090,7 +3098,6 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
-    if (_effect == Effect::Remote) { installComputer(now); return; }
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
     if (_effect == Effect::StockInformation) {
         installPublicService(now, nullptr, PublicServicePage::Entry::Initial);
@@ -3143,8 +3150,6 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::PublicAdministration) {
         installPublicService(now,nullptr,PublicServicePage::Entry::Administration);return;
     }
-    if (_effect == Effect::RemoteDenied) { computer()->invalidCredentials(now); return; }
-    if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect==Effect::HighParent) {installHighSecurity(now,HighSecurityPage::Kind::Parent);return;}
     if (_effect==Effect::Cypher) {installHighSecurity(now,HighSecurityPage::Kind::Cypher);return;}
     if (_effect==Effect::VoiceAnalysis) {installVoiceAnalysis(now);return;}
@@ -3167,26 +3172,6 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Records) { installRecords(now); return; }
     if (_effect == Effect::StockQuotes) { installStockQuotes(); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
-    if (_effect == Effect::RemoteMenu) {
-        installComputer(now);
-        return;
-    }
-    if (_effect == Effect::Rankings) {
-        installComputer(now, nullptr, RemoteComputerPage::Entry::Rankings);
-        return;
-    }
-    if (_effect == Effect::CampaignVersions) {
-        installComputer(now, nullptr, RemoteComputerPage::Entry::CampaignVersions);
-        return;
-    }
-    if (_effect == Effect::RemoteSecurity) {
-        installComputer(now, nullptr, RemoteComputerPage::Entry::Security);
-        return;
-    }
-    if (_effect == Effect::Administration) {
-        installComputer(now, nullptr, RemoteComputerPage::Entry::Administration);
-        return;
-    }
     if (_effect == Effect::Message) {
         if (auto *page = publicPage(); _messageOwner == MessageOwner::Public && page)
             page->message(_staged->first, _staged->second, now);

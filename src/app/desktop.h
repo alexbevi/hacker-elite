@@ -135,9 +135,6 @@ private:
         Gateway,
         Links,
         LinksWithTutorial,
-        Remote,
-        RemoteDenied,
-        RemoteUserId,
         HighParent,
         Cypher,
         VoiceAnalysis,
@@ -149,11 +146,6 @@ private:
         News,
         Help,
         Gateways,
-        RemoteMenu,
-        CampaignVersions,
-        Rankings,
-        RemoteSecurity,
-        Administration,
         Records,
         StockQuotes,
         PublicService,
@@ -277,8 +269,11 @@ private:
     void installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset = nullptr,
                                Connection *connection = nullptr);
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
-    void installComputer(std::uint32_t now, Connection *connection = nullptr,
-                         RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
+    void installComputerMenu(RemoteComputerPage::Entry entry);
+    using ComputerTransition = std::variant<std::monostate, Connection *, SessionAuthentication *,
+                                            SessionHighSecurityChange *>;
+    void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
+                         std::optional<RemoteMenuAccess> access = {}, ComputerTransition transition = {});
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection = nullptr);
     void installVoiceAnalysis(std::uint32_t now);
     void installMarket(std::uint32_t now);
@@ -458,7 +453,6 @@ private:
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
-    std::optional<RemoteMenuAccess> _nextRemoteAccess;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
