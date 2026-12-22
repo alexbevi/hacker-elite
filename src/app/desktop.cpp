@@ -132,6 +132,7 @@ struct Desktop::Connection {
     bool connectedBefore = false;
     SessionConnectionChange change;
     Destination destination = Destination::Unavailable;
+    std::unique_ptr<Gateway> failure;
 };
 struct Desktop::PublicPage {
     std::unique_ptr<PublicServerAbout> about;
@@ -329,14 +330,12 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._effect = Effect::None;
             owner._staged.reset();
             owner._sounds.discardStaged();
-            owner._nextGateway.reset();
-            owner._nextLinks.reset();
         }
     } call(*this);
     try {
-        std::visit([&](const auto &action) { prepareAction(action, failure); }, navigation);
-        if (_candidate && _effect != Effect::Gateway && _effect != Effect::Links)
+        if (_candidate && !std::holds_alternative<Entry>(navigation))
             throw std::runtime_error("Desktop start must supply a remote page");
+        std::visit([&](const auto &action) { prepareAction(action, failure); }, navigation);
         if (local) {
             publishLocalNavigation(*local, now);
         } else {
@@ -379,8 +378,7 @@ void Desktop::prepareAction(Entry entry, FailureRoute &) {
         throw std::logic_error("Desktop entry requires a candidate");
     const auto screen = entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? GatewayKind::Upgrade :
                         entry == Entry::Restored ? GatewayKind::Login : GatewayKind::Started;
-    _nextGateway = prepareGateway(screen);
-    _effect = Effect::Gateway;
+    installGateway(prepareGateway(screen));
 }
 void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
     const auto *gateway = gatewayPage();
@@ -388,20 +386,17 @@ void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
         throw std::runtime_error("Gateway action requires its current page");
     if (action == GatewayAction::Continue) {
         if (gateway->kind == GatewayKind::Started) {
-            _nextGateway = prepareGateway(GatewayKind::Setup);
-            _effect = Effect::Gateway;
+            installGateway(prepareGateway(GatewayKind::Setup));
         } else if (_reconnectRecoveredGateway && gateway->kind == GatewayKind::Upgrade &&
                    _session->state()->connected) {
             prepareNavigationPublication();
             installPublic(PublicNavigation::Menu, _now);
         } else if (gateway->kind == GatewayKind::Login || gateway->kind == GatewayKind::Disconnected ||
                    gateway->messageScreen) {
-            prepareLinks();
+            installLinks(false);
         }
     } else if (gateway->kind == GatewayKind::Setup) {
-        prepareLinks();
-        if (action == GatewayAction::RunTutorial)
-            _effect = Effect::LinksWithTutorial;
+        installLinks(action == GatewayAction::RunTutorial);
     }
 }
 void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
@@ -492,18 +487,24 @@ void Desktop::stageMessage(std::string_view key) {
     _staged = prepareDialogText(key);
     _effect = Effect::Message;
 }
-void Desktop::prepareLinks() {
+void Desktop::installLinks(bool runTutorial) {
     if (linksPage())
         throw std::runtime_error("Links is already active");
     auto controller = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
                                          _shared->locale, _shared->assets->fonts, _buttons, _messages,
-                                         *_session, _candidate ? *_candidate : *_session->state(),
+                                         *_session, *_session->state(),
                                          *_shared->resources, 768, _shared->localized);
     auto view =
         std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *controller);
     view->draw(*controller);
-    _nextLinks.emplace(LinksPage{std::move(controller), std::move(view)});
-    _effect = Effect::Links;
+    prepareNavigationPublication();
+    installMap(false);
+    if (runTutorial)
+        startTutorial(_now);
+    clearRemote();
+    auto &links = _remotePage.install(LinksPage{std::move(controller), std::move(view)});
+    if (_started)
+        links.start();
 }
 Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins,
                                 std::optional<SessionConnectionChange> prepared) {
@@ -1638,7 +1639,8 @@ Desktop::Connection Desktop::prepareDialDisconnect() {
     candidate.validate(*_shared->content);
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
             _map->connectionCaption(false), model.connected,
-            _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)};
+            _session->prepareConnection(candidate.route, candidate.connected, *_shared->content),
+            Destination::Unavailable, {}};
 }
 void Desktop::startAccountDial() {
     const auto &model = *_session->state();
@@ -1662,11 +1664,12 @@ Desktop::Connection Desktop::prepareAccountConnection() {
             : _session->prepareConnection(candidate.route, candidate.connected, *_shared->content);
     candidate.route = change.route();
     candidate.connected = change.connected();
-    if (change.outcome() != ConnectionOutcome::Allowed) {
-        _nextGateway = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
-    }
+    std::unique_ptr<Gateway> failure;
+    if (change.outcome() != ConnectionOutcome::Allowed)
+        failure = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-            _map->connectionCaption(candidate.connected), model.connected, std::move(change)};
+            _map->connectionCaption(candidate.connected), model.connected, std::move(change),
+            Destination::Unavailable, std::move(failure)};
 }
 void Desktop::installBank(Connection &connection, std::uint32_t now) {
     if (!live() || !_dialAccount || !matchesAccount(*_dialAccount) ||
@@ -1805,10 +1808,11 @@ Desktop::Connection Desktop::prepareConnection(Destination expected) {
     if (kind == Destination::Mainframe && change.state()) candidate = *change.state();
     candidate.route = change.route();
     candidate.connected = change.connected();
+    std::unique_ptr<Gateway> failure;
     if (change.outcome() != ConnectionOutcome::Allowed)
-        _nextGateway = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
+        failure = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-            _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind};
+            _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind, std::move(failure)};
 }
 std::optional<RemoteComputerPage::Entry> Desktop::computerLanding(Destination kind) {
     switch (kind) {
@@ -3187,23 +3191,14 @@ void Desktop::installEffect(std::uint32_t now) {
             _messages.showError(_staged->title, _staged->body, now);
         return;
     }
-    if (_effect == Effect::Links || _effect == Effect::LinksWithTutorial) {
-        installMap(false);
-        if (_effect == Effect::LinksWithTutorial)
-            startTutorial(now);
-        clearRemote();
-        auto &links = _remotePage.install(std::move(*_nextLinks));
-        if (_started)
-            links.start();
-        return;
-    }
-    if (_effect != Effect::Gateway)
-        return;
+}
+void Desktop::installGateway(std::unique_ptr<Gateway> gateway) {
+    _sounds.preparePublication();
     ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-    registerGateway(*_nextGateway);
+    registerGateway(*gateway);
     installMap(false);
     clearRemote();
-    _remotePage.install(std::move(_nextGateway));
+    _remotePage.install(std::move(gateway));
     replacement.commit();
 }
 void Desktop::registerGateway(Gateway &page) {
@@ -3260,7 +3255,7 @@ void Desktop::registerGateway(Gateway &page) {
         page.lost->control = passive("disconnectedscreen_loginslost", page.lost->text.bounds, page.lost->text.text);
 }
 void Desktop::installConnectionFailure(Connection &connection) {
-    if (!live() || !_nextGateway || !_nextGateway->messageScreen)
+    if (!live() || !connection.failure || !connection.failure->messageScreen)
         throw std::logic_error("Connection failure requires its prepared result and screen");
     auto removed = _remotePage.registrations();
     if (_expandedActive) {
@@ -3268,7 +3263,7 @@ void Desktop::installConnectionFailure(Connection &connection) {
         removed.insert(removed.end(), map.begin(), map.end());
     }
     ButtonManager::Replacement replacement(_buttons, removed);
-    registerGateway(*_nextGateway);
+    registerGateway(*connection.failure);
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         replacement.attach(_map->registrations());
@@ -3280,7 +3275,7 @@ void Desktop::installConnectionFailure(Connection &connection) {
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive = false;
     clearRemote();
-    _remotePage.install(std::move(_nextGateway));
+    _remotePage.install(std::move(connection.failure));
     replacement.commit();
 }
 void Desktop::installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote) {

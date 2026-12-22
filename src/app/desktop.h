@@ -132,9 +132,6 @@ private:
     enum class Effect {
         None,
         Message,
-        Gateway,
-        Links,
-        LinksWithTutorial,
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
@@ -217,7 +214,8 @@ private:
     void prepareAccountRegistration(AccountRegistrationPage::Request action);
     std::unique_ptr<Gateway> prepareGateway(GatewayKind kind, const Disconnection *disconnect = nullptr,
                                            std::span<const std::string> lostLogins = {});
-    void prepareLinks();
+    void installLinks(bool runTutorial);
+    void installGateway(std::unique_ptr<Gateway> gateway);
     struct DialogText {
         CatalogSelection title;
         CatalogSelection body;
@@ -359,7 +357,6 @@ private:
     Effect _effect = Effect::None;
     ButtonManager _buttons;
     MessageBox _messages;
-    std::unique_ptr<Gateway> _nextGateway;
     std::unique_ptr<PublicServicePage> _lanNavigation;
     template <typename Controller, typename View>
     struct PairedPage {
@@ -456,7 +453,6 @@ private:
     std::string _dialTarget;
     bool _finishingDial = false;
     MessageOwner _messageOwner = MessageOwner::Desktop;
-    std::optional<LinksPage> _nextLinks;
     bool _expandedActive = false;
     SoundCommandQueue _sounds;
     bool _reconnectRecoveredGateway = false;
