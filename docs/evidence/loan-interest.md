@@ -167,7 +167,9 @@ that existing contract. Canonical loan, inbox and pending deadline are the
 required durable state. This use case does not require a Lua heap or provider
 counter, and does not justify pretending unsupported provider schemas work.
 
-## L3b3a canonical computer data
+<a id="l3b3a-canonical-computer-data"></a>
+
+## Canonical computer data
 
 The bank notice reads raw Computer+0x14 after resolving the account bank through
 World::GetVLocation/VLocation::GetComputer. The same raw name enters BANK and

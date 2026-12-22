@@ -6,14 +6,9 @@ retry available. Completion remains unfinished until a real desktop can be prepa
 
 ## Native and source evidence
 
-Fresh read-only manager status/instances/doctor, PID 9614's Uplink.rep handles,
-exact MCP project/program metadata and Program Information identify
-`/Users/alex/Uplink.gpr`, program `/Linux/uplink.bin.x86`, x86:LE:32:default,
-gcc, base 0x08048000, analyzed and 6710 functions. Imported/on-disk SHA-256 is
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Revision `1792877132011:770c9b27:3` is saved without unsaved changes. Doctor retains
-the known basename/exact-path mismatch; exact MCP calls succeed. No Ghidra mutation
-or native runtime execution was performed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 | Fresh native function | Boundary |
 | --- | --- |

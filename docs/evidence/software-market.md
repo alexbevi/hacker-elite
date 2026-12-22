@@ -312,7 +312,9 @@ This checkpoint validates static Linux reference recovery and documentary/data
 consistency. It does not prove retail runtime, raster/audio, physical-input or
 other-platform parity. Retail resources stay unchanged. The missing CPU row remains open under T5b, independently of sales.
 
-## T7b2 implementation
+<a id="t7b2-implementation"></a>
+
+## Software quote rules
 
 Base 0.104.0/runtime v104 implement the selected catalogue/purchase API and
 GameSession transaction described in the [pack contract](../content/software.md#software-market-contract).
@@ -330,7 +332,9 @@ The C++ controller below owns market entry, presentation and launcher labels;
 known additional accounts now open and Finance publishes selection through the
 [account boundary](../content/financial-world.md#current-account-selection-candidates).
 
-## T7b3 C++ market
+<a id="t7b3-c-market"></a>
+
+## C++ market
 
 SoftwareMarketPage now consumes the frozen selected catalogue through Desktop's
 real authenticated Software upgrades route. C++ owns the native selection,

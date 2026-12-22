@@ -108,7 +108,9 @@ replacement IDs, formatting, zero-sized entries and maximum capacity, without
 retail assets or a window. No
 file-server UI, task targeting, visual/audio or native runtime parity is claimed.
 
-## T9a2a selected file-target permission
+<a id="t9a2a-selected-file-target-permission"></a>
+
+## Selected file-target permission
 
 Fresh exact-path Ghidra reads retain the identity/revision above. FileClick
 calls IsRunning_Firewall before row lookup or TaskManager::SetProgramTarget.
@@ -147,7 +149,9 @@ errors, exhausted budget and cancellation. Existing trace/account/work vectors
 remain regressions, not native execution or visual/gameplay parity. Executed
 checks and older-save inspection are recorded in [historical slice log](../STATUS.md#historical-checks).
 
-## T9a2b authorized page and targeting
+<a id="t9a2b-authorized-page-and-targeting"></a>
+
+## Authorized page and targeting
 
 Fresh reads retain the reference identity/revision above. Create and FileDraw
 confirm the headings, fifteen rows, absolute-index gradient parity and unchanged

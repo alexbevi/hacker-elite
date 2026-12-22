@@ -178,7 +178,9 @@ archives remain unchanged. Documentation links, source provenance and diff check
 apply here; no dummy runtime test is added. No native execution, standalone
 board, visual/audio parity, platform result or tutorial completion is claimed.
 
-## T12a1b selected data and saved bank
+<a id="t12a1b-selected-data-and-saved-bank"></a>
+
+## Selected data and saved bank
 
 Base 0.118.0/runtime v118 adds missions.board/mission-board-v1, the sixteenth
 selected game provider. Fresh exact-program ClickBBSButton at 0x0808c060 retains
@@ -236,7 +238,9 @@ Accept/Contact, native runtime/raster/audio parity, physical-window acceptance,
 other OS or hosted CI result is established here. T5b and both full plans remain
 open.
 
-## T12a1c authenticated C++ page
+<a id="t12a1c-authenticated-c-page"></a>
+
+## Authenticated C++ page
 
 Fresh exact-program reads retain the reference identity/revision above.
 BBSScreenInterface::Create 0x0808b000 supplies the row/header/action geometry,

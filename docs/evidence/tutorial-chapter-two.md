@@ -141,7 +141,9 @@ The earlier migration still requires L3 recurring-rule/save/reload acceptance,
 L4 inventory and the remaining M14 gates. This static recovery does not satisfy
 them or resolve T5b's missing-row report. Both plans remain open.
 
-## T11b semantic snapshot implementation
+<a id="t11b-semantic-snapshot-implementation"></a>
+
+## Semantic snapshot implementation
 
 Base 0.116.0/runtime v116 implement tutorial-progression-v4. The six primitive
 advance arguments and lesson/hint/suspend outcomes stay unchanged. Fourteen
@@ -180,7 +182,9 @@ unpublished/committed Memory placement and owned attachment/Send. The original
 default run remains separate. Exact results and remaining limits are recorded
 in [historical slice log](../STATUS.md#historical-checks); this observer is not chapter-two or L3 acceptance.
 
-## T11c progression and daemon
+<a id="t11c-progression-and-daemon"></a>
+
+## Progression and daemon
 
 Base 0.117.0/runtime v117 add tutorial-progression-v5. Fresh exact-program
 RunTutorial2 0x080e03d0, MenuButtonClick 0x080e2de0 and Tick 0x080e2000 reads
@@ -240,7 +244,9 @@ and catalog checks compare the ledger/ELF with the implemented mapping.
 T11c does not close T11d's real purchase/direct-failure/bounced-success/copy/Send
 walkthrough, T5b's physical/listening/missing-row report, L3/L4/M14 or either plan.
 
-## T11d whole-hack acceptance
+<a id="t11d-whole-hack-acceptance"></a>
+
+## Whole-hack acceptance
 
 The [walkthrough](../../tests/tutorial_hack.cpp) drives actual Desktop controls
 with SDL pointer events. Each update advances GameSession's selected clock before

@@ -209,7 +209,9 @@ catalog, installed build or save is changed by this slice. There is no new test 
 for a documentation-only recovery. Native execution, audible/raster parity,
 other-platform behavior and T10b dispatch remain unverified or unimplemented.
 
-## T10b2a selected file acceptance
+<a id="t10b2a-selected-file-acceptance"></a>
+
+## Selected file acceptance
 
 [FileMissionRule](../../src/game/file_mission.h) now activates
 org.hackerelite.base:missions.file-copy under file-mission-v1. Its type-1 input
@@ -237,7 +239,9 @@ Focused checks cover default acceptance/order, UTF-8 capture, custom metadata
 and invalid/provider/cancellation failures. Exact results belong to [historical slice log](../STATUS.md#historical-checks);
 candidate success is not mission execution or native runtime parity.
 
-## T10b2b routing and result candidates
+<a id="t10b2b-routing-and-result-candidates"></a>
+
+## Routing and result candidates
 
 Fresh read-only Rating::ChangeUplinkScore/ChangeNeuromancerScore and
 MissionCompleted/MissionNotCompleted recovery confirms response order, the
@@ -288,7 +292,9 @@ are authored. Body 6 and installed game behavior remain unchanged until the queu
 state/publication and C++ Send slices. Raw sender, scores, payment/targetable facts,
 claims, text recipes and the shared cursor require explicit save conversion.
 
-## T10b3a durable mail records
+<a id="t10b3a-durable-mail-records"></a>
+
+## Durable mail records
 
 Fresh read-only Person::Save 0x08163d60, Message::Save 0x08162cb0,
 Rating::Save 0x081668f0, World::Save 0x08170470 and World::Update 0x081702f0
@@ -313,7 +319,9 @@ owned snapshots, stale cursors and strict-gate reload continuity. These are
 storage/security checks; live recipient dispatch, one-time mission publication,
 C++ Send, original native execution and physical/raster/audio parity remain open.
 
-## T10b3b1 prepared world dispatch
+<a id="t10b3b1-prepared-world-dispatch"></a>
+
+## Prepared world dispatch
 
 Fresh read-only queries use the same /Users/alex/Uplink.gpr, exact
 /Linux/uplink.bin.x86, x86:LE:32:default/gcc/base 0x08048000 and saved revision
@@ -357,7 +365,9 @@ These are backend checks. Desktop notification/view/audio preflight and adoption
 remain T10b3b2; admission, raw-sender reply routing, claim capture and Send remain
 T10b4. No physical, audible, raster or general native people parity is claimed.
 
-## T10b3b2 Desktop publication
+<a id="t10b3b2-desktop-publication"></a>
+
+## Desktop publication
 
 Read-only recovery on 2026-11-12 uses the same project, exact Linux program,
 language/compiler/base, original executable hash and saved revision recorded
@@ -412,7 +422,9 @@ Queues are authored fixtures. Send/admission, raw-sender reply routing and claim
 capture remain T10b4. These checks do not establish original-game raster/audio
 parity, physical input/listening, other OS execution, full chapters 2/3 or L3.
 
-## T10b4a composed mission claims
+<a id="t10b4a-composed-mission-claims"></a>
+
+## Composed mission claims
 
 Fresh read-only manager/project/metadata/function queries on 2026-11-12 verify
 the same exact Linux program, architecture/compiler/base, original executable
@@ -456,7 +468,9 @@ preparation for older worlds and new manually composed claim capture. Do not
 infer sender identities from translated captions. Full Send/tutorial, physical,
 audible, native-raster and other-platform acceptance remain open.
 
-## T10b4b raw sender facts and reply routing
+<a id="t10b4b-raw-sender-facts-and-reply-routing"></a>
+
+## Raw sender facts and reply routing
 
 Fresh read-only recovery on 2026-11-12 verifies the exact Linux program and
 original executable SHA-256 above. ScriptLibrary::Script33 0x08060ea0 calls
@@ -514,7 +528,9 @@ exercise real Send, mission publication, native raster/audio, physical input,
 Windows/Linux execution, hosted CI or L3 recurring-gameplay acceptance. T10b4c
 retains actual admission/Send and the parent T10b4 installed gameplay gate.
 
-## T10b4c1 checked mail admission
+<a id="t10b4c1-checked-mail-admission"></a>
+
+## Checked mail admission
 
 Fresh read-only SendMailInterface::SendClick 0x0807dee0, Message::Send 0x08163620,
 Person::GiveMessage 0x081645f0, Agent::GiveMessage 0x081019e0 and Message::Save
@@ -566,7 +582,9 @@ acceptance. No Send button is enabled by this backend slice. These checks do not
 complete a physical tutorial or establish native raster/audio, other-platform,
 hosted CI or L3 acceptance.
 
-## T10b4c2 composer Send
+<a id="t10b4c2-composer-send"></a>
+
+## Composer Send
 
 Fresh read-only SendMailInterface::SendClick 0x0807dee0 and Message::Send
 0x08163620 queries on 2026-11-12 retain the exact Linux identity above, original

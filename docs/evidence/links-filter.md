@@ -73,7 +73,9 @@ roles. Shared input owns text/IME/SDL lifetime; retire the old editor after prep
 succeeds and before the replacement acquires focus. attach restores controls only;
 reattached editable roles require explicit makeEditable registration.
 
-## Standalone M11b4b2 mapping
+<a id="standalone-m11b4b2-mapping"></a>
+
+## Links filter behavior
 
 [Links](../../src/ui/links.cpp) owns filtering, ordered iteration, viewport
 state, text preparation and input/view lifetime. [WorldLinkPolicy](world-link-policy.md)

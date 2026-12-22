@@ -9,13 +9,9 @@ not native world-save import or completed desktop gameplay.
 
 ## Native and source evidence
 
-Read-only manager status/instances/doctor and exact MCP queries identified
-`/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, x86:LE:32:default, gcc,
-base 0x08048000, 6,710 analyzed functions, imported/on-disk SHA-256
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Saved revision `1792877132011:770c9b27:3` has no unsaved changes. PID 9614 holds
-the Uplink.rep project; doctor still reports the known basename/exact-path mismatch.
-Exact project/program metadata and Program Information verify the responding binary.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 | Fresh native read | Proven boundary |
 | --- | --- |

@@ -7,15 +7,10 @@ connection consumers remain subsequent work.
 
 ## Native identity and source
 
-Fresh read-only Ghidra project Uplink, /Users/alex/Uplink.gpr, exact program
-/Linux/uplink.bin.x86; x86:LE:32:default/gcc, base 0x08048000, 6,710 analyzed
-functions and idle analysis. Imported options identify SHA-256
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-The disk input is checked against that hash. Reads use saved revision
-1792877132011:770c9b27:3, unsaved false. Manager status/instances/doctor were
-checked. Doctor retains the known qualified-name mismatch; exact MCP project
-and program metadata identify the open program. No native execution or annotation
-was performed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 | Qualified Linux anchor | Address | Recovered contract |
 | --- | --- | --- |

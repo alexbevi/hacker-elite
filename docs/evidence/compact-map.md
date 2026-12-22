@@ -6,14 +6,10 @@ stops before real desktop entry. Expansion and disconnection consumers are absen
 
 ## Native identity and scope
 
-Read-only Ghidra project /Users/alex/Uplink.gpr, program /Linux/uplink.bin.x86,
-x86:LE:32:default, gcc, image base 0x08048000; 6,710 analyzed functions.
-Imported and freshly hashed on-disk SHA-256:
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Reads use saved revision 1792877132011:770c9b27:3, unsaved false. PID 9614 project
-handles were checked. Manager doctor retains the known basename-versus-program
-identity mismatch; exact GUI/project/program metadata establish the selection.
-No native runtime execution or Ghidra mutation was performed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 | Native anchor | Linux address | Adopted contract |
 | --- | --- | --- |

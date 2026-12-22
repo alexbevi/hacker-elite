@@ -10,13 +10,8 @@ unavailable and keeps login open. Retirement remains M7.
 
 ## Native contract
 
-Read-only Ghidra queries verified `/Users/alex/Uplink.gpr`, program
-`/Linux/uplink.bin.x86`, `x86:LE:32:default`, gcc, base `0x08048000`, 6,710
-functions and analyzed state. Imported executable SHA-256 is
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Saved revision `1792877132011:770c9b27:3` had no unsaved changes. Manager
-status/instances responded; doctor retains the known basename/path mismatch.
-Exact-path MCP queries succeeded. No Ghidra mutation was made.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
 
 | Function | Address | Recovered behavior |
 | --- | --- | --- |

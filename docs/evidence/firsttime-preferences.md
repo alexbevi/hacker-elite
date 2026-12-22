@@ -5,14 +5,10 @@ See [startup routing](startup-routing.md) for how the application uses the flag.
 
 ## Evidence
 
-Fresh read-only Ghidra queries verify /Users/alex/Uplink.gpr and exact program
-/Linux/uplink.bin.x86, x86:LE:32:default, gcc, base 0x08048000 and 6,710 functions.
-Analysis is complete and idle. Imported and freshly hashed on-disk SHA-256 is
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Reads use saved revision 1792877132011:770c9b27:3, unsaved false. Manager status,
-instances, exact project/program metadata, Program Information and PID 9614 project
-handles establish selection. Doctor retains the basename/program-path mismatch;
-other checks pass. No native runtime execution or Ghidra mutation was performed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 | Native anchor | Observed contract |
 | --- | --- |

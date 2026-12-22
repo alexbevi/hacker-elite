@@ -9,13 +9,9 @@ dialler. No preference, profile, world/session or audio service is added.
 
 ## Identity and recovered behavior
 
-Read-only MCP queries verified `/Users/alex/Uplink.gpr`, exact program
-`/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base `0x08048000`, 6,710 analyzed
-functions and imported SHA-256
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Saved revision `1792877132011:770c9b27:3` has no unsaved changes. Manager status
-and instances responded; doctor retains its known basename/path mismatch. No
-Ghidra changes were made. The original resource executable hash matches.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 | Native anchor | Address | Adopted contract |
 | --- | --- | --- |

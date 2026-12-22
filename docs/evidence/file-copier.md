@@ -144,7 +144,9 @@ T9b2/T9c/T10. This slice adds no launch capability, UI catalog or save field;
 state_schema is null and transient rule counters are not serialized Lua locals.
 It does not establish L3 recurring-gameplay/save/restart acceptance.
 
-## T9b2a last-target ownership
+<a id="t9b2a-last-target-ownership"></a>
+
+## Last-target ownership
 
 Fresh read-only recovery of the same project/program/hash/revision confirms
 TaskManager::SetTargetProgram at 0x080dba10, IsTargetProgramLast at 0x080dba30,
@@ -188,7 +190,9 @@ file-server and Password Breaker contracts assert their completed-origin handles
 There is no new Lua API, game rule, saved state or catalog. Full File Copier,
 physical-window, native runtime/raster and platform acceptance remain open.
 
-## T9b2b runnable task and C++ window
+<a id="t9b2b-runnable-task-and-c-window"></a>
+
+## Runnable task and C++ window
 
 Read-only exact-path calls reverified the reference identity above, including
 the imported hash, language/compiler, image base, 6,710 functions and saved
@@ -278,7 +282,9 @@ access logs remain T9c/T10 or separately queued work. Base/runtime v111, thirtee
 providers, Lua hosts and body 6 are unchanged. Transient copying is not L3's
 recurring-world-rule/save/restart proof.
 
-## T9c1 bank placement, 2026-11-12
+<a id="t9c1-bank-placement-2026-11-12"></a>
+
+## Bank placement
 
 Exact-path inspection reverified the reference program, imported SHA-256 and
 image base above. Fresh MemoryInterface::MemoryBlockClick 0x0807af10 forwards

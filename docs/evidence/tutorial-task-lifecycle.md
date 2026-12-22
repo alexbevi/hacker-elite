@@ -174,7 +174,9 @@ This completes T1b recovery. Full tool-specific mechanics, exact portable
 arithmetic and runtime checks belong to their implementation slices. No Windows/
 macOS binary or native execution comparison is claimed by these Linux findings.
 
-## T3a1 implementation follow-up, 2026-11-10
+<a id="t3a1-implementation-follow-up-2026-11-10"></a>
+
+## Tutorial task checks
 
 [The task arithmetic ledger](task-arithmetic.md) now records the assembly's
 exact evaluation/store order and the portable finite binary80 implementation.

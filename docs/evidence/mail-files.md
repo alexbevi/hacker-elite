@@ -12,7 +12,9 @@ persisted standalone draft copies require an explicit engine contract.
 M13c2 selects retained attachment metadata through desktop.compose. It does not
 copy Data, send mail or run a software task.
 
-## T10a copied Data attachment, 2026-11-12
+<a id="t10a-copied-data-attachment-2026-11-12"></a>
+
+## Copied Data attachment
 
 Fresh exact-path reads of /Linux/uplink.bin.x86 reverified
 SendMailInterface::ToggleFileList 0x0807e3e0 and AttachFileClick 0x0807e990 under

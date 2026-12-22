@@ -9,13 +9,8 @@ destination explicitly. No profile, world/session, preference or audio work is a
 
 ## Native evidence
 
-Read-only manager status/instances and exact MCP project/program queries verified
-`/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base
-`0x08048000`, 6710 functions and analyzed state. Imported SHA-256 is
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Saved revision `1792877132011:770c9b27:3` has no unsaved changes. Doctor retains its
-known basename/path mismatch; exact-path metadata, options and decompilation worked.
-No Ghidra mutation was made.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
 
 | Native anchor | Address | Observation |
 | --- | --- | --- |

@@ -251,7 +251,9 @@ changes in this slice. The exact rational and x87 checks are in
 [extended_float](../../tests/extended_float.cpp); [historical slice log](../STATUS.md#historical-checks) records executed
 checks and remaining platform/runtime limits.
 
-## T8a2 implementation and checks
+<a id="t8a2-implementation-and-checks"></a>
+
+## Rule checks
 
 MS2b1 extends this authority to canonical accounts and corrects name lookup's
 semicolon sanitization. See [the current native mapping](ordinary-missions.md#canonical-target-authority).
@@ -288,7 +290,9 @@ failed or abandoned custom contexts cannot be retried as if they never ran.
 The two-unit custom example deliberately changes cracking speed and consumes
 no random values.
 
-## T8a3b task ownership and checked discovery
+<a id="t8a3b-task-ownership-and-checked-discovery"></a>
+
+## Task ownership and checked discovery
 
 Fresh read-only Tick/SetTarget reads at the reference revision above confirm
 visibility gating, missing-field retirement, retained retarget cursor, next-unit
@@ -329,7 +333,9 @@ sound or trace is exposed here. T8a4 supplies the C++ presentation/route; T8b
 supplies security. Password-only screens and mutable account banks remain
 unsupported. Base/runtime v106 and body-5 storage stay unchanged.
 
-## T8a4 C++ tool and UserID route
+<a id="t8a4-c-tool-and-userid-route"></a>
+
+## C++ tool and UserID route
 
 Fresh CreateInterface/PasswordDraw/BackgroundDraw/CloseClick reads confirm the
 geometry, font fallback, colors, text, cell advance and Close operation above.

@@ -6,14 +6,8 @@ implement the loading screen, flags, timers, diagrams, dialler or audio.
 
 ## Native and source evidence
 
-Read-only queries verified project `/Users/alex/Uplink.gpr`, exact program
-`/Linux/uplink.bin.x86`, language `x86:LE:32:default`, gcc, base `0x08048000`,
-6,710 analyzed functions and imported SHA-256
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Revision `1792877132011:770c9b27:3` is saved without unsaved changes. Manager
-status/instances responded; doctor retains its known basename/path mismatch.
-Exact-path metadata, program options and decompilation verified identity/control
-flow without mutation.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
 
 | Native anchor | Address | Observed contract |
 | --- | --- | --- |

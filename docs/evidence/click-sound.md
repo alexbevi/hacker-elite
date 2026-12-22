@@ -7,14 +7,9 @@ independent. No onboarding sound sequence or saved audio settings are added.
 
 ## Native and source evidence
 
-Read-only checks on 2026-11-04 verified project /Users/alex/Uplink.gpr, live program
-/Linux/uplink.bin.x86, x86:LE:32:default, gcc, base 0x08048000, 6,710 functions,
-analyzed and idle. PID 9614 holds Uplink.rep files. Imported and fresh disk SHA-256
-both equal `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Manager status/instances/doctor were checked. Doctor retains the known qualified
-path/basename mismatch; live MCP project, metadata, options and analysis establish
-the exact program. Decompiled functions report saved revision
-1792877132011:770c9b27:3 without unsaved changes. No annotations were changed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 - mouse 0x08051640 dispatches the hit control's MouseDown on left down. Left up
   unclicks before the hit control's MouseUp. These are separate callbacks.

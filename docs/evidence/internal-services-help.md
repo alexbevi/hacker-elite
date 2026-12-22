@@ -115,7 +115,9 @@ checks validate T12a2a's recovery. That documentation checkpoint adds no runtime
 test or standalone page. It establishes no native runtime/raster/audio or
 platform/physical/listening acceptance. The original checkout stays unchanged.
 
-## T12a2b C++ navigation and catalogs
+<a id="t12a2b-c-navigation-and-catalogs"></a>
+
+## C++ navigation and catalogs
 
 `HelpPage` owns the complete tree through scoped frame controls, prepared text,
 menu motion and CaptionReveal. Desktop prepares entry/return before replacing
@@ -154,7 +156,9 @@ hosted CI results. CI adds the installed-content driver to the existing matrix.
 Base/runtime v118, sixteen providers, body 8 and gameplay digest are unchanged.
 T12a2c receipts, chapter-three observations and both plans remain open.
 
-## T12a2c document receipts
+<a id="t12a2c-document-receipts"></a>
+
+## Document receipts
 
 Fresh read-only MailMeClick 0x080a5900 and Message::Send 0x08163620 reads retain
 the exact analyzed program and saved revision above. They confirm To=PLAYER,

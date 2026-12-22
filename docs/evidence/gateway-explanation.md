@@ -9,13 +9,8 @@ financial operation, world mutation or audio is created by this page.
 
 ## Native evidence
 
-Read-only manager status/instances, exact-path metadata/options/decompilation and
-PID 9614's Uplink.rep handles verify `/Users/alex/Uplink.gpr`, program
-`/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base `0x08048000`, analyzed state
-and 6710 functions. Imported SHA-256 is
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Saved revision `1792877132011:770c9b27:3` has no unsaved changes. Doctor retains
-the known basename/path mismatch; exact-path queries succeed. No Ghidra mutation.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
 
 | Anchor | Address | Recovered contract |
 | --- | --- | --- |

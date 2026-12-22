@@ -8,16 +8,10 @@ integration land. Native infinite playback and playlists are not implemented her
 
 ## Native and source evidence
 
-Read-only Ghidra checks on 2026-11-04 verified `/Users/alex/Uplink.gpr` through
-manager status/instances, PID 9614's Uplink.rep handles and live MCP identity.
-The exact open program is `/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base
-0x08048000, 6,710 functions, analyzed and idle. Program Information and fresh
-on-disk executable SHA-256 both equal
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Function reads report saved revision `1792877132011:770c9b27:3`, no unsaved
-changes. Manager doctor still reports the basename/qualified-program mismatch;
-explicit MCP project/metadata/options/analysis reads prove the actual program.
-No Ghidra mutation or native runtime execution occurred.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 Fresh decompilation establishes these native boundaries:
 

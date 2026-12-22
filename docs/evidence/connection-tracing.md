@@ -347,7 +347,9 @@ launch/hide/recreate/close/mute, localization and installed chapter-two routes
 follow. Physical/audio, other-platform and native raster comparisons remain
 unverified. The T8b1 recovery itself changed no runtime contract.
 
-## T8b2a selected security candidates
+<a id="t8b2a-selected-security-candidates"></a>
+
+## Selected security candidates
 
 T8b2a added [WorldSecurity](../../src/game/world_security.h) with the selected
 world.security provider, initially requiring world-security-v1. Lua describes the native
@@ -369,7 +371,9 @@ live disconnect, persists counters, applies legal effects or satisfies L3.
 Those consequences and session authority remain T8b2b/c, followed by the C++
 tracker and installed route acceptance.
 
-## T8b2b session authority and durable counters
+<a id="t8b2b-session-authority-and-durable-counters"></a>
+
+## Session authority and durable counters
 
 Fresh read-only calls to the same reference/revision above recheck
 Agent::HasAccount at 0x08101b70, Agent::ParseAccessCode at 0x08100f20,
@@ -441,7 +445,9 @@ desktop-npc-trace-contract covers the same captured list for active and passive
 caught paths, including draft-route teardown and failed publication. These are
 synthetic controller checks, not native execution or physical-input parity.
 
-## T8b2c live dispatch and disconnect presentation
+<a id="t8b2c-live-dispatch-and-disconnect-presentation"></a>
+
+## Live dispatch and disconnect presentation
 
 Fresh read-only calls to the same project/program/revision recheck
 Connection::Connect 0x08120520, PasswordBreaker::SetTarget 0x080d6810,
@@ -504,7 +510,9 @@ records the literal hash and qualified anchors. Automated checks cover reveal,
 expanded-mode collapse/failed-preflight retention and acknowledgement without
 repeating consequences.
 
-## T8b4 installed trace acceptance
+<a id="t8b4-installed-trace-acceptance"></a>
+
+## Installed trace acceptance
 
 Fresh read-only checks use the same Linux program/hash/revision above.
 Tutorial::RunTutorial2 at 0x080e03d0, steps 44..49, prescribes InterNIC → Uplink

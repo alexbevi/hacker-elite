@@ -6,14 +6,10 @@ changes; [Links](../../src/ui/links.cpp) owns presentation and navigation.
 
 ## Native reference
 
-Read-only recovery on 2026-11-09 verifies /Users/alex/Uplink.gpr and exact program
-/Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000, analyzed/idle and
-6,710 functions. Imported and disk SHA-256 agree on
-ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
-Reads retain saved revision 1792877132011:770c9b27:3, unsaved false. Manager
-status/instances identify Ghidra 12.2, MCP 7.0.0 and ready PID 9614. Doctor retains
-its known basename/qualified-program mismatch; exact-path project, metadata,
-options, analysis and function reads work. No Ghidra mutation/native execution.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 | Qualified Linux anchor | Recovered contract |
 | --- | --- |

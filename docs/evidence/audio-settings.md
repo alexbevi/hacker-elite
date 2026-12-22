@@ -7,14 +7,10 @@ or change them without retail assets. Login provides an [Options screen](#option
 
 ## Evidence and defaults
 
-Read-only checks on 2026-11-04 verified live /Users/alex/Uplink.gpr and exact
-/Linux/uplink.bin.x86, x86:LE:32:default, gcc, base 0x08048000, 6,710 functions,
-analyzed and idle. Imported and fresh disk SHA-256 both equal
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Manager status/instances/doctor were checked. Doctor still reports the known
-basename/qualified-program mismatch; explicit MCP project, metadata, options and
-analysis verify the responding program. Reads use saved revision
-1792877132011:770c9b27:3, unsaved false. No native execution or annotations changed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 - Options::CreateDefaultOptions 0x080fb980 creates missing sound_musicenabled as
   1, visible and editable. Its recovered sound option is the music enable toggle.

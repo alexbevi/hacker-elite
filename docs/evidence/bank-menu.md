@@ -5,16 +5,10 @@ Existing Account menu. Account overview is a separate page.
 
 ## Native identity and recovered contract
 
-Fresh read-only MCP calls identify project Uplink and exact open program
-`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base 0x08048000, analyzed and idle
-with 6710 functions. Program options and disk identify SHA-256
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Reads use saved revision `1792877132011:770c9b27:3`, unsaved false. Manager
-status/instances respond; doctor retains its basename/qualified-program mismatch.
-Exact MCP project/program metadata establishes the responding identity separately.
-The ready GUI process holds database files under `/Users/alex/Uplink.rep`,
-confirming the project at `/Users/alex/Uplink.gpr`. No native execution, annotations
-or binary changes occurred.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 | Qualified Linux anchor | Recovered behavior |
 | --- | --- |

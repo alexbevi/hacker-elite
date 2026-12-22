@@ -7,15 +7,9 @@ The message-box path remains M5c3. The preview still draws fully revealed text.
 
 ## Verified reference
 
-Read-only Ghidra checks on 2026-11-03 used project `/Users/alex/Uplink.gpr`,
-program `/Linux/uplink.bin.x86`, `x86:LE:32:default`, gcc, base `0x08048000`.
-The imported Program Information SHA-256 and executable bytes both matched
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Analysis was complete with 6,710 functions. Bundles reported saved revision
-`1792877132011:770c9b27:3`, with no unsaved changes. PID 9614 served the expected
-Uplink project and exact program. Manager doctor still reports a basename/path
-mismatch; MCP identity was checked independently. No repair or Ghidra mutation.
-These findings cover the Linux retail executable, not other executable variants.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 | Native anchor | Verified contract |
 | --- | --- |

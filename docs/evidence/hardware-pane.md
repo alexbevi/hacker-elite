@@ -6,14 +6,10 @@ separate implemented overlay; deferred-layout claims describe this older slice.
 
 ## Native reference
 
-Read-only recovery on 2026-11-06 used `/Users/alex/Uplink.gpr`, exact program
-`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base 0x08048000. Fresh metadata and
-function reads identify the extracted Linux retail program, 6710 functions and
-saved revision 1792877132011:770c9b27:3, unsaved false. Disk SHA-256 matches
-ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
-Manager status/instances and PID 9614's open Uplink.rep files identify the project.
-Doctor retains its basename versus qualified-program mismatch; exact-path MCP
-queries work. No native execution or annotations were performed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 | Qualified anchor | Recovered contract |
 | --- | --- |

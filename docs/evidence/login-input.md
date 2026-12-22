@@ -6,13 +6,9 @@ feedback remain M6b2. No login action rule or Lua operation is introduced.
 
 ## Reference and provenance
 
-Live MCP identified `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`, language
-`x86:LE:32:default`, gcc, base `0x08048000`, with 6,710 functions and complete
-analysis. Imported and current executable SHA-256 matched
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-The saved revision was `1792877132011:770c9b27:3`, without unsaved changes.
-Manager status/instances responded; doctor retained the known basename/path
-mismatch. Exact project/program identity was verified through MCP.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 Login editing reuses the standalone Unicode mechanisms; input ownership and
 field bounds remain C++ responsibilities.

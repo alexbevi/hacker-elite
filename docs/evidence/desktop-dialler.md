@@ -9,15 +9,10 @@ one-shot completion intent. It does not connect a host or change Desktop yet.
 
 ## Native identity and source
 
-Fresh read-only Ghidra reads identify Uplink, /Users/alex/Uplink.gpr, exact program
-/Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000, 6,710 analyzed
-functions and idle analysis. Imported options and disk bytes identify SHA-256
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d` at
-/Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game/uplink.bin.x86.
-Reads use saved revision 1792877132011:770c9b27:3, unsaved false. Manager status/
-instances/doctor were checked. Doctor retains the known basename/qualified-name
-mismatch; exact MCP metadata identifies the open program. No native execution,
-annotations or input changes were performed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
+The native program was not run.
 
 | Qualified Linux anchor | Address | Recovered contract |
 | --- | --- | --- |

@@ -6,16 +6,9 @@ still has no audio device or playback integration.
 
 ## Native and source contract
 
-Read-only Ghidra checks on 2026-11-04 verified project `/Users/alex/Uplink.gpr`
-through the live project, metadata/options, analysis status and decompilation.
-The open program is `/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base
-`0x08048000`, 6,710 functions, analyzed and idle. Imported and fresh on-disk
-SHA-256 both equal
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-The saved revision is `1792877132011:770c9b27:3`, with no unsaved changes. The
-manager process/project handles confirmed Uplink.rep. Manager doctor reports a
-basename-versus-qualified-program-path mismatch; live MCP checks supplied the
-exact program identity. No annotations or native runtime state were changed.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 - `SgPlayMod` at `0x08173630`, when initialized, calls `SgStopMod` before
   `Mix_LoadMUS`. Only a successful load applies `musicVol` and calls

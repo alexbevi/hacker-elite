@@ -108,7 +108,9 @@ Windows/macOS tutorial comparison or standalone runtime test in this planning
 slice. The full transition ledger, string inventory and mechanism contracts are
 explicit remaining work, not inferred from an address list or narration.
 
-## T1a complete transition/string ledger, 2026-11-09
+<a id="t1a-complete-transitionstring-ledger-2026-11-09"></a>
+
+## Complete transition/string ledger
 
 [The transition index](tutorial-transitions.md) covers all 133 native step
 branches. [The JSON inventory](tutorial-steps.json) records 141 entry variants,

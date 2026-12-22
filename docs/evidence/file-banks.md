@@ -202,7 +202,9 @@ This slice is static recovery and migration design. It adds no model, binding,
 save version, runtime behavior or runnable file operation. Native runtime,
 physical UI, listening and other-platform parity remain unverified.
 
-## T7a2 standalone mapping
+<a id="t7a2-standalone-mapping"></a>
+
+## Gateway file banks
 
 FileData/FileBank in src/game/file_bank.* replace the active software list.
 Session initialization supplies the recovered default metadata through selected
@@ -229,7 +231,9 @@ restore, native menu order and duplicate selection, custom initialization and
 old-record conversion. No remote bank or runnable copy/purchase operation
 is implemented by this gateway migration.
 
-## T7a3 remote bank mapping
+<a id="t7a3-remote-bank-mapping"></a>
+
+## Remote bank mapping
 
 Fresh exact-program reads retain the reference identity/revision above.
 GenerateUplinkTestMachine 0x0815efb0 again confirms the 20-unit bank and three

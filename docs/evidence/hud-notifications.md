@@ -132,7 +132,9 @@ raster/timing/audio/gameplay parity, CPU/tasks, readers, mission execution, map,
 Links, frontend desktop entry and completion save/retry remain unverified or pending.
 The source checkout and captured bytes remain unchanged.
 
-## Historical M11a3a lifetime correction
+<a id="historical-m11a3a-lifetime-correction"></a>
+
+## Lifetime correction
 
 randomSeed stores mutable RNG state and cannot identify session ownership.
 The M11a3a implementation kept notifications inactive until start() bound GameSession's transient

@@ -147,7 +147,9 @@ field. Static control flow, assembly, vtable/global
 reads and resource byte/probe comparisons do not establish native runtime,
 raster/audio, physical input or other-platform parity. Both full plans stay open.
 
-## T12a3b1 retained resource metadata
+<a id="t12a3b1-retained-resource-metadata"></a>
+
+## Retained resource metadata
 
 GatewayDefinition now owns cost, maxUpgrades and the raw legacy description.
 Fresh LoadGatewayDefinition recovery confirms the eight integer fields and
@@ -176,7 +178,9 @@ No original implementation or retail files are imported. No new dependency,
 Lua API/host, provider, catalog entry, saved field or gameplay identity is added.
 The catalogue view, actual exchange and dynamic definition discovery stay pending.
 
-## T12a3b2 selected catalogue and quotes
+<a id="t12a3b2-selected-catalogue-and-quotes"></a>
+
+## Selected catalogue and quotes
 
 [GatewayCatalogue](../../src/game/gateway_catalogue.h) owns a copied resource
 snapshot and activates the selected gateway.catalogue provider. Fresh read-only
@@ -217,7 +221,9 @@ headless contract does not implement interface type 32, prove native rendering
 or satisfy chapter three. T12a3c, exchange/dynamic discovery and both plans remain
 open.
 
-## T12a3c authenticated page
+<a id="t12a3c-authenticated-page"></a>
+
+## Authenticated page
 
 Fresh read-only Create/ShowGateway/row drawing, caption, image and scrollbar
 reads use the reference identity/revision above. Create always prepares source

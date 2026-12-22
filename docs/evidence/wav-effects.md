@@ -7,16 +7,9 @@ connect clicks, dialling or notifications to sound, mix voices or apply gain.
 
 ## Native and source evidence
 
-Read-only Ghidra checks on 2026-11-04 verified the live Uplink project and program
-`/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base 0x08048000, 6,710 functions,
-analyzed and idle. Program Information's executable SHA-256 and fresh on-disk
-hash both equal `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Manager status/instances and PID 9614's Uplink.rep handles identify
-`/Users/alex/Uplink.gpr`. Doctor reports the known basename/qualified-program
-mismatch; explicit MCP project/metadata/options/analysis and function reads
-supply the program identity. The decompiled revision is
-`1792877132011:770c9b27:3`, with no unsaved changes. No Ghidra mutation or native
-runtime execution occurred.
+Read-only Ghidra queries used the [Linux x86 reference](../../UPLINK-ARCHITECTURE.md#binary-and-resource-identities)
+at saved revision `1792877132011:770c9b27:3` with no unsaved changes.
+The local executable matched the recorded hash.
 
 - `SgInitialise` at 0x081737a0 initializes audio, opens 22,050-Hz signed-16
   little-endian stereo with a 512-frame buffer, allocates 16 channels and reserves
