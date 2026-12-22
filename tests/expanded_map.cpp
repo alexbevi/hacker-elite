@@ -4,6 +4,7 @@
 #include "ui/map_route.h"
 #include "ui/map_trace.h"
 #include "app/catalog_login_options.h"
+#include "game/access_codes.h"
 #include "game/session_command.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -451,6 +452,78 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         requestTrace();
         advanceTrace();
         require(mapTraceBoundary(session) == 1, "Reopened upgrade did not display a new trace");
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        auto &savedHost = model.hosts[1], &temporaryHost = model.hosts[2];
+        const auto saved = savedHost.address, temporary = temporaryHost.address;
+        savedHost.targetable = true;
+        temporaryHost.targetable = true;
+        model.route = {"127.0.0.1", temporary};
+        model.links = {saved};
+        model.companyWorld = SessionCompanyWorld{{{"Outline", "", "", 0, 0, 0, 0, false}},
+                                                 {{saved, "Saved server", "Outline", {}, 0, true, true, {}},
+                                                  {temporary, "Route server", "Outline", {}, 0, true, true, {}}}};
+        model.companyWorld->computers.front().layout = ComputerLayout::FileServer;
+        const auto addRecord = [&](std::string_view address, std::string name, std::string password, std::string level) {
+            auto &computers = model.companyWorld->computers;
+            const auto computer = std::ranges::find(computers, address, &SessionComputer::address);
+            require(computer != computers.end(), "Map account fixture needs a canonical computer");
+            return computer->records.append({{"Name", std::move(name)}, {"Password", std::move(password)},
+                                             {"Security", std::move(level)}});
+        };
+        addRecord(saved, "outline.privileged", "outline.wrong", "0");
+        const auto privileged = addRecord(saved, "outline.privileged", "outline.correct", "1");
+        const auto duplicate = addRecord(saved, "outline.privileged", "outline.correct", "0");
+        addRecord(saved, "outline.standard", "outline.other", "2");
+        addRecord(temporary, "outline.same", "outline.same", "3");
+        model.rememberCode({saved, userIdAccessCode("outline;privileged", "outline;correct")});
+        model.rememberCode({saved, userIdAccessCode("outline.standard", "outline.other")});
+        model.rememberCode({temporary, passwordAccessCode("outline.same")});
+
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        auto map = make(*shared, session, buttons, messages);
+        const auto a = buttons.get("worldmap " + saved)->bounds;
+        const auto b = buttons.get("worldmaptempcon 0")->bounds;
+        const auto white = [&](const Frame &image, int x, int y) {
+            return same(pixel(image, x, y), {255, 255, 255});
+        };
+        auto image = frame(*map);
+        require(white(image, a.x - 2, a.y - 2) && white(image, a.x - 1, a.y - 2) &&
+                    white(image, a.x + a.w, a.y + a.h - 1) && !white(image, a.x + 1, a.y + a.h - 1),
+                "Saved account outline did not use the first credential match and lowest security");
+        const auto topPixels = [&](const Frame &rendered, SDL_Rect rect) {
+            int count = 0;
+            for (int x = rect.x - 3; x < rect.x + rect.w + 2; ++x)
+                count += white(rendered, x, rect.y - 3);
+            return count;
+        };
+        const auto dashed = topPixels(image, b);
+        require(dashed > 0 && dashed < b.w + 5, "Password-only route credential lost its dashed outline");
+
+        map->start();
+        map->update(0);
+        auto &computers = model.companyWorld->computers;
+        const auto computer = std::ranges::find(computers, saved, &SessionComputer::address);
+        require(computer->records.setField(privileged, "Password", "outline.rotated") &&
+                    computer->records.setField(duplicate, "Password", "outline.rotated"),
+                "Cannot rotate the fixture credentials");
+        model.rememberCode({saved, userIdAccessCode("outline.standard", "outline.stale")});
+        map->update(4999);
+        require(white(frame(*map), a.x - 2, a.y - 2), "Account outline refreshed before five seconds");
+        const auto speed = model.speed;
+        model.speed = 0;
+        map->update(5000);
+        require(white(frame(*map), a.x - 2, a.y - 2), "Paused map refreshed account outlines");
+        model.speed = speed;
+        map->update(5000);
+        image = frame(*map);
+        require(!white(image, a.x - 2, a.y - 2) && topPixels(image, a) == 0 && topPixels(image, b) > 0,
+                "Account poll kept a rotated credential or cleared an unrelated outline");
     }
     for (const bool defcon : {false, true}) {
         auto shared = sharedData();

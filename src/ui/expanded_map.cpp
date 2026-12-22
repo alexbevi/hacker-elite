@@ -6,6 +6,7 @@
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
+#include "game/access_codes.h"
 #include "game/session_command.h"
 #include "ui/map_route.h"
 #include "ui/map_trace.h"
@@ -15,6 +16,8 @@
 #include "ui/world_map_viewport.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <limits>
 #include <map>
 #include <set>
 #include <type_traits>
@@ -75,6 +78,42 @@ std::vector<Input> inputs(const SessionState &model) {
     }
     return result;
 }
+int accountSecurity(const SessionState &model, std::string_view address) {
+    const SessionComputer *computer = nullptr;
+    int best = -1;
+    for (const auto &stored : model.codes) {
+        if (stored.address != address || stored.lanNode)
+            continue;
+        const auto code = parseAccessCode(stored.value);
+        if (!code)
+            continue;
+        if (!computer) {
+            computer = model.computerAt(address);
+            if (!computer)
+                return -1;
+        }
+        std::string name(code->key), password(code->code);
+        std::ranges::replace(name, ';', '.');
+        std::ranges::replace(password, ';', '.');
+        const auto &records = computer->records.entries();
+        const auto account = std::ranges::find_if(records, [&](const DataRecord &record) {
+            const auto *recordName = record.field("Name"), *recordPassword = record.field("Password");
+            return recordName && recordPassword && *recordName == name && *recordPassword == password;
+        });
+        if (account == records.end())
+            continue;
+        const auto *security = account->field("Security");
+        if (!security)
+            continue;
+        const auto *start = security->c_str();
+        char *end;
+        const auto level = std::strtoll(start, &end, 10);
+        if (end != start && level >= std::numeric_limits<std::int32_t>::min() &&
+            level <= std::numeric_limits<std::int32_t>::max() && level != -1 && (best == -1 || level < best))
+            best = static_cast<int>(level);
+    }
+    return best;
+}
 struct MapText {
     std::string text;
     bool legacy = false;
@@ -89,6 +128,7 @@ struct Node {
     std::string tooltip, controlId;
     int popupWidth, popupHeight;
     std::shared_ptr<const ImageTexture> panel;
+    int access = -1;
 };
 struct Request {
     ExpandedMapRequest value;
@@ -118,6 +158,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::string locale, agent;
     GatewaySelection gateway;
     std::uint32_t seed, now = 0, lastPhase = 0;
+    std::optional<std::uint32_t> lastAccess;
     std::uint64_t revision = 0;
     unsigned phase = 0;
     bool force, started = false, failed = false, cancelled = false, invoking = false, connected = false;
@@ -452,7 +493,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                         *renderer, makeButtonBackground(width, height, {8 / 255.f, 20 / 255.f, 0},
                                                         {8 / 255.f, 20 / 255.f, 124 / 255.f}));
                 next.push_back({input, std::move(name), std::move(ip), std::move(owner), color, temp,
-                                tooltip.message.text, id, width, height, panel});
+                                tooltip.message.text, id, width, height, panel,
+                                input.local ? -1 : accountSecurity(model, input.address)});
             }
             const auto matching = [](const Node &a, const Node &b) {
                 return a.input.address == b.input.address && a.input.point == b.input.point &&
@@ -567,6 +609,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             layout = std::move(candidate);
             nodes = std::move(next);
             observed = std::move(values);
+            if (lastAccess)
+                lastAccess = now;
         } else {
             publishRoute();
         }
@@ -575,6 +619,40 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         routeAddresses = std::move(nextAddresses);
         controls[8]->caption = std::move(nextCaption);
         controls[8]->tooltip = std::move(nextTip);
+    }
+    void refreshAccess(const SessionState &model) {
+        for (auto &node : nodes)
+            if (!node.input.local)
+                node.access = accountSecurity(model, node.input.address);
+        if (lastAccess)
+            lastAccess = now;
+    }
+    void drawAccessOutline(const SDL_Rect &bounds, const SDL_Rect &marker, int access) {
+        const bool dashed = access > 1;
+        const int margin = dashed ? 3 : 2;
+        const int growth = dashed ? 5 : 3;
+        const SDL_Rect outline{marker.x - margin, marker.y - margin, marker.w + growth, marker.h + growth};
+        SDL_Rect intersection;
+        if (!SDL_GetRectIntersection(&bounds, &outline, &intersection) || !SDL_RectsEqual(&outline, &intersection))
+            return;
+
+        const int left = outline.x, top = outline.y, right = left + outline.w - 1, bottom = top + outline.h - 1;
+        const auto pattern = dashed ? mapRoutePatterns[phase] : 0xffffU;
+        std::array<SDL_FPoint, 3 * 12> points;
+        int count = 0;
+        unsigned step = 0;
+        const auto point = [&](int x, int y) {
+            if (pattern & (1U << (step++ % 16)))
+                points[count++] = {float(x), float(y)};
+        };
+        for (int y = bottom; y > top; --y)
+            point(left, y);
+        for (int x = left; x < right; ++x)
+            point(x, top);
+        for (int y = top; y <= bottom; ++y)
+            point(right, y);
+        check(SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255));
+        check(SDL_RenderPoints(renderer, points.data(), count));
     }
     void drawText(const MapText &part, int x, int baseline, Rgb color) {
         if (part.text.empty())
@@ -643,6 +721,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             for (const auto &node : nodes) {
                 const auto control = locations.at(node.input.address);
                 const auto b = control->bounds;
+                if (node.access > 0 && buttons->contains(control) && restore.within(bounds))
+                    drawAccessOutline(bounds, b, node.access);
                 const SDL_Rect extent{b.x - 2, b.y - 2, b.w + 4, b.h + 4};
                 SDL_Rect intersection;
                 if (!buttons->contains(control) || buttons->state(control) == ButtonState::Normal ||
@@ -810,6 +890,7 @@ void ExpandedMap::prepareResume(const SessionState &model) {
     if (_state->stopped() || _state->failed)
         throw std::runtime_error("Expanded map is retired or failed");
     _state->refresh(model, _state);
+    _state->refreshAccess(model);
     const auto local = _state->locations.find("127.0.0.1");
     if (local != _state->locations.end()) {
         const auto point = _state->camera.project(model.findHost("127.0.0.1")->location);
@@ -844,6 +925,8 @@ void ExpandedMap::update(std::uint32_t now) {
     if (!model || s.failed)
         return;
     s.now = now;
+    if (!s.lastAccess)
+        s.lastAccess = now;
     try {
         s.refresh(*model, _state);
         if (s.statusSelection) {
@@ -864,6 +947,8 @@ void ExpandedMap::update(std::uint32_t now) {
         }
         if (!model->speed)
             return;
+        if (now - *s.lastAccess >= 5000)
+            s.refreshAccess(*model);
         s.layout->update();
         if (auto pointer = s.buttons->pointerPosition()) {
             if (s.camera.pan(*pointer, now))

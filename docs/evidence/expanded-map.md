@@ -51,8 +51,31 @@ prepares a replacement texture before publishing the change.
 Native hover width is max(IP width, owner width)+10, height 26, text baselines
 +10/+20. Position begins at max(0,button.x-15), max(0,button.y+20), clamped against
 the right/bottom map edges with two-pixel margin. Colors are opposing corners
-8/20/0 and 8/20/124, with border 81/138/215. Account/security outlines in this
-same native function are outside the supported model and are omitted explicitly.
+8/20/0 and 8/20/124, with border 81/138/215.
+
+### Remembered-account outlines
+
+Read-only Ghidra recovery used the same Linux x86 program at revision
+`1792877132011:0c9fe5fc:47`. `UpdateAccessLevel` (`0x08081c30`) copies
+`Agent::HasAccount` (`0x08101b70`) to registered saved and temporary
+route markers on creation, layout, and after 5,000 ms in active map updates
+(`0x08084b30`).
+The lookup checks remembered codes for the exact address and reads the
+computer behind that location (`VLocation::GetComputer`, `0x0816fd00`).
+`ParseAccessCode`
+(`0x08100f20`) supplies the same value for Name and Password with two
+quotes. With four quotes it supplies separate values. The bank query
+(`0x0811d7c0`) replaces semicolons with periods in both query fields and
+returns the first matching record. The lowest matching signed Security
+value wins, ignoring missing or invalid values and the `-1` sentinel.
+
+`DrawLocation` (`0x08085390`) draws a thin white outline on the left,
+top and right for positive levels. Level 1 is solid. Higher levels draw
+an outline one pixel farther from the marker with factor 1 and the animated
+stipple table at `0x0819a140`. The expanded map draws the outline inside its existing
+viewport, before hover text. C++ reads the saved code and record data
+without changing either. Standalone LAN-node codes stay scoped to their
+LAN node and do not supply host-level outlines.
 
 Native close/add-link sounds and successful snapshot captions belong at the
 future consumers. This component emits requests without claiming those effects
