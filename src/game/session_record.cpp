@@ -1125,21 +1125,26 @@ SessionCriminalDatabase criminalDatabaseValue(const Json &value) {
 Json financialJson(const SessionFinancialWorld &world) {
     auto banks = Json::array(), people = Json::array();
     for (const auto &bank : world.banks) {
-        auto accounts = Json::array();
+        Json::array_t accounts;
+        accounts.reserve(bank.accounts.entries().size());
         for (const auto &entry : bank.accounts.entries()) {
-            Json value{{"number", entry.number}};
+            auto &value = accounts.emplace_back(Json::object());
+            value["number"] = entry.number;
             if (entry.holder) value["holder"] = *entry.holder;
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry.value)) {
-                auto logs = accessLogBankJson(owned->logs);
-                value.update({{"kind", "owned"}, {"person", owned->person}, {"balance", owned->balance},
-                              {"loan", owned->loan}, {"logs", std::move(logs)}});
+                value["kind"] = "owned";
+                value["person"] = owned->person;
+                value["balance"] = owned->balance;
+                value["loan"] = owned->loan;
+                value["logs"] = accessLogBankJson(owned->logs);
             } else if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry.value)) {
-                value.update({{"kind", "player"}, {"balance", player->balance},
-                              {"loan", player->loan}, {"logs", accountLogsJson(player->logs)}});
+                value["kind"] = "player";
+                value["balance"] = player->balance;
+                value["loan"] = player->loan;
+                value["logs"] = accountLogsJson(player->logs);
             } else {
                 value["kind"] = "current";
             }
-            accounts.push_back(std::move(value));
         }
         const auto previous = bank.accounts.previousNumber();
         banks.push_back({{"host", bank.host}, {"previous_number", previous ? Json(*previous) : Json(nullptr)},
