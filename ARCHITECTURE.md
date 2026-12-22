@@ -81,6 +81,10 @@ before presentation. Mounted readers serialize extraction within each archive
 because miniz mutates its error state during reads. The clock holds its current date while the job is pending.
 Connected, idle and replacement-provider ticks use their live rule owners.
 
+Desktop prepares the affected Memory and remote views around one acceptance
+callback. Remote controls are replaced after acceptance. Notification rows and
+cues publish once the view handoff succeeds.
+
 Desktop publishes [HUD state](src/game/session_hud_state.h) for the header and
 notifications. The header receives the date, speed and visible location. It
 sends speed requests back to Desktop for dispatch. Notifications own the IDs

@@ -291,6 +291,10 @@ private:
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});
     void publishConsoleDisconnection(SessionConsoleChange &change);
     void acceptWorldUpdate(WorldUpdateId id);
+    void publishTerminalWorld(WorldUpdateId id, const SessionState &after);
+    void publishWorldViews(WorldUpdateId id, const SessionSecurityChange &change, const SessionState &after);
+    void publishRemoteWorld(const SessionSecurityChange &change, const SessionState &after,
+                            std::span<const PlotMailDelivery> mailDeliveries, const std::function<void()> &accept);
     void serviceSecurity();
     void serviceRevelationRelease();
     void serviceDeferredCampaignTasks();

@@ -19,11 +19,6 @@ The [runtime inventory](runtime-inventory.md) points to code and checks.
 Start with the Cocoa walkthrough. Record physical-input and listening checks
 separately. Follow the [test-selection policy](TESTING.md).
 
-## Maintenance
-
-The [Desktop refactoring plan](DESKTOP_REFACTORING_PLAN.md) tracks open work on
-navigation, input and presentation ownership.
-
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission

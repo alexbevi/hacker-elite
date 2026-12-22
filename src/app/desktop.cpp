@@ -3996,6 +3996,91 @@ void Desktop::acceptWorldUpdate(WorldUpdateId id) {
         throw std::logic_error("World update proposal is no longer current");
 }
 
+void Desktop::publishTerminalWorld(WorldUpdateId id, const SessionState &after) {
+    if (!_terminalPublication || !_shared->sessions)
+        throw std::logic_error("Terminal presenter is unavailable");
+    bool accepted = false;
+    _terminalPublication(after, _now, [this, id, &accepted] {
+        auto result = _worldUpdates.acceptTerminal(id, *_shared->sessions, *_shared->content);
+        accepted = true;
+        return result;
+    });
+    if (!accepted)
+        throw std::logic_error("Terminal presenter did not accept the world update");
+}
+
+void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const SessionState &after,
+                                 std::span<const PlotMailDelivery> mailDeliveries, const std::function<void()> &accept) {
+    const auto replace = [&](auto makePage, bool attachTasks = false) {
+        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
+        auto page = makePage();
+        page->draw();
+        accept();
+        clearRemote();
+        _remotePage.install(std::move(page)).start();
+        if (attachTasks)
+            _attachTaskViews = true;
+        replacement.commit();
+    };
+
+    const auto *beforeSite = after.connected ? _session->state()->computerAt(after.route.back()) : nullptr;
+    const auto *afterSite = beforeSite ? after.computerAt(after.route.back()) : nullptr;
+    const auto entryKind = change.revokesAuthentication() ? connectedRemoteComputerKind(*_session, after) : std::nullopt;
+    const bool reopenSignIn = (entryKind == RemoteComputerKind::CompanyInternal || entryKind == RemoteComputerKind::FileServer) &&
+                              _session->remotePrincipal();
+
+    if (change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice) {
+        replace([&] {
+            return std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, after, _now);
+        });
+        return;
+    }
+    if (entryKind == RemoteComputerKind::Mainframe) {
+        replace([&] {
+            return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
+                                                      HighSecurityPage::Kind::Parent, _now,
+                                                      static_cast<std::uint32_t>(SDL_GetTicksNS()));
+        }, true);
+        return;
+    }
+
+    const auto *menu = computer();
+    if (reopenSignIn ||
+        (change.dispatchesWorld() && menu && menu->isMainMenu() &&
+         after.campaignVersionReportEntries() != _session->state()->campaignVersionReportEntries() &&
+         destination() == Destination::InternalServices && _session->remotePrincipal())) {
+        replace([&] {
+            auto access = reopenSignIn ? std::nullopt
+                : std::optional{remoteMenuAccess(RemoteComputerPage::Entry::UserId, &after)};
+            return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
+                                                         _now, std::move(access));
+        });
+        return;
+    }
+
+    if (auto *service = publicService(); service && service->isPersonalMail() && !mailDeliveries.empty())
+        service->publishPersonalMail(after, mailDeliveries, accept);
+    else if (auto *board = _remotePage.get<MissionBoardPage>(); change.dispatchesWorld() && board)
+        board->publishWorld(after, accept);
+    else if (auto *files = _remotePage.get<FileServerPage>(); change.dispatchesWorld() && files)
+        files->publishWorld(after, accept);
+    else if (auto *logs = _remotePage.get<LogScreenPage>(); change.dispatchesWorld() && logs)
+        logs->publishWorld(after, accept);
+    else
+        accept();
+}
+
+void Desktop::publishWorldViews(WorldUpdateId id, const SessionSecurityChange &change, const SessionState &after) {
+    const std::function<void()> accept = [&] { acceptWorldUpdate(id); };
+    const auto mailDeliveries = change.personalMailDeliveries();
+    const auto publishRemote = [&] { publishRemoteWorld(change, after, mailDeliveries, accept); };
+    if (auto *memory = memoryPane();
+        change.dispatchesWorld() && memory && _session->state()->gateway.files != after.gateway.files)
+        memory->publishWorld(after, publishRemote);
+    else
+        publishRemote();
+}
+
 void Desktop::serviceSecurity() {
     const char *stage = "evaluation";
     std::optional<WorldUpdateId> proposal;
@@ -4003,100 +4088,43 @@ void Desktop::serviceSecurity() {
         proposal = _worldUpdates.advance(_now);
         if (!proposal)
             return;
+
         const auto id = *proposal;
         const auto &change = _worldUpdates.preview(id);
-        if (const auto *after = change.preview()) {
-            if (after->obituary) {
-                stage = "terminal-publication";
-                if (!_terminalPublication || !_shared->sessions)
-                    throw std::logic_error("Terminal presenter is unavailable");
-                bool accepted = false;
-                _terminalPublication(*after, _now, [this, id, &accepted] {
-                    auto result = _worldUpdates.acceptTerminal(id, *_shared->sessions, *_shared->content);
-                    accepted = true;
-                    return result;
-                });
-                if (!accepted)
-                    throw std::logic_error("Terminal presenter did not accept the world update");
-                return;
-            }
-            stage = "world-presentation";
-            auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(*after) : std::nullopt;
-            for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
-                _sounds.stage(PlaySound{"sounds/success.wav", .25f});
-            if (change.lanAlarm()) _sounds.stage(PlaySound{"sounds/siren.wav", .25f});
-            _sounds.preparePublication();
-            if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
-                stage = "disconnect-presentation";
-                auto disconnect = prepareDisconnect(after, change.lostLogins());
-                stage = "disconnect-publication";
-                installDisconnection(disconnect, [&] { acceptWorldUpdate(id); });
-            } else {
-                stage = "world-publication";
-                const auto publish = [&] { acceptWorldUpdate(id); };
-                const auto mailDeliveries = change.personalMailDeliveries();
-                const auto remote = [&] {
-                    const auto *beforeSite = after->connected ? _session->state()->computerAt(after->route.back()) : nullptr;
-                    const auto *afterSite = beforeSite ? after->computerAt(after->route.back()) : nullptr;
-                    const auto entryKind = change.revokesAuthentication()
-                        ? connectedRemoteComputerKind(*_session, *after) : std::nullopt;
-                    const bool reopenSignIn = (entryKind == RemoteComputerKind::CompanyInternal ||
-                                               entryKind == RemoteComputerKind::FileServer) &&
-                                              _session->remotePrincipal();
-                    if (change.dispatchesWorld() && afterSite && afterSite->siteNotice && !beforeSite->siteNotice) {
-                        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-                        auto notice = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages,
-                            *_session, *after, _now);
-                        notice->draw();
-                        publish();
-                        clearRemote();
-                        _remotePage.install(std::move(notice)).start();
-                        replacement.commit();
-                    } else if (entryKind == RemoteComputerKind::Mainframe) {
-                        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-                        auto parent = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages,
-                            *_session, *after, HighSecurityPage::Kind::Parent, _now,
-                            static_cast<std::uint32_t>(SDL_GetTicksNS()));
-                        parent->draw();
-                        publish();
-                        clearRemote();
-                        _remotePage.install(std::move(parent)).start();
-                        _attachTaskViews = true;
-                        replacement.commit();
-                    } else if (const auto *currentMenu = computer(); reopenSignIn ||
-                               (change.dispatchesWorld() && currentMenu && currentMenu->isMainMenu() &&
-                               after->campaignVersionReportEntries() != _session->state()->campaignVersionReportEntries() &&
-                               destination() == Destination::InternalServices && _session->remotePrincipal())) {
-                        ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-                        auto access = reopenSignIn ? std::nullopt
-                            : std::optional{remoteMenuAccess(RemoteComputerPage::Entry::UserId, after)};
-                        auto menu = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages,
-                            *_session, *after, _now, std::move(access));
-                        menu->draw();
-                        publish();
-                        clearRemote();
-                        _remotePage.install(std::move(menu)).start();
-                        replacement.commit();
-                    } else if (auto *service = publicService(); service && service->isPersonalMail() && !mailDeliveries.empty())
-                        service->publishPersonalMail(*after, mailDeliveries, publish);
-                    else if (auto *board = _remotePage.get<MissionBoardPage>(); change.dispatchesWorld() && board)
-                        board->publishWorld(*after, publish);
-                    else if (auto *files = _remotePage.get<FileServerPage>(); change.dispatchesWorld() && files)
-                        files->publishWorld(*after, publish);
-                    else if (auto *logs = _remotePage.get<LogScreenPage>(); change.dispatchesWorld() && logs)
-                        logs->publishWorld(*after, publish);
-                    else publish();
-                };
-                if (change.dispatchesWorld() && memoryPane() && _session->state()->gateway.files != after->gateway.files)
-                    memoryPane()->publishWorld(*after, remote);
-                else remote();
-            }
-            if (notifications) _notifications->publishChange(*notifications);
-            _sounds.publish();
-        } else {
+        const auto *after = change.preview();
+        if (!after) {
             stage = "world-publication";
             acceptWorldUpdate(id);
+            _securityFailureReported = false;
+            return;
         }
+        if (after->obituary) {
+            stage = "terminal-publication";
+            publishTerminalWorld(id, *after);
+            return;
+        }
+
+        stage = "world-presentation";
+        auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(*after) : std::nullopt;
+        for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
+            _sounds.stage(PlaySound{"sounds/success.wav", .25f});
+        if (change.lanAlarm())
+            _sounds.stage(PlaySound{"sounds/siren.wav", .25f});
+        _sounds.preparePublication();
+
+        if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
+            stage = "disconnect-presentation";
+            auto disconnect = prepareDisconnect(after, change.lostLogins());
+            stage = "disconnect-publication";
+            installDisconnection(disconnect, [&] { acceptWorldUpdate(id); });
+        } else {
+            stage = "world-publication";
+            publishWorldViews(id, change, *after);
+        }
+
+        if (notifications)
+            _notifications->publishChange(*notifications);
+        _sounds.publish();
         _securityFailureReported = false;
     } catch (const std::exception &error) {
         if (proposal)
