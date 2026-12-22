@@ -114,6 +114,9 @@ Slot readSlot(const fs::path &path, const OnboardingProfile &profile, const Cont
 struct Snapshot {
     std::array<Slot,2> slots;
     std::optional<unsigned> selected;
+    void discardStates() {
+        for (auto &slot : slots) slot.state.reset();
+    }
     bool recovered() const { return slots[0].damage.has_value() || slots[1].damage.has_value(); }
     bool sameFiles(const Snapshot &other) const { return slots[0].sameFile(other.slots[0]) && slots[1].sameFile(other.slots[1]); }
 };
@@ -313,7 +316,7 @@ std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expec
         result.slot = *snapshot.selected;
         result.recovered = snapshot.recovered();
         result.record = slot.bytes;
-        for (auto &entry : snapshot.slots) entry.state.reset();
+        snapshot.discardStates();
         result._snapshot = std::make_shared<SessionStorageSnapshot>(root, expected, content.sha256(), content.selectionIdentity(), std::move(snapshot));
         return result;
     } catch (SessionStorageError &error) { error.stage = stage; throw; }
@@ -383,7 +386,7 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
         stage = "validate profile checkpoint";
         checkCheckpoint(root, state.profile, content);
         stage = "read save slots";
-        const auto previous = readSlots(root, state.profile, content);
+        auto previous = readSlots(root, state.profile, content);
         stage = "check save generation";
         const auto generation = previous.selected ? previous.slots[*previous.selected].state->generation : 0;
         if (state.generation != generation) {
@@ -393,6 +396,8 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
             throw failure;
         }
         if (generation == UINT32_MAX) fail(SessionStorageCode::GenerationLimit);
+        previous.discardStates();
+
         stage = "encode session record";
         auto saved = state; ++saved.generation;
         const auto bytes = encodeSessionRecord(saved, content);
