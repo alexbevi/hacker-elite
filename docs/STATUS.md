@@ -1,7 +1,6 @@
 # Development status
 
 The [capability audit](../AUDIT.md) tracks game coverage and permanent exclusions.
-Original Uplink save import and IRC are outside the project scope.
 The [runtime inventory](runtime-inventory.md) points to code and checks.
 
 ## Open acceptance and reported defects
@@ -17,10 +16,8 @@ The [runtime inventory](runtime-inventory.md) points to code and checks.
 | Tutorial CPU row | Reproduce the reported missing row at the CPU/Finance lesson. Synthetic and Metal checks show the row. Capture the failing frame, active task list and Tutorial window position. [Checks](evidence/hud-cpu.md#cpu-lesson-with-finance-open). |
 | Intro stutter and audible output | Listen on a real device for intro/music continuity and tutorial/UI cues. Decoder/refill and dummy-audio checks do not resolve the report. [Mechanism](evidence/audio-output.md). |
 
-Start acceptance work with the Cocoa walkthrough. Obtain physical-input and
-listening observations separately. During development, run only local macOS
-checks under the [verification policy](../ARCHITECTURE.md#development-verification)
-and [test-selection policy](TESTING.md).
+Start with the Cocoa walkthrough. Record physical-input and listening checks
+separately. Follow the [test-selection policy](TESTING.md).
 
 ## Maintenance
 
@@ -37,9 +34,8 @@ navigation, input and presentation ownership.
 - Deferred standalone enhancement: let players close additional bank accounts.
   Both inspected retail builds leave accounts intact. See
   [native account closure](evidence/financial-missions.md#bank-account-closure).
-- See [AUDIT](../AUDIT.md) for remaining news, story, service, tool and ending
-  coverage. Release signing, notarization, installers and online pack
-  distribution are separate delivery work.
+- Delivery work includes release signing, notarization, installers and online pack
+  distribution.
 
 ## Historical checks
 
