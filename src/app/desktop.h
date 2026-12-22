@@ -351,6 +351,8 @@ private:
     void showTask(TaskHandle handle, std::uint32_t now);
     enum class TaskWindowEntry { Launch, Reopen };
     void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);
+    template <typename Window, typename Update>
+    void serviceTaskWindows(std::string_view component, Update update);
     void serviceTasks(std::uint32_t now);
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;

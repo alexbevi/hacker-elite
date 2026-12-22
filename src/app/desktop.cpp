@@ -4599,68 +4599,35 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
     }
     _taskWindows.removeInactive<SecurityBypassWindow>();
 }
+template <typename Window, typename Update>
+void Desktop::serviceTaskWindows(std::string_view component, Update update) {
+    for (auto *view : _taskWindows.ofType<Window>()) {
+        try {
+            update(*view);
+        } catch (const std::exception &error) {
+            record(component, error.what());
+            _taskFailure = true;
+        }
+    }
+    _taskWindows.removeInactive<Window>();
+}
+
 void Desktop::serviceTasks(std::uint32_t now) {
     serviceGatewayDevices();
     if (!live()) return;
     serviceSecurityBypasses(now);
-    for (auto *view : _taskWindows.ofType<FileToolWindow>()) {
-        try {
-            view->synchronize(sessionFileToolInteraction(*_session, view->task()));
-            view->update(now, _messages.visible());
-        } catch (const std::exception &error) {
-            record("file-tool", error.what());
-            _taskFailure = true;
-        }
-    }
-    _taskWindows.removeInactive<FileToolWindow>();
-    for (auto *view : _taskWindows.ofType<VoiceAnalyserWindow>()) {
-        try { view->update(now, _messages.visible()); }
-        catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
-    }
-    _taskWindows.removeInactive<VoiceAnalyserWindow>();
-    for (auto *view : _taskWindows.ofType<IpLookupWindow>()) {
-        try { view->update(now, _messages.visible()); }
-        catch (const std::exception &error) { record("ip-lookup", error.what()); _taskFailure = true; }
-    }
-    _taskWindows.removeInactive<IpLookupWindow>();
-    for (auto *view : _taskWindows.ofType<AgentDirectoryWindow>()) {
-        try { view->update(); }
-        catch (const std::exception &error) { record("agent-directory", error.what()); _taskFailure = true; }
-    }
-    _taskWindows.removeInactive<AgentDirectoryWindow>();
-    for (auto *view : _taskWindows.ofType<RevelationTrackerWindow>()) {
-        try { view->update(now); }
-        catch (const std::exception &error) { record("revelation-tracker", error.what()); _taskFailure = true; }
-    }
-    _taskWindows.removeInactive<RevelationTrackerWindow>();
-    for (auto *view : _taskWindows.ofType<TraceTrackerWindow>()) {
-        try {
-            view->update(now, _messages.visible());
-        } catch (const std::exception &error) {
-            record("trace-tracker", error.what());
-            _taskFailure = true;
-        }
-    }
-    _taskWindows.removeInactive<TraceTrackerWindow>();
-    for (auto *view : _taskWindows.ofType<DecypherWindow>()) {
-        try { view->update(now, _messages.visible()); }
-        catch (const std::exception &error) { record("decypher", error.what()); _taskFailure = true; }
-    }
-    _taskWindows.removeInactive<DecypherWindow>();
-    for (auto *view : _taskWindows.ofType<ProgressToolWindow>()) {
-        try { view->update(now, _messages.visible()); }
-        catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }
-    }
-    _taskWindows.removeInactive<ProgressToolWindow>();
-    for (auto *view : _taskWindows.ofType<PasswordBreakerWindow>()) {
-        try {
-            view->update(_messages.visible());
-        } catch (const std::exception &error) {
-            record("password-breaker", error.what());
-            _taskFailure = true;
-        }
-    }
-    _taskWindows.removeInactive<PasswordBreakerWindow>();
+    serviceTaskWindows<FileToolWindow>("file-tool", [this, now](auto &view) {
+        view.synchronize(sessionFileToolInteraction(*_session, view.task()));
+        view.update(now, _messages.visible());
+    });
+    serviceTaskWindows<VoiceAnalyserWindow>("voice-analyser", [this, now](auto &view) { view.update(now, _messages.visible()); });
+    serviceTaskWindows<IpLookupWindow>("ip-lookup", [this, now](auto &view) { view.update(now, _messages.visible()); });
+    serviceTaskWindows<AgentDirectoryWindow>("agent-directory", [](auto &view) { view.update(); });
+    serviceTaskWindows<RevelationTrackerWindow>("revelation-tracker", [now](auto &view) { view.update(now); });
+    serviceTaskWindows<TraceTrackerWindow>("trace-tracker", [this, now](auto &view) { view.update(now, _messages.visible()); });
+    serviceTaskWindows<DecypherWindow>("decypher", [this, now](auto &view) { view.update(now, _messages.visible()); });
+    serviceTaskWindows<ProgressToolWindow>("security-disable", [this, now](auto &view) { view.update(now, _messages.visible()); });
+    serviceTaskWindows<PasswordBreakerWindow>("password-breaker", [this](auto &view) { view.update(_messages.visible()); });
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) {
         view->update(now, tutorialObservation());
         if (auto error = view->takeError()) {
