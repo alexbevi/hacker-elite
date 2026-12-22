@@ -333,7 +333,7 @@ rank and selects rank-change mail before link hiding/removal. Abandonment uses
 the existing -2*difficulty Uplink policy without a Neuromancer change, refund or
 target deletion. C++ validates the compound outcome and publishes through the
 existing captured queue/session/full-record guard. For ALL, C++ requests the
-[selected completion investigation](missions.md#all-deletion-investigation-admission)
+[selected completion investigation](fines-and-investigations.md#all-deletion-investigation-admission)
 after preparing the mail result. Payment, scores, replies, removal, temporary
 records, pending trace job and RNG publish together. Missing admission support or
 any failed consequence discards the entire candidate. Changing a bank or news
@@ -410,7 +410,7 @@ The optional [saved objective](sessions.md#saved-all-file-theft-objectives) reta
 destination/count/total/category. The caller owns contact/body matching, objective
 capture, payment application, partial notice before common
 completion, removal and checked publication. The shared
-[completion factory](missions.md#all-theft-news-and-investigation-candidates) now
+[completion factory](fines-and-investigations.md#all-theft-news-and-investigation-candidates) now
 prepares news then investigation together as a private candidate.
 The [deferred mail owner](mail.md#all-theft-completion-mail) now composes claims
 and publishes the complete candidate atomically. Automatic/Contact admission

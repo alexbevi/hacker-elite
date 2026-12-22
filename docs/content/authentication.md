@@ -1187,7 +1187,7 @@ enters at the beginning of the staged path and starts an active trace. At
 successive deadlines the administrator advances one node or returns to the
 alert phase if the current path has no next node. A meeting is checked before
 the next deadline. The following update catches the Player and prepares the
-[trace-user investigation](missions.md#lan-catch-investigation) and disconnect
+[trace-user investigation](fines-and-investigations.md#lan-catch-investigation) and disconnect
 together. A LAN catch resets pursuit. A disconnect clears the path and
 highlight, and the next dial resets the monitor. The first admitted connected
 update after the wake highlights an installed LAN View button and plays

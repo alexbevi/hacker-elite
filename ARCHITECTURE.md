@@ -227,7 +227,7 @@ its credentials revokes that authority.
 Population and mailbox records share canonical person identities. Preserve
 the difference between missing history, a captured empty collection and an
 explicitly disabled policy. Only an initializer with a defined migration rule
-may fill missing facts. For example, [fine expiry](docs/content/missions.md#selected-fine-expiry)
+may fill missing facts. For example, [fine expiry](docs/content/fines-and-investigations.md#selected-fine-expiry)
 starts immediately in a new world and one day later for unknown restored history.
 
 Keep [incoming mail](docs/content/npc.md#non-player-incoming-mail-storage)

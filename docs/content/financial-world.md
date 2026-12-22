@@ -308,7 +308,7 @@ together. Opening preserves assigned Player fines and the selected daily phase.
 operation between assignment and grants, preserving the parent's description
 authority and cancellation. [Deferred rewards](mail.md#mail-routing-and-result-candidates)
 compose it synchronously at each pay call, including before later completion
-consequences or money observations. [Fine-assignment advances](missions.md#selected-player-fine-assignment)
+consequences or money observations. [Fine-assignment advances](fines-and-investigations.md#selected-player-fine-assignment)
 compose it after appending each fine; any child assignment returns its complete
 world before the parent resumes. Finance now publishes current-account selection
 through the checked owner mechanism above. Fine offers and NPC fines retain their gates.

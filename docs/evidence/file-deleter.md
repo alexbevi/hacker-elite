@@ -89,7 +89,7 @@ produce destruction news as described below. The paid UI check below covers
 saved ordinary type-2 continuation. Body 46 retains the mission/news/job facts;
 body 55 adds the captured category. Runtime v215 introduced the completion host surface and export.
 [The claim contract](../content/file-tools.md#file-deletion-mission-claims)
-and [completion contract](../content/missions.md#all-deletion-investigation-admission)
+and [completion contract](../content/fines-and-investigations.md#all-deletion-investigation-admission)
 define the modding API independently of native layout.
 
 [Native factory vectors](../../tests/trace_admission.py) check the distinct

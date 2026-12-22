@@ -4266,7 +4266,7 @@ fixture checks the administrator marker, the followed wire and the
 remaining staged wire in one frame. The radio fixture revisits a receiver
 and verifies that a wire adjacent only to the second visit keeps its
 ordinary color. Path selection can still use the latest visit.
-The [investigation contract](../content/missions.md#lan-catch-investigation)
+The [investigation contract](../content/fines-and-investigations.md#lan-catch-investigation)
 uses the same type-6 factory and NPC scheduler as the other mission paths.
 `lan-pursuit-contract` checks the native numeric conversions on a synthetic
 session RNG vector, staged path changes, a selected delay replacement, a failed

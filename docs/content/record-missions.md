@@ -233,7 +233,7 @@ and gameplay fingerprint contract are unchanged.
 
 The [native money-transfer factory](../evidence/account-change-missions.md#captured-investigation-receiver)
 captures the destination owner for a distinct receiver-only retry answer.
-The [selected money-transfer factory](missions.md#money-transfer-investigation-candidates)
+The [selected money-transfer factory](fines-and-investigations.md#money-transfer-investigation-candidates)
 supplies this fact when preparing an investigation. Computer and file-completion
 investigations capture the native known empty value through the same scoped host.
 There is no new mission subtype or provider. The selected query below handles

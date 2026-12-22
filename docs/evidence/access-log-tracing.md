@@ -734,7 +734,7 @@ address. Accept checks its -1 Contact requirement first, then this exclusion,
 then rank. Direct CompanyUplink::GetMission 0x08103340 and board Draw
 0x0808bbc0 provide no priority filter or separate private investigation list.
 
-The [pack contract](../content/missions.md#breach-investigation-admission) defines
+The [pack contract](../content/fines-and-investigations.md#breach-investigation-admission) defines
 selected generation/reset APIs. C++ publishes paired banks, reset prefixes,
 temporary records, pending jobs, counters and RNG in one checked world transaction.
 Unknown legacy banks skip evidence scanning with an explicit unavailable observation.
@@ -1090,7 +1090,7 @@ They never call TraceLog again, emit raw log contents or infer successful
 chain-breaking from a completed tool caption. Report the actual matched slot,
 recovery operation, next host and stopping branch using safe IDs and counts.
 
-Selected [admission/generation](../content/missions.md#breach-investigation-admission)
+Selected [admission/generation](../content/fines-and-investigations.md#breach-investigation-admission)
 and [NPC dispatch/attempts](../content/npc.md#saved-trace-attempt-execution) now
 compose these recovered actions. The optional NPC domain captures person status,
 mission queues, named attempts and Connection history. Initialization fills only

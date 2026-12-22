@@ -258,7 +258,7 @@ and a saved attempt.
 
 `MissionGeneration::playerMoneyTransferred` / `npcMoneyTransferred` and the
 selected `missions.generate` money_transferred export implement this factory as
-an owned candidate. [The API](../content/missions.md#money-transfer-investigation-candidates)
+an owned candidate. [The API](../content/fines-and-investigations.md#money-transfer-investigation-candidates)
 defines the new extension contract separately from the native function layout.
 Lua owns the NPC chance gate, numeric/RNG order, terms, priority, date and offer
 placement. C++ owns canonical actors/account facts, protocol codes, receiver

@@ -409,7 +409,7 @@ raw-name ranks with the existing byte comparator, then inserts the
 captured indices in their original order using those ranks. The resulting tree,
 preorder and RNG are unchanged. The default keeps its existing VM budgets.
 
-[The factory contract](../content/missions.md#selected-fine-generation) defines
+[The factory contract](../content/fines-and-investigations.md#selected-fine-generation) defines
 the new modding API and its deliberate scope. Independent vectors cover raw-name
 tree order, account preorder, eligibility, singleton/discarded draws, signed amount
 and due extremes, captured Player/NPC payer names, private rollback, cancellation,
@@ -431,7 +431,7 @@ Read-only reinspection on 2026-11-19 in the exact Linux reference retains
 revision 1792877132011:770c9b27:4, unsaved false. GiveMission calls
 Person::ChangeBalance for each selected advance, whose negative-change/negative-
 result branch generates and assigns an overdraft fine before returning.
-The [assignment contract](../content/missions.md#selected-player-fine-assignment)
+The [assignment contract](../content/fines-and-investigations.md#selected-player-fine-assignment)
 introduces missions.fine-assignment as an independent selected command. The
 existing fine factory and caught-response signatures stay unchanged.
 
@@ -482,7 +482,7 @@ while fitting 4,096 physical slots and 256 links within the VM limits. It does n
 consume receipts or apply a date cutoff. The independent test oracle retains the
 literal repeated-scan algorithm and compares outcomes plus observation order.
 
-[The query contract](../content/missions.md#selected-fine-payment-query) defines
+[The query contract](../content/fines-and-investigations.md#selected-fine-payment-query) defines
 the modding API. [Checks](../../tests/fine_payment.py) cover original/visible
 disagreement, nullable fields, exact amount/name tokens, signed extremes, deferred
 missing/unavailable facts, maximum bounds, private rollback, custom outcomes,
@@ -570,7 +570,7 @@ only a private queue candidate. The arrest captures no address. Warning copies,
 local handles and queue insertion share LegalEventRequests with caught legal
 requests; this is a C++ mechanism, with no second rule after replacement.
 
-The [authoring contract](../content/missions.md#unpaid-fine-legal-requests) defines
+The [authoring contract](../content/fines-and-investigations.md#unpaid-fine-legal-requests) defines
 the new API. The default preserves the exact refusal/jail wording, signed values,
 warning-before-terminal allocation and current processing-time deadlines. uint32
 date overflow fails preparation without clamping or partial publication.
@@ -605,7 +605,7 @@ owner rather than duplicating DidntPayFine. Custom due selection and custom
 legal policy are independent extension points. No default predicate is reapplied
 after replacement.
 
-The [API contract](../content/missions.md#selected-fine-expiry) defines the new
+The [API contract](../content/fines-and-investigations.md#selected-fine-expiry) defines the new
 modding boundary. [Checks](../../tests/fine_expiry.py) compare adjacent and mixed
 assignments, equality/future dates, final IDs, signed amounts, receipt irrelevance,
 no generic mail/rating/reward effects, queue/sequence/date failure rollback,
@@ -968,7 +968,7 @@ stale publication and saved continuation. Existing private expiry/failure checks
 retain their complete-world APIs. Assigned Player fines now reopen, while
 board/Contact and NPC fine admission remain gated. These dispatch checks do not
 establish earned fine payment or recurring UI/gameplay acceptance.
-The [canonical contract](../content/missions.md#known-daily-phase-dispatch) defines
+The [canonical contract](../content/fines-and-investigations.md#known-daily-phase-dispatch) defines
 this composition without a new Lua host, feature, save schema or runtime version.
 
 ## Selected daily initialization
@@ -985,7 +985,7 @@ The existing body-48 flag/event and queue-aware dispatcher are reused unchanged.
 Committed diagnostics capture actual removed IDs, inserted request counts and
 selected providers during preparation, then report them only after publication.
 No offence, receipt or message content is logged. Empty scans and failed/dropped
-candidates report no successful expiry. [The contract](../content/missions.md#daily-phase-initialization-and-diagnostics)
+candidates report no successful expiry. [The contract](../content/fines-and-investigations.md#daily-phase-initialization-and-diagnostics)
 and [checks](../../tests/fine_schedule.py) cover default/custom phase order,
 known-state preservation under an erroring initializer, initial-date bounds and
 restored overflow, typed instruction/heap/cancellation failures, malformed

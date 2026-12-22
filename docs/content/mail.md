@@ -346,7 +346,7 @@ world-mail-v10 retains the four exports and null schema. It adds four process
 hosts: claim_description(index: integer) -> string reads the saved claim snapshot;
 contains(text, fragment: string) -> boolean performs exact substring search;
 fine_result(index: integer) -> string invokes the independently selected
-[receipt query](missions.md#selected-fine-payment-query); and
+[receipt query](fines-and-investigations.md#selected-fine-payment-query); and
 fine_offence(index: integer) -> string formats the captured offence recipe.
 The fine hosts require a type-20 objective during recipient processing. Claim
 lookup requires a captured claim; no account lookup occurs while capturing mail

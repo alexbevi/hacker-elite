@@ -144,9 +144,9 @@ last only through the synchronous query.
 fine is scoped to Player. It accepts signed-int32 amount, nonzero uint32 due and
 an authorized catalog recipe with captured argument computer equal to the caught
 computer's raw name. The rendered offence is bounded to 191 UTF-8 bytes. C++ invokes
-the [selected fine factory](missions.md#selected-fine-generation) against the staged
+the [selected fine factory](fines-and-investigations.md#selected-fine-generation) against the staged
 world through the independently selected
-[assignment operation](missions.md#selected-player-fine-assignment). It appends the
+[assignment operation](fines-and-investigations.md#selected-player-fine-assignment). It appends the
 typed mission, advances nextMissionId and retains RNG plus any selected upfront
 payment together. Earlier assignments/offers and account history are preserved.
 Full lists/logs, exhausted IDs, payment bounds and provider failures reject the

@@ -2462,7 +2462,7 @@ admission also rejects fines; direct assignment through software overdraft
 composition uses the selected factory and assignment rules.
 [Explicit abandonment](mission-contact.md#explicit-fine-abandonment) now composes
 selected rating, legal-request and failure-mail consequences for an assigned fine.
-The [selected factory](missions.md#selected-fine-generation) returns a private mission/RNG
+The [selected factory](fines-and-investigations.md#selected-fine-generation) returns a private mission/RNG
 candidate. [Queued confirmation](mail.md#fine-confirmation-mail) composes selected
 receipt queries, replies and removal without ordinary rewards. Assignment
 composition and daily due processing are implemented. Complete earned
@@ -2495,11 +2495,11 @@ and nullable `event`. Enabled output uses the first pending check in queue
 order, with its raw date and sequence. When multiple checks are pending,
 `events` lists all of them in queue order. Disabled output has a null
 `event`. Live opening preserves known phases and their deadlines. Selected
-[initialization](missions.md#daily-phase-initialization-and-diagnostics) prepares
+[initialization](fines-and-investigations.md#daily-phase-initialization-and-diagnostics) prepares
 only unknown history, with explicit new/restored policy. The
-[dispatcher](missions.md#known-daily-phase-dispatch) executes saved enabled events
+[dispatcher](fines-and-investigations.md#known-daily-phase-dispatch) executes saved enabled events
 through selected expiry and legal requests.
-The selected [expiry rule](missions.md#selected-fine-expiry) already owns due-list
+The selected [expiry rule](fines-and-investigations.md#selected-fine-expiry) already owns due-list
 policy and prior-event cadence. fine-expiry-v2 now also selects unknown-phase
 initialization; the existing wire shape is unchanged. Full fine admission/caught
 composition and recurring UI acceptance remain open.
