@@ -335,12 +335,17 @@ previous quote gives zero percent. Otherwise it subtracts the signed
 and truncates toward zero using the x87 control word. `ShareClick`
 `0x080b1eb0` opens the detail route and passes the selected company to
 `SharesViewScreenInterface::SetCompanyName` `0x080b2fd0`, which snapshots twelve
-monthly quotes for that company. It lists the last saved month first with the
+monthly quotes for that company. In Linux x86 revision
+`1792877132011:0c9fe5fc:47`, `SharesViewScreenInterface::Create` `0x080b2a10`
+registers a passive chart before testing eligibility for trade controls.
+`DrawPriceGraph` `0x080b36c0` plots those captured quotes at evenly spaced
+positions, with the newest on the right. It wraps the month index and labels
+the vertical axis at 0 and 150. The detail lists the last saved month first with the
 current world year, walks backward through the months and labels wrapped months
 with the prior year. Verified in Linux x86 revision
 `1792877132011:57ded7a6:3`. The standalone
 [quote pages](../content/authentication.md#stock-market-quotes) use the
-shared Desktop login and a distinct list and history layout.
+shared Desktop login and a distinct list, history and chart layout.
 
 #### Stock market registration
 

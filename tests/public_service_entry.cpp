@@ -18,6 +18,7 @@
 #include <bit>
 #include <fstream>
 #include <iostream>
+#include <tuple>
 
 namespace {
 using namespace HackerElite;
@@ -1204,6 +1205,27 @@ void stockMarketAdministration(Tour &t, const std::string &market, bool denyLogs
     require(!session.remotePrincipal() && !t.desktop.buttons().get(admin) && !t.desktop.buttons().get("logscreen_close"),
             "Market operator scope survived disconnect");
 }
+void verifyStockPricePlot(Tour &tour) {
+    tour.desktop.draw();
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+        SDL_RenderReadPixels(&tour.renderer, nullptr), SDL_DestroySurface);
+    check(bool(pixels));
+    const auto ink = tour.f.shared->assets->theme.color("TitleText").rgb();
+    constexpr std::array oldestToNewest{101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 120, 91};
+    for (std::size_t i = 0; i < oldestToNewest.size(); ++i) {
+        const int x = 148 + 27 * int(i);
+        const int y = 149 + 66 * (150 - oldestToNewest[i]) / 150;
+        std::uint8_t r, g, b, a;
+        check(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
+        require(r == ink.r && g == ink.g && b == ink.b && a == 255,
+                "Market chart lost price or chronological position at slot " + std::to_string(i + 1));
+    }
+    std::uint8_t r, g, b, a;
+    check(SDL_ReadSurfacePixel(pixels.get(), 445, 170, &r, &g, &b, &a));
+    require(r != ink.r || g != ink.g || b != ink.b, "Market chart ink filled an area outside the line");
+    check(SDL_RenderPresent(&tour.renderer));
+}
+
 void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                         const fs::path &base, const fs::path &font, bool restricted) {
     Fixture f(root, data, base, font, restricted ? "stock-restricted" : "stock-default");
@@ -1304,6 +1326,7 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
             "    " + std::to_string(prices[i]) + "c";
         require(fact->bounds.w && fact->caption == expected, "Market detail lost the saved quote or year at " + expected);
     }
+    verifyStockPricePlot(t);
     t.click("stock_market_back");
     t.frame();
     require(t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115"),
@@ -1456,10 +1479,14 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     if (restore)
         require(t.button("stock_market_row 0")->caption.ends_with(std::to_string(expected.shares) + " held"),
                 "Market quote did not reopen the saved quantity");
+    const auto beforeChart = std::tuple{state.stockHoldings, state.account, state.financial, state.randomSeed};
     t.click("stock_market_row 0");
     t.frame();
     require(t.button("stock_market_buy")->bounds.w && t.button("stock_market_sell")->bounds.w,
             "Market detail lost its trade controls");
+    verifyStockPricePlot(t);
+    require(std::tie(state.stockHoldings, state.account, state.financial, state.randomSeed) == beforeChart,
+            "Viewing the stock chart changed positions, money or RNG");
     const auto before = state.account.logs.entries().size();
     const auto clickTrade = [&](const char *button) {
         t.click(button);

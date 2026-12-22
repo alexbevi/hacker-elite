@@ -6,6 +6,7 @@
 #include "ui/login_input.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
+#include "ui/render_state.h"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -18,6 +19,11 @@ constexpr auto filterField = "stock_market_filter";
 constexpr auto applyFilter = "stock_market_apply_filter";
 constexpr std::size_t pageSize = 14;
 constexpr SDL_Rect hidden{};
+constexpr SDL_Rect pricePlot{148, 149, 297, 66};
+
+void check(bool value) {
+    if (!value) throw std::runtime_error(SDL_GetError());
+}
 
 std::string foldName(std::string text) {
     for (auto &c : text) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
@@ -62,6 +68,7 @@ struct StockMarketPage::State {
     std::vector<RemoteText> actions;
     std::vector<std::shared_ptr<Button>> actionButtons;
     std::vector<RemoteText> detail;
+    std::array<SDL_FPoint, 12> pricePoints{};
     std::array<std::shared_ptr<Button>, 12> monthLabels;
     std::vector<Row> rows;
     std::vector<std::optional<CompanyStockHistory>> lastQuotes;
@@ -176,6 +183,39 @@ struct StockMarketPage::State {
         if (!forward && offset >= pageSize) offset -= pageSize;
         dirty = true;
     }
+    void preparePricePlot(const CompanyStockHistory &stock) {
+        const auto [minimum, maximum] = std::ranges::minmax(stock.prices);
+        const auto lower = std::min(0, minimum);
+        const auto upper = std::max(150, maximum);
+        detail.push_back(label("axis-price", {46, pricePlot.y - 8, 100, 20}, {{"price", std::int64_t(upper)}}));
+        detail.push_back(label("axis-price", {46, pricePlot.y + pricePlot.h - 8, 100, 20}, {{"price", std::int64_t(lower)}}));
+        for (std::size_t i = 0; i < pricePoints.size(); ++i) {
+            const auto month = (stock.month + 1 + i) % stock.prices.size();
+            const auto fraction = (double(upper) - stock.prices[month]) / (double(upper) - lower);
+            pricePoints[i] = {float(pricePlot.x + pricePlot.w * int(i) / int(pricePoints.size() - 1)),
+                              float(pricePlot.y + pricePlot.h * fraction)};
+        }
+    }
+    void drawPricePlot() {
+        const RenderState restore(renderer);
+        const auto axis = shared.assets->theme.color("PanelBorder").rgb();
+        check(SDL_SetRenderDrawColor(&renderer, axis.r, axis.g, axis.b, 255));
+        const float left = pricePlot.x;
+        const float top = pricePlot.y;
+        const float bottom = pricePlot.y + pricePlot.h;
+        const float right = pricePlot.x + pricePlot.w;
+        check(SDL_RenderLine(&renderer, left, top, left, bottom));
+        check(SDL_RenderLine(&renderer, left, top, right, top));
+        check(SDL_RenderLine(&renderer, left, bottom, right, bottom));
+
+        const auto series = shared.assets->theme.color("TitleText").rgb();
+        check(SDL_SetRenderDrawColor(&renderer, series.r, series.g, series.b, 255));
+        check(SDL_RenderLines(&renderer, pricePoints.data(), int(pricePoints.size())));
+        for (const auto &point : pricePoints) {
+            const SDL_FRect marker{point.x - 1, point.y - 1, 3, 3};
+            check(SDL_RenderFillRect(&renderer, &marker));
+        }
+    }
     void refresh() {
         const auto &world = *session.state();
         std::vector<std::optional<CompanyStockHistory>> quotes;
@@ -226,15 +266,18 @@ struct StockMarketPage::State {
         if (selected) {
             const auto &stock = selected->stock;
             detail.push_back(label("detail", {46, 111, 406, 26}, {{"name", companyRows[selected->company].name}}, RemoteTextStyle::Subtitle));
-            if (stock) for (std::size_t i = 0; i < stock->prices.size(); ++i) {
-                const auto month = (stock->month + stock->prices.size() - i) % stock->prices.size();
-                const auto year = selected->year - (month > stock->month);
-                const auto monthName = formatGameMonth(shared.content->catalogs(), shared.locale, int(month + 1));
-                const SDL_Rect bounds{46 + 196 * int(i / 6), 152 + 28 * int(i % 6), 188, 26};
-                detail.push_back(label("history", bounds, {{"month", monthName.message.text}, {"year", std::int64_t(year)},
-                    {"price", std::int64_t(stock->prices[month])}}));
-                monthLabels[i]->bounds = bounds;
-                monthLabels[i]->caption = detail.back().text;
+            if (stock) {
+                preparePricePlot(*stock);
+                for (std::size_t i = 0; i < stock->prices.size(); ++i) {
+                    const auto month = (stock->month + stock->prices.size() - i) % stock->prices.size();
+                    const auto year = selected->year - (month > stock->month);
+                    const auto monthName = formatGameMonth(shared.content->catalogs(), shared.locale, int(month + 1));
+                    const SDL_Rect bounds{46 + 196 * int(i / 6), 221 + 18 * int(i % 6), 188, 18};
+                    detail.push_back(label("history", bounds, {{"month", monthName.message.text}, {"year", std::int64_t(year)},
+                        {"price", std::int64_t(stock->prices[month])}}));
+                    monthLabels[i]->bounds = bounds;
+                    monthLabels[i]->caption = detail.back().text;
+                }
             } else detail.push_back(label("no-history", {46, 152, 406, 42}));
         } else if (count == 0) detail.push_back(label("no-results", {46, 137, 406, 42}));
         dirty = false;
@@ -301,6 +344,7 @@ struct StockMarketPage::State {
                 painter.draw(tradeCaptions[i]);
             }
         }
+        if (selected && selected->stock) drawPricePlot();
         for (const auto &line : detail) painter.draw(line);
         for (const auto &row : rows) if (row.caption) {
             backgrounds.button(row.bounds, buttons.state(row.control));

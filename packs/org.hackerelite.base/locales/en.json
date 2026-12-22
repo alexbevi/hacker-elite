@@ -2903,6 +2903,7 @@
     "stock-market.unknown": {"format": "icu-mf1", "text": "{name}    Quote unavailable", "arguments": {"name": "string"}},
     "stock-market.detail": {"format": "icu-mf1", "text": "{name} monthly prices", "arguments": {"name": "string"}},
     "stock-market.history": {"format": "icu-mf1", "text": "{month} {year,number,::precision-integer group-off}    {price,number,::precision-integer group-off}c", "arguments": {"month": "string", "year": "integer", "price": "integer"}},
+    "stock-market.axis-price": {"format": "icu-mf1", "text": "{price,number,::precision-integer group-off}c", "arguments": {"price": "integer"}},
     "stock-market.no-history": "Price history unavailable.",
     "stock-market.no-results": "No companies match the filter.",
     "stock-market.owned-quote": {"format": "icu-mf1", "text": "{name}    {price,number,::precision-integer group-off}c    {change,number,::precision-integer group-off}%    {shares,number,::precision-integer group-off} held", "arguments": {"name": "string", "price": "integer", "change": "integer", "shares": "integer"}},

@@ -866,8 +866,10 @@ page, the current saved quote and the percentage change from the preceding
 month. The display uses signed 32-bit subtraction and division truncated
 toward zero. The detail page captures the twelve quotes on entry. It shows
 the latest saved month first and labels wrapped months with the previous
-year. Back returns to the same filtered page. The connection and principal
-scope the page.
+year. The chart uses the same snapshot for guests and traders and plots the
+oldest month on the left. Its vertical scale starts at 0–150 credits and
+extends when a captured quote falls outside that range. Back returns to the
+same filtered page. The connection and principal scope the page.
 Prices, money and RNG are unchanged by browsing. The English catalog uses
 `public-service.stock-market.*`, `remote.stock-market.*` and `stock-market.*`.
 [Native evidence](../evidence/initialized-computers.md#stock-market-browsing)
