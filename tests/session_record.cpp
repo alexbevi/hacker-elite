@@ -614,7 +614,8 @@ void wireRejections(SessionState state, const ContentSet &content) {
         {"/state/account/balance", 2147483648LL},
         {"/state/account/loan", -2147483649LL},
         {"/state/hosts/1/address", "127.0.0.1"},
-        {"/state/links", Json::array({"absent"})},
+        {"/state/links", Json::array({"absent", "absent"})},
+        {"/state/route", Json::array({"127.0.0.1", "absent"})},
         {"/state/gateway/cpus", std::vector<int>(257, 60)},
         {"/state/gateway/files/entries/0/data/version", 1.1},
         {"/state/messages/0/subject/behavior", "org.other:rule"},
@@ -636,6 +637,11 @@ void wireRejections(SessionState state, const ContentSet &content) {
         try { reject(changed, test.error); }
         catch (const std::exception &) { throw std::runtime_error(std::string("Wire rejection failed at ") + test.path); }
     }
+    auto expired = body;
+    expired["state"]["links"] = Json::array({"absent"});
+    const auto restored = decodeSessionRecord(wireFrame(expired), state.profile, content);
+    require(restored.links == std::vector<std::string>{"absent"}, "Lost expired bookmark");
+
     auto moved = body;
     moved["state"]["gateway"]["files"]["memory"][18] = -1;
     moved["state"]["gateway"]["files"]["memory"][21] = 2;
