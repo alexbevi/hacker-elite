@@ -310,6 +310,7 @@ private:
     void installComposer(const MailReplyRequest *reply = nullptr);
     void installLayout(bool open);
     void consume(std::uint32_t now);
+    void consumeRemoteRequests(std::uint32_t now);
     template <typename Page>
     void consumeMenuRequest(RemoteMenuReturn action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
@@ -399,6 +400,13 @@ private:
             reset();
             return result;
         }
+        template <typename Page, typename Request>
+        Request take(Request (Page::*read)()) {
+            if (auto *page = get<Page>())
+                return (page->*read)();
+            return {};
+        }
+        std::optional<PublicServiceNavigation> takeServiceRequest();
         struct MenuRequest {
             std::optional<std::string> error;
             bool back = false;
