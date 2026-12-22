@@ -332,10 +332,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextGateway.reset();
             owner._nextDisconnect.reset();
             owner._nextConnection.reset();
-            owner._nextDialRoute.clear();
-            owner._nextDialTarget.clear();
-            owner._nextDialAccount.reset();
-            owner._nextDialMode = DialMode::Map;
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
             owner._nextRegistration.reset();
@@ -366,8 +362,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
                     installCompanyContacts(now, CompanyContactRole::Administrator);
                     break;
                 }
-            } else if (_effect == Effect::Dial) {
-                installDial(std::get_if<LinkRequest>(&navigation));
             } else {
                 installEffect(now);
             }
@@ -1191,8 +1185,7 @@ void Desktop::prepareAction(const FinancialAccountReference &account, FailureRou
         _financeView->preflight(*_finance, change.state());
         _session->commitSecurity(change);
     } else if (accountAvailable()) {
-        prepareAccountDial();
-        _effect = Effect::Dial;
+        startAccountDial();
     } else {
         stageMessage("desktop.destination.unavailable");
     }
@@ -1253,9 +1246,7 @@ void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
         if (destination() == Destination::Unavailable) {
             stageMessage("desktop.destination.unavailable");
         } else {
-            _nextDialMode = DialMode::Map;
-            _nextDialRoute = _session->state()->route;
-            _effect = Effect::Dial;
+            installDial(nullptr, {}, nullptr);
         }
         break;
     case ExpandedMapAction::Disconnect:
@@ -1280,19 +1271,8 @@ void Desktop::prepareAction(const LinkRequest &link, FailureRoute &) {
         stageMessage("desktop.destination.unavailable");
         return;
     }
-    const auto &model = *_session->state();
-    auto candidate = model;
-    candidate.connected = false;
-    candidate.route.resize(1);
-    candidate.validate(*_shared->content);
-    _nextConnection = std::make_unique<Connection>(
-        Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-                   _map->connectionCaption(false), model.connected,
-                   _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
-    _nextDialRoute = model.route;
-    _nextDialTarget = link.address;
-    _nextDialMode = DialMode::Link;
-    _effect = Effect::Dial;
+    auto connection = prepareDialDisconnect();
+    installDial(&link, {}, &connection);
 }
 void Desktop::prepareAction(DialCompletion, FailureRoute &) {
     if (!_finishingDial || _session->state()->connected)
@@ -1638,20 +1618,21 @@ bool Desktop::accountAvailable() const {
         return false;
     return !_finishingDial || _dialMode != DialMode::Account || (_dialAccount && matchesAccount(*_dialAccount));
 }
-void Desktop::prepareAccountDial() {
+Desktop::Connection Desktop::prepareDialDisconnect() {
     const auto &model = *_session->state();
-    const AccountIdentity identity{model.profile.registration.name, model.account.bank, model.account.number};
     auto candidate = model;
     candidate.connected = false;
     candidate.route.resize(1);
     candidate.validate(*_shared->content);
-    _nextConnection = std::make_unique<Connection>(Connection{
-        candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-        _map->connectionCaption(false), model.connected, _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
-    _nextDialRoute = model.route;
-    _nextDialTarget = identity.bank;
-    _nextDialAccount = identity;
-    _nextDialMode = DialMode::Account;
+    return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
+            _map->connectionCaption(false), model.connected,
+            _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)};
+}
+void Desktop::startAccountDial() {
+    const auto &model = *_session->state();
+    AccountIdentity account{model.profile.registration.name, model.account.bank, model.account.number};
+    auto connection = prepareDialDisconnect();
+    installDial(nullptr, std::move(account), &connection);
 }
 void Desktop::prepareAccountConnection() {
     if (!_dialAccount || !matchesAccount(*_dialAccount))
@@ -2744,26 +2725,39 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
     if (_dialler)
         _dialler->raise();
 }
-void Desktop::installDial(const LinkRequest *link) {
-    if (!live() || _session->state()->route != _nextDialRoute || _nextDialRoute.empty() ||
-        (!_nextConnection && _session->state()->connected))
+void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection) {
+    prepareNavigationPublication();
+    if (!live())
         throw std::runtime_error("Dial source changed before publication");
-    if (_nextConnection) {
-        if (_session->state()->connected != _nextConnection->connectedBefore)
+
+    const auto &model = *_session->state();
+    const auto &route = model.route;
+    if (route.empty() || (!connection && model.connected))
+        throw std::runtime_error("Dial source changed before publication");
+
+    auto mode = DialMode::Map;
+    std::string target;
+    if (connection) {
+        if (route != connection->before || model.connected != connection->connectedBefore)
             throw std::runtime_error("Dial connection source changed before publication");
         if (link) {
             requireReleasedLink(*link);
-            if (link->address != _nextDialTarget || destination(_nextDialTarget) == Destination::Unavailable)
+            if (destination(link->address) == Destination::Unavailable)
                 throw std::runtime_error("Quick-link source changed before publication");
+            mode = DialMode::Link;
+            target = link->address;
+        } else if (account) {
+            if (!matchesAccount(*account))
+                throw std::runtime_error("Account source changed before publication");
+            mode = DialMode::Account;
+            target = account->bank;
         }
-        if (_nextDialMode == DialMode::Account &&
-            (!_nextDialAccount || !matchesAccount(*_nextDialAccount) || _nextDialAccount->bank != _nextDialTarget))
-            throw std::runtime_error("Account source changed before publication");
     }
+
     std::vector<std::shared_ptr<Button>> removed =
         _dialler ? _dialler->registrations() : std::vector<std::shared_ptr<Button>>{};
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    const bool collapse = _expandedActive && _nextDialMode != DialMode::Account;
+    const bool collapse = _expandedActive && mode != DialMode::Account;
     if (collapse) {
         const auto map = _expanded->registrations();
         removed.insert(removed.end(), map.begin(), map.end());
@@ -2775,20 +2769,20 @@ void Desktop::installDial(const LinkRequest *link) {
     }
     auto next = std::make_unique<DesktopDialler>(
         *_renderer, _shared->assets->fonts.get(FontRole::Small), _shared->assets->theme, _buttons,
-        *_shared->resources, _nextDialTarget.empty() ? _nextDialRoute.back() : _nextDialTarget);
-    if (_expandedActive && !collapse && _nextConnection)
-        _expanded->prepareResume(_nextConnection->candidate);
-    if (_nextConnection)
-        _session->commitConnection(_nextConnection->change);
+        *_shared->resources, target.empty() ? route.back() : target);
+    if (_expandedActive && !collapse && connection)
+        _expanded->prepareResume(connection->candidate);
+    if (connection)
+        _session->commitConnection(connection->change);
     _dialler.reset();
     _dialler = std::move(next);
-    _dialTarget = std::move(_nextDialTarget);
-    _dialMode = _nextDialMode;
-    _dialAccount = std::move(_nextDialAccount);
+    _dialTarget = std::move(target);
+    _dialMode = mode;
+    _dialAccount = std::move(account);
     _bankAccess.reset();
-    if (_nextConnection) {
-        _header->publishLocation(std::move(_nextConnection->location));
-        _map->publishConnectionCaption(std::move(_nextConnection->mapCaption));
+    if (connection) {
+        _header->publishLocation(std::move(connection->location));
+        _map->publishConnectionCaption(std::move(connection->mapCaption));
     }
     if (collapse) {
         _map->setAnimation(animation);

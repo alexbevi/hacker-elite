@@ -136,7 +136,6 @@ private:
         Links,
         LinksWithTutorial,
         Disconnect,
-        Dial,
         Connect,
         Remote,
         RemoteDenied,
@@ -190,7 +189,8 @@ private:
     bool bankAvailable() const;
     void installBankPage(BankAction action, std::uint32_t now);
     bool matchesAccount(const AccountIdentity &identity) const;
-    void prepareAccountDial();
+    Connection prepareDialDisconnect();
+    void startAccountDial();
     void prepareAccountConnection();
     void installBank(std::uint32_t now);
     void installCustomerBank(std::uint32_t now);
@@ -302,7 +302,7 @@ private:
     void installHelp(std::uint32_t now);
     void installNews();
     void installGateways(std::uint32_t now);
-    void installDial(const LinkRequest *link);
+    void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
     void installDisconnection(const std::function<void()> &publishRemote = {});
     void publishConsoleDisconnection(SessionConsoleChange &change);
@@ -468,13 +468,12 @@ private:
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
-    std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
+    std::optional<AccountIdentity> _dialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
-    DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;
+    DialMode _dialMode = DialMode::Map;
     std::shared_ptr<const PublicServerMenuImages> _menuImages;
     std::unique_ptr<DesktopDialler> _dialler;
-    std::vector<std::string> _nextDialRoute;
-    std::string _dialTarget, _nextDialTarget;
+    std::string _dialTarget;
     bool _finishingDial = false;
     MessageOwner _messageOwner = MessageOwner::Desktop;
     std::optional<LinksPage> _nextLinks;
