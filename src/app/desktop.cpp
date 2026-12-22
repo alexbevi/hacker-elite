@@ -4400,19 +4400,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     auto &tasks = *_session->tasks();
     const auto audioSize = _taskSounds.size();
     try {
-        if (auto fileTool = sessionFileTool(*_session, handle))
-            presentFileTool(std::move(*fileTool), now);
-        else if (_session->voiceAnalyser(handle)) presentVoiceAnalyser(handle, now);
-        else if (_session->ipLookup(handle)) presentIpLookup(handle, now);
-        else if (_session->agentDirectory(handle)) presentAgentDirectory(handle);
-        else if (_session->revelationTracker(handle)) presentRevelationTracker(handle, now);
-        else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
-        else if (_session->gatewayDevice(handle)) presentGatewayDevice(handle);
-        else if (_session->securityBypass(handle)) presentSecurityBypass(handle);
-        else if (_session->securityDisable(handle) || _session->lanDiscovery(handle)) presentProgressTool(handle, now);
-        else if (_session->decypher(handle)) presentDecypher(handle, now);
-        else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
-        else if (_session->tutorial(handle)) presentTutorial(handle, now, {});
+        presentTaskWindow(handle, now, TaskWindowEntry::Launch);
         _cpu->synchronize(tasks.snapshot(), now);
         if (_session->agentDirectory(handle)) _session->openAgentDirectory(handle, *_shared->content);
     } catch (...) {
@@ -4564,109 +4552,61 @@ void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optiona
         _shared->localized, recreate));
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
-    if (auto fileTool = sessionFileTool(*_session, handle)) {
-        if (!_taskWindows.find(handle)) {
-            try {
-                presentFileTool(std::move(*fileTool), now);
-            } catch (const std::exception &error) {
-                record("file-tool", error.what());
-                _taskFailure = true;
-            }
-        }
-        return;
-    }
-    if (_session->tasks()->active() && _session->decypher(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try { presentDecypher(handle, now); }
-            catch (const std::exception &error) { record("decypher", error.what()); _taskFailure = true; }
-        }
-        return;
-    }
-    if (_session->tasks()->active() && (_session->securityDisable(handle) || _session->lanDiscovery(handle))) {
-        if (!_taskWindows.find(handle)) {
-            try { presentProgressTool(handle, now); }
-            catch (const std::exception &error) { record("security-disable", error.what()); _taskFailure = true; }
-        }
-        return;
-    }
-    if (_session->tasks()->active() && _session->securityBypass(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try { presentSecurityBypass(handle); }
-            catch (const std::exception &error) { record("security-bypass", error.what()); _taskFailure = true; }
-        } else _taskWindows.raiseToFront(handle);
-        return;
-    }
-    if (_session->tasks()->active() && _session->voiceAnalyser(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try { presentVoiceAnalyser(handle, now); }
-            catch (const std::exception &error) { record("voice-analyser", error.what()); _taskFailure = true; }
-        } else _taskWindows.raiseToFront(handle);
-        return;
-    }
-    if (_session->tasks()->active() && _session->revelationTracker(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try { presentRevelationTracker(handle, now); }
-            catch (const std::exception &error) { record("revelation-tracker", error.what()); _taskFailure = true; }
-        } else _taskWindows.raiseToFront(handle);
-        return;
-    }
-    if (_session->tasks()->active() && _session->agentDirectory(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try { presentAgentDirectory(handle); }
-            catch (const std::exception &error) { record("agent-directory", error.what()); _taskFailure = true; }
-        } else _taskWindows.raiseToFront(handle);
-        return;
-    }
-    if (_session->tasks()->active() && _session->ipLookup(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try { presentIpLookup(handle, now); }
-            catch (const std::exception &error) { record("ip-lookup", error.what()); _taskFailure = true; }
-        } else _taskWindows.raiseToFront(handle);
-        return;
-    }
-    if (_session->tasks()->active() && _session->gatewayDevice(handle)) {
-        try {
-            if (!_taskWindows.find(handle))
-                presentGatewayDevice(handle);
-            else
+    presentTaskWindow(handle, now, TaskWindowEntry::Reopen);
+}
+void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry) {
+    enum class ExistingWindow { KeepOrder, Raise };
+    const bool reopening = entry == TaskWindowEntry::Reopen;
+    const auto present = [&](std::string_view component, auto &&create, ExistingWindow existing = ExistingWindow::KeepOrder) {
+        if (reopening && _taskWindows.find(handle)) {
+            if (existing == ExistingWindow::Raise)
                 _taskWindows.raiseToFront(handle);
+            return;
+        }
+        if (!reopening) {
+            create();
+            return;
+        }
+        try {
+            create();
         } catch (const std::exception &error) {
-            record("gateway.device", error.what());
+            record(component, error.what());
             _taskFailure = true;
         }
+    };
+
+    if (auto fileTool = sessionFileTool(*_session, handle)) {
+        present("file-tool", [&] { presentFileTool(std::move(*fileTool), now); });
         return;
     }
-    if (_session->tasks()->active() && _session->traceTracker(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try {
-                presentTraceTracker(handle, now);
-            } catch (const std::exception &error) {
-                record("trace-tracker", error.what());
-                _taskFailure = true;
-            }
-        }
+    if (reopening && !_session->tasks()->active())
         return;
-    }
-    if (_session->tasks()->active() && _session->passwordBreaker(handle)) {
-        if (!_taskWindows.find(handle)) {
-            try {
-                presentPasswordBreaker(handle);
-            } catch (const std::exception &error) {
-                record("password-breaker", error.what());
-                _taskFailure = true;
-            }
-        }
-        return;
-    }
-    if (!_session->tasks()->active() || !_session->tutorial(handle) ||
-        _taskWindows.find(handle))
-        return;
-    try {
-        presentTutorial(handle, now, tutorialObservation());
-    } catch (const std::exception &error) {
-        record("tutorial", error.what());
-        _taskFailure = true;
-    }
+
+    if (_session->voiceAnalyser(handle))
+        present("voice-analyser", [&] { presentVoiceAnalyser(handle, now); }, ExistingWindow::Raise);
+    else if (_session->ipLookup(handle))
+        present("ip-lookup", [&] { presentIpLookup(handle, now); }, ExistingWindow::Raise);
+    else if (_session->agentDirectory(handle))
+        present("agent-directory", [&] { presentAgentDirectory(handle); }, ExistingWindow::Raise);
+    else if (_session->revelationTracker(handle))
+        present("revelation-tracker", [&] { presentRevelationTracker(handle, now); }, ExistingWindow::Raise);
+    else if (_session->traceTracker(handle))
+        present("trace-tracker", [&] { presentTraceTracker(handle, now); });
+    else if (_session->gatewayDevice(handle))
+        present("gateway.device", [&] { presentGatewayDevice(handle); }, ExistingWindow::Raise);
+    else if (_session->securityBypass(handle))
+        present("security-bypass", [&] { presentSecurityBypass(handle); }, ExistingWindow::Raise);
+    else if (_session->securityDisable(handle) || _session->lanDiscovery(handle))
+        present("security-disable", [&] { presentProgressTool(handle, now); });
+    else if (_session->decypher(handle))
+        present("decypher", [&] { presentDecypher(handle, now); });
+    else if (_session->passwordBreaker(handle))
+        present("password-breaker", [&] { presentPasswordBreaker(handle); });
+    else if (_session->tutorial(handle))
+        present("tutorial", [&] {
+            const auto observation = reopening ? std::optional{tutorialObservation()} : std::nullopt;
+            presentTutorial(handle, now, observation);
+        });
 }
 void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     if (_gatewayLossPublication) {

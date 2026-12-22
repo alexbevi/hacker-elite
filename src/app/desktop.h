@@ -333,6 +333,8 @@ private:
     void presentFileTool(FileToolState state, std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
+    enum class TaskWindowEntry { Launch, Reopen };
+    void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);
     void serviceTasks(std::uint32_t now);
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
