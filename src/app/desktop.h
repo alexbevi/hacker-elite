@@ -144,8 +144,7 @@ private:
         Records,
         StockQuotes,
         RemoteLinks,
-        CompanyContacts,
-        LanLocks
+        CompanyContacts
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
@@ -229,6 +228,11 @@ private:
     std::unique_ptr<Gateway> prepareGateway(GatewayKind kind, const Disconnection *disconnect = nullptr,
                                            std::span<const std::string> lostLogins = {});
     void prepareLinks();
+    struct DialogText {
+        CatalogSelection title;
+        CatalogSelection body;
+    };
+    DialogText prepareDialogText(std::string_view key) const;
     void stageMessage(std::string_view key);
     Disconnection prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
                            std::optional<SessionConnectionChange> prepared = {});
@@ -262,7 +266,12 @@ private:
     void installRemoteLinks();
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
-    void installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset = nullptr,
+    struct LanReset {
+        SessionHighSecurityChange &change;
+        const DialogText &confirmation;
+    };
+    void publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change, const DialogText &confirmation);
+    void installPasswordScreen(std::uint32_t now, const LanReset *lanReset = nullptr,
                                Connection *connection = nullptr);
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     void installComputerMenu(RemoteComputerPage::Entry entry);
@@ -449,7 +458,6 @@ private:
     BankMenu *bankMenu() const { return _remotePage.controller<BankPage>(); }
     BankAccountPage *bankAccount() const { return _remotePage.controller<AccountPage>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
-    std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<AccountIdentity> _dialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
     DialMode _dialMode = DialMode::Map;
@@ -511,7 +519,7 @@ private:
     ButtonBackgrounds _gatewayBackgrounds;
     TooltipView _tooltips;
     MessageBoxView _messageView;
-    std::optional<std::pair<CatalogSelection, CatalogSelection>> _staged;
+    std::optional<DialogText> _staged;
     std::optional<std::string> _error;
 };
 } // namespace HackerElite

@@ -332,7 +332,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._sounds.discardStaged();
             owner._nextGateway.reset();
             owner._nextLinks.reset();
-            owner._nextHighSecurity.reset();
         }
     } call(*this);
     try {
@@ -488,10 +487,13 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
                    _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"),
                    now);
 }
-void Desktop::stageMessage(std::string_view key) {
+Desktop::DialogText Desktop::prepareDialogText(std::string_view key) const {
     const auto prefix = "org.hackerelite.base:" + std::string(key);
-    _staged = std::pair{_shared->content->catalogs().lookup(_shared->locale, prefix + ".title"),
-                        _shared->content->catalogs().lookup(_shared->locale, prefix + ".body")};
+    const auto &catalogs = _shared->content->catalogs();
+    return {catalogs.lookup(_shared->locale, prefix + ".title"), catalogs.lookup(_shared->locale, prefix + ".body")};
+}
+void Desktop::stageMessage(std::string_view key) {
+    _staged = prepareDialogText(key);
     _effect = Effect::Message;
 }
 void Desktop::prepareLinks() {
@@ -627,10 +629,13 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         if (!node || (node->kind == LanNodeKind::IsolationBridge) != bridge)
             throw std::logic_error("LAN lock command requires its current node");
         const bool enable = request.action == LanEnableLocks || request.action == LanEnableBridge;
-        _nextHighSecurity.emplace(_session->prepareLanLocks(service->presentation(), enable));
-        if (bridge) stageMessage(enable ? "desktop.lan-bridge.enabled" : "desktop.lan-bridge.disabled");
-        else stageMessage(enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled");
-        _effect = Effect::LanLocks;
+        auto change = _session->prepareLanLocks(service->presentation(), enable);
+        std::string_view key;
+        if (bridge)
+            key = enable ? "desktop.lan-bridge.enabled" : "desktop.lan-bridge.disabled";
+        else
+            key = enable ? "desktop.lan-locks.enabled" : "desktop.lan-locks.disabled";
+        publishLanLocks(*service, change, prepareDialogText(key));
         return;
     }
     case LanAuthenticate: {
@@ -1985,7 +1990,7 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
             .recordsPermitted=destination()==Destination::BankPublic && (pending?_session->permitsRemote(*pending,RemoteOperation::ReadRecords):
                                                      _session->permitsRemote(RemoteOperation::ReadRecords))};
 }
-void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange *lanReset, Connection *connection) {
+void Desktop::installPasswordScreen(std::uint32_t now, const LanReset *lanReset, Connection *connection) {
     prepareNavigationPublication();
     auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
@@ -2007,7 +2012,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
-    const auto &snapshot = connection ? connection->candidate : lanReset ? lanReset->state() : *_session->state();
+    const auto &snapshot = connection ? connection->candidate : lanReset ? lanReset->change.state() : *_session->state();
     const auto entry = connection ? PasswordScreenPage::Entry::Direct :
         lanReset ? PasswordScreenPage::Entry::LanReset :
         logServer ? PasswordScreenPage::Entry::LanLogServer : PasswordScreenPage::Entry::Current;
@@ -2018,9 +2023,9 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     } else if (lanReset) {
-        if (!_staged || !_messages.show(_staged->first, _staged->second, now))
+        if (!_messages.show(lanReset->confirmation.title, lanReset->confirmation.body, now))
             throw std::logic_error("LAN reset requires its confirmation dialog");
-        _session->commitHighSecurity(*lanReset);
+        _session->commitHighSecurity(lanReset->change);
         service->resetLanView();
     } else if (logServer && !_session->beginLanLogServerPassword()) {
         throw std::logic_error("LAN log-server challenge became stale");
@@ -3137,32 +3142,34 @@ void Desktop::installLayout(bool open) {
     _notifications->setSelection({});
     replacement.commit();
 }
+void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change,
+                              const DialogText &confirmation) {
+    prepareNavigationPublication();
+    using Navigation = SessionHighSecurityChange::LanNavigation;
+    try {
+        const auto navigation = change.lanNavigation();
+        const auto *entry = _session->lanEntryNode();
+        if (navigation == Navigation::ResetToEntry && entry && entry->kind == LanNodeKind::Modem) {
+            const LanReset reset{change, confirmation};
+            installPasswordScreen(_now, &reset);
+        } else {
+            if (!_messages.show(confirmation.title, confirmation.body, _now))
+                throw std::logic_error("LAN lock command requires its confirmation dialog");
+            _session->commitHighSecurity(change);
+            if (navigation == Navigation::ResetToEntry)
+                service.resetLanView();
+            else if (navigation == Navigation::OpenView)
+                service.openLanView();
+        }
+        _messages.raise();
+    } catch (...) {
+        _messages.close();
+        throw;
+    }
+}
 void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::RemoteLinks) {installRemoteLinks();return;}
     if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
-    if (_effect == Effect::LanLocks) {
-        auto *service = publicService();
-        if (!service || !_nextHighSecurity || !_staged)
-            throw std::logic_error("LAN lock controls require their current page");
-        try {
-            const auto navigation = _nextHighSecurity->lanNavigation();
-            const auto *entry = _session->lanEntryNode();
-            if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry && entry && entry->kind == LanNodeKind::Modem) {
-                installPasswordScreen(now, &*_nextHighSecurity);
-            } else {
-                if (!_messages.show(_staged->first, _staged->second, now))
-                    throw std::logic_error("LAN lock command requires its confirmation dialog");
-                _session->commitHighSecurity(*_nextHighSecurity);
-                if (navigation == SessionHighSecurityChange::LanNavigation::ResetToEntry) service->resetLanView();
-                else if (navigation == SessionHighSecurityChange::LanNavigation::OpenView) service->openLanView();
-            }
-            _messages.raise();
-        } catch (...) {
-            _messages.close();
-            throw;
-        }
-        return;
-    }
     if (_effect == Effect::Market) { installMarket(now); return; }
     if (_effect == Effect::HardwareMarket) { installHardwareMarket(); return; }
     if (_effect == Effect::Help) { installHelp(now); return; }
@@ -3176,15 +3183,15 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::Message) {
         if (auto *page = publicPage(); _messageOwner == MessageOwner::Public && page)
-            page->message(_staged->first, _staged->second, now);
+            page->message(_staged->title, _staged->body, now);
         else if (auto *bank = bankMenu(); _messageOwner == MessageOwner::Bank && bank)
-            bank->showMessage(_staged->first, _staged->second, now);
+            bank->showMessage(_staged->title, _staged->body, now);
         else if (auto *account = bankAccount(); _messageOwner == MessageOwner::Bank && account)
-            account->showMessage(_staged->first, _staged->second, now);
+            account->showMessage(_staged->title, _staged->body, now);
         else if (auto *service = publicService(); _messageOwner == MessageOwner::PublicService && service)
-            service->showMessage(_staged->first,_staged->second,now);
+            service->showMessage(_staged->title,_staged->body,now);
         else
-            _messages.showError(_staged->first, _staged->second, now);
+            _messages.showError(_staged->title, _staged->body, now);
         return;
     }
     if (_effect == Effect::Links || _effect == Effect::LinksWithTutorial) {
