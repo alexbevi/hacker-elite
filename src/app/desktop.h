@@ -135,16 +135,6 @@ private:
         Gateway,
         Links,
         LinksWithTutorial,
-        Market,
-        HardwareMarket,
-        Board,
-        News,
-        Help,
-        Gateways,
-        Records,
-        StockQuotes,
-        RemoteLinks,
-        CompanyContacts
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };

@@ -7,8 +7,7 @@ Keep preparation, state commit, control retirement and cue publication in
 their observed order. Remove each item when its acceptance checks pass.
 
 1. **Remaining navigation effects.** Migrate one family per slice. Handle
-   startup, dialogs and the remaining remote child
-   destinations in separate slices. Check stale sources, the original dialog
+   startup and dialogs separately. Check stale sources, the original dialog
    owner and failed publication for each family.
 2. **Local panes.** Make one owner enforce the existing exclusive pane lifetime.
    Keep paired controllers and views together. Verify Memory restore, Compose

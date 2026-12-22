@@ -314,7 +314,6 @@ void Desktop::request(const NavigationRequest &navigation, std::uint32_t now) {
 }
 void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
     auto failure = FailureRoute::Navigation;
-    const auto *companyContact = std::get_if<CompanyContactPage::Request>(&navigation);
     const auto *local = std::get_if<LocalNavigation>(&navigation);
     _now = now;
     _dispatching = true;
@@ -342,21 +341,7 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             publishLocalNavigation(*local, now);
         } else {
             _sounds.preparePublication();
-            if (companyContact) {
-                switch (*companyContact) {
-                case CompanyContactPage::Request::Back:
-                    installPublicService(now);
-                    break;
-                case CompanyContactPage::Request::DirectorPhone:
-                    installCompanyContacts(now, CompanyContactRole::ManagingDirector);
-                    break;
-                case CompanyContactPage::Request::AdministratorPhone:
-                    installCompanyContacts(now, CompanyContactRole::Administrator);
-                    break;
-                }
-            } else {
-                installEffect(now);
-            }
+            installEffect(now);
         }
         if (_layout)
             _layout->raise();
@@ -442,11 +427,22 @@ void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
     }
     throw std::runtime_error("Unknown public-server page");
 }
-void Desktop::prepareAction(CompanyContactPage::Request, FailureRoute &failure) {
+void Desktop::prepareAction(CompanyContactPage::Request action, FailureRoute &failure) {
     auto *companyContacts = _remotePage.get<CompanyContactPage>();
     failure = FailureRoute::CompanyContact;
     if (!companyContacts || !companyContacts->current())
         throw std::runtime_error("Company contact source retired");
+    switch (action) {
+    case CompanyContactPage::Request::Back:
+        installPublicService(_now);
+        break;
+    case CompanyContactPage::Request::DirectorPhone:
+        installCompanyContacts(_now, CompanyContactRole::ManagingDirector);
+        break;
+    case CompanyContactPage::Request::AdministratorPhone:
+        installCompanyContacts(_now, CompanyContactRole::Administrator);
+        break;
+    }
 }
 void Desktop::prepareAction(PublicServiceNavigation action, FailureRoute &failure) {
     _messageOwner = MessageOwner::PublicService;
@@ -604,7 +600,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case Browse:
         if (kind != PublicServiceKind::InterNic || service->isWelcome() || service->isAdministration())
             break;
-        _effect = Effect::RemoteLinks;
+        installRemoteLinks();
         return;
     case Password:
         if ((kind == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration()) ||
@@ -665,13 +661,13 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadRecords))
             throw std::runtime_error("Bank record permission changed");
-        _effect = Effect::Records;
+        installRecords(_now);
         return;
     case About:
         if (!service->isAdministration() &&
             ((kind == PublicServiceKind::Bank && !service->isWelcome()) ||
              (kind == PublicServiceKind::Company && service->isWelcome()))) {
-            _effect = Effect::CompanyContacts;
+            installCompanyContacts(_now);
             return;
         }
         break;
@@ -1000,17 +996,17 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         return;
     }
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
-        _effect = Effect::StockQuotes;
+        installStockQuotes();
     else if (operation == RemoteOperation::PurchaseSoftware && destination() == Destination::InternalServices)
-        _effect = Effect::Market;
+        installMarket(_now);
     else if (operation == RemoteOperation::PurchaseHardware && destination() == Destination::InternalServices)
-        _effect = Effect::HardwareMarket;
+        installHardwareMarket();
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
-        _effect = Effect::Board;
+        installBoard(_now);
     else if (operation == RemoteOperation::ReadNews && destination() == Destination::InternalServices)
-        _effect = Effect::News;
+        installNews();
     else if (operation == RemoteOperation::ReadHelp && destination() == Destination::InternalServices)
-        _effect = Effect::Help;
+        installHelp(_now);
     else if (operation == RemoteOperation::ReadRankings &&
              menu->isMainMenu() && destination() == Destination::InternalServices) {
         auto access = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
@@ -1022,7 +1018,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installComputerMenu(RemoteComputerPage::Entry::CampaignVersions);
     } else if (operation == RemoteOperation::ExchangeGateway &&
              destination() == Destination::InternalServices)
-        _effect = Effect::Gateways;
+        installGateways(_now);
     else if (operation == RemoteOperation::ListFiles &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() ||
@@ -1046,11 +1042,11 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe || _session->lanMainServerPage()))
         installConsole(_now, choice);
     else if (operation == RemoteOperation::ListLinks && destination() == Destination::CompanyInternal)
-        _effect = Effect::RemoteLinks;
+        installRemoteLinks();
     else if (operation == RemoteOperation::ReadRecords &&
              (destination() == Destination::CompanyInternal || destination() == Destination::Academic ||
               destination() == Destination::SocialSecurity || destination() == Destination::Criminal))
-        _effect = Effect::Records;
+        installRecords(_now);
     else
         stageMessage(std::string(prefix) + "unavailable");
 }
@@ -1937,6 +1933,7 @@ void Desktop::clearRemote() {
     _bankCustomer.reset();
 }
 void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role) {
+    prepareNavigationPublication();
     auto *service = publicService();
     auto *companyContacts = _remotePage.get<CompanyContactPage>();
     if (!live() || (role ? !companyContacts || !companyContacts->current() :
@@ -2110,6 +2107,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     replacement.commit();
 }
 void Desktop::installRemoteLinks() {
+    prepareNavigationPublication();
     auto *menu = computer();
     auto *service = publicService();
     const bool directory = service && service->kind() == PublicServiceKind::InterNic &&
@@ -2303,6 +2301,7 @@ RemoteText Desktop::prepareLanViewToggle() {
     return text;
 }
 void Desktop::installMarket(std::uint32_t now) {
+    prepareNavigationPublication();
     auto removed=_remotePage.registrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
@@ -2335,6 +2334,7 @@ void Desktop::installMarket(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installHardwareMarket() {
+    prepareNavigationPublication();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2453,6 +2453,7 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     replacement.commit();
 }
 void Desktop::installRecords(std::uint32_t now) {
+    prepareNavigationPublication();
     auto removed=_remotePage.registrations();
     const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2488,6 +2489,7 @@ void Desktop::installRecords(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installStockQuotes() {
+    prepareNavigationPublication();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2556,6 +2558,7 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
     replacement.commit();
 }
 void Desktop::installBoard(std::uint32_t now) {
+    prepareNavigationPublication();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2636,6 +2639,7 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
     }
 }
 void Desktop::installHelp(std::uint32_t now) {
+    prepareNavigationPublication();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2659,6 +2663,7 @@ void Desktop::installHelp(std::uint32_t now) {
     replacement.commit();
 }
 void Desktop::installNews() {
+    prepareNavigationPublication();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2682,6 +2687,7 @@ void Desktop::installNews() {
     replacement.commit();
 }
 void Desktop::installGateways(std::uint32_t now) {
+    prepareNavigationPublication();
     if (_gatewayDefinitions.entries().empty()) _gatewayDefinitions.load(*_shared->resources);
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -3168,19 +3174,6 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
     }
 }
 void Desktop::installEffect(std::uint32_t now) {
-    if (_effect == Effect::RemoteLinks) {installRemoteLinks();return;}
-    if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
-    if (_effect == Effect::Market) { installMarket(now); return; }
-    if (_effect == Effect::HardwareMarket) { installHardwareMarket(); return; }
-    if (_effect == Effect::Help) { installHelp(now); return; }
-    if (_effect == Effect::News) { installNews(); return; }
-    if (_effect == Effect::Gateways) {
-        installGateways(now);
-        return;
-    }
-    if (_effect == Effect::Records) { installRecords(now); return; }
-    if (_effect == Effect::StockQuotes) { installStockQuotes(); return; }
-    if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::Message) {
         if (auto *page = publicPage(); _messageOwner == MessageOwner::Public && page)
             page->message(_staged->title, _staged->body, now);
