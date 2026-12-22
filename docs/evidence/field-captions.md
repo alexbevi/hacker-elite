@@ -1,8 +1,7 @@
 # Owned Name/Code caption animation
 
-M7a2a supplies the field-animation mechanism needed before roster selection.
-The next slice connects rows and selected Lua policy. This slice adds no roster
-trigger, profile I/O, default PASSWORD rule or hardcoded selection pace in C++.
+This record covers the M7a2a field animation mechanism. See
+[roster selection](login-roster.md) for the caller and profile behavior.
 
 ## Native evidence
 

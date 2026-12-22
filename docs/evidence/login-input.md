@@ -30,7 +30,7 @@ field bounds remain C++ responsibilities.
 | `LoginInterface::ReturnKeyPressed` | `0x080eb0a0` | Calls ProceedClick and reports handled; Name/Code never receive the generic Return newline. |
 | `LoginInterface::Create` | `0x080eb6f0` | Registers Name editable before Code, with no initial focus. |
 | `UserIDButtonDraw` / `CodeButtonDraw` | `0x080ead80` / `0x080eabc0` | Native field clipping/fill/border; Code draws one asterisk per caption byte. |
-| `text_draw` | `0x08054f10` | Name wrapping, left+10/top+10 baseline and 15-pixel line spacing; shared curserflash deadline belongs to the next slice. |
+| `text_draw` | `0x08054f10` | Name wrapping, left+10/top+10 baseline and 15-pixel line spacing; shared curserflash deadline is outside this trace. |
 
 Focus is the highlighted editable control. Mouse-down changes press, not focus;
 dragging still updates highlight through the native motion path recovered in

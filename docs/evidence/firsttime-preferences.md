@@ -1,8 +1,7 @@
 # First-time preference transport
 
-M8c1 gives application-owned first-time state checked persistence and an asset-free
-installed probe. Startup routing/transition writes remain M8c2. No gameplay rule
-or parallel startup choice is introduced here.
+This record covers M8c1's first-time preference storage and asset-free probe.
+See [startup routing](startup-routing.md) for how the application uses the flag.
 
 ## Evidence
 
@@ -30,10 +29,9 @@ extend the native Script42 boundary; persistence is checked separately.
 ## Storage and ownership
 
 [Preferences](../../src/config/preferences.h) freezes an explicit directory as an
-absolute path. The directory must exist. There is no auto-created default, retail
-options import, profile scan, Lua binding, environment override or startup consumer.
-The frontend continues to open login. Application-scoped path selection and
-selected startup/transition policy remain the next slice.
+absolute path. In M8c1 the caller supplied an existing directory and the
+frontend still opened Login directly. The [startup routing record](startup-routing.md)
+covers later path selection and startup integration.
 
 preferences.json is UTF-8 JSON with exactly two fields:
 

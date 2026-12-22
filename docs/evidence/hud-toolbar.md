@@ -1,18 +1,13 @@
 # Prepared HUD toolbar
 
-M11a2a supplies six rendered/input controls with owned navigation intents. Actual
-pane/menu consumers and desktop entry remain separate work.
+This record covers the six M11a2a toolbar controls and their navigation intents.
+See [Desktop evidence](desktop.md) for pane ownership and entry.
 
 ## Native and source evidence
 
-Fresh manager status/instances/doctor, PID 9614's Uplink.rep handles and exact MCP
-project/program/Program Information identify `/Users/alex/Uplink.gpr`, program
-`/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base 0x08048000, 6,710 analyzed
-functions and imported/on-disk SHA-256
-`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
-Saved revision `1792877132011:770c9b27:3` has no unsaved changes. Doctor retains the
-known basename/exact-path mismatch; exact MCP metadata/functions succeed. No native
-runtime execution or Ghidra mutation was performed.
+The toolbar recovery used the same Linux x86 binary and saved Ghidra revision
+`1792877132011:770c9b27:3` as the [HUD header](hud-header.md#native-and-source-evidence).
+The queries were read-only and no native runtime was executed.
 
 | Fresh native function | Proven contract |
 | --- | --- |

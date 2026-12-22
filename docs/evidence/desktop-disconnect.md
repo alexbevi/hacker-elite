@@ -1,8 +1,8 @@
 # Desktop disconnection and acknowledgement
 
-M11b3a consumes a connected map's Disconnect request, resets the supported live
-route and presents the gateway notice. Acknowledgement returns to Links. Normal
-connection/dialling and native world side effects remain subsequent slices.
+The M11b3a Disconnect path clears the route and presents the gateway notice.
+Acknowledgement returns to Links. See [Desktop connection](desktop-connection.md)
+for dialling and connection publication.
 
 ## Native identity and source
 

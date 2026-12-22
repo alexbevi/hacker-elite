@@ -1,11 +1,8 @@
 # Initial dialling and acknowledgement
 
-Historical implementation record: L1c8 [moves this flow into C++](initial-loading.md)
-and retires the UI Lua API. Versioned contracts below describe the earlier slice.
-
-M8a4 extends selected New User loading through the keypad, digit sequence,
-central link and acknowledgement timer. It holds before the public-server/world
-destination. Audio, preferences and profile/session writes remain absent.
+This record covers M8a4's keypad, digits, central link and acknowledgement
+timer before the public-server handoff. L1c8 later
+[moved this flow into C++](initial-loading.md) and retired the UI Lua API.
 
 ## Native evidence
 

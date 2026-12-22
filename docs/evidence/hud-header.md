@@ -1,11 +1,8 @@
 # Prepared HUD header
 
-Historical implementation record: L1d1 moves header routing into C++
-and retires this UI Lua API. Earlier versioned results remain below.
-
-M11a1 prepares the date/location, logoff and speed/pause portion of the desktop HUD.
-It supplies a real rendered/input component; remaining HUD/map/Links composition
-must exist before the frontend can publish boot completion or restore booted agents.
+This record covers date, location, logoff and speed/pause in the M11a1 header.
+L1d1 later moved header routing into C++ and retired the UI Lua API.
+See [Desktop evidence](desktop.md) for the assembled view.
 
 ## Native and source evidence
 

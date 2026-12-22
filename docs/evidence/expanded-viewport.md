@@ -1,7 +1,7 @@
 # Prepared expanded-map viewport
 
-M11b1a supplies the large bitmap/camera component before location controls and
-Desktop mode handoff. It changes no selected behavior or saved gameplay state.
+This record covers the M11b1a bitmap and camera component. See the
+[expanded map](expanded-map.md) for location controls and mode handoff.
 
 ## Identity and source
 
