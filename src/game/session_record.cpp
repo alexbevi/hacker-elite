@@ -118,13 +118,20 @@ Json textJson(const SessionText &text) {
             using T = std::decay_t<decltype(item)>;
             constexpr auto type = std::is_same_v<T, std::string> ? "string" : std::is_same_v<T, std::int64_t> ? "integer" : "number";
             if constexpr (std::is_same_v<T, double>) require(std::isfinite(item));
-            arguments[key] = {{"type", type}, {"value", item}};
+            auto &argument = arguments[key];
+            argument["type"] = type;
+            argument["value"] = item;
         }, value);
     }
     auto references = Json::object();
     for (const auto &[name, leaf] : text.references) references[name] = textJson(leaf);
-    return {{"behavior", text.behavior}, {"key", text.key}, {"arguments", std::move(arguments)},
-        {"references", std::move(references)}};
+
+    Json result = Json::object();
+    result["behavior"] = text.behavior;
+    result["key"] = text.key;
+    result["arguments"] = std::move(arguments);
+    result["references"] = std::move(references);
+    return result;
 }
 SessionText text(const Json &value, unsigned version, bool leaf = false) {
     fields(value, {"behavior", "key", "arguments"}, version >= 7 ? "references" : nullptr);
