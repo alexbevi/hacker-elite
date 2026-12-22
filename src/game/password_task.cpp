@@ -4,6 +4,7 @@
 #include "game/game_session.h"
 #include "game/high_security.h"
 #include <nlohmann/json.hpp>
+#include <sstream>
 #include <type_traits>
 
 namespace HackerElite {
@@ -49,10 +50,20 @@ void nameInput(std::string_view name) {
 } // namespace
 class GameSession::PasswordTask final : public Task {
   public:
-    PasswordTask(GameSession &session, const ContentSet &content)
+    PasswordTask(GameSession &session, const ContentSet &content, bool dictionary, const Resources::Reader &resources)
         : _session(session), _content(content), _registry(session._tasks),
-          _token(std::make_shared<std::atomic_bool>(false)),
-          _rule(std::make_unique<PasswordBreakerRule>(content, _token)) {}
+          _token(std::make_shared<std::atomic_bool>(false)) {
+        if (dictionary) {
+            const auto bytes = resources.read("data/wordlist.txt");
+            std::istringstream words(std::string(bytes.begin(), bytes.end()));
+            words.imbue(std::locale::classic());
+            for (std::string word; words >> word;) _words.push_back(std::move(word));
+            _dictionary = content.activate("org.hackerelite.base:tasks.dictionary-hacker", {}, _token);
+            _snapshot.dictionaryPercent = 0;
+        } else {
+            _rule = std::make_unique<PasswordBreakerRule>(content, _token);
+        }
+    }
     void bind(TaskHandle handle) noexcept { _handle = handle; }
     void cancel() noexcept override { _token->store(true); }
     const PasswordTaskSnapshot &snapshot() const { return _snapshot; }
@@ -84,9 +95,12 @@ class GameSession::PasswordTask final : public Task {
         const auto field = scope->view.lock();
         require(bool(field), "Password target field is missing");
         std::optional<RemoteCredential> credential;
-        if (entered) credential =
-            _session._authentication->credential(scope->route.back(), name, _session._state->profile.registration.name,
-                                                 _session._state->profile.registration.password);
+        if (entered) {
+            const auto &registration = _session._state->profile.registration;
+            const auto registeredName = _dictionary ? std::string_view{} : registration.name;
+            const auto registeredCode = _dictionary ? std::string_view{} : registration.password;
+            credential = _session._authentication->credential(scope->route.back(), name, registeredName, registeredCode);
+        }
         const auto fallbackName = entered && entered->empty() ? std::optional<std::string_view>(name) : std::nullopt;
         if (entered && !credential) {
             auto fieldCommit = field->prepare(fallbackName, {});
@@ -106,10 +120,16 @@ class GameSession::PasswordTask final : public Task {
         auto protocol = entered ? userIdAccessCode(credential->name, secret) : passwordAccessCode(secret);
         // A retarget is an explicit fresh value-driven evaluation. Its context
         // stays private until all presentation and lifetime checks succeed.
-        auto rule = std::make_unique<PasswordBreakerRule>(_content, _token);
-        auto result = entered ? rule->target(secret, difficulty, credential->security, _snapshot.progress.locked, SessionRandom(random))
-                              : rule->password(secret, difficulty, _snapshot.progress.locked, SessionRandom(random));
-        PasswordTaskSnapshot next{true, std::move(result.progress), secret};
+        std::unique_ptr<PasswordBreakerRule> rule;
+        PasswordBreakerEvaluation result{{}, SessionRandom(random), PasswordBreakerStatus::Active, 0};
+        if (!_dictionary) {
+            rule = std::make_unique<PasswordBreakerRule>(_content, _token);
+            result = entered ? rule->target(secret, difficulty, credential->security, _snapshot.progress.locked,
+                                            SessionRandom(random))
+                             : rule->password(secret, difficulty, _snapshot.progress.locked, SessionRandom(random));
+        }
+        PasswordTaskSnapshot next{true, std::move(result.progress), _dictionary ? std::string{} : secret,
+                                  _snapshot.dictionaryPercent};
         std::optional<std::vector<SessionCode>> before, codes;
         const bool complete = result.status == PasswordBreakerStatus::Complete;
         if (complete) {
@@ -166,8 +186,17 @@ class GameSession::PasswordTask final : public Task {
         } leave{_busy};
         const auto revision = _revision;
         const auto random = _session._state->randomSeed;
-        auto result = _rule->advance(_secret, _snapshot.progress, {units, true, true}, SessionRandom(random));
-        PasswordTaskSnapshot next{true, std::move(result.progress), _secret};
+        auto cursor = _cursor;
+        PasswordBreakerEvaluation result{{}, SessionRandom(random), PasswordBreakerStatus::Active, 0};
+        auto percent = _snapshot.dictionaryPercent;
+        if (_dictionary) {
+            if (units <= 0) return;
+            result.status = scanDictionary(units, cursor);
+            if (!_words.empty()) percent = static_cast<int>(100ULL * cursor / _words.size());
+        } else {
+            result = _rule->advance(_secret, _snapshot.progress, {units, true, true}, SessionRandom(random));
+        }
+        PasswordTaskSnapshot next{true, std::move(result.progress), _dictionary ? std::string{} : _secret, percent};
         std::optional<std::vector<SessionCode>> before, codes;
         std::unique_ptr<PasswordPresentationCommit> fieldCommit;
         if (result.status == PasswordBreakerStatus::Complete) {
@@ -190,6 +219,7 @@ class GameSession::PasswordTask final : public Task {
         }
         _snapshot = std::move(next);
         _session._state->randomSeed = result.random.state();
+        _cursor = cursor;
         if (codes) _session._state->codes.swap(*codes);
         ++_revision;
         if (fieldCommit) fieldCommit->publish();
@@ -209,6 +239,21 @@ class GameSession::PasswordTask final : public Task {
     }
 
   private:
+    PasswordBreakerStatus scanDictionary(std::int32_t units, std::size_t &cursor) const {
+        const auto batch = std::get<std::int64_t>(_dictionary->invoke("batch", {}, _token));
+        require(batch > 0 && batch <= INT32_MAX, "Invalid Dictionary Hacker batch size");
+        const auto budget = static_cast<std::uint64_t>(units) * static_cast<std::uint64_t>(batch);
+        const auto remaining = _words.size() - cursor;
+        const auto end = cursor + static_cast<std::size_t>(std::min<std::uint64_t>(budget, remaining));
+        while (cursor < end) {
+            if (_words[cursor++] == _secret) return PasswordBreakerStatus::Complete;
+        }
+        // A partial final batch still consumes its CPU unit. A subsequent unit
+        // retires the task at the start, before trying another word.
+        const auto usedUnits = (remaining + static_cast<std::uint64_t>(batch) - 1) / batch;
+        return static_cast<std::uint64_t>(units) > usedUnits ? PasswordBreakerStatus::Retired
+                                                             : PasswordBreakerStatus::Active;
+    }
     std::vector<SessionCode> discoveredCodes(const std::shared_ptr<PasswordTargetState> &scope,
                                              const std::string &protocol) const {
         auto candidate = *_session._state;
@@ -231,6 +276,9 @@ class GameSession::PasswordTask final : public Task {
     std::weak_ptr<TaskRegistry> _registry;
     std::shared_ptr<std::atomic_bool> _token;
     std::unique_ptr<PasswordBreakerRule> _rule;
+    std::unique_ptr<BehaviorInstance> _dictionary;
+    std::vector<std::string> _words;
+    std::size_t _cursor = 0;
     std::weak_ptr<PasswordTaskPresentation> _view;
     std::weak_ptr<PasswordTargetState> _target;
     std::string _secret;
@@ -268,11 +316,12 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
     const auto view = target->view.lock();
     return view && view->active();
 }
-TaskHandle GameSession::addPasswordTask(const ContentSet &content, float version) {
+TaskHandle GameSession::addPasswordTask(const ContentSet &content, float version, bool dictionary,
+                                        Resources::Reader resources) {
     require(usesGameplay(content), "Password launch requires the active gameplay selection");
-    auto task = std::make_unique<PasswordTask>(*this, content);
+    auto task = std::make_unique<PasswordTask>(*this, content, dictionary, resources);
     auto *payload = task.get();
-    const auto handle = _tasks->add("Password_Breaker", version, std::move(task));
+    const auto handle = _tasks->add(dictionary ? "Dictionary_Hacker" : "Password_Breaker", version, std::move(task));
     payload->bind(handle);
     _tasks->select(handle);
     return handle;

@@ -656,6 +656,22 @@
         "heap_bytes": 8388608
       }
     },
+    "tasks.dictionary-hacker": {
+      "script": "scripts/dictionary_hacker.lua",
+      "state_schema": null,
+      "exports": {
+        "batch": {
+          "function": "batch",
+          "arguments": [],
+          "result": "integer"
+        }
+      },
+      "limits": {
+        "host_calls": 1,
+        "instructions": 100000,
+        "heap_bytes": 1048576
+      }
+    },
     "tasks.password-breaker": {
       "script": "scripts/password_breaker.lua",
       "exports": {

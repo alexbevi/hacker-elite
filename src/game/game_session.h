@@ -605,7 +605,8 @@ public:
     // File Copier and Voice Analyser copy the supplied gateway catalog.
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
                                                    std::string locale, const GatewayDefinitions *gateways = nullptr,
-                                                   std::optional<std::uint32_t> launchTime = {});
+                                                   std::optional<std::uint32_t> launchTime = {},
+                                                   Resources::Reader resources = {});
     const VoiceAnalyserState *voiceAnalyser(TaskHandle handle) const;
     void attachVoiceAnalyser(TaskHandle handle, std::shared_ptr<VoiceAnalyserPresentation> view);
     void playVoiceAnalyser(TaskHandle handle);
@@ -897,7 +898,8 @@ private:
     SessionHostRecords prepareHostRecordsChange(const HostRecordView *view, const ContentSet &content,
                                                 ScriptCancellation cancellation);
     class PasswordTask;
-    TaskHandle addPasswordTask(const ContentSet &content, float version);
+    TaskHandle addPasswordTask(const ContentSet &content, float version, bool dictionary = false,
+                               Resources::Reader resources = {});
     class VoiceAnalyserTask;
     TaskHandle addVoiceAnalyserTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
     std::unique_ptr<FileTaskTargetCommit> prepareVoiceAnalyserTarget(TaskHandle handle,

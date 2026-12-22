@@ -4466,7 +4466,8 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
             _gatewayDefinitions.load(*_shared->resources);
         const auto launchTime = revelation ? std::optional(_taskClock ? _taskClock() : now) : std::nullopt;
         const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,
-                                                           _shared->locale, &_gatewayDefinitions, launchTime);
+                                                           _shared->locale, &_gatewayDefinitions, launchTime,
+                                                           _shared->resources->reader());
         if (!handle) {
             _sounds.discardStaged();
             return false;

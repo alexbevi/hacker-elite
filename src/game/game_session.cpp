@@ -1131,7 +1131,8 @@ void GameSession::startRevelationRelease(std::uint32_t now) {
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
                                                             const ContentSet &content, std::string locale,
                                                             const GatewayDefinitions *gateways,
-                                                            std::optional<std::uint32_t> launchTime) {
+                                                            std::optional<std::uint32_t> launchTime,
+                                                            Resources::Reader resources) {
     if (!_state || _state->obituary || !_state->bootComplete || !_tasks)
         throw std::logic_error("Software launch requires an active booted session");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
@@ -1151,6 +1152,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return addFileCopierTask(content, (*found)->data.version, *gateways);
     }
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
+    if (title == "Dictionary_Hacker" && version == 1) return addPasswordTask(content, version, true, resources);
     if (title == "Decrypter") return addDecrypterTask(content, (*found)->data.version);
     if (title == "Decypher") return addDecypherTask(content, (*found)->data.version);
     if (title == "Firewall_Disable") return addSecurityDisableTask(content, SecurityDisableKind::Firewall, (*found)->data.version);

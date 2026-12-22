@@ -33,6 +33,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     TaskHandle handle;
     std::vector<SoundCommand> &sounds;
     const std::uint64_t revision;
+    bool dictionary;
     bool reference, cancelled = false, closeRequested = false, selectRequested = false;
     std::array<std::shared_ptr<Button>, 3> controls;
     std::array<std::unique_ptr<ImageTexture>, 3> close;
@@ -47,10 +48,13 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
           const Theme &theme, ButtonManager &b, GameSession &game, TaskHandle task, std::vector<SoundCommand> &audio,
           bool localized)
         : renderer(r), data(d), content(c), locale(std::move(language)), fonts(f), buttons(b), session(game),
-          handle(task), sounds(audio), revision(game.revision()), reference(!localized && locale == "en"),
+          handle(task), sounds(audio), revision(game.revision()),
+          dictionary(game.passwordBreaker(task) && game.passwordBreaker(task)->dictionaryPercent.has_value()),
+          reference(!localized && locale == "en"),
           small(r, f.cascade(FontRole::Small)), medium(r, f.cascade(FontRole::Medium)), painter(r, f, theme),
           backgrounds(r, theme),
-          titleText(c.catalogs().lookup(locale, "org.hackerelite.base:password-breaker.ui.title")),
+          titleText(c.catalogs().lookup(locale, dictionary ? "org.hackerelite.base:dictionary-hacker.ui.title"
+                                                      : "org.hackerelite.base:password-breaker.ui.title")),
           waiting(c.catalogs().lookup(locale, "org.hackerelite.base:password-breaker.ui.waiting")) {}
     ~State() { retire(); }
     bool active() const noexcept override {
@@ -95,7 +99,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         const TextBuffer secret(data, snapshot.secret);
         const int count = static_cast<int>(secret.graphemes());
         constexpr int columns = (1024 - 245) / 26;
-        int width = snapshot.targeted ? 26 * std::min(count, columns) : 130;
+        int width = dictionary ? 255 : snapshot.targeted ? 26 * std::min(count, columns) : 130;
         // Preserve default English geometry. Wider localized headings and long
         // secrets use the same cells within the logical viewport.
         const auto nativeText = [&](const CatalogSelection &text) {
@@ -130,7 +134,13 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
                 renderer, makeButtonBackground(next->body.w, next->body.h, {8.f / 255, 20.f / 255, 0},
                                                {8.f / 255, 20.f / 255, 124.f / 255}));
         }
-        if (change.phase == PasswordPresentationPhase::Target) {
+        if (snapshot.targeted && dictionary) {
+            const auto progress = content.catalogs().format(
+                locale, "org.hackerelite.base:dictionary-hacker.ui.progress",
+                {{"percent", static_cast<std::int64_t>(*snapshot.dictionaryPercent)}});
+            next->caption = progress.message.text;
+            next->cells.push_back(cell(next->caption, 255, 393, FontRole::Medium, nativeText(progress), width - 20));
+        } else if (change.phase == PasswordPresentationPhase::Target) {
             next->cells = cells;
             next->caption = controls[0]->caption;
         } else if (!snapshot.targeted) {
@@ -187,7 +197,9 @@ PasswordBreakerWindow::PasswordBreakerWindow(SDL_Renderer &renderer, const IcuDa
     auto &s = *_state;
     if (!session.passwordBreaker(task)) throw std::runtime_error("Password view requires a current task");
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
-    const std::array names{"passwordbreaker ", "passwordbreaker_fill ", "passwordbreaker_close "};
+    const auto names = s.dictionary
+        ? std::array{"dictionaryhacker ", "dictionaryhacker_fill ", "dictionaryhacker_close "}
+        : std::array{"passwordbreaker ", "passwordbreaker_fill ", "passwordbreaker_close "};
     const std::array bounds{SDL_Rect{245, 375, 130, 30}, SDL_Rect{245, 360, 116, 15}, SDL_Rect{362, 361, 13, 13}};
     for (unsigned i = 0; i < 3; ++i) {
         const auto id = std::string(names[i]) + std::to_string(task.instance);
@@ -213,9 +225,11 @@ PasswordBreakerWindow::PasswordBreakerWindow(SDL_Renderer &renderer, const IcuDa
         });
     }
     const auto bodyTip =
-        content.catalogs().lookup(s.locale, "org.hackerelite.base:password-breaker.ui.body.tooltip").message.text;
+        content.catalogs().lookup(s.locale, s.dictionary ? "org.hackerelite.base:dictionary-hacker.ui.title"
+                                                         : "org.hackerelite.base:password-breaker.ui.body.tooltip").message.text;
     const auto closeTip =
-        content.catalogs().lookup(s.locale, "org.hackerelite.base:password-breaker.ui.close.tooltip").message.text;
+        content.catalogs().lookup(s.locale, s.dictionary ? "org.hackerelite.base:dictionary-hacker.ui.close.tooltip"
+                                                         : "org.hackerelite.base:password-breaker.ui.close.tooltip").message.text;
     buttons.validateTooltip(bodyTip);
     buttons.validateTooltip(closeTip);
     s.controls[0]->tooltip = bodyTip;

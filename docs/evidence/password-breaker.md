@@ -377,3 +377,26 @@ body/Close drawing. The missing-art route verifies failed-window cleanup and
 retry. Shared trace/security remains T8b;
 password-only screens, mutable account banks and native raster/audio parity stay
 unsupported or unverified. No Lua UI host or VM/save identity change is added.
+
+## Dictionary Hacker
+
+Read-only Ghidra inspection of the Linux x86 executable identified above used
+revision `1792877132011:0c9fe5fc:47`. `TaskManager::RunSoftware` at `0x080dbd50`
+dispatches the installed version as `Dictionary_Hacker`.
+`DictionaryHacker::CreateInterface` at `0x080bf3f0` registers the task window,
+target selector and Close action.
+
+`DictionaryHacker::SetTarget` at `0x080bf8a0` accepts the simulated UserID
+and password-only forms. On UserID, an empty name becomes admin and an unknown
+account retires the task. Accepted targeting requests a trace when the
+connected simulated Monitor is running. It retains the task's word-list cursor.
+`World::World` at `0x081715f0` populates the game list from whitespace tokens
+in `data/wordlist.txt`, in file order.
+
+`DictionaryHacker::Tick` at `0x080bfdf0` works only while the task is visible.
+Each supplied CPU unit checks for a live target field and an unexhausted cursor
+before advancing four list positions. Linux x86 divides one by the stored
+binary32 0.2 in extended precision and truncates. The first matched game value
+fills the target field, stores a code for the connected game host and retires
+the task. The task invokes no login action. A missing target field or exhausted
+cursor retires the task without saving a code.

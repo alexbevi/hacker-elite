@@ -1824,6 +1824,15 @@
         "size": "integer"
       }
     },
+    "dictionary-hacker.ui.title": "Dictionary Hacker",
+    "dictionary-hacker.ui.close.tooltip": "Close the dictionary hacker",
+    "dictionary-hacker.ui.progress": {
+      "format": "icu-mf1",
+      "text": "Scanning word list ({percent,number,::precision-integer group-off}%)",
+      "arguments": {
+        "percent": "integer"
+      }
+    },
     "password-breaker.ui.title": "Password Breaker",
     "password-breaker.ui.waiting": "Select target",
     "password-breaker.ui.body.tooltip": "Password Breaker",

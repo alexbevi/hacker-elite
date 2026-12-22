@@ -100,6 +100,7 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
             bool shaped = _localized;
             const std::string_view taskKey =
                 task.title == "File_Copier"        ? "org.hackerelite.base:file-copier.ui.task.title"
+                : task.title == "Dictionary_Hacker" ? "org.hackerelite.base:software.market.product.dictionary-hacker.name"
                 : task.title == "Password_Breaker" ? "org.hackerelite.base:password-breaker.ui.task.title"
                 : task.title == "Trace_Tracker"    ? "org.hackerelite.base:trace-tracker.ui.task.title"
                 : task.title == "Revelation"      ? "org.hackerelite.base:revelation-release.ui.task.title"

@@ -11,6 +11,7 @@ struct PasswordTaskSnapshot {
     // Captured game data for whole-grapheme projection. Neither secret nor raw
     // guess is a prepared caption, a diagnostic or persisted task state.
     std::string secret;
+    std::optional<int> dictionaryPercent;
 };
 enum class PasswordPresentationPhase { Work, Target, Attach };
 enum class PasswordTargetKind { UserId, PasswordScreen };

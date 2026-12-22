@@ -224,6 +224,27 @@ is available. Long secrets wrap within the logical viewport so Close remains
 reachable. These are C++ presentation adaptations; byte work, RNG, thresholds,
 completion and code identity remain selected-rule outcomes.
 
+## Dictionary Hacker
+
+Buy and install `Dictionary_Hacker`, then launch it from Software and select
+the code field on a connected game login form. UserID targeting uses admin
+when the name field is empty. An unknown account retires the task. A running
+Monitor triggers the usual in-game trace on accepted targeting.
+
+The visible task advances with CPU work over the mounted game's word list.
+A match fills the existing form and remembers a code for the connected game
+host. The task itself does not submit the form. Close, exhaustion or a lost
+target retire the work. Saving preserves remembered codes through the normal
+save path. Task progress remains transient.
+
+The selected `org.hackerelite.base:tasks.dictionary-hacker` behavior exports
+`batch() -> integer`. It has no hosts or saved state. It returns the positive
+number of list positions per CPU unit, four by default. The shared C++ password
+task owns the mounted list snapshot, target lifetime, and checked publication.
+The window reports progress as a percentage through the `dictionary-hacker.ui.*`
+catalog entries.
+[Native evidence](../evidence/password-breaker.md#dictionary-hacker).
+
 ## Revelation Tracker
 
 The installed `Revelation_Tracker` executable opens a read-only task from

@@ -47,7 +47,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto scenario :
          {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
-          "overdraft", "bad-fine-row", "analysis", "bypass-custom"}) {
+          "overdraft", "bad-fine-row", "analysis", "bypass-custom", "dictionary"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -168,6 +168,36 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         }
         require(!desktop.messages().visible() && !desktop.buttons().get(menu->id()),
                 "Software menu did not open the real market");
+        if (test == "dictionary") {
+            const auto balance = session.state()->account.balance;
+            click("SWsale 2");
+            click("swsales_accept");
+            require(session.state()->account.balance == balance - 1000 &&
+                        std::ranges::any_of(session.state()->gateway.files.entries(), [](const auto &file) {
+                            return file && file->data.title == "Dictionary_Hacker" && file->data.version == 1;
+                        }),
+                    "Dictionary Hacker purchase did not charge and install version one");
+            click("swsales_exit");
+            advance(1500);
+            click("hud_software");
+            advance(500);
+            click("hud_swmenu 4");
+            advance(250);
+            const auto beforeLaunch = snapshot();
+            click("hud_software 0");
+            const auto task = session.tasks()->first("Dictionary_Hacker");
+            require(task && desktop.buttons().get("svb_priority 0") && !desktop.messages().visible() &&
+                        snapshot() == beforeLaunch,
+                    "Installed Dictionary Hacker failed to open a live CPU task");
+            const auto suffix = std::to_string(task.instance);
+            require(button("dictionaryhacker " + suffix)->caption == "Select target",
+                    "Installed Dictionary Hacker did not display its target prompt");
+            click("dictionaryhacker_close " + suffix);
+            require(session.tasks()->snapshot().empty() && !desktop.buttons().get("dictionaryhacker " + suffix),
+                    "Dictionary Hacker Close left its task or controls active");
+            require(diskSnapshot(home) == disk, "Dictionary Hacker wrote storage during purchase or launch");
+            continue;
+        }
         if (test == "analysis" || test == "bypass-custom") {
             require(!desktop.buttons().get("hud_analyser"), "Unowned upgrade appeared in the toolbar");
             const auto files = session.state()->gateway.files;

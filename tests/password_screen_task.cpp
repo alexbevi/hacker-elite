@@ -59,7 +59,7 @@ SessionComputer &computer(SessionState &state,std::string_view address=Test::com
 }
 struct Setup{
     std::optional<SessionPasswordChallenge> challenge=SessionPasswordChallenge{secret,7};
-    bool monitor=true,parent=false;
+    bool monitor=true,parent=false,dictionary=false;
 };
 struct Fixture{
     const ContentSet &content;
@@ -77,7 +77,7 @@ struct Fixture{
             Test::addCompanyWorld(state);
             state=prepareInitializedComputers(content,state,[](auto){return std::vector<std::uint8_t>{'a','b','c','\n'};},true,token);
             state.initializedWorld->roles[InitializedComputerRole::InterNic]=Test::companyInternal;
-            auto &target=computer(state);target.records={};target.passwordChallenge=setup.challenge;
+            auto &target=computer(state);if(!setup.dictionary)target.records={};target.passwordChallenge=setup.challenge;
             if(!setup.monitor)target.security.systems.clear();
             if(setup.parent)target.highSecurity=std::vector{SessionSecurityChallenge{SecurityChallengeKind::Password,10}};
             computer(state,state.account.bank).passwordChallenge=SessionPasswordChallenge{"bank",300};
@@ -86,7 +86,7 @@ struct Fixture{
         session.publish(opening,content);session.state()->bootComplete=true;session.state()->speed=1;
         connect("128.185.0.8");auto login=session.prepareAuthentication("Agent",profile.registration.password);
         require(login.has_value(),"Cannot authenticate to the real software market");session.commitAuthentication(*login);
-        auto purchase=session.prepareSoftwarePurchase("password-breaker",1,content);
+        auto purchase=session.prepareSoftwarePurchase(setup.dictionary ? "dictionary-hacker" : "password-breaker",1,content);
         require(purchase.outcome()==SoftwarePurchaseOutcome::Purchased,"Cannot purchase Password Breaker");
         session.commitSoftwarePurchase(purchase,content);connect(Test::companyInternal);
         session.updateTasks([&]{return now;});
@@ -102,6 +102,71 @@ struct Fixture{
     void finish(TaskHandle h){for(int i=0;i<200 && session.passwordBreaker(h);++i)step();require(!session.passwordBreaker(h),"Raw password work did not complete");}
     auto record()const{return encodeSessionRecord(*session.state(),content);}
 };
+void dictionaryTasks(const ContentSet &content, const fs::path &root) {
+    Resources resources;
+    resources.load(root.parent_path() / "dictionary-resources", ResourceVariant::MacOS);
+    for (const bool userId : {false, true}) {
+        Fixture fixture(content, root / (userId ? "dictionary-user" : "dictionary-raw"), {.dictionary = true});
+        auto field = std::make_shared<Field>();
+        auto window = std::make_shared<Window>();
+        auto scope = userId ? fixture.session.openUserIdPasswordTarget(field)
+                            : fixture.session.openPasswordScreenTarget(field);
+        auto &session = fixture.session;
+        const auto handle = session.runInstalledSoftware("Dictionary_Hacker", 1, content, "en", nullptr, {},
+                                                         resources.reader());
+        require(handle.has_value(), "Installed Dictionary Hacker did not launch");
+        session.attachPasswordBreaker(*handle, window);
+        const auto seed = session.state()->randomSeed;
+        const auto targeted = userId ? session.targetPasswordBreaker(*handle, scope, "")
+                                     : session.targetPasswordBreaker(*handle, scope);
+        require(targeted && window->snapshot.dictionaryPercent == 0 && window->snapshot.secret.empty() &&
+                    field->names == unsigned(userId) && field->code == "unchanged" &&
+                    session.security()->progress.tracing && session.state()->randomSeed == seed,
+                "Dictionary target published a private value or lost its Monitor event");
+        window->visible = false;
+        session.tasks()->update(20, 1, [] { return 100; });
+        require(window->snapshot.dictionaryPercent == 0, "Hidden Dictionary Hacker consumed words");
+        window->visible = true;
+        session.tasks()->update(20, 1, [] { return 200; });
+        require(window->snapshot.dictionaryPercent == 10 && field->code == "unchanged",
+                "Two CPU units did not consume eight fictional word positions");
+        session.tasks()->update(20, 1, [] { return 300; });
+        const std::string expected = userId ? "ordinary-private-key" : secret;
+        const auto protocol = userId ? userIdAccessCode("admin", expected) : passwordAccessCode(expected);
+        require(!session.passwordBreaker(*handle) && field->code == expected && !session.remotePrincipal() &&
+                    session.state()->randomSeed == seed &&
+                    std::ranges::any_of(session.state()->codes, [&](const auto &code) {
+                        return code.address == Test::companyInternal && code.value == protocol;
+                    }),
+                "Dictionary match failed to publish the scoped game code or changed authentication state");
+    }
+}
+
+void dictionaryExhaustion(const ContentSet &content, const fs::path &root) {
+    Resources resources;
+    resources.load(root.parent_path() / "dictionary-resources", ResourceVariant::MacOS);
+    Fixture fixture(content, root / "dictionary-slow", {.challenge = SessionPasswordChallenge{"unlisted-game-code", 7},
+                                                         .monitor = false, .dictionary = true});
+    auto field = std::make_shared<Field>();
+    auto window = std::make_shared<Window>();
+    auto &session = fixture.session;
+    auto scope = session.openPasswordScreenTarget(field);
+    const auto handle = session.runInstalledSoftware("Dictionary_Hacker", 1, content, "en", nullptr, {},
+                                                     resources.reader());
+    require(handle.has_value(), "Dictionary replacement did not launch");
+    session.attachPasswordBreaker(*handle, window);
+    require(session.targetPasswordBreaker(*handle, scope), "Dictionary replacement did not accept the game field");
+    const auto codes = session.state()->codes;
+    for (int i = 1; i <= 40; ++i)
+        session.tasks()->update(20, 1, [i] { return 100 * i; });
+    require(session.passwordBreaker(*handle) && window->snapshot.dictionaryPercent == 100 &&
+                field->code == "unchanged",
+            "Selected single-position rate or final-batch boundary was ignored");
+    session.tasks()->update(20, 1, [] { return 4100; });
+    require(!session.passwordBreaker(*handle) && field->code == "unchanged" && session.state()->codes == codes,
+            "Exhausted Dictionary Hacker published a code or stayed active");
+}
+
 void run(const fs::path &data,const fs::path &base,const fs::path &root,bool restart){
     IcuData icu(data);const auto content=ContentSet::load({base},&icu);
     const auto selected=[&](std::string_view name){return ContentSet::load({base,root.parent_path()/name},&icu);};
@@ -190,6 +255,8 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
         const auto before=trial.record();trial.step();
         require(!trial.session.passwordBreaker(handle) && trial.record()==before && v->code=="unchanged", "Stale raw scope continued work or disclosed the secret");
     }
+    dictionaryTasks(content, root);
+    dictionaryExhaustion(selected("dictionary-slow"), root);
     Fixture modes(content,root/"modes");auto v=std::make_shared<Field>();auto raw=modes.session.openPasswordScreenTarget(v);
     auto user=modes.session.openUserIdPasswordTarget(v);auto w=std::make_shared<Window>();const auto handle=modes.launch(w);
     rejects([&]{modes.session.targetPasswordBreaker(handle,raw,"admin");});rejects([&]{modes.session.targetPasswordBreaker(handle,user);});

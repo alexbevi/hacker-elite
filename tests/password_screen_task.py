@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import zipfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
@@ -37,10 +38,30 @@ def fixtures(root,base):
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
 
 
+    folder = root / 'dictionary-slow'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    declaration = copy.deepcopy(model['behaviors']['tasks.dictionary-hacker'])
+    declaration['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'rule': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:tasks.dictionary-hacker': 'rule'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'scripts/flow.lua').write_text('return {batch = function() return 1 end}')
+
+
 if __name__=='__main__':
     binary,data,base=(Path(x).resolve() for x in sys.argv[1:])
     with tempfile.TemporaryDirectory(prefix='hacker élite raw passwords ') as directory:
         root=Path(directory);fixtures(root,base);outputs=[]
+        resources = root / 'dictionary-resources'
+        resources.mkdir()
+        for name in ('data', 'graphics', 'loading', 'sounds', 'music', 'fonts'):
+            with zipfile.ZipFile(resources / f'{name}.dat', 'w') as archive:
+                if name == 'data':
+                    words = ['alpha'] * 8 + ['ordinary-private-key', 'raw-private;é'] + ['bravo'] * 70
+                    archive.writestr('data/wordlist.txt', ' \t\r\n'.join(words).encode())
+                else:
+                    archive.writestr('fixture.txt', b'fixture')
         for name,flags in [('off',[]),('on',['--logging'])]:
             home=root/name;home.mkdir();command=[str(binary),str(data),str(base),str(home)]
             result=subprocess.run([*command,*flags],capture_output=True,text=True,timeout=180)
