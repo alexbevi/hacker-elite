@@ -1264,19 +1264,18 @@ void GameSession::setHostDisplay(std::string_view address, std::uint64_t revisio
 }
 std::optional<SessionLinkRemoval> GameSession::prepareLinkRemoval(std::size_t index, std::string_view address) {
     if (!_state || !_state->bootComplete || !_linkPolicy || index >= _state->links.size() ||
-        _state->links[index] != address || !_state->findHost(address))
-        throw std::runtime_error("Link removal requires a current saved host");
+        _state->links[index] != address)
+        throw std::runtime_error("Link removal requires a current saved address");
     if (!_linkPolicy->canRemove(address))
         return {};
     auto original = _state->links;
     auto remaining = original;
     remaining.erase(remaining.begin() + static_cast<std::ptrdiff_t>(index));
-    return SessionLinkRemoval(this, _revision, index, std::move(original), std::move(remaining));
+    return SessionLinkRemoval(this, _revision, std::move(original), std::move(remaining));
 }
 void GameSession::commitLinkRemoval(SessionLinkRemoval &removal) {
     if (removal._owner != this || !_state || !_state->bootComplete || removal._revision != _revision ||
-        !_linkPolicy || !_linkPolicy->checkActive() || _state->links != removal._original ||
-        !_state->findHost(removal._original[removal._index])) {
+        !_linkPolicy || !_linkPolicy->checkActive() || _state->links != removal._original) {
         removal._owner = nullptr;
         throw std::runtime_error("Link removal preparation is no longer current");
     }

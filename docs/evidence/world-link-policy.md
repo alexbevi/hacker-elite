@@ -28,9 +28,10 @@ options, analysis and function reads work. No Ghidra mutation/native execution.
 Return/Filter callbacks, SetFullList order and separate row/thumb states.
 [Initial Links evidence](links.md) records drawing, scaling and row lifetime.
 This slice preserves the bounded scrollbar-notification adapter, per-view offset,
-reference ASCII caption cap, full localized UTF-8 names and known-host integrity.
-Native expired-host presentation, other list types, pixel/physical-input parity
-and allocation/GPU failure injection remain outside this slice.
+reference ASCII caption cap and full localized UTF-8 names. Later
+[expired-bookmark recovery](links.md#expired-saved-bookmarks) covers missing
+locations. Pixel and physical-input parity and allocation/GPU failure
+injection remain outside this slice.
 
 ## Rule and validated operation
 
@@ -49,23 +50,8 @@ Execution/type/budget failure or observed cancellation latches the rule without
 fallback, including when a token is cleared later. Invalid caller strings reject
 before execution without poisoning the rule. The VM owns its selected program.
 
-GameSession::prepareLinkRemoval first checks booted ownership, saved index/address
-and known host. Denial returns no candidate. Approval prepares original/remaining
-ordered lists and the session revision without changing live state.
-SessionLinkRemoval is move-only and borrows its session, which must outlive it.
-Commit rechecks owner/revision/full original list/host/active policy, then swaps
-once without reevaluating Lua. Failed commits consume their candidate. Moved-from,
-foreign, stale, reset, cancelled or reused preparations cannot mutate links.
-Ordinary save generation does not replace the session revision. No world host,
-route, display state, RNG or date is changed by removal.
-
-C++ Links preflights the candidate's filtered rows/text/captions before game commit.
-Remaining publication uses swaps and bounded widget updates. It retains native
-two-pass refresh, typed-versus-applied filter text, separate row/thumb offsets,
-shrinking controls, editing/IME and map/modal/pause guards. Fixed display cycling
-and connection intents are C++. UI-only failure preserves accepted rows/list and
-does not cancel the game rule. Player-visible text keeps its catalog/producer
-ownership; no new runtime strings are extracted here.
+The [current Links contract](../content/tutorial.md#l2b-link-permission-and-c-links-view)
+defines checked publication, filtering and navigation.
 
 Base 0.95.0/runtime v95 retire desktop.links, desktop_links.lua, three exports,
 five hosts and both UI feature flags. Add world.link-policy/world-link-policy-v1

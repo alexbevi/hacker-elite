@@ -821,7 +821,12 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &entry : bank.accounts.entries())
             if (const auto *player = std::get_if<PlayerFinancialAccount>(&entry.value))
                 accountText(player->logs);
-    addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes, true, true);
+    require(links.size() <= 256);
+    std::set<std::string_view> savedLinks;
+    for (const auto &address : links)
+        require(!address.empty() && text(address, 23) && address.find_first_of("\r\n\v\f") == address.npos &&
+                savedLinks.emplace(address).second);
+    addresses(route); addresses(savedRoute); accessCodes(codes, true, true);
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
         && (savedRoute.empty() || savedRoute.front() == "127.0.0.1"));
     require(messages.size() <= 256 && missions.size() <= 256);

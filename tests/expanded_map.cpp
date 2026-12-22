@@ -460,7 +460,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto sibling = buttons.add("sibling", {1, 700, 5, 5});
+        const std::string expired = "123.45.67.89";
+        session.state()->links.push_back(expired);
         auto map = make(*shared, session, buttons, messages);
+        require(!buttons.get("worldmap " + expired), "Expired bookmark published a map control");
         require(same(buttons.get("worldmap_largemap")->bounds, {23, 50, 978, 519}) &&
                     same(buttons.get("worldmap_close")->bounds, {605, 575, 13, 13}),
                 "Map/control geometry changed");

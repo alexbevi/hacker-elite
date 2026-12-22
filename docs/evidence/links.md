@@ -48,9 +48,28 @@ Button::Draw. A merely highlighted row gets [ESP+8]=0 at 0x08179420 and
 have no pointer feedback, while reserved delete/show slots retain ordinary press/
 hover but no action. Native names use a 64-byte buffer and assert on sources longer
 than 63 bytes before forcing termination. The standalone reference ASCII cap follows
-the source's safe bounded rendering; localized names retain complete UTF-8. Missing
-hosts use an expired-link caption natively; current standalone records require
-known references, so expired-host presentation remains unsupported.
+the source's safe bounded rendering; localized names retain complete UTF-8.
+
+## Expired saved bookmarks
+
+Read-only Ghidra recovery used the same Linux x86 program and imported hash at
+revision `1792877132011:0c9fe5fc:47`, with unsaved database changes already
+present. `LinksScreenInterface::LinkDraw` (`0x080a0e20`) draws the saved
+address and “This link has expired” when `World::GetVLocation` (`0x08170700`)
+misses in the location tree. The branch uses address presence alone.
+`Agent::Save` (`0x080ff870`) and `Agent::Load` (`0x081012b0`) serialize the
+address list independently of the location tree. The inspected world and
+location-tree methods did not establish an ordinary-play trigger for removing
+a location and leaving its bookmark behind.
+
+`DeleteLinkClick` (`0x080a0c10`) checks the saved list without resolving a
+location. The map controls dereference a missing location, and a non-null
+filter aborts on that lookup. `LinkClick` (`0x080a1300`) dials the saved
+address. `PhoneDialler::UpdateDisplay` (`0x0807cc60`) dispatches the completion
+to `LinksScreenInterface::AfterPhoneDialler` (`0x080a1200`), which reaches
+`Connection::Connect` (`0x08120520`). That call asserts on a missing target.
+See the [saved Links contract](../content/tutorial.md#l2b-link-permission-and-c-links-view)
+for how the standalone handles these paths.
 
 ## InterNIC public directory
 

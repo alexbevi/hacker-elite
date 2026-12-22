@@ -293,12 +293,12 @@ never cancels it. Execution/type/budget failure or observed cancellation latches
 the rule without fallback. Invalid caller strings reject before execution and do
 not poison the owner. The VM owns its selected program after activation.
 
-GameSession::prepareLinkRemoval validates booted ownership, saved index/address
-and known host before evaluating permission. Denial returns no candidate.
+GameSession::prepareLinkRemoval validates booted ownership and the saved
+index/address before evaluating permission. Denial returns no candidate.
 Approval prepares a move-only SessionLinkRemoval with original/remaining ordered
 lists and session revision, without changing live data. The borrowed session
 outlives the candidate. commitLinkRemoval checks owner, revision, full original
-list, known host and active policy before swapping once. Failed commits consume
+list and active policy before swapping once. Failed commits consume
 the candidate; moved-from, foreign, stale, reset, cancelled or reused candidates
 cannot change links. Save-generation changes alone do not invalidate the session
 revision. Commit does not re-run Lua or remove a world host. Candidates are
@@ -314,6 +314,14 @@ and accepted rows. UI failure leaves the game rule active.
 Native two-pass deletion refresh and separate row/thumb
 behavior remain, along with shared modal/pause/map/lifetime guards. Fixed captions
 resolve through CatalogSet; producer-owned host names retain their authority.
+
+A saved bookmark whose address has no world location keeps its address and
+displays “This link has expired” in the unfiltered list. It remains removable
+under the same link permission. An active name filter skips it. Dialling and
+map visibility controls are unavailable for that row, and the expanded map
+omits it. Saved bookmark addresses remain ordered, bounded and unique in the
+existing list format. Routes and other world references still require known
+locations. [Native evidence](../evidence/links.md#expired-saved-bookmarks).
 
 Base 0.95.0/runtime v95 retire desktop.links, desktop_links.lua, activate/filter/
 matches, apply_filter/request_connect/remove/set_display/show_message and

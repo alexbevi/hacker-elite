@@ -836,6 +836,7 @@
     "map.compact.tooltip": "Global Communications",
     "map.disconnect.label": "Disconnect",
     "map.disconnect.tooltip": "Break the connection to your current remote host",
+    "links.expired": "This link has expired",
     "links.title": "Gateway",
     "links.subtitle": "Click on a link to quick-connect to that site",
     "links.connect.tooltip": "Connect to this computer",

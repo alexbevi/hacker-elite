@@ -51,7 +51,7 @@ std::vector<Input> inputs(const SessionState &model) {
         throw std::runtime_error("Invalid expanded map route");
     std::vector<std::string> order = model.route;
     for (const auto &address : model.links)
-        if (std::find(order.begin(), order.end(), address) == order.end())
+        if (model.findHost(address) && std::find(order.begin(), order.end(), address) == order.end())
             order.push_back(address);
     for (const auto &host : model.hosts)
         if (host.display > 2 || host.location.x < 0 || host.location.x >= 594 || host.location.y < 0 ||

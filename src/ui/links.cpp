@@ -115,13 +115,18 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                    ? model
                    : nullptr;
     }
-    bool current(const Invocation &entry) const {
+    bool current(const Invocation &entry, bool allowExpired = false) const {
         const auto *model = live();
-        const auto *host = model ? model->findHost(entry.address) : nullptr;
-        if (!model || !host || host->display > 2) return false;
+        if (!model)
+            return false;
         const auto &addresses = remote() ? full : model->links;
-        return entry.index < addresses.size() && addresses[entry.index] == entry.address &&
-            (source != Source::Directory || host->listed);
+        if (entry.index >= addresses.size() || addresses[entry.index] != entry.address)
+            return false;
+
+        const auto *host = model->findHost(entry.address);
+        if (!host)
+            return allowExpired && !remote();
+        return host->display <= 2 && (source != Source::Directory || host->listed);
     }
     void closeOwned() {
         if (auto title = ownedDialog.lock(); title && buttons->contains(title))
@@ -150,9 +155,10 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 address.find_first_of("\r\n\v\f") != address.npos)
                 throw std::runtime_error("Link addresses must be bounded single lines");
             const auto *host = model.findHost(address);
-            if (!host || !seen.insert(address).second || host->display > 2)
-                throw std::runtime_error("Links requires unique known hosts and supported display states");
-            const auto selected = content->format(host->name.behavior, locale, host->name.key, host->name.arguments);
+            if (!seen.insert(address).second || (host ? host->display > 2 : remote()))
+                throw std::runtime_error("Links requires unique addresses and supported host display states");
+            const auto selected = host ? content->format(host->name.behavior, locale, host->name.key, host->name.arguments)
+                                       : content->catalogs().lookup(locale, "org.hackerelite.base:links.expired");
             auto name = selected.message.text;
             if (name.size() > 65536 || name.find_first_of("\r\n\v\f") != name.npos)
                 throw std::runtime_error("Link names must be bounded single lines");
@@ -164,7 +170,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             const auto found = std::ranges::find(saved, address);
             if (found == saved.end())
                 throw std::runtime_error("Filtered link is outside its captured source");
-            Row row{std::size_t(found - saved.begin()), address, std::move(name), {}, {}, host->display,
+            Row row{std::size_t(found - saved.begin()), address, std::move(name), {}, {}, host ? host->display : 0,
                 std::ranges::find(model.links,address)!=model.links.end()};
             if (std::all_of(address.begin(), address.end(), [](unsigned char c) { return c < 128; }))
                 fonts->get(FontRole::Small).layoutLegacy(address);
@@ -201,10 +207,13 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         for (const auto &address : saved) {
             const auto *host = model.findHost(address);
             if (address.empty() || address.size() > 23 || address.find('\0') != address.npos ||
-                address.find_first_of("\r\n\v\f") != address.npos || !host || host->display > 2 ||
+                address.find_first_of("\r\n\v\f") != address.npos || (host ? host->display > 2 : remote()) ||
                 !seen.insert(address).second)
-                throw std::runtime_error("Links requires bounded unique saved addresses and known hosts");
-            if (source == Source::Company) {
+                throw std::runtime_error("Invalid Links address or host");
+            if (!host) {
+                if (value.empty())
+                    result.push_back(address);
+            } else if (source == Source::Company) {
                 const auto *computer = model.findComputer(address);
                 if (!computer) throw std::runtime_error("Company link has lost its canonical computer");
                 if (matchesCompanyLinkName(computer->name, value)) result.push_back(address);
@@ -391,7 +400,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             index >= rows.size())
             return;
         const Invocation clicked{rows[index].savedIndex, rows[index].address};
-        if (!current(clicked))
+        if (!current(clicked, action == LinkAction::Remove))
             return;
         if (invoking)
             throw std::logic_error("Links activation is already running");
@@ -407,8 +416,6 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         } call(*this);
         try {
             const auto *host = live()->findHost(clicked.address);
-            if (!host || host->display > 2)
-                throw std::runtime_error("Clicked link host is unavailable");
             const auto &model = *live();
             if (action == LinkAction::Connect)
                 pending = clicked;
@@ -423,7 +430,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             }
             else if (action == LinkAction::Remove) {
                 auto removal = session->prepareLinkRemoval(clicked.index, clicked.address);
-                if (!removal || !current(clicked))
+                if (!removal || !current(clicked, true))
                     return;
                 auto addresses = removal->links();
                 auto unfiltered = select(model, addresses, "");
@@ -433,7 +440,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 const int index = clampedIndex(selected.size(), firstIndex);
                 const int rowOffset = input ? offset : 0;
                 auto prepared = prepareRows(model, selected, rowOffset, addresses);
-                if (!current(clicked))
+                if (!current(clicked, true))
                     return;
                 publish(std::move(addresses), std::move(selected), std::move(value), rowOffset, index,
                         std::move(prepared), &*removal);
@@ -455,6 +462,8 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             return;
         const bool valid = index < rows.size() && current({rows[index].savedIndex, rows[index].address});
         if (kind == 0 && !valid)
+            return;
+        if (kind == 2 && index < rows.size() && !valid)
             return;
         if (remote() && kind == 1 && (!valid || rows[index].saved))
             return;

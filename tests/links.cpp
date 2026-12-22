@@ -167,6 +167,92 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     };
 
     if (!filterOnly) {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        const std::string expired = "123.45.67.89";
+        auto &model = *session.state();
+        require(!model.findHost(expired), "Expired bookmark unexpectedly resolves");
+        model.links.insert(model.links.begin(), expired);
+        while (model.links.size() < 14) {
+            auto host = model.hosts[1];
+            host.address = "expired-fixture-" + std::to_string(model.links.size());
+            model.links.push_back(host.address);
+            model.hosts.push_back(std::move(host));
+        }
+        auto invalid = model;
+        invalid.links.push_back(expired);
+        rejects([&] { invalid.validate(*shared->content); });
+        invalid = model;
+        invalid.links.front() = "bad\naddress";
+        rejects([&] { invalid.validate(*shared->content); });
+        invalid = model;
+        invalid.route.push_back(expired);
+        rejects([&] { invalid.validate(*shared->content); });
+        session.save(*shared->sessions, *shared->content);
+        auto opening = prepareSession(*shared->sessions, *shared->content, model.profile,
+            [](ScriptCancellation) -> SessionState { throw std::runtime_error("Unexpected creation"); });
+        GameSession restored;
+        restored.publish(opening, *shared->content);
+        const auto before = encodeSessionRecord(*restored.state(), *shared->content);
+        require(restored.state()->links == model.links, "Restore lost expired bookmark");
+
+        ButtonManager buttons;
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 480, true);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
+                    messages, restored, *restored.state(), *shared->resources, 480);
+        LinksView view(*renderer, shared->assets->fonts, theme, links);
+        links.start();
+        links.update(1);
+        const auto frame = draw(view, links);
+        const auto first = buttons.get("linksscreen_link 0");
+        require(first->caption == expired, "Expired bookmark lost its raw address");
+        const auto status = shared->content->catalogs().lookup("en", "org.hackerelite.base:links.expired").message.text;
+        require(status == "This link has expired", "Expired bookmark lost its status caption");
+        const auto &font = shared->assets->fonts.get(FontRole::Small);
+        const auto glyphs = font.layoutLegacy(status).glyphs;
+        for (const auto &position : glyphs) {
+            const auto &glyph = font.glyph(position.codepoint);
+            const auto ink = std::ranges::find(glyph.mask, 255);
+            if (ink == glyph.mask.end())
+                continue;
+            const auto offset = ink - glyph.mask.begin();
+            const int x = 150 + position.x + static_cast<int>(offset % glyph.width);
+            const int y = 155 + position.y + static_cast<int>(offset / glyph.width);
+            require(same(pixel(frame, x, y), {255, 255, 255}), "Expired bookmark status did not render");
+        }
+        input(links, buttons, "linksscreen_link 0", SDL_EVENT_MOUSE_MOTION, 2);
+        input(links, buttons, "linksscreen_showlink 0", SDL_EVENT_MOUSE_MOTION, 3);
+        buttons.activate("linksscreen_showlink 0");
+        buttons.activate("linksscreen_link 0");
+        require(!links.takeRequest() && !links.takeError() && !messages.visible() &&
+                    encodeSessionRecord(*restored.state(), *shared->content) == before,
+                "Expired bookmark entered the dialler, map, or an error path");
+
+        auto filter = buttons.get("linksscreen_filtertext");
+        filter->caption = "This link has expired";
+        buttons.activate("linksscreen_filter");
+        require(first->caption.empty() && !links.takeError(), "Name filter matched the expired status");
+        filter->caption.clear();
+        buttons.activate("linksscreen_filter");
+        require(first->caption == expired, "Clearing filter lost the expired bookmark");
+
+        auto expected = *restored.state();
+        expected.links.erase(expected.links.begin());
+        buttons.activate("linksscreen_deletelink 0");
+        const auto after = encodeSessionRecord(*restored.state(), *shared->content);
+        require(after == encodeSessionRecord(expected, *shared->content) && first->caption == expected.links.front(),
+                "Deleting an expired bookmark affected unrelated state or left a stale row");
+        restored.save(*shared->sessions, *shared->content);
+        const auto loaded = shared->sessions->load(model.profile, *shared->content);
+        expected.generation = restored.state()->generation;
+        require(loaded && encodeSessionRecord(loaded->state, *shared->content) ==
+                              encodeSessionRecord(expected, *shared->content),
+                "Expired bookmark deletion did not persist");
+    }
+
+    if (!filterOnly) {
         {
             auto shared = sharedData();
             GameSession session;

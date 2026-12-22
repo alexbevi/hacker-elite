@@ -440,18 +440,17 @@ public:
     SessionLinkRemoval(const SessionLinkRemoval &) = delete;
     SessionLinkRemoval &operator=(const SessionLinkRemoval &) = delete;
     SessionLinkRemoval(SessionLinkRemoval &&other) noexcept
-        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _index(other._index),
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision),
           _original(std::move(other._original)), _remaining(std::move(other._remaining)) {}
     const std::vector<std::string> &links() const { return _remaining; }
 
 private:
     friend class GameSession;
-    SessionLinkRemoval(const GameSession *owner, std::uint64_t revision, std::size_t index,
+    SessionLinkRemoval(const GameSession *owner, std::uint64_t revision,
                        std::vector<std::string> original, std::vector<std::string> remaining)
-        : _owner(owner), _revision(revision), _index(index), _original(std::move(original)), _remaining(std::move(remaining)) {}
+        : _owner(owner), _revision(revision), _original(std::move(original)), _remaining(std::move(remaining)) {}
     const GameSession *_owner;
     std::uint64_t _revision;
-    std::size_t _index;
     std::vector<std::string> _original, _remaining;
 };
 // The session outlives this preparation. Preview may allocate/render; commit
