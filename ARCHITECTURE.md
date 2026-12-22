@@ -335,6 +335,9 @@ whole pass. Fatal outcomes use the terminal save path above.
 
 ## Scripts and content
 
+[Pack loading](src/content/content_pack.cpp) validates manifest feature
+prerequisites before loading catalogs and behavior sources.
+
 The base pack is `org.hackerelite.base`. Default and custom rules use
 `ContentSet::activate`, explicit replacements, typed exports and the same host
 validation. Provider errors never fall back silently to a default rule.

@@ -653,13 +653,8 @@ bool validMissionDefinitionId(std::string_view id) {
     return colon != id.npos && validContentPackId(id.substr(0, colon)) && identifier(id.substr(colon + 1), false);
 }
 
-ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuData *icuData) {
-    const auto root = std::filesystem::canonical(directory);
-    std::size_t total = 0;
-    const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
-    const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions"});
-    version(manifest.at("format_version"), context);
+namespace {
+std::set<std::string> readManifestFeatures(const Json &manifest, const std::string &context) {
     const auto &requirements = manifest.at("requires");
     if (!requirements.is_array() || requirements.empty())
         fail(context, "requires must declare supported pack features");
@@ -1012,6 +1007,20 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     } else if (manifest.contains("translations") || (manifest.contains("dependencies") && !gameplay)) {
         fail(context, "dependencies/translations fields require translations-v1");
     }
+    return features;
+}
+} // namespace
+
+ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuData *icuData) {
+    const auto root = std::filesystem::canonical(directory);
+    std::size_t total = 0;
+    const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
+    const auto context = Detail::pathString(root) + "/manifest.json";
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions"});
+    version(manifest.at("format_version"), context);
+    const auto features = readManifestFeatures(manifest, context);
+    const bool translations = features.contains("translations-v1");
+    const bool gameplay = features.contains("behaviors-v1");
     ContentPack pack;
     auto &identity = pack._identity;
     identity.id = text(manifest.at("id"), context + " id", 128);

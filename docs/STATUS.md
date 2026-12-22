@@ -19,10 +19,6 @@ The [runtime inventory](runtime-inventory.md) points to code and checks.
 Start with the Cocoa walkthrough. Record physical-input and listening checks
 separately. Follow the [test-selection policy](TESTING.md).
 
-## Maintenance
-
-The [runtime refactoring plan](RUNTIME_REFACTOR_PLAN.md) tracks the current slices.
-
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
