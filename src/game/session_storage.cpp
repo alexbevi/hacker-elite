@@ -397,7 +397,7 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
         HE_DEBUG(2, Debug::Component::SaveLoad, "Session record staged bytes=%zu", bytes.size());
         stage = "recheck profile and save slots";
         checkCheckpoint(root, state.profile, content);
-        if (!previous.sameFiles(readSlots(root, state.profile, content))) fail(SessionStorageCode::Stale);
+        if (!previous.sameFiles(readSlots(root, state.profile, content, &previous))) fail(SessionStorageCode::Stale);
         const unsigned slot = previous.selected ? 1 - *previous.selected : 0;
         std::error_code error;
         // The selected slot is never replaced. Rechecking above detects stale
