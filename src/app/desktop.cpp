@@ -315,10 +315,8 @@ void Desktop::request(const NavigationRequest &navigation, std::uint32_t now) {
 }
 void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
     auto failure = FailureRoute::Navigation;
-    const auto *local = std::get_if<LocalNavigation>(&navigation);
     _now = now;
     _dispatching = true;
-    _messageOwner = MessageOwner::Desktop;
     struct Call {
         Desktop &owner;
         explicit Call(Desktop &d) : owner(d) {}
@@ -326,22 +324,13 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         Call &operator=(const Call &) = delete;
         ~Call() {
             owner._dispatching = false;
-            owner._messageOwner = MessageOwner::Desktop;
-            owner._effect = Effect::None;
-            owner._staged.reset();
             owner._sounds.discardStaged();
         }
     } call(*this);
     try {
         if (_candidate && !std::holds_alternative<Entry>(navigation))
             throw std::runtime_error("Desktop start must supply a remote page");
-        std::visit([&](const auto &action) { prepareAction(action, failure); }, navigation);
-        if (local) {
-            publishLocalNavigation(*local, now);
-        } else {
-            _sounds.preparePublication();
-            installEffect(now);
-        }
+        std::visit([&](const auto &action) { handleAction(action, failure); }, navigation);
         if (_layout)
             _layout->raise();
         if (_software)
@@ -373,14 +362,14 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         navigationFailure(why, now);
     }
 }
-void Desktop::prepareAction(Entry entry, FailureRoute &) {
+void Desktop::handleAction(Entry entry, FailureRoute &) {
     if (!_candidate)
         throw std::logic_error("Desktop entry requires a candidate");
     const auto screen = entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? GatewayKind::Upgrade :
                         entry == Entry::Restored ? GatewayKind::Login : GatewayKind::Started;
     installGateway(prepareGateway(screen));
 }
-void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
+void Desktop::handleAction(GatewayAction action, FailureRoute &) {
     const auto *gateway = gatewayPage();
     if (!gateway)
         throw std::runtime_error("Gateway action requires its current page");
@@ -399,8 +388,7 @@ void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
         installLinks(action == GatewayAction::RunTutorial);
     }
 }
-void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
-    _messageOwner = MessageOwner::Public;
+void Desktop::handleAction(PublicNavigation action, FailureRoute &) {
     if (!_session->state()->connected || destination() != Destination::PublicServer)
         throw std::runtime_error("Public navigation requires the connected public server");
     switch (action) {
@@ -413,7 +401,7 @@ void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
         return;
     case PublicNavigation::SubmitRegistration:
         if (const auto *page = publicPage(); page && page->registration) {
-            stageMessage("desktop.public.registration.registered");
+            showNavigationMessage("desktop.public.registration.registered", MessageOwner::Public);
             return;
         }
         break;
@@ -422,7 +410,7 @@ void Desktop::prepareAction(PublicNavigation action, FailureRoute &) {
     }
     throw std::runtime_error("Unknown public-server page");
 }
-void Desktop::prepareAction(CompanyContactPage::Request action, FailureRoute &failure) {
+void Desktop::handleAction(CompanyContactPage::Request action, FailureRoute &failure) {
     auto *companyContacts = _remotePage.get<CompanyContactPage>();
     failure = FailureRoute::CompanyContact;
     if (!companyContacts || !companyContacts->current())
@@ -439,24 +427,23 @@ void Desktop::prepareAction(CompanyContactPage::Request action, FailureRoute &fa
         break;
     }
 }
-void Desktop::prepareAction(PublicServiceNavigation action, FailureRoute &failure) {
-    _messageOwner = MessageOwner::PublicService;
+void Desktop::handleAction(PublicServiceNavigation action, FailureRoute &failure) {
     if (action.action != PublicServiceRequest::Topic)
         failure = FailureRoute::PublicService;
     preparePublicService(action);
 }
-void Desktop::prepareAction(const PasswordSubmission &action, FailureRoute &failure) {
+void Desktop::handleAction(const PasswordSubmission &action, FailureRoute &failure) {
     failure = FailureRoute::Password;
     preparePasswordSubmission(action.attempt);
 }
-void Desktop::prepareAction(VoiceAccess, FailureRoute &) {
+void Desktop::handleAction(VoiceAccess, FailureRoute &) {
     prepareVoiceAccess();
 }
-void Desktop::prepareAction(HighSecurityPage::Request action, FailureRoute &failure) {
+void Desktop::handleAction(HighSecurityPage::Request action, FailureRoute &failure) {
     failure = FailureRoute::Desktop;
     prepareHighSecurity(action);
 }
-void Desktop::prepareAction(AccountRegistrationPage::Request action, FailureRoute &) {
+void Desktop::handleAction(AccountRegistrationPage::Request action, FailureRoute &) {
     prepareAccountRegistration(action);
 }
 void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
@@ -483,9 +470,19 @@ Desktop::DialogText Desktop::prepareDialogText(std::string_view key) const {
     const auto &catalogs = _shared->content->catalogs();
     return {catalogs.lookup(_shared->locale, prefix + ".title"), catalogs.lookup(_shared->locale, prefix + ".body")};
 }
-void Desktop::stageMessage(std::string_view key) {
-    _staged = prepareDialogText(key);
-    _effect = Effect::Message;
+void Desktop::showNavigationMessage(std::string_view key, MessageOwner owner) {
+    const auto message = prepareDialogText(key);
+    prepareNavigationPublication();
+    if (auto *page = publicPage(); owner == MessageOwner::Public && page)
+        page->message(message.title, message.body, _now);
+    else if (auto *bank = bankMenu(); owner == MessageOwner::Bank && bank)
+        bank->showMessage(message.title, message.body, _now);
+    else if (auto *account = bankAccount(); owner == MessageOwner::Bank && account)
+        account->showMessage(message.title, message.body, _now);
+    else if (auto *service = publicService(); owner == MessageOwner::PublicService && service)
+        service->showMessage(message.title, message.body, _now);
+    else
+        _messages.showError(message.title, message.body, _now);
 }
 void Desktop::installLinks(bool runTutorial) {
     if (linksPage())
@@ -699,7 +696,8 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         return;
     case LanResume:
     case Unavailable:
-        stageMessage(kind == PublicServiceKind::Bank ? "desktop.bank.unavailable" : "desktop.destination.unavailable");
+        showNavigationMessage(kind == PublicServiceKind::Bank ? "desktop.bank.unavailable" : "desktop.destination.unavailable",
+                              MessageOwner::PublicService);
         return;
     case Topic:
         break;
@@ -893,7 +891,7 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
         if (change) {
             installAccountRegistration(service, &*change);
         } else {
-            stageMessage(bank ? "bank.registration.rejected" : "stock-market.registration.rejected");
+            showNavigationMessage(bank ? "bank.registration.rejected" : "stock-market.registration.rejected");
         }
     } else {
         throw std::logic_error("Unsupported account registration navigation");
@@ -908,7 +906,7 @@ void Desktop::requireRemoteComputer(FailureRoute &failure) {
          destination() != Destination::Criminal && destination() != Destination::BankPublic && destination() != Destination::StockMarket))
         throw std::runtime_error("Remote page requires its current connection");
 }
-void Desktop::prepareAction(RemotePageRequest action, FailureRoute &failure) {
+void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
     auto *menu = computer();
     requireRemoteComputer(failure);
     if (action == RemotePageRequest::UserId && menu->isWelcome()) {
@@ -929,13 +927,13 @@ void Desktop::prepareAction(RemotePageRequest action, FailureRoute &failure) {
         throw std::runtime_error("Invalid remote page request");
     }
 }
-void Desktop::prepareAction(const AgentRegistration &credentials, FailureRoute &failure) {
+void Desktop::handleAction(const AgentRegistration &credentials, FailureRoute &failure) {
     requireRemoteComputer(failure);
     if (!computer()->isUserId())
         throw std::runtime_error("Invalid remote page request");
     prepareRemoteLogin(credentials);
 }
-void Desktop::prepareAction(RemoteOperation operation, FailureRoute &failure) {
+void Desktop::handleAction(RemoteOperation operation, FailureRoute &failure) {
     requireRemoteComputer(failure);
     if (computer()->isUserId() || computer()->isSecurity())
         throw std::runtime_error("Invalid remote page request");
@@ -993,7 +991,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     const bool permitted = (choice || _session->permitsRemote(operation)) &&
         (!marketLogs || (menu->isAdministration() && _session->permitsRemote(RemoteOperation::AdministerHost)));
     if (!permitted) {
-        stageMessage(std::string(prefix) + "denied");
+        showNavigationMessage(std::string(prefix) + "denied");
         return;
     }
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
@@ -1049,9 +1047,9 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
               destination() == Destination::SocialSecurity || destination() == Destination::Criminal))
         installRecords(_now);
     else
-        stageMessage(std::string(prefix) + "unavailable");
+        showNavigationMessage(std::string(prefix) + "unavailable");
 }
-void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
+void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     using enum RemoteMenuReturn;
     if (action == SoftwareMarket)
         failure = FailureRoute::Desktop;
@@ -1176,7 +1174,7 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
     }
     installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(menuAccess));
 }
-void Desktop::prepareAction(const FinancialAccountReference &account, FailureRoute &) {
+void Desktop::handleAction(const FinancialAccountReference &account, FailureRoute &) {
     const auto &current = _session->state()->account;
     if (account.bank != current.bank || account.number != current.number) {
         if (!_finance || !_financeView)
@@ -1188,15 +1186,14 @@ void Desktop::prepareAction(const FinancialAccountReference &account, FailureRou
     } else if (accountAvailable()) {
         startAccountDial();
     } else {
-        stageMessage("desktop.destination.unavailable");
+        showNavigationMessage("desktop.destination.unavailable");
     }
 }
-void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
+void Desktop::handleAction(BankAction action, FailureRoute &failure) {
     using enum BankAction;
     failure = FailureRoute::Bank;
-    _messageOwner = MessageOwner::Bank;
     if (!bankAvailable()) {
-        stageMessage("desktop.destination.unavailable");
+        showNavigationMessage("desktop.destination.unavailable", MessageOwner::Bank);
         return;
     }
     switch (action) {
@@ -1222,20 +1219,20 @@ void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
     case LoansUnavailable:
         break;
     }
-    stageMessage("desktop.bank.unavailable");
+    showNavigationMessage("desktop.bank.unavailable", MessageOwner::Bank);
 }
 void Desktop::changeMapVisibility(bool expanded) {
     _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
     prepareNavigationPublication();
     installMap(expanded);
 }
-void Desktop::prepareAction(CompactMapAction action, FailureRoute &) {
+void Desktop::handleAction(CompactMapAction action, FailureRoute &) {
     if (action == CompactMapAction::Expand)
         changeMapVisibility(true);
     else
         disconnect();
 }
-void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
+void Desktop::handleAction(ExpandedMapAction action, FailureRoute &) {
     switch (action) {
     case ExpandedMapAction::Close:
         changeMapVisibility(false);
@@ -1244,7 +1241,7 @@ void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
         if (_session->state()->connected)
             throw std::runtime_error("Map dial requires a disconnected route");
         if (destination() == Destination::Unavailable) {
-            stageMessage("desktop.destination.unavailable");
+            showNavigationMessage("desktop.destination.unavailable");
         } else {
             installDial(nullptr, {}, nullptr);
         }
@@ -1256,30 +1253,30 @@ void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
     case ExpandedMapAction::Load:
     case ExpandedMapAction::Reset:
     case ExpandedMapAction::Edit:
-        stageMessage("desktop.unavailable");
+        showNavigationMessage("desktop.unavailable");
         break;
     }
 }
-void Desktop::prepareAction(LanNodePassword, FailureRoute &) {
+void Desktop::handleAction(LanNodePassword, FailureRoute &) {
     if (!_lanNavigation || !_lanNavigation->currentLan() || !_session->lanPasswordNode())
         throw std::logic_error("LAN node password requires its current node");
     installPasswordScreen(_now);
 }
-void Desktop::prepareAction(const LinkRequest &link, FailureRoute &) {
+void Desktop::handleAction(const LinkRequest &link, FailureRoute &) {
     requireReleasedLink(link);
     if (destination(link.address) == Destination::Unavailable) {
-        stageMessage("desktop.destination.unavailable");
+        showNavigationMessage("desktop.destination.unavailable");
         return;
     }
     auto connection = prepareDialDisconnect();
     installDial(&link, {}, &connection);
 }
-void Desktop::prepareAction(DialCompletion, FailureRoute &) {
+void Desktop::handleAction(DialCompletion, FailureRoute &) {
     if (!_finishingDial || _session->state()->connected)
         throw std::runtime_error("Connection publication requires dialler completion");
     if (_dialMode == DialMode::Account) {
         if (!accountAvailable()) {
-            stageMessage("desktop.destination.unavailable");
+            showNavigationMessage("desktop.destination.unavailable");
         } else {
             auto connection = prepareAccountConnection();
             prepareNavigationPublication();
@@ -1298,7 +1295,7 @@ void Desktop::prepareAction(DialCompletion, FailureRoute &) {
     }
     const auto kind = _dialMode == DialMode::Link ? destination(_dialTarget) : destination();
     if (kind == Destination::Unavailable) {
-        stageMessage("desktop.destination.unavailable");
+        showNavigationMessage("desktop.destination.unavailable");
         return;
     }
     auto connection = prepareConnection(kind);
@@ -2936,7 +2933,8 @@ void Desktop::retireLocal() {
     _finance.reset();
     _analysis.reset();
 }
-void Desktop::publishLocalNavigation(const LocalNavigation &navigation, std::uint32_t now) {
+void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
+    const auto now = _now;
     const auto *toolbar = std::get_if<HudAction>(&navigation);
     const auto *layout = std::get_if<LayoutAction>(&navigation);
     const auto *notification = std::get_if<NotificationRequest>(&navigation);
@@ -3175,21 +3173,6 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
     } catch (...) {
         _messages.close();
         throw;
-    }
-}
-void Desktop::installEffect(std::uint32_t now) {
-    if (_effect == Effect::Message) {
-        if (auto *page = publicPage(); _messageOwner == MessageOwner::Public && page)
-            page->message(_staged->title, _staged->body, now);
-        else if (auto *bank = bankMenu(); _messageOwner == MessageOwner::Bank && bank)
-            bank->showMessage(_staged->title, _staged->body, now);
-        else if (auto *account = bankAccount(); _messageOwner == MessageOwner::Bank && account)
-            account->showMessage(_staged->title, _staged->body, now);
-        else if (auto *service = publicService(); _messageOwner == MessageOwner::PublicService && service)
-            service->showMessage(_staged->title,_staged->body,now);
-        else
-            _messages.showError(_staged->title, _staged->body, now);
-        return;
     }
 }
 void Desktop::installGateway(std::unique_ptr<Gateway> gateway) {

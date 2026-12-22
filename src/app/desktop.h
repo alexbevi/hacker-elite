@@ -129,10 +129,6 @@ private:
     struct Disconnection;
     struct PublicPage;
     struct Connection;
-    enum class Effect {
-        None,
-        Message,
-    };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
     enum class FailureRoute { Navigation, Desktop, Bank, Password, CompanyContact, PublicService };
@@ -181,28 +177,28 @@ private:
                                            AccountRegistrationPage::Request, RemotePageRequest, AgentRegistration,
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinancialAccountReference>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
-    void prepareAction(Entry entry, FailureRoute &failure);
-    void prepareAction(GatewayAction action, FailureRoute &failure);
-    void prepareAction(PublicNavigation action, FailureRoute &failure);
-    void prepareAction(CompactMapAction action, FailureRoute &failure);
-    void prepareAction(ExpandedMapAction action, FailureRoute &failure);
-    void prepareAction(LanNodePassword action, FailureRoute &failure);
-    void prepareAction(const LinkRequest &action, FailureRoute &failure);
-    void prepareAction(DialCompletion action, FailureRoute &failure);
+    void handleAction(Entry entry, FailureRoute &failure);
+    void handleAction(GatewayAction action, FailureRoute &failure);
+    void handleAction(PublicNavigation action, FailureRoute &failure);
+    void handleAction(CompactMapAction action, FailureRoute &failure);
+    void handleAction(ExpandedMapAction action, FailureRoute &failure);
+    void handleAction(LanNodePassword action, FailureRoute &failure);
+    void handleAction(const LinkRequest &action, FailureRoute &failure);
+    void handleAction(DialCompletion action, FailureRoute &failure);
     void changeMapVisibility(bool expanded);
-    void prepareAction(CompanyContactPage::Request action, FailureRoute &failure);
-    void prepareAction(PublicServiceNavigation action, FailureRoute &failure);
-    void prepareAction(const LocalNavigation &, FailureRoute &) {}
-    void prepareAction(const PasswordSubmission &action, FailureRoute &failure);
-    void prepareAction(VoiceAccess action, FailureRoute &failure);
-    void prepareAction(HighSecurityPage::Request action, FailureRoute &failure);
-    void prepareAction(AccountRegistrationPage::Request action, FailureRoute &failure);
-    void prepareAction(RemotePageRequest action, FailureRoute &failure);
-    void prepareAction(const AgentRegistration &credentials, FailureRoute &failure);
-    void prepareAction(RemoteOperation operation, FailureRoute &failure);
-    void prepareAction(RemoteMenuReturn action, FailureRoute &failure);
-    void prepareAction(BankAction action, FailureRoute &failure);
-    void prepareAction(const FinancialAccountReference &account, FailureRoute &failure);
+    void handleAction(CompanyContactPage::Request action, FailureRoute &failure);
+    void handleAction(PublicServiceNavigation action, FailureRoute &failure);
+    void handleAction(const LocalNavigation &action, FailureRoute &failure);
+    void handleAction(const PasswordSubmission &action, FailureRoute &failure);
+    void handleAction(VoiceAccess action, FailureRoute &failure);
+    void handleAction(HighSecurityPage::Request action, FailureRoute &failure);
+    void handleAction(AccountRegistrationPage::Request action, FailureRoute &failure);
+    void handleAction(RemotePageRequest action, FailureRoute &failure);
+    void handleAction(const AgentRegistration &credentials, FailureRoute &failure);
+    void handleAction(RemoteOperation operation, FailureRoute &failure);
+    void handleAction(RemoteMenuReturn action, FailureRoute &failure);
+    void handleAction(BankAction action, FailureRoute &failure);
+    void handleAction(const FinancialAccountReference &account, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation);
@@ -221,7 +217,7 @@ private:
         CatalogSelection body;
     };
     DialogText prepareDialogText(std::string_view key) const;
-    void stageMessage(std::string_view key);
+    void showNavigationMessage(std::string_view key, MessageOwner owner = MessageOwner::Desktop);
     Disconnection prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
                            std::optional<SessionConnectionChange> prepared = {});
     void disconnect(std::optional<SessionConnectionChange> prepared = {});
@@ -305,9 +301,7 @@ private:
     void publishMail(PreparedSessionCommand &change);
     void updateGateway(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
-    void installEffect(std::uint32_t now);
     void installMap(bool expanded);
-    void publishLocalNavigation(const LocalNavigation &navigation, std::uint32_t now);
     void installLocal(HudAction pane);
     void toggleSoftware(std::uint32_t now);
     std::vector<std::shared_ptr<Button>> localRegistrations() const;
@@ -354,7 +348,6 @@ private:
     std::uint32_t _now = 0;
     TaskClock _taskClock;
     const SessionState *_candidate = nullptr;
-    Effect _effect = Effect::None;
     ButtonManager _buttons;
     MessageBox _messages;
     std::unique_ptr<PublicServicePage> _lanNavigation;
@@ -452,7 +445,6 @@ private:
     std::unique_ptr<DesktopDialler> _dialler;
     std::string _dialTarget;
     bool _finishingDial = false;
-    MessageOwner _messageOwner = MessageOwner::Desktop;
     bool _expandedActive = false;
     SoundCommandQueue _sounds;
     bool _reconnectRecoveredGateway = false;
@@ -505,7 +497,6 @@ private:
     ButtonBackgrounds _gatewayBackgrounds;
     TooltipView _tooltips;
     MessageBoxView _messageView;
-    std::optional<DialogText> _staged;
     std::optional<std::string> _error;
 };
 } // namespace HackerElite
