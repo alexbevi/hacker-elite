@@ -62,10 +62,10 @@ Commit checks the session revision, connection state and both routes before
 swapping the edited route. Saving a route while connected leaves the live
 connection and its access grants intact.
 
-[Scheduled dispatch](src/game/session_security.cpp) borrows the session's rules
+[Scheduled dispatch](src/game/scheduled_world_dispatch.cpp) borrows the session's rules
 and detaches the candidate's queue while it evaluates due events. It restores
 the queue and validates the candidate before returning effects. Opening and
-live updates use the same dispatcher.
+live updates use the same dispatcher. The module also seeds the opening schedule.
 
 [World updates](src/game/session_world_updates.h) keep one prepared proposal
 with a session revision and sequence. Desktop borrows its preview for
