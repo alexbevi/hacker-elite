@@ -223,6 +223,10 @@ struct PublicServicePage::State {
                 y <= mapArea.y - nodeHeight || y >= mapArea.y + mapArea.h) return {};
             return {static_cast<int>(x), static_cast<int>(y), nodeWidth, nodeHeight};
         }
+        void updatePreview(const IcuData &data, const FontSet &fonts, std::uint32_t now, bool reference);
+        void draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds, RemoteTextPainter &painter,
+                  const ButtonManager &buttons, std::optional<std::uint32_t> administratorNode,
+                  const RemoteText *status) const;
         void reset() {
             current = selected = inspected = root;
             preview.reset();
@@ -854,17 +858,6 @@ struct PublicServicePage::State {
         auto &[scaleCaption, scaleButton] = lan->commands[LanView::Scale];
         scaleButton->caption = lan->fullSize ? lan->fitMap.text : scaleCaption.text;
     }
-    void updateLanPreview() {
-        if (!lan || !lan->preview || !lan->preview->reveal.active()) return;
-        auto &preview = *lan->preview;
-        preview.reveal.update(now);
-        if (preview.reveal.text() == lan->detailLabel->caption) return;
-        auto description = preview.description;
-        description.message.text = preview.reveal.text();
-        preview.visible = prepareRemoteText(shared.data, shared.assets->fonts, description,
-                                            RemoteTextStyle::ClippedBody, LanView::detailArea, reference);
-        lan->detailLabel->caption = preview.visible->text;
-    }
     void refreshLan() {
         if (!lan) return;
         syncLanPursuitLabel();
@@ -1378,133 +1371,151 @@ struct PublicServicePage::State {
         syncLanPage();
     }
     void drawLan() {
-        if (!lan->open) return;
-        const auto &pursuit = session.lanPursuit();
-        const auto panel = lan->overlay->bounds;
-        const auto &mapClip = lan->fullSize ? LanView::mapArea : panel;
-        const SDL_FRect wireClip{float(mapClip.x), float(mapClip.y), float(mapClip.w), float(mapClip.h)};
-        check(SDL_SetRenderClipRect(&renderer, &panel));
-        backgrounds.panel(panel);
-        if (const auto *status = lanPursuitStatus()) {
-            check(SDL_SetRenderClipRect(&renderer, &status->bounds));
-            painter.draw(*status);
-        }
-        check(SDL_SetRenderClipRect(&renderer, &mapClip));
-        const auto &nodes = lan->nodes;
-        const auto &path = lan->path;
-        const auto administratorStep = pursuit.administrator ? std::ranges::find(path, *pursuit.administrator) : path.end();
-        constexpr SDL_Color administratorColor{225, 75, 59, 255};
-        for (const auto &link : lan->topology.links) {
-            if (link.visibility == 0) continue;
-            const auto findControl = [&](std::uint32_t id) {
-                return std::ranges::find(nodes, id, [](const auto &node) { return node.node->id; });
-            };
-            const auto from = findControl(link.from), to = findControl(link.to);
-            const auto endpoint = [&](const LanView::NodeControl &node, bool first) {
-                const auto [x, y] = lan->fullSize ? lan->nodePosition(*node.node) :
-                    std::pair<std::int64_t, std::int64_t>{node.known.bounds.x, node.known.bounds.y};
-                if (link.anchors) {
-                    const auto &offset = first ? link.anchors->from : link.anchors->to;
-                    return SDL_FPoint{float(x + double(LanView::nodeWidth) * offset.x),
-                                      float(y + double(LanView::nodeHeight) * offset.y)};
-                }
-                return SDL_FPoint{float(x + LanView::nodeWidth / 2),
-                                  float(y + (link.visibility < 3 ? LanView::nodeHeight : LanView::nodeHeight / 2))};
-            };
-            const auto marker = [&](SDL_FPoint point) {
-                const SDL_FRect square{point.x - 2, point.y - 2, 4, 4};
-                if (SDL_HasRectIntersectionFloat(&wireClip, &square))
-                    check(SDL_RenderFillRect(&renderer, &square));
-            };
-            if (link.visibility < 3) {
-                const bool first = link.visibility == 1;
-                const auto origin = first ? from : to;
-                if (origin == nodes.end()) continue;
-                check(SDL_SetRenderDrawColor(&renderer, 116, 128, 138, 255));
-                marker(endpoint(*origin, first));
-                continue;
-            }
-            if (from == nodes.end() || to == nodes.end()) continue;
-            const auto a = endpoint(*from, true), b = endpoint(*to, false);
-            const auto fromStep = std::ranges::find(path, link.from);
-            const auto toStep = std::ranges::find(path, link.to);
-            const bool staged = fromStep != path.end() && toStep != path.end() &&
-                (fromStep + 1 == toStep || toStep + 1 == fromStep);
-            if (staged && administratorStep != path.end() && administratorStep >= std::max(fromStep, toStep))
-                check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
-                                             administratorColor.b, administratorColor.a));
-            else if (staged)
-                check(SDL_SetRenderDrawColor(&renderer, 92, 211, 148, 255));
-            else
-                check(SDL_SetRenderDrawColor(&renderer, 123, 148, 159, 255));
-            if (link.anchors) {
-                marker(a);
-                marker(b);
-            }
-            auto start = a, end = b;
-            if (!lan->fullSize ||
-                SDL_GetRectAndLineIntersectionFloat(&wireClip, &start.x, &start.y, &end.x, &end.y))
-                check(SDL_RenderLine(&renderer, start.x, start.y, end.x, end.y));
-        }
-        const auto &inspected = *lan->topology.find(lan->inspected);
-        const auto &guards = inspected.mainServerGuards;
-        const auto authLock = inspected.authentication ? inspected.authentication->locks.front() : std::nullopt;
-        const auto controlsLock = [&](const auto &controller) {
-            return controller && std::ranges::find(controller->locks, inspected.id) != controller->locks.end();
-        };
-        for (const auto &node : nodes) {
-            const auto visibility = lan->visibility(*node.node);
-            const bool controller = inspected.lock &&
-                (controlsLock(node.node->authentication) || controlsLock(node.node->isolationBridge));
-            const auto id = node.node->id;
-            const bool guard = guards && std::ranges::find(*guards, id) != guards->end();
-            const auto *bridgeLabel = node.bridgeLabel(inspected.isolationBridge);
-            const bool related = controller || guard || authLock == id || bridgeLabel;
-            const bool subnet = std::ranges::find(inspected.validSubnets, id) != inspected.validSubnets.end();
-            if (!visibility && !related && !subnet) continue;
-            const auto bounds = lan->nodeBounds(node);
-            SDL_Rect clip;
-            if (!SDL_GetRectIntersection(&bounds, &mapClip, &clip)) continue;
-            check(SDL_SetRenderClipRect(&renderer, &clip));
-            const auto drawLabel = [&](const RemoteText &label) {
-                if (lan->fullSize) painter.draw(positioned(label, bounds), 255, &clip);
-                else painter.draw(label);
-            };
-            if (visibility) {
-                const auto style = node.node->id == lan->selected ? ButtonState::Pressed :
-                                   lan->inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
-                backgrounds.button(bounds, style);
-                if (!bridgeLabel) drawLabel(visibility == 2 ? node.known : node.unknown);
-            }
-            if (bridgeLabel) drawLabel(*bridgeLabel);
-            const bool administrator = visibility && pursuit.administrator == node.node->id;
-            if (administrator || related) {
-                if (administrator)
-                    check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
-                                                 administratorColor.b, administratorColor.a));
-                else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
-                const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-                check(SDL_RenderRect(&renderer, &marker));
-            }
-            if (subnet) {
-                check(SDL_SetRenderDrawColor(&renderer, 101, 200, 241, 255));
-                const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
-                check(SDL_RenderFillRect(&renderer, &underline));
-            }
-        }
-        if (lan->previewLabel->bounds.w) {
-            const auto node = std::ranges::find(nodes, lan->inspected, [](const auto &node) { return node.node->id; });
-            if (node != nodes.end()) painter.draw(node->preview);
-        }
-        if (lan->preview && lan->preview->visible) painter.draw(*lan->preview->visible);
-        for (const auto &[caption, button] : lan->commands) {
-            if (button->bounds.w == 0) continue;
-            check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
-            backgrounds.button(caption.bounds, buttons.state(button));
-            painter.draw(lan->fullSize && button == lan->commands[LanView::Scale].second ? lan->fitMap : caption);
-        }
+        if (lan->open)
+            lan->draw(renderer, backgrounds, painter, buttons, session.lanPursuit().administrator, lanPursuitStatus());
     }
 };
+void PublicServicePage::State::LanView::updatePreview(const IcuData &data, const FontSet &fonts,
+                                                         std::uint32_t now, bool reference) {
+    if (!preview || !preview->reveal.active())
+        return;
+    preview->reveal.update(now);
+    if (preview->reveal.text() == detailLabel->caption)
+        return;
+
+    auto description = preview->description;
+    description.message.text = preview->reveal.text();
+    preview->visible = prepareRemoteText(data, fonts, description, RemoteTextStyle::ClippedBody, detailArea, reference);
+    detailLabel->caption = preview->visible->text;
+}
+
+void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackgrounds &backgrounds,
+                                             RemoteTextPainter &painter, const ButtonManager &buttons,
+                                             std::optional<std::uint32_t> administratorNode,
+                                             const RemoteText *status) const {
+    const auto panel = overlay->bounds;
+    const auto &mapClip = fullSize ? LanView::mapArea : panel;
+    const SDL_FRect wireClip{float(mapClip.x), float(mapClip.y), float(mapClip.w), float(mapClip.h)};
+    check(SDL_SetRenderClipRect(&renderer, &panel));
+    backgrounds.panel(panel);
+    if (status) {
+        check(SDL_SetRenderClipRect(&renderer, &status->bounds));
+        painter.draw(*status);
+    }
+    check(SDL_SetRenderClipRect(&renderer, &mapClip));
+    const auto administratorStep = administratorNode ? std::ranges::find(path, *administratorNode) : path.end();
+    constexpr SDL_Color administratorColor{225, 75, 59, 255};
+    for (const auto &link : topology.links) {
+        if (link.visibility == 0) continue;
+        const auto findControl = [&](std::uint32_t id) {
+            return std::ranges::find(nodes, id, [](const auto &node) { return node.node->id; });
+        };
+        const auto from = findControl(link.from), to = findControl(link.to);
+        const auto endpoint = [&](const LanView::NodeControl &node, bool first) {
+            const auto [x, y] = fullSize ? nodePosition(*node.node) :
+                std::pair<std::int64_t, std::int64_t>{node.known.bounds.x, node.known.bounds.y};
+            if (link.anchors) {
+                const auto &offset = first ? link.anchors->from : link.anchors->to;
+                return SDL_FPoint{float(x + double(LanView::nodeWidth) * offset.x),
+                                  float(y + double(LanView::nodeHeight) * offset.y)};
+            }
+            return SDL_FPoint{float(x + LanView::nodeWidth / 2),
+                              float(y + (link.visibility < 3 ? LanView::nodeHeight : LanView::nodeHeight / 2))};
+        };
+        const auto marker = [&](SDL_FPoint point) {
+            const SDL_FRect square{point.x - 2, point.y - 2, 4, 4};
+            if (SDL_HasRectIntersectionFloat(&wireClip, &square))
+                check(SDL_RenderFillRect(&renderer, &square));
+        };
+        if (link.visibility < 3) {
+            const bool first = link.visibility == 1;
+            const auto origin = first ? from : to;
+            if (origin == nodes.end()) continue;
+            check(SDL_SetRenderDrawColor(&renderer, 116, 128, 138, 255));
+            marker(endpoint(*origin, first));
+            continue;
+        }
+        if (from == nodes.end() || to == nodes.end()) continue;
+        const auto a = endpoint(*from, true), b = endpoint(*to, false);
+        const auto fromStep = std::ranges::find(path, link.from);
+        const auto toStep = std::ranges::find(path, link.to);
+        const bool staged = fromStep != path.end() && toStep != path.end() &&
+            (fromStep + 1 == toStep || toStep + 1 == fromStep);
+        if (staged && administratorStep != path.end() && administratorStep >= std::max(fromStep, toStep))
+            check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
+                                         administratorColor.b, administratorColor.a));
+        else if (staged)
+            check(SDL_SetRenderDrawColor(&renderer, 92, 211, 148, 255));
+        else
+            check(SDL_SetRenderDrawColor(&renderer, 123, 148, 159, 255));
+        if (link.anchors) {
+            marker(a);
+            marker(b);
+        }
+        auto start = a, end = b;
+        if (!fullSize ||
+            SDL_GetRectAndLineIntersectionFloat(&wireClip, &start.x, &start.y, &end.x, &end.y))
+            check(SDL_RenderLine(&renderer, start.x, start.y, end.x, end.y));
+    }
+    const auto &inspectedNode = *topology.find(inspected);
+    const auto &guards = inspectedNode.mainServerGuards;
+    const auto authLock = inspectedNode.authentication ? inspectedNode.authentication->locks.front() : std::nullopt;
+    const auto controlsLock = [&](const auto &controller) {
+        return controller && std::ranges::find(controller->locks, inspectedNode.id) != controller->locks.end();
+    };
+    for (const auto &node : nodes) {
+        const auto level = visibility(*node.node);
+        const bool controller = inspectedNode.lock &&
+            (controlsLock(node.node->authentication) || controlsLock(node.node->isolationBridge));
+        const auto id = node.node->id;
+        const bool guard = guards && std::ranges::find(*guards, id) != guards->end();
+        const auto *bridgeLabel = node.bridgeLabel(inspectedNode.isolationBridge);
+        const bool related = controller || guard || authLock == id || bridgeLabel;
+        const bool subnet = std::ranges::find(inspectedNode.validSubnets, id) != inspectedNode.validSubnets.end();
+        if (!level && !related && !subnet) continue;
+        const auto bounds = nodeBounds(node);
+        SDL_Rect clip;
+        if (!SDL_GetRectIntersection(&bounds, &mapClip, &clip)) continue;
+        check(SDL_SetRenderClipRect(&renderer, &clip));
+        const auto drawLabel = [&](const RemoteText &label) {
+            if (fullSize) painter.draw(positioned(label, bounds), 255, &clip);
+            else painter.draw(label);
+        };
+        if (level) {
+            const auto style = node.node->id == selected ? ButtonState::Pressed :
+                               inPath(node.node->id) ? ButtonState::Highlighted : ButtonState::Normal;
+            backgrounds.button(bounds, style);
+            if (!bridgeLabel) drawLabel(level == 2 ? node.known : node.unknown);
+        }
+        if (bridgeLabel) drawLabel(*bridgeLabel);
+        const bool administrator = level && administratorNode == node.node->id;
+        if (administrator || related) {
+            if (administrator)
+                check(SDL_SetRenderDrawColor(&renderer, administratorColor.r, administratorColor.g,
+                                             administratorColor.b, administratorColor.a));
+            else check(SDL_SetRenderDrawColor(&renderer, 245, 177, 66, 255));
+            const SDL_FRect marker{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+            check(SDL_RenderRect(&renderer, &marker));
+        }
+        if (subnet) {
+            check(SDL_SetRenderDrawColor(&renderer, 101, 200, 241, 255));
+            const SDL_FRect underline{float(bounds.x + 4), float(bounds.y + bounds.h - 4), float(bounds.w - 8), 2};
+            check(SDL_RenderFillRect(&renderer, &underline));
+        }
+    }
+    if (previewLabel->bounds.w) {
+        const auto node = std::ranges::find(nodes, inspected, [](const auto &node) { return node.node->id; });
+        if (node != nodes.end()) painter.draw(node->preview);
+    }
+    if (preview && preview->visible) painter.draw(*preview->visible);
+    for (const auto &[caption, button] : commands) {
+        if (button->bounds.w == 0) continue;
+        check(SDL_SetRenderClipRect(&renderer, &caption.bounds));
+        backgrounds.button(caption.bounds, buttons.state(button));
+        painter.draw(fullSize && button == commands[LanView::Scale].second ? fitMap : caption);
+    }
+}
+
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
     std::optional<TopicAccess> topicAccess)
@@ -1627,7 +1638,8 @@ void PublicServicePage::update(std::uint32_t now) {
             return;
         }
         s.refreshLan();
-        s.updateLanPreview();
+        if (s.lan)
+            s.lan->updatePreview(s.shared.data, s.shared.assets->fonts, now, s.reference);
         if (auto *page = s.nodeStatusPage(); page && !s.lan->parked && page->reveal && page->reveal->active()) {
             page->reveal->update(now);
             s.updateStatusBody(*page);
