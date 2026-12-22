@@ -256,14 +256,7 @@ Desktop::~Desktop() {
     _software.reset();
     _dialler.reset();
     _layout.reset();
-    retireMemory();
-    retireStatus();
-    _composer.reset();
-    _mail.reset(); _mission.reset();
-    _hardwareView.reset();
-    _hardware.reset();
-    _financeView.reset();
-    _finance.reset();
+    _localPane.reset();
     _remotePage.reset();
     _lanNavigation.reset();
 }
@@ -1177,11 +1170,12 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
 void Desktop::handleAction(const FinancialAccountReference &account, FailureRoute &) {
     const auto &current = _session->state()->account;
     if (account.bank != current.bank || account.number != current.number) {
-        if (!_finance || !_financeView)
+        const auto *finance = _localPane.pair<FinanceLocalPane>();
+        if (!finance)
             throw std::logic_error("Finance selection is missing");
         auto change = _session->prepareCurrentAccount(account);
         prepareNavigationPublication();
-        _financeView->preflight(*_finance, change.state());
+        finance->view->preflight(*finance->controller, change.state());
         _session->commitSecurity(change);
     } else if (accountAvailable()) {
         startAccountDial();
@@ -1402,7 +1396,7 @@ void Desktop::installMap(bool expanded) {
         return;
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
     if (expanded) {
-        const auto local = localRegistrations();
+        const auto local = _localPane.registrations();
         removed.insert(removed.end(), local.begin(), local.end());
     }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -2898,47 +2892,49 @@ void Desktop::updateDialler(std::uint32_t now) {
         _dialMode = DialMode::Map;
     }
 }
-void Desktop::retireMemory() {
-    if (_memory)
-        _memoryState = _memory->viewState();
-    _memory.reset();
+void Desktop::ActiveLocalPane::reset() { _pane.emplace<std::monostate>(); }
+std::vector<std::shared_ptr<Button>> Desktop::ActiveLocalPane::registrations() const {
+    return std::visit([](const auto &pane) -> std::vector<std::shared_ptr<Button>> {
+        if constexpr (requires { pane.registrations(); })
+            return pane.registrations();
+        else if constexpr (std::is_same_v<std::decay_t<decltype(pane)>, std::unique_ptr<ConnectionAnalysisPane>>) {
+            const auto controls = pane->registrations();
+            return {controls.begin(), controls.end()};
+        } else if constexpr (requires { pane->registrations(); })
+            return pane->registrations();
+        else
+            return {};
+    }, _pane);
 }
-void Desktop::retireStatus() {
-    _statusView.reset();
-    _status.reset();
+void Desktop::ActiveLocalPane::draw() {
+    std::visit([](const auto &pane) {
+        if constexpr (requires { pane.draw(); })
+            pane.draw();
+        else if constexpr (requires { pane->draw(); })
+            pane->draw();
+    }, _pane);
 }
-std::vector<std::shared_ptr<Button>> Desktop::localRegistrations() const {
-    if (_analysis) {
-        const auto controls = _analysis->registrations();
-        return {controls.begin(), controls.end()};
-    }
-    if (_finance) return _finance->registrations();
-    if (_hardware) return _hardware->registrations();
-    if (_memory) return _memory->registrations();
-    if (_status) return _status->registrations();
-    if (_composer) return _composer->registrations();
-    if (_mail) return _mail->registrations();
-    if (_mission) return _mission->registrations();
-    return {};
+bool Desktop::ActiveLocalPane::animating() const {
+    return std::visit([](const auto &pane) {
+        if constexpr (requires { pane->animating(); })
+            return pane->animating();
+        else
+            return false;
+    }, _pane);
 }
 void Desktop::retireLocal() {
-    retireComposer();
-    retireMemory();
-    retireStatus();
-    _mail.reset();
-    _mission.reset();
-    _hardwareView.reset();
-    _hardware.reset();
-    _financeView.reset();
-    _finance.reset();
-    _analysis.reset();
+    if (auto *compose = composer())
+        compose->storeState();
+    if (const auto *memory = memoryPane())
+        _memoryState = memory->viewState();
+    _localPane.reset();
 }
 void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &) {
     const auto now = _now;
     const auto *toolbar = std::get_if<HudAction>(&navigation);
     const auto *layout = std::get_if<LayoutAction>(&navigation);
     const auto *notification = std::get_if<NotificationRequest>(&navigation);
-    const bool closePane = (toolbar && (*toolbar == HudAction::None || (*toolbar == HudAction::SendMail && _composer))) ||
+    const bool closePane = (toolbar && (*toolbar == HudAction::None || (*toolbar == HudAction::SendMail && composer()))) ||
                            (notification && notification->close);
     const bool changeLayout = layout && (*layout == LayoutAction::Close || !_layout);
     if (notification && !notification->close && !_notifications->current(notification->entry)) {
@@ -2987,7 +2983,7 @@ void Desktop::installLocal(HudAction pane) {
     if (pane == HudAction::None) {
         retireLocal();
     } else {
-        const auto controls = localRegistrations();
+        const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
         if (pane == HudAction::ConnectionAnalysis) {
             if (!ownsConnectionAnalysis(*_session->state()))
@@ -2995,7 +2991,7 @@ void Desktop::installLocal(HudAction pane) {
             auto next = std::make_unique<ConnectionAnalysisPane>(*_renderer, *_shared, _buttons, _messages, *_session, _now);
             next->draw();
             retireLocal();
-            _analysis = std::move(next);
+            _localPane.install(std::move(next));
         } else if (pane == HudAction::Status) {
             auto next =
                 std::make_unique<StatusPane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
@@ -3003,16 +2999,15 @@ void Desktop::installLocal(HudAction pane) {
             auto view = std::make_unique<StatusPaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*next);
             retireLocal();
-            _status = std::move(next);
-            _statusView = std::move(view);
+            _localPane.install(StatusLocalPane{std::move(next), std::move(view)});
         } else if (pane == HudAction::Memory) {
             auto next = std::make_unique<MemoryPane>(
                 *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                 _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
-                _memory ? _memory->viewState() : _memoryState, _now, _shared->localized);
+                memoryPane() ? memoryPane()->viewState() : _memoryState, _now, _shared->localized);
             next->draw();
             retireLocal();
-            _memory = std::move(next);
+            _localPane.install(std::move(next));
         } else if (pane == HudAction::Hardware) {
             if (!_session->state()->gateway.snapshot && _gatewayDefinitions.entries().empty())
                 _gatewayDefinitions.load(*_shared->resources);
@@ -3025,8 +3020,7 @@ void Desktop::installLocal(HudAction pane) {
             auto view = std::make_unique<HardwarePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*next);
             retireLocal();
-            _hardware = std::move(next);
-            _hardwareView = std::move(view);
+            _localPane.install(HardwareLocalPane{std::move(next), std::move(view)});
         } else if (pane == HudAction::Finance) {
             auto next =
                 std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
@@ -3034,8 +3028,7 @@ void Desktop::installLocal(HudAction pane) {
             auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*next);
             retireLocal();
-            _finance = std::move(next);
-            _financeView = std::move(view);
+            _localPane.install(FinanceLocalPane{std::move(next), std::move(view)});
         } else {
             throw std::logic_error("Unsupported local pane");
         }
@@ -3049,14 +3042,14 @@ void Desktop::installLocal(HudAction pane) {
 void Desktop::installMail(NotificationIdentity entry) {
     if (!_notifications->current(entry) || entry.kind != NotificationKind::Message)
         throw std::runtime_error("Mail notification no longer matches its message");
-    const auto old = localRegistrations();
+    const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailReader>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         entry, _now, _shared->localized);
     next->draw();
     retireLocal();
-    _mail = std::move(next);
+    _localPane.install(std::move(next));
     _toolbar->setSelection(HudAction::None);
     _notifications->setSelection(entry);
     replacement.commit();
@@ -3064,53 +3057,49 @@ void Desktop::installMail(NotificationIdentity entry) {
 void Desktop::installMission(NotificationIdentity entry) {
     if (!_notifications->current(entry) || entry.kind != NotificationKind::Mission)
         throw std::runtime_error("Mission notification no longer matches its entry");
-    const auto old = localRegistrations();
+    const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MissionPane>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         entry, _now, _shared->localized);
     next->draw();
     retireLocal();
-    _mission = std::move(next);
+    _localPane.install(std::move(next));
     _toolbar->setSelection(HudAction::None);
     _notifications->setSelection(entry);
     replacement.commit();
 }
-void Desktop::storeState() { if (live() && _composer) _composer->storeState(); }
+void Desktop::storeState() { if (live() && composer()) composer()->storeState(); }
 SessionState Desktop::quicksaveSnapshot() const {
     if (!live() || _session->state()->obituary)
         throw std::logic_error("Quicksave requires an active agent");
     auto snapshot = *_session->state();
-    if (_composer) snapshot.draft = _composer->draft();
+    if (composer()) snapshot.draft = composer()->draft();
     return snapshot;
 }
 void Desktop::setQuicksaves(const QuicksaveSlots &slots) { _quicksaves.setSlots(slots); }
 std::optional<unsigned> Desktop::takeQuicksaveRequest() { return _quicksaves.takeRequest(); }
-void Desktop::retireComposer() {
-    if (_composer) _composer->storeState();
-    _composer.reset();
-}
 void Desktop::installComposer(const MailReplyRequest *reply) {
     if (reply) {
         const auto &entry = reply->entry;
         const auto &state = *_session->state();
         const bool current = entry.kind == NotificationKind::Message
-            ? _mail && _mail->entry() == entry && entry.index < state.messages.size() &&
+            ? mailPane() && mailPane()->entry() == entry && entry.index < state.messages.size() &&
                 state.messages[entry.index].id == entry.id
-            : _mission && _mission->entry() == entry && entry.index < state.missions.size() &&
+            : missionPane() && missionPane()->entry() == entry && entry.index < state.missions.size() &&
                 state.missions[entry.index].id == entry.id;
         if (!current)
             throw std::runtime_error("Reply no longer matches its captured notification");
     }
-    const auto old = localRegistrations();
+    const auto old = _localPane.registrations();
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailComposer>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
-        _composer ? _composer->draft() : _session->state()->draft, _now, _shared->localized, ScriptCancellation{},
+        composer() ? composer()->draft() : _session->state()->draft, _now, _shared->localized, ScriptCancellation{},
         reply ? &reply->fields : nullptr);
     next->draw();
     retireLocal();
-    _composer = std::move(next);
+    _localPane.install(std::move(next));
     _toolbar->setSelection(HudAction::SendMail); _notifications->setSelection({});
     replacement.commit();
 }
@@ -3132,7 +3121,7 @@ void Desktop::installLayout(bool open) {
     if (!definition)
         throw std::runtime_error("Selected gateway definition is missing");
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
-    const auto local = localRegistrations();
+    const auto local = _localPane.registrations();
     removed.insert(removed.end(), local.begin(), local.end());
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
@@ -3286,8 +3275,8 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
         else _session->commitConnection(*disconnect.change);
     };
     const auto &candidate = disconnect.candidate;
-    if (_memory && _session->state()->gateway.files != candidate.gateway.files)
-        _memory->publishWorld(candidate, publish);
+    if (memoryPane() && _session->state()->gateway.files != candidate.gateway.files)
+        memoryPane()->publishWorld(candidate, publish);
     else
         publish();
     _header->publishLocation(std::move(disconnect.location));
@@ -3563,7 +3552,7 @@ void Desktop::consume(std::uint32_t now) {
         _logoff = true;
     if (auto action = _toolbar->takeRequest())
         request(LocalNavigation{*action}, now);
-    if (_analysis && _analysis->takeCloseRequest())
+    if (analysisPane() && analysisPane()->takeCloseRequest())
         request(LocalNavigation{HudAction::None}, now);
     if (auto notification = _notifications->takeRequest(); notification && live()) {
         const auto &state = *_session->state();
@@ -3594,10 +3583,10 @@ void Desktop::consume(std::uint32_t now) {
         else if (account->takeMenuRequest())
             request(BankAction::ReturnToMenu, now);
     }
-    if (_finance) {
-        if (auto error = _finance->takeError())
+    if (auto *finance = financePane()) {
+        if (auto error = finance->takeError())
             record("desktop.finance", *error);
-        if (auto action = _finance->takeRequest()) {
+        if (auto action = finance->takeRequest()) {
             if (action->action == FinanceAction::Close)
                 request(LocalNavigation{HudAction::None}, now);
             else if (action->account)
@@ -3610,50 +3599,50 @@ void Desktop::consume(std::uint32_t now) {
         if (_layout->takeCloseRequest())
             request(LocalNavigation{LayoutAction::Close}, now);
     }
-    if (_composer) {
-        if (auto error = _composer->takeError()) record("desktop.compose", *error);
+    if (auto *compose = composer()) {
+        if (auto error = compose->takeError()) record("desktop.compose", *error);
         if (!_messages.visible()) {
-            if (auto draft = _composer->takeSendRequest())
+            if (auto draft = compose->takeSendRequest())
                 sendMail(std::move(*draft));
-            else if (_composer->takeCloseRequest())
+            else if (compose->takeCloseRequest())
                 request(LocalNavigation{HudAction::None}, now);
         }
     }
-    if (_mail) {
-        if (auto error = _mail->takeError()) record("desktop.mail", *error);
+    if (auto *mail = mailPane()) {
+        if (auto error = mail->takeError()) record("desktop.mail", *error);
         if (!_messages.visible()) {
-            if (auto reply = _mail->takeReplyRequest())
+            if (auto reply = mail->takeReplyRequest())
                 request(LocalNavigation{std::move(*reply)}, now);
-            else if (_mail->takeCloseRequest())
+            else if (mail->takeCloseRequest())
                 request(LocalNavigation{HudAction::None}, now);
         }
     }
-    if (_mission) {
-        if (auto error = _mission->takeError()) record("desktop.mission", *error);
+    if (auto *mission = missionPane()) {
+        if (auto error = mission->takeError()) record("desktop.mission", *error);
         if (!_messages.visible()) {
-            if (auto entry = _mission->takeAbandonRequest()) abandonMission(*entry);
-            else if (auto reply = _mission->takeReplyRequest())
+            if (auto entry = mission->takeAbandonRequest()) abandonMission(*entry);
+            else if (auto reply = mission->takeReplyRequest())
                 request(LocalNavigation{std::move(*reply)}, now);
-            else if (_mission->takeCloseRequest())
+            else if (mission->takeCloseRequest())
                 request(LocalNavigation{HudAction::None}, now);
         }
     }
-    if (_status) {
-        if (auto error = _status->takeError())
+    if (auto *status = statusPane()) {
+        if (auto error = status->takeError())
             record("desktop.status", *error);
-        if (_status->takeCloseRequest())
+        if (status->takeCloseRequest())
             request(LocalNavigation{HudAction::None}, now);
     }
-    if (_memory) {
-        if (auto error = _memory->takeError())
+    if (auto *memory = memoryPane()) {
+        if (auto error = memory->takeError())
             record("desktop.memory", *error);
-        if (_memory->takeCloseRequest())
+        if (memory->takeCloseRequest())
             request(LocalNavigation{HudAction::None}, now);
     }
-    if (_hardware) {
-        if (auto error = _hardware->takeError())
+    if (auto *hardware = hardwarePane()) {
+        if (auto error = hardware->takeError())
             record("desktop.hardware", *error);
-        if (auto action = _hardware->takeRequest()) {
+        if (auto action = hardware->takeRequest()) {
             if (*action == HardwareAction::Close)
                 request(LocalNavigation{HudAction::None}, now);
             else
@@ -3716,21 +3705,21 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _expanded->setEventTime(now);
     if (auto *links = linksPage())
         links->setEventTime(now);
-    if (_finance)
-        _finance->setEventTime(now);
-    if (_hardware)
-        _hardware->setEventTime(now);
-    if (_status)
-        _status->setEventTime(now);
-    if (_mail) { _mail->setEventTime(now); _mail->event(event); }
-    if (_mission) { _mission->setEventTime(now); _mission->event(event); }
+    if (financePane())
+        financePane()->setEventTime(now);
+    if (hardwarePane())
+        hardwarePane()->setEventTime(now);
+    if (statusPane())
+        statusPane()->setEventTime(now);
+    if (mailPane()) { mailPane()->setEventTime(now); mailPane()->event(event); }
+    if (missionPane()) { missionPane()->setEventTime(now); missionPane()->event(event); }
     if (_software) {
         _software->setEventTime(now);
         _software->event(event, now);
     }
-    if (_memory) {
-        _memory->setEventTime(now);
-        _memory->event(event);
+    if (auto *memory = memoryPane()) {
+        memory->setEventTime(now);
+        memory->event(event);
     }
     if (_layout)
         _layout->setEventTime(now);
@@ -3773,9 +3762,9 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
-    if (_composer) {
-        _composer->setEventTime(now);
-        if (!enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
+    if (auto *compose = composer()) {
+        compose->setEventTime(now);
+        if (!enter && compose->event(event)) { consume(now); serviceErrors(now); return; }
     }
     if (auto *account = bankAccount(); event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
         account && !_messages.visible()) {
@@ -3809,7 +3798,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (auto *password = _remotePage.get<PasswordScreenPage>(); password && password->event(event, now)) {
         consume(now);serviceErrors(now);serviceTasks(now);return;
     }
-    if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
+    if (composer() && enter && composer()->event(event)) { consume(now); serviceErrors(now); return; }
     if (auto *links = linksPage())
         links->event(event, now);
     else if (auto *menu = computer())
@@ -3825,7 +3814,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     else
         _buttons.event(*_renderer, event);
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
-    if (_composer) _composer->synchronizeInput();
+    if (composer()) composer()->synchronizeInput();
     consume(now);
     serviceRevelationRelease();
     serviceErrors(now);
@@ -3851,29 +3840,29 @@ void Desktop::update(std::uint32_t now) {
         _map->update(now);
     if (_software)
         _software->update(now);
-    if (_finance && _session->state()->speed)
-        _finance->update(now);
-    if (_hardware)
-        _hardware->update(now);
-    if (_status)
-        _status->update(now);
-    if (_analysis) {
+    if (financePane() && _session->state()->speed)
+        financePane()->update(now);
+    if (hardwarePane())
+        hardwarePane()->update(now);
+    if (statusPane())
+        statusPane()->update(now);
+    if (auto *analysis = analysisPane()) {
         try {
-            _analysis->update(*_session, now);
+            analysis->update(*_session, now);
         } catch (const std::exception &error) {
-            _analysis.reset();
+            _localPane.reset();
             _toolbar->setSelection(HudAction::None);
             record("desktop.connection-analysis", error.what());
         }
     }
-    if (_mail)
-        _mail->update(now);
-    if (_mission)
-        _mission->update(now);
-    if (_composer)
-        _composer->update(now);
-    if (_memory && _session->state()->speed)
-        _memory->update(now);
+    if (mailPane())
+        mailPane()->update(now);
+    if (missionPane())
+        missionPane()->update(now);
+    if (composer())
+        composer()->update(now);
+    if (memoryPane() && _session->state()->speed)
+        memoryPane()->update(now);
     if (auto *links = linksPage(); links && _session->state()->speed)
         links->update(now);
     if (auto *page = publicPage())
@@ -3979,10 +3968,12 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
         notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
         _notificationView->preflight(*notifications);
     }
-    if (_finance && (before.account != after.account || before.financial != after.financial))
-        _financeView->preflight(*_finance, after);
-    if (_status && (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
-        _statusView->preflight(*_status, after);
+    if (const auto *finance = _localPane.pair<FinanceLocalPane>();
+        finance && (before.account != after.account || before.financial != after.financial))
+        finance->view->preflight(*finance->controller, after);
+    if (const auto *status = _localPane.pair<StatusLocalPane>();
+        status && (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
+        status->view->preflight(*status->controller, after);
     return notifications;
 }
 void Desktop::publishMail(PreparedSessionCommand &change) {
@@ -3991,16 +3982,16 @@ void Desktop::publishMail(PreparedSessionCommand &change) {
     if (notifications) _notifications->publishChange(*notifications);
 }
 void Desktop::abandonMission(NotificationIdentity entry) {
-    if (!_mission || _mission->entry() != entry || !live() || _messages.visible()) return;
+    if (!missionPane() || missionPane()->entry() != entry || !live() || _messages.visible()) return;
     if (!_notifications->current(entry)) { request(LocalNavigation{HudAction::None}, _now); return; }
     try {
         auto change = prepareSessionCommand(*_session, AbandonSessionMission{entry.id});
-        const auto removed = _mission->registrations();
+        const auto removed = missionPane()->registrations();
         ButtonManager::Replacement retirement(_buttons, removed);
         _sounds.stage(PlaySound{"sounds/close.wav", .25f});
         _sounds.preparePublication();
         publishMail(change);
-        _mission.reset();
+        _localPane.reset();
         _notifications->setSelection({});
         retirement.commit();
         _sounds.publish();
@@ -4011,15 +4002,15 @@ void Desktop::abandonMission(NotificationIdentity entry) {
     }
 }
 void Desktop::sendMail(SessionDraft draft) {
-    if (!_composer || !live() || _messages.visible()) return;
+    if (!composer() || !live() || _messages.visible()) return;
     try {
         auto change = prepareSessionCommand(*_session, SendSessionMail{std::move(draft), _shared->locale});
-        const auto removed = _composer->registrations();
+        const auto removed = composer()->registrations();
         ButtonManager::Replacement retirement(_buttons, removed);
         publishMail(change);
         // The accepted candidate already cleared the draft. Ordinary pane
         // retirement would store the old visible fields over that result.
-        _composer.reset();
+        _localPane.reset();
         _toolbar->setSelection(HudAction::None);
         _notifications->setSelection({});
         retirement.commit();
@@ -4124,8 +4115,8 @@ void Desktop::serviceSecurity() {
                         logs->publishWorld(*after, publish);
                     else publish();
                 };
-                if (change.dispatchesWorld() && _memory && _session->state()->gateway.files != after->gateway.files)
-                    _memory->publishWorld(*after, remote);
+                if (change.dispatchesWorld() && memoryPane() && _session->state()->gateway.files != after->gateway.files)
+                    memoryPane()->publishWorld(*after, remote);
                 else remote();
             }
             if (notifications) _notifications->publishChange(*notifications);
@@ -4242,7 +4233,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::needsRedrawOnTimeout() const {
-    return !live() || _session->state()->connected || _hardware || _status || !_taskWindows.empty() || animating();
+    return !live() || _session->state()->connected || hardwarePane() || statusPane() || !_taskWindows.empty() || animating();
 }
 bool Desktop::animating() const {
     return live() &&
@@ -4254,9 +4245,8 @@ bool Desktop::animating() const {
             std::ranges::any_of(_taskWindows.ofType<ProgressToolWindow>(), [](const auto *view) { return view->animating(); }) ||
             std::ranges::any_of(_taskWindows.ofType<DecypherWindow>(), [](const auto *view) { return view->animating(); }) ||
             std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) { return view->animating(); }) ||
-            (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
-            (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
-            (_software && _software->animating()) || (_analysis && _analysis->animating()) || _toolbar->animating() || _notifications->animating() ||
+            (_expandedActive && _expanded->animating()) || _localPane.animating() ||
+            (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             _remotePage.animating() ||
             (_lanNavigation && _lanNavigation->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -4309,22 +4299,7 @@ void Desktop::draw() {
     }
     if (_expandedActive)
         _expanded->draw();
-    if (_finance)
-        _financeView->draw(*_finance);
-    if (_hardware)
-        _hardwareView->draw(*_hardware);
-    if (_analysis)
-        _analysis->draw();
-    if (_status)
-        _statusView->draw(*_status);
-    if (_memory)
-        _memory->draw();
-    if (_mail)
-        _mail->draw();
-    if (_mission)
-        _mission->draw();
-    if (_composer)
-        _composer->draw();
+    _localPane.draw();
     if (_layout)
         _layout->draw();
     if (_software)
@@ -4338,13 +4313,13 @@ void Desktop::draw() {
 }
 TutorialObservation Desktop::tutorialObservation() const {
     auto *menu = computer();
-    const auto pane = _hardware   ? TutorialPane::Hardware
-                      : _memory   ? TutorialPane::Memory
-                      : _status   ? TutorialPane::Status
-                      : _finance  ? TutorialPane::Finance
-                      : _mail     ? TutorialPane::Mail
-                      : _mission  ? TutorialPane::Mission
-                      : _composer ? TutorialPane::Composer
+    const auto pane = hardwarePane()   ? TutorialPane::Hardware
+                      : memoryPane()   ? TutorialPane::Memory
+                      : statusPane()   ? TutorialPane::Status
+                      : financePane()  ? TutorialPane::Finance
+                      : mailPane()     ? TutorialPane::Mail
+                      : missionPane()  ? TutorialPane::Mission
+                      : composer() ? TutorialPane::Composer
                                   : TutorialPane::None;
     auto page = TutorialRemotePage::None;
     if (menu) {
@@ -4374,7 +4349,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                _remotePage.get<PasswordScreenPage>()) {
         page = TutorialRemotePage::Other;
     }
-    const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
+    const auto attachment = composer() ? composer()->draft().attachment : std::nullopt;
     return {pane,
             _layout           ? TutorialMap::Hidden
             : _expandedActive ? TutorialMap::Expanded
@@ -4470,7 +4445,7 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
         options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
                                          const std::function<void()> &publish) {
             if (!live()) throw std::logic_error("File mutation requires a live Desktop");
-            if (!address && _memory) _memory->publishFileBank(preview, publish);
+            if (!address && memoryPane()) memoryPane()->publishFileBank(preview, publish);
             else if (auto *files = _remotePage.get<FileServerPage>(); address && files)
                 files->publishFileBank(*address, preview, publish);
             else publish();
@@ -4483,7 +4458,7 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now) {
                 else if (auto *logs = _remotePage.get<LogScreenPage>()) logs->publishWorld(preview, publish);
                 else publish();
             };
-            if (_memory) _memory->publishWorld(preview, remote);
+            if (memoryPane()) memoryPane()->publishWorld(preview, remote);
             else remote();
         };
     }
@@ -4712,11 +4687,11 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
         auto disconnect = prepareDisconnect(&after, change.lostLogins());
         installDisconnection(disconnect, [&] { _session->commitSecurity(change); });
     };
-    if (_memory) _memory->publishWorld(after, commit);
+    if (memoryPane()) memoryPane()->publishWorld(after, commit);
     else commit();
     _layout.reset();
     _software.reset();
-    if (_analysis || _hardware) installLocal(HudAction::None);
+    if (analysisPane() || hardwarePane()) installLocal(HudAction::None);
     _toolbar->removeConnectionAnalysis();
     _buttons.remove(_buttons.get("hud_lanview"));
     _lanViewToggle.reset();
@@ -4752,8 +4727,8 @@ void Desktop::serviceGatewayDevices() {
 }
 void Desktop::serviceSecurityBypasses(std::uint32_t now) {
     if (!_session->tasks()) return;
-    if (_analysis) {
-        if (const auto target = _analysis->takeTargetRequest(); target && !_messages.visible()) {
+    if (auto *analysis = analysisPane()) {
+        if (const auto target = analysis->takeTargetRequest(); target && !_messages.visible()) {
             const auto selected = _session->tasks()->selected();
             if (_session->securityBypass(selected)) {
                 try {
@@ -4790,7 +4765,7 @@ void Desktop::serviceSecurityBypasses(std::uint32_t now) {
                     break;
                 }
             }
-            if (view->active() && !_messages.visible()) view->update(now, bool(_analysis));
+            if (view->active() && !_messages.visible()) view->update(now, bool(analysisPane()));
         } catch (const std::exception &error) {
             record("security-bypass.control", error.what());
             _taskFailure = true;

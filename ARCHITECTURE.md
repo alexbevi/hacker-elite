@@ -99,6 +99,10 @@ Console receive any pending authentication or retained LAN menu choice directly
 from the entry handler. The password controls remain registered until a pending
 LAN log-server grant commits.
 
+Desktop owns one active local pane. Paired views retire with their controllers.
+Replacing a pane stores the current Compose draft or Memory view state as
+appropriate. The software launcher and gateway layout own separate overlays.
+
 Desktop's [task windows](src/ui/task_windows.h) own the views for running tasks.
 Drawing and button priority follow the same stacking order. Raising a window
 leaves the order of task updates intact. Desktop services each window type in

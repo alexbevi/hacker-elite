@@ -304,14 +304,10 @@ private:
     void installMap(bool expanded);
     void installLocal(HudAction pane);
     void toggleSoftware(std::uint32_t now);
-    std::vector<std::shared_ptr<Button>> localRegistrations() const;
     void retireLocal();
     void installMail(NotificationIdentity entry);
     void installMission(NotificationIdentity entry);
     void installComposer(const MailReplyRequest *reply = nullptr);
-    void retireComposer();
-    void retireMemory();
-    void retireStatus();
     void installLayout(bool open);
     void consume(std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
@@ -474,18 +470,53 @@ private:
     TaskWindows _taskWindows;
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
-    std::unique_ptr<MailReader> _mail;
-    std::unique_ptr<MissionPane> _mission;
-    std::unique_ptr<MailComposer> _composer;
-    std::unique_ptr<StatusPane> _status;
-    std::unique_ptr<StatusPaneView> _statusView;
-    std::unique_ptr<MemoryPane> _memory;
+    using FinanceLocalPane = PairedPage<FinancePane, FinancePaneView>;
+    using HardwareLocalPane = PairedPage<HardwarePane, HardwarePaneView>;
+    using StatusLocalPane = PairedPage<StatusPane, StatusPaneView>;
+    class ActiveLocalPane {
+    public:
+        template <typename Pane>
+        Pane *get() const {
+            const auto *pane = std::get_if<std::unique_ptr<Pane>>(&_pane);
+            return pane ? pane->get() : nullptr;
+        }
+        template <typename Pair>
+        const Pair *pair() const {
+            return std::get_if<Pair>(&_pane);
+        }
+        template <typename Pane>
+        void install(Pane pane) {
+            _pane.emplace<Pane>(std::move(pane));
+        }
+        void reset();
+        std::vector<std::shared_ptr<Button>> registrations() const;
+        void draw();
+        bool animating() const;
+
+    private:
+        std::variant<std::monostate, std::unique_ptr<ConnectionAnalysisPane>, FinanceLocalPane, HardwareLocalPane,
+                     std::unique_ptr<MemoryPane>, StatusLocalPane, std::unique_ptr<MailComposer>,
+                     std::unique_ptr<MailReader>, std::unique_ptr<MissionPane>> _pane;
+    };
+    FinancePane *financePane() const {
+        const auto *pair = _localPane.pair<FinanceLocalPane>();
+        return pair ? pair->controller.get() : nullptr;
+    }
+    HardwarePane *hardwarePane() const {
+        const auto *pair = _localPane.pair<HardwareLocalPane>();
+        return pair ? pair->controller.get() : nullptr;
+    }
+    StatusPane *statusPane() const {
+        const auto *pair = _localPane.pair<StatusLocalPane>();
+        return pair ? pair->controller.get() : nullptr;
+    }
+    ConnectionAnalysisPane *analysisPane() const { return _localPane.get<ConnectionAnalysisPane>(); }
+    MemoryPane *memoryPane() const { return _localPane.get<MemoryPane>(); }
+    MailComposer *composer() const { return _localPane.get<MailComposer>(); }
+    MailReader *mailPane() const { return _localPane.get<MailReader>(); }
+    MissionPane *missionPane() const { return _localPane.get<MissionPane>(); }
+    ActiveLocalPane _localPane;
     MemoryViewState _memoryState;
-    std::unique_ptr<ConnectionAnalysisPane> _analysis;
-    std::unique_ptr<HardwarePane> _hardware;
-    std::unique_ptr<HardwarePaneView> _hardwareView;
-    std::unique_ptr<FinancePane> _finance;
-    std::unique_ptr<FinancePaneView> _financeView;
     std::unique_ptr<CompactMapView> _mapView;
     std::unique_ptr<HudToolbarView> _toolbarView;
     std::unique_ptr<HudHeaderView> _headerView;
