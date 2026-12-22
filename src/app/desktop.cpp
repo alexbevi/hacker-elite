@@ -1897,20 +1897,37 @@ void Desktop::ActiveRemotePage::update(std::uint32_t now) {
             pageTarget(page)->update();
     }, _page);
 }
-bool Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now) {
+Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::event(const SDL_Event &event, std::uint32_t now) {
     return std::visit([&](const auto &page) {
         using Page = std::decay_t<decltype(page)>;
-        if constexpr (std::is_same_v<Page, std::unique_ptr<CriminalRecordPage>> ||
-                      std::is_same_v<Page, std::unique_ptr<CompanyContactPage>> ||
-                      std::is_same_v<Page, std::unique_ptr<PasswordScreenPage>> ||
-                      std::is_same_v<Page, std::unique_ptr<RemoteComputerPage>> ||
-                      std::is_same_v<Page, std::unique_ptr<PublicServicePage>>)
-            return false;
+        if constexpr (std::is_same_v<Page, std::unique_ptr<CriminalRecordPage>>)
+            return page->event(event, now) ? EventResult::HandledWithTaskRefresh : EventResult::Unhandled;
+        else if constexpr (std::is_same_v<Page, std::unique_ptr<PasswordScreenPage>> ||
+                           std::is_same_v<Page, std::unique_ptr<RemoteComputerPage>> ||
+                           std::is_same_v<Page, std::unique_ptr<PublicServicePage>>)
+            return EventResult::Unhandled;
         else if constexpr (requires { pageTarget(page)->event(event, now); })
-            return pageTarget(page)->event(event, now);
+            return pageTarget(page)->event(event, now) ? EventResult::Handled : EventResult::Unhandled;
         else
-            return false;
+            return EventResult::Unhandled;
     }, _page);
+}
+bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t now, bool enter, bool running, bool modal) {
+    if (auto *links = controller<LinksPage>())
+        links->event(event, now);
+    else if (auto *computer = get<RemoteComputerPage>())
+        computer->event(event, now);
+    else if (auto *quotes = get<StockMarketPage>())
+        quotes->event(event);
+    else if (auto *registration = get<AccountRegistrationPage>())
+        registration->event(event);
+    else if (auto *page = get<PublicPage>(); page && page->registration && !modal) {
+        if (!enter || running)
+            page->registration->event(event);
+    } else {
+        return false;
+    }
+    return true;
 }
 void Desktop::ActiveRemotePage::draw() {
     std::visit([](const auto &page) {
@@ -3719,19 +3736,12 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             serviceTasks(now);
             return;
         }
-    if (auto *criminal = _remotePage.get<CriminalRecordPage>(); criminal && criminal->event(event, now)) {
+    using RemoteEvent = ActiveRemotePage::EventResult;
+    const auto remoteEvent = _remotePage.event(event, now);
+    if (remoteEvent != RemoteEvent::Unhandled) {
         consume(now);
-        serviceTasks(now);
-        serviceErrors(now);
-        return;
-    }
-    if (auto *contacts = _remotePage.get<CompanyContactPage>(); contacts && contacts->event(event, now)) {
-        consume(now);
-        serviceErrors(now);
-        return;
-    }
-    if (_remotePage.event(event, now)) {
-        consume(now);
+        if (remoteEvent == RemoteEvent::HandledWithTaskRefresh)
+            serviceTasks(now);
         serviceErrors(now);
         return;
     }
@@ -3773,19 +3783,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         consume(now);serviceErrors(now);serviceTasks(now);return;
     }
     if (composer() && enter && composer()->event(event)) { consume(now); serviceErrors(now); return; }
-    if (auto *links = linksPage())
-        links->event(event, now);
-    else if (auto *menu = computer())
-        menu->event(event, now);
-    else if (auto *stockQuotes = _remotePage.get<StockMarketPage>())
-        stockQuotes->event(event);
-    else if (auto *registration = _remotePage.get<AccountRegistrationPage>())
-        registration->event(event);
-    else if (auto *page = publicPage(); page && page->registration && !_messages.visible()) {
-        if (!enter || _session->state()->speed)
-            page->registration->event(event);
-    }
-    else
+    if (!_remotePage.formEvent(event, now, enter, _session->state()->speed > 0, _messages.visible()))
         _buttons.event(*_renderer, event);
     for (auto *view : _taskWindows.ofType<TutorialDaemon>()) view->pointerEvent(event, _messages.visible());
     if (composer()) composer()->synchronizeInput();

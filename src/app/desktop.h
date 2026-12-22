@@ -416,7 +416,9 @@ private:
         bool updatesBeforeRetainedLan() const;
         bool animating() const;
         void update(std::uint32_t now);
-        bool event(const SDL_Event &event, std::uint32_t now);
+        enum class EventResult { Unhandled, Handled, HandledWithTaskRefresh };
+        EventResult event(const SDL_Event &event, std::uint32_t now);
+        bool formEvent(const SDL_Event &event, std::uint32_t now, bool enter, bool running, bool modal);
         void draw();
 
     private:
