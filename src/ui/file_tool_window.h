@@ -31,7 +31,7 @@ class FileToolWindow : public TaskWindow {
     std::shared_ptr<FileToolPresentation> presentation() const;
     void synchronize(std::optional<FileToolInteraction> state) noexcept;
     bool active() const override;
-    bool animating() const;
+    bool animating() const override;
     void setEventTime(std::uint32_t now) noexcept;
     bool event(const SDL_Event &event);
     void update(std::uint32_t now, bool inputBlocked);

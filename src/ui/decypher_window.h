@@ -20,7 +20,7 @@ class DecypherWindow : public TaskWindow {
     DecypherWindow &operator=(const DecypherWindow &) = delete;
     TaskHandle task() const override;
     bool active() const override;
-    bool animating() const;
+    bool animating() const override;
     void setEventTime(std::uint32_t now) noexcept;
     void update(std::uint32_t now, bool blocked);
     void draw() override;

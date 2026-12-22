@@ -4130,13 +4130,7 @@ bool Desktop::needsRedrawOnTimeout() const {
 bool Desktop::animating() const {
     return live() &&
            (_session->state()->speed || _worldUpdates.backgroundPending() || _cpu->animating() ||
-            std::ranges::any_of(_taskWindows.ofType<FileToolWindow>(), [](const auto *view) { return view->animating(); }) ||
-            std::ranges::any_of(_taskWindows.ofType<VoiceAnalyserWindow>(), [](const auto *view) { return view->animating(); }) ||
-            std::ranges::any_of(_taskWindows.ofType<IpLookupWindow>(), [](const auto *view) { return view->animating(); }) ||
-            std::ranges::any_of(_taskWindows.ofType<TraceTrackerWindow>(), [](const auto *view) { return view->animating(); }) ||
-            std::ranges::any_of(_taskWindows.ofType<ProgressToolWindow>(), [](const auto *view) { return view->animating(); }) ||
-            std::ranges::any_of(_taskWindows.ofType<DecypherWindow>(), [](const auto *view) { return view->animating(); }) ||
-            std::ranges::any_of(_taskWindows.ofType<TutorialDaemon>(), [](const auto *view) { return view->animating(); }) ||
+            _taskWindows.animating() ||
             (_expandedActive && _expanded->animating()) || _localPane.animating() ||
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             _remotePage.animating() ||

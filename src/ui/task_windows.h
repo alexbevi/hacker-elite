@@ -39,6 +39,10 @@ public:
 
     bool empty() const { return _windows.empty(); }
 
+    bool animating() const {
+        return std::ranges::any_of(_windows, [](const auto &window) { return window->animating(); });
+    }
+
     void draw() {
         for (auto *window : _stacking)
             window->draw();

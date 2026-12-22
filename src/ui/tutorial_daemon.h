@@ -28,7 +28,7 @@ public:
     void appendHintBounds(std::vector<SDL_Rect> &bounds) const;
     void raise() override;
     bool active() const override;
-    bool animating() const;
+    bool animating() const override;
     std::optional<std::string> takeError();
     void cancel();
 

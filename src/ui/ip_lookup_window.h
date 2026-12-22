@@ -21,7 +21,7 @@ class IpLookupWindow : public TaskWindow {
     IpLookupWindow &operator=(const IpLookupWindow &) = delete;
     TaskHandle task() const override;
     bool active() const override;
-    bool animating() const;
+    bool animating() const override;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now, bool blocked);
     void draw() override;

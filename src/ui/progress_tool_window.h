@@ -22,7 +22,7 @@ class ProgressToolWindow : public TaskWindow {
     ProgressToolWindow &operator=(const ProgressToolWindow &) = delete;
     TaskHandle task() const override;
     bool active() const override;
-    bool animating() const;
+    bool animating() const override;
     void update(std::uint32_t now, bool blocked);
     void draw() override;
     void raise() override;

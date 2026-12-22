@@ -22,7 +22,7 @@ class VoiceAnalyserWindow : public TaskWindow {
     VoiceAnalyserWindow &operator=(const VoiceAnalyserWindow &) = delete;
     TaskHandle task() const override;
     bool active() const override;
-    bool animating() const;
+    bool animating() const override;
     void setEventTime(std::uint32_t now) noexcept;
     void update(std::uint32_t now, bool inputBlocked);
     void draw() override;
