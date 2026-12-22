@@ -156,7 +156,6 @@ private:
         Administration,
         Records,
         StockQuotes,
-        AccountRegistration,
         PublicService,
         StockInformation,
         RemoteLinks,
@@ -294,7 +293,8 @@ private:
     void installConsole(std::uint32_t now, const RetainedLanMenuChoice *choice);
     void installRecords(std::uint32_t now);
     void installStockQuotes();
-    void installAccountRegistration();
+    void installAccountRegistration(AccountRegistrationPage::Service kind,
+                                    SessionAccountRegistration *change = nullptr);
     void installBoard(std::uint32_t now);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
@@ -460,8 +460,6 @@ private:
     std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
-    std::optional<SessionAccountRegistration> _nextRegistration;
-    AccountRegistrationPage::Service _registrationService = AccountRegistrationPage::Service::StockMarket;
     std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
     std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
     std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;

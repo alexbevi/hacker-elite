@@ -333,7 +333,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._nextGateway.reset();
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
-            owner._nextRegistration.reset();
             owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
             owner._nextServiceAccess.reset();
@@ -688,14 +687,12 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case StockRegister:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())
             break;
-        _registrationService = AccountRegistrationPage::Service::StockMarket;
-        _effect = Effect::AccountRegistration;
+        installAccountRegistration(AccountRegistrationPage::Service::StockMarket);
         return;
     case BankOpen:
         if (kind != PublicServiceKind::Bank || service->isAdministration() || !_session->canOpenBankAccount())
             break;
-        _registrationService = AccountRegistrationPage::Service::Bank;
-        _effect = Effect::AccountRegistration;
+        installAccountRegistration(AccountRegistrationPage::Service::Bank);
         return;
     case LanResume:
     case Unavailable:
@@ -858,8 +855,8 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
     const auto *registration = _remotePage.get<AccountRegistrationPage>();
     if (!registration || !registration->current())
         throw std::logic_error("Registration requires its current page");
-    _registrationService = registration->service();
-    const bool bank = _registrationService == AccountRegistrationPage::Service::Bank;
+    const auto service = registration->service();
+    const bool bank = service == AccountRegistrationPage::Service::Bank;
     if (destination() != (bank ? Destination::BankPublic : Destination::StockMarket))
         throw std::logic_error("Registration requires its connected service");
 
@@ -873,15 +870,15 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
             _effect = Effect::RemoteMenu;
         }
     } else if (action == Cancel && !confirmed) {
-        _effect = Effect::PublicService;
+        prepareNavigationPublication();
+        installPublicService(_now);
     } else if (action == Submit && !confirmed) {
         const auto fields = registration->fields();
         auto change = bank
             ? _session->prepareBankAccountOpening(fields[0], fields[1], fields[2], *_shared->content)
             : _session->prepareStockRegistration(fields[0], fields[1], fields[2], *_shared->content);
         if (change) {
-            _nextRegistration.emplace(std::move(*change));
-            _effect = Effect::AccountRegistration;
+            installAccountRegistration(service, &*change);
         } else {
             stageMessage(bank ? "bank.registration.rejected" : "stock-market.registration.rejected");
         }
@@ -2460,16 +2457,18 @@ void Desktop::installStockQuotes() {
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-void Desktop::installAccountRegistration() {
+void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
+                                         SessionAccountRegistration *change) {
+    prepareNavigationPublication();
     auto *service = publicService();
-    const bool confirm = _nextRegistration.has_value();
-    const bool bank = _registrationService == AccountRegistrationPage::Service::Bank;
-    const auto kind = bank ? PublicServiceKind::Bank : PublicServiceKind::StockMarket;
+    const bool confirm = change != nullptr;
+    const bool bank = kind == AccountRegistrationPage::Service::Bank;
+    const auto serviceKind = bank ? PublicServiceKind::Bank : PublicServiceKind::StockMarket;
     const auto *registration = _remotePage.get<AccountRegistrationPage>();
     if (!live() || destination() != (bank ? Destination::BankPublic : Destination::StockMarket) ||
         (confirm ? !registration || !registration->current() || registration->confirmation() ||
-                       registration->service() != _registrationService
-                 : !service || service->kind() != kind || service->isWelcome() || service->isAdministration()))
+                       registration->service() != kind
+                 : !service || service->kind() != serviceKind || service->isWelcome() || service->isAdministration()))
         throw std::logic_error("Account registration publication lost its source");
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -2483,11 +2482,11 @@ void Desktop::installAccountRegistration() {
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<AccountRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                          _registrationService, confirm);
+                                                          kind, confirm);
     next->draw();
     if (confirm) {
-        if (bank) _session->commitBankAccountOpening(*_nextRegistration, *_shared->content);
-        else _session->commitStockRegistration(*_nextRegistration, *_shared->content);
+        if (bank) _session->commitBankAccountOpening(*change, *_shared->content);
+        else _session->commitStockRegistration(*change, *_shared->content);
     }
     if (_expandedActive) {
         _map->setAnimation(animation);
@@ -3166,7 +3165,6 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Records) { installRecords(now); return; }
     if (_effect == Effect::StockQuotes) { installStockQuotes(); return; }
-    if (_effect == Effect::AccountRegistration) { installAccountRegistration(); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::RemoteMenu) {
         installComputer(now);
