@@ -1,8 +1,8 @@
 # Internal Services Help
 
-T12a2a, 2026-11-12. Read-only recovery covers the complete Help graph and its
-mail-to-self action before implementation. T12a2b implements the C++ tree and
-catalogs; T12a2c adds checked receipts through the existing mail machinery.
+This record covers the native Help tree, navigation and Mail this to me. The [Help
+contract](../content/services.md#internal-services-help) defines the live page and
+checked receipt delivery.
 
 ## Native reference
 
@@ -101,19 +101,14 @@ fallback. Define its exact API/producer authority and any new canonical sender
 fact in the implementation slice; this evidence does not invent a Lua UI host or
 freeze an unimplemented storage/API contract.
 
-## Implementation order and limits
+<a id="implementation-order-and-limits"></a>
 
-T12a2b adds the complete C++ Help tree, catalogs, live authenticated route, native
-menu/message input and rollback. It keeps the recovered mail control explicitly
-unsupported until T12a2c supplies checked server-authored document receipt,
-notification and save/reload/draft-preservation checks. The parent T12a2 remains
-open until both are verified. Neither narration nor viewing a document delivers
-mail. Gateway catalogue and chapter-three progression follow independently.
+## Help coverage
 
-Graph/reachability, native text/hash, source guards, documentation links and diff
-checks validate T12a2a's recovery. That documentation checkpoint adds no runtime
-test or standalone page. It establishes no native runtime/raster/audio or
-platform/physical/listening acceptance. The original checkout stays unchanged.
+Viewing a document does not send it. Mail this to me publishes a checked receipt
+through the existing mail path. See the [Help contract](../content/services.md#internal-services-help).
+The recovered graph and text establish available pages and links. They do not
+establish interactive or audiovisual parity.
 
 <a id="t12a2b-c-navigation-and-catalogs"></a>
 

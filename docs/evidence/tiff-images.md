@@ -1,7 +1,7 @@
 # TIFF image decoding
 
-M3a adds a CPU image value and the asset probe's `--image` mode. Decoding has no
-SDL, game, script or pack-loader dependency.
+The asset probe’s `--image` mode decodes TIFF into owned CPU pixels. See [image
+transforms](image-transforms.md) for scaling and alpha preparation.
 
 ## Native and source evidence
 

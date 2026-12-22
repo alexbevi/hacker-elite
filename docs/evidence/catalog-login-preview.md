@@ -1,10 +1,8 @@
 # Catalog login rendering
 
-M4d2 replaces the temporary nine-line input with explicit CatalogSet selection.
-Base release `0.1.1` adds three raster-derived authorization labels to the 23
-executable-backed messages. [The inventory](../../tests/fixtures/login-strings.json) separates their
-origin; [native evidence](login-strings.md) records literal use sites and hashes.
-No retail image, font or capture is tracked or installed.
+The login preview resolves text through CatalogSet. The [string
+inventory](../../tests/fixtures/login-strings.json) distinguishes executable-backed
+messages from art-derived panel labels. See [native use sites](login-strings.md).
 
 ## Reference and ownership
 

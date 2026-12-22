@@ -1,7 +1,7 @@
 # Public-server About page and acknowledgement handoff
 
-L1c1 retires this historical About provider API. C++ About ownership
-records the current owner, catalogs, embedded lifetime and compatibility.
+This record covers the public-server About page, its embedded lifetime and its handoff.
+The selected presentation API below is historical.
 
 M8b1 opens the first public-server page after acknowledgement and supplies its
 native title/body/OK presentation through selected Lua/catalogs. The next menu

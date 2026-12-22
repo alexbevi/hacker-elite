@@ -1,9 +1,7 @@
 # Configured registration input
 
-M8b4a gives the existing input owner explicit field IDs/styles and an Enter target.
-This is the three-field mechanism for the upcoming registration form. Membership
-Continue still reports that pending destination; no registration rule or profile
-operation is implemented here.
+This record covers named field styles and how Enter chooses a target. The [registration
+form](registration.md) uses the same editor for its three fields.
 
 ## Native and source evidence
 

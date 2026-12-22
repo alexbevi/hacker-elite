@@ -1,7 +1,7 @@
 # Gateway selection map
 
-L1c5 retires the historical UI provider. C++ gateway selection
-records current ownership and the retained world-coordinate API.
+This record covers gateway selection through the location map. C++ owns the view and
+uses selected world coordinates. See [checkpoint publication](gateway-publication.md).
 
 M8b5a opens the selected map page after registration. It presents both native
 coordinate tables, white markers/city labels and the 2000-ms help reveal. Marker

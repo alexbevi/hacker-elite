@@ -1,11 +1,7 @@
 # Mail reader
 
-Historical M13a reader provider. L1d12 replaces it with C++
-and qualifies native BTree order separately from the retained source byte sort.
-
-M13a opens an existing message through the selected desktop.mail provider. Close
-preserves it; Delete removes only the captured live entry. Reply is an explicit
-pending-composer boundary until M13b. Sending and attachments do not execute.
+Read mail is presented by C++. This record distinguishes the native BTree order from
+the retained byte sort and documents the historical provider below.
 
 ## Native reference
 
@@ -41,22 +37,10 @@ Incoming Data attachments have no standalone saved representation and are omitte
 
 ## Standalone mapping
 
-Desktop prepares the selected reader and its first draw before retiring the old
-local pane and acknowledging notification selection. The reader owns copied mail
-and host values, a BehaviorInstance, scoped controls, caption reveals and a
-read-only ScrollText. Remote pages, software menus and pending dialler remain
-separate owners. Map expansion/layout/local replacement retire the reader through
-the existing local-pane contract. Shared input is dispatched once.
-
-Default Lua owns header/body framing, raw-address byte ordering independent of host locale,
-reveal durations, poll
-interval and action intent. C++ resolves SessionText through its stamped producer,
-provides bounded copied values and the existing game calendar, prepares text,
-checks live owner/index/ID, and publishes validated deletion after typed return.
-Index plus persistent ID replaces native pointer identity. Polling uses integral
-UI seconds instead of host time(), under the source's unpaused local-update gate.
-Header reveals continue while paused. No read/unread field or unsolicited save
-is added; existing record serialization persists the message list.
+Desktop prepares the reader before replacing the current pane.
+[MailReader](../../src/ui/mail_reader.cpp) owns captions, scrolling and requests
+to Close, Delete or Reply. Read-only views do not add a saved read flag.
+Deletion checks the captured message identity.
 
 English reference text keeps native wrapping, fixed range, baselines and clips.
 Unicode text uses the retained shaping/fallback system, its measured line height
@@ -65,27 +49,17 @@ clipped overflow. Body preparation is bounded to 65536 bytes and rejects an
 unbreakable shaped line outside its text region. This is a localization layout
 contract, not native layout parity.
 
-New display framing belongs to catalogs; calendar.short is reused. Source mail
-sender/subject/body and host names remain SessionText references under their
-original producer authority. Custom desktop.mail providers may change framing,
-poll timing or suppress/replace action policy, but cannot delete another entry.
-Failures retain the accepted pane, stop captions/polling and discard pending
-mutation/close/notice without calling the default provider.
-
-Base 0.53.0/runtime v53 version the new behavior/hosts. No dependency, Lua numeric
-patch, saved field/schema or wire version changes. v52 records need their prior
-runtime/content; catalog-only contributions preserve gameplay identity. The
-[pack guide](../script-boundary.md#accepted-ownership) defines the new API.
+Catalogs own reader labels. Saved sender, subject and body retain their text
+producer.
 
 ## Verification boundary
 
 [Authored checks](../../tests/mail_reader.cpp) cover reader opening/replacement,
 headers, body sections, scrolling, identity polling, deletion/record round-trip,
-custom providers, translation, failed publication and scoped cancellation.
+translation, failed publication and scoped cancellation.
 
-Native visual/audio parity, retail playthrough and other-platform execution
-remain separate. Composer/reply handoff, pickers, sending and incoming attached
-data remain later slices.
+The reader checks do not establish visual, audible or physical-input parity.
+See the [mail contract](../content/mail.md) for sending and attachment handling.
 
 ## Additional native disassembly
 

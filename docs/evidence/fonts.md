@@ -1,8 +1,7 @@
 # Font loading and metrics
 
-M3c adds a CPU font owner and a standalone font probe. It supplies the glyph
-masks and metric/layout contracts needed by M3d. [M3d1](text-rendering.md) now
-draws those masks in the GUI.
+This record covers glyph masks, metrics and layout. See [text
+rendering](text-rendering.md) for drawing those masks through SDL.
 
 ## Native identity and anchors
 

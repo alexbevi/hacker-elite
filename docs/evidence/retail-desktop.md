@@ -1,10 +1,8 @@
 # Installed retail Desktop navigation
 
-M14b4 exercises the supported Desktop on the installed Linux application with
-Linux/DEFCON and macOS/ordinary resources. Both use reference English and the
-unmodified default pack. [Metadata](retail-desktop.json) records commands,
-observations, capture hashes and persistence checks. No production code, script,
-catalog, dependency or saved-state contract changes.
+The installed Linux Desktop check used Linux/DEFCON and macOS/ordinary assets with the
+default English pack. [Run metadata](retail-desktop.json) records commands, captures
+and persistence checks.
 
 ## Setup
 

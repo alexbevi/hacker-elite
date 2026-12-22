@@ -1,10 +1,8 @@
 # Tutorial chapter-1 rule
 
-T5a corrects the first-mail comparison to sender at offset 0x90, not subject.
-The v3 binding supplies from.key and default Lua compares the welcome sender.
-[The correction record](tutorial-chapter-one.md#sender-mapping-correction)
-identifies the setters and independent sender/subject regressions. Current base
-0.99.0/runtime v99 retain the saved world format and transient task lifetime.
+The first-mail gate compares the sender at offset `0x90`. The [chapter-one
+correction](tutorial-chapter-one.md#sender-mapping-correction) records the field
+setters and sender/subject checks.
 
 ## Native basis, 2026-11-10
 

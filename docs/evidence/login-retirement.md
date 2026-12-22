@@ -1,7 +1,7 @@
 # Selected retirement flow
 
-L1b4 retires this historical UI API and example. C++ agent retirement
-records the current owner, catalog contributions and compatibility.
+This record covers the native retirement prompt and checked operation. See [profile
+retirement](profile-retirement.md) for what is copied and how it is validated.
 
 M7b2 binds Retire through one selected base/custom Lua instance. The
 [storage dependency](profile-retirement.md) supplies checked opaque copies and

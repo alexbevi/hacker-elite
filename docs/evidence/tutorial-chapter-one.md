@@ -1,10 +1,8 @@
 # Chapter-one acceptance
 
-T5a, 2026-11-10. The selected default tutorial reaches the chapter menu through
-the actual Desktop controls, including missing or deleted mail and missions.
-The installed-content replay also accepts separately supplied retail resources.
-Physical walkthrough acceptance remains T5b. Field-layout recovery found the
-sender/subject mismatch below; the corrected v3 binding now uses the sender.
+The installed replay reaches the chapter menu through Desktop even with missing or
+deleted mail and missions. It also checks the recovered sender comparison.
+Physical-input acceptance remains tracked in [STATUS](../STATUS.md).
 
 ## Native reference
 

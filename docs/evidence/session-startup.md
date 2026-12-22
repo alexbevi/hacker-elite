@@ -1,8 +1,8 @@
 # Frontend session startup
 
-M9c2b connects checked gateway completion to a prepared session owner and the real
-selected boot screen. Failed creation, destination or publication keeps explicit
-retry available. Completion remains unfinished until a real desktop can be prepared.
+Gateway completion prepares a session and the boot view before publication. Failures
+keep explicit retry available. See [Desktop startup](desktop.md) for the final save and
+handoff.
 
 ## Native and source evidence
 

@@ -1,8 +1,7 @@
 # Theme and static login preview
 
-M3d2 composes the single-player login screen at 1024x768. It renders normal image
-states, empty fields and fully revealed supplied text. It does not create a game
-session, read profiles, dispatch actions, animate captions or play music.
+The 1024×768 single-player preview shows ordinary image states, empty fields and fully
+revealed text. The checks cover static presentation.
 
 ## Evidence and native boundary
 

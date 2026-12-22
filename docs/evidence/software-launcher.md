@@ -1,7 +1,7 @@
 # Installed-software launcher
 
-Historical M12c2 API. L1d11 replaces the Lua controller
-with C++ and preserves the native/source contracts below.
+This record covers the native software menu and delayed launch selection. C++ owns the
+current menu. The Lua presentation contract below is historical.
 
 M12c2 migrates the launcher through selected org.hackerelite.base:desktop.software.
 It belongs to Desktop's HUD, independently of local panes, remote pages, map,

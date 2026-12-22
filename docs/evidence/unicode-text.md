@@ -1,10 +1,7 @@
 # Unicode grapheme edits and reveal
 
-M4c3a adds a C++ text buffer and installed probe for UTF-8 editing/reveal. This
-is a new localization mechanism with original fixtures, not a port of native
-input dispatch or caption timing. No retail input, recovered string, game policy,
-script entry or saved state changed. Ghidra/native checks belong to the later
-control integration; grapheme rules come from Unicode and the selected library.
+The UTF-8 buffer uses Unicode grapheme boundaries for editing and reveal. The probe
+uses synthetic text to check those boundaries.
 
 ## Specification and adapter
 

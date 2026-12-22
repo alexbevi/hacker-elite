@@ -1,8 +1,7 @@
 # Initial dialling and acknowledgement
 
-This record covers M8a4's keypad, digits, central link and acknowledgement
-timer before the public-server handoff. L1c8 later
-[moved this flow into C++](initial-loading.md) and retired the UI Lua API.
+This record covers keypad digits, link animation and the acknowledgement timer before
+the public-server handoff. See [initial loading](initial-loading.md) for C++ ownership.
 
 ## Native evidence
 

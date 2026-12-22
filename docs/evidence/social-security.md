@@ -1,10 +1,11 @@
 # Social-security missions
 
-## MS8d1 native recovery
+<a id="ms8d1-native-recovery"></a>
 
-This is a read-only recovery checkpoint after MS8c5. It enables no computer,
-record rule, tool or generated offer. The current standalone supports academic
-type-4 missions; the social-security branch remains unavailable without a reroll.
+## Native reference and scope
+
+This record covers the native database, record updates and paid Social Security
+missions. See the [records contract](../content/records.md) for current behavior.
 
 The responding project is `/Users/alex/Uplink.gpr`, program
 `/Linux/uplink.bin.x86`, imported from the GOG Linux retail executable.
@@ -266,7 +267,9 @@ caught action-5 legal consequences, criminal/financial missions and story jobs
 remain unfinished. There is no physical-input, audible, other-OS or hosted-CI
 result for this checkpoint.
 
-## MS8d2a selected record rules
+<a id="ms8d2a-selected-record-rules"></a>
+
+## Selected record rules
 
 [SocialSecurityRecordRule](../../src/game/social_security_record.h) now prepares
 ordinary and registered field/RNG candidates through selected
@@ -337,7 +340,9 @@ tool/UI/generation slices retain their paid, fresh-process and recurring checks.
 No native executable, full startup RNG, visual/audio, physical input, other OS
 or hosted-CI parity is claimed.
 
-## MS8d2b1 social role storage
+<a id="ms8d2b1-social-role-storage"></a>
+
+## Social role storage
 
 The social world milestone is split into storage and selected preparation.
 This checkpoint adds C++ SessionSocialSecurity and record body 18. It connects
@@ -368,11 +373,6 @@ checksum and four-MiB bound are unchanged. [The public schema](../content/record
 records the compatibility contract.
 
 The read-only probes report the role fact without including its bank/passwords.
-Base 0.153.0/runtime v147, 31 providers/62 exports, numeric patches, catalogs and
-resolved gameplay identity are unchanged because no Lua surface or pack changes.
-The active selection still supplies future rules; saved fingerprints stay
-diagnostic. No provider-state schema or raw retail-save import is added.
-
 ### Local checks
 
 Selected macOS commands are:
@@ -406,7 +406,9 @@ physical-input, audible, other-OS or hosted-CI parity is established by this
 storage slice. Selected role/computer/accounts/social-field preparation is next;
 Proxy work, search/edit and paid recurring missions remain later checkpoints.
 
-## MS8d2b2 selected world preparation
+<a id="ms8d2b2-selected-world-preparation"></a>
+
+## Selected world preparation
 
 This checkpoint connects the stored social preparation fact to selected Lua
 world content. It reuses the MS8d1 database/record contracts above. The current
@@ -531,7 +533,9 @@ pins; the academic/population/journey driver migrations are checked separately.
 No native executable, retail-font raster, physical-input, audible, other-OS or
 hosted-CI result is established by these local synthetic checks.
 
-## MS8d4a edit permissions and checked publication
+<a id="ms8d4a-edit-permissions-and-checked-publication"></a>
+
+## Edit permissions and checked publication
 
 The current Ghidra project/program, x86/gcc/base, analyzed state and pinned SHA-256
 were verified again. Manager doctor retains the known basename/path mismatch;
@@ -606,7 +610,9 @@ Social welcome/search/edit UI and generated paid missions remain separate.
 Synthetic admission/publication and academic UI checks do not prove social UI,
 physical input, native execution, audio or other-OS/hosted-CI parity.
 
-## MS8d4b social screens
+<a id="ms8d4b-social-screens"></a>
+
+## Social screens
 
 The exact reference project/program, hash, language, base and function revision
 above were rechecked read-only. Manager instances reports Uplink on port 8089;
@@ -675,9 +681,7 @@ unavailable. Generated social offers are still gated on MS8d5.
 The 36 English remote.social-security.* entries increase the catalog to 1344.
 The gameplay fingerprint remains
 469d7dbd0e13e7e44f6c04bebcbd94a32183da7a459b89b0dfd47c1a8ced4490.
-Base 0.162.0, runtime v155, 35 providers/70 exports, 37 runtime files, null
-schemas and body 20 are unchanged. Company raw names and name sources remain
-owned by selected Lua world.companies; this catalog title does not change them.
+The catalog title leaves raw company names under `world.companies` ownership.
 
 ### Local screen checks
 
@@ -724,7 +728,9 @@ resource bytes. They do not execute retail Uplink, establish native full-game
 parity, exercise physical input/IME or audible output, enable generated social
 missions, or test Windows/Linux execution or hosted CI.
 
-## MS8d5a selected social generation
+<a id="ms8d5a-selected-social-generation"></a>
+
+## Selected social generation
 
 Read-only recovery revalidated the exact project/program identity above, analyzed
 state, SHA-256 and unchanged function revision 1792877132011:770c9b27:4.
@@ -824,7 +830,9 @@ stream parity, the full startup population, actual paid social play, UI/audio/
 physical-input parity, recurring process continuation, another OS or hosted CI.
 MS8d5b remains required before the parent MS8d5 milestone is complete.
 
-## MS8d5b1 paid social journey
+<a id="ms8d5b1-paid-social-journey"></a>
+
+## Paid social journey
 
 This acceptance uses the recovered social generator, shared type-4 predicate/
 mail rewards, social controller and Proxy work/reset contracts above. No new
@@ -874,7 +882,9 @@ status/reply views. Profile file bytes, names and mtimes must stay unchanged.
 These controlled projections are deterministic mechanism checks, separate from
 live-frame recurrence and changed-rule selection in MS8d5b2.
 
-### MS8d5b1 checks and limits
+<a id="ms8d5b1-checks-and-limits"></a>
+
+### Checks and limits
 
 On the local macOS host, the focused mission-journey-contract target builds.
 These registered checks pass, each covering default and custom pack selections:
@@ -896,7 +906,9 @@ also pass. These checks do not execute the native binary, play audio or prove
 physical input, retail rendering or full native gameplay/RNG-stream parity.
 MS8d5b2 remains open; the parent MS8d5b/MS8d5 gates are incomplete.
 
-## MS8d5b2 live recurrence and rule reselection
+<a id="ms8d5b2-live-recurrence-and-rule-reselection"></a>
+
+## Live recurrence and rule reselection
 
 This acceptance extends the paid journey using the same native generation,
 Contact, security-reset and type-4 contracts. No production rule, host, catalog,
@@ -939,7 +951,9 @@ The driver compares profile file bytes, names and mtimes after each fresh proces
 Controlled hash projections prove repeatable standalone continuation; they are
 separate from the live UI observations and native executable parity.
 
-### MS8d5b2 checks and limits
+<a id="ms8d5b2-checks-and-limits"></a>
+
+### Checks and limits
 
 The local macOS mission-journey-contract target builds without warnings. The
 expanded registered default/custom journey passes in 1319.78 seconds:

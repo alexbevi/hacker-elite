@@ -1,6 +1,8 @@
 # Initialized computers and local Proxy work
 
-## MS8d3b2a native recovery
+<a id="ms8d3b2a-native-recovery"></a>
+
+## Native reference and scope
 
 This checkpoint recovers the six-host starting subset currently represented by
 read-only adapters, plus the registration records needed to replace those adapters.
@@ -465,7 +467,9 @@ periodic re-enablement and authenticated UI behavior after a fresh process. Loca
 zero-system Go, built-in remote partial disables and changed active providers
 must use the real task/window before MS8d3b2 can close.
 
-## MS8d3b2b1 role storage
+<a id="ms8d3b2b1-role-storage"></a>
+
+## Role storage
 
 The [storage contract](../content/records.md#initialized-computer-role-storage)
 implements only the independent preparation/reference portion of this mapping.
@@ -507,7 +511,9 @@ configuration behavior, not live initialized authority, native startup/RNG or
 UI/tool parity. The pinned Ghidra recovery above is reused; this step adds no new
 native behavior claim or analysis mutation.
 
-## MS8d3b2b2 selected initialized candidates
+<a id="ms8d3b2b2-selected-initialized-candidates"></a>
+
+## Selected computer initialization
 
 The selected world.initialized-computers boundary now prepares owned candidates
 through initialize(new_world), with the [authoring API](../content/records.md#selected-initialized-computer-candidates).
@@ -571,7 +577,9 @@ timestamps. Existing pack checks cover resolution/feature/runtime identity, whil
 the codec check retains legacy/malformed/storage boundaries. No native execution,
 live opening, visual/audio/tool parity, other OS or hosted CI is claimed.
 
-## MS8d3b2c1 core initialized authority
+<a id="ms8d3b2c1-core-initialized-authority"></a>
+
+## Core initialized authority
 
 The [core contract](../content/authentication.md#initialized-authority-and-known-absence)
 now connects the saved initialized phase/roles to WorldAuthentication and
@@ -631,7 +639,9 @@ page routing, local observation without a fake connection and real default/custo
 local/built-in tool/UI/saved continuation remain MS8d3b2c2/c3. Native startup/RNG,
 visual/audio/physical parity, other OS and hosted CI remain unverified.
 
-## MS8d3b2c2 role routing, local tool and opening
+<a id="ms8d3b2c2-role-routing-local-tool-and-opening"></a>
+
+## Role routing, local tool and opening
 
 The [opening/tool contract](../content/authentication.md#initialized-opening-and-local-tool-routing)
 now activates selected initialized preparation after company/population/social
@@ -690,7 +700,9 @@ disconnect, saved restart continuation and periodic re-enablement remain c3.
 The parent initialized/tool slices stay open. Native execution, full startup/RNG,
 retail visual/audio/physical parity and other-OS/hosted-CI results are not claimed.
 
-## MS8d3b2c3a supported initialized UI and recurrence
+<a id="ms8d3b2c3a-supported-initialized-ui-and-recurrence"></a>
+
+## Supported initialized UI and recurrence
 
 The initialized-service-journey-contract selection reuses the real Desktop journey
 controller with new initialized scenarios. Synthetic fixtures install Proxy Disable
@@ -774,10 +786,8 @@ Known preparation and existing computers, including older zero values, remain
 unchanged. The correction adds no RNG draw, credential rotation, migration or
 second account owner. Replacement initializers retain the existing public API.
 
-Base 0.161.0 changes gameplay content identity; runtime v154, feature tags, API
-signatures, provider/export/file counts, null schemas, body 20 and English
-messages are unchanged. The pack guide records the new selection SHA-256.
-Bank/InterNIC public entry and full tool acceptance remain open.
+See [public company, bank and InterNIC entry](../content/authentication.md#public-company-bank-and-internic-entry)
+for current routes and permissions.
 
 Focused macOS targets built and five selected checks passed:
 initialized-computers-contract, initialized-authority-contract, behavior-selection,
@@ -869,7 +879,9 @@ physical input, audible output, native execution or full gameplay parity. No
 other-OS or hosted-CI check was run. The following original recovery limits refer
 to the initial documentation-only checkpoint, not the implemented entry checks.
 
-## MS8d3b2c3c bank and InterNIC continuation
+<a id="ms8d3b2c3c-bank-and-internic-continuation"></a>
+
+## Bank and InterNIC continuation
 
 The initialized Desktop journey now includes real public bank and InterNIC map
 entry through forty discovered relays. Ghidra identity was verified again against

@@ -1,9 +1,7 @@
 # Paragraph runs and contextual shaping
 
-M4c3b2 adds [TextParagraph](../../src/ui/text_paragraph.h) and Font::shapeRange.
-The shape probe gains `--paragraph`; legacy byte drawing remains active. This is
-a new localization mechanism with original fixtures. No retail assets or Ghidra
-session were needed, and no native text, policy or input behavior was changed.
+The shape probe’s `--paragraph` mode exercises script runs, bidi order and shaping
+context with synthetic text.
 
 ## Sources and decisions
 

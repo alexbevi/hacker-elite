@@ -1,7 +1,6 @@
 # SDL bitmap text drawing
 
-M3d1 draws M3c glyph masks through SDL and adds a developer text preview. Theme
-loading and login composition remain M3d2. No game flow or catalog is implemented.
+This record compares native glyph drawing with the SDL renderer and developer preview.
 
 ## Native and source boundary
 

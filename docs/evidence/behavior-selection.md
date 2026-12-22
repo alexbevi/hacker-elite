@@ -1,10 +1,8 @@
 # Resolved gameplay providers
 
-M5b2 adds [ContentSet](../../src/content/content_set.h) and BehaviorInstance.
-These are pack/runtime mechanisms, not recovered game policy. No base Lua,
-mission command, UI callback, native timing or saved-state format is introduced.
-The existing [candidate schema](gameplay-pack-candidates.md) and pinned Lua/
-SHA-256 dependencies are unchanged. There is no new toolchain requirement.
+This record explains how explicit pack selection resolves a rule and creates an owned
+runtime instance. See the [runtime contract](../content/runtime.md) for the supported
+API.
 
 ## Discovery and resolution
 

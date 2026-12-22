@@ -1,8 +1,7 @@
 # Read-only profile discovery
 
-M7a1 supplies a standalone directory service and installed profile probe. It
-establishes the storage/filename boundary before roster UI and selected Lua
-policy. Listing a name does not establish that a save can be loaded.
+Profile discovery lists stored names independently of loading the saves. See [roster
+selection](login-roster.md) for presentation.
 
 ## Native and source evidence
 
@@ -73,16 +72,13 @@ no replacement-character decoding. Probe output is explicitly requested data;
 there are no automatic filename/name logs. The service has no JSON, SDL, ICU,
 asset or script dependency. Only the probe/test adapter links existing JSON.
 
-## Pack boundary and next work
+<a id="pack-boundary-and-next-work"></a>
 
-Filename interpretation and directory I/O belong to C++. The next roster slice
-will expose a bounded owned snapshot and checked field/caption operations to a
-selected base-pack rule. Default/custom selection policy must use that same
-public host API; it must not give Lua arbitrary paths or filesystem functions.
-User names are profile data, not catalog entries. Tooltip/error text must use
-catalogs. Preserve native caption timing and prefix observation when connecting
-selection to Proceed. No behavior, host feature, pack version, runtime tag,
-catalog entry or saved schema changes in M7a1.
+## Storage and display boundary
+
+Directory discovery keeps each stored filename separate from its display name.
+See [roster selection](login-roster.md) for caption reveal and Proceed.
+Profile names are user data. Catalogs supply tooltips and errors.
 
 ## Verification limits
 

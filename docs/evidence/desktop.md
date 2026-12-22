@@ -1,8 +1,8 @@
 # Desktop entry, completion and logoff
 
-M11a3c/M9c2c connect boot to a composed Desktop through a checked save. Default
-remote entry preserves Started -> Setup -> Links. Booted login restoration is a
-separate M7c3b slice; current login still rejects those records unchanged.
+Boot prepares Desktop before saving and publishing it. The opening route follows
+Started, Setup and Links. See [booted restore](booted-restore.md) for returning through
+Login.
 
 ## Native identity and scope
 

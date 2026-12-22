@@ -1,7 +1,7 @@
 # Notification arrival sounds
 
-Historical M10d6 record. [L1d3](hud-notifications.md) retires this Lua API
-and records the current C++ control/sound owner and checks.
+This record covers mail and mission cues. The [HUD notification
+record](hud-notifications.md) describes current C++ control ownership.
 
 M10d6 closes the source-supported HUD cue gap found by the migration audit.
 Default desktop.notifications requests one newmail.wav cue per newly registered

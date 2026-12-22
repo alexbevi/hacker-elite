@@ -1,9 +1,7 @@
 # Chapter-two implementation boundary
 
-T11a, 2026-11-12. The tools, file banks and test-mission Send now work independently
-of tutorial narration. This recovery maps the remaining chapter-two observations
-to those owners before extending the selected tutorial rule. It does not enable
-chapter two or claim a complete walkthrough.
+This record maps the native chapter-two predicates to file banks, tools, mail and the
+live Tutorial. It includes the installed whole-hack replay.
 
 ## Native reference
 

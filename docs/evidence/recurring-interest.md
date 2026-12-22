@@ -1,11 +1,9 @@
 # Recurring interest acceptance
 
-L3c checks the required recurring gameplay/save/reload/UI boundary using
-[native-backed loan interest](loan-interest.md) and the public
-[five-credit cap](../../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json).
-The default and custom rule use the same selection, activation, world dispatch,
-storage and presentation APIs. No production code, Lua API or UI is changed for
-this acceptance slice.
+The [default loan rule](loan-interest.md) and a [five-credit replacement
+cap](../../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json) use the
+same public API. The checks compare repeated due dates, saved continuation and visible
+results.
 
 ## Controlled comparisons
 

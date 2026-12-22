@@ -1,8 +1,7 @@
 # Standalone session records
 
-M9b1 encodes and restores supported SessionState values through HESESS01. It is
-an in-memory transport plus a read-only inspection path. Two-slot file publication,
-crash/retry handling and live session ownership remain M9b2 and later slices.
+HESESS01 encodes session values and supports read-only inspection. The [two-slot
+store](session-storage.md) owns file publication and recovery.
 
 ## Evidence and source boundary
 

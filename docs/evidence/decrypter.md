@@ -96,7 +96,9 @@ documentation links/JSON/diffs are checked. These are synthetic rule checks,
 without a bank, task/window, native execution, visual/audio or full gameplay
 parity result.
 
-## MS8b2 task and window
+<a id="ms8b2-task-and-window"></a>
+
+## Task and window
 
 Additional decompilation of Decrypter::ShowInterface `0x080ba560`, BorderClick
 `0x080bb310`, CloseClick `0x080bb370`, ProgressDraw `0x080bb3b0`, BorderDraw
@@ -163,7 +165,9 @@ shipped pack files match staging. These checks use synthetic local macOS inputs;
 there is no native execution, audible check, paid encrypted-theft journey or
 full gameplay parity claim.
 
-## MS8b3 generated encrypted theft
+<a id="ms8b3-generated-encrypted-theft"></a>
+
+## Generated encrypted theft
 
 Fresh decompilation and assembly of MissionGenerator::Generate_StealSingleFile
 `0x0813cfb0` retain the exact program/revision above. The filename call precedes

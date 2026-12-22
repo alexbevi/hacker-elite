@@ -1,7 +1,7 @@
 # Compatible login restoration
 
-L1b5 retires this historical feedback/restore UI API. [C++ load ownership](login-loading.md)
-records the current controller, catalogs and compatibility.
+This record covers Proceed and saved-profile restoration. See [Login
+loading](login-loading.md) for the current C++ controller and catalogs.
 
 M7c3a connects Proceed to the existing explanation and session/boot destinations.
 The acceptance boundary is prepare-before-publication with retained explicit retry,

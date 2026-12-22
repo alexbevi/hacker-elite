@@ -1,9 +1,8 @@
 # Typed message formatting
 
-M4c1 implements an independent C++ formatter and installed developer probe.
-Its strings are original test content. No native rule, caption, retail input,
-script entry or saved state was recovered or changed. Catalogs remain plain;
-M4c2 will connect formatting to the resolved owner/provider/locale selection.
+These checks use original test strings to exercise the C++ ICU formatter and its
+developer probe. See [formatted catalogs](../content/catalogs.md#formatted-catalogs)
+for provider and locale lookup.
 
 ## Library and build decision
 

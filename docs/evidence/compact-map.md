@@ -1,8 +1,7 @@
 # Prepared compact map
 
-M11a3a prepares an ordinary/DEFCON compact map with native geometry, connected
-route presentation and selected Lua timing/action intents. The frontend still
-stops before real desktop entry. Expansion and disconnection consumers are absent.
+This record covers ordinary and DEFCON map geometry, route drawing and control timing.
+See [map handoff](map-handoff.md) for switching views during play.
 
 ## Native identity and scope
 

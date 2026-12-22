@@ -1,9 +1,8 @@
 # Checked gateway completion
 
-M8b7c consumes the selected rule's completion request with a checked stage-2
-companion write. Live state and scene teardown follow successful storage. Failure
-keeps selected state/art and explicit Retry; it never replays dialling automatically.
-Session startup remains pending with engine Return available.
+Gateway completion writes the connected checkpoint before publishing the transition. A
+failed write leaves explicit Retry available without repeating dialling. See [session
+startup](session-startup.md).
 
 ## Native and source boundary
 

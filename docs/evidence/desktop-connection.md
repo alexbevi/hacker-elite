@@ -1,8 +1,7 @@
 # Live map connection and public-server pages
 
-M11b3b2 wires selected map Connect through the gameplay keypad to gateway Links
-or the public server. The route used for completion is the current live route.
-Quick-link/account connection and native world side effects remain separate work.
+Connecting from the map completes against the live route and opens gateway Links or the
+public server. A [saved-link dial](quick-link.md) instead retains the selected address.
 
 ## Native identity and source
 

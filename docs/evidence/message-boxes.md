@@ -1,8 +1,7 @@
 # Message boxes
 
-M5c3 supplies the C++ UI mechanism used by later login actions. It does not add
-a retirement rule, Lua operation or new default-help trigger. Initial login help
-is a separate caption, as established in [help evidence](login-help.md).
+The shared C++ message box owns dialog controls, focus and acknowledgement. [Login
+help](login-help.md) uses a separate caption.
 
 ## Reference and source
 

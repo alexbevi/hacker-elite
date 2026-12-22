@@ -1,6 +1,8 @@
 # Proxy Disable and security resets
 
-## MS8d3a1 native recovery
+<a id="ms8d3a1-native-recovery"></a>
+
+## Native reference and scope
 
 This read-only checkpoint completes the task, scheduler and reset recovery needed
 before implementing Proxy Disable. It installs no rule, host API, task or screen.
@@ -198,7 +200,9 @@ suite is needed because no implementation changed. Native task execution,
 full startup/RNG, visual/audio, physical-input, other-OS and hosted-CI parity
 remain unverified.
 
-## MS8d3a2a selected work rule
+<a id="ms8d3a2a-selected-work-rule"></a>
+
+## Selected work rule
 
 Selected `org.hackerelite.base:tasks.proxy-disable` now provides stateless
 required/advance exports under proxy-disable-v1. The [public API](../content/file-tools.md#security-disable-work-candidates)
@@ -271,7 +275,9 @@ and the task/UI remain unimplemented. A returned disable index does not establis
 a saved or playable consequence. No native process, visual/audio, physical-input,
 other-OS or hosted-CI parity is claimed.
 
-## MS8d3a2b consistent system publication
+<a id="ms8d3a2b-consistent-system-publication"></a>
+
+## Consistent system publication
 
 C++ GameSession::prepareSystemDisable consumes captured indices and a semantic
 trace request from the selected tool result. It extends the existing
@@ -379,7 +385,9 @@ executable, full startup/RNG, physical input, retail-font raster, audible,
 other-OS or hosted-CI parity is established. Credential/reset recurrence and the
 paid social journey remain separate acceptance requirements.
 
-## MS8d3a3a selected reset candidates
+<a id="ms8d3a3a-selected-reset-candidates"></a>
+
+## Selected reset candidates
 
 This checkpoint implements selected policy candidates only, not live resets or
 the saved breach event. The same exact project/program, language/compiler/base,
@@ -478,7 +486,9 @@ publication, invalidated access/password work, saved breach queue, recurring
 reset/save/reload/UI acceptance, native execution, retail-font/input/audio,
 other-OS or hosted-CI parity.
 
-## MS8d3a3b2 checked reset integration
+<a id="ms8d3a3b2-checked-reset-integration"></a>
+
+## Checked reset integration
 
 This checkpoint connects the selected reset policy to C++ session publication.
 It retains base 0.157.0/runtime v151, 33 behaviors/68 exports, null schemas,
@@ -617,7 +627,9 @@ syntax, unchanged pack/runtime/catalog inputs, local documentation links/anchors
 and the complete diff are checked. No saved breach event or lost-login screen is
 claimed by this transaction checkpoint.
 
-## MS8d3a3c saved breach recurrence
+<a id="ms8d3a3c-saved-breach-recurrence"></a>
+
+## Saved breach recurrence
 
 ### Native contract and ownership
 
@@ -723,7 +735,9 @@ Changed Python syntax, local documentation links/anchors, unchanged pack/catalog
 inputs and the complete diff are checked. Lost-login presentation, offline repair
 and general legal/log effects remain unsupported.
 
-## MS8d3b1 canonical task and window
+<a id="ms8d3b1-canonical-task-and-window"></a>
+
+## Canonical task and window
 
 ### Rechecked controls and native state
 

@@ -2373,7 +2373,9 @@ or protected computer consumes its draw, and a single eligible entry
 still consumes one. The fallback keeps its child RNG stream and returns
 the newborn without a target draw.
 
-### MS3 initial supported offers
+<a id="ms3-initial-supported-offers"></a>
+
+### Initial supported offers
 
 MS3 through MS7a3 use the pinned Linux x86 binary at Ghidra revision
 `1792877132011:770c9b27:3` unless noted. These are static findings.
@@ -2493,7 +2495,9 @@ rollback. New opening and record/reopen checks retain generated file/offer facts
 and preserve saved empty boards even under a newly failing generator. These are
 kernel/API checks. The paid UI/restart check is recorded below.
 
-### MS4 paid mission UI and restart
+<a id="ms4-paid-mission-ui-and-restart"></a>
+
+### Paid mission UI and restart
 
 [mission-journey-contract](../../tests/mission_journey.py) exercises the existing
 C++ Desktop with selected default company/mission generation, authentication,
@@ -2643,7 +2647,9 @@ is justified and documented.
 These are static native findings, not a native execution, seed comparison,
 complete retail-world simulation or gameplay parity result.
 
-## MS5a scheduled generation
+<a id="ms5a-scheduled-generation"></a>
+
+## Scheduled generation
 
 | Qualified function | Address | Verified behavior |
 | --- | --- | --- |
@@ -2694,7 +2700,9 @@ credits. The 30-minute replacement generated Lua-owned-brief-38435 for 777.
 Each save reopened in a fresh process with the same record hash and queue,
 then generated another job. This does not compare native population or RNG.
 
-## MS5b offer ageing
+<a id="ms5b-offer-ageing"></a>
+
+## Offer ageing
 
 Standalone baseline `6becc37`.
 
@@ -2763,7 +2771,9 @@ news reader shows the two outcomes using the committed archive. The
 [retail opening replay](session-start-date.md#matched-retail-housekeeping-replay)
 compares five housekeeping callbacks on captured board, news and log dates.
 
-## MS6a assigned-mission failure
+<a id="ms6a-assigned-mission-failure"></a>
+
+## Assigned-mission failure
 
 Standalone baseline `1070f7e`.
 
@@ -2812,7 +2822,9 @@ Backend checks included signed score wrap, inbox and ID exhaustion,
 unknown employers and stale claims against a new assignment with the
 same description. The controller comparison follows.
 
-## MS6b abandonment controller
+<a id="ms6b-abandonment-controller"></a>
+
+## Abandonment controller
 
 At standalone baseline `ca2e76d`, fresh exact-program reads of
 MissionInterface::AbandonClick 0x0807c890 and Update 0x0807b9e0 retain the binary
@@ -2857,7 +2869,9 @@ existing views and leave all profile bytes/timestamps intact. These are syntheti
 world/resource checks. No native full-flow/visual parity, physical input, audible
 output or other OS execution is established.
 
-## MS7a1 Contact fact storage
+<a id="ms7a1-contact-fact-storage"></a>
+
+## Contact fact storage
 
 Standalone baseline `ff8f126`.
 
@@ -2877,7 +2891,9 @@ distinguishes unknown facts from known empty or absent answers. Body 13
 introduced the fields. Bodies 1–12 decode without inventing prices, convictions
 or answers. Raw CR/LF bytes survive. The 32,768-byte limit is standalone policy.
 
-## MS7a2 selected Contact facts
+<a id="ms7a2-selected-contact-facts"></a>
+
+## Selected Contact facts
 
 Standalone baseline `c3c9063`.
 
@@ -2924,7 +2940,9 @@ A known custom world reopened under a broken replacement without activation
 or writes. Late failure after file or offer creation rolled back Data, IDs,
 RNG and staged mail and interest.
 
-## MS7a3 Contact eligibility and negotiation
+<a id="ms7a3-contact-eligibility-and-negotiation"></a>
+
+## Contact eligibility and negotiation
 
 Standalone baseline `3ca23b5`.
 
@@ -2984,7 +3002,9 @@ inclusive endpoints and no-draw branches. The restricted VM lacks
 `string.find`. The default byte scan handled 32,768 bytes within its
 one-million-instruction budget.
 
-## MS7b Contact controller
+<a id="ms7b-contact-controller"></a>
+
+## Contact controller
 
 Standalone baseline `00c765f`. Static recovery used `/Linux/uplink.bin.x86`,
 revision `1792877132011:770c9b27:4`, SHA-256
@@ -3071,17 +3091,17 @@ SDL events do not prove physical input, audible output, native seeded execution,
 pixel equality or a complete native mission lifecycle. No other-OS or hosted
 checks were run.
 
-### Further-family prerequisites after MS8b3
+<a id="further-family-prerequisites-after-ms8b3"></a>
+
+### ALL theft completion and consequences
 
 Read-only exact-path function recovery retains the project/program/hash above,
 revision 1792877132011:770c9b27:4, unsaved false. The named-file theft path can
 remain separate from ALL: MissionGenerator::IsMissionComplete_StealFile
 0x081323e0 dispatches the marker to IsMissionComplete_StealAllFiles 0x08131cb0,
 which scans the specified delivery computer's bank using title prefixes, indices,
-encryption and accumulated size rather than the mail attachment. Its partial
-payment branches are now recovered and implemented as a selected read-only
-query in [ALL theft evidence](all-file-theft.md). Live objective/claim publication
-remains gated.
+encryption and accumulated size rather than the mail attachment. See [ALL theft evidence](all-file-theft.md) for partial payment and live claim
+publication.
 
 ConsequenceGenerator::MissionCompleted_StealFile 0x081226f0 returns for a named
 file. For ALL it calls NewsGenerator::AllFilesStolen 0x08142090, then creates a
@@ -3091,15 +3111,6 @@ location and calls MissionGenerator::Generate_TraceHacker(Computer*,Person*)
 0x081343b0. That generator creates type 6 with the hacker identity and compromised
 computer, adds a level-3 account/code for a type-2 system, and sets NPC priority
 when the hacker is the player before CompanyUplink::CreateMission.
-
-These dependency findings justify keeping live ALL gated after encrypted named-file
-support. The delivery predicate and payment arithmetic are implemented separately.
-Complete news publication and trace failure contracts,
-additional mission fields, account/code publication and NPC-priority consumers
-remain to be recovered and implemented. The read-only predicate does not enable
-tracing/news publication. Lua owns their choices/outcomes; C++ must validate typed
-identities, storage and atomic cross-owner publication. The broader MS8/MS9 rows
-remain open.
 
 
 ## Frame-user claims

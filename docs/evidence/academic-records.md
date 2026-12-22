@@ -46,7 +46,9 @@ type-4-specific consequence dispatch. The [academic generator recovery](#ms8c5a-
 establishes its numeric, person-selection and subtype contract. Enabling that
 generator and checking its paid journey remain separate work.
 
-## MS8c1 canonical storage
+<a id="ms8c1-canonical-storage"></a>
+
+## Canonical storage
 
 [RecordBank](../../src/game/record_bank.h) implements the recovered ordered field
 mechanism. SessionComputer owns one bank. Existing account observations project
@@ -112,7 +114,9 @@ checks establish storage and affected existing contracts. They do not establish
 academic population, live record editing, paid type-4 gameplay, native executable,
 visual/audio parity or another OS. No containers, remote hosts or CI were used.
 
-## MS8c2a selected record rules
+<a id="ms8c2a-selected-record-rules"></a>
+
+## Selected record rules
 
 The same project/program/hash and revision were revalidated through the responding
 MCP project, exact program metadata and the local imported ELF's SHA-256. Manager
@@ -172,10 +176,8 @@ Custom providers may omit default qualification fields or add others, but cannot
 change the captured person's Name. The [public contract](../content/records.md#selected-academic-record-generation)
 defines this adaptation and its limits.
 
-Base 0.146.0/runtime v141 add academic-record-v1 and two exports, for 27 behaviors
-and 57 exports with null schemas. Numeric patches, body 15 and the English
-catalog remain unchanged. Eighty-five existing test files change exact base
-version pins only. The new provider adds no resource access or UI hosts.
+The provider has no resource access or UI hosts. See the
+[records contract](../content/records.md).
 
 Native libc seed parity is not claimed. The existing portable SessionRandom and
 inclusive choices remain the standalone RNG contract. The reference vectors
@@ -189,7 +191,9 @@ record predecessors are distinct dependencies; the rule query does not pretend
 to generate them. Known banks must survive provider changes and reopening.
 Search/edit screens, type-4 objectives/claims and generated paid jobs remain open.
 
-### MS8c2a local checks
+<a id="ms8c2a-local-checks"></a>
+
+### Checks
 
 The local macOS application and required owner/pack/record targets build:
 
@@ -223,7 +227,9 @@ storage/publication, record screens, a paid ChangeData mission or full recurring
 custom gameplay acceptance. No native executable, other OS, container, remote
 host or hosted CI was run; no new visual/audio parity is claimed.
 
-## MS8c2b1 person and owner storage
+<a id="ms8c2b1-person-and-owner-storage"></a>
+
+## Person and owner storage
 
 Read-only recovery retains the reference identity above and revision
 1792877132011:770c9b27:4. The native person/device path reveals two distinct
@@ -279,10 +285,9 @@ records.academic for the actual canonical person/age or registered handle, and
 publish records/RNG only with the complete candidate. Social/criminal/financial
 predecessors, full native startup order and NPC simulation remain explicit
 unfinished work. This storage slice enables no academic UI or mission family.
-Base 0.146.0/runtime v141, 27 behaviors/57 exports, null schemas and the English
-catalog remain unchanged.
+<a id="ms8c2b1-local-checks"></a>
 
-### MS8c2b1 local checks
+### Checks
 
 The local macOS app and owning record, storage, mail, company and authentication
 targets build. Selected checks:
@@ -405,7 +410,9 @@ The shared population owner retains initial-generation vectors. These checks do
 not prove live assignment, native complete-cohort order, native cold-load parity,
 physical input or other-platform behavior.
 
-## MS8c2b selected population
+<a id="ms8c2b-selected-population"></a>
+
+## Selected population
 
 Read-only recovery retains the reference identity and revision above. This adds
 production/opening for the supported academic subset, not full native startup.
@@ -473,7 +480,9 @@ The English catalog adds one ICU identity message with argument value, for 1233
 messages, 1133 plain and 100 ICU. All retail naming paths remain Lua-owned;
 custom provider resource reads use mounted data precedence, not pack files.
 
-### MS8c2b local checks
+<a id="ms8c2b-local-checks"></a>
+
+### Checks
 
 The local macOS application and eight selected contract targets build:
 
@@ -513,13 +522,9 @@ full native gameplay parity. No native executable, other OS, container, remote
 host or hosted CI was run. Academic search/edit, paid type-4 jobs and recurring
 custom academic gameplay acceptance remain unverified and unfinished.
 
-All 85 existing Python/manifest fixture changes are exact dependency-pin updates
-from 0.146.0 to 0.147.0. The five other existing test-file diffs are the scoped
-company/population/startup/ordinary-target changes described above. Changed Python
-and JSON parse, 1,637 local documentation targets resolve, all 30 declared staged
-pack files match source bytes, and diff checks pass.
+<a id="ms8c3a-academic-edit-kernel"></a>
 
-## MS8c3a academic edit kernel
+## Academic edit permissions
 
 Read-only recovery retains the exact project/program, hash, language/base and
 revision above. Manager status and PID 9614 are ready. Doctor still compares the
@@ -582,9 +587,7 @@ Noncredential data changes do not revoke authority. Credential changes or failed
 account projection still invalidate it. Whole-world transaction snapshots retain
 all record data, preventing stale effects from overwriting a newer edit.
 
-Base 0.148.0/runtime v143 add academic-access-v1 and one selected export, for 29
-modules/behaviors and 59 exports with null schemas. Numeric patches, English
-catalog and record body 16 are unchanged. The [public contract](../content/records.md#academic-edit-permissions-and-publication)
+The [public contract](../content/records.md#academic-edit-permissions-and-publication)
 defines the authoring and persistence semantics. Search/dialog/presentation,
 physical input, paid ChangeData jobs and recurring academic gameplay remain
 unfinished; MS8c3 as a whole is not complete.
@@ -594,7 +597,9 @@ mechanisms are not implemented. Local integration checks use enabled and disable
 canonical Proxy systems. The native bypass branch is recovered above, not a claim
 that a live Proxy Bypass tool is delivered by this slice.
 
-### MS8c3a local checks
+<a id="ms8c3a-local-checks"></a>
+
+### Checks
 
 The local macOS application and selected targets build:
 
@@ -637,13 +642,9 @@ build is not UI, physical-input, visual, audible or native executable parity.
 Actual academic controls and paid/recurring type-4 gameplay remain incomplete.
 No other OS, container, remote host or hosted CI was run.
 
-All 85 existing Python/manifest fixture diffs are exact base-version dependency
-pins from 0.147.0 to 0.148.0. The other existing test-file change is the trace
-queue scope described above. Changed Python/JSON parse, 1,645 local documentation
-targets resolve, all 31 declared staged runtime pack files match source bytes and
-diff checks pass.
+<a id="ms8c3b-academic-screens"></a>
 
-## MS8c3b academic screens
+## Academic screens
 
 Read-only reads retain the exact project/program identity and revision above.
 The already recovered academic screen/Commit contracts are implemented through
@@ -698,10 +699,8 @@ complete-world guards remain the explicit standalone integrity adaptations.
 
 All navigation, presentation time, field focus and photo resource paths live in
 C++; Lua owns the saved people/records and admission/edit/Proxy permissions.
-The English remote.academic.* catalog adds 34 messages, including title/value
-recipes with named computer/value arguments, for 1267 messages, 1165 plain and
-102 ICU. Base 0.149.0 retains runtime v143, 29 behaviors/59 exports, null schemas,
-numeric patches and body 16. Only accepted field bytes persist. Scan, IME,
+Title and value recipes in the English catalog use named computer and value
+arguments. Only accepted field bytes persist. Scan, IME,
 uncommitted edits and connection grants remain transient.
 
 ### Local checks and limits
@@ -744,7 +743,9 @@ targets in changed documents resolve, declared runtime pack files match staged
 source bytes and diff checks pass. Type-4 claims, generation and their paid
 journey remain separate unfinished slices.
 
-## MS8c4a record objective storage
+<a id="ms8c4a-record-objective-storage"></a>
+
+## Record objective storage
 
 Read-only recovery for this slice rechecked the same exact project/program,
 language/compiler, image base, 6710-function inventory and imported executable
@@ -827,7 +828,9 @@ container, remote host or hosted CI was used.
 Changed Python files parse, all 1659 local targets in changed documents resolve,
 pack sources are unchanged and staged diff checks pass.
 
-## MS8c4b1 selected record predicate
+<a id="ms8c4b1-selected-record-predicate"></a>
+
+## Selected record predicate
 
 Read-only Ghidra queries retain the exact project/program identity, imported
 hash and revision stated above. Additional reads of RecordBank::GetRecords
@@ -914,7 +917,9 @@ are exact 0.149.0-to-0.150.0 dependency pins. Python/JSON syntax, local document
 targets and staged diff checks pass. All 32 declared runtime pack files match
 staged source and packaged bytes.
 
-## MS8c4b2 authored and delivered claims
+<a id="ms8c4b2-authored-and-delivered-claims"></a>
+
+## Authored and delivered claims
 
 Current read-only MCP inventory confirms /Users/alex/Uplink.gpr's
 /Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000 and 6710 functions.
@@ -1033,7 +1038,9 @@ mail vectors. Changed Python/JSON parse, local documentation targets resolve,
 and staged diff checks pass. All 32 declared runtime pack files match staged
 source and packaged bytes.
 
-## MS8c5a academic generator recovery
+<a id="ms8c5a-academic-generator-recovery"></a>
+
+## Academic generator recovery
 
 Read-only recovery at standalone baseline dd60424 rechecked the responding Uplink
 project, exact /Linux/uplink.bin.x86 program, language/compiler/base, 6,710
@@ -1178,7 +1185,9 @@ not validate an academic generator. No production script/API, catalog, runtime
 identity, saved record or gameplay behavior changes here. Native execution,
 generated academic gameplay and visual/audio parity remain unverified.
 
-## MS8c5b selected academic generation
+<a id="ms8c5b-selected-academic-generation"></a>
+
+## Selected academic generation
 
 The preceding read-only recovery supplies the native contract. Base 0.152.0 and
 runtime v146 add generation v5, retaining the existing missions.generate target,
@@ -1310,7 +1319,9 @@ board/hack/edit/mail/Finance/Status, fresh-process and recurring acceptance.
 Native executable, physical-input, visual/audio parity and other OS results are
 not claimed.
 
-## MS8c5c paid academic journey
+<a id="ms8c5c-paid-academic-journey"></a>
+
+## Paid academic journey
 
 The [paid journey harness](../../tests/mission_journey.cpp) and
 [fixture driver](../../tests/mission_journey.py) now cover default/custom generated

@@ -1,9 +1,8 @@
 # Formatted catalogs and translation signatures
 
-M4c2 connects the existing ICU formatter to catalog loading, selection and the
-installed catalog probe. All fixtures use original text. No retail string,
-native game rule, script entry or saved state changed; no Ghidra session was
-needed. Native login/help extraction remains M4d and UI layout remains separate.
+These checks use synthetic strings to exercise ICU formatting through catalog load,
+selection and the installed probe. See the [catalog
+contract](../content/catalogs.md#formatted-catalogs).
 
 ## Schema and ownership
 

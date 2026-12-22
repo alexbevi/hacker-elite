@@ -1,8 +1,7 @@
 # Login pointer dispatch
 
-M6a connects the live login window to one C++ ButtonManager, shared with its
-message-box owner. It supplies pointer feedback and callback dispatch, not login
-action policy or keyboard editing.
+Login and its message boxes share one C++ control manager for pointer feedback and
+dispatch.
 
 ## Native and source identity
 

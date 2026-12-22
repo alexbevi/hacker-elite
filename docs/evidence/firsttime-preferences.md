@@ -1,7 +1,7 @@
 # First-time preference transport
 
-This record covers M8c1's first-time preference storage and asset-free probe.
-See [startup routing](startup-routing.md) for how the application uses the flag.
+The preference store keeps the first-time flag independently of profiles. See [startup
+routing](startup-routing.md) for how the application uses it.
 
 ## Evidence
 

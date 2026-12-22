@@ -1,8 +1,7 @@
 # M10a device-free UN05 decoding
 
-The observable result is owned UN05 input converted to bounded stereo PCM,
-with explicit replacement failure, rewind and backend teardown. The application
-still has no audio device or playback integration.
+The decoder converts owned UN05 input to bounded stereo PCM and supports rewind and
+checked replacement. See [audio output](audio-output.md) for playback.
 
 ## Native and source contract
 

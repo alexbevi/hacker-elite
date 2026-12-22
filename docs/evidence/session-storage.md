@@ -1,9 +1,7 @@
 # Two-slot session storage
 
-M9b2 publishes and restores supported HESESS01 records in an explicit profile
-directory. It checks fresh connected onboarding and content identity, selects the
-highest valid generation and writes the other slot from a closed staging file.
-It does not own live state, create sessions implicitly, advance time or run Lua.
+The HESESS01 store checks the profile checkpoint, reads both slots and selects the
+highest valid generation. It publishes a closed staging file to the other slot.
 
 ## Native and source evidence
 

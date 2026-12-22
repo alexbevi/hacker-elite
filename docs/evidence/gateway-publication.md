@@ -1,10 +1,8 @@
 # Checked gateway publication
 
-M8b5b publishes a standalone onboarding checkpoint before committing the selected
-gateway. A failed write leaves the accepted registration and map retryable. A
-successful write locks further marker activations, independently of consumed
-requests. Return clears live ownership and keeps the checkpoint. Explanation,
-connection, native world state and playable restoration remain unfinished.
+Gateway selection writes an onboarding checkpoint before locking the choice. A failed
+write keeps the registration and map retryable. Return releases the live screen and
+keeps the checkpoint.
 
 [M8b6](gateway-explanation.md) subsequently replaces saved-choice feedback with
 the selected explanation destination; the record/publication contract remains.

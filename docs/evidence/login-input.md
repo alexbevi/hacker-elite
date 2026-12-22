@@ -1,8 +1,7 @@
 # Committed login text input
 
-M6b1 supplies focus, committed UTF-8 editing and field drawing in the live login
-window. IME composition presentation, the blinking caret and localized rejection
-feedback remain M6b2. No login action rule or Lua operation is introduced.
+This record covers focus, committed UTF-8 edits and field drawing. See
+[composition](login-composition.md) for preedit, caret and rejection feedback.
 
 ## Reference and provenance
 

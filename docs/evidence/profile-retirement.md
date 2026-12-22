@@ -1,8 +1,8 @@
 # Checked retirement storage
 
-M7b1 supplies the storage operation before selected confirmation/UI binding in
-M7b2. It copies opaque bytes; it neither interprets a save nor enables Retire in
-the application. Only disposable fixtures were retired during these checks.
+Retirement copies and verifies opaque profile bytes. This record covers storage using
+disposable fixtures. See [Login retirement](login-retirement.md) for confirmation
+behavior.
 
 ## Native contract
 

@@ -1,9 +1,7 @@
 # Measured paragraph wrapping
 
-M4c3b3 adds TextParagraph::lineBreaks/wrap and the shape probe's `--wrap` mode.
-It reuses the pinned ICU 79.1, HarfBuzz 15.0.0 and FreeType 2.15.0 builds. No retail
-data or Ghidra session was needed for this new localization mechanism. Existing
-byte drawing remains active; no native string, rule, timing or save state changed.
+The shape probe’s `--wrap` mode tests line breaks, bidi ordering and context with
+synthetic text.
 
 ## Sources and selected behavior
 

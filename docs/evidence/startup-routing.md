@@ -1,11 +1,7 @@
 # Selected first-time startup
 
-L1b6 retires this historical startup API. C++ startup routing
-records the current owner, settings-only retry and compatibility.
-
-M8c2 connects the checked preference store to live startup and successful screen
-transitions. Recovered policy is selected Lua; directory selection, checked I/O,
-UI ownership and settings-only retry remain C++.
+This record covers startup from the saved first-time flag and the settings-only retry.
+C++ owns the route.
 
 ## Native and source evidence
 
@@ -32,14 +28,8 @@ extend the proven native Script42 boundary. Storage reports write failures.
 
 ## Standalone ownership
 
-[Startup policy](../../src/app/startup_policy.h) uses selected
-org.hackerelite.base:onboarding.startup through ContentSet::activate. Fresh transient
-contexts receive no hosts. choose(saved,count) returns a boolean destination;
-after(event) returns the flag to persist for one successful transition. C++ supplies
-validated saved/roster observations and known event names. The default Lua preserves
-native bootstrap/saved selection and the source's transition mapping. Custom rules
-use the same APIs; errors never fall back. Exact signatures and events are in the
-[content guide](../script-boundary.md#accepted-ownership).
+[Startup policy](../../src/app/startup_policy.cpp) uses the saved first-time
+flag, or an empty active roster when the flag is absent.
 
 Normal launch selects SDL_GetPrefPath("HackerElite", "HackerElite") for its
 application settings and profile directories. Configured developer login uses
@@ -47,53 +37,18 @@ its supplied settings directory or the application default. The saved first-time
 preference and roster choose startup; there is no CLI selection override.
 The asset-free smoke window never discovers or writes preferences.
 
-Frontend prepares login before selection. An unset flag triggers a fresh bootstrap
-scan; a saved flag needs no bootstrap scan. Login preparation separately scans its
-visible roster. Read, bootstrap or rule errors retain login and queue a Yes/No retry
-behind existing dialogs. Yes rereads disk/roster and reruns the selected rule once;
-No stays at login without changing the flag. Failed destination preparation does
-not write preferences or replace the old screen.
+Frontend prepares Login before choosing the destination. A read or roster error
+keeps it open and offers a retry. Retrying rereads the settings and roster.
+A failed destination preparation leaves the current screen and flag in place.
 
-Successful destinations publish first, then selected after computes the flag and
-Preferences writes it. Session/boot/logoff commits are not rolled back if this
-separate settings write fails. The active destination/world remain live; feedback
-explains that restarting may use the older flag. An I/O failure retains the computed
-value for explicit settings-only retry, without rerunning Lua or reconstructing the
-world. Feedback layout/glyph errors are contained after publication and report one
-fixed diagnostic while retaining the destination. A policy failure retains the
-event for explicit reevaluation. No dismisses
-feedback without retry. Later successful transitions supersede pending intent.
-The storage remains single-writer; there is no cross-file atomic transaction,
-cross-process lock or power-loss guarantee.
-
-The two failure captions are authored English and en-xa in the base catalog.
-No paths, raw JSON, entered fields or custom Lua errors are included in automatic
-feedback. Platform quit/F12 still guards required session saving and does not
-implicitly retry pending preference writes.
+Once the new screen is live, a preference-write failure offers a settings-only
+retry. It does not reopen the previous screen or repeat the session transition.
+Later successful transitions replace the pending write. The store is single
+writer and does not guarantee recovery from power loss.
 
 ## Compatibility and validation
 
-Base 0.31.0/runtime v31 add onboarding-startup-v1, two exports and no new hosts.
-Earlier v30 gameplay records reject unchanged before resource generation/seed work.
-Existing preference v1, checkpoint/session wire formats, API 1, Lua/numeric patches
-and dependency pins remain fixed. Catalog-only changes remain gameplay-compatible.
-
-The synthetic startup contract checks native default choice/mapping separately
-from custom inversion and errors. It exercises fresh/restarted frontend owners,
-explicit login, opaque roster preservation, corrupted settings/failed roster with
-retry, failed destination preparation, preference failure/No/explicit retry,
-transition supersession, onboarding through session/boot/logoff, and settings-only
-retry of a restored world without changing its saved records. It also renders
-en-xa feedback and rejects an unrenderable feedback translation without discarding
-the published destination. Contract, feature,
-state, wrong-result, cancellation, no-host and budget failures reject without a
-fallback. Application subprocesses independently check written JSON and that an
-explicit login override preserves its bytes/timestamps. All profiles/settings are
-disposable; no retail assets or personal configuration are used.
-
-Default OS directory lookup is compiled but not
-executed against personal configuration during local checks. Injected SDL events,
-synthetic art and authored text do not establish native executable, audible,
-interactive OS or visual parity. Linux/Windows jobs are configured separately from
-local macOS execution. Options, native patch paths, full simulation and required
-provider-state transport remain unsupported.
+The preference file format is unchanged. The startup checks use disposable
+settings and profiles. They cover saved and absent flags, read errors,
+failed destination preparation, and settings-only retry after publication.
+They do not establish physical-input or audiovisual parity.

@@ -1,8 +1,7 @@
 # Shared hover tooltips
 
-M6c1 adds the manager-owned tooltip to live login and shared message boxes. It
-uses existing catalog text and the existing grapheme reveal clock. No login
-action, game-policy rule, script API or new string is introduced.
+The control manager owns tooltip timing and lifetime for Login and message boxes.
+Captions use the shared grapheme reveal clock.
 
 ## Reference
 

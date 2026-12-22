@@ -1,7 +1,7 @@
 # Retail archive reader
 
-M2a establishes single-archive reads, independent of the SDL shell and content
-packs. No native behavior outside this boundary was recovered in this slice.
+This record covers lookup and reads within one retail archive. See [resource
+mounts](resource-mounts.md) for precedence across archives and loose files.
 
 ## Reference identity
 

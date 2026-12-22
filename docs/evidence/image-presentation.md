@@ -1,9 +1,7 @@
 # Image presentation
 
-M3b1 adds an SDL texture owner and a resource preview in the real application.
-M3b2 adds CPU alpha/scaling preparation, described in
-[image-transforms.md](image-transforms.md). Fonts and theme/login presentation
-remain later M3 slices.
+The asset preview uploads prepared pixels to an owned SDL texture. See [image
+transforms](image-transforms.md) for alpha and scaling before upload.
 
 ## Native and source boundary
 

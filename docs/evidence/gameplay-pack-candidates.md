@@ -1,11 +1,8 @@
 # Declared gameplay candidates
 
-M5b1 extends the former CatalogPack owner to
-[ContentPack](../../src/content/content_pack.h). It retains behavior declarations
-and declared Lua bytes, and reports a canonical per-pack SHA-256 digest through
-an installed probe. Existing catalog lookup/selection keeps its behavior.
-This is candidate discovery, not provider activation or a saved-session identity.
-No native policy, game callback or base-pack Lua script is introduced.
+A pack candidate owns its validated declarations and Lua source. Its per-pack digest
+identifies that content. See [behavior selection](behavior-selection.md) for resolved
+gameplay identity.
 
 ## Schema and ownership
 

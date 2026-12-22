@@ -1,7 +1,8 @@
 # Test-machine entry
 
-T6b connects the existing test-machine host to its welcome, UserID and main-menu
-screens. This is entry and authentication, not a completed tutorial hack.
+This record covers entry to the test machine’s welcome, UserID and main menu. See
+[chapter-two evidence](tutorial-chapter-two.md) for the complete supported tutorial
+route.
 
 ## Native reference
 

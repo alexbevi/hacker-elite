@@ -1,9 +1,8 @@
 # M10b WAV decoding and effect voices
 
-The device-free sound probe decodes complete retail PCM WAVs to owned s16 PCM.
-EffectVoices adds immutable cached PCM and independent one-shot cursors in a
-shared 15-voice pool. The app still has no audio playback. This slice does not
-connect clicks, dialling or notifications to sound, mix voices or apply gain.
+The sound probe decodes PCM WAVs to owned signed 16-bit samples. The effect cache
+shares immutable samples across 15 independent voice cursors. See [audio
+output](audio-output.md) for playback.
 
 ## Native and source evidence
 

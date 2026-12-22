@@ -1,8 +1,7 @@
 # Login composition and caret
 
-M6b2 completes the local editing mechanism with preedit presentation, candidate
-positioning, the native Name cursor and catalog-owned rejection feedback. It adds
-no login action, profile policy, Lua operation or persisted state.
+This record covers preedit, candidate positioning, the Name cursor and catalog-owned
+rejection feedback.
 
 ## Native reference
 

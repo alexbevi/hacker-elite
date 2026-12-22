@@ -1,9 +1,9 @@
 # Selected session starting date and owned RNG
 
-M9a2 extracts the supported source engine's date warmup into selected Lua and
-supplies a portable generator owned by the candidate. An explicit input state
-produces a checked date and final RNG state. It does not create a complete session,
-advance live time, save state or select boot.
+This record compares retail opening draws with standalone date, RNG and world
+preparation. Start with the [session
+contract](../content/sessions.md#session-starting-date-and-world-warm-up) for the live
+path.
 
 ## Native evidence
 

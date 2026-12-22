@@ -1,9 +1,8 @@
 # Prepared session ownership
 
-M9c1 separates session preparation from live publication. A caller can inspect a
-complete candidate, prepare its destination and retain that same candidate across
-save retry. GameSession owns the active model independently of screens. This slice
-delivers the ownership API and installed --open probe; frontend boot routing is next.
+A caller can inspect a prepared session, preflight the destination and keep the same
+candidate across a save retry. GameSession owns the active model independently of the
+screen.
 
 ## Native and source evidence
 

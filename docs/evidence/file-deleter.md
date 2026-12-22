@@ -446,7 +446,9 @@ existing fixtures change no other test logic. The app build checks staging of
 the new script/manifest and runtime identity. No task, deletion, UI, save/reload,
 native execution, other-OS or hosted-CI parity is established by this rule check.
 
-## MS8a2 task and window
+<a id="ms8a2-task-and-window"></a>
+
+## Task and window
 
 Standalone baseline `664ebda`. Fresh exact-path project/metadata/Program
 Information reads retain the reference identity above, including imported
@@ -544,7 +546,9 @@ and retained neighboring Data. Retail inputs/captures stay outside tracked files
 These checks do not establish physical-input, audible, pixel-identical or native
 full-flow parity. No other-OS or hosted checks were run.
 
-## MS8a3a named-file claims
+<a id="ms8a3a-named-file-claims"></a>
+
+## Named-file claims
 
 The same project/program/hash and revision `1792877132011:770c9b27:4` were read
 again for this slice. Fresh decompilation confirms
@@ -603,7 +607,9 @@ execution, physical input, audible output or broader gameplay parity.
 [Generation](#ms8a3b-generated-deletion-missions) and
 [paid ALL continuation](#paid-all-deletion-continuation) have separate checks.
 
-## MS8a3b generated deletion missions
+<a id="ms8a3b-generated-deletion-missions"></a>
+
+## Generated deletion missions
 
 The pinned Linux program/revision was read again. Generate_DestroyFile
 `0x0813dad0` draws RandomNumber(2): zero selects GetRandomLowSecurityComputer(2),
@@ -688,7 +694,9 @@ execution, physical input, audible output, retail-font layout or full mixed-fami
 startup/RNG parity. ALL/news, mainframes, the full population/warm-up and other
 mission families remain open.
 
-## MS8b3 encryption changes during deletion
+<a id="ms8b3-encryption-changes-during-deletion"></a>
+
+## Encryption changes during deletion
 
 Fresh FileDeleter::Tick `0x080c2e20` recovery under the exact reference/revision
 above confirms that phase one resolves Data and checks presence before work.

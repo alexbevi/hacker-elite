@@ -1,12 +1,7 @@
 # Selected login navigation requests
 
-L1b2 retires this historical UI API. C++ login navigation
-records the current controller, catalog mapping and compatibility boundary.
-
-M6c2b binds Proceed, New User and Options through selected content providers.
-These are request contracts. Profile loading, onboarding and Options screens
-remain explicit destination work; the application currently reports them as
-unavailable and keeps login open. Retirement remains M7.
+This record covers native Proceed, New User and Options routing. C++ owns the current
+controller. The selected UI API below is historical.
 
 ## Native contract
 
@@ -28,67 +23,17 @@ Invalid UTF-8/NUL fails explicitly; it is never truncated or logged.
 
 ## Content mapping
 
-Base `0.4.0` adds required feature `login-navigation-v1`, script API 1, Lua 5.5
-and three behaviors with null state schemas:
+[LoginActions](../../src/ui/login_actions.cpp) binds Proceed, New User and
+Options. Proceed captures the visible Name. New User clears the tooltip.
+Frontend consumes the request after input dispatch and owns the destination.
+Cancellation invalidates retained callbacks. A field or preparation error
+leaves Login available and shows the catalog-owned error.
 
-| Behavior | Public export | Scoped request host |
-| --- | --- | --- |
-| `org.hackerelite.base:login.proceed` | `activate(name: string) -> nil` | `request_load(name: string) -> nil` |
-| `org.hackerelite.base:login.new-user` | `activate() -> nil` | `request_new_user() -> nil` |
-| `org.hackerelite.base:login.options` | `activate() -> nil` | `request_options() -> nil` |
-
-Default Lua rules request their respective destination and explicitly return
-nil. Each VM also receives `show_message(title_id, body_id) -> nil`, with the same
-plain selected-provider/direct-dependency catalog scope as Exit. Other actions'
-request functions, fields and Code are not exposed. A custom Proceed rule may
-validate/change Name, suppress loading or show its own catalog message. It cannot
-perform profile I/O or implicitly acquire a default provider.
-
-Each activation stages zero or one navigation/message effect. A successful
-single nil result publishes it; zero effects suppress the action. Script, scope,
-result, budget and cancellation failures discard staged work. A failed context
-is disabled independently, shows authored common action-error feedback and
-never falls back. Existing boxes are preserved. Cancellation produces no error
-box. Module-time requests remain forbidden.
-
-The New User request operation clears the tooltip only when committed. This is
-part of the UI transition request mechanism; onboarding state/timers remain in
-M8. No first-time flag, timer, world state, profile or playlist is fabricated here.
-Only Load retains Name. A newer committed request replaces the pending slot;
-`takeRequest` returns an owned value and clears it. Cancellation clears pending
-requests. Message-only/suppressed/failed activations leave an earlier accepted
-request alone. The application consumes after each input dispatch.
-
-[LoginActions](../../src/ui/login_actions.h) owns independent behavior instances.
-Control/host callbacks hold weak owner state. Every selected module initializes
-before any binding is published, so failure in the last module leaves the old
-bindings intact. Cancel/destruction makes retained callbacks inert; an old owner
-never removes newer bindings. Content, controls and message boxes outlive it.
-Return still reaches Proceed while a message box is visible.
-
-Frontend consumes Options requests through the [standalone Options screen](audio-settings.md#options-screen).
-Runtime failure uses `ui.action.failed.title`/`.body`; automatic logs report only
-the selected provider because a script's diagnostic can echo Name. The owned
-technical detail is available to an explicit caller through `takeError`, once.
-
-Runtime contract advances to `org.hackerelite.lua-5.5.1.v4`. Lua release/numeric
-patches and script API 1 are unchanged. Base declarations/scripts/features and
-runtime tag change gameplay fingerprints. Existing examples and test pack pins
-now depend on base `0.4.0`; external exact older pins need updating. Catalog-only
-changes remain outside gameplay identity. No saved schema is introduced.
+See [Options](audio-settings.md#options-screen) and
+[startup routing](startup-routing.md) for their separate policies.
 
 ## Checks and limits
 
-[Contract checks](../../tests/login_actions.cpp) use original synthetic resources
-and custom Lua/catalog packs. They cover default routing and full/empty/Unicode
-Name snapshots, ignored Code, pending replacement/consumption, tooltip rollback,
-queued SDL mouse/Return routing under a message box, custom Name policy/suppression, scoped messages,
-module-time and late-module failures, invalid UTF-8/NUL, bad result, duplicate
-requests, budget, cancellation and stale/dead callbacks. A failed provider leaves
-other actions active.
-
-Actual SDL windows present custom messages and temporary feedback in English
-and the pseudo-locale. These checks do not establish OS input injection, native
-interactive parity, other-platform execution, profile I/O, onboarding timings,
-Options implementation or music. Future destinations must consume the existing
-owned request and preserve their own native ordering before M7/M8 acceptance.
+[Login action checks](../../tests/login_actions.cpp) exercise request routing
+with authored controls. Queued SDL input does not establish physical input or
+native interactive parity.

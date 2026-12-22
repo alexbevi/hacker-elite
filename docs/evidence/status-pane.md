@@ -1,7 +1,7 @@
 # Agent status inspection
 
-Historical M12b API. L1d10 replaces the Lua controller
-with C++ and preserves the native/source contracts below.
+This record covers native Status layout and polling. C++ owns the current pane. The Lua
+presentation contract below is historical.
 
 ## Native reference
 

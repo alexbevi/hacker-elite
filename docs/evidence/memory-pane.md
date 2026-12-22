@@ -1,7 +1,7 @@
 # Memory inspection
 
-Historical M12a3 API. L1d9 replaces the Lua controller
-with C++ and preserves the native/source contracts below.
+This record covers native Memory rows and interaction. C++ owns the current pane. The
+Lua presentation API below is historical.
 
 ## Native reference
 

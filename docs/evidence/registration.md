@@ -1,7 +1,7 @@
 # Registration form and draft submission
 
-L1c4 retires this historical provider API. C++ registration ownership
-records the current controller, validation, catalogs and compatibility.
+This record covers form validation, the branch for an already-registered agent and
+handoff to gateway selection. C++ owns the current form.
 
 M8b4b connects membership Continue to the live Name/password/confirmation form.
 Done and Enter dispatch the selected registration provider. Acceptance transfers

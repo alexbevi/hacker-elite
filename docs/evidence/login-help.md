@@ -1,9 +1,8 @@
 # Login help and caption timing
 
-M5c1 establishes the native help trigger and adds the shared
-[CaptionReveal](../../src/ui/caption_reveal.h) mechanism. M5c2 now connects the base/custom rule through the real UI;
-scripted-help evidence records that implementation.
-The message-box path remains M5c3. The preview still draws fully revealed text.
+This record covers the native help trigger and grapheme-safe caption reveal. The static
+preview shows fully revealed text. See [message boxes](message-boxes.md) for the
+separate dialog mechanism.
 
 ## Verified reference
 

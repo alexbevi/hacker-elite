@@ -1,8 +1,7 @@
 # Completed-session restoration
 
-M7c3b connects compatible completed sessions to Desktop through the existing
-selected login restore intent. It prepares the destination and first frame before
-replacing login, preserves saved state and writes no record during restoration.
+Restore prepares Desktop and its first frame before replacing Login. The check opened a
+compatible completed session without rewriting its saved state.
 
 ## Native and source evidence
 

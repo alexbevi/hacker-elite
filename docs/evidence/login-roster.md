@@ -1,7 +1,7 @@
 # Ordered roster and selected agent rule
 
-L1b3 retires this historical UI API and example. C++ roster selection
-records the current owner, fixed masked filler, catalogs and compatibility.
+This record covers profile discovery and roster selection, including the masked filler
+and caption timing. C++ owns the current view.
 
 M7a2b connects read-only discovery to live rows and a selected Lua rule. Profiles
 remain opaque. Loading/retirement are later M7 work; clicking a row only requests

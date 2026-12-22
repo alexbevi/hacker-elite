@@ -1,10 +1,8 @@
 # Explicit fallback fonts
 
-M4c3b4 adds FontCascade and paragraph/wrap overloads using ordered owned faces.
-The shape probe accepts repeated `--fallback FONT_FILE` tails in those modes.
-No dependency, toolchain floor, native string, gameplay rule or saved state
-changed. This is a new localization mechanism; no retail input or Ghidra session
-was needed. Legacy preview drawing remains active.
+Font fallback uses an ordered list of owned faces. The shape probe accepts repeated
+`--fallback FONT_FILE` options in paragraph and wrap modes. These checks use synthetic
+text.
 
 ## Sources and selected policy
 

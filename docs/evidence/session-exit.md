@@ -1,8 +1,7 @@
 # Checked save-and-quit
 
-M9e2 connects platform close requests to existing checked session storage. The
-observable result is that a required save succeeds before close is accepted;
-failure preserves the live session and requires another explicit request.
+A platform close request first saves a live session when required. A failed save leaves
+the session live and requires another explicit close request.
 
 ## Native and source evidence
 

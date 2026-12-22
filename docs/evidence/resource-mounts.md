@@ -1,8 +1,7 @@
 # Retail dataset mounts
 
-M2b adds a directory-backed `Resources` owner and a dataset mode to the asset
-probe. It builds on the [single-archive reader](archive-reader.md), without UI,
-script or pack loading.
+This record covers directory discovery, loose overrides and archive precedence. See
+[archive reads](archive-reader.md) for lookup within a single archive.
 
 ## Evidence and identity
 

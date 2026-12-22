@@ -1,9 +1,7 @@
 # Measured uniform shaping runs
 
-M4c3b1 adds Font::shapeRun, indexed glyph loading and an installed probe. This is
-a new localization mechanism. No native game string, script rule or save state
-changed. Existing byte layout/drawing remains active; no new Ghidra session or
-retail input was needed. These results do not establish native FTGL/OpenGL parity.
+The shaping probe tests one uniform text run with owned glyph output. Its synthetic
+checks cover shaping and raster preparation.
 
 ## Library and build decision
 

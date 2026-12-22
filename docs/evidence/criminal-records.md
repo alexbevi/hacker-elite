@@ -1,6 +1,8 @@
 # Criminal records and mission dependencies
 
-## MS8e1 native record foundation
+<a id="ms8e1-native-record-foundation"></a>
+
+## Native record foundation
 
 Read-only recovery on 2026-11-16 uses project /Users/alex/Uplink.gpr, exact open
 program /Linux/uplink.bin.x86, x86:LE:32:default, gcc, base 0x08048000. Imported
@@ -334,7 +336,9 @@ mechanism and its downstream effects.
 See the [current records contract](../content/records.md) for the implemented
 boundary and the [audit](../../AUDIT.md) for remaining record gameplay.
 
-## MS8e1 checks and limits
+<a id="ms8e1-checks-and-limits"></a>
+
+## Checks and limits
 
 Current MCP program options match the pinned imported hash; metadata and analysis
 state match the reference above. Direct function reads establish record draw
@@ -350,7 +354,9 @@ documentation-only checkpoint needs no build or gameplay suite. It does not
 execute native Uplink or establish a playable criminal family, full startup/RNG
 parity, standalone partial-challenge persistence or any arrest consequence.
 
-## MS8e2 selected criminal record rules
+<a id="ms8e2-selected-criminal-record-rules"></a>
+
+## Selected criminal record rules
 
 The recovered record generator maps to org.hackerelite.base:records.criminal,
 criminal-record-v1. Lua owns the raw conviction lists, ordinary/agent gate,
@@ -381,7 +387,9 @@ All schemas stay null, the English catalog remains 1352 and records remain body
 only their exact active base dependency pin. Criminal role/world preparation,
 playerConvictions projection, cypher access, editing and generation remain gated.
 
-### MS8e2 checks and limits
+<a id="ms8e2-checks-and-limits"></a>
+
+### Checks and limits
 
 Local macOS checks pass:
 
@@ -417,7 +425,9 @@ paid criminal gameplay, native startup/RNG-stream or UI/audio/physical parity.
 The existing paid journeys were not replayed for an unused record provider and
 version-only fixture pins. No other-OS, VM/container or hosted check ran.
 
-## MS8e3a role and cypher storage
+<a id="ms8e3a-role-and-cypher-storage"></a>
+
+## Role and cypher storage
 
 The native constructor and challenge contracts above establish two independent
 facts. GenerateGlobalCriminalDatabase 0x0815e470 creates the canonical database,
@@ -480,7 +490,9 @@ editing or offer is enabled here. Runtime v157/base 0.164.0, the 1352-message
 catalog and null provider schemas remain unchanged. This storage check does not
 establish visual, audible, paid-gameplay or native executable parity.
 
-## MS8e3b selected criminal world candidates
+<a id="ms8e3b-selected-criminal-world-candidates"></a>
+
+## Selected criminal world candidates
 
 The pinned project/program, language/compiler/base/hash and idle analyzed state
 were reverified before reading GenerateGlobalCriminalDatabase 0x0815e470,
@@ -530,7 +542,9 @@ Normal session opening activates this mechanism as described below. Entry and
 Decypher have their [own contract](criminal-authentication.md); editing, Arrest
 and criminal mission offers remain separate.
 
-## MS8e3c1 canonical registered history
+<a id="ms8e3c1-canonical-registered-history"></a>
+
+## Canonical registered history
 
 A fresh exact-program read of RecordGenerator::GetCriminal 0x08152800 confirms
 that PLAYER maps to the registered handle before Name lookup in the criminal

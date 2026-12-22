@@ -1,7 +1,7 @@
 # Map label placement
 
-M11b1b1 adapts the source's WorldMapLayout owner before the expanded-map renderer
-and controls. It supplies geometry and collision layout, not a game rule or screen.
+This record covers expanded-map label geometry and collision layout. See [expanded
+map](expanded-map.md) for rendering and controls.
 
 ## Identity and source
 

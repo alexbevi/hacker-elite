@@ -1,7 +1,7 @@
 # Public-server menu
 
-L1c2 retires this historical provider API. C++ menu ownership
-records the current controller, catalogs, movement and compatibility.
+This record covers public-server menu geometry, movement and navigation. C++ owns the
+current menu.
 
 M8b2 replaces the About page's pending destination with two moving public-server
 options. About navigation works. Membership remains M8b3 and reports its pending

@@ -1,8 +1,8 @@
 # Quick-link connection
 
-M11b3c consumes the released saved-link row through selected desktop.navigation.
-A quick dial resets the route before showing the keypad, retains its original
-address and resets again at completion. Map completion still uses the live route.
+Dialling a saved link resets the planned route, retains the selected address through
+keypad completion and resets the route again on completion. Map dialling instead uses
+the live route.
 
 ## Evidence
 

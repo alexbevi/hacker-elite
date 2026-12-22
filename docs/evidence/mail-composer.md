@@ -1,11 +1,7 @@
 # Retained mail composer
 
-Historical composer provider contract. L1d13 moves its
-fixed actions, prefill and picker policy into C++; catalogs remain translatable.
-Desktop navigation is still pending retirement.
-
-M13b1 opens the New Mail pane, edits and retains its committed draft. Reply
-prefill is M13b2 and pickers are M13c. Sending/data transfer remain unsupported.
+This record covers composer fields, input and Clear. See the
+[mail contract](../content/mail.md#composer-send) for checked Send.
 
 ## Native reference
 
@@ -58,13 +54,8 @@ reserved backtick reject without modifying committed text.
 
 ## Standalone mapping
 
-[MailComposer](../../src/ui/mail_composer.cpp) owns a transient selected
-org.hackerelite.base:desktop.compose instance, scoped labels/fields and editable
-ScrollText. Lua start restores copied fields/attachment presentation; activate
-selects close, native Clear or explicit unavailable notices. Catalogs hold 23
-new desktop.compose. IDs. Raw user text is never interpreted as a catalog ID.
-The [pack guide](../script-boundary.md#accepted-ownership) defines
-host phases, action publication and custom-provider limits.
+[MailComposer](../../src/ui/mail_composer.cpp) owns the fields and editor.
+Catalogs supply its labels. Saved draft text remains literal input.
 
 Desktop prepares/draws a replacement before capturing and retiring the current
 composer. New Mail toggles the pane; local/mail/map/layout replacement captures
@@ -78,22 +69,11 @@ cancel. TextInputOwner stamps the active editor on the SDL window so an old
 editor's cancellation/destruction cannot stop or clear a replacement editor's
 input. Window and shared services outlive editors on the main thread.
 
-Start/action preparation and typed return precede publication. A failed custom
-action retains committed fields/metadata, stops editing and provider calls, and
-reports failure without default fallback. The engine scrollbar may still scroll
-the accepted text. Custom providers can suppress/reset fields but cannot assign
-arbitrary attachment slots or dispatch mail through these hosts.
-
-Base 0.54.0/runtime v54 version the rule/hosts. Dependencies, toolchains, Lua
-numeric patches and saved schema/wire versions stay fixed. v53 records need
-prior runtime/content; translation-only contributions retain gameplay identity.
-
 ## Verification boundary
 
 [Composer checks](../../tests/mail_composer.cpp) cover editing/UTF-8 bounds,
 IME preview/cancel/commit, focus/input handoff, occupied attachment slots, Clear,
-local replacement, record round-trip, selected custom providers and failed
-publication/cancellation. [Desktop checks](../../tests/desktop.cpp) capture visible
+local replacement, record round-trip, failed publication and cancellation. [Desktop checks](../../tests/desktop.cpp) capture visible
 fields before real frontend autosave, exit and failed-logoff retry. Fixtures are
 authored and use no retail assets. Native visual/audio parity,
 retail playthrough, OS-level IME usability and other-platform execution remain

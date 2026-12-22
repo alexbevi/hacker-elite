@@ -1,7 +1,7 @@
 # Gateway disconnect and movement
 
-L1c7 retires the historical gateway provider API. C++ gateway connection
-records current ownership and checks; boot remains separately selected.
+This record covers the gateway connection sequence and its checked handoff. The
+retained Lua presentation contract is historical.
 
 M8b7a makes Done prepare the selected disconnect/departure/arrival scene. Its
 original terminal intent marked the then-pending dialler boundary.

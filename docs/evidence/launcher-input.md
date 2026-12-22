@@ -1,8 +1,7 @@
 # Launcher input prerequisite
 
-M12c1 separates native current-control identity from visible highlight. The
-software menu's delayed version check needs this distinction. The menus, their
-selected policy and task-launch boundary remain M12c2.
+The native software menu keeps current-control identity separate from visible
+highlight. Its delayed version check depends on that distinction.
 
 ## Native reference
 

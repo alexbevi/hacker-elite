@@ -1,10 +1,8 @@
 # Explicit catalog selections and translations
 
-M4b extends the M4a manifest with `translations-v1` and adds CatalogSet. It is a
-new content mechanism, with original synthetic strings in its checks. No native
-game rule, string, script entry or saved state was recovered or changed. The GUI
-still uses the static preview's developer text file. Native login/help extraction
-and its qualified base-pack mappings remain M4d; Lua behavior selection is M5.
+Synthetic packs exercise explicit enablement, exact dependencies, replacement conflicts
+and default-locale fallback. See the [translation
+contract](../content/catalogs.md#translation-selection).
 
 The implemented authoring contract and complete translation example live in
 [CONTENT_PACKS.md](../content/catalogs.md#implemented-m4b-translation-selection).

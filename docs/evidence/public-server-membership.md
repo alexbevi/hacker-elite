@@ -1,7 +1,7 @@
 # Public-server membership
 
-L1c3 retires this historical provider API. C++ membership ownership
-records the current controller, catalogs, handoff and compatibility.
+This record covers the membership description and its handoff to
+[registration](registration.md). C++ owns the current page.
 
 M8b3 opens the native membership description from the public-server menu. Cancel
 returns to a fresh animated menu without rereading its images. Continue/Enter

@@ -1,9 +1,7 @@
 # Desktop map mode handoff
 
-M11b1c connects the prepared maps to Desktop. Expansion overlays the current
-remote page; return restores compact controls without changing the route.
-Selected navigation owns the mode request and cue. Route editing, snapshots and
-connection consumers remain subsequent work.
+Expanded Map overlays the current remote page. Closing it restores compact controls and
+preserves the route.
 
 ## Native identity and source
 

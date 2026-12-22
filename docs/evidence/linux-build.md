@@ -1,7 +1,7 @@
 # Linux/GCC build and installed runtime
 
-M14b1, 2026-11-06. Local x86_64 Linux execution extends the macOS results;
-this is not a hosted CI result or retail/native playthrough.
+This local Linux build and test run used x86-64. See the recorded environment and
+source revision below.
 
 ## Environment and inputs
 

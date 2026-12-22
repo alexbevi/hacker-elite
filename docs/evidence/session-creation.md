@@ -1,10 +1,8 @@
 # Complete supported session candidates
 
-M9a3 prepares the supported source-engine starting state from a compatible connected
-checkpoint, a map mask, explicit RNG and selected content. The returned value owns
-its profile, hardware/account, hosts/links/codes, date/RNG, initial mail/mission and
-empty draft. It is validated before return. It is not yet persisted, activated or
-handed to boot.
+Session creation prepares a validated starting world from a connected checkpoint, map
+mask, explicit RNG and selected content. [Session opening](session-opening.md) owns
+publication.
 
 ## Native evidence and source scope
 

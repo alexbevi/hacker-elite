@@ -1,7 +1,7 @@
 # Prepared HUD notification rows
 
-M11a2b prepares ordered mail/mission icons, localized hover and selected Lua
-open/close intents. No detail pane or completed desktop is published here.
+This record covers the order, hover text and lifetime of mail and mission icons. See
+[notification sounds](notification-sounds.md) for the cue evidence.
 
 ## Native and source evidence
 

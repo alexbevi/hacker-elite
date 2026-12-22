@@ -1,8 +1,7 @@
 # Game calendar and localizable dates
 
-M9a1 supplies the calendar needed by session creation. It converts checked fields
-to a standalone serial value and formats dates through selected catalogs. It does
-not create a session, advance its clock or interpret an original save.
+The calendar validates fields, converts them to a serial value and formats dates
+through the selected catalogs. [The session clock](session-clock.md) advances time.
 
 ## Native and source evidence
 

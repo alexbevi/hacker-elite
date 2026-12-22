@@ -1,9 +1,8 @@
 # Recurring loan interest
 
-L3a selects native loan interest for the required recurring-gameplay proof.
-This record recovers the contract and maps the selected live publication path.
-[The byte and arithmetic ledger](../../tests/fixtures/loan-interest.json) records constants, strings
-and boundary vectors. Native strings remain Introversion Software text.
+This record covers native loan-interest arithmetic and recurring dispatch. The
+[independent fixture](../../tests/fixtures/loan-interest.json) records constants,
+boundary values and original Introversion Software text.
 
 ## Reference
 

@@ -1,9 +1,8 @@
 # Remembered access codes
 
-T8a3a supplies the storage prerequisite for Password Breaker completion. Lua
-already decides completion through tasks.password-breaker. C++ owns protocol
-parsing, bounded storage and save validation. Live task/target/RNG publication
-remains T8a3b; this record does not claim a runnable tool.
+Remembered codes preserve the original account or standalone challenge value across
+saves. The selected rule decides when a discovery occurs. See the [current
+contract](../content/authentication.md#remembered-code-storage).
 
 ## Native reference
 

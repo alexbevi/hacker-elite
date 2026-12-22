@@ -1,7 +1,7 @@
 # Gateway dialling and acknowledgement
 
-L1c7 retires the historical gateway provider API. [C++ gateway connection](gateway-connection.md)
-records current ownership and checks; boot remains separately selected.
+This record covers the gateway dial sequence. The [connection
+record](gateway-connection.md) describes its checked handoff and current C++ ownership.
 
 M8b7b extends the selected gateway rule through the existing phone widget and
 acknowledgement, originally holding at a pending completion request.

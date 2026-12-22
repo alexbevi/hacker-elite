@@ -1,8 +1,7 @@
 # CPU image preparation
 
-M3b2 adds alpha overwrite and owned RGBA scaling before texture upload. The
-application preview and asset probe exercise the same preparation path. This
-completes image preparation, not fonts, theme, login layout or M3 as a whole.
+The asset probe and preview share alpha overwrite and CPU scaling before texture
+upload.
 
 ## Native and source identity
 

@@ -1,8 +1,7 @@
 # Frontend screen lifetime
 
-M8a1 gives live login one concrete owner before adding New User screen replacement.
-It reuses the existing adapters and preserves selected behavior. It does not
-implement the loading screen, flags, timers, diagrams, dialler or audio.
+Login owns the adapters and controls it displays. This record covers how callbacks
+remain tied to that owner during replacement.
 
 ## Native and source evidence
 

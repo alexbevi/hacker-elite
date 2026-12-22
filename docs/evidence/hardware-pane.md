@@ -1,8 +1,7 @@
 # Hardware inspection pane
 
-Historical M12a1b API. L1d8 replaces the Lua controller
-with C++ and preserves the native/source contracts below. View Gateway has a
-separate implemented overlay; deferred-layout claims describe this older slice.
+This record covers the Hardware pane. C++ owns the current controller. [View
+Gateway](gateway-layout.md) opens a separate overlay.
 
 ## Native reference
 

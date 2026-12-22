@@ -1,8 +1,7 @@
 # File banks and the software-list migration
 
-T7a1 recovers the native storage contract. T7a2 implements its gateway model,
-versioned save conversion and current UI consumers as mapped below. T7a3 adds
-persistent remote banks and their selected one-time initialization/upgrade.
+This record covers native Data fields and file-bank placement and deletion. The
+[file-bank contract](../content/files.md) owns saved inventories and initialization.
 
 ## Reference
 
