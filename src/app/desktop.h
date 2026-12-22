@@ -252,21 +252,28 @@ private:
     void installRemoteLinks();
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
+    struct CurrentRemotePage {};
+    struct PreparedConnection {
+        Connection &connection;
+    };
     struct LanReset {
         SessionHighSecurityChange &change;
         const DialogText &confirmation;
     };
     void publishLanLocks(PublicServicePage &service, SessionHighSecurityChange &change, const DialogText &confirmation);
-    void installPasswordScreen(std::uint32_t now, const LanReset *lanReset = nullptr,
-                               Connection *connection = nullptr);
+    using PasswordSource = std::variant<CurrentRemotePage, PreparedConnection, LanReset>;
+    void installPasswordScreen(std::uint32_t now, PasswordSource source = CurrentRemotePage{});
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
     void installComputerMenu(RemoteComputerPage::Entry entry);
     using ComputerTransition = std::variant<std::monostate, Connection *, SessionAuthentication *,
                                             SessionHighSecurityChange *>;
     void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
                          std::optional<RemoteMenuAccess> access = {}, ComputerTransition transition = {});
-    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection = nullptr,
-                             SessionHighSecurityChange *change = nullptr);
+    struct PendingHighSecurityChange {
+        SessionHighSecurityChange &change;
+    };
+    using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
+    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now);
     void installMarket(std::uint32_t now);

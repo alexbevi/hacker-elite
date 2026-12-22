@@ -19,10 +19,6 @@ The [runtime inventory](runtime-inventory.md) points to code and checks.
 Start with the Cocoa walkthrough. Record physical-input and listening checks
 separately. Follow the [test-selection policy](TESTING.md).
 
-## Maintenance
-
-The [presentation interface plan](PRESENTATION_INTERFACES_PLAN.md) covers shared C++ UI contracts.
-
 ## Further game development
 
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission

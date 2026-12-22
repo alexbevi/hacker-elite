@@ -635,14 +635,14 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
             !(_session->lanMainServerPage() || _session->lanAuthenticationPage()))
             break;
         auto change = _session->prepareHighSecurityReview(service->presentation());
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, nullptr, &change);
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         return;
     }
     case Administration: {
         if (kind != PublicServiceKind::Bank || service->isAdministration())
             break;
         auto change = _session->prepareHighSecurityReview(service->presentation());
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, nullptr, &change);
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         return;
     }
     case Logs:
@@ -750,7 +750,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     } else if (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage()) {
         auto change = _session->prepareHighSecurityReturn(passwordScreen->presentation(), std::move(*authentication));
         _sounds.stage(PlaySound{"sounds/login.wav", .25f});
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, nullptr, &change);
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         return;
     } else if (kind && *kind != PublicServiceKind::Andromeda && !PublicServicePage::topics(*kind).empty()) {
         PublicServicePage::TopicAccess access{authentication->principal(),
@@ -770,7 +770,7 @@ void Desktop::prepareVoiceAccess() {
         throw std::logic_error("Voice return requires its current child");
     if (auto authentication = voiceAnalysis->authenticate()) {
         auto change = _session->prepareHighSecurityReturn(voiceAnalysis->presentation(), std::move(*authentication));
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, nullptr, &change);
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
     }
 }
 void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
@@ -815,7 +815,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
         if (kind == Kind::Cypher) {
             if (auto authentication = highSecurity->authenticateCypher()) {
                 auto change = _session->prepareHighSecurityReturn(highSecurity->presentation(), std::move(*authentication));
-                installHighSecurity(_now, Kind::Parent, nullptr, &change);
+                installHighSecurity(_now, Kind::Parent, PendingHighSecurityChange{change});
             }
             return;
         }
@@ -910,7 +910,7 @@ void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
     if (action == RemotePageRequest::UserId && menu->isWelcome()) {
         if (destination() == Destination::Criminal) {
             auto change = _session->prepareHighSecurityReview(menu->presentation());
-            installHighSecurity(_now, HighSecurityPage::Kind::Parent, nullptr, &change);
+            installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         } else {
             installComputer(_now);
         }
@@ -963,7 +963,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     if (destination() == Destination::Criminal || destination() == Destination::Mainframe) {
         auto change = _session->prepareHighSecurityReturn(menu->presentation(), std::move(*authentication));
         _sounds.stage(PlaySound{"sounds/login.wav", .25f});
-        installHighSecurity(_now, HighSecurityPage::Kind::Parent, nullptr, &change);
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
         return;
     }
 
@@ -1836,14 +1836,14 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     }
     switch (connection.destination) {
     case Destination::Mainframe:
-        installHighSecurity(now, HighSecurityPage::Kind::Parent, &connection);
+        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection});
         return;
     case Destination::VoicePhone:
         installVoicePhone(connection);
         return;
     case Destination::Protovision:
     case Destination::PlotPersonal:
-        installPasswordScreen(now, nullptr, &connection);
+        installPasswordScreen(now, PreparedConnection{connection});
         return;
     case Destination::InterNic:
     case Destination::BankPublic:
@@ -1998,20 +1998,23 @@ PublicServicePage::AdministrationAccess Desktop::serviceAdministrationAccess(con
             .recordsPermitted=destination()==Destination::BankPublic && (pending?_session->permitsRemote(*pending,RemoteOperation::ReadRecords):
                                                      _session->permitsRemote(RemoteOperation::ReadRecords))};
 }
-void Desktop::installPasswordScreen(std::uint32_t now, const LanReset *lanReset, Connection *connection) {
+void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source) {
     prepareNavigationPublication();
+    const auto *prepared = std::get_if<PreparedConnection>(&source);
+    auto *connection = prepared ? &prepared->connection : nullptr;
+    const auto *lanReset = std::get_if<LanReset>(&source);
     auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool protectedChild = highSecurity && highSecurity->kind() == HighSecurityPage::Kind::Parent &&
         (destination() == Destination::BankPublic || _session->lanMainServerPage() || _session->lanAuthenticationPage());
-    const bool logServer = !lanReset && !connection && service && service->currentLan() &&
+    const bool logServer = std::holds_alternative<CurrentRemotePage>(source) && service && service->currentLan() &&
         _session->lanLogServerPage();
     const bool lanPassword = !connection && (lanReset || logServer || _session->lanPasswordNode()) &&
         ((service && service->currentLan()) || (_lanNavigation && _lanNavigation->currentLan()));
     const bool standalone = service &&
         ((service->kind() == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration()) ||
          (service->kind() == PublicServiceKind::Introversion && service->isWelcome()));
-    if (!live() || (connection && lanReset) || (!connection && !protectedChild && !lanPassword && !standalone))
+    if (!live() || (!connection && !protectedChild && !lanPassword && !standalone))
         throw std::logic_error("Password entry requires its current menu or authentication parent");
     auto removed=lanPassword && service ? std::vector<std::shared_ptr<Button>>{} : _remotePage.registrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
@@ -2020,11 +2023,20 @@ void Desktop::installPasswordScreen(std::uint32_t now, const LanReset *lanReset,
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
-    const auto &snapshot = connection ? connection->candidate : lanReset ? lanReset->change.state() : *_session->state();
-    const auto entry = connection ? PasswordScreenPage::Entry::Direct :
-        lanReset ? PasswordScreenPage::Entry::LanReset :
-        logServer ? PasswordScreenPage::Entry::LanLogServer : PasswordScreenPage::Entry::Current;
-    auto next=std::make_unique<PasswordScreenPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,now,entry);
+    using Entry = PasswordScreenPage::Entry;
+    const auto *snapshot = _session->state();
+    auto entry = Entry::Current;
+    if (connection) {
+        snapshot = &connection->candidate;
+        entry = Entry::Direct;
+    } else if (lanReset) {
+        snapshot = &lanReset->change.state();
+        entry = Entry::LanReset;
+    } else if (logServer) {
+        entry = Entry::LanLogServer;
+    }
+    auto next = std::make_unique<PasswordScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+                                                     *snapshot, now, entry);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2233,9 +2245,11 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     _attachTaskViews = !connection;
     replacement.commit();
 }
-void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, Connection *connection,
-                                  SessionHighSecurityChange *change) {
+void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source) {
     prepareNavigationPublication();
+    const auto *prepared = std::get_if<PreparedConnection>(&source);
+    auto *connection = prepared ? &prepared->connection : nullptr;
+    const auto *pending = std::get_if<PendingHighSecurityChange>(&source);
     const bool fromAuthentication = _remotePage.get<HighSecurityPage>() ||
         _remotePage.get<PasswordScreenPage>() || _remotePage.get<VoiceAnalysisPage>();
     if (!live() || (!connection && !fromAuthentication && !computer() && !publicService()))
@@ -2247,15 +2261,22 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    const auto &snapshot=connection?connection->candidate:change?change->state():*_session->state();
-    auto next=std::make_unique<HighSecurityPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,kind,now,
-        static_cast<std::uint32_t>(SDL_GetTicksNS()));
+    const auto *snapshot = _session->state();
+    if (connection)
+        snapshot = &connection->candidate;
+    else if (pending)
+        snapshot = &pending->change.state();
+
+    auto next = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session,
+                                                   *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()));
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
-    } else if (change) _session->commitHighSecurity(*change);
+    } else if (pending) {
+        _session->commitHighSecurity(pending->change);
+    }
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive = false;
     if (auto *service = publicService(); service && service->kind() == PublicServiceKind::LanRouter &&
@@ -3046,8 +3067,7 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
         const auto navigation = change.lanNavigation();
         const auto *entry = _session->lanEntryNode();
         if (navigation == Navigation::ResetToEntry && entry && entry->kind == LanNodeKind::Modem) {
-            const LanReset reset{change, confirmation};
-            installPasswordScreen(_now, &reset);
+            installPasswordScreen(_now, LanReset{change, confirmation});
         } else {
             if (!_messages.show(confirmation.title, confirmation.body, _now))
                 throw std::logic_error("LAN lock command requires its confirmation dialog");
