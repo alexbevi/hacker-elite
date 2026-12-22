@@ -135,7 +135,6 @@ private:
         Gateway,
         Links,
         LinksWithTutorial,
-        Disconnect,
         Remote,
         RemoteDenied,
         RemoteUserId,
@@ -248,11 +247,13 @@ private:
     void prepareVoiceAccess();
     void prepareHighSecurity(HighSecurityPage::Request action);
     void prepareAccountRegistration(AccountRegistrationPage::Request action);
-    void prepareGateway(GatewayKind kind, std::span<const std::string> lostLogins = {});
+    std::unique_ptr<Gateway> prepareGateway(GatewayKind kind, const Disconnection *disconnect = nullptr,
+                                           std::span<const std::string> lostLogins = {});
     void prepareLinks();
     void stageMessage(std::string_view key);
-    void prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
+    Disconnection prepareDisconnect(const SessionState *preview = nullptr, std::span<const std::string> lostLogins = {},
                            std::optional<SessionConnectionChange> prepared = {});
+    void disconnect(std::optional<SessionConnectionChange> prepared = {});
     void registerGateway(Gateway &page);
     enum class Destination {
         Unavailable, Gateway, PublicServer, VoicePhone, BankPublic, InternalServices, CompanyInternal,
@@ -302,7 +303,7 @@ private:
     void installGateways(std::uint32_t now);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
-    void installDisconnection(const std::function<void()> &publishRemote = {});
+    void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});
     void publishConsoleDisconnection(SessionConsoleChange &change);
     void acceptWorldUpdate(WorldUpdateId id);
     void serviceSecurity();
@@ -368,7 +369,6 @@ private:
     ButtonManager _buttons;
     MessageBox _messages;
     std::unique_ptr<Gateway> _nextGateway;
-    std::unique_ptr<Disconnection> _nextDisconnect;
     std::unique_ptr<PublicServicePage> _lanNavigation;
     template <typename Controller, typename View>
     struct PairedPage {

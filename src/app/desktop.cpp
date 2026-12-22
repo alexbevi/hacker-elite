@@ -122,6 +122,7 @@ struct Desktop::Disconnection {
     HudHeader::LocationPresentation location;
     std::optional<SessionConnectionChange> change;
     Reason reason;
+    std::unique_ptr<Gateway> gateway;
 };
 struct Desktop::Connection {
     SessionState candidate;
@@ -330,7 +331,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._staged.reset();
             owner._sounds.discardStaged();
             owner._nextGateway.reset();
-            owner._nextDisconnect.reset();
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
             owner._nextRegistration.reset();
@@ -401,7 +401,7 @@ void Desktop::prepareAction(Entry entry, FailureRoute &) {
         throw std::logic_error("Desktop entry requires a candidate");
     const auto screen = entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? GatewayKind::Upgrade :
                         entry == Entry::Restored ? GatewayKind::Login : GatewayKind::Started;
-    prepareGateway(screen);
+    _nextGateway = prepareGateway(screen);
     _effect = Effect::Gateway;
 }
 void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
@@ -410,7 +410,7 @@ void Desktop::prepareAction(GatewayAction action, FailureRoute &) {
         throw std::runtime_error("Gateway action requires its current page");
     if (action == GatewayAction::Continue) {
         if (gateway->kind == GatewayKind::Started) {
-            prepareGateway(GatewayKind::Setup);
+            _nextGateway = prepareGateway(GatewayKind::Setup);
             _effect = Effect::Gateway;
         } else if (_reconnectRecoveredGateway && gateway->kind == GatewayKind::Upgrade &&
                    _session->state()->connected) {
@@ -513,7 +513,7 @@ void Desktop::prepareLinks() {
     _nextLinks.emplace(LinksPage{std::move(controller), std::move(view)});
     _effect = Effect::Links;
 }
-void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins,
+Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, std::span<const std::string> lostLogins,
                                 std::optional<SessionConnectionChange> prepared) {
     const auto &model = *_session->state();
     if (!model.connected && !preview)
@@ -530,11 +530,15 @@ void Desktop::prepareDisconnect(const SessionState *preview, std::span<const std
                 : std::optional(_session->prepareConnection(candidate.route, candidate.connected, *_shared->content));
     const std::vector<std::string> lost = preview ? std::vector<std::string>(lostLogins.begin(), lostLogins.end())
                                                   : change->lostLogins();
-    _nextDisconnect = std::make_unique<Disconnection>(
-        Disconnection{candidate, model.route, std::move(location), std::move(change),
-                      preview ? Disconnection::Reason::Remote : Disconnection::Reason::User});
-    prepareGateway(GatewayKind::Disconnected, lost);
-    _effect = Effect::Disconnect;
+    Disconnection result{std::move(candidate), model.route, std::move(location), std::move(change),
+                         preview ? Disconnection::Reason::Remote : Disconnection::Reason::User, {}};
+    result.gateway = prepareGateway(GatewayKind::Disconnected, &result, lost);
+    return result;
+}
+void Desktop::disconnect(std::optional<SessionConnectionChange> prepared) {
+    auto change = prepareDisconnect(nullptr, {}, std::move(prepared));
+    prepareNavigationPublication();
+    installDisconnection(change);
 }
 void Desktop::preparePublicService(PublicServiceNavigation request) {
     auto *service = publicService();
@@ -562,7 +566,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case CloseSimulation:
         if (!service->isSimulation())
             break;
-        prepareDisconnect(nullptr, {}, _session->prepareProtovisionClose(*_shared->content));
+        disconnect(_session->prepareProtovisionClose(*_shared->content));
         return;
     case ViewPersonalMail:
     case CancelPersonalMail:
@@ -1232,7 +1236,7 @@ void Desktop::prepareAction(CompactMapAction action, FailureRoute &) {
     if (action == CompactMapAction::Expand)
         changeMapVisibility(true);
     else
-        prepareDisconnect();
+        disconnect();
 }
 void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
     switch (action) {
@@ -1249,7 +1253,7 @@ void Desktop::prepareAction(ExpandedMapAction action, FailureRoute &) {
         }
         break;
     case ExpandedMapAction::Disconnect:
-        prepareDisconnect();
+        disconnect();
         break;
     case ExpandedMapAction::Save:
     case ExpandedMapAction::Load:
@@ -1306,17 +1310,18 @@ void Desktop::prepareAction(DialCompletion, FailureRoute &) {
     prepareNavigationPublication();
     installConnection(connection, _now);
 }
-void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lostLogins) {
+std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind, const Disconnection *disconnect,
+                                                          std::span<const std::string> lostLogins) {
     auto page = std::make_unique<Gateway>(*this);
     page->kind = kind;
     const bool failure = kind == GatewayKind::Offline || kind == GatewayKind::Private;
     const bool upgrade = kind == GatewayKind::Upgrade;
     page->messageScreen = failure || upgrade;
-    const bool disconnected = page->kind == GatewayKind::Disconnected && _nextDisconnect;
+    const bool disconnected = page->kind == GatewayKind::Disconnected && disconnect;
     if (page->kind != GatewayKind::Started && page->kind != GatewayKind::Setup && page->kind != GatewayKind::Login && !disconnected && !page->messageScreen)
         throw std::runtime_error("Unknown gateway page kind");
     const bool setup = page->kind == GatewayKind::Setup, started = page->kind == GatewayKind::Started;
-    const std::string_view disconnectedBody = disconnected && _nextDisconnect->reason == Disconnection::Reason::Remote
+    const std::string_view disconnectedBody = disconnected && disconnect->reason == Disconnection::Reason::Remote
                                                   ? "disconnected.remote.body"
                                                   : "disconnected.body";
     const std::array bounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20},
@@ -1373,7 +1378,7 @@ void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lost
     if (disconnected && !lostLogins.empty()) {
         std::string systems;
         for (const auto &address : lostLogins) {
-            const auto &state = _nextDisconnect->candidate;
+            const auto &state = disconnect->candidate;
             const auto *computer = state.findComputer(address);
             const auto *host = state.findHost(address);
             if (!host) continue;
@@ -1391,7 +1396,7 @@ void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lost
         page->lost.emplace(Gateway::LostLogins{std::move(message), std::move(text), std::move(reveal), {}});
     }
     page->draw();
-    _nextGateway = std::move(page);
+    return page;
 }
 void Desktop::installMap(bool expanded) {
     if (_layout) {
@@ -1655,7 +1660,7 @@ Desktop::Connection Desktop::prepareAccountConnection() {
     candidate.route = change.route();
     candidate.connected = change.connected();
     if (change.outcome() != ConnectionOutcome::Allowed) {
-        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
+        _nextGateway = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
     }
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
             _map->connectionCaption(candidate.connected), model.connected, std::move(change)};
@@ -1798,7 +1803,7 @@ Desktop::Connection Desktop::prepareConnection(Destination expected) {
     candidate.route = change.route();
     candidate.connected = change.connected();
     if (change.outcome() != ConnectionOutcome::Allowed)
-        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
+        _nextGateway = prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
             _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind};
 }
@@ -3183,10 +3188,6 @@ void Desktop::installEffect(std::uint32_t now) {
         installComputer(now, nullptr, RemoteComputerPage::Entry::Administration);
         return;
     }
-    if (_effect == Effect::Disconnect) {
-        installDisconnection();
-        return;
-    }
     if (_effect == Effect::Message) {
         if (auto *page = publicPage(); _messageOwner == MessageOwner::Public && page)
             page->message(_staged->first, _staged->second, now);
@@ -3296,15 +3297,15 @@ void Desktop::installConnectionFailure(Connection &connection) {
     _remotePage.install(std::move(_nextGateway));
     replacement.commit();
 }
-void Desktop::installDisconnection(const std::function<void()> &publishRemote) {
-    if (!live() || !_nextDisconnect || !_nextGateway || (!_session->state()->connected && !publishRemote) ||
-        _session->state()->route != _nextDisconnect->before)
+void Desktop::installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote) {
+    if (!live() || !disconnect.gateway || (!_session->state()->connected && !publishRemote) ||
+        _session->state()->route != disconnect.before)
         throw std::runtime_error("Disconnect source changed before publication");
     auto removed = _remotePage.registrations();
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
-    registerGateway(*_nextGateway);
+    registerGateway(*disconnect.gateway);
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
         if (publishRemote) {
@@ -3312,20 +3313,20 @@ void Desktop::installDisconnection(const std::function<void()> &publishRemote) {
             _mapView->draw(*_map);
         } else {
             replacement.attach(map);
-            _expanded->prepareResume(_nextDisconnect->candidate);
+            _expanded->prepareResume(disconnect.candidate);
         }
     }
     // Destination controls and all fallible preparation precede model/header publication.
     const auto publish = [&] {
         if (publishRemote) publishRemote();
-        else _session->commitConnection(*_nextDisconnect->change);
+        else _session->commitConnection(*disconnect.change);
     };
-    const auto &candidate = _nextDisconnect->candidate;
+    const auto &candidate = disconnect.candidate;
     if (_memory && _session->state()->gateway.files != candidate.gateway.files)
         _memory->publishWorld(candidate, publish);
     else
         publish();
-    _header->publishLocation(std::move(_nextDisconnect->location));
+    _header->publishLocation(std::move(disconnect.location));
     _map->clearDisconnectCaption();
     if (_expandedActive) {
         _expanded->clearStatus();
@@ -3335,23 +3336,20 @@ void Desktop::installDisconnection(const std::function<void()> &publishRemote) {
         }
     }
     clearRemote();
-    _remotePage.install(std::move(_nextGateway));
+    _remotePage.install(std::move(disconnect.gateway));
     replacement.commit();
 }
 void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
     try {
         const auto &after = change.state();
         auto notifications = prepareWorldPresentation(after);
-        prepareDisconnect(&after, change.lostLogins());
-        installDisconnection([&] { _session->commitConsole(change); });
+        auto disconnect = prepareDisconnect(&after, change.lostLogins());
+        installDisconnection(disconnect, [&] { _session->commitConsole(change); });
         if (notifications) _notifications->publishChange(*notifications);
     } catch (const std::exception &error) {
         record("desktop.console", error.what());
         _consoleFailure = true;
     }
-    _nextDisconnect.reset();
-    _nextGateway.reset();
-    _effect = Effect::None;
 }
 void Desktop::updateGateway(std::uint32_t now) {
     auto *gateway = gatewayPage();
@@ -4103,9 +4101,9 @@ void Desktop::serviceSecurity() {
             _sounds.preparePublication();
             if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
                 stage = "disconnect-presentation";
-                prepareDisconnect(after, change.lostLogins());
+                auto disconnect = prepareDisconnect(after, change.lostLogins());
                 stage = "disconnect-publication";
-                installDisconnection([&] { acceptWorldUpdate(id); });
+                installDisconnection(disconnect, [&] { acceptWorldUpdate(id); });
             } else {
                 stage = "world-publication";
                 const auto publish = [&] { acceptWorldUpdate(id); };
@@ -4187,9 +4185,6 @@ void Desktop::serviceSecurity() {
             _securityFailureReported = true;
         }
     }
-    _nextDisconnect.reset();
-    _nextGateway.reset();
-    _effect = Effect::None;
 }
 
 void Desktop::reportSaveFailure(std::uint32_t now, Debug::ErrorReference reference) {
@@ -4744,30 +4739,19 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
             throw std::logic_error("Gateway loss presenter did not accept the replacement");
         return;
     }
-    const auto reset = [&] {
-        _nextDisconnect.reset();
-        _nextGateway.reset();
-        _effect = Effect::None;
+    const auto &after = change.state();
+    const auto commit = [&] {
+        auto disconnect = prepareDisconnect(&after, change.lostLogins());
+        installDisconnection(disconnect, [&] { _session->commitSecurity(change); });
     };
-    try {
-        const auto &after = change.state();
-        const auto commit = [&] {
-            prepareDisconnect(&after, change.lostLogins());
-            installDisconnection([&] { _session->commitSecurity(change); });
-        };
-        if (_memory) _memory->publishWorld(after, commit);
-        else commit();
-        _layout.reset();
-        _software.reset();
-        if (_analysis || _hardware) installLocal(HudAction::None);
-        _toolbar->removeConnectionAnalysis();
-        _buttons.remove(_buttons.get("hud_lanview"));
-        _lanViewToggle.reset();
-    } catch (...) {
-        reset();
-        throw;
-    }
-    reset();
+    if (_memory) _memory->publishWorld(after, commit);
+    else commit();
+    _layout.reset();
+    _software.reset();
+    if (_analysis || _hardware) installLocal(HudAction::None);
+    _toolbar->removeConnectionAnalysis();
+    _buttons.remove(_buttons.get("hud_lanview"));
+    _lanViewToggle.reset();
 }
 void Desktop::serviceGatewayDevices() {
     for (auto *view : _taskWindows.ofType<GatewayDeviceWindow>()) {
