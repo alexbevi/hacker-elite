@@ -273,7 +273,7 @@ C++ validates owned candidates through the existing record_offer and Contact
 operations.
 The thirteen missions.criminal.* catalog entries preserve recovered descriptions,
 brief whitespace/spelling, public terms and Contact answers. Conviction/filter
-identities remain Lua data. [The pack contract](../content/missions.md#initial-ordinary-mission-generation)
+identities remain Lua data. [The pack contract](../content/mission-generation.md#initial-ordinary-mission-generation)
 defines the API and deliberate differences.
 
 [The generator check](../../tests/criminal_mission_generation.py) independently

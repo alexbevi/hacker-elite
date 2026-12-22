@@ -232,7 +232,7 @@ capture, old-draft conversion and saved claim fields remain T10b3/T10b4.
 Default/custom candidates share ContentSet::activate. The authored replacement
 adds type/size/compression/version/software restrictions that the native default
 does not have. No reward, message, queue or file mutation is exposed. The
-[public contract](../content/missions.md#file-mission-acceptance) specifies the
+[public contract](../content/file-tools.md#file-mission-acceptance) specifies the
 thirteen arguments, semantic results and failure lifetime. Base/runtime v112
 adds the fourteenth provider; body 6/catalogs and source inventory are unchanged.
 Focused checks cover default acceptance/order, UTF-8 capture, custom metadata

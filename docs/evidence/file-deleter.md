@@ -216,7 +216,7 @@ in standalone older saves rather than being reconstructed from text.
 now retains the raw category independently of display text on assignments,
 offers and NPC queues, with absent older history left unknown. Storage itself
 runs no provider. The selected
-[private generation factory](../content/missions.md#all-deletion-generation-candidates)
+[private generation factory](../content/mission-generation.md#all-deletion-generation-candidates)
 now maps Generate_DestroyAllFiles to missions.all-deletion-generation, using
 mission_generation.lua's all_deletion entry and shared C++ all_file_generation
 mechanisms. Runtime v253 exposes captured source/contact, scoped bank operations,
@@ -242,7 +242,7 @@ RNG/queue equality without read-only profile writes. Reset tests retain log
 admission before the category draw. These synthetic checks do not establish a
 paid ALL-deletion UI journey or offline destruction behavior.
 
-[Live parent generation](../content/missions.md#live-all-deletion-generation)
+[Live parent generation](../content/mission-generation.md#live-all-deletion-generation)
 now maps Generate_DestroyFile to mission-generation-v17 and its scoped
 all_deletion host. C++ shares the checked ALL-file child dispatcher with theft;
 Lua retains family/target selection, empty-pool constructor order, the strict

@@ -11,7 +11,8 @@ C++ own.
 | Text, formatting or translation | [Catalogs](content/catalogs.md) |
 | Opening, saves or campaign progression | [Session lifecycle and saves](content/sessions.md), [campaign state](content/sessions.md#opening-campaign-state) |
 | People, companies, computers or scheduled NPC activity | [World generation](content/world.md), [NPCs](content/npc.md) |
-| Mission offers, assignment, Contact or deadlines | [Generation and scheduling](content/missions.md), [Contact and failure](content/mission-contact.md) |
+| Mission offers and assignment | [Mission board](content/missions.md), [generation](content/mission-generation.md), [Contact and failure](content/mission-contact.md) |
+| Mission deadlines, expiry and housekeeping | [Scheduling](content/mission-scheduling.md) |
 | Fines and investigation offers | [Fines and investigations](content/fines-and-investigations.md) |
 | Mission objectives, delivery or payment | [Record and financial objectives](content/record-missions.md), [file mission tools](content/file-tools.md), [mail and claims](content/mail.md) |
 | Connections, entry pages or permissions | [Remote authentication and LAN entry](content/authentication.md), [link discovery](content/tutorial.md#ip-lookup-and-discovered-links) |

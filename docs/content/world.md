@@ -718,7 +718,7 @@ and codec round trips do not run the factory. Preparation emits no committed
 tracing success. [Native recovery](../evidence/file-servers.md) and
 [default/custom, reuse, rollback and saved-candidate checks](../../tests/file_server_factory.py)
 cover this API. [Dedicated routing](authentication.md#dedicated-file-server-interface)
-uses captured layout. [Default ALL selection/publication](missions.md#live-all-theft-generation)
+uses captured layout. [Default ALL selection/publication](mission-generation.md#live-all-theft-generation)
 now composes the factory through its selected parent. Empty-pool target creation
 and complete paid UI journeys remain separate work.
 
@@ -737,7 +737,7 @@ must belong to the requested company and own a FileBank; its log bank starts
 known empty. All other domains and time stay unchanged. Its parent owns live
 authority and checked publication. A company can have several type-2 computers
 with the same name. Each keeps its own address and banks. The
-[ALL-theft empty-pool caller](missions.md#live-all-theft-generation) composes this
+[ALL-theft empty-pool caller](mission-generation.md#live-all-theft-generation) composes this
 candidate before checking employer ownership, preserving a birth even without
 an offer.
 
@@ -830,7 +830,7 @@ the account cursor between those operations. It captures the customer login,
 administration password, voice and cypher requirements, Monitor and Proxy,
 empty paired logs and known clean Revelation state. It returns an empty bank.
 Banks belonging to one company can share a raw name, and each retains its own
-address and account bank. [Financial missions](missions.md#financial-generation-policy),
+address and account bank. [Financial missions](mission-generation.md#financial-generation-policy),
 [financial opening](financial-world.md#financial-session-opening) and
 [per-person records](financial-world.md#selected-per-person-financial-records)
 use the same factory and publish its result with their parent candidate.
@@ -894,7 +894,7 @@ fallback.
 The default budget is 8 MiB, one million instructions and 65536 host calls.
 [Focused checks](../../tests/central_mainframe_factory.py) compare independent
 native draw/numeric vectors, custom rows, rollback and fresh-process saved
-inspection. [Live kind-8 generation](missions.md#remove-computer-generation)
+inspection. [Live kind-8 generation](mission-generation.md#remove-computer-generation)
 composes this candidate with its offer and authority. [Company generation](#selected-company-generation)
 creates the initial ordinary-company mainframe before its LAN. [Captured target access](authentication.md#captured-mainframe-access)
 uses the shared checked parent, connection and remote controllers.

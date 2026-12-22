@@ -1273,7 +1273,7 @@ for mask 8. The factory registers the new bank before returning it. The first
 selector therefore has no extra bank draw, and the second sees the new bank
 in the current computer index. The factory starts with no customer accounts.
 
-The [standalone generator](../content/missions.md#financial-generation-policy)
+The [standalone generator](../content/mission-generation.md#financial-generation-policy)
 keeps the birth and proceeds through the terms draws. It declines when the
 native builder reaches a missing account and keeps the resulting RNG.
 
@@ -1348,7 +1348,7 @@ attempts. Export signatures and provider-state schemas stay unchanged. C++ expos
 scoped bank/person/reference observations, silent wrapping credit, selected NPC
 transfer composition and numeric/trace offer construction. Lua owns filters,
 draws, amounts, terms, ordinary-refusal handling and catalog selection. The
-[pack contract](../content/missions.md#financial-generation-policy) defines these APIs.
+[pack contract](../content/mission-generation.md#financial-generation-policy) defines these APIs.
 
 The default retains TYPE-8, running/targetable/Government filters and account
 preorder. It compares the source owner name to the Player handle before R(3).

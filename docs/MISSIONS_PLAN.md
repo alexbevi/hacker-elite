@@ -34,12 +34,12 @@ Include the active node, staged hops and retained page in
   Preserve unsupported branches' probability. See the
   [dispatch evidence](evidence/ordinary-missions.md#where-offers-come-from),
   [weighted endpoints](evidence/ordinary-missions.md#weighted-no-offer-endpoints-across-builds)
-  and [scheduled generation contract](content/missions.md#scheduled-world-events).
+  and [scheduled generation contract](content/mission-scheduling.md#scheduled-world-events).
 - **Admission and continuation.** Check board visibility, Accept, Contact, failure,
   expiry and NPC uptake for the affected offer and deadline. Follow the same ID
   through the assignment or queue and next saved boundary. Use the
   [account-change journey](evidence/account-change-missions.md#generated-paid-ui-continuation),
-  [ordinary generation cases](content/missions.md#ordinary-generation-context)
+  [ordinary generation cases](content/mission-generation.md#ordinary-generation-context)
   and [career checks](testing/recipes.md#career-progression).
 
 ## Native fidelity gates

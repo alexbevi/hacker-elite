@@ -1192,7 +1192,7 @@ generated academic gameplay and visual/audio parity remain unverified.
 The preceding read-only recovery supplies the native contract. Base 0.152.0 and
 runtime v146 add generation v5, retaining the existing missions.generate target,
 three exports, null state schema, numeric patches and body 17. The public
-[generation API](../content/missions.md#initial-ordinary-mission-generation) defines
+[generation API](../content/mission-generation.md#initial-ordinary-mission-generation) defines
 the new observation and candidate operations independently of native layouts.
 
 [mission_generation.lua](../../packs/org.hackerelite.base/scripts/mission_generation.lua)

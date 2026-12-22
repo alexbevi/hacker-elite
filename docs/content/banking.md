@@ -65,7 +65,7 @@ uses the same API to cap each account at five credits with its own text.
 
 The [save contract](sessions.md#saves-and-compatibility) retains the deadlines
 and insertion identities of all pending interest events in the
-[ordered event queue](missions.md#scheduled-world-events). The first pending
+[ordered event queue](mission-scheduling.md#scheduled-world-events). The first pending
 interest event supplies the `loanInterestNext` view. Before a queue is prepared,
 the legacy field supplies the nonzero uint32 deadline. Overdue and custom phases
 remain valid.

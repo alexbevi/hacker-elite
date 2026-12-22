@@ -1,0 +1,198 @@
+# Mission scheduling and housekeeping
+
+The saved world schedule orders recurring offer generation, expiry and other
+world events. See [generation](mission-generation.md) for offer rules and
+[fine dispatch](fines-and-investigations.md#known-daily-phase-dispatch) for the
+separate daily due-check phase.
+
+## Scheduled world events
+
+Body 11 introduced optional `world_schedule`, containing `next_sequence` and ordered
+`events` with `kind`, `date` and `sequence`. Bodies 12/13 support `mission-generation`,
+`offer-expiry` and `loan-interest`; body 11 accepts only generation/interest.
+Body 19 also supports [security-reset](security.md#scheduled-security-resets).
+Body 28 adds the [saved NPC dispatch/attempt forms](npc.md#npc-status-queues-and-attempt-storage).
+Body 36 adds [captured seizure/warning forms](sessions.md#saved-seizures-and-terminal-results)
+with independent owned payloads. Body 81 adds the payload-free
+[recent-hack check](security.md#scheduled-recent-hack-updates). Body 82 adds the
+payload-free [monthly membership fee](financial-world.md#monthly-membership-fee).
+Body 84 adds [monthly company growth](world.md#monthly-company-growth). Selected uptake
+initialization and saved type-6 execution use the [NPC contract](npc.md#checked-npc-uptake).
+Captured legal outcomes
+use the [security contract](security.md#caught-legal-request-candidates). A due
+unsupported form discards the private update.
+Arbitrary callback/module names are invalid. Dates are
+nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
+below next_sequence. The queue holds up to 256 ordinary events plus one recent-hack check,
+one membership fee, one company growth event and one campaign scene. The first
+pending entry of each reserved kind uses its reservation. Additional entries use
+ordinary slots. [Campaign scenes](sessions.md#campaign-scene-queue) count toward
+this limit while retained without a provider. The recent-hack check
+requires known canonical computers. The membership fee requires known actor
+and financial domains and mail. Growth requires known company stock histories.
+A complete queue has at least one interest event. Separate reset events retain
+their own dates and insertion sequences.
+Generation requires known company and board facts. Expiry requires a
+known board. Generation and expiry can each have multiple pending events.
+
+C++ inserts before the first row with a later date and uses insertion IDs
+to break ties. The fast clock can shift the head one second in place.
+A subsequent insertion leaves existing rows in their original order. A new
+event at the old deadline can precede the shifted row, while the older tied
+event remains behind it. The scheduler detaches only the strictly due prefix,
+so the shifted row can hold back that older event. Validation allows a row
+to be at most one second earlier than the latest date preceding it.
+Known queues restore exactly, including overdue events and insertion identities.
+Their wire `loan_interest_next` is null. The decoder derives the C++
+`loanInterestNext` view from the first pending interest event in queue order,
+including when the clock has shifted the head. With `world_schedule` null,
+`loan_interest_next` retains its body-9/10 nonzero form for unprepared worlds
+and tools. Bodies 1..10 decode without creating a queue, invoking Lua, advancing
+time or writing storage.
+
+Opening preparation preserves the selected interest deadline. Missing generation
+uses next_deadline(current_date, new_world). Default new worlds start at the
+current date, matching the native type-2 opening event. Restored worlds missing a
+generation schedule start 12 hours later as a standalone migration policy. Adding company facts to a known queue adds
+its missing generation event. Existing dates never reseed when providers change. Missing expiry uses its selected
+next_deadline(current_date, new_world); the default starts now for new worlds
+and one week later for restored worlds. This restored-world phase is an explicit
+migration choice. If the save already has an expiry event, the active provider
+processes that deadline and chooses its successor. With equal deadlines in a
+new queue, company growth precedes generation, and generation precedes expiry
+and interest. Adding an event to a known queue preserves equal-date insertion
+order within the sorted queue.
+
+Under the shared strict world gate, C++ prepares computer activity, visits the
+person tree, then updates the event queue. On an ordered connected tick, the
+Player's security update runs at the Player node in the person tree.
+Each scheduler pass detaches the complete strictly due
+prefix before invoking its callbacks. A second pass runs only if callbacks changed
+the remaining list count. There are at most two passes, including during large
+jumps; no rule has an independent catch-up loop. Newly generated jobs observe ranks
+changed by earlier mail. The default live rule consumes backdating draws and
+publishes the current world date.
+It skips shuffle/pack and their RNG draws when connected_address names the target.
+Each pending generation event gets one attempt on the state left by the
+preceding callbacks. A no-offer result keeps its draws and schedules a
+successor, just as a published offer does. Multiple pending events and their
+successors use ordinary queue capacity and retain independent insertion IDs.
+The [generation check](../../tests/mission_generation.py) exercises consecutive
+no-offer attempts across save and reload with both the default and a replacement
+rule. With unknown actor history, the weighted framing and Remove User attempts
+consume the type and employer draws, preserve the board, and leave the history
+unknown across the next saved deadline. The check also compares dispatch from
+the same pending world before and after reopening with the Linux-compatible
+stream. Two preparations from the same deadline produce equivalent candidates.
+Publishing one makes the other stale, so a duplicate commit cannot advance the
+RNG or add another successor. If the second of two tied callbacks exhausts
+event insertion IDs, preparation discards the staged offer, RNG advances and
+queue changes from the batch. The default cases reject same-owner targets in
+both file-selection paths.
+The [windowed opening replay](../evidence/session-start-date.md#mission-offers-around-registration)
+checks offers and their file and bank effects on both sides of the rank change
+at registration.
+
+After generation, next_deadline(prior_event_date, false) must return a nonzero
+uint32 strictly later than that event date. Default cadence is 720 minutes.
+Custom providers choose different cadence and job consequences through these same
+exports. There is no C++ default period, extra reroll or fallback after failure.
+Each interest callback uses its own captured date for the selected schedule
+operation and inserts a separate successor. After dispatch, the deadline view
+follows the first pending interest event.
+
+Queue, offers, target bank changes, RNG, earlier mail, loan and scores share one
+candidate/publication. Host and FileBank object addresses remain stable; file-page
+and copier references continue to resolve the current memory slot as native does.
+Open board/file pages prepare replacement rows before the world commit. Failures,
+stale records, cancellation, capacity/identity exhaustion and unrepresentable
+successors discard the complete world candidate. A failed generation, expiry or
+interest owner stays inactive for that session; no custom error calls the default provider.
+Clock stepping and its head mutation are a preceding atomic operation, described
+below. Normal save/autosave owns storage. No VM closure or UI timer is persisted.
+
+See [native recovery and checks](../evidence/ordinary-missions.md#ms5a-scheduled-generation).
+[Checked NPC uptake](npc.md#checked-npc-uptake) and selected trace, ALL-file and
+bank-transfer/shutdown attempts share this dispatcher. Remaining native event
+families stay unsupported.
+
+## Offer ageing and expiry
+
+Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.151.0/runtime v145.
+It exports exactly `expire(now: integer) -> nil` and
+`next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
+fresh VM. The cadence query has no domain hosts; its result must be a nonzero
+uint32, at least date for initial preparation and strictly later otherwise.
+There is no persisted provider-local state or C++ fallback cadence.
+
+During expire only, the owner registers:
+
+```text
+offer_count() -> integer
+offer_id(index: integer) -> integer
+offer_date(index: integer) -> integer
+remove(mission_id: integer) -> nil
+```
+
+Indices are one-based into an immutable captured list of available offers.
+Removal stages a unique, nonzero uint32 ID from that list. Unknown, assigned or
+duplicate IDs, invalid indices and module-load host calls reject. Observations
+retain their original indices after staged removals. C++ applies removals only
+after successful invocation and validation, preserving surviving order, the
+monotonic next mission ID, target Data and all assigned missions. Failure retires
+the rule owner and discards the entire enclosing world candidate, including any
+earlier mail or generation effects. It never retries the default provider.
+
+The default Lua rule scans backward from the last entry through the second. It
+retains the native first-entry exception, including a singleton list, and removes
+an offer only when creation date plus 43,200 minutes is strictly before now.
+Exactly 30 days survives. Successors use the captured event date plus 10,080
+minutes, including any preceding fast-clock head mutation. Custom providers may
+change the age, first-entry policy and cadence, or choose no removals. Opening the
+board does not run expiry. C++ preflights open board rows and clears selection and
+details when the selected ID disappears; a stale Accept cannot transfer a new job.
+
+The [NPC uptake check](../../tests/npc_mission_uptake.cpp) reopens with expiry
+and uptake due together. Expiry first removes the contested offer before
+uptake can assign it. Uptake first moves it to the NPC queue and stages its
+advance and named attempt before expiry. Both orders preserve the first board
+entry and their recurring successor sequence across another reopen.
+A generated Trace Hacker offer follows both saved orders with its original
+priority, terms and code. In the dispatch-first replay the Player's Accept and
+Contact both refuse the self-trace, preserving the offer and Player grants.
+Expiry first retires the offer before the NPC can receive its code. Dispatch
+first grants the code and queues a named attempt. The reopened attempt waits
+through its deadline and then consumes the assignment with the caught outcome.
+The tied callbacks leave the ledger intact.
+
+The [generated trace admission replay](../../tests/trace_admission.cpp)
+follows an offer naming another Agent. It verifies Accept at rank 9 and
+Contact at rank 7 after a refused Accept. Both saved assignments retain the
+original ID, suspect, known empty receiver, payment terms, link and access
+code.
+
+### Type-8 housekeeping
+
+Runtime v317 exposes two additional hosts to expiry providers that declare
+`world-housekeeping-v1` alongside `mission-expiry-v1`:
+
+```text
+expire_logs(cutoff: integer) -> nil
+expire_news(cutoff: integer, keep_first: boolean) -> nil
+```
+
+Call each at most once during `expire`. Signed cutoffs use the session clock
+and remove entries with dates strictly below them. Log maintenance visits
+known computer banks, uses the visible date and compacts surviving pairs.
+News retention can preserve index zero regardless of its date. Unknown news
+and log banks remain unknown. Older expiry providers retain their offer API.
+The default requests 40 days for computer logs and 30 days for news, with
+its first entry protected. It then performs its existing offer pass.
+
+These effects share the same private world update as earlier due work. A save
+can retain multiple pending housekeeping events within ordinary queue capacity.
+Each event runs against the current state and schedules a successor from its own
+deadline. The default rule draws no RNG. Existing Logs pages
+preflight replacement rows before the commit. The news archive refreshes from
+the committed list. [Native evidence and checks](../evidence/ordinary-missions.md#type-8-log-and-news-housekeeping).

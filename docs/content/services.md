@@ -73,7 +73,7 @@ It checks the footer anchor, labels, row and article gradients, and the
 blank, partial and complete article frames. It also exercises replacement of
 an active reveal, one-row scrolling, literal Unicode, denied access and return
 to the menu.
-It checks default and replacement [news retention](missions.md#type-8-housekeeping)
+It checks default and replacement [news retention](mission-scheduling.md#type-8-housekeeping)
 with the reader open, including when a new report replaces an expired one at
 the same count.
 The `internal-services-contract` also checks News Server entry after login,

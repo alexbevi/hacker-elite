@@ -153,7 +153,7 @@ and account_change_offer operation resolve canonical identities and capture
 both balances into the existing AccountChangeObjective. Contact's source-name
 answer uses the new contact-target field in the ordinary named offer setters.
 There is no transfer during generation and no additional saved field.
-[The authoring contract](../content/missions.md#account-change-generation) is the
+[The authoring contract](../content/mission-generation.md#account-change-generation) is the
 canonical API definition.
 
 [Independent vectors](../../tests/account_change_generation.py) use rational

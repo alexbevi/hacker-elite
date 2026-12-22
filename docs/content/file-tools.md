@@ -333,7 +333,7 @@ rank and selects rank-change mail before link hiding/removal. Abandonment uses
 the existing -2*difficulty Uplink policy without a Neuromancer change, refund or
 target deletion. C++ validates the compound outcome and publishes through the
 existing captured queue/session/full-record guard. For ALL, C++ requests the
-[selected completion investigation](fines-and-investigations.md#all-deletion-investigation-admission)
+[selected completion investigation](missions.md#all-deletion-investigation-admission)
 after preparing the mail result. Payment, scores, replies, removal, temporary
 records, pending trace job and RNG publish together. Missing admission support or
 any failed consequence discards the entire candidate. Changing a bank or news
@@ -410,7 +410,7 @@ The optional [saved objective](sessions.md#saved-all-file-theft-objectives) reta
 destination/count/total/category. The caller owns contact/body matching, objective
 capture, payment application, partial notice before common
 completion, removal and checked publication. The shared
-[completion factory](fines-and-investigations.md#all-theft-news-and-investigation-candidates) now
+[completion factory](missions.md#all-theft-news-and-investigation-candidates) now
 prepares news then investigation together as a private candidate.
 The [deferred mail owner](mail.md#all-theft-completion-mail) now composes claims
 and publishes the complete candidate atomically. Automatic/Contact admission
@@ -649,3 +649,75 @@ Memory and File Server preflight their proposed text before durable publication;
 Memory also accepts its prepared page at commit. Provider/preflight failure does
 not insert a file or call another provider. Copied Data survives save and reload. The copier task is transient.
 See the [mail contract](mail.md) for attachments.
+
+## File-mission acceptance
+
+The selected `org.hackerelite.base:missions.file-copy` provider evaluates
+claims under `file-mission-v1` and uses a null state schema.
+
+[FileMissionRule](../../src/game/file_mission.h) activates the selected provider
+through ContentSet::activate and exports exactly:
+
+```text
+evaluate(recipient, body, contact, description, target: string,
+         attached: boolean, title: string, file_type, size, encrypted, compressed: integer,
+         version: number, software_type: integer) -> string
+```
+
+The only host is `contains(body: string, needle: string) -> boolean`, a literal
+byte search. Both inputs must be valid UTF-8 without NUL and at most 32,768 bytes.
+It uses no pattern syntax, normalization or case folding; an empty needle matches.
+It is callable only during evaluate and consumes the normal host-call budget.
+Lua decides when to use the query and what a match means. The sandbox's pattern
+functions remain disabled. No locale, time, RNG, filesystem, UI or publication
+capability is exposed. All arguments are copied primitive values. For an absent attachment,
+title is empty and all numeric metadata is zero, including version. Present
+metadata is the actual owned FileData; binary32 version is widened exactly to
+binary64. The subject is intentionally absent because native matching ignores it.
+
+The C++ call requires a supported type-1 SessionMission and an owned
+[MissionClaim](../../src/game/mission_claim.h) with that mission's nonzero ID. The
+claim description is a snapshot captured with the body, not an active catalog
+lookup during evaluation. Recipient/contact are bounded to 127 UTF-8 bytes,
+body/description to 32,768 and target to 63. NUL/invalid UTF-8 and invalid present
+FileData reject before invoking Lua. An empty description retains native
+`strstr(body, "")` matching. Limits and identity checks are integrity constraints,
+not game acceptance policy. Other mission families need their own supported rule
+boundary rather than passing through this binding.
+
+The default checks exact recipient/contact equality and a literal, case-sensitive
+description substring in the body. It then returns `unsupported` for the native
+ALL marker, `missing-file` for absent/wrong-title Data, `encrypted-file` for
+positive encryption and `completed` for matching unencrypted Data. It does not
+check type, size, compression, version or source. C++ already excludes negative
+encryption. See [native recovery](../evidence/mission-mail.md).
+
+The accepted results are `unmatched`, `missing-file`, `encrypted-file`,
+`completed`, `rejected` and `unsupported`. `rejected` lets a replacement decline
+data for its own conditions. A replacement can change matching/acceptance using
+the same complete metadata. Unknown values, wrong return types, callback errors,
+limits or cancellation discard the result and retire that instance. There is no
+default fallback or retry. Invalid caller inputs leave a healthy instance usable.
+
+Capture claim identity/text when composing a mission reply and retain both with
+the raw body through later edits, dispatch and save/reload. Lua searches the
+actual submitted body, so deleting/changing the claimed description no longer
+matches. Translation changes must not regenerate an already captured claim.
+New localized replies capture their own description. This extends native English
+matching without turning a rendered caption into a mission identity. A claim
+whose ID differs from the supplied mission is rejected before invocation. Live
+dispatch must also validate the current session and active mission lifetime.
+
+T10b3/T10b4 now capture and persist claims with drafts and queued Data. The
+query itself sends no message and awards nothing: selected world.mail supplies
+routing/payment/score/log/narrative candidates, and C++ stages ordered
+publication with Desktop preflight. Candidate checks remain separate from the
+live Send/restore checks. This stateless query does not satisfy L3 recurring
+gameplay acceptance.
+
+The [replacement test fixture](../../tests/fixtures/rule-packs/org.example.file-mission/manifest.json)
+requires type-1, uncompressed version-2 data of at least six units and software
+type zero. It declares an explicit replacement and exact base dependency. The
+focused `file-mission-contract` checks that changed acceptance separately from
+native defaults, captured Unicode claims and failures. No new display strings
+are added; result names and file identities are protocol data.

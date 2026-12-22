@@ -366,7 +366,7 @@ provider applies the [Linux bounded conversion](session-start-date.md#bounded-dr
 to portable 31-bit draws and passes the resulting RNG state through child
 creation and save. The delivery-server factory has its own draw contract.
 
-The selected [generation contract](../content/missions.md#all-theft-generation-candidates)
+The selected [generation contract](../content/mission-generation.md#all-theft-generation-candidates)
 now composes this whole caller as a private world candidate. Lua owns these rules;
 C++ scopes captured reads, child activation/RNG composition, account and file-bank
 mechanisms, recipes and complete result validation. It shares the existing
@@ -504,7 +504,7 @@ Later attempts refresh their captured target pools after computer counts change,
 so ordinary low-security selection can observe the newborn. A separate selected
 ALL-theft child composes source-file changes and delivery creation when an offer
 is produced. All fields publish through the existing checked world transaction.
-The [current API](../content/missions.md#live-all-theft-generation) defines the
+The [current API](../content/mission-generation.md#live-all-theft-generation) defines the
 new host and retains the v15 provider contract without that host.
 
 [Caller checks](../../tests/all_theft_birth.py) compose the independent constructor
@@ -563,7 +563,7 @@ with initial/live/sparse file work, storage and RNG. The private child's 71 vect
 remain separate. [Live checks](../../tests/all_theft_dispatch.py) cover default
 opening and dispatch, protected/type-mask targets, selected custom children,
 no-job draw order, typed child failure, late parent/cadence failure, stale work,
-logging equality and fresh-process recurrence. The [canonical API](../content/missions.md#live-all-theft-generation)
+logging equality and fresh-process recurrence. The [canonical API](../content/mission-generation.md#live-all-theft-generation)
 defines the extension and deliberate limits. Empty-pool fallback has its own
 [caller checks](#live-empty-pool-composition). The paid journeys below exercise
 source and delivery access, the file tools and the deferred claim.

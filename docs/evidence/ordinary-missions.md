@@ -2223,7 +2223,7 @@ Mask 2 calls GenerateInternalServicesMachine. The new target returns without
 a selection draw. The caller rejects a target owned by the employer before
 running the single-file constructor.
 
-The [standalone selection](../content/missions.md#single-file-target-selection)
+The [standalone selection](../content/mission-generation.md#single-file-target-selection)
 retains the birth when no offer follows. A protected newborn leaves no offer
 when the remaining pool cannot yield an eligible target. The generation check
 compares both factory declines against the isolated birth and its expected RNG.
@@ -2681,7 +2681,7 @@ after insertion and before swaps; the native loop uses live-file count, not the
 pre-insertion sparse extent. Connected targets keep their memory layout. Unsupported family
 and encrypted branches still schedule a successor without inventing success.
 
-The [scheduler](../content/missions.md#scheduled-world-events) initializes a
+The [scheduler](../content/mission-scheduling.md#scheduled-world-events) initializes a
 missing restored generation phase twelve hours later, preserving known interest
 dates. New worlds start at the current time. Pure decoding schedules nothing.
 
@@ -2730,7 +2730,7 @@ assigned jobs and nextMissionId survive expiry. The same event now runs
 the [log and news passes](#type-8-log-and-news-housekeeping) before offers.
 No new display text or Lua UI API is required.
 
-[Offer expiry](../content/missions.md#offer-ageing-and-expiry) first appears
+[Offer expiry](../content/mission-scheduling.md#offer-ageing-and-expiry) first appears
 in body 12. Body 11 rejects the tag. Default opening schedules missing expiry
 one week later without changing known dates or insertion IDs.
 
@@ -2763,7 +2763,7 @@ Index zero survives. The existing offer scan follows, then the successor
 uses the event's stored date plus `0x2760` minutes. None of these operations
 draws RNG.
 
-The [selected expiry rule](../content/missions.md#type-8-housekeeping)
+The [selected expiry rule](../content/mission-scheduling.md#type-8-housekeeping)
 now requests both cutoffs in the existing scheduled transaction. Tests cover
 the exact age limit, visible/original date disagreements, compaction, and
 default and replacement retention across two saved boundaries. The same
@@ -3196,7 +3196,7 @@ publication. The English retry and failure captions are authored. Focused
 news and verify first-arrest ordering, the wrong-crime penalty, retained claims,
 counter ordering, provider replacement, rollback and reopening.
 
-The [standalone offer rule](../content/missions.md#frame-user-generation) uses
+The [standalone offer rule](../content/mission-generation.md#frame-user-generation) uses
 the stored computer cohort as the insertion order for the framing index.
 It composes the selected person, bank and Internal Services factories.
 Public-bank birth captures its administration facts and empty financial bank
@@ -3386,7 +3386,7 @@ Lua owns the predicate and reward decision. C++ retains the ordered news and
 publishes the counter, rewards, reply and queue changes together. The focused
 claim checks use a fixture arrest and verify a replacement predicate that can
 require a different news type. They reopen pending claims in fresh processes.
-The [generation rule](../content/missions.md#remove-user-generation) shares the
+The [generation rule](../content/mission-generation.md#remove-user-generation) shares the
 selected ordinary person factory, retains the saved name and uses the existing
 board/Contact controllers. Authored English offers retain the native fields and
 negotiation topics.
@@ -3576,7 +3576,7 @@ rejects Player, Government, Uplink, Sample Company, plot companies and type zero
 The full world index must be nonempty even when its filtered pool is empty.
 The standalone adapter retains canonical cohort order and appends new computers.
 It resolves repeated names as described in the [fallback contract](#same-name-mainframe-fallback).
-The [checked birth/offer contract](../content/missions.md#remove-computer-generation)
+The [checked birth/offer contract](../content/mission-generation.md#remove-computer-generation)
 composes the factory, offer, authority, RNG and successor. Full startup/index
 construction remains outside that supported world subset.
 
@@ -6624,7 +6624,7 @@ of `0x0813ed20` and `0x0813dad0` pass mask 0x46. Lua owns selection and the
 selected `world.central-mainframe` creates each birth. C++
 validates and publishes the distinct addresses, computer facts, offer, RNG and
 successor together. The saved format and catalog IDs are shared with ordinary
-mainframe births. [Generation contract](../content/missions.md#remove-computer-generation).
+mainframe births. [Generation contract](../content/mission-generation.md#remove-computer-generation).
 
 The [scheduled generation contract](../../tests/remove_computer_generation.py)
 covers the same-name birth, stale-candidate rollback, route to the newborn,
@@ -6725,7 +6725,7 @@ chooses generation, news, completion, partial payment and gameplay effects. C++
 validates canonical identities and atomic publication when an operation touches
 several owners, including running state, file/log banks, news, ratings or assignment
 removal. C++ owns console editing/navigation and its queued display messages.
-[The selected completion query](../content/missions.md#remove-computer-completion-query)
+[The selected completion query](../content/record-missions.md#remove-computer-completion-query)
 now maps ordered raw news metadata to missions.remove-computer.
 [Deferred mail](../content/mail.md#remove-computer-completion-mail) maps partial
 settlement, full-only tracking, +30 moral changes and common rewards to

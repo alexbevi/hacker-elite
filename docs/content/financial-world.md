@@ -69,7 +69,7 @@ decoding. Normal saves use the unchanged HESESS01 envelope/checksum, 4 MiB recor
 limit and two-slot publication. This representation adds no provider-state schema
 or serialized locals. Known financial values survive selection changes without
 initialization. Type-3 offers use these saved bank and account facts through
-the [financial generation policy](missions.md#financial-generation-policy).
+the [financial generation policy](mission-generation.md#financial-generation-policy).
 See [native findings and checks](../evidence/financial-missions.md#financial-world-and-records).
 
 ### Current-account log storage
@@ -1080,7 +1080,7 @@ save/reload; unfinished forms and commands do not. Primary-account transfers and
 successful/refused robbery admission use this path. Known additional Player
 accounts now open live. [Typed Player type-7 claims](mail.md#account-change-completion-mail)
 now compose rewards and investigation consequences. Typed offers use ordinary
-automatic/Contact admission and [default generation](missions.md#account-change-generation);
+automatic/Contact admission and [default generation](mission-generation.md#account-change-generation);
 [generated paid UI continuation](../evidence/account-change-missions.md#generated-paid-ui-continuation)
 checks actual transfers, retries, rewards and retained investigations under
 default/custom rules across saved boundaries.

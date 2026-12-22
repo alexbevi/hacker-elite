@@ -289,7 +289,7 @@ to Desktop before commit. Desktop owns the one-use list and its reveal.
 
 ### Mission claims and generation
 
-Opening and recurring [mission generation](docs/content/missions.md) share
+Opening and recurring [mission generation](docs/content/mission-generation.md) share
 one transaction for offers, newly created hosts, files, accounts, RNG and the
 next deadline. Restore never replays generation. A child provider runs at
 the parent's current RNG position. Import its result without repeating draws.

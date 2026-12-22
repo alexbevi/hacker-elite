@@ -63,7 +63,7 @@ until the desktop opens a live route.
 | `date(year, month, day, hour, minute, second: integer) -> integer` | Signed int32 fields in the checked 360-day calendar. Month and day are one-based. |
 | `opening_rank(rank: integer) -> nil` | One required call during `opening`. Supplies the Player's rank in 0..16 for initial and recurring generation and the other warm-up events. |
 | `world_update(date: integer) -> integer` | Warm-up only. Advance to a nondecreasing game date, evaluate the selected world cursor, process supported recipient and due events, and return the candidate's date. |
-| `starter(date: integer, deletion: boolean) -> nil` | Warm-up only. Advance to a nondecreasing game date and request one [starter attempt](missions.md#opening-starter-missions). |
+| `starter(date: integer, deletion: boolean) -> nil` | Warm-up only. Advance to a nondecreasing game date and request one [starter attempt](mission-generation.md#opening-starter-missions). |
 
 The default constructs the world at midnight on 24 February with Player rank
 zero. Its first warm-up sweep begins one second later, matching the
@@ -2214,7 +2214,7 @@ there is no population or layout migration during inspection.
 [Wire checks](../../tests/session_record.py) accept 512 entries in body 53, reject
 513 and retain body 52's smaller boundary. [Slot checks](../../tests/session_storage.py)
 preserve the complete graph, RNG and absence of writes through fresh processes
-and alternating saves. [Live generation](missions.md#live-all-theft-generation)
+and alternating saves. [Live generation](mission-generation.md#live-all-theft-generation)
 checks the larger world with checked birth, grants, login and recurrence.
 
 ## Saved computer layout
@@ -2382,7 +2382,7 @@ attempts resolve the current head only when actually due. Computer addresses
 stay unique. Type-4 computers of the same company may share a raw name. The
 codec preserves both rows in creation order, with distinct addresses and state.
 Captured Player assignments support [deferred claims](mail.md#remove-computer-completion-mail)
-against delivery-time news. [Default generation and admission](missions.md#remove-computer-generation)
+against delivery-time news. [Default generation and admission](mission-generation.md#remove-computer-generation)
 and [offline recovery](security.md#selected-offline-recovery) own live changes.
 [NPC execution](npc.md#npc-file-attempts-and-bounce-evidence)
 and [native mapping](../evidence/npc-trace-publication.md#npc-shutdown-attempts)
@@ -2927,7 +2927,7 @@ queues with local message counters. Body 43 captures pending submissions' relati
 notice order without moving their owned Data/claims. Incoming PLAYER evaluation
 and unknown mixed history remain unavailable to live opening. [The incoming-mail contract](npc.md#non-player-incoming-mail-storage)
 defines ownership, bounds and the difference from pending Player submissions.
-Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
+Body 11 adds the [ordered event queue](mission-scheduling.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
 field as null and derive it from the canonical interest event on decode. Body 12
 adds the typed offer-expiry event; body 11 rejects that tag. Pure decoding leaves

@@ -140,7 +140,7 @@ recipient-process operations for captured type-8 assignments:
 
 The default requires exact mailbox/contact equality, a captured claim and its
 case-sensitive description substring. It queries the raw data address rather
-than generic target, first link or rendered text. The [selected predicate](missions.md#remove-computer-completion-query)
+than generic target, first link or rendered text. The [selected predicate](record-missions.md#remove-computer-completion-query)
 owns first-match full/partial/no-news decisions. For a dial-up objective, the
 bulletin must name the exact modem number in its first data field. The decision
 is independent of the subject, attachment, other body text and current running
@@ -173,7 +173,7 @@ Claims add no saved field or task. Body 60 retains the kind-8 assignment,
 ordered news, Player progress and queued claim. The query and v15 host surface
 are included in runtime v273; base remains 0.1.0. Saved opening/inspection does not
 run the query, including under a failing replacement. Player admission and
-[generation](missions.md#remove-computer-generation) use the selected v19 path.
+[generation](mission-generation.md#remove-computer-generation) use the selected v19 path.
 The [Console](security.md#selected-console-operations) supplies deletion and
 shutdown through selected game rules and C++ command/navigation mechanisms. The
 selected [offline reset](security.md#selected-offline-recovery) produces
@@ -277,7 +277,7 @@ The runtime contract identifies these bindings; base remains 0.1.0. The
 [Native mapping](../evidence/account-change-missions.md#deferred-player-claims),
 [publication and restart checks](../../tests/account_change_mail.py).
 Typed offers now use [automatic/Contact admission](missions.md#automatic-admission).
-[Default generation](missions.md#account-change-generation) now publishes these
+[Default generation](mission-generation.md#account-change-generation) now publishes these
 typed offers. [Generated paid UI continuation](../evidence/account-change-missions.md#generated-paid-ui-continuation)
 now covers both retry bodies, actual transfers, replies/rewards and investigations
 across three saved boundaries under default/custom recurring rules.
