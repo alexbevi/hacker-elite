@@ -51,7 +51,8 @@ coding tasks use separate worktrees.
    changes.
 4. **Check coverage when a capability changes.** Update the affected
    [audit rows](../../../AUDIT.md) and reassess playable credit against the
-   evidence even when a row stays Partial.
+   evidence even when a row stays Partial. Rewrite the affected summary using
+   the [documentation rules](../../../AGENTS.md#keep-documentation-focused).
    Keep each Partial row in exactly one credit group. Run
    `python3 tools/audit_coverage.py --write` to validate the groups and refresh
    strict completion and estimated playable coverage. Review the resulting

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.audit_coverage import refresh
+from tools.audit_coverage import MAX_SCOPE_WORDS, refresh
 
 AUDIT = """# Audit
 
@@ -60,6 +60,17 @@ class AuditCoverage(unittest.TestCase):
         result = self.path.read_text()
         self.assertIn("**50%**", result)
         self.assertIn("**≈63%**", result)
+
+    def test_scope_word_limit_counts_link_labels(self):
+        scope = " ".join(["word"] * (MAX_SCOPE_WORDS - 2))
+        row = f"| 2 | B | Partial | {scope} [detailed contract](docs/long%20path.md) |"
+        self.path.write_text(AUDIT.replace("| 2 | B | Partial | b |", row))
+        refresh(self.path, True)
+        oversized = self.path.read_text().replace("[detailed contract]", "[detailed current contract]")
+        self.path.write_text(oversized)
+        with self.assertRaisesRegex(ValueError, r"row 2 .* exceeds"):
+            refresh(self.path, True)
+        self.assertEqual(self.path.read_text(), oversized)
 
     def test_invalid_inputs_leave_file_intact(self):
         for original, replacement in [

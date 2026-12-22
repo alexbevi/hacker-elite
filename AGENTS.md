@@ -94,6 +94,14 @@ expectation. Give each fact one home and link to it where needed.
   Link it from its index. When pruning, preserve unresolved issues, source
   references, external anchors and attribution. Keep copied-code and license
   attribution in NOTICE. Avoid pack-side provenance and per-string hashes.
+- For progress summaries, lead with what a reader can use or act on. Keep one
+  outcome per row or bullet, name the main gap when it affects the reader, and
+  link directly to the contract, evidence or next action. When updating an
+  existing entry, replace superseded wording and cut repeated detail.
+- Keep each AUDIT scope cell to 45 visible words, including link labels.
+  Summarize playable scope and the main gap in one or two short sentences.
+  Keep save-version histories, test inventories and implementation steps in
+  their owning records. The coverage checker enforces the word limit.
 
 ## Map Ghidra findings to content packs
 

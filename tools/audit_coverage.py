@@ -11,6 +11,7 @@ import sys
 AUDIT = Path(__file__).resolve().parents[1] / "AUDIT.md"
 START = "<!-- audit-coverage:start -->"
 END = "<!-- audit-coverage:end -->"
+MAX_SCOPE_WORDS = 45
 
 
 def table(text, heading):
@@ -31,12 +32,18 @@ def table(text, heading):
 
 def summary(text):
     states = {}
-    for key, name, state, evidence in table(text, "| # | Capability |"):
+    for key, name, state, scope in table(text, "| # | Capability |"):
         number = int(key)
         if number <= 0 or number in states:
             raise ValueError(f"invalid or duplicate capability ID {number}")
         if state not in {"Done", "Partial", "Open", "Excluded"}:
             raise ValueError(f"unknown status for row {number}: {state}")
+        visible_scope = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", scope)
+        if len(visible_scope.split()) > MAX_SCOPE_WORDS:
+            raise ValueError(
+                f"row {number} ({name}) exceeds {MAX_SCOPE_WORDS} words. "
+                "Summarize playable scope and the main gap, and link to details."
+            )
         states[number] = state
 
     pending = {n for n, state in states.items() if state == "Partial"}
