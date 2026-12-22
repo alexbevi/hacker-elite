@@ -90,6 +90,7 @@ class WorldAuthentication {
 
   private:
     friend class GameSession;
+    static SessionCompanyWorld captureWorld(const SessionCompanyWorld &world);
     // Only a checked session transaction may adopt prepared facts. Its caller
     // preserves or revokes grants according to the fields being changed.
     void commitWorld(std::optional<SessionCompanyWorld> &world) noexcept;

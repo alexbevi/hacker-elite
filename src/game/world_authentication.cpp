@@ -143,7 +143,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
             if (computer.passwordChallenge && !text(computer.passwordChallenge->password, 63))
                 throw std::invalid_argument("Invalid password challenge facts");
         }
-        _world = *world;
+        _world = captureWorld(*world);
     }
     if (initialized) {
         std::set<std::string_view> addresses;
@@ -290,6 +290,29 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         throw ScriptError(error.reason, "Authentication policy activation failed: " + selected.provider);
     }
 }
+SessionCompanyWorld WorldAuthentication::captureWorld(const SessionCompanyWorld &world) {
+    SessionCompanyWorld snapshot;
+    snapshot.companies = world.companies;
+    snapshot.computers.reserve(world.computers.size());
+    for (const auto &computer : world.computers) {
+        snapshot.computers.push_back({
+            .address = computer.address,
+            .name = computer.name,
+            .company = computer.company,
+            .security = computer.security,
+            .loginDifficulty = computer.loginDifficulty,
+            .running = computer.running,
+            .externallyOpen = computer.externallyOpen,
+            .records = computer.records,
+            .cypherDifficulty = computer.cypherDifficulty,
+            .highSecurity = computer.highSecurity,
+            .passwordChallenge = computer.passwordChallenge,
+            .layout = computer.layout,
+        });
+    }
+    return snapshot;
+}
+
 bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> &world,
                                        const std::optional<SessionInitializedWorld> &initialized,
                                        const std::optional<SessionCriminalDatabase> &criminal) const {

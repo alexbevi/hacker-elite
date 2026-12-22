@@ -1197,7 +1197,8 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
     SessionSecurityChange::Data::Computers publication;
     publication.cancellation = std::move(cancellation);
     publication.reset = reset;
-    publication.authority = d.after->companyWorld;
+    if (d.after->companyWorld)
+        publication.authority = WorldAuthentication::captureWorld(*d.after->companyWorld);
     if (d.actorChanges || d.generated) {
         checkWorldOwners(*_state, *d.after);
         for (auto i = d.before->hosts.size(); i < d.after->hosts.size(); ++i) {

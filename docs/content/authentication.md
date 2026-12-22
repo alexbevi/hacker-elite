@@ -22,7 +22,9 @@ the selected provider through ContentSet::activate. GameSession prepares it
 before session publication and owns it until replacement/reset. C++ supplies
 the actual remote address and current saved profile's registered credentials.
 Known-code strings are UI prefill data and never supply the account record.
-MS2b1 supplies an owned snapshot of SessionState.companyWorld to the same owner.
+Authentication owns a snapshot of the companies and computer fields it checks,
+including complete record banks. Login and security updates omit access logs,
+LAN topology, infection history and site notices from that copy.
 The default reads known canonical accounts before considering the initializer's
 registered-agent/test-machine adapter. An existing canonical computer with no
 matching account denies; it cannot fall back to a fixed address's credentials.
