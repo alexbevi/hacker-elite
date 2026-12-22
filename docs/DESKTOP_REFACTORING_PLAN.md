@@ -7,7 +7,7 @@ Keep preparation, state commit, control retirement and cue publication in
 their observed order. Remove each item when its acceptance checks pass.
 
 1. **Remaining navigation effects.** Migrate one family per slice. Handle
-   connection completion and disconnection separately from remote authentication,
+   disconnection separately from remote authentication,
    including customer bank sign-in. Move remaining remote menu destinations
    into their handlers. Check stale sources, the original dialog owner and
    failed publication for each family.

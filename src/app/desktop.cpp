@@ -331,7 +331,6 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._sounds.discardStaged();
             owner._nextGateway.reset();
             owner._nextDisconnect.reset();
-            owner._nextConnection.reset();
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
             owner._nextRegistration.reset();
@@ -1281,8 +1280,12 @@ void Desktop::prepareAction(DialCompletion, FailureRoute &) {
         if (!accountAvailable()) {
             stageMessage("desktop.destination.unavailable");
         } else {
-            prepareAccountConnection();
-            _effect = _nextConnection->change.outcome() == ConnectionOutcome::Allowed ? Effect::Bank : Effect::Connect;
+            auto connection = prepareAccountConnection();
+            prepareNavigationPublication();
+            if (connection.change.outcome() == ConnectionOutcome::Allowed)
+                installBank(connection, _now);
+            else
+                installConnectionFailure(connection);
         }
         return;
     }
@@ -1297,10 +1300,11 @@ void Desktop::prepareAction(DialCompletion, FailureRoute &) {
         stageMessage("desktop.destination.unavailable");
         return;
     }
-    prepareConnection(kind);
-    if (_nextConnection->candidate.connected && (kind == Destination::Mainframe || computerLanding(kind)))
+    auto connection = prepareConnection(kind);
+    if (connection.candidate.connected && (kind == Destination::Mainframe || computerLanding(kind)))
         _sounds.stage(CacheSound{"sounds/login.wav"});
-    _effect = Effect::Connect;
+    prepareNavigationPublication();
+    installConnection(connection, _now);
 }
 void Desktop::prepareGateway(GatewayKind kind, std::span<const std::string> lostLogins) {
     auto page = std::make_unique<Gateway>(*this);
@@ -1634,7 +1638,7 @@ void Desktop::startAccountDial() {
     auto connection = prepareDialDisconnect();
     installDial(nullptr, std::move(account), &connection);
 }
-void Desktop::prepareAccountConnection() {
+Desktop::Connection Desktop::prepareAccountConnection() {
     if (!_dialAccount || !matchesAccount(*_dialAccount))
         throw std::runtime_error("Dialled account changed before completion");
     const auto &model = *_session->state();
@@ -1653,17 +1657,15 @@ void Desktop::prepareAccountConnection() {
     if (change.outcome() != ConnectionOutcome::Allowed) {
         prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
     }
-    _nextConnection = std::make_unique<Connection>(
-        Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-                   _map->connectionCaption(candidate.connected), model.connected, std::move(change)});
+    return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
+            _map->connectionCaption(candidate.connected), model.connected, std::move(change)};
 }
-void Desktop::installBank(std::uint32_t now) {
-    if (!live() || !_nextConnection || !_dialAccount || !matchesAccount(*_dialAccount) ||
-        _session->state()->route != _nextConnection->before ||
-        _session->state()->connected != _nextConnection->connectedBefore)
+void Desktop::installBank(Connection &connection, std::uint32_t now) {
+    if (!live() || !_dialAccount || !matchesAccount(*_dialAccount) ||
+        _session->state()->route != connection.before ||
+        _session->state()->connected != connection.connectedBefore)
         throw std::runtime_error("Bank connection changed before publication");
     auto access = *_dialAccount;
-    auto &connection = *_nextConnection;
     const auto *host = connection.candidate.findHost(access.bank);
     if (!host)
         throw std::runtime_error("Connected bank is missing");
@@ -1775,7 +1777,7 @@ void Desktop::requireReleasedLink(const LinkRequest &request) const {
     if (_expandedActive || !links || !links->accepts(request))
         throw std::runtime_error("Released link changed before publication");
 }
-void Desktop::prepareConnection(Destination expected) {
+Desktop::Connection Desktop::prepareConnection(Destination expected) {
     const auto &model = *_session->state();
     auto candidate = model;
     if (!_dialTarget.empty()) {
@@ -1797,9 +1799,8 @@ void Desktop::prepareConnection(Destination expected) {
     candidate.connected = change.connected();
     if (change.outcome() != ConnectionOutcome::Allowed)
         prepareGateway(change.outcome() == ConnectionOutcome::Offline ? GatewayKind::Offline : GatewayKind::Private);
-    _nextConnection = std::make_unique<Connection>(
-        Connection{candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
-                   _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind});
+    return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
+            _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind};
 }
 std::optional<RemoteComputerPage::Entry> Desktop::computerLanding(Destination kind) {
     switch (kind) {
@@ -1816,10 +1817,9 @@ std::optional<RemoteComputerPage::Entry> Desktop::computerLanding(Destination ki
         return {};
     }
 }
-void Desktop::installConnection(std::uint32_t now) {
-    auto &connection = *_nextConnection;
+void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     if (connection.change.outcome() != ConnectionOutcome::Allowed) {
-        installConnectionFailure();
+        installConnectionFailure(connection);
         return;
     }
     if (const auto entry = computerLanding(connection.destination)) {
@@ -3085,14 +3085,6 @@ void Desktop::installEffect(std::uint32_t now) {
         installCustomerBank(now);
         return;
     }
-    if (_effect == Effect::Bank) {
-        installBank(now);
-        return;
-    }
-    if (_effect == Effect::Connect) {
-        installConnection(now);
-        return;
-    }
     if (_effect == Effect::Remote) { installComputer(now); return; }
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
     if (_effect == Effect::StockInformation) {
@@ -3280,8 +3272,8 @@ void Desktop::registerGateway(Gateway &page) {
     if (page.lost)
         page.lost->control = passive("disconnectedscreen_loginslost", page.lost->text.bounds, page.lost->text.text);
 }
-void Desktop::installConnectionFailure() {
-    if (!live() || !_nextConnection || !_nextGateway || !_nextGateway->messageScreen)
+void Desktop::installConnectionFailure(Connection &connection) {
+    if (!live() || !_nextGateway || !_nextGateway->messageScreen)
         throw std::logic_error("Connection failure requires its prepared result and screen");
     auto removed = _remotePage.registrations();
     if (_expandedActive) {
@@ -3295,9 +3287,9 @@ void Desktop::installConnectionFailure() {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    _session->commitConnection(_nextConnection->change);
-    _header->publishLocation(std::move(_nextConnection->location));
-    _map->publishConnectionCaption(std::move(_nextConnection->mapCaption));
+    _session->commitConnection(connection.change);
+    _header->publishLocation(std::move(connection.location));
+    _map->publishConnectionCaption(std::move(connection.mapCaption));
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive = false;
     clearRemote();

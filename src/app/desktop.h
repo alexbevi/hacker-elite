@@ -136,7 +136,6 @@ private:
         Links,
         LinksWithTutorial,
         Disconnect,
-        Connect,
         Remote,
         RemoteDenied,
         RemoteUserId,
@@ -168,7 +167,6 @@ private:
         LanAuthenticationStatus,
         LanLocks,
         PublicAdministration,
-        Bank,
         CustomerBank
     };
     enum class DialMode { Map, Link, Account };
@@ -191,8 +189,8 @@ private:
     bool matchesAccount(const AccountIdentity &identity) const;
     Connection prepareDialDisconnect();
     void startAccountDial();
-    void prepareAccountConnection();
-    void installBank(std::uint32_t now);
+    Connection prepareAccountConnection();
+    void installBank(Connection &connection, std::uint32_t now);
     void installCustomerBank(std::uint32_t now);
     RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot = nullptr);
     BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope);
@@ -265,10 +263,10 @@ private:
     Destination destination() const;
     Destination destination(std::string_view address) const;
     void requireReleasedLink(const LinkRequest &request) const;
-    void prepareConnection(Destination destination);
-    void installConnection(std::uint32_t now);
+    Connection prepareConnection(Destination destination);
+    void installConnection(Connection &connection, std::uint32_t now);
     static std::optional<RemoteComputerPage::Entry> computerLanding(Destination destination);
-    void installConnectionFailure();
+    void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
     void clearRemote();
     void installPublic(PublicNavigation page, std::uint32_t now, Connection *connection = nullptr);
@@ -371,7 +369,6 @@ private:
     MessageBox _messages;
     std::unique_ptr<Gateway> _nextGateway;
     std::unique_ptr<Disconnection> _nextDisconnect;
-    std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicServicePage> _lanNavigation;
     template <typename Controller, typename View>
     struct PairedPage {
