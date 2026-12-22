@@ -215,6 +215,30 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
         screen.cancel(); require(!screen.animating() && !screen.takeReturnRequest(),"Cancelled interstitial retained work");
     }
+    using Kind = DisavowedScreen::Kind;
+    const auto verifyCampaignTiming = [&](Kind kind, std::string_view key) {
+        auto narrative = shared->content->catalogs().lookup(shared->locale, key);
+        DisavowedScreen screen(*renderer, *shared, 1750, std::move(narrative), kind);
+        const auto body = screen.buttons.get("disavowed");
+        require(body && body->caption == " " && !screen.buttons.get("disavowed_mainmenu"),
+                "Campaign ending started with a caption or Return");
+        screen.update(5000);
+        screen.update(5999);
+        require(body->caption == " ", "Campaign narrative began within the fourth whole second");
+        screen.update(6000);
+        screen.update(6200);
+        require(body->caption != " ", "Campaign narrative missed the fifth-second gate");
+        screen.update(10000);
+        screen.update(10999);
+        require(!screen.buttons.get("disavowed_mainmenu"), "Campaign Return appeared within the fourth whole second");
+        screen.update(11000);
+        const auto button = screen.buttons.get("disavowed_mainmenu");
+        require(button && button->bounds.x == 984 && button->bounds.y == 728 &&
+                    button->bounds.w == 32 && button->bounds.h == 32,
+                "Campaign Return missed the fifth-second gate or bottom-right position");
+    };
+    verifyCampaignTiming(Kind::GrandTourVictory, "org.hackerelite.base:plot.revelation-victory.ending");
+    verifyCampaignTiming(Kind::ArcDefeat, "org.hackerelite.base:plot.revelation-deadline.arc-defeat");
     enum class LiveEnding {
         Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline,
         DefeatThenVictory, VictoryThenDefeat, PairedVictory
@@ -389,7 +413,17 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     "Live robbery used another terminal reason");
             const auto saved=files(root/"active");
             front.update(100000); front.update(104000);
+            SDL_Rect endingBounds{};
             if (campaign) {
+                const bool showsVictory = victoryLast || releaseBeforeDeadline || tied;
+                const auto expectedKind = custom ? Kind::AuthoredCampaign
+                    : showsVictory ? Kind::GrandTourVictory : Kind::ArcDefeat;
+                endingBounds = custom ? SDL_Rect{248, 210, 528, 300}
+                    : showsVictory ? SDL_Rect{180, 130, 450, 350} : SDL_Rect{120, 130, 450, 200};
+                const auto body = front.disavowed()->buttons.get("disavowed");
+                require(front.disavowed()->kind() == expectedKind && body &&
+                            SDL_RectsEqual(&body->bounds, &endingBounds),
+                        "Campaign outcome selected the wrong presentation or narrative bounds");
                 const auto reason = custom ? "org.example.flow:ending"
                     : victoryLast ? "org.hackerelite.base:plot.revelation-victory.ending"
                                 : "org.hackerelite.base:plot.revelation-deadline.arc-defeat";
@@ -450,7 +484,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             }
             front.update(105000); front.draw(0);
             if (campaign) {
-                const SDL_Rect textArea{248, 210, 528, 50};
+                const SDL_Rect textArea{endingBounds.x, endingBounds.y, endingBounds.w, 50};
                 std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
                     SDL_RenderReadPixels(renderer.get(), &textArea), SDL_DestroySurface);
                 const auto foreground = shared->assets->theme.color("DefaultText").rgb();

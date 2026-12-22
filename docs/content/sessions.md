@@ -1537,8 +1537,9 @@ report using the facts at its call. The final report and successful effects
 publish together under the existing terminal save path.
 
 Frontend opens a blank interstitial after the terminal save succeeds.
-When the release flag is already set, the base ARC deadline uses the
-GrandTour caption. If scene 7 is still pending, the saved report keeps
+GrandTour victory uses a taller narrative region than ARC defeat. When the
+release flag is already set, the base ARC deadline uses the GrandTour
+presentation and caption. If scene 7 is still pending, the saved report keeps
 the deadline reason and the assignment remains active. If both scenes
 run in one batch, the last scene sets the reason and scene 7 still
 settles GrandTour and records victory. A twentieth tracked infection

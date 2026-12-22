@@ -8,7 +8,7 @@
 namespace HackerElite {
 class DisavowedScreen {
 public:
-    enum class Kind { Disavowed, ConnectionLost };
+    enum class Kind { Disavowed, ConnectionLost, GrandTourVictory, ArcDefeat, AuthoredCampaign };
     // Shared services and renderer outlive the screen. Construction preflights
     // the delayed narrative and Return resources before terminal publication.
     DisavowedScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now,

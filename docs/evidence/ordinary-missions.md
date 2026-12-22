@@ -10437,10 +10437,16 @@ reveal start and register Return when the same gate passes again.
 These reads were confirmed in the pinned Linux program at revision
 `1792877132011:57ded7a6:28`.
 
-Standalone uses the same two gates on its SDL presentation clock.
-Both ARC outcomes use the shared interstitial layout and their own
-catalog messages. Frontend checks the release flag when scene 6 supplies
-the ARC deadline reason. The [terminal fixture](../../tests/seizure_ending.cpp)
+The Linux x86 defeat constructor at `0x080f1a80` registers the narrative
+at (120, 130, 450, 200). The victory constructor at `0x080f1e30` uses
+(180, 130, 450, 350). Neither draws the main-menu logo. The update handlers'
+signed `JG` at `0x080f192d` and `0x080f1cdd` excludes equality at both
+gates. Return callbacks at `0x080f1b20` and `0x080f1ed0` open Login.
+These reads used revision `1792877132011:0c9fe5fc:47`.
+
+Standalone uses the two distinct narrative regions and the same strict gates
+on its SDL presentation clock. Frontend checks the release flag when scene 6
+supplies the ARC deadline reason. The [terminal fixture](../../tests/seizure_ending.cpp)
 checks both bundled scenes, the overlap with scene 7 still pending, and a
 selected custom ending. It covers blank start, authored text, delayed
 Return, rejected saves and frozen report reopening.

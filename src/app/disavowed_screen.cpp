@@ -10,6 +10,17 @@
 namespace HackerElite {
 namespace {
 constexpr SDL_Rect returnBounds{984,728,32,32};
+SDL_Rect narrativeBounds(DisavowedScreen::Kind kind) {
+    using Kind = DisavowedScreen::Kind;
+    switch (kind) {
+    case Kind::ConnectionLost: return {220, 230, 450, 200};
+    case Kind::GrandTourVictory: return {180, 130, 450, 350};
+    case Kind::AuthoredCampaign: return {248, 210, 528, 300};
+    case Kind::Disavowed:
+    case Kind::ArcDefeat: return {120, 130, 450, 200};
+    }
+    throw std::logic_error("Unknown terminal presentation");
+}
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 }
 struct DisavowedScreen::State {
@@ -20,7 +31,6 @@ struct DisavowedScreen::State {
     ImageTexture logo;
     RemoteTextPainter painter;
     const Kind kind;
-    const bool campaign;
     const RemoteTextStyle bodyStyle;
     const SDL_Rect bodyBounds;
     CatalogSelection target;
@@ -40,10 +50,10 @@ struct DisavowedScreen::State {
           std::optional<CatalogSelection> campaignNarrative, Kind presentation)
         : renderer(&r), shared(&s), buttons(&b), messages(&m), logo(r,s.assets->images[0]),
           painter(r,s.assets->fonts,s.assets->theme),
-          kind(presentation), campaign(campaignNarrative.has_value()),
+          kind(presentation),
           bodyStyle(kind == Kind::ConnectionLost ? RemoteTextStyle::Button : RemoteTextStyle::ClippedBody),
-          bodyBounds(kind == Kind::ConnectionLost ? SDL_Rect{220, 230, 450, 200} : campaign ? SDL_Rect{248, 210, 528, 300} : SDL_Rect{120, 130, 450, 200}),
-          target(campaign ? std::move(*campaignNarrative)
+          bodyBounds(narrativeBounds(kind)),
+          target(campaignNarrative ? std::move(*campaignNarrative)
                           : s.content->catalogs().lookup(s.locale,kind == Kind::ConnectionLost ? "org.hackerelite.base:connection-lost.body"
                                                                                          : "org.hackerelite.base:disavowed.body")),
           shown(prepareRemoteText(s.data,s.assets->fonts,target,bodyStyle,bodyBounds,reference())),
@@ -100,7 +110,7 @@ struct DisavowedScreen::State {
         check(SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE));
         check(SDL_SetRenderDrawColor(renderer,background.r,background.g,background.b,255));
         check(SDL_RenderClear(renderer));
-        if (!campaign && kind != Kind::ConnectionLost) logo.draw(342,75,425,60,ImageDrawMode::Blend);
+        if (kind == Kind::Disavowed) logo.draw(342,75,425,60,ImageDrawMode::Blend);
         painter.draw(shown);
         if (buttons->state(body)!=ButtonState::Normal) {
             const auto color=shared->assets->theme.color("TextBorder").rgb();

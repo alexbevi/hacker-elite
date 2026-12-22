@@ -881,18 +881,27 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         if (!after.obituary || after.obituary->demo || after.obituary->warez)
             throw std::runtime_error("Ordinary terminal publication is unavailable");
         const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
+        using Kind = DisavowedScreen::Kind;
+        auto kind = Kind::Disavowed;
         std::optional<CatalogSelection> campaignNarrative;
         const auto &reason = after.obituary->reason;
         if (reason.behavior == plotSceneTarget) {
+            constexpr auto victoryKey = "org.hackerelite.base:plot.revelation-victory.ending";
+            constexpr auto defeatKey = "org.hackerelite.base:plot.revelation-deadline.arc-defeat";
             const auto &content = *_shared->content;
-            // The release flag can be set before GrandTour runs and settles its objective.
-            if (reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" && revelationReleased(content, after))
-                campaignNarrative = content.format(plotSceneTarget, _shared->locale,
-                    "org.hackerelite.base:plot.revelation-victory.ending", {});
-            else
-                campaignNarrative = formatSessionTextSelection(content, _shared->locale, reason);
+            kind = Kind::AuthoredCampaign;
+            if (reason.key == victoryKey) {
+                kind = Kind::GrandTourVictory;
+            } else if (reason.key == defeatKey) {
+                // The release flag can be set before GrandTour settles its objective.
+                kind = revelationReleased(content, after) ? Kind::GrandTourVictory : Kind::ArcDefeat;
+            }
+
+            campaignNarrative = kind == Kind::GrandTourVictory && reason.key == defeatKey
+                ? content.format(plotSceneTarget, _shared->locale, victoryKey, {})
+                : formatSessionTextSelection(content, _shared->locale, reason);
         }
-        auto next=std::make_unique<DisavowedScreen>(*_renderer,*_shared,now,std::move(campaignNarrative));
+        auto next = std::make_unique<DisavowedScreen>(*_renderer, *_shared, now, std::move(campaignNarrative), kind);
         std::optional<TerminalRecovery> recovery{TerminalRecovery{after.profile, 0}};
         try {
             next->setQuicksaves(readQuicksaves(recovery->profile));
