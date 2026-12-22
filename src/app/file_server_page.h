@@ -4,27 +4,28 @@
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class FileServerPage {
+class FileServerPage final : public PanePresentation {
   public:
     // Shared services, renderer and session outlive this embedded page.
     // Pending authentication and retained menu choices are borrowed during construction.
     FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                    GameSession &session, std::uint32_t now, const SessionAuthentication *pending = nullptr,
                    const RetainedLanMenuChoice *choice = nullptr);
-    ~FileServerPage();
+    ~FileServerPage() override;
     FileServerPage(const FileServerPage &) = delete;
     FileServerPage &operator=(const FileServerPage &) = delete;
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
+    void draw() override;
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     void publishFileBank(std::string_view address, const FileBank &preview, const std::function<void()> &publish);
     bool takeMenuRequest();
     std::optional<std::string> takeError();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
 
   private:
     struct State;

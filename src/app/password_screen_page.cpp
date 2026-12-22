@@ -252,7 +252,7 @@ std::optional<std::string> PasswordScreenPage::takeError() {
     return std::exchange(s.error,{});
 }
 bool PasswordScreenPage::animating() const {return _state->active() && _state->input->animating();}
-const std::vector<std::shared_ptr<Button>> &PasswordScreenPage::registrations() const {return _state->controls.registrations();}
+std::vector<std::shared_ptr<Button>> PasswordScreenPage::registrations() const {return _state->controls.registrations();}
 void PasswordScreenPage::draw() {
     auto &s=*_state;
     if (!s.registered() || (s.started && !s.valid() && !s.retainedOnLan())) return;

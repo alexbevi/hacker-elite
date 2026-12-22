@@ -3,10 +3,11 @@
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
 #include "ui/message_box.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
 enum class LogScreenSource { Computer, BankStatement };
-class LogScreenPage {
+class LogScreenPage final : public PanePresentation {
   public:
     // Shared services, renderer and session outlive this embedded page.
     LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -14,18 +15,18 @@ class LogScreenPage {
                   LogScreenSource source = LogScreenSource::Computer,
                   const SessionAuthentication *pending = nullptr,
                   const RetainedLanMenuChoice *choice = nullptr);
-    ~LogScreenPage();
+    ~LogScreenPage() override;
     LogScreenPage(const LogScreenPage &) = delete;
     LogScreenPage &operator=(const LogScreenPage &) = delete;
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
+    void draw() override;
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     bool takeMenuRequest();
     bool isStatement() const noexcept;
     std::optional<std::string> takeError();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
   private:
     struct State;
     std::shared_ptr<State> _state;

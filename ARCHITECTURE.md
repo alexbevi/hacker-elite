@@ -93,6 +93,9 @@ alongside world commands and publishes them after commit. The HUD owns local
 animation, controls and cues.
 
 Desktop's [active remote page](src/app/desktop.h) owns its view and controls.
+It shares the [presentation interface](src/ui/pane_presentation.h) with the
+active local pane for drawing, control snapshots and animation. Each slot
+retains typed access for its navigation requests and other specific operations.
 A replacement prepares its controls and draws while the source page remains
 alive. Once preparation succeeds, Desktop retires the old page and publishes
 the new controls. A handler that changes pages must look up the active page
@@ -103,9 +106,7 @@ Console receive any pending authentication or retained LAN menu choice directly
 from the entry handler. The password controls remain registered until a pending
 LAN log-server grant commits.
 
-Desktop owns one active local pane. Its [presentation interface](src/ui/pane_presentation.h)
-covers drawing, control registration and animation. Desktop retains typed access
-for pane-specific operations. Paired views retire with their controllers.
+Desktop owns one active local pane. Paired views retire with their controllers.
 Replacing a pane stores the current Compose draft or Memory view state as
 appropriate. The software launcher and gateway layout own separate overlays.
 

@@ -3,10 +3,11 @@
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
 #include "ui/button_manager.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
 class MessageBox;
-class NewsPage {
+class NewsPage final : public PanePresentation {
 public:
     NewsPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
              MessageBox &messages, GameSession &session);
@@ -15,11 +16,11 @@ public:
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    bool animating() const;
-    void draw();
+    bool animating() const override;
+    void draw() override;
     bool takeMenuRequest();
     std::optional<std::string> takeError();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
 
 private:
     struct State;

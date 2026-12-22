@@ -5,27 +5,28 @@
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class HelpPage {
+class HelpPage final : public PanePresentation {
   public:
     enum class Kind { Root, Menu, Document };
     // Shared services, renderer and session outlive this embedded page tree.
     HelpPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
              GameSession &session, std::uint32_t now);
-    ~HelpPage();
+    ~HelpPage() override;
     HelpPage(const HelpPage &) = delete;
     HelpPage &operator=(const HelpPage &) = delete;
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
-    bool animating() const;
+    void draw() override;
+    bool animating() const override;
     Kind kind() const;
     bool takeMenuRequest();
     std::optional<PreparedSessionCommand> takeMailRequest();
     std::optional<std::string> takeError();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
 
   private:
     struct State;

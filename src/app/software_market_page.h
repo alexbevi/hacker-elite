@@ -6,15 +6,16 @@
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
 #include <functional>
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class SoftwareMarketPage {
+class SoftwareMarketPage final : public PanePresentation {
   public:
     // Shared services, renderer and stable session outlive this embedded page.
     SoftwareMarketPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, std::uint32_t now,
                        std::function<void(SessionSoftwarePurchase &)> publishPurchase);
-    ~SoftwareMarketPage();
+    ~SoftwareMarketPage() override;
     SoftwareMarketPage(const SoftwareMarketPage &) = delete;
     SoftwareMarketPage &operator=(const SoftwareMarketPage &) = delete;
     void start() noexcept;
@@ -22,12 +23,12 @@ class SoftwareMarketPage {
     // True consumes Escape, which requests return to the current host's menu.
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
-    bool animating() const;
+    void draw() override;
+    bool animating() const override;
     bool takeMenuRequest();
     std::optional<std::string> takeError();
     std::vector<SoundCommand> takeSoundCommands();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
 
   private:
     struct State;

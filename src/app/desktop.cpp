@@ -89,15 +89,15 @@ private:
     std::unique_ptr<LoginInput> _input;
 };
 } // namespace
-struct Desktop::Gateway {
+struct Desktop::Gateway final : PanePresentation {
     explicit Gateway(Desktop &owner) : desktop(owner) { controls.reserve(6); }
-    ~Gateway() {
+    ~Gateway() override {
         for (const auto &control : controls)
             desktop._buttons.remove(control);
     }
-    const std::vector<std::shared_ptr<Button>> &registrations() const { return controls; }
-    bool animating() const { return (reveal && reveal->active()) || (lost && lost->reveal->active()); }
-    void draw() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override { return controls; }
+    bool animating() const override { return (reveal && reveal->active()) || (lost && lost->reveal->active()); }
+    void draw() override;
 
     struct LostLogins {
         CatalogSelection message;
@@ -134,7 +134,7 @@ struct Desktop::Connection {
     Destination destination = Destination::Unavailable;
     std::unique_ptr<Gateway> failure;
 };
-struct Desktop::PublicPage {
+struct Desktop::PublicPage final : PanePresentation {
     std::unique_ptr<PublicServerAbout> about;
     std::unique_ptr<PublicServerMenu> menu;
     std::unique_ptr<PublicServerMembership> membership;
@@ -142,7 +142,7 @@ struct Desktop::PublicPage {
     std::unique_ptr<PublicServerAboutView> aboutView;
     std::unique_ptr<PublicServerMenuView> menuView;
     std::unique_ptr<PublicServerMembershipView> membershipView;
-    const std::vector<std::shared_ptr<Button>> &registrations() const {
+    std::vector<std::shared_ptr<Button>> registrations() const override {
         if (registration)
             return registration->controls.registrations();
         return about ? about->registrations() : menu ? menu->registrations() : membership->registrations();
@@ -155,7 +155,7 @@ struct Desktop::PublicPage {
         else if (membership)
             membership->update(now);
     }
-    void draw() {
+    void draw() override {
         if (about)
             aboutView->draw(*about);
         else if (menu)
@@ -173,7 +173,11 @@ struct Desktop::PublicPage {
         auto *controls = about ? about->_controls.get() : menu ? menu->_controls.get() : membership->_controls.get();
         controls->show(title, body, now);
     }
-    bool animating() const { if (registration) return registration->animating(); return about ? about->animating() : menu ? menu->animating() : membership->animating(); }
+    bool animating() const override {
+        if (registration)
+            return registration->animating();
+        return about ? about->animating() : menu ? menu->animating() : membership->animating();
+    }
     std::optional<std::string> takeError() {
         if (registration)
             return {};
@@ -1884,20 +1888,13 @@ bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
            get<PublicServicePage>();
 }
 std::vector<std::shared_ptr<Button>> Desktop::ActiveRemotePage::registrations() const {
-    return std::visit([](const auto &page) -> std::vector<std::shared_ptr<Button>> {
-        if constexpr (std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
-            return {};
-        else
-            return pageTarget(page)->registrations();
-    }, _page);
+    if (const auto *page = presentation<const PanePresentation>(_page))
+        return page->registrations();
+    return {};
 }
 bool Desktop::ActiveRemotePage::animating() const {
-    return std::visit([](const auto &page) {
-        if constexpr (requires { pageTarget(page)->animating(); })
-            return pageTarget(page)->animating();
-        else
-            return false;
-    }, _page);
+    const auto *page = presentation<const PanePresentation>(_page);
+    return page && page->animating();
 }
 void Desktop::ActiveRemotePage::update(std::uint32_t now) {
     std::visit([now](const auto &page) {
@@ -1940,10 +1937,8 @@ bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t 
     return true;
 }
 void Desktop::ActiveRemotePage::draw() {
-    std::visit([](const auto &page) {
-        if constexpr (!std::is_same_v<std::decay_t<decltype(page)>, std::monostate>)
-            pageTarget(page)->draw();
-    }, _page);
+    if (auto *page = presentation<PanePresentation>(_page))
+        page->draw();
 }
 void Desktop::clearRemote() {
     if (publicService())
@@ -3341,7 +3336,7 @@ void Desktop::updateGateway(std::uint32_t now) {
         navigationFailure(why, now);
     }
 }
-void Desktop::Gateway::draw() const {
+void Desktop::Gateway::draw() {
     auto *renderer = desktop._renderer;
     const bool clipped = SDL_RenderClipEnabled(renderer);
     SDL_Rect old{};

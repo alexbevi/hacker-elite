@@ -384,5 +384,5 @@ void StockMarketPage::draw() { if (!_state->failed && _state->current()) _state-
 bool StockMarketPage::animating() const { return !_state->selected && _state->input->animating(); }
 bool StockMarketPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 std::optional<std::string> StockMarketPage::takeError() { return std::exchange(_state->error, {}); }
-const std::vector<std::shared_ptr<Button>> &StockMarketPage::registrations() const { return _state->controls.registrations(); }
+std::vector<std::shared_ptr<Button>> StockMarketPage::registrations() const { return _state->controls.registrations(); }
 } // namespace HackerElite

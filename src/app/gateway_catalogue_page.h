@@ -5,26 +5,27 @@
 #include "resources/gateway_definitions.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class GatewayCataloguePage {
+class GatewayCataloguePage final : public PanePresentation {
 public:
     using Purchase = std::function<void(SessionGatewayPurchase &)>;
     // Shared services, renderer and stable session outlive this embedded page.
     GatewayCataloguePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                          MessageBox &messages, GameSession &session, const GatewayDefinitions &definitions,
                          std::uint32_t now, Purchase purchase);
-    ~GatewayCataloguePage();
+    ~GatewayCataloguePage() override;
     GatewayCataloguePage(const GatewayCataloguePage &) = delete;
     GatewayCataloguePage &operator=(const GatewayCataloguePage &) = delete;
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
-    bool animating() const;
+    void draw() override;
+    bool animating() const override;
     bool takeMenuRequest();
     std::optional<std::string> takeError();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
 
 private:
     struct State;

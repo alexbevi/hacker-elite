@@ -137,7 +137,7 @@ const CompanyContacts &CompanyContactPage::contacts() const { return _state->con
 CompanyContactPage::AddButtons CompanyContactPage::afterAdding(CompanyContactRole role) const {
     auto result = _state->adds; result.visible.at(static_cast<unsigned>(role)) = false; return result;
 }
-const std::vector<std::shared_ptr<Button>> &CompanyContactPage::registrations() const { return _state->controls.registrations(); }
+std::vector<std::shared_ptr<Button>> CompanyContactPage::registrations() const { return _state->controls.registrations(); }
 void CompanyContactPage::showError(std::uint32_t now) {
     _state->controls.showError(_state->shared.content->catalogs().lookup(_state->shared.locale, "org.hackerelite.base:ui.action.failed.title"),
         _state->shared.content->catalogs().lookup(_state->shared.locale, "org.hackerelite.base:ui.action.failed.body"), now);

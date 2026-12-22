@@ -132,5 +132,5 @@ std::optional<AccountRegistrationPage::Request> AccountRegistrationPage::takeReq
 std::array<std::string, 3> AccountRegistrationPage::fields() const {
     return {_state->fields[0]->caption, _state->fields[1]->caption, _state->fields[2]->caption};
 }
-const std::vector<std::shared_ptr<Button>> &AccountRegistrationPage::registrations() const { return _state->controls.registrations(); }
+std::vector<std::shared_ptr<Button>> AccountRegistrationPage::registrations() const { return _state->controls.registrations(); }
 } // namespace HackerElite

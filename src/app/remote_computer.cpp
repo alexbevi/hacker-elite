@@ -828,7 +828,7 @@ std::optional<std::string> RemoteComputerPage::takeError() {
                               _state->now);
     return std::exchange(_state->error, {});
 }
-const std::vector<std::shared_ptr<Button>> &RemoteComputerPage::registrations() const {
+std::vector<std::shared_ptr<Button>> RemoteComputerPage::registrations() const {
     return _state->controls.registrations();
 }
 void RemoteComputerPage::draw() {

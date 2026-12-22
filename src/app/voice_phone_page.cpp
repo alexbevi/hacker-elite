@@ -170,7 +170,7 @@ std::optional<VoicePhoneObservation> VoicePhonePage::observation() const {
     return VoicePhoneObservation{_state->facts.address, stage};
 }
 const VoicePhoneFacts &VoicePhonePage::facts() const { return _state->facts; }
-const std::vector<std::shared_ptr<Button>> &VoicePhonePage::registrations() const {
+std::vector<std::shared_ptr<Button>> VoicePhonePage::registrations() const {
     return _state->controls.registrations();
 }
 std::vector<SoundCommand> VoicePhonePage::takeSoundCommands() {

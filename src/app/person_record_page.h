@@ -4,26 +4,27 @@
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
 enum class PersonRecordKind { Academic, SocialSecurity };
-class PersonRecordPage {
+class PersonRecordPage final : public PanePresentation {
   public:
     // Shared services/session and the Desktop's retained scan clock outlive this page.
     PersonRecordPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                  GameSession &session, PersonRecordKind kind, std::uint32_t now, std::uint32_t &scanTick);
-    ~PersonRecordPage();
+    ~PersonRecordPage() override;
     PersonRecordPage(const PersonRecordPage &) = delete;
     PersonRecordPage &operator=(const PersonRecordPage &) = delete;
     void start() noexcept;
     PersonRecordKind kind() const;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
-    bool animating() const;
+    void draw() override;
+    bool animating() const override;
     bool takeMenuRequest();
     std::optional<std::string> takeError();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
   private:
     struct State;
     std::shared_ptr<State> _state;

@@ -6,6 +6,7 @@
 #include "ui/login_input.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
 enum class RemoteComputerKind {
@@ -31,7 +32,7 @@ struct RemoteMenuAccess {
     std::vector<bool> permitted;
     std::optional<std::uint64_t> grantEpoch{};
 };
-class RemoteComputerPage {
+class RemoteComputerPage final : public PanePresentation {
   public:
     enum class Entry { UserId, Welcome, Administration, CampaignVersions, Security, Rankings };
     // Shared services, renderer and stable session outlive this embedded page.
@@ -40,7 +41,7 @@ class RemoteComputerPage {
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
                        std::optional<RemoteMenuAccess> access = {}, Entry entry = Entry::UserId,
                        const AgentRankings *rankings = nullptr);
-    ~RemoteComputerPage();
+    ~RemoteComputerPage() override;
     RemoteComputerPage(const RemoteComputerPage &) = delete;
     RemoteComputerPage &operator=(const RemoteComputerPage &) = delete;
     void start() noexcept;
@@ -53,8 +54,8 @@ class RemoteComputerPage {
     bool isRankings() const;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
-    bool animating() const;
+    void draw() override;
+    bool animating() const override;
     void invalidCredentials(std::uint32_t now);
     std::optional<AgentRegistration> takeCredentials();
     std::optional<RemoteOperation> takeRequest();
@@ -63,7 +64,7 @@ class RemoteComputerPage {
     bool takeMainMenuRequest();
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     std::optional<std::string> takeError();
-    const std::vector<std::shared_ptr<Button>> &registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
 
   private:
     struct State;

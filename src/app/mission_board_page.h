@@ -4,14 +4,15 @@
 #include "game/game_session.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
+#include "ui/pane_presentation.h"
 
 namespace HackerElite {
-class MissionBoardPage {
+class MissionBoardPage final : public PanePresentation {
   public:
     // Shared services, renderer and stable session outlive this embedded page.
     MissionBoardPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, std::uint32_t now);
-    ~MissionBoardPage();
+    ~MissionBoardPage() override;
     MissionBoardPage(const MissionBoardPage &) = delete;
     MissionBoardPage &operator=(const MissionBoardPage &) = delete;
     void start() noexcept;
@@ -19,8 +20,8 @@ class MissionBoardPage {
     // True consumes Escape, which requests return to the current host's menu.
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
-    void draw();
-    bool animating() const;
+    void draw() override;
+    bool animating() const override;
     bool takeMenuRequest();
     std::optional<std::uint32_t> takeAcceptRequest();
     std::optional<std::uint32_t> takeContactRequest();
@@ -29,7 +30,7 @@ class MissionBoardPage {
     void accept(std::uint32_t id, const std::function<void(SessionMissionAdmission &)> &publish);
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     std::optional<std::string> takeError();
-    std::vector<std::shared_ptr<Button>> registrations() const;
+    std::vector<std::shared_ptr<Button>> registrations() const override;
 
   private:
     struct State;

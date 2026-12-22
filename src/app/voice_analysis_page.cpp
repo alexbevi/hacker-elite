@@ -196,7 +196,7 @@ VoiceAnalysisPage::Phase VoiceAnalysisPage::phase() const {
 bool VoiceAnalysisPage::animating() const {
     return current();
 }
-const std::vector<std::shared_ptr<Button>> &VoiceAnalysisPage::registrations() const {
+std::vector<std::shared_ptr<Button>> VoiceAnalysisPage::registrations() const {
     return _state->controls.registrations();
 }
 std::unique_ptr<VoiceAnalyserCommit> VoiceAnalysisPage::preparePlayback(VoicePlaybackAction action,

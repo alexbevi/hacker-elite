@@ -345,7 +345,7 @@ void HighSecurityPage::publishStatus(HighSecurityStatus status) noexcept {
             _state->status.satisfied[i] ? RemoteTextStyle::DimmedMenuOption : RemoteTextStyle::MenuOption;
     }
 }
-const std::vector<std::shared_ptr<Button>> &HighSecurityPage::registrations() const {
+std::vector<std::shared_ptr<Button>> HighSecurityPage::registrations() const {
     return _state->controls.registrations();
 }
 void HighSecurityPage::draw() {

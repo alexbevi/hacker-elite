@@ -1723,7 +1723,7 @@ std::optional<std::string> PublicServicePage::takeError() {
         s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.body"),s.now);
     return std::exchange(s.error,{});
 }
-const std::vector<std::shared_ptr<Button>> &PublicServicePage::registrations() const { return _state->controls.registrations(); }
+std::vector<std::shared_ptr<Button>> PublicServicePage::registrations() const { return _state->controls.registrations(); }
 void PublicServicePage::draw() {
     auto &s=*_state;if(!s.registered() || (s.started && !s.current()))return;
     const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};check(SDL_GetRenderClipRect(&s.renderer,&old));
