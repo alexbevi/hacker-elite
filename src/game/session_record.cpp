@@ -539,10 +539,18 @@ RecordBank recordsValue(const Json &value) {
     return RecordBank::restore(std::move(records), value.at("next_id").get<RecordId>());
 }
 Json accessLogJson(const AccessLog &log) {
-    auto data = Json::array();
+    Json::array_t data;
+    data.reserve(log.data.size());
     for (const auto &field : log.data) data.push_back(field ? Json(*field) : Json(nullptr));
-    return {{"date", log.date}, {"source", log.source}, {"owner", log.owner},
-            {"type", log.type}, {"suspicious", log.suspicious}, {"data", std::move(data)}};
+
+    Json result = Json::object();
+    result["date"] = log.date;
+    result["source"] = log.source;
+    result["owner"] = log.owner;
+    result["type"] = log.type;
+    result["suspicious"] = log.suspicious;
+    result["data"] = std::move(data);
+    return result;
 }
 AccessLog accessLogValue(const Json &value) {
     fields(value, {"date", "source", "owner", "type", "suspicious", "data"});
@@ -555,10 +563,13 @@ AccessLog accessLogValue(const Json &value) {
     return result;
 }
 Json accessLogBankJson(const AccessLogBank &bank) {
-    auto result = Json::array();
-    for (const auto &pair : bank.entries())
-        result.push_back({{"visible", pair.visible ? accessLogJson(*pair.visible) : Json(nullptr)},
-                          {"original", pair.original ? accessLogJson(*pair.original) : Json(nullptr)}});
+    Json::array_t result;
+    result.reserve(bank.entries().size());
+    for (const auto &pair : bank.entries()) {
+        auto &slot = result.emplace_back(Json::object());
+        slot["visible"] = pair.visible ? accessLogJson(*pair.visible) : Json(nullptr);
+        slot["original"] = pair.original ? accessLogJson(*pair.original) : Json(nullptr);
+    }
     return result;
 }
 AccessLogBank accessLogBankValue(const Json &value) {
