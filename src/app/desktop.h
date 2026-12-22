@@ -143,12 +143,9 @@ private:
         Gateways,
         Records,
         StockQuotes,
-        PublicService,
-        StockInformation,
         RemoteLinks,
         CompanyContacts,
-        LanLocks,
-        PublicAdministration
+        LanLocks
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank, PublicService };
@@ -253,8 +250,15 @@ private:
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
     void clearRemote();
     void installPublic(PublicNavigation page, std::uint32_t now, Connection *connection = nullptr);
-    void installPublicService(std::uint32_t now, Connection *connection = nullptr,
-                              PublicServicePage::Entry entry = PublicServicePage::Entry::Menu);
+    struct PublicServiceLanding {
+        PublicServicePage::Entry entry = PublicServicePage::Entry::Menu;
+        std::optional<PublicServicePage::AdministrationAccess> administration = {};
+        std::optional<PublicServicePage::TopicAccess> topic = {};
+        std::variant<std::monostate, Connection *, SessionAuthentication *, SessionHighSecurityChange *,
+                     SessionPersonalMailCancel *> transition = {};
+    };
+    void installPublicService(std::uint32_t now);
+    void installPublicService(std::uint32_t now, PublicServiceLanding landing);
     void installRemoteLinks();
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
@@ -445,11 +449,7 @@ private:
     BankMenu *bankMenu() const { return _remotePage.controller<BankPage>(); }
     BankAccountPage *bankAccount() const { return _remotePage.controller<AccountPage>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
-    std::optional<SessionAuthentication> _nextAuthentication;
     std::optional<SessionHighSecurityChange> _nextHighSecurity;
-    std::optional<PublicServicePage::AdministrationAccess> _nextServiceAccess;
-    std::optional<PublicServicePage::TopicAccess> _nextTopicAccess;
-    std::optional<SessionPersonalMailCancel> _nextPersonalMailCancel;
     std::optional<AccountIdentity> _dialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
     DialMode _dialMode = DialMode::Map;

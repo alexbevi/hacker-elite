@@ -332,11 +332,7 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
             owner._sounds.discardStaged();
             owner._nextGateway.reset();
             owner._nextLinks.reset();
-            owner._nextAuthentication.reset();
             owner._nextHighSecurity.reset();
-            owner._nextServiceAccess.reset();
-            owner._nextTopicAccess.reset();
-            owner._nextPersonalMailCancel.reset();
         }
     } call(*this);
     try {
@@ -557,8 +553,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         const auto *principal = _session->remotePrincipal();
         if (!principal || !_session->permitsRemote(RemoteOperation::BrowseGames))
             throw std::logic_error("Simulation requires its authorized briefing");
-        _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "simulation"};
-        _effect = Effect::PublicService;
+        installPublicService(_now, {.topic = PublicServicePage::TopicAccess{*principal, true, "simulation"}});
         return;
     }
     case CloseSimulation:
@@ -575,30 +570,35 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
         const auto message = service->requestedPersonalMessage();
         if (request.action != BackToPersonalMail && !message)
             throw std::logic_error("Personal mail action requires a message");
+        std::optional<SessionPersonalMailCancel> change;
         if (request.action == CancelPersonalMail)
-            _nextPersonalMailCancel.emplace(_session->preparePersonalMailCancel(*message));
+            change.emplace(_session->preparePersonalMailCancel(*message));
+
         const auto rows = service->personalMailRows();
-        _nextTopicAccess = PublicServicePage::TopicAccess{*principal, true, "mail",
+        PublicServicePage::TopicAccess access{*principal, true, "mail",
             request.action == ViewPersonalMail ? message : std::nullopt, std::vector(rows.begin(), rows.end())};
-        if (_nextPersonalMailCancel) std::erase(*_nextTopicAccess->personalMailRows, *message);
-        _effect = Effect::PublicService;
+        if (change)
+            std::erase(*access.personalMailRows, *message);
+        installPublicService(_now, {.topic = std::move(access), .transition = change ? &*change : nullptr});
         return;
     }
-    case Menu:
+    case Menu: {
+        std::optional<PublicServicePage::TopicAccess> access;
         if (kind == PublicServiceKind::Andromeda && (service->isWelcome() || service->isTopic())) {
-            _nextTopicAccess = PublicServicePage::TopicAccess{std::nullopt, true, {}};
+            access = PublicServicePage::TopicAccess{std::nullopt, true, {}};
         } else if (service->isTopic()) {
             const auto *principal = _session->remotePrincipal();
             if (!principal) throw std::logic_error("Topic return requires its authenticated connection");
-            _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
+            access = PublicServicePage::TopicAccess{*principal,
                 _session->permitsRemote(PublicServicePage::topicOperation(kind)), {}};
         } else if (kind == PublicServiceKind::LanRouter || kind == PublicServiceKind::AccessTerminal ||
                    kind == PublicServiceKind::FixedNotice || !PublicServicePage::topics(kind).empty() ||
                    (!service->isWelcome() && !service->isAdministration())) {
             break;
         }
-        _effect = Effect::PublicService;
+        installPublicService(_now, {.topic = std::move(access)});
         return;
+    }
     case Browse:
         if (kind != PublicServiceKind::InterNic || service->isWelcome() || service->isAdministration())
             break;
@@ -683,7 +683,7 @@ void Desktop::preparePublicService(PublicServiceNavigation request) {
     case StockInformation:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome() || service->isAdministration())
             break;
-        _effect = Effect::StockInformation;
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Initial});
         return;
     case StockRegister:
         if (kind != PublicServiceKind::StockMarket || service->isWelcome())
@@ -723,8 +723,8 @@ void Desktop::preparePublicServiceTopic(std::string_view topicId) {
             throw std::logic_error("Personal files require their current grant");
         installFiles(_now);
     } else {
-        _nextTopicAccess = PublicServicePage::TopicAccess{std::move(authority), true, std::string(*topic)};
-        _effect = Effect::PublicService;
+        PublicServicePage::TopicAccess access{std::move(authority), true, std::string(*topic)};
+        installPublicService(_now, {.topic = std::move(access)});
     }
 }
 void Desktop::preparePasswordSubmission(std::string_view attempt) {
@@ -755,16 +755,16 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
         installHighSecurity(_now, HighSecurityPage::Kind::Parent, nullptr, &change);
         return;
     } else if (kind && *kind != PublicServiceKind::Andromeda && !PublicServicePage::topics(*kind).empty()) {
-        _nextTopicAccess = PublicServicePage::TopicAccess{authentication->principal(),
+        PublicServicePage::TopicAccess access{authentication->principal(),
             _session->permitsRemote(*authentication, PublicServicePage::topicOperation(*kind)), {}};
-        _nextAuthentication.emplace(std::move(*authentication));
-        _effect = Effect::PublicService;
+        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+        installPublicService(_now, {.topic = std::move(access), .transition = &*authentication});
     } else {
-        _nextServiceAccess = serviceAdministrationAccess(&*authentication);
-        _nextAuthentication.emplace(std::move(*authentication));
-        _effect = Effect::PublicAdministration;
+        auto access = serviceAdministrationAccess(&*authentication);
+        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+                                    .administration = std::move(access), .transition = &*authentication});
     }
-    _sounds.stage(PlaySound{"sounds/login.wav", .25f});
 }
 void Desktop::prepareVoiceAccess() {
     auto *voiceAnalysis = _remotePage.get<VoiceAnalysisPage>();
@@ -832,9 +832,9 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
                 _session->commitHighSecurity(change);
                 resumeLanAfterAuthentication();
             } else if (destination() == Destination::BankPublic) {
-                _nextServiceAccess = serviceAdministrationAccess(authentication);
-                _nextHighSecurity.emplace(std::move(change));
-                _effect = Effect::PublicAdministration;
+                installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+                                            .administration = serviceAdministrationAccess(authentication),
+                                            .transition = &change});
             } else {
                 RemoteMenuAccess access{authentication->principal(), {}};
                 for (const auto operation : remoteComputerOperations(
@@ -882,7 +882,6 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
             installComputerMenu(RemoteComputerPage::Entry::UserId);
         }
     } else if (action == Cancel && !confirmed) {
-        prepareNavigationPublication();
         installPublicService(_now);
     } else if (action == Submit && !confirmed) {
         const auto fields = registration->fields();
@@ -1066,7 +1065,7 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
         if (!links || links->source() == Links::Source::Saved)
             throw std::runtime_error("Remote Links close requires its current source");
         if (links->source() == Links::Source::Directory) {
-            _effect = Effect::PublicService;
+            installPublicService(_now);
         } else {
             installComputerMenu(RemoteComputerPage::Entry::UserId);
         }
@@ -1081,8 +1080,8 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
         if (!_remotePage.get<HostRecordPage>() || !connected())
             throw std::runtime_error("Host records return requires its current connection");
         if (destination() == Destination::BankPublic) {
-            _nextServiceAccess = serviceAdministrationAccess();
-            _effect = Effect::PublicAdministration;
+            installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+                                        .administration = serviceAdministrationAccess()});
         } else if (destination() == Destination::CompanyInternal) {
             installComputerMenu(RemoteComputerPage::Entry::UserId);
         } else {
@@ -1101,9 +1100,9 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
             const auto *principal = _session->remotePrincipal();
             if (!files || !principal)
                 throw std::logic_error("Personal files return requires its current connection");
-            _nextTopicAccess = PublicServicePage::TopicAccess{*principal,
+            PublicServicePage::TopicAccess access{*principal,
                 _session->permitsRemote(RemoteOperation::BrowsePersonalComputer), {}};
-            _effect = Effect::PublicService;
+            installPublicService(_now, {.topic = std::move(access)});
             return;
         }
         current = connected() && files && (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal ||
@@ -1146,8 +1145,8 @@ void Desktop::prepareAction(RemoteMenuReturn action, FailureRoute &failure) {
         throw std::runtime_error("Remote menu return requires its current connection");
 
     if (action == Logs && (destination() == Destination::InterNic || destination() == Destination::BankPublic)) {
-        _nextServiceAccess = serviceAdministrationAccess();
-        _effect = Effect::PublicAdministration;
+        installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+                                    .administration = serviceAdministrationAccess()});
         return;
     }
     if (action == Logs && destination() == Destination::StockMarket) {
@@ -1201,7 +1200,6 @@ void Desktop::prepareAction(BankAction action, FailureRoute &failure) {
     switch (action) {
     case Leave:
         if (_bankCustomer) {
-            prepareNavigationPublication();
             installPublicService(_now);
             return;
         }
@@ -1855,7 +1853,7 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     case Destination::StockMarket:
     case Destination::Introversion:
     case Destination::Andromeda:
-        installPublicService(now, &connection);
+        installPublicService(now, {.entry = PublicServicePage::Entry::Initial, .transition = &connection});
         return;
     case Destination::Gateway:
         installPublic(PublicNavigation::Links, now, &connection);
@@ -2037,10 +2035,24 @@ void Desktop::installPasswordScreen(std::uint32_t now, SessionHighSecurityChange
     _remotePage.install(std::move(next)).start();
     _attachTaskViews=true;replacement.commit();
 }
-void Desktop::installPublicService(std::uint32_t now, Connection *connection, PublicServicePage::Entry entry) {
+void Desktop::installPublicService(std::uint32_t now) {
+    installPublicService(now, {});
+}
+void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landing) {
+    prepareNavigationPublication();
+    const auto *connect = std::get_if<Connection *>(&landing.transition);
+    auto *connection = connect ? *connect : nullptr;
+    const auto *authenticate = std::get_if<SessionAuthentication *>(&landing.transition);
+    auto *authentication = authenticate ? *authenticate : nullptr;
+    const auto *finish = std::get_if<SessionHighSecurityChange *>(&landing.transition);
+    auto *securityChange = finish ? *finish : nullptr;
+    const auto *cancel = std::get_if<SessionPersonalMailCancel *>(&landing.transition);
+    auto *mailCancel = cancel ? *cancel : nullptr;
+
+
     const auto *links = linksPage();
     auto *service = publicService();
-    const bool stockInformation = entry == PublicServicePage::Entry::Initial && service &&
+    const bool stockInformation = landing.entry == PublicServicePage::Entry::Initial && service &&
         service->kind() == PublicServiceKind::StockMarket && !service->isWelcome() && !service->isAdministration();
     const auto *passwordScreen = _remotePage.get<PasswordScreenPage>();
     const auto *highSecurity = _remotePage.get<HighSecurityPage>();
@@ -2048,13 +2060,13 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     if (!live() ||
         (!connection && !stockInformation && !_remotePage.get<CompanyContactPage>() && !fromAuthentication &&
          !_remotePage.get<LogScreenPage>() && !_remotePage.get<HostRecordPage>() && !_remotePage.get<AccountRegistrationPage>() &&
-         !(_remotePage.get<FileServerPage>() && _nextTopicAccess && destination() == Destination::PlotPersonal) &&
+         !(_remotePage.get<FileServerPage>() && landing.topic && destination() == Destination::PlotPersonal) &&
          !(links && links->source()==Links::Source::Directory) &&
-         (!service || (!service->isWelcome() && !service->isAdministration() && !_nextTopicAccess)) &&
+         (!service || (!service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
          !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
     auto removed=_remotePage.registrations();
-    if ((passwordScreen && _nextAuthentication) || (highSecurity && _nextHighSecurity))
+    if ((passwordScreen && authentication) || (highSecurity && securityChange))
         removed.clear();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
@@ -2062,23 +2074,30 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection, Pu
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
-    const auto &snapshot = connection ? connection->candidate : _nextHighSecurity ? _nextHighSecurity->state() :
-        _nextPersonalMailCancel ? _nextPersonalMailCancel->state() : *_session->state();
-    auto next=std::make_unique<PublicServicePage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,now,
-        connection?PublicServicePage::Entry::Initial:entry,_nextServiceAccess,_nextTopicAccess);
+    const auto *snapshot = _session->state();
+    if (connection)
+        snapshot = &connection->candidate;
+    else if (securityChange)
+        snapshot = &securityChange->state();
+    else if (mailCancel)
+        snapshot = &mailCancel->state();
+
+    auto next = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, *snapshot,
+                                                    now, landing.entry, std::move(landing.administration),
+                                                    std::move(landing.topic));
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     }
-    if (_nextAuthentication) {
+    if (authentication) {
         const auto *password = _remotePage.get<PasswordScreenPage>();
         if (!password || !password->current())
             throw std::runtime_error("Password source retired during destination preparation");
-        _session->commitAuthentication(*_nextAuthentication);
-    } else if(_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
-    if (_nextPersonalMailCancel) _session->commitPersonalMailCancel(*_nextPersonalMailCancel);
+        _session->commitAuthentication(*authentication);
+    } else if(securityChange) _session->commitHighSecurity(*securityChange);
+    if (mailCancel) _session->commitPersonalMailCancel(*mailCancel);
     if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
     _expandedActive = false;
     clearRemote();
@@ -3119,11 +3138,6 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
-    if (_effect == Effect::PublicService) {installPublicService(now);return;}
-    if (_effect == Effect::StockInformation) {
-        installPublicService(now, nullptr, PublicServicePage::Entry::Initial);
-        return;
-    }
     if (_effect == Effect::RemoteLinks) {installRemoteLinks();return;}
     if (_effect == Effect::CompanyContacts) {installCompanyContacts(now);return;}
     if (_effect == Effect::LanLocks) {
@@ -3148,9 +3162,6 @@ void Desktop::installEffect(std::uint32_t now) {
             throw;
         }
         return;
-    }
-    if (_effect == Effect::PublicAdministration) {
-        installPublicService(now,nullptr,PublicServicePage::Entry::Administration);return;
     }
     if (_effect == Effect::Market) { installMarket(now); return; }
     if (_effect == Effect::HardwareMarket) { installHardwareMarket(); return; }
