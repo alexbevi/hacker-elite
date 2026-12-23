@@ -1932,9 +1932,9 @@ without reconnecting.
 ### Remote computer menus
 
 The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
-targets `hacker-elite:remote-menu`. One provider handles the main menus
-and administrator submenus of [RemoteComputerPage](../../src/app/remote_computer.cpp).
-Public sites, customer bank accounts and Help have separate screens.
+targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
+selects the Internal Services main menu. [RemoteComputerPage](../../src/app/remote_computer.cpp)
+uses the same provider for the other computer menus and administrator submenus.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
 returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).
@@ -2040,12 +2040,18 @@ publishes only on success.
 The [UserID form](#remote-userid-form) and [menu](#remote-computer-menus)
 use the `remote.internal.*` catalog IDs.
 
-GameSession::permitsRemote(prepared, operation) evaluates a current unpublished
-grant for menu preparation. Stale, foreign or inactive values reject. This is
-permission preview, not live access. The operation-only overload still requires
-a committed grant, and future backend actions must enforce it themselves.
-Permission queries may repeat during preflight and operation checks; providers
-must not treat query count as gameplay progression.
+During login the [remote view](../../src/app/remote_view.cpp) resolves
+`host.permitted(operation)` against the pending grant and caches each result
+for that menu. A replacement must query each operation it wants to select
+during composition. Unknown operations and unavailable reports return false.
+The menu accepts only a positive result from its own composition. Desktop
+rechecks the live grant before navigation. A new grant invalidates the old
+controls even for the same account.
+
+A change to the report count stages a replacement menu before the world
+update commits. F5 and child return use the current grant. Permission queries
+can repeat, so providers must keep them free of gameplay effects.
+
 The [remote menu](#remote-computer-menus) displays the eight recovered rows
 and inserts campaign reports before Rankings. It limits the visible list
 to 22 entries. At that limit it reduces the row spacing from 30 to 29 pixels

@@ -124,6 +124,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (rankings && testMachine) continue;
         const bool administration = std::string_view(scenario).starts_with("administration");
         if (administration && (testMachine || only.empty())) continue;
+        if (!testMachine && !administration && !rankings && caseName != "form-failure") continue;
         const bool logs = std::string_view(scenario).starts_with("logs");
         const bool recovery=std::string_view(scenario).starts_with("logs-undeleter");
         const bool logTask=recovery || std::string_view(scenario).starts_with("logs-deleter");
@@ -195,17 +196,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (caseName == "rankings-custom") args.insert(args.end(), {"--pack", utf8(examples / "standings")});
         if (caseName == "rankings-bad-caption") args.insert(args.end(), {"--pack", utf8(root / scenario)});
         const bool reloadRankings = retail.empty() && caseName == "rankings";
-        const bool reloadMenu = !testMachine && retail.empty() && caseName == "default";
         const bool reloadWelcome = testMachine && retail.empty() && caseName == "default";
-        const bool reloadLogin = !testMachine && retail.empty() && caseName == "admin-code";
         const bool reloadSecurity = retail.empty() && caseName == "administration-security";
         const bool reloadLogs = retail.empty() && testMachine && (caseName == "logs" || caseName == "logs-deleter");
         fs::path preview;
         if (reloadLogs) preview = root / "logbook";
         if (reloadSecurity) preview = root / "switches";
-        if (reloadLogin) preview = root / "signin";
         if (reloadRankings) preview = root / "podium";
-        if (reloadMenu) preview = root / "shortcuts";
         if (reloadWelcome) preview = root / "greeting";
         if (!preview.empty()) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
@@ -314,7 +311,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &code : state.codes)
             if (code.address == address) {
                 if (std::string_view(scenario) == "malformed-code") code.value = "unparseable 'one' quote'";
-                if (std::string_view(scenario) == "admin-code" && !testMachine) code.value = "CODE:'administrator'";
             }
         if (std::string_view(scenario) == "no-known-code")
             std::erase_if(state.codes, [&](const auto &code) { return code.address == address; });
@@ -560,39 +556,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("useridscreen_name")->caption.empty() &&
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
                 "UserID fields were not initially empty");
-        if (reloadLogin) {
-            const auto world = encodeSessionRecord(*session.state(), *shared->content);
-            click("useridscreen_code 0");
-            desktop.update(now += 100);
-            reload("replacement.json");
-            const auto account = desktop.buttons().get("account");
-            require(account && !desktop.buttons().get("useridscreen_code"), "UserID replacement retained old fields");
-            desktop.update(now += 1000);
-            require(account->caption.empty(), "Retired prefill wrote the new form");
-            click("recall");
-            desktop.update(now += 49);
-            require(account->caption == "gues", "Shortcut ignored the selected pace");
-            desktop.update(now += 81);
-            require(account->caption == "guest" && desktop.buttons().get("pin")->caption == "administrator" &&
-                        !session.remotePrincipal(), "Custom prefill changed the credential source or submitted it");
-            reload("invalid.json");
-            require(desktop.takeError().value_or("").find("Rejected layout") != std::string::npos &&
-                        desktop.messages().visible() && desktop.buttons().contains(account) && !desktop.buttons().get("partial"),
-                    "Rejected login layout replaced the live form");
-            click("msgbox_close");
-            key(SDLK_RETURN);
-            require(!session.remotePrincipal() && !desktop.buttons().get("notice")->caption.empty(),
-                    "Return missed the replacement's submit control or denial feedback");
-            click("bypass");
-            require(desktop.takeError().value_or("").find("Invalid UserID command") != std::string::npos &&
-                        desktop.messages().visible() && desktop.buttons().contains(account) && !session.remotePrincipal(),
-                    "Login replacement opened a service without a grant");
-            click("msgbox_close");
-            reload("original.json");
-            require(!desktop.buttons().contains(account) && desktop.buttons().get("useridscreen_name") &&
-                        files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
-                    "UserID reload changed the session or failed to restore the original form");
-        }
         if (logs) require(!session.remoteComputerLogs(),"Unauthenticated connection exposed computer logs");
         if (administration) {
             const auto capture = [&](const char *name) {
@@ -1662,74 +1625,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Stale Rankings publication replaced a newer random seed");
             continue;
         }
-        if (reloadMenu) {
-            const auto started = now;
-            const auto first = desktop.buttons().get(firstMenuId);
-            const auto icon = desktop.buttons().get("menuscreenimage 0 11 " + address);
-            const auto admin = desktop.buttons().get("menuscreentext 7 13 " + address);
-            require(first && icon && admin && !first->tooltip.empty() && first->tooltip == icon->tooltip &&
-                        first->bounds.x == -300 && icon->bounds.x == -350, "Menu origin or tooltip changed");
-            desktop.update(now = started + 124);
-            require(first->bounds.x < 140 && icon->bounds.x < 100, "Menu arrived early");
-            desktop.update(now = started + 125);
-            require(first->bounds.x == 140 && icon->bounds.x == 100 && icon->bounds.y == 130,
-                    "First menu option missed its arrival");
-            desktop.update(now = started + 999);
-            require(admin->bounds.x < 140, "Denied row arrived early");
-            desktop.update(now = started + 1000);
-            require(admin->bounds.x == 140, "Denied row did not arrive");
-            const auto principal = *session.remotePrincipal();
-            const auto epoch = session.remoteAccessEpoch();
-            reload("replacement.json");
-            const auto original = desktop.buttons().get("read");
-            require(original && original->bounds.x == 120 && !desktop.buttons().contains(first),
-                    "Menu replacement retained old controls or lost module layout");
-            const auto editModule = [&](const char *source) {
-                fs::copy_file(preview / source, preview / "src/ui/metrics.lua", fs::copy_options::overwrite_existing);
-                key(SDLK_F5);
-            };
-            editModule("move.lua");
-            const auto read = desktop.buttons().get("read");
-            require(read && read->bounds.x == 137 && !desktop.buttons().contains(original),
-                    "Module edit did not replace the active menu");
-            const auto rejectModule = [&](const char *source, const char *reason) {
-                editModule(source);
-                const auto error = desktop.takeError().value_or("");
-                require(error.find(reason) != std::string::npos && desktop.messages().visible() &&
-                            desktop.buttons().contains(read), ("Module failure did not preserve the menu: " + error).c_str());
-                click("msgbox_close");
-            };
-            rejectModule("invalid.lua", "metrics.lua");
-            rejectModule("multiple.lua", "one exports table");
-            rejectModule("side-effect.lua", "host calls require");
-            rejectModule("loop.lua", "instruction");
-            fs::copy_file(preview / "move.lua", preview / "src/ui/metrics.lua", fs::copy_options::overwrite_existing);
-            key(SDLK_RETURN);
-            require(!desktop.takeError() && !desktop.messages().visible() && desktop.buttons().contains(read),
-                    "Consuming Return required an operation");
-            click("forbidden");
-            require(desktop.takeError().value_or("").find("Unavailable menu operation") != std::string::npos &&
-                        desktop.messages().visible() && desktop.buttons().contains(read),
-                    "Replacement routed through a denied grant");
-            click("msgbox_close");
-            reload("invalid.json");
-            require(desktop.takeError().value_or("").find("Rejected layout") != std::string::npos &&
-                        desktop.messages().visible() && !desktop.buttons().get("partial") && desktop.buttons().contains(read),
-                    "Rejected menu replacement leaked controls");
-            click("msgbox_close");
-            click("read");
-            require(desktop.buttons().get("news_exit") && !desktop.buttons().contains(read),
-                    "Custom menu did not open News");
-            click("news_exit");
-            require(desktop.buttons().get("read") && !desktop.buttons().get(firstMenuId),
-                    "Return to menu discarded the accepted view");
-            reload("original.json");
-            require(session.remotePrincipal() && *session.remotePrincipal() == principal &&
-                        session.remoteAccessEpoch() == epoch && files(home) == saved &&
-                        encodeSessionRecord(*session.state(), *shared->content) == world,
-                    "Menu reload changed the grant, world or storage");
-            desktop.update(now += 1000);
-        } else if (testMachine && std::string_view(scenario) == "default") {
+        if (std::string_view(scenario) == "default") {
             const auto started = now;
             const std::array rowIds{firstMenuId, std::string("menuscreentext 1 3 128.185.0.4"),
                                     std::string("menuscreentext 2 5 128.185.0.4")};
@@ -2077,34 +1973,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto menuRow = desktop.buttons().get(firstMenuId);
         require(menuRow && menuRow->bounds.x == 140 && menuRow->bounds.y == 125,
                 "Menu did not reach the native first-row position");
-        if (!testMachine) {
-            click("menuscreentext 7 13 128.185.0.8");
-            require(!desktop.messages().visible(), "Forbidden Admin row retained input callbacks");
-        }
         if (custom) {
-            click(testMachine ? "menuscreentext 1 3 128.185.0.4" : "menuscreentext 3 7 128.185.0.8");
-            require(!desktop.messages().visible(), "Custom denied hardware row remained active");
+            click("menuscreentext 1 3 128.185.0.4");
+            require(!desktop.messages().visible(), "Custom denied Logs row remained active");
         }
-        const auto principal = *session.remotePrincipal();
-        if (reloadMenu) click("menuscreenimage 0 11 " + address);
-        else click(firstMenuId);
-        if (testMachine) {
-            require(!desktop.messages().visible() && session.remotePrincipal() &&
-                        desktop.buttons().get("fileserverscreen_file 0") && !desktop.buttons().contains(menuRow),
-                    "Permitted file listing did not replace its menu");
-            click("fileserverscreen_click 2 128.185.0.4");
-            require(desktop.buttons().get(firstMenuId) && !desktop.buttons().get("fileserverscreen_file 0"),
-                    "File Server Close did not restore the authorized menu");
-        } else {
-            require(!desktop.messages().visible() && session.remotePrincipal() && *session.remotePrincipal() == principal &&
-                        desktop.buttons().get("news_date") && desktop.buttons().get("news_subject") &&
-                        !desktop.buttons().contains(menuRow),
-                    "News Server did not replace the authenticated menu with the reader");
-            click("news_exit");
-            require(session.remotePrincipal() && *session.remotePrincipal() == principal && desktop.buttons().get(firstMenuId) &&
-                        !desktop.buttons().get("news_exit"),
-                    "Exit News did not restore the same authenticated menu");
-        }
+        click(firstMenuId);
+        require(!desktop.messages().visible() && session.remotePrincipal() &&
+                    desktop.buttons().get("fileserverscreen_file 0") && !desktop.buttons().contains(menuRow),
+                "Permitted file listing did not replace its menu");
+        click("fileserverscreen_click 2 128.185.0.4");
+        require(desktop.buttons().get(firstMenuId) && !desktop.buttons().get("fileserverscreen_file 0"),
+                "File Server Close did not restore the authorized menu");
         require(!desktop.takeError() && encodeSessionRecord(*session.state(), *shared->content) == world &&
                     files(home) == saved,
                 "UserID/menu mutated unrelated world/storage or reported a failure");

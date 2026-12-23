@@ -222,14 +222,20 @@ The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
 [standalone calls](../../src/engine/view.h) with an operation as context.
 Desktop supplies the canvas, the session and a key repeat flag.
 
-After the main menu authorizes an Internal Services operation,
-`open(operation)` returns a qualified view target. An empty string leaves
-the operation to the existing menu handler. An invalid target or failed
-provider aborts navigation. Before returning a nonempty target, the entry
-can request one data source for the authorized operation.
+Desktop requests `open("internal.menu")` while the login grant is still
+pending. The entry must select a view and request the operations collection.
+The [menu contract](authentication.md#internal-services-presentation) covers
+permission checks and the campaign report count. A child that closes returns
+to the last accepted menu route.
+
+For a selected operation, `open(operation)` returns a qualified view target.
+An empty string leaves the operation to the existing menu handler. An invalid
+target or failed provider aborts navigation. Before returning a nonempty
+target, the entry can request one data source for the authorized operation.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |
+| `internal.menu` | [Main menu](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
 | `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |
 | `missions.list` | [Mission Board](missions.md#mission-board-presentation) | `host.collection("missions")` |

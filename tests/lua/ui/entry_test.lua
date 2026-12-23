@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("menu", "hacker-elite:entry", "")
     host.test("remote", "hacker-elite:entry", "")
     host.test("missions", "hacker-elite:entry", "")
     host.test("gateways", "hacker-elite:entry", "")
@@ -20,6 +21,17 @@ local function report(operation, target, snapshot, exit)
     assert(event(operation, "key", "Escape") == "escape")
     assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "form") == "main-menu")
+end
+
+local function menu()
+    local operation = "internal.menu"
+    assert(host.lookup(operation) == "hacker-elite:remote-menu")
+    assert(host.collection() == "operations" and host.snapshot() == "")
+    assert(event(operation, "action", "versions") == "versions")
+    assert(event(operation, "key", "Keypad Enter") == "return")
+    assert(event(operation, "key", "Escape") == "escape")
+    assert(host.observe(operation, "form") == "main-menu")
+    return nil
 end
 
 local function remote()
@@ -119,6 +131,6 @@ local function shop()
 end
 
 return {
-    cases = cases, remote = remote, hardware = hardware, gateways = gateways,
+    cases = cases, menu = menu, remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

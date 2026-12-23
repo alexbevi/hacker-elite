@@ -26,7 +26,7 @@ enum class RemoteComputerKind {
 std::string remoteSiteName(RemoteComputerKind kind);
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
-std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind, bool versionReportAvailable);
+std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind);
 std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind);
 struct RemoteMenuAccess {
     std::optional<RemotePrincipal> principal;
@@ -51,7 +51,6 @@ class RemoteComputerPage final : public PanePresentation {
     bool isUserId() const;
     bool isWelcome() const;
     bool isAdministration() const;
-    bool isMainMenu() const;
     bool isSecurity() const;
     std::string_view viewTarget() const;
     void reloadView(const ContentSet &content, std::uint32_t now);

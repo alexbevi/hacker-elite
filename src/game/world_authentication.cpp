@@ -116,15 +116,24 @@ std::optional<RemotePrincipal> identifyVoice(const ContentSet &content, const Se
         throw std::runtime_error("Voice identification failed: " + selected.provider);
     }
 }
+namespace {
+constexpr std::array operationNames{
+    "news.read", "missions.list", "software.purchase", "hardware.purchase", "gateway.exchange",
+    "rankings.read", "help.read", "host.admin", "files.list", "logs.read", "console.open",
+    "records.read", "links.list", "bank.account.read", "bank.account.manage", "bank.statement.read",
+    "stocks.browse", "stocks.trade", "project.read", "games.browse", "personal.browse", "campaign.versions.read"};
+} // namespace
+
+std::optional<RemoteOperation> remoteOperation(std::string_view name) {
+    const auto found = std::ranges::find(operationNames, name);
+    if (found == operationNames.end()) return {};
+    return static_cast<RemoteOperation>(found - operationNames.begin());
+}
+
 std::string_view remoteOperationName(RemoteOperation operation) {
-    constexpr std::array names{"news.read",        "missions.list", "software.purchase", "hardware.purchase",
-                               "gateway.exchange", "rankings.read", "help.read",         "host.admin",
-                               "files.list",       "logs.read",     "console.open", "records.read", "links.list",
-                               "bank.account.read", "bank.account.manage", "bank.statement.read", "stocks.browse", "stocks.trade",
-                               "project.read", "games.browse", "personal.browse", "campaign.versions.read"};
     const auto index = static_cast<unsigned>(operation);
-    if (index >= names.size()) throw std::invalid_argument("Unknown remote operation");
-    return names[index];
+    if (index >= operationNames.size()) throw std::invalid_argument("Unknown remote operation");
+    return operationNames[index];
 }
 WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation,
                                          const SessionCompanyWorld *world, const SessionInitializedWorld *initialized,

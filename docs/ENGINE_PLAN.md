@@ -185,15 +185,16 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route the [Internal Services main menu](content/authentication.md#remote-computer-menus)
-through the [game entry](content/runtime.md#game-entry).** Use the prepared
-grant at login and recheck it on selection. Keep disabled choices inert.
-Return from a child page to the selected menu, preserving report availability
-and tutorial observations. Remove the main menu's dedicated path in
-[RemoteComputerPage](../src/app/remote_computer.cpp) for this site.
-Move the affected [login and navigation scenarios](../tests/internal_services.cpp)
-to the [desktop runner](TESTING.md#gameplay-tests-in-lua). Check login
-rollback, F5, replacement, child return and the standalone engine.
+**Move the Internal Services administrator submenu to the
+[game entry](content/runtime.md#game-entry).** Share the
+[menu provider](content/authentication.md#remote-computer-menus) with the
+main menu. Preserve the challenge and prepare the submenu before committing
+its grant. Return from Files, Logs and [Security](content/authentication.md#internal-services-administrator-security)
+to the selected submenu. Exit to the main menu with the current grant.
+Remove the native submenu operation list for this site and move the
+[administrator journeys](../tests/uplink_administration.py) to the
+[desktop runner](TESTING.md#gameplay-tests-in-lua). Verify denied and stale
+access, rollback, F5, return and the standalone engine.
 
 ## Delivery order
 

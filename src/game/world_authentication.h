@@ -30,6 +30,7 @@ enum class RemoteOperation {
     ReadCampaignVersions
 };
 std::string_view remoteOperationName(RemoteOperation operation);
+std::optional<RemoteOperation> remoteOperation(std::string_view name);
 struct RemotePrincipal {
     std::string name;
     std::int32_t security;

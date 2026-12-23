@@ -12,11 +12,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
-                                        RemoteOperation::PurchaseSoftware, RemoteOperation::PurchaseHardware,
-                                        RemoteOperation::ExchangeGateway,  RemoteOperation::ReadRankings,
-                                        RemoteOperation::ReadHelp,         RemoteOperation::AdministerHost,
-                                        RemoteOperation::ReadCampaignVersions};
 constexpr std::array testOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
                                     RemoteOperation::OpenConsole};
 constexpr std::array recordOperations{RemoteOperation::ReadRecords, RemoteOperation::ReadLogs};
@@ -78,15 +73,11 @@ std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession 
         return RemoteComputerKind::LanMainServer;
     return remoteComputerKind(state, state.route.empty() ? "" : state.route.back());
 }
-std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind, bool versionReportAvailable) {
+std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {
     static constexpr std::array fileOperations{RemoteOperation::ListFiles};
     static constexpr std::array stockOperations{RemoteOperation::BrowseStocks, RemoteOperation::AdministerHost};
     if (kind == RemoteComputerKind::FileServer) return fileOperations;
     if (kind == RemoteComputerKind::StockMarket) return stockOperations;
-    if (kind == RemoteComputerKind::Uplink) {
-        const std::span<const RemoteOperation> operations{internalOperations};
-        return versionReportAvailable ? operations : operations.first(operations.size() - 1);
-    }
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
     if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return testOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
@@ -137,7 +128,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     const ContentSet &content;
     std::unique_ptr<ViewList> view;
     std::string page;
-    std::size_t versionReportEntries;
     std::optional<std::uint64_t> accessEpoch, lanConnection;
     std::optional<std::uint32_t> lanOwner;
     std::string company;
@@ -172,7 +162,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           administration(entry == Entry::Administration),
           security(entry == Entry::Security),
           content(views ? *views : *s.content),
-          versionReportEntries(kind == RemoteComputerKind::Uplink && !administration ? snapshot.campaignVersionReportEntries() : 0),
           accessEpoch(administration || security ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
@@ -196,7 +185,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             if (!computer) throw std::logic_error("Current remote computer has no security description");
             securitySlots = computer->systems;
         }
-        if (access && access->permitted.size() != operations().size())
+        if (access && !security && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
         if (access && !access->principal && (kind != RemoteComputerKind::LanMainServer ||
             std::ranges::any_of(access->permitted, [](bool permitted) { return permitted; })))
@@ -219,7 +208,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return std::ranges::all_of(registrations(), [&](const auto &b) { return buttons->contains(b); });
     }
     std::span<const RemoteOperation> operations() const {
-        return administration ? remoteAdministrationOperations(kind) : remoteComputerOperations(kind, versionReportEntries != 0);
+        return administration ? remoteAdministrationOperations(kind) : remoteComputerOperations(kind);
     }
     std::optional<RemoteOperation> allowedOperation(std::string_view key) const {
         const auto options = operations();
@@ -280,7 +269,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     }
     ViewList::Model menuModel() const {
         ViewList::Model model{0, false, false, {}, {}};
-        model.extra = {remoteSiteName(kind), administration, company, std::int64_t(versionReportEntries)};
+        model.extra = {remoteSiteName(kind), administration, company, std::int64_t{0}};
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
             return allowedOperation(std::get<std::string>(args[0])).has_value();
         }});
@@ -487,7 +476,6 @@ void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }
 bool RemoteComputerPage::isAdministration() const { return _state->administration; }
-bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->security; }
 bool RemoteComputerPage::isSecurity() const { return _state->security; }
 std::string_view RemoteComputerPage::viewTarget() const { return _state->target(); }
 void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now) {

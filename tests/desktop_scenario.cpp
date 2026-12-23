@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "debug/session_encoding.h"
-#include "i18n/text_buffer.h"
-#include <fstream>
+#include "game/access_codes.h"
 #include "game/session_creation.h"
+#include "i18n/text_buffer.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "scripts/program.h"
@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -148,6 +149,22 @@ struct DesktopInput {
                 mouse(text(a[0]), std::get<bool>(a[1]));
                 return {};
             }},
+            {"text_input", {String}, Nil, [this](Args a) -> ScriptValue {
+                SDL_Event event{};
+                event.type = SDL_EVENT_TEXT_INPUT;
+                event.text.windowID = SDL_GetWindowID(window);
+                event.text.text = text(a[0]).c_str();
+                desktop->event(event, ++now);
+                return {};
+            }},
+            {"tooltip", {String}, String, [this](Args a) { return button(text(a[0]))->tooltip; }},
+            {"sounds", {String, Integer}, Integer, [this](Args a) -> std::int64_t {
+                return std::ranges::count_if(desktop->takeSoundCommands(), [&](const auto &command) {
+                    const auto *sound = std::get_if<PlaySound>(&command);
+                    return sound && sound->resource == text(a[0]) &&
+                           (number(a[1]) < 0 || sound->gain == number(a[1]) / 100.f);
+                });
+            }},
             {"key", {String, Boolean}, Nil, [this](Args a) -> ScriptValue {
                 SDL_Event event{};
                 event.type = SDL_EVENT_KEY_DOWN;
@@ -231,7 +248,8 @@ struct DesktopInput {
 
 void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,
          const std::filesystem::path &font, const std::filesystem::path &examples, std::string variant,
-         const std::filesystem::path &retail, const std::filesystem::path &file, std::string_view resume) {
+         const std::filesystem::path &retail, const std::filesystem::path &file,
+         std::string_view selected, bool resume) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -248,10 +266,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     const std::string script(bytes.begin(), bytes.end());
     bool ran = false;
     for (const auto &test : discover(script, retail.empty())) {
-        if (!resume.empty() && test.name != resume) continue;
+        if (!selected.empty() && test.name != selected) continue;
         ran = true;
         const auto expected = root / (test.name + ".expected");
-        std::cout << (resume.empty() ? "Checking " : "Restoring ") << test.name << std::endl;
+        std::cout << (!resume ? "Checking " : "Restoring ") << test.name << std::endl;
         const auto home = root / (test.name + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test", "--login", variant, utf8(retail.empty() ? root : retail),
@@ -272,7 +290,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
                                   captureOnboardingIdentity(*shared->content)};
-        if (resume.empty()) {
+        if (!resume) {
             require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
                     "Cannot create scenario profile");
             profile.stage = OnboardingProfile::Stage::GatewayConnected;
@@ -348,7 +366,17 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             {"development", {}, Boolean, [&](Args) { return !test.development.empty(); }},
             {"manifest", {String}, Nil, [&](Args a) -> ScriptValue {
                 require(!test.development.empty(), "No development pack");
-                std::filesystem::copy_file(root / (leaf(text(a[0])) + ".json"), root / test.development / "manifest.json",
+                const auto name = leaf(text(a[0])) + ".json";
+                const auto pack = root / test.development;
+                std::filesystem::copy_file(std::filesystem::exists(pack / name) ? pack / name : root / name, pack / "manifest.json",
+                                           std::filesystem::copy_options::overwrite_existing);
+                return {};
+            }},
+            {"ui_module", {String, String}, Nil, [&](Args a) -> ScriptValue {
+                require(!test.development.empty(), "No development pack");
+                const auto pack = root / test.development;
+                std::filesystem::copy_file(pack / (leaf(text(a[0])) + ".lua"),
+                                           pack / "src/ui" / (leaf(text(a[1])) + ".lua"),
                                            std::filesystem::copy_options::overwrite_existing);
                 return {};
             }},
@@ -383,11 +411,29 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 return access.has_value();
             }},
             {"permitted", {String}, Boolean, [&](Args a) {
-                for (int i = 0; i <= int(RemoteOperation::ReadCampaignVersions); ++i) {
-                    const auto op = static_cast<RemoteOperation>(i);
-                    if (remoteOperationName(op) == text(a[0])) return active->remotePrincipal() && active->permitsRemote(op);
-                }
-                throw std::invalid_argument("Unknown operation");
+                const auto op = remoteOperation(text(a[0]));
+                if (!op) throw std::invalid_argument("Unknown operation");
+                return active->remotePrincipal() && active->permitsRemote(*op);
+            }},
+            {"principal", {}, String, [&](Args) {
+                const auto *principal = active->remotePrincipal();
+                return principal ? principal->name : std::string{};
+            }},
+            {"destination", {}, String, [&](Args) {
+                return world().connected ? world().route.back() : std::string{};
+            }},
+            {"codes", {String, String}, Nil, [&](Args a) -> ScriptValue {
+                std::erase_if(world().codes, [&](const auto &code) { return code.address == text(a[0]); });
+                if (!text(a[1]).empty()) world().codes.push_back({text(a[0]), text(a[1])});
+                return {};
+            }},
+            {"remember", {String, String, String}, Nil, [&](Args a) -> ScriptValue {
+                world().rememberCode({text(a[0]), userIdAccessCode(text(a[1]), text(a[2]))});
+                return {};
+            }},
+            {"tracing", {}, Boolean, [&](Args) {
+                require(active->security(), "Missing connection security");
+                return active->security()->progress.tracing;
             }},
             {"clock", {Integer}, Nil, [&](Args a) -> ScriptValue {
                 active->updateClock(input.now += number(a[0]));
@@ -400,6 +446,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"fact", {String}, Integer, [&](Args a) -> std::int64_t {
                 const auto &name = text(a[0]);
+                if (name == "access") return active->remoteAccessEpoch();
+                if (name == "security") {
+                    require(active->remotePrincipal(), "Missing access grant");
+                    return active->remotePrincipal()->security;
+                }
                 if (name == "date") return world().date;
                 if (name == "connected") return world().connected;
                 if (name == "contact") return active->missionContactId().value_or(0);
@@ -516,7 +567,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         });
         ScriptProgram suite(script, utf8(file.filename()), std::move(host), {.hostCalls = 4096});
         const std::array<ScriptValue, 2> args{test.name, retail.empty()};
-        std::get<std::monostate>(suite.invoke(resume.empty() ? "run" : "resume", args));
+        std::get<std::monostate>(suite.invoke(!resume ? "run" : "resume", args));
     }
     require(ran, "Unknown scenario requested");
 }
@@ -524,13 +575,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
 
 int main(int argc, char **argv) {
     try {
-        std::string_view resume;
-        if (argc >= 9 && std::string_view(argv[argc - 2]) == "--resume") {
-            resume = argv[argc - 1];
+        std::string_view selected;
+        const bool resume = argc >= 9 && std::string_view(argv[argc - 2]) == "--resume";
+        if (resume || (argc >= 9 && std::string_view(argv[argc - 2]) == "--case")) {
+            selected = argv[argc - 1];
             argc -= 2;
         }
         require(argc == 7 || argc == 9, "Expected root, ICU, base, font, examples, scenario and optional retail layout/root");
-        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 9 ? argv[7] : "macos", argc == 9 ? argv[8] : "", argv[6], resume);
+        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 9 ? argv[7] : "macos", argc == 9 ? argv[8] : "", argv[6], selected, resume);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

@@ -36,6 +36,10 @@ def variants(root, base, test_machine=False):
         write_json(root / "rankings-bad-caption/manifest.json", bad)
         reload_fixture(root, "podium")
         reload_fixture(root, "shortcuts")
+        shortcuts = root / "shortcuts"
+        routing = json.loads((shortcuts / "original.json").read_text())
+        routing["views"]["routes"] = {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"}
+        write_json(shortcuts / "routing.json", routing)
         for name, source in {
             "move": "return { x = 137 }",
             "invalid": "return {",
@@ -217,9 +221,25 @@ if __name__ == "__main__":
             (root / "graphics/software/log.tif").write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
             for name, width, height in [("userid",220,120),("proceed",80,15),("proceed_h",80,15),("proceed_c",80,15)]:
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
+        scenario = sys.argv[sys.argv.index("--scenario") + 1] if "--scenario" in sys.argv else None
+        native_case = scenario and (scenario.startswith(("administration", "rankings")) or scenario == "form-failure")
+        if not test_machine and not native_case:
+            tests = Path(__file__).resolve().parent
+            runner = (Path(sys.argv[sys.argv.index("--runner") + 1]).resolve() if "--runner" in sys.argv
+                      else contract.with_name("desktop-scenario" + contract.suffix))
+            result = subprocess.run([runner, root, data, base, tests / "fixtures/calendar-fallback.ttf", examples,
+                                     tests / "lua/scenarios/internal_services.lua", *retail,
+                                     *(["--case", scenario] if scenario else [])],
+                                    cwd=root, capture_output=True, encoding="utf-8", timeout=150, check=False)
+            assert "scenario-private-key" not in result.stdout + result.stderr
+            print(result.stdout, end="")
+            if result.returncode:
+                raise RuntimeError(result.stderr)
+            if scenario:
+                sys.exit(0)
         result = subprocess.run([str(contract), directory, str(data), str(base),
                                  str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), str(examples), *retail,
-                                 *(["--scenario",sys.argv[sys.argv.index("--scenario")+1]] if "--scenario" in sys.argv else []),
+                                 *(["--scenario", scenario] if scenario else []),
                                  *(["--trace-logging"] if "--trace-logging" in sys.argv else []),
                                  *(["--test-machine"] if test_machine else [])],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)

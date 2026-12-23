@@ -1,0 +1,251 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local address = "128.185.0.8"
+local first = "menuscreentext 0 11 " .. address
+local icon = "menuscreenimage 0 11 " .. address
+local admin = "menuscreentext 7 13 " .. address
+local account, code = "useridscreen_name", "useridscreen_code"
+local login_cue = "sounds/login.wav"
+local password = "scenario-private-key"
+
+local function cases(synthetic)
+    local function add(name, pack, preview, locale)
+        host.scenario(name, locale or "en", pack or "", "", synthetic and preview or "", 12345, false)
+    end
+    add("default", "", "shortcuts")
+    add("admin-code", "", "signin")
+    add("stale")
+    add("custom", "org.example.authentication")
+    add("fallback", "", "", "fr")
+    for _, name in ipairs({"translated", "menu-failure", "permission-error"}) do add(name, name) end
+    for _, name in ipairs({"malformed-code", "multiple-codes", "no-known-code", "map"}) do add(name) end
+    return nil
+end
+
+local function click(id)
+    host.mouse(id, true)
+    host.mouse(id, false)
+end
+
+local function key(name)
+    host.key(name, false)
+end
+
+local function reload(manifest)
+    host.manifest(manifest)
+    key("F5")
+end
+
+local function reject(reason, id, control)
+    local diagnostic = host.diagnostic()
+    assert(host.contains(diagnostic, reason), diagnostic)
+    assert(host.modal() and host.control(id) == control and not host.exists("partial"))
+    click("msgbox_close")
+end
+
+local function connect(name)
+    host.set("speed", 1)
+    if name == "admin-code" then host.codes(address, "CODE:'administrator'") end
+    if name == "malformed-code" then host.codes(address, "unparseable 'one' quote'") end
+    if name == "no-known-code" then host.codes(address, "") end
+    if name == "multiple-codes" then host.remember(address, "other-account", "wrong-code") end
+    host.save()
+    host.reopen()
+    local disk = host.disk()
+    click("okbutton 0 0 127.0.0.1")
+    host.advance(1000)
+    local link = host.link(address)
+    assert(link >= 0)
+    if name == "map" then
+        click("worldmap_smallmap")
+        host.advance(1000)
+        click("worldmap " .. address)
+        click("worldmap_connect")
+    else
+        click("linksscreen_link " .. link)
+    end
+    for _ = 1, 15 do
+        if not host.exists("dialler.number") then break end
+        host.advance(110)
+    end
+    assert(host.destination() == address and host.principal() == "" and not host.modal())
+    assert(host.caption(account) == "" and host.caption(code) == "")
+    return disk
+end
+
+local function replace_login()
+    click(code .. " 0")
+    host.advance(100)
+    reload("replacement")
+    local field = host.control("account")
+    assert(not host.exists(code))
+    host.advance(1000)
+    assert(host.caption("account") == "", "Retired prefill wrote the new form")
+    click("recall")
+    host.advance(49)
+    assert(host.caption("account") == "gues")
+    host.advance(81)
+    assert(host.caption("account") == "guest" and host.caption("pin") == "administrator")
+    assert(host.principal() == "")
+    reload("invalid")
+    reject("Rejected layout", "account", field)
+    key("Return")
+    assert(host.principal() == "" and host.caption("notice") ~= "")
+    click("bypass")
+    reject("Invalid UserID command", "account", field)
+    assert(host.principal() == "")
+    reload("original")
+    assert(not host.exists("account") and host.exists(account))
+end
+
+local function input(name, secret, submit)
+    click(account)
+    key("Escape")
+    host.text_input(name)
+    key("Tab")
+    key("Escape")
+    host.text_input(secret)
+    if submit then key("Return") end
+end
+
+local function repeated(char, length)
+    local text = ""
+    for _ = 1, length do text = text .. char end
+    return text
+end
+
+local function credentials(name)
+    if name == "default" then
+        input(repeated("a", 128), repeated("b", 64), true)
+        assert(host.principal() == "" and #host.caption(account) == 127 and #host.caption(code) == 63)
+    end
+    input("agent", password, true)
+    host.advance(1500)
+    assert(host.principal() == "" and host.caption("useridscreen_message") ~= "" and not host.tracing())
+    assert(host.sounds(login_cue, -1) == 0, "Denied credentials played the login cue")
+    if name == "multiple-codes" then
+        assert(not host.exists(code .. " 2"))
+        click(code .. " 1")
+        host.advance(5000)
+        assert(host.principal() == "" and host.caption(account) == "other-account" and host.caption(code) == "wrong-code")
+    end
+    if name == "no-known-code" then
+        assert(not host.exists("useridscreen_codestitle"))
+    else
+        click(code .. " 0")
+        if name == "default" then
+            key("Return")
+            assert(host.principal() == "", "Return completed a pending prefill")
+            host.set("speed", 0)
+        end
+        host.advance(5000)
+        host.set("speed", 1)
+        assert(host.principal() == "", "Prefill submitted credentials")
+        if name == "malformed-code" then
+            assert(host.caption(account) == "agent")
+        elseif name == "admin-code" then
+            assert(host.caption(account) == "admin")
+        else
+            assert(host.caption(account) == "Agent" and host.caption(code) == password)
+            return
+        end
+    end
+    input("Agent", password, false)
+end
+
+local function arrivals()
+    assert(host.tooltip(first) ~= "" and host.tooltip(first) == host.tooltip(icon))
+    assert(host.bounds(first, "x") == -300 and host.bounds(icon, "x") == -350)
+    host.advance(124)
+    assert(host.bounds(first, "x") < 140 and host.bounds(icon, "x") < 100)
+    host.advance(1)
+    assert(host.bounds(first, "x") == 140 and host.bounds(icon, "x") == 100 and host.bounds(icon, "y") == 130)
+    host.advance(874)
+    assert(host.bounds(admin, "x") < 140)
+    host.advance(1)
+    assert(host.bounds(admin, "x") == 140)
+end
+
+local function replace_menu()
+    reload("replacement")
+    local original = host.control("read")
+    assert(host.bounds("read", "x") == 120 and not host.exists(first))
+    host.ui_module("move", "metrics")
+    key("F5")
+    local read = host.control("read")
+    assert(host.bounds("read", "x") == 137 and original ~= read)
+    local function invalid(source, reason)
+        host.ui_module(source, "metrics")
+        key("F5")
+        reject(reason, "read", read)
+    end
+    invalid("invalid", "metrics.lua")
+    invalid("multiple", "one exports table")
+    invalid("side-effect", "host calls require")
+    invalid("loop", "instruction")
+    host.ui_module("move", "metrics")
+    key("Return")
+    assert(host.diagnostic() == "" and not host.modal() and host.control("read") == read)
+    click("forbidden")
+    reject("Unavailable menu operation", "read", read)
+    reload("invalid")
+    reject("Rejected layout", "read", read)
+    click("read")
+    assert(host.exists("news_exit") and not host.exists("read"))
+    click("news_exit")
+    assert(host.exists("read") and not host.exists(first), "Child return discarded the selected menu")
+    reload("routing")
+    key("Space")
+    assert(host.exists("news_exit") and not host.exists("read"), "Entry ignored the pack shortcut")
+    click("news_exit")
+    assert(host.exists("read") and not host.exists(first))
+    reload("original")
+end
+
+local function run(name)
+    local disk = connect(name)
+    local world, field = host.record(), host.control(account)
+    if name == "admin-code" and host.development() then
+        replace_login()
+        assert(host.record() == world and host.disk() == disk)
+    end
+    credentials(name)
+    click("useridscreen_proceed")
+    if name == "menu-failure" or name == "permission-error" then
+        assert(host.principal() == "" and host.control(account) == field and host.modal())
+        assert(not host.exists("menuscreen_subtitle") and not host.tracing() and host.sounds(login_cue, -1) == 0)
+        assert(host.record() == world and host.disk() == disk, "Failed menu published a login")
+        return nil
+    end
+    local epoch = host.fact("access")
+    assert(host.principal() == "Agent" and host.fact("security") == (name == "custom" and 8 or 5))
+    assert(host.exists("menuscreen_subtitle") and not host.exists(account) and not host.tracing())
+    assert(host.sounds(login_cue, 25) == 1)
+    if name == "default" then
+        arrivals()
+        if host.development() then replace_menu() end
+        assert(host.fact("access") == epoch and host.record() == world and host.disk() == disk)
+    end
+    host.advance(1000)
+    local row = host.control(first)
+    assert(host.bounds(first, "x") == 140 and host.bounds(first, "y") == 125)
+    if name == "stale" then
+        assert(host.login() and host.fact("access") ~= epoch)
+        host.activate(first)
+        assert(not host.exists("news_exit") and host.record() == world and host.disk() == disk,
+               "Retired controls followed the same account into a new grant")
+        return nil
+    end
+    click(admin)
+    if name == "custom" then click("menuscreentext 3 7 " .. address) end
+    assert(host.control(first) == row and not host.modal(), "A denied row handled input")
+    click(name == "default" and icon or first)
+    assert(host.principal() == "Agent" and host.exists("news_date") and host.exists("news_subject") and not host.exists(first))
+    click("news_exit")
+    assert(host.fact("access") == epoch and host.principal() == "Agent" and not host.exists("news_exit"))
+    assert(host.control(first) ~= row and host.diagnostic() == "" and host.record() == world and host.disk() == disk)
+    click("worldmap_connect")
+    assert(host.fact("connected") == 0 and host.principal() == "" and not host.exists(first) and host.disk() == disk)
+    return nil
+end
+
+return {cases = cases, run = run}

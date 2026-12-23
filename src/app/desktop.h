@@ -150,7 +150,7 @@ private:
     Connection prepareAccountConnection();
     void installBank(Connection &connection, std::uint32_t now);
     void installCustomerBank(std::uint32_t now, SessionAuthentication *authentication = nullptr);
-    RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry, const SessionState *snapshot = nullptr);
+    RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry);
     BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope,
                                       SessionAuthentication *pending = nullptr);
     std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
@@ -288,7 +288,13 @@ private:
                                     SessionAccountRegistration *change = nullptr);
     std::unique_ptr<const ContentSet> reloadViews() const;
     RemoteActions remoteActions();
-    bool installRemoteView(RemoteOperation operation, bool reload = false, RemoteTransition *transition = nullptr);
+    struct RemoteEntry {
+        std::optional<RemoteOperation> operation{};
+        const RemoteView *reload = nullptr;
+        SessionAuthentication *login = nullptr;
+        RemoteTransition *transition = nullptr;
+    };
+    bool installRemoteView(RemoteEntry entry);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
@@ -444,7 +450,6 @@ private:
         void reset();
         explicit operator bool() const { return !std::holds_alternative<std::monostate>(_page); }
         std::vector<std::shared_ptr<Button>> registrations() const;
-        bool isInternalServicesChild() const;
         bool updatesBeforeRetainedLan() const;
         bool animating() const;
         void update(std::uint32_t now);

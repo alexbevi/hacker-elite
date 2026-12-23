@@ -261,17 +261,18 @@ blending: this changes stored alpha without darkening the icon's RGB. The
 [existing image mechanism](image-presentation.md) preserves that distinction.
 Full OpenGL raster parity is not claimed.
 
-The [Desktop contract](../../tests/internal_services.cpp) drives real SDL events,
-the actual selected rules and connection publication. It checks default/custom
+The [Lua scenarios](../../tests/lua/scenarios/internal_services.lua) drive SDL events,
+exercise the selected rules and check connection publication. They cover default and custom
 permissions, wrong credentials, Return, field limits, early submission, paused
 prefill, malformed/admin/no-known-code branches, translated captions, denial,
-failed menu/form preparation, sound publication and disconnect teardown.
+failed menu preparation, sound publication and disconnect teardown.
+The [connection driver](../../tests/internal_services.cpp) checks missing form art.
 Fixtures and temporary profiles contain no retail data. Retail resources can be
 supplied separately. The [replacement view](../../tests/fixtures/view-packs/shortcuts/src/ui/screens/shortcuts.lua)
 requests a denied operation and opens News through a permitted one. The check
 also covers recovery from a failed edit and return to the accepted menu.
 
-T6b subsequently shares this controller as RemoteComputerPage with the test
-machine. [Its entry evidence](test-machine-entry.md) records the host-specific
-pages and the v101 permission extension; the Internal Services layout and
-credential adapter remain the same.
+Internal Services and the [test machine](test-machine-entry.md) share
+the UserID adapter. The [game entry](../content/runtime.md#game-entry)
+selects the Internal Services menu and handles its keys. The Test Machine
+still uses RemoteComputerPage for its menu.

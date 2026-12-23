@@ -2126,7 +2126,8 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:world-authentication-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(world-authentication-contract PROPERTIES TIMEOUT 150)
     add_test(NAME internal-services-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal_services.py"
-        "$<TARGET_FILE:internal-services-contract>" "${icu_data_file}" "${base_pack_source}")
+        "$<TARGET_FILE:internal-services-contract>" "${icu_data_file}" "${base_pack_source}"
+        --runner "$<TARGET_FILE:desktop-scenario>")
     set_tests_properties(internal-services-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME uplink-administration-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/uplink_administration.py"
         "$<TARGET_FILE:internal-services-contract>" "${icu_data_file}" "${base_pack_source}")

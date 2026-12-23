@@ -20,6 +20,12 @@ local function list(view, collection, observation)
 end
 
 local routes = {
+    ["internal.menu"] = {
+        view = "hacker-elite:remote-menu",
+        collection = "operations",
+        keys = navigation,
+        observations = { form = "main-menu" },
+    },
     ["campaign.versions.read"] = report("hacker-elite:campaign-versions", "campaign.versions"),
     ["rankings.read"] = report("hacker-elite:agent-rankings", "rankings"),
     ["gateway.exchange"] = {

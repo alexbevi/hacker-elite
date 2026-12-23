@@ -36,12 +36,13 @@ struct RemoteTransition {
 
 class RemoteView final : public RemotePageInput {
   public:
-    static ViewRoute lookup(const ContentSet &content, RemoteOperation operation, std::string_view branch = {});
+    static std::string_view routeName(std::optional<RemoteOperation> operation, std::string_view branch);
+    static ViewRoute lookup(const ContentSet &content, std::optional<RemoteOperation> operation, std::string_view branch = {});
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-               GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
+               GameSession &session, std::uint32_t now, std::optional<RemoteOperation> operation, ViewRoute route,
                const RemoteView *previous = nullptr, std::optional<RemoteActions> checkout = {},
-               RemoteBranch branch = {});
+               RemoteBranch branch = {}, const SessionAuthentication *login = nullptr);
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;
@@ -54,7 +55,8 @@ class RemoteView final : public RemotePageInput {
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
-    RemoteOperation operation() const;
+    std::optional<RemoteOperation> operation() const;
+    std::optional<RemoteOperation> takeSelection();
     TutorialRemotePage observation() const;
     bool takeMenuRequest();
     bool stopsOnError() const;
