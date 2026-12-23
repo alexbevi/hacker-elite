@@ -221,6 +221,12 @@ with the runner and [uses the current session](../tests/voice_scenario.h) to
 load and play a sample. Run all three with
 `python3 tools/check.py bank-administration-contract mainframe-access-contract lan-main-server-contract`.
 
+Run `python3 tools/check.py public-service-entry-contract stock-market-browsing-contract`
+for [public welcomes and menus](../tests/lua/scenarios/public_services.lua).
+For live routing changes, use
+`python3 tools/check.py company-contact-contract --case public-preview` for
+company welcome text or `--case directory-preview` for moving InterNIC rows.
+
 Run `python3 tools/check.py company-contact-contract --case shared` for
 [bank contacts](../tests/lua/scenarios/company_contacts.lua) with one number
 and two independent Add buttons. Use `--case public-persist` to add a number
@@ -393,7 +399,9 @@ still requires clicking Access.
 On a company, InterNIC or stock market welcome, edit
 [`public_welcome.lua`](../packs/hacker-elite/src/ui/screens/public_welcome.lua)
 and press F5 during the reveal. Text should continue from the original start
-time. Try Return before the last character appears.
+time. Try Return before the last character appears. Change the `public_welcome`
+key map in [the entry](../packs/hacker-elite/src/app/main.lua), reload and
+verify the new shortcut on the current site.
 On the public menu for a bank, InterNIC or the Stock Market, edit
 [`public_menu.lua`](../packs/hacker-elite/src/ui/screens/public_menu.lua).
 Press F5 while the rows move. Check that the slide continues and that

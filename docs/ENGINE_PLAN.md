@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route public welcomes through the game entry.**
-Select the [public welcome](content/authentication.md#public-company-bank-and-internic-entry)
-for ordinary companies, InterNIC and the stock market. Map OK and Return
-in Lua. Preserve the reveal deadline on reload, reject unauthorized destinations
-and keep Links active on failed connection. Exercise all three sites in
-[Lua](TESTING.md#gameplay-tests-in-lua) and check the standalone engine.
+**Route the bank customer menu through the game entry.**
+Select the [customer menu](content/authentication.md#customer-bank-pages)
+after login, registration and Finance dialling. Map actions in Lua. Keep
+the current account and grant across reload, reject unavailable commands
+and verify returns from account details and statements. Move these journeys
+to [Lua](TESTING.md#gameplay-tests-in-lua) and check the standalone engine.
 
 ## Delivery order
 

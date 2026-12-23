@@ -190,10 +190,6 @@ struct Tour {
     void key(SDL_Keycode key) {
         SDL_Event e{};e.type=SDL_EVENT_KEY_DOWN;e.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));e.key.key=key;desktop->event(e,++now);
     }
-    void reload(const fs::path &pack, const char *manifest) {
-        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
-        key(SDLK_F5);
-    }
     void advance(unsigned elapsed) {
         desktop->update(now+=elapsed); desktop->draw();
         if (const auto error=desktop->takeError()) throw std::runtime_error(*error);
@@ -262,35 +258,6 @@ void contacts(SDL_Renderer &renderer, const fs::path &root, Fixture &f, const st
     std::get<std::monostate>(suite.invoke(restore ? "resume" : "run", args));
 }
 
-void previewMenu(Tour &t, const fs::path &pack, const std::string &address) {
-    auto &desktop = *t.desktop;
-    t.dial(address);
-    t.key(SDLK_RETURN);
-    t.advance(300);
-    const auto old = t.button("menuscreentext 0 2 " + address);
-    require(old->bounds.x > -300 && old->bounds.x < 140, "Expected a moving directory row");
-    const auto connected = t.f.record();
-
-    t.reload(pack, "invalid.json");
-    require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(old) &&
-                !desktop.buttons().get("partial") && t.f.record() == connected,
-            "Failed menu reload changed the live controls or session");
-    t.click("msgbox_close");
-    t.reload(pack, "replacement.json");
-    const auto search = t.button("search");
-    require(search->bounds.x >= 80 && search->bounds.x < 85 && !desktop.buttons().contains(old),
-            "Menu reload restarted or skipped the slide");
-    t.click("invalid");
-    require(desktop.takeError().value_or("").find("Invalid public menu destination") != std::string::npos &&
-                desktop.messages().visible() && desktop.buttons().contains(search) && t.f.record() == connected,
-            "Replacement entered an unavailable password page");
-    t.click("msgbox_close");
-    t.click("search");
-    t.click("linksscreen_close");
-    require(t.button("search") != search && !desktop.buttons().get(old->id()),
-            "Directory return lost the selected menu");
-}
-
 void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
     constexpr auto address="458.615.48.651";
     if(restore) {
@@ -301,11 +268,6 @@ void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,
             t.dial(Test::companyPublic);require(t.button("messagescreen_maintitle")->caption=="Fixture Company","Saved directory discovery did not reach the public server");
         }
         return;
-    }
-    {
-        Fixture f(root, data, base, font, "directory-preview");
-        Tour t(renderer, f);
-        previewMenu(t, root / "directory", address);
     }
     {
         Fixture f(root,data,base,font,"directory-mechanism");auto &s=*f.game.state();const auto &content=*f.shared->content;

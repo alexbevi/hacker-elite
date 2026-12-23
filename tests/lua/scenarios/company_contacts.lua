@@ -10,7 +10,7 @@ local function cases()
         host.scenario(name, true)
     end
     for _, name in ipairs({"shared", "legacy", "custom", "bad", "public-preview",
-                           "public-bad-welcome", "public-bad-contact"}) do
+                           "public-bad-welcome", "public-bad-contact", "directory-preview"}) do
         host.scenario(name, false)
     end
     return nil
@@ -186,6 +186,8 @@ local function preview_welcome()
     failed_reload("invalid", message, original, saved)
     assert(host.caption(message) == prefix)
     reload("replacement")
+    assert(host.caption("intro") == prefix)
+    reload("routing")
     local replacement = host.control("intro")
     assert(not host.exists(message) and host.caption("intro") == prefix)
     assert(host.bounds("visit", "x") == 80 and host.record() == saved)
@@ -199,8 +201,40 @@ local function preview_welcome()
     assert(host.caption("intro") == "Fixture Public")
     saved = host.record()
     click("visit")
+    host.key("Space", true)
+    assert(host.control("intro") == replacement)
+    key("Space")
     public_contacts(saved)
     assert(not host.exists("intro"))
+end
+
+local function preview_menu()
+    local address = "458.615.48.651"
+    local row = "menuscreentext 0 2 " .. address
+    dial(address)
+    local ok = "messagescreen_click 1 " .. address
+    failed_reload("routing", ok, host.control(ok), host.record())
+    key("Return")
+    advance(300)
+    local x, saved = host.bounds(row, "x"), host.record()
+    assert(x > -300 and x < 140)
+    failed_reload("invalid", row, host.control(row), saved)
+    reload("replacement")
+    x = host.bounds("search", "x")
+    assert(x >= 80 and x < 85 and not host.exists(row))
+    local search = host.control("search")
+    click("invalid")
+    assert(host.contains(host.diagnostic(), "Invalid public menu destination"))
+    assert(host.modal() and host.control("search") == search and host.record() == saved)
+    click("msgbox_close")
+    reload("routing")
+    local routed = host.control("search")
+    assert(routed ~= search and host.record() == saved)
+    key("Space")
+    click("linksscreen_close")
+    assert(host.control("search") ~= routed and not host.exists(row))
+    click("search")
+    assert(host.exists("linksscreen_close"))
 end
 
 local function public_company(name)
@@ -242,7 +276,13 @@ end
 local function run(name)
     start()
     assert(host.service(company) == "company" and host.service(bank) == "bank")
-    if host.contains(name, "public-") then public_company(name) else bank_contacts(name) end
+    if name == "directory-preview" then
+        preview_menu()
+    elseif host.contains(name, "public-") then
+        public_company(name)
+    else
+        bank_contacts(name)
+    end
     return nil
 end
 

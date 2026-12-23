@@ -3,6 +3,7 @@ local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
+    host.test("public_services", "hacker-elite:entry", "")
     host.test("contacts", "hacker-elite:entry", "")
     host.test("phone", "hacker-elite:entry", "")
     host.test("voice", "hacker-elite:entry", "")
@@ -80,6 +81,29 @@ local function challenges()
                    {"voice", "password", "cypher", "proceed"})
     end
     assert(host.lookup("internal.challenges") == "" and host.lookup("test.challenges") == "")
+    return nil
+end
+
+local function public_services()
+    for _, site in ipairs({"company", "internic", "stock-market"}) do
+        local route = site .. ".public-welcome"
+        assert(host.lookup(route) == "hacker-elite:public-welcome")
+        assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
+        assert(host.observe(route, "form") == "none")
+        assert(event(route, "action", "ok") == "ok")
+        assert(event(route, "key", "Return") == "return")
+        assert(event(route, "key", "Keypad Enter", true) == "return")
+        assert(event(route, "key", "Escape") == "")
+    end
+    local menu = "hacker-elite:public-menu"
+    check_form("internic.public-menu", menu, "", {"browse", "admin"})
+    check_form("bank.public-menu", menu, "", {"about", "manage"})
+    check_form("stock-market.public-menu", menu, "", {"login", "information"})
+    for _, site in ipairs({"bank", "internic"}) do
+        check_form(site .. ".public-admin", menu, "", {"logs", "exit"})
+    end
+    assert(host.lookup("bank.public-welcome") == "" and host.lookup("company.public-menu") == "")
+    assert(host.lookup("stock-market.public-admin") == "")
     return nil
 end
 
@@ -288,6 +312,6 @@ end
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
-    contacts = contacts, remote = remote, hardware = hardware, gateways = gateways,
+    public_services = public_services, contacts = contacts, remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

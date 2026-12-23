@@ -22,8 +22,8 @@ if __name__ == '__main__':
         invalid = json.loads((pack / "routing.json").read_text())
         invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
         write_json(pack / "bad-source.json", invalid)
-        reload_fixture(root, "reception")
-        reload_fixture(root, "directory")
+        reload_fixture(root, "reception", routing=True)
+        reload_fixture(root, "directory", routing=True)
         for i, name in enumerate(['add', 'add_h', 'add_c']):
             (root / f'graphics/{name}.tif').write_bytes(tiff(13, 13, 3, bytes([50, 80 + 50*i, 30])*169))
         shutil.copyfile(root / "graphics/add_h.tif", root / "valid.tif")

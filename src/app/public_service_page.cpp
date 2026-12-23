@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_service_page.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include "game/high_security.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -261,8 +260,7 @@ struct PublicServicePage::State {
     std::optional<LanView> lan;
     std::string company;
     std::unique_ptr<ViewList> view;
-    const ContentSet *views = nullptr;
-    std::string page;
+    std::optional<GameEntry::Form> form;
     bool dialUpEntry = false;
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows;
@@ -609,9 +607,6 @@ struct PublicServicePage::State {
         }
         paintButton(text.back(), simulation->close);
     }
-    std::string_view viewTarget() const {
-        return welcome ? welcomeTarget : menuTarget;
-    }
     std::string viewSite() const {
         if (kind == PublicServiceKind::Bank) return "bank";
         if (kind == PublicServiceKind::Company) return "company";
@@ -646,16 +641,14 @@ struct PublicServicePage::State {
         }
         return {};
     }
-    void viewAction(const std::string &action) {
-        if (!live() || controls.messages().visible() || request) return;
+    bool viewAction(const Engine::Input &input, bool repeated = false) {
+        if (!live() || controls.messages().visible() || request) return false;
         try {
-            const std::array<ScriptValue, 5> args{page, action, session.state()->speed > 0, viewSite(),
-                                                  administrationAccess.has_value()};
-            const auto [next, command] = handleView(*views, viewTarget(), std::span(args).first(welcome ? 4 : 5));
-            if (!command) {
-                if (!next.empty() && next != page) throw std::runtime_error("Unexpected public view state");
-                return;
-            }
+            const bool running = session.state()->speed > 0;
+            const auto [next, command] = welcome
+                ? form->dispatch(input, running, repeated, viewSite())
+                : form->dispatch(input, running, repeated, viewSite(), administrationAccess.has_value());
+            if (!command) return !next.empty();
             if (welcome && command->argument.empty()) request = destination(command->name);
             if (!welcome && command->name == "select") request = destination(command->argument);
             if (!request) throw std::runtime_error(welcome ? "Invalid public welcome destination" :
@@ -663,32 +656,32 @@ struct PublicServicePage::State {
         } catch (const std::exception &failure) {
             error = failure.what();
         }
+        return true;
     }
-    void presentView(const SessionState &snapshot, const ContentSet &content, const std::string &site) {
-        views = &content;
-        page = content.invokeView(viewTarget(), "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid public view state");
-        view = std::make_unique<ViewList>(renderer, ViewSource(shared, content), buttons, controls.messages(),
-            std::string(viewTarget()), [weak = self](const std::string &action, int) {
-                if (const auto owner = weak.lock()) owner->viewAction(action);
-            });
-        ViewList::Model form{0, false, false, {}, {}};
-        form.layout = ViewList::Layout::Form;
+    void presentView(const SessionState &snapshot, const GameEntry::SelectView &select, const std::string &site) {
+        ViewList::Model model{0, false, false, {}, {}};
+        model.layout = ViewList::Layout::Form;
         if (welcome) {
+            form.emplace(*shared.content, select, site + ".public-welcome", "", "Public welcome");
             const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
-            form.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
+            model.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
         } else {
-            form.extra = {site, administrationAccess.has_value(), company};
-            form.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
+            const auto operation = site + (administrationAccess ? ".public-admin" : ".public-menu");
+            form.emplace(*shared.content, select, operation, "", "Public menu");
+            model.extra = {site, administrationAccess.has_value(), company};
+            model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
                 return destination(std::get<std::string>(args[0])).has_value();
             }});
         }
-        view->compose(page, route.back(), form, now);
+        view = std::make_unique<ViewList>(renderer, ViewSource(shared, form->content), buttons, controls.messages(),
+            form->target, [weak = self](const std::string &action, int) {
+                if (const auto owner = weak.lock()) owner->viewAction({"action", action});
+            });
+        view->compose(form->page, route.back(), model, now);
     }
-    void present(const SessionState &snapshot, ViewSources selections) {
+    void present(const SessionState &snapshot, const GameEntry::SelectView &select) {
         if (const auto site = viewSite(); !site.empty()) {
-            const auto *selection = welcome ? selections.welcome : selections.menu;
-            presentView(snapshot, selection ? *selection : *shared.content, site);
+            presentView(snapshot, select, site);
             return;
         }
         if (simulationPage()) {
@@ -1558,12 +1551,12 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
 
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
-    std::optional<TopicAccess> topicAccess, ViewSources views)
+    std::optional<TopicAccess> topicAccess, const GameEntry::SelectView &select)
     : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess))) {
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
-    _state->present(snapshot, views);
+    _state->present(snapshot, select);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 PublicServicePage::~PublicServicePage() { _state->started=false; }
@@ -1616,8 +1609,11 @@ void PublicServicePage::resetLanView() {
     s.syncLanPage();
 }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
-std::string_view PublicServicePage::viewTarget() const {
-    return _state->view ? _state->viewTarget() : std::string_view{};
+std::string_view PublicServicePage::routeName() const {
+    return _state->form ? _state->form->operation : std::string_view{};
+}
+TutorialRemotePage PublicServicePage::observation() const {
+    return _state->form ? _state->form->observation : TutorialRemotePage::None;
 }
 void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
@@ -1625,7 +1621,8 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
         throw std::logic_error("Public view is unavailable");
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
-                           *s.session.state(), s.startedAt, s.landing, s.administrationAccess, {}, {&content, &content});
+                           *s.session.state(), s.startedAt, s.landing, s.administrationAccess, {},
+                           [&content](std::string_view) { return &content; });
     next._state->view->update(now);
     next._state->now = now;
     next.draw();
@@ -1663,12 +1660,11 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
             return true;
         }
     }
+    if (s.form && event.type == SDL_EVENT_KEY_DOWN &&
+        event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)))
+        return s.viewAction({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
     if (s.live() && s.messagePage() && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
-        if (s.view) {
-            s.viewAction("return");
-            return true;
-        }
         if (s.staticNotice()) return true;
         s.request=s.messageAction();return true;
     }

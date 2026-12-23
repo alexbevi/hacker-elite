@@ -1058,8 +1058,9 @@ uses the ordinary welcome after those checks. Selected `world.authentication`
 connection admission still applies. Entry creates no Guest record, authentication
 grant or financial identity.
 
-The [public welcome](../../packs/hacker-elite/src/ui/screens/public_welcome.lua)
-targets `hacker-elite:public-welcome`. The [form](runtime.md#sheets-and-forms)
+The [game entry](runtime.md#game-entry) selects the
+[public welcome](../../packs/hacker-elite/src/ui/screens/public_welcome.lua)
+by site and maps both Return keys to `return`. The [form](runtime.md#sheets-and-forms)
 receives three extra arguments, `site`, `company` and `server`. For `company`,
 the last two values are the raw company and computer names. The view formats
 `public-service.company.title` and `public-service.company.welcome.body`
@@ -1081,8 +1082,10 @@ records the contact page's absent return destination.
 
 ### Public service menus
 
-The [public menu](../../packs/hacker-elite/src/ui/screens/public_menu.lua)
-targets `hacker-elite:public-menu`. Its [form](runtime.md#sheets-and-forms)
+The [game entry](runtime.md#game-entry) selects the
+[public menu](../../packs/hacker-elite/src/ui/screens/public_menu.lua)
+separately for each site and administrator page. The default entry forwards
+button actions and ignores keys. The [form](runtime.md#sheets-and-forms)
 receives `site`, `admin` and `company` after the standard arguments.
 Banks format `public-service.bank.title` with the canonical company or the
 legacy host owner. Other sites receive an empty name. The

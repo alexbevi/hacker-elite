@@ -555,6 +555,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite public service ') as directory:
         root = Path(directory)
         prepare(root, base)
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/public_services.lua", root / "public_services.lua")
         command = [str(binary), str(root), str(data), str(base), str(font)]
         if "--passwords" in sys.argv:
             retail = Path(sys.argv[sys.argv.index("--retail") + 1]).resolve(strict=True) if "--retail" in sys.argv else None

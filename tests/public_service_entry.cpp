@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "desktop_input.h"
 #include "debug/log.h"
 #include "app/public_service_page.h"
 #include "stock_market_fixture.h"
@@ -502,6 +502,78 @@ struct Tour {
         desktop.messages().close();
     }
 };
+void publicScenario(Tour &tour, const fs::path &root, std::string_view entry, const std::string &name,
+                    const std::string &address) {
+    using namespace HackerElite::Test::Scenario;
+    auto &f = tour.f;
+    auto &game = f.session;
+    DesktopInput input{&tour.renderer, SDL_GetRenderWindow(&tour.renderer), &tour.desktop, f.now, {}};
+    auto host = input.bindings(f.shared->assets->theme, root, "");
+    Snapshots<std::vector<std::uint8_t>> records;
+    std::optional<SessionState> snapshot;
+    std::weak_ptr<Button> watched;
+    host.insert(host.end(), {
+        {"connect", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
+            tour.connect(text(a[0]), std::get<bool>(a[1]));
+            return {};
+        }},
+        {"home", {}, Nil, [&](Args) -> ScriptValue {
+            tour.home();
+            return {};
+        }},
+        {"proxy", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+            tour.proxy(std::get<bool>(a[0]));
+            return {};
+        }},
+        {"click", {String}, Nil, [&](Args a) -> ScriptValue {
+            tour.click(text(a[0]));
+            return {};
+        }},
+        {"frames", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            const auto frames = number(a[0]);
+            if (frames < 1 || frames > 100) throw std::invalid_argument("Invalid frame count");
+            tour.wait(frames);
+            return {};
+        }},
+        {"watch", {String}, Nil, [&](Args a) -> ScriptValue {
+            watched = tour.button(text(a[0]));
+            return {};
+        }},
+        {"released", {}, Boolean, [&](Args) { return watched.expired(); }},
+        {"hide_image", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
+            const auto file = root / "graphics" / leaf(text(a[0]));
+            const auto parked = root / leaf(text(a[0]));
+            if (std::get<bool>(a[1])) fs::rename(file, parked);
+            else fs::rename(parked, file);
+            return {};
+        }},
+        {"link", {String}, Integer, [&](Args a) -> std::int64_t {
+            const auto &links = game.state()->links;
+            return std::ranges::find(links, text(a[0])) - links.begin();
+        }},
+        {"connected", {}, Boolean, [&](Args) { return game.state()->connected; }},
+        {"authorized", {}, Boolean, [&](Args) { return bool(game.remotePrincipal()); }},
+        {"security", {}, Boolean, [&](Args) { return bool(game.security()); }},
+        {"high_security", {String}, Boolean, [&](Args a) {
+            const auto *computer = game.state()->findComputer(text(a[0]));
+            return computer && computer->highSecurity;
+        }},
+        {"record", {}, Integer, [&](Args) { return records.capture(f.record()); }},
+        {"snapshot", {}, Nil, [&](Args) -> ScriptValue {
+            snapshot = *game.state();
+            return {};
+        }},
+        {"same_world_except_date", {}, Boolean, [&](Args) {
+            snapshot.value().date = game.state()->date;
+            return snapshot->sameWorld(*game.state());
+        }},
+    });
+    const auto bytes = Detail::readFile(root / "public_services.lua", maxScriptSourceBytes);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "public services", std::move(host), {.hostCalls = 1024});
+    const std::array<ScriptValue, 3> args{name, address, game.state()->account.bank};
+    std::get<std::monostate>(suite.invoke(entry, args));
+}
+
 void capture(SDL_Renderer &renderer,PublicServicePage &page,const fs::path &file,bool menu=true) {
     check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));page.draw();
     std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
@@ -1047,14 +1119,10 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
     std::cout << "Selected LAN probes, two-stage discovery, traversal and saved continuation passed\n";
 }
 
-void openMarketMenu(Tour &t, const std::string &market) {
+void marketSignIn(Tour &t, const std::string &market) {
     t.connect(market);
-    require(t.button("messagescreen_maintitle")->caption == "Stock Market", "Market welcome is missing");
     t.click("messagescreen_click 1 " + market);
     t.wait(12);
-}
-void marketSignIn(Tour &t, const std::string &market) {
-    openMarketMenu(t, market);
     t.click("menuscreentext 0 4 " + market);
 }
 void verifyStockPricePlot(Tour &tour) {
@@ -1084,32 +1152,7 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
     Tour t(renderer, f);
     auto &session = f.session;
     const auto market = session.state()->initializedWorld->roles.at(InitializedComputerRole::StockMarket);
-    openMarketMenu(t, market);
-    const auto information = "menuscreentext 2 0 " + market;
-    const auto login = "menuscreentext 0 4 " + market;
-    const auto registration = "menuscreentext 1 2 " + market;
-    require(t.button(information)->caption == "Information" &&
-                t.button(login)->bounds.y < t.button(registration)->bounds.y &&
-                t.button(registration)->bounds.y < t.button(information)->bounds.y,
-            "Market public menu rows are missing or out of order");
-    const auto beforeInformation = *session.state();
-    t.click(information);
-    t.wait(20);
-    require(t.button("messagescreen_maintitle")->caption == "Stock Market" &&
-                !t.desktop.buttons().get(information),
-            "Market Information did not reopen the welcome page");
-    const auto body = t.button("messagescreen_message")->caption;
-    require(body.find("guest as both username and password") != std::string::npos &&
-                body.find("Register an account to trade shares") != std::string::npos,
-            "Market Information omitted guest credentials or trading eligibility");
-    t.click("messagescreen_click 1 " + market);
-    t.wait(12);
-    auto afterInformation = *session.state();
-    afterInformation.date = beforeInformation.date;
-    require(afterInformation.sameWorld(beforeInformation) && !session.remotePrincipal(),
-            "Market Information changed world facts or granted authority");
-    require(t.button(information)->caption == "Information", "Market Information OK did not return to the public menu");
-    t.click(login);
+    publicScenario(t, root, "market", "stock-default", market);
     require(session.state()->findComputer(market)->loginDifficulty == 120, "Market UserID lost its saved difficulty");
     const auto enterCode = [&](std::string code) {
         t.click("useridscreen_code");
@@ -2419,68 +2462,21 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     for(const auto name:{"default","catalog","named-bank","relocated","unknown"}) {
         Fixture f(root,data,base,font,name);Tour t(*renderer,f);const auto original=f.record();
-        t.connect(f.internic);
-        require(t.button("messagescreen_maintitle")->caption=="InterNIC" && t.button("messagescreen_click 1 "+f.internic)->bounds.w==40,
-                "InterNIC native title/acknowledgement differ");
-        t.wait(20);
-        require(t.button("messagescreen_message")->caption==(std::string_view(name)=="catalog"?"Centre e\u0301 public":
-                    "Welcome to the Internet Information Center.\n\nUse of this service is free and open to all."),"InterNIC native/custom welcome differs");
-        const std::weak_ptr<Button> old=t.button("messagescreen_click 1 "+f.internic);
-        t.click("worldmap_smallmap");t.wait(12);
-        SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(window.get());event.key.key=SDLK_RETURN;t.desktop.event(event,++f.now);
-        require(old.expired() && !t.desktop.buttons().get("worldmap_close") && t.desktop.buttons().get("menuscreentext 0 2 "+f.internic),
-                "InterNIC Return did not retire welcome/collapse map/publish menu");
-        t.wait(12);const auto before=f.record();t.click("menuscreentext 0 2 "+f.internic);
-        require(t.desktop.buttons().get("linksscreen_close") && f.record()==before && !f.session.remotePrincipal(),"InterNIC directory entry changed state/access");
-        t.click("linksscreen_close");t.wait(12);if(std::string_view(name)!="unknown")t.proxy(true);t.home();
-        t.connect(f.session.state()->account.bank,true);t.wait(12);
-        const auto bank=f.session.state()->account.bank;
-        require(t.button("menuscreen_maintitle")->caption==(std::string_view(name)=="named-bank"?"Lua Uplink":"Uplink") &&
-                    t.button("menuscreentext 2 2 "+bank)->caption=="Manage Existing Account" && !t.desktop.buttons().get("bank_option0"),
-                "Bank public entry inferred display ownership or auto-opened Finance account access");
-        if(std::string_view(name)!="unknown")t.proxy();
-        t.click("menuscreenimage 3 6 "+bank);
-        const auto *bankComputer=f.session.state()->findComputer(bank);
-        if(bankComputer && bankComputer->highSecurity)
-            require(t.desktop.buttons().get("highsecurity_proceed") && !t.desktop.messages().visible() && !f.session.remotePrincipal(),
-                "Bank administration skipped its configured parent or fabricated a grant");
-        else require(t.desktop.messages().visible() && !f.session.remotePrincipal(),"Unavailable bank administration fabricated a grant");
-        if(t.desktop.messages().visible())t.desktop.messages().close();t.home();
+        publicScenario(t, root, "visit", name, f.internic);
         require(f.sameOutsideConnectionLogs(original),std::string("Public entry, cancellation or unsupported actions changed persistent world data: ")+name);
         if(std::string_view(name)=="unknown") {t.desktop.storeState();f.session.save(*f.shared->sessions,*f.shared->content);}
         if(std::string_view(name)=="relocated")require(!publicServiceKind(*f.session.state(),"458.615.48.651"),"Known InterNIC role revived legacy IP routing");
     }
-    {
-        Fixture f(root,data,base,font,"private-bank");Tour t(*renderer,f);
-        const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,f.session.state()->account.bank);
-        t.click("linksscreen_link "+std::to_string(at-links.begin()));t.wait(30);
-        require(!f.session.state()->connected && !f.session.remotePrincipal() && !f.session.security() &&
-                    !t.desktop.buttons().get("menuscreen_maintitle") && t.button("messagescreen_maintitle")->caption=="Failed to establish connection",
-                "Public bank entry bypassed selected connection admission");
+    for (const auto name : {"private-bank", "bad-body", "bad-image"}) {
+        Fixture f(root, data, base, font, name);
+        Tour t(*renderer, f);
+        publicScenario(t, root, "failed_entry", name, f.internic);
     }
     {
         Fixture f(root,data,base,font,"empty");Tour t(*renderer,f);const auto before=f.record();
         t.unavailable(f.internic);t.unavailable(f.session.state()->account.bank);
         require(f.record()==before,"Known-empty service denial changed durable state");
         t.desktop.storeState();f.session.save(*f.shared->sessions,*f.shared->content);
-    }
-    {
-        Fixture f(root,data,base,font,"bad-body");Tour t(*renderer,f);const auto before=f.record();
-        const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,f.internic);
-        t.click("linksscreen_link "+std::to_string(at-links.begin()));
-        for(unsigned i=0;i<30 && t.desktop.buttons().get("dialler.number");++i)t.desktop.update(f.now+=110);
-        require(t.desktop.messages().visible() && !f.session.state()->connected && t.desktop.buttons().get("linksscreen_link 0") && f.record()==before,
-                "Unrenderable public entry published connection or retired old page");
-    }
-    {
-        Fixture f(root,data,base,font,"bad-image");Tour t(*renderer,f);t.connect(f.internic);t.wait(20);const auto before=f.record();
-        fs::rename(root/"graphics/menuscreenoption.tif",root/"parked-option.tif");
-        t.click("messagescreen_click 1 "+f.internic);
-        require(t.desktop.messages().visible() && t.desktop.buttons().get("messagescreen_click 1 "+f.internic) &&
-                    !t.desktop.buttons().get("menuscreen_maintitle") && f.record()==before,"Failed menu preparation lost welcome/connection or leaked controls");
-        fs::rename(root/"parked-option.tif",root/"graphics/menuscreenoption.tif");
-        require(t.desktop.takeError().has_value(),"Failed service preparation did not report its error");
-        t.desktop.messages().close();t.click("messagescreen_click 1 "+f.internic);t.frame();
     }
     for(const bool native:{false,true})for(const auto target:{"458.615.48.651","bank"}) {
         if(native && retail.empty())continue;

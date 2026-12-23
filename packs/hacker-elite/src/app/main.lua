@@ -45,9 +45,21 @@ local password = form("hacker-elite:remote-password", "other", "codes")
 local challenges = form("hacker-elite:remote-challenges", "none", "challenges")
 local cypher = form("hacker-elite:remote-cypher", "none")
 local voice = form("hacker-elite:remote-voice", "none")
+local public_welcome = form("hacker-elite:public-welcome", "none", nil, {
+    Return = "return", ["Keypad Enter"] = "return",
+})
+local public_menu = form("hacker-elite:public-menu", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
 local routes = {
+    ["company.public-welcome"] = public_welcome,
+    ["internic.public-welcome"] = public_welcome,
+    ["stock-market.public-welcome"] = public_welcome,
+    ["internic.public-menu"] = public_menu,
+    ["stock-market.public-menu"] = public_menu,
+    ["bank.public-menu"] = public_menu,
+    ["internic.public-admin"] = public_menu,
+    ["bank.public-admin"] = public_menu,
     ["company.contacts"] = form("hacker-elite:company-contacts", "none"),
     ["bank.contacts"] = form("hacker-elite:company-contacts", "none", nil, { Escape = "escape" }),
     ["phone.call"] = form("hacker-elite:remote-phone", "none"),

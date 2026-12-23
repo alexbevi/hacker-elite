@@ -1976,9 +1976,8 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
 
     auto next = std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, *snapshot,
                                                     now, landing.entry, std::move(landing.administration),
-                                                    std::move(landing.topic), PublicServicePage::ViewSources{
-                                                        selectedView(PublicServicePage::welcomeTarget),
-                                                        selectedView(PublicServicePage::menuTarget)});
+                                                    std::move(landing.topic),
+                                                    [this](std::string_view operation) { return selectedView(operation); });
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2451,8 +2450,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             installRemoteView({.destination = view->destination(), .reload = view});
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
             reload(*password, password->routeName());
-        } else if (auto *service = publicService(); service && !service->viewTarget().empty()) {
-            reload(*service, service->viewTarget());
+        } else if (auto *service = publicService(); service && !service->routeName().empty()) {
+            reload(*service, service->routeName());
         } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
             reload(*bank, BankMenu::target);
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
@@ -3498,13 +3497,15 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (auto *menu = computer(); menu && enter && !_messages.visible()) {
         menu->event(event,now); consume(now); serviceErrors(now); return;
     }
-    if (auto *service = publicService(); service && (service->isWelcome() || service->isTopic()) && enter && !_messages.visible()) {
-        if (!service->viewTarget().empty() || _session->state()->speed) {
-            service->event(event, now);
+    if (auto *service = publicService(); service && event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
+        const bool routed = !service->routeName().empty();
+        const bool acknowledge = enter && (service->isWelcome() || service->isTopic());
+        if (!routed && acknowledge && !_session->state()->speed) return;
+        if ((routed || acknowledge) && service->event(event, now)) {
             consume(now);
             serviceErrors(now);
+            return;
         }
-        return;
     }
     if (auto *password = _remotePage.get<PasswordScreenPage>(); password && password->event(event, now)) {
         consume(now);serviceErrors(now);serviceTasks(now);return;
@@ -4046,6 +4047,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = voice->observation();
     } else if (const auto *contacts = _remotePage.get<CompanyContactPage>()) {
         page = contacts->observation();
+    } else if (const auto *service = publicService()) {
+        page = service->observation();
     } else if (const auto *phone = _remotePage.get<VoicePhonePage>()) {
         page = phone->tutorialObservation();
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||

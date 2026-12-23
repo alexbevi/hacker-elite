@@ -254,6 +254,8 @@ one data source for the authorized operation.
 | `internal.userid`, `test.userid`, `company.userid`, `files.userid`, `academic.userid`, `social-security.userid`, `criminal.userid`, `mainframe.userid`, `bank.userid`, `stock-market.userid` | [UserID](authentication.md#remote-userid-form) | `host.collection("codes")` |
 | `internic.password`, `introversion.password`, `protovision.password`, `plot-personal.password`, `bank.password`, `lan-main-server.password`, `lan-authentication.password`, `lan-modem.password`, `lan-terminal.password`, `lan-log-server.password` | [Password](authentication.md#remote-password-form) | `host.collection("codes")` |
 | `criminal.challenges`, `bank.challenges`, `mainframe.challenges`, `lan-main-server.challenges`, `lan-authentication.challenges` | [Challenge list](software.md#high-security-challenge-view) | `host.collection("challenges")` |
+| `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome` | [Public welcomes](authentication.md#public-company-bank-and-internic-entry) | None |
+| `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `company.contacts`, `bank.contacts` | [Company contacts](authentication.md#company-contact-discovery) | None |
 | `phone.call` | [Phone call](authentication.md#voice-phone-calls) | None |
 | `bank.voice`, `mainframe.voice`, `lan-main-server.voice`, `computer.voice` | [Voice challenge](authentication.md#voice-child-and-playback-publication) | None |
