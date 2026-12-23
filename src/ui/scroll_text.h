@@ -10,7 +10,7 @@ struct ScrollTextOptions {
     bool editable = false;
     bool panelBackground = false;
 };
-enum class TextPublication { Committed, Preview, Reveal };
+enum class TextPublication { Committed, Preview, Reveal, StartReveal };
 class ScrollText {
 public:
     // Renderer, ICU, fonts and controls outlive this text view.

@@ -80,7 +80,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     std::map<int, Json> nodes;
     for (const auto &page : ledger.at("pages"))
         nodes.emplace(page.at("page").get<int>(), page);
-    const auto scenarios = newsMode ? std::vector{"default", "news-custom", "denied"} :
+    const auto scenarios = newsMode ? std::vector{"default", "news-custom", "denied", "guide", "empty-news"} :
         std::vector{"default", "fallback", "translated", "bad-entry", "bad-document", "overflow", "denied",
                     "stale", "mail-preflight", "guide"};
     for (const auto scenario : scenarios) {
@@ -91,7 +91,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
-        if (test != "default" && test != "fallback" && test != "stale")
+        if (test != "default" && test != "fallback" && test != "stale" && test != "empty-news")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -203,6 +203,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         click("useridscreen_proceed");
         advance(1500);
         if (newsMode) {
+            if (test == "empty-news") session.state()->news.reset();
             const auto menu = button("menuscreentext 0 11 128.185.0.8");
             session.state()->speed = 0;
             const auto before = snapshot();
@@ -213,11 +214,65 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         "Denied News control opened a reader");
                 continue;
             }
+            if (test == "empty-news") {
+                auto &world = *session.state();
+                const auto body = button("news_details box");
+                require(body->caption == "News history is unavailable.", "Missing history lost its explanation");
+                world.news.emplace();
+                advance(0);
+                require(body->caption == "No reports have been published.", "Empty archive looked unavailable");
+                world.news->push_back({world.date, 0, "", "", ""});
+                world.news->push_back({world.date, 0, "", "", "Blank", ""});
+                const auto populated = snapshot();
+                advance(0);
+                require(body->caption.empty() && button("news_item_0")->caption == "Untitled report",
+                        "New headlines did not clear the empty state or supply a missing title");
+                click("news_item_0");
+                advance(2000);
+                require(body->caption == "This report has no article text.", "Missing article lost its explanation");
+                click("news_item_1");
+                advance(2000);
+                require(body->caption.empty() && snapshot() == populated && diskSnapshot(home) == disk,
+                        "Allocated empty article became missing or changed the world");
+                continue;
+            }
             const auto &story = session.state()->news->front();
             const auto caption = [&](const SessionNewsText &value) {
                 if (const auto *literal = std::get_if<std::string>(&value)) return *literal;
                 return formatSessionText(*shared->content, shared->locale, std::get<SessionText>(value));
             };
+            if (test == "guide") {
+                const auto first = button("bulletin_0");
+                const auto article = button("story box");
+                require(first->bounds.x == 44 && first->bounds.y == 92 && first->caption == "Archive report 0" &&
+                            button("bulletin_1")->caption == caption(story.headline) &&
+                            !desktop.buttons().get("news_exit") && !desktop.buttons().get("bulletin_2"),
+                        "List replacement did not control geometry, order and visible count");
+                click("bulletin_0");
+                advance(50);
+                require(article->caption == "Archive report 0", "Replacement selection or duration was ignored");
+                click("scrolldown bulletins");
+                require(first->caption == "Archive report 1" && article->caption == "Archive report 0",
+                        "List refresh replaced the selected document");
+                click("scrolldown bulletins");
+                const auto error = desktop.takeError().value_or("no error");
+                if (error.find("reject list after staging") == error.npos)
+                    throw std::runtime_error("Unexpected list failure: " + error);
+                require(desktop.messages().visible() && first->caption == "Archive report 1" &&
+                            article->caption == "Archive report 0" && desktop.buttons().contains(first),
+                        "Rejected refresh published a partial list or reset the document");
+                click("msgbox_close");
+                click("scrollup bulletins");
+                require(first->caption == "Archive report 0", "Rejected scroll retained the candidate thumb position");
+                key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
+                require(desktop.buttons().contains(first), "News exit bypassed replacement routing");
+                key(SDLK_RETURN, SDL_GetWindowID(window.get()));
+                require(!desktop.buttons().contains(first) && desktop.buttons().get(menu->id()) &&
+                            !desktop.buttons().get("story box") && !desktop.buttons().get("scrollup bulletins") &&
+                            snapshot() == before && diskSnapshot(home) == disk,
+                        "Replacement exit leaked controls or changed saved state");
+                continue;
+            }
             const auto first = button("news_item_0");
             const auto last = button("news_item_9");
             const auto rail = button("scrollup news_scroll");

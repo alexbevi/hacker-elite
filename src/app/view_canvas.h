@@ -15,11 +15,12 @@ public:
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings();
     const auto &registrations() const { return _controls.registrations(); }
-    void draw(bool complete = false);
+    void draw(bool complete = false, const std::function<void()> &overlay = {});
     void update(std::uint32_t now);
     bool animating(std::uint32_t now) const;
 
 private:
+    friend class ViewList;
     struct Item {
         std::shared_ptr<Button> control;
         SDL_Rect destination{};

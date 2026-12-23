@@ -57,11 +57,19 @@ reveal. New reports and expiry refresh the list while the article stays open.
 Exit News sits one logical pixel below the article and aligns with the outer
 edge of its scrollbar. Exit News and Escape reopen the authenticated menu.
 
-C++ owns the reader, scrolling, selection and connection lifetime. The
-`remote.news.*` catalog entries supply its labels and empty states. Headlines
-and articles preserve literal text or resolve their saved recipes through the
-active catalog. Missing history, an empty list and a missing article each
-have a distinct state. Reading leaves the save, world and RNG untouched.
+The [Lua reader](../../packs/hacker-elite/src/ui/screens/news.lua) owns layout,
+scroll offset, selection, colors, timing and keyboard routing. Replace
+`hacker-elite:news` through the [list interface](runtime.md#list-views).
+The [adapter](../../src/app/news_page.cpp) checks the connection and projects
+`date`, `headline` and `details` from saved literals or authorized catalog
+recipes. A count of -1 means missing history. An empty list has count zero.
+The view uses `remote.news.*` for labels and distinguishes a missing article
+from an explicitly empty one.
+
+`host.command("select", index)` takes a decimal, one-based index into the
+displayed archive. The reader retains that report independently of later
+insertion or expiry. `host.command("close", "")` returns to the authenticated
+menu. Reading leaves the save, world and RNG untouched.
 
 The [native news reader](../evidence/internal-services-entry.md#news-reader)
 scales the row count to the screen height. Hacker Elite uses ten rows and

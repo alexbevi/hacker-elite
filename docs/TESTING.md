@@ -140,7 +140,10 @@ Keep stateful integration and rendering checks with their engine owners.
 Suites under [tests/lua/ui](../tests/lua/ui) select view targets and optional
 [view fixtures](../tests/fixtures/view-packs). Use `host.open()` and
 `host.handle(state, action, running)` to exercise routing. Inspect the proposed
-command and argument with `host.command()` and `host.argument()`. The runner
+command and argument with `host.command()` and `host.argument()`. For a
+[list view](content/runtime.md#list-views), use
+`host.input(state, action, running, value, count)` as in the
+[News suite](../tests/lua/ui/screens/news_test.lua). The runner
 never submits the command. Try `python3 tools/check.py lua-gameplay --case ui/screens/help.navigation`.
 The [Desktop check](../tests/help_page.cpp) exercises rendering, publication
 and rollback with the same [replacement](../tests/fixtures/view-packs/guide/src/ui/screens/guide.lua).

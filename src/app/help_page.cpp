@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/help_page.h"
 #include "app/view_canvas.h"
+#include "content/view_action.h"
 #include <algorithm>
 #include <utility>
 
@@ -111,21 +112,9 @@ struct HelpPage::State {
     bool dispatch(const std::string &event, std::uint64_t token) {
         if (token != generation || !interactive()) return false;
         try {
-            struct Command {
-                std::string name, argument;
-            };
-            std::optional<Command> command;
-            using enum ScriptKind;
-            const ScriptHostFunction submit{"command", {String, String}, Nil,
-                [&](std::span<const ScriptValue> args) -> ScriptValue {
-                    if (command) throw std::runtime_error("Only one Help command is allowed per action");
-                    command.emplace(std::get<std::string>(args[0]), std::get<std::string>(args[1]));
-                    return {};
-                }};
             const std::array<ScriptValue, 3> args{page, event, bool(session->state()->speed)};
-            auto next = shared->content->invokeView(target, "handle", args, {submit});
+            auto [next, command] = handleView(*shared->content, target, args);
             if (command) {
-                if (next != page) throw std::runtime_error("A Help command cannot change pages");
                 mailRequest.reset();
                 if (command->name == "close" && command->argument.empty()) {
                     returning = true;

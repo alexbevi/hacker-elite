@@ -162,6 +162,13 @@ void ScrollBar::setNumItems(int count) {
     if (s->index > s->limit())
         s->change(s->limit());
 }
+void ScrollBar::publishRange(int count, int index) {
+    if (count < 0 || index < 0 || index > std::max(0, count - _state->window))
+        throw std::invalid_argument("Invalid published scroll range");
+    if (!_state->active()) return;
+    _state->count = count;
+    _state->index = index;
+}
 int ScrollBar::index() const { return _state->index; }
 SDL_Rect ScrollBar::thumbBounds() const { return _state->thumb(); }
 const std::vector<std::shared_ptr<Button>> &ScrollBar::registrations() const { return _state->controls; }

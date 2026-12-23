@@ -367,8 +367,9 @@ chunks across fresh execution VMs. The
 [activation contract](docs/content/runtime.md#selection-and-activation)
 defines cache ownership and heap limits.
 Game hosts expose semantic inputs and candidate outputs. The
-[Help view](packs/hacker-elite/src/ui/screens/help.lua) runs in a separate
-presentation VM. [View calls](docs/content/runtime.md#view-execution)
+[Help](packs/hacker-elite/src/ui/screens/help.lua) and
+[News](packs/hacker-elite/src/ui/screens/news.lua) views run in isolated
+presentation VMs. [View calls](docs/content/runtime.md#view-execution)
 compose scoped controls and propose commands without world access. The [pack guide](docs/CONTENT_PACKS.md) owns
 manifest structure, authoring APIs, schemas and compatibility.
 

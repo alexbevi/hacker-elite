@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "content/content_set.h"
+#include "content/view_action.h"
 #include "i18n/icu_data.h"
 #include "resources/detail.h"
 #include <algorithm>
@@ -50,22 +50,17 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
 
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
-    std::string command, argument;
-    const ScriptHostFunction submit{"command", {String, String}, Nil, [&](Args args) -> ScriptValue {
-        if (!command.empty()) throw std::runtime_error("Duplicate command");
-        command = std::get<std::string>(args[0]);
-        argument = std::get<std::string>(args[1]);
-        return {};
-    }};
+    ViewAction action;
+    const auto handle = [&](Args args) {
+        action = handleView(content, test.target, args);
+        return action.state;
+    };
     ScriptProgram suite(source, file, {
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
-        {"handle", {String, String, Boolean}, String, [&](Args args) {
-            command.clear();
-            argument.clear();
-            return content.invokeView(test.target, "handle", args, {submit});
-        }},
-        {"command", {}, String, [&](Args) { return command; }},
-        {"argument", {}, String, [&](Args) { return argument; }},
+        {"handle", {String, String, Boolean}, String, handle},
+        {"input", {String, String, Boolean, Integer, Integer}, String, handle},
+        {"command", {}, String, [&](Args) { return action.command ? action.command->name : ""; }},
+        {"argument", {}, String, [&](Args) { return action.command ? action.command->argument : ""; }},
     });
     invoke(suite, test.name);
 }

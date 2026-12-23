@@ -23,6 +23,7 @@ public:
     ScrollBar(const ScrollBar &) = delete;
     ScrollBar &operator=(const ScrollBar &) = delete;
     void setNumItems(int count);
+    void publishRange(int count, int index);
     void setWindowSize(int count);
     // Bounded source adapter: notify even if the clamped index is unchanged.
     void setIndex(int index);

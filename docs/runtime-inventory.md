@@ -175,6 +175,7 @@ Target IDs use the prefix `hacker-elite:`. Use the
 | Target | Screen and host | Focused checks | Contract |
 | --- | --- | --- | --- |
 | hacker-elite:help | [Help](../packs/hacker-elite/src/ui/screens/help.lua), [adapter](../src/app/help_page.cpp), [canvas](../src/app/view_canvas.cpp) | [Routing](../tests/lua/ui/screens/help_test.lua), [Desktop](../tests/help_page.cpp) | [Help](content/services.md#internal-services-help), [views](content/runtime.md#view-execution) |
+| hacker-elite:news | [News](../packs/hacker-elite/src/ui/screens/news.lua), [adapter](../src/app/news_page.cpp), [list](../src/app/view_list.cpp) | [Routing](../tests/lua/ui/screens/news_test.lua), [Desktop](../tests/help_page.cpp) | [News](content/services.md#internal-services-news-reader), [lists](content/runtime.md#list-views) |
 
 ## C++ controllers
 
@@ -194,4 +195,3 @@ Target IDs use the prefix `hacker-elite:`. Use the
 | Security bypass tasks | [Task](../src/game/security_bypass_task.cpp), [task window](../src/ui/security_bypass_window.cpp), [Lua decision](../packs/hacker-elite/src/security_bypass.lua) | [Software market and analyser](../tests/software_market_page.cpp) | [Bypass tasks](content/software.md#security-bypass-tasks) |
 | Security inspection | [Connection Analysis](../src/app/connection_analysis_pane.cpp), [remote Security](../src/app/remote_computer.cpp) | [Software market](../tests/software_market_page.py), [criminal entry](../tests/criminal_entry.py), [company entry](../tests/ordinary_target.py) | [Analyser](evidence/software-market.md#connection-analysis-hud), [device levels](evidence/criminal-authentication.md#remote-security-settings) |
 | Console | [page](../src/app/console_page.cpp), [Desktop](../src/app/desktop.cpp) | [command/UI journey](../tests/console_page.py) | [Console operations](content/security.md#selected-console-operations) |
-| Internal Services news | [page](../src/app/news_page.cpp), [Desktop](../src/app/desktop.cpp) | [saved deletion report reader](../tests/help_page.py) | [News reader](content/services.md#internal-services-news-reader) |

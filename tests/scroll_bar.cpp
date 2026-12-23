@@ -102,6 +102,11 @@ void run() {
         bar.setIndex(-1);
         require(changed.size() == notified + 1 && changed.back() == 0,
                 "Bounded setIndex did not preserve source notification semantics");
+        bar.publishRange(12, 2);
+        rejects([&] { bar.publishRange(11, 2); });
+        require(bar.index() == 2 && changed.size() == notified + 1,
+                "Publishing a view range dispatched input or accepted an invalid position");
+        bar.publishRange(40, 0);
         int presses = 0;
         buttons.setPressFeedback([&] { ++presses; });
         const auto dispatch = [&](const SDL_Event &e) {

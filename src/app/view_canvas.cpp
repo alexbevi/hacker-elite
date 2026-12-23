@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/view_canvas.h"
+#include "app/view_arguments.h"
 
 #include <algorithm>
 #include <utility>
@@ -7,13 +8,7 @@
 namespace HackerElite {
 namespace {
 using Style = RemoteTextStyle;
-const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
-
-int number(const ScriptValue &value, int minimum, int maximum) {
-    const auto n = std::get<std::int64_t>(value);
-    if (n < minimum || n > maximum) throw std::runtime_error("View value outside supported range");
-    return static_cast<int>(n);
-}
+using namespace ViewArguments;
 
 Style textStyle(const std::string &name) {
     if (name == "title") return Style::Title;
@@ -72,8 +67,10 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
         (geometry != 1 && (!bounds.w || !bounds.h)))
         throw std::runtime_error("View control exceeds the canvas");
     item.control = _controls.add(id, bounds);
-    for (const auto pointer : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-        item.control->on(pointer, {});
+    if (event.empty()) {
+        item.control->on(PointerAction::Move, {});
+        item.control->on(PointerAction::Down, {});
+    }
     if (!tip.empty()) {
         item.control->tooltip = lookup(tip).message.text;
         _controls.buttons().validateTooltip(item.control->tooltip);
@@ -232,7 +229,7 @@ void ViewCanvas::render(bool complete) {
     }
 }
 
-void ViewCanvas::draw(bool complete) {
+void ViewCanvas::draw(bool complete, const std::function<void()> &overlay) {
     auto *renderer = &_renderer;
     const bool clipped = SDL_RenderClipEnabled(renderer);
     SDL_Rect previous{};
@@ -254,5 +251,9 @@ void ViewCanvas::draw(bool complete) {
         }
     } restore{renderer, clipped, previous, blend, r, g, b, a};
     render(complete);
+    if (overlay) {
+        check(SDL_SetRenderClipRect(renderer, nullptr));
+        overlay();
+    }
 }
 } // namespace HackerElite

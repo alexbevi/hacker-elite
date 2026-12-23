@@ -14,9 +14,9 @@ For game-policy recovery, read
 Map the native contract to a default-pack behavior, host operations, owned text
 and persistent state; keep C++ mechanisms separate. Update the pack guide when
 the slice implements or changes an authoring/API contract.
-Apply [the ownership decision](../../../docs/script-boundary.md) first: native
-UI navigation, presentation timing, animation and UI audio map to C++ controllers
-and catalogs. They do not need Lua behavior IDs. Split mixed game permissions or
+Apply [the ownership decision](../../../docs/script-boundary.md) first. Map navigation,
+timing, animation and cue choices to the selected view or remaining C++
+controller. Keep presentation separate from gameplay behavior IDs. Split mixed game permissions or
 economic rules from the view. For recurring gameplay, prove schedule/order and
 saved cursor/provider-state requirements before designing dispatch or persistence.
 

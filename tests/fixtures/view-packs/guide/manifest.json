@@ -10,7 +10,8 @@
   "script_api": 1,
   "lua": "5.5",
   "views": {
-    "panel": {"script": "src/ui/screens/guide.lua", "replaces": "hacker-elite:help"}
+    "panel": {"script": "src/ui/screens/guide.lua", "replaces": "hacker-elite:help"},
+    "bulletins": {"script": "src/ui/screens/bulletins.lua", "replaces": "hacker-elite:news"}
   },
   "provenance": {
     "author": "Hacker Elite contributors",

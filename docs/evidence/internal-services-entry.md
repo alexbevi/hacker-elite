@@ -141,6 +141,13 @@ previous caption change on the same control. `CompanyUplink::CreateNews` at
 `0x08103730` prepends stories. Hacker Elite uses its own desktop spacing and
 reveals whole graphemes to preserve Unicode.
 
+Read-only reinspection of the same program at `1792877132011:0c9fe5fc:47`
+with pre-existing unsaved analysis changes confirmed the creation, drawing,
+click, animation replacement and exit paths. The [Lua reader](../../packs/hacker-elite/src/ui/screens/news.lua)
+keeps the standalone ten-row geometry. Archive changes preserve the selected
+report snapshot. The [list canvas](../content/runtime.md#list-views) owns
+control lifetime, drag capture and full-text measurement.
+
 ## Standalone implementation boundary
 
 Lua must own credential matching, granted security and operation permission

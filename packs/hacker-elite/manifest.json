@@ -218,7 +218,8 @@
   "dependencies": {},
   "replacements": {},
   "views": {
-    "help": { "script": "src/ui/screens/help.lua" }
+    "help": { "script": "src/ui/screens/help.lua" },
+    "news": { "script": "src/ui/screens/news.lua" }
   },
   "behaviors": {
     "world.public-bank": {

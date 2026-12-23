@@ -167,7 +167,8 @@ provider, path and operation. A failed replacement has no fallback.
   role for the embedding controller. All controls, layout and resources must
   prepare together. The previous page stays active on failure.
   [Help](services.md#internal-services-help) defines the available actions,
-  roles, permission query and commands.
+  roles, permission query and commands. [List views](#list-views) also
+  receive a model and a numeric event value.
 
 Use the following `host` operations during composition. Keys are qualified
 catalog IDs owned by the view provider or its direct dependencies. Coordinates
@@ -189,6 +190,47 @@ of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.
 A new page retires previous controls and animations. State and UI operations
 are transient and absent from saved world records.
+
+### List views
+
+The [list canvas](../../src/app/view_list.cpp) adds a scrolling collection and
+document pane to a view. [News](../../packs/hacker-elite/src/ui/screens/news.lua)
+is the default example. The [replacement](../../tests/fixtures/view-packs/guide/src/ui/screens/bulletins.lua)
+changes the order, layout, routing and reveal.
+
+`handle(state, action, running, value, count)` receives a one-based visible
+slot for a click, a proposed zero-based offset for scrolling or zero for a
+key or model refresh. Return the accepted state. Use the `refresh` action to
+clamp the offset after a count change. The controller recomposes on refresh,
+selection or state change. A rejected scroll leaves the previous thumb position.
+
+`compose(state, address, initial, count, selected, changed)` returns `"list"`.
+The last two flags indicate a retained selection and a new selection. On
+initial composition only, lay out static controls with the canvas bindings
+and create the following widgets through `host`. Use unique IDs.
+
+- `list(prefix, x, y, width, pitch, height, capacity, action)` creates 1 to 64
+  row slots with IDs formed by appending the zero-based slot to the prefix.
+- `scrollbar(id, x, y, height, action, up, track, down)` creates a 15-pixel
+  scrollbar for the list. The last three arguments are tooltip keys.
+- `document(id, x, y, width, height, up, track, down)` includes its scrollbar
+  in the supplied width.
+
+On each composition, call `host.range(max(0, count), offset)` once. Read
+visible one-based model indices with `host.cell(index, field)` or test
+`host.selected(index)`. Index zero in `cell` reads the retained selection.
+Missing fields return `""`. Present cells return opaque text references valid
+for this composition only. `host.empty(ref)` checks for blank text.
+`host.firstLine(ref)` returns the prefix before the first newline, or `""`
+when absent. References retain their original catalog authority and locale.
+
+Submit consecutive `host.row(slot, caption, colorA, colorB, border)` calls
+for the visible window. Each `host.line(ref, x, y, w, h, opacity)` adds
+clipped text relative to that row with opacity 0 to 255. Caption and text
+arguments also accept qualified catalog keys. Use `host.display(ref, ms)`
+once to replace a document and scroll to the top, with zero for immediate
+display or up to 60,000 ms for reveal. Omit it to retain the open document,
+scroll position and reveal. Layout errors or a failed script discard the batch.
 
 ## Behavior candidates
 

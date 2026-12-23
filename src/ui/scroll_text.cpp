@@ -122,14 +122,19 @@ void ScrollText::setText(WrappedTextInput value, TextPublication publication) {
         return;
     }
     const int count = itemCount(prepared, _editable), window = std::max(1, _bounds.h / prepared.lineHeight);
+    if (publication == TextPublication::StartReveal) {
+        value.text.clear();
+        caption.clear();
+        prepared = prepareWrappedText(*_data, *_fonts, value, _bounds);
+    }
     if (publication == TextPublication::Preview && !_committed)
         _committed = Preview{std::move(_layout), _count, _window, _scroll->index()};
-    else if (publication == TextPublication::Committed)
+    else if (publication != TextPublication::Preview)
         _committed.reset();
     _layout = std::move(prepared);
     _count = count;
     _window = window;
-    if (publication == TextPublication::Committed)
+    if (publication != TextPublication::Preview)
         _control->caption.swap(caption);
     _scroll->setWindowSize(window);
     _scroll->setNumItems(count);

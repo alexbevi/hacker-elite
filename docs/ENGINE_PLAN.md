@@ -16,8 +16,8 @@ Use the [source pack check](TESTING.md#edit-a-source-pack-without-rebuilding)
 to measure the same saved action across a catalog edit and a gameplay edit.
 Reuse checkpoints for subsequent screens so iteration skips onboarding.
 
-Once two screens share the interface, add an explicit development reload
-for presentation modules and catalogs.
+Add explicit development reload for the [Help](content/services.md#internal-services-help)
+and [News](content/services.md#internal-services-news-reader) views and their catalogs.
 Resolve and prepare the complete replacement off to the side. Swap between
 dispatches, retire old callbacks and invalidate changed assets. Reject a failed
 reload visibly and keep the last accepted view. No duplicate cues or actions.
@@ -123,15 +123,6 @@ Start with one normalized event per dispatch. Batch drawing and list reads
 first. Batch input only if measured overhead warrants it and the same ordering,
 focus, cancellation and close tests still pass.
 
-## First vertical slice through the engine
-
-Use the [view interface](content/runtime.md#view-execution) from
-[Help](content/services.md#internal-services-help) for News. Keep Desktop
-responsible for the surrounding session. Extend the read-only model with
-visible rows, selection and article text. Keep input routing and scrolling
-in Lua. Verify that the same drawing and animation primitives handle both
-screens. Recomposition must never issue a purchase or play a cue.
-
 ## Runtime changes as features need them
 
 **Pack composition.** Extend the [existing loader](content/runtime.md) with
@@ -179,7 +170,7 @@ screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
+| Presentation reload | Edit the running Help and News views and their catalogs. Verify replacement layout and routing, stale input cancellation, failed reload recovery and unchanged world state. |
 | Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
 | Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
 | Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
