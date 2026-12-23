@@ -244,7 +244,7 @@ private:
     };
     void installPublicService(std::uint32_t now);
     void installPublicService(std::uint32_t now, PublicServiceLanding landing);
-    void installRemoteLinks();
+    void installRemoteLinks(const Links *previous = nullptr);
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
     struct CurrentRemotePage {};

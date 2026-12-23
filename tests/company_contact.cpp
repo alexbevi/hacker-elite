@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "desktop_input.h"
+#include "links_scenario.h"
 #include "resources/detail.h"
 #include "app/public_service_page.h"
 #include "debug/log.h"
@@ -40,6 +40,7 @@ struct Fixture {
         };
         if (name == "shared") preview("addressbook");
         if (name == "public-preview") preview("reception");
+        if (name == "directory-persist") preview("atlas");
         if (name == "directory-preview") preview("directory");
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
@@ -289,59 +290,11 @@ void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,
     }
     for(const auto name:{"directory-small","directory-persist","directory-custom","directory-direct","directory-bad"}) {
         Fixture f(root,data,base,font,name);Tour t(renderer,f);t.dial(address);t.key(SDLK_RETURN);t.advance(1100);
-        const auto before=f.record();const auto old=t.button("menuscreentext 0 2 "+std::string(address));t.click(old->id());
-        if(std::string_view(name)=="directory-bad") {
-            require(t.desktop->messages().visible() && t.desktop->buttons().get(old->id())==old && f.record()==before && !t.desktop->buttons().get("linksscreen_close"),
-                "Failed directory preflight retired public menu or changed world");continue;
-        }
-        require(t.button("linksscreen_maintitle")->caption=="InterNIC" &&
-            t.button("linksscreen_subtitle")->caption==(std::string_view(name)=="directory-custom"?"Selected directory é":"Search list") &&
-            t.desktop->buttons().get("linksscreen_iptitle") && !t.desktop->buttons().get("linksscreen_deletelink 0") &&
-            !t.desktop->buttons().get("linksscreen_showlink 0") && !f.game.remotePrincipal() && f.record()==before,
-            "Directory source lost headings, native controls or unauthenticated read-only entry");
-        const bool small=std::string_view(name)=="directory-small";
-        require(bool(t.desktop->buttons().get("linksscreen_filtertext"))!=small,"Directory filter threshold differs from native full list size");
-        if(!small) {
-            const auto visible=[&](std::string_view address) {
-                for(int i=0;i<33;++i)if(t.button("linksscreen_link "+std::to_string(i))->caption==address)return true;
-                return false;
-            };
-            require(visible("1.2.3.100") && visible("1.2.3.101") && visible("1.2.3.102") && visible(directorPhone) && !visible(adminPhone),
-                "Directory applied computer/running/private/display filters or included an unlisted phone");
-            for(unsigned i=0;i<24 && !visible("1.2.3.139");++i){t.click("scrolldown linksscreen_scroll");t.advance(1);}
-            require(visible("1.2.3.139"),"Directory scrollbar did not reach its captured final location");
-            require(t.button("linksscreen_filtertext")->bounds.w==460,"Directory filter did not leave room for Close");
-            t.click("linksscreen_filtertext");t.key(SDLK_ESCAPE);
-            SDL_Event text{};text.type=SDL_EVENT_TEXT_INPUT;text.text.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));text.text.text="fIXtuRE";
-            t.desktop->event(text,++t.now);t.click("linksscreen_filter");t.advance(1);
-        }
-        int row=-1;for(int i=0;i<33;++i)if(t.button("linksscreen_link "+std::to_string(i))->caption==Test::companyPublic)row=i;
-        require(row>=0,"Directory excluded a listed hidden public server or ignored case-insensitive name filtering");
-        const auto capture=[&](std::string_view suffix) {
-            std::array<Uint8,3> color{};
-            if(std::string_view(name)!="directory-persist")return color;
-            t.desktop->draw();
-            std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);check(bool(pixels));
-            Uint8 alpha;check(SDL_ReadSurfacePixel(pixels.get(),17,147+row*15,&color[0],&color[1],&color[2],&alpha));
-            check(SDL_SaveBMP(pixels.get(),path(root/("directory-"+std::string(suffix)+".bmp")).c_str()));return color;
-        };
-        const auto icon=capture("before-add");
-        if(std::string_view(name)=="directory-direct") {
-            t.click("linksscreen_link "+std::to_string(row));
-            for(unsigned n=0;n<18 && t.desktop->buttons().get("dialler.number");++n)t.advance(110);
-            require(f.game.state()->connected && f.game.state()->route==std::vector<std::string>{"127.0.0.1",Test::companyPublic} &&
-                std::ranges::find(f.game.state()->links,Test::companyPublic)==f.game.state()->links.end() && !f.game.remotePrincipal() &&
-                t.button("messagescreen_maintitle")->caption=="Fixture Company","Directory row dial lost direct routing or silently stored the link");continue;
-        }
-        t.click("linksscreen_addlink "+std::to_string(row));t.advance(1);
-        const auto stored=capture("after-add");
-        if(std::string_view(name)=="directory-persist")require(icon!=stored,"Saved directory link retained its rendered Add icon");
-        require(f.game.state()->links.front()==Test::companyPublic && f.game.state()->findHost(Test::companyPublic)->display==1 &&
-            f.game.state()->randomSeed==decodeSessionRecord(before,f.game.state()->profile,*f.shared->content).randomSeed,
-            "Directory Add lost saved discovery or consumed gameplay RNG");
-        t.click("linksscreen_close");require(bool(t.desktop->buttons().get("menuscreentext 0 2 "+std::string(address))),"Directory Close did not return to InterNIC menu");
+        Test::Scenario::DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), t.desktop.get(), t.now, {}};
+        Test::linksScenario(input, *f.shared, f.game, root, name, Test::companyPublic);
+        if (std::string_view(name) == "directory-direct" || std::string_view(name) == "directory-bad") continue;
         t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);
-        if(!small)f.game.save(*f.shared->sessions,*f.shared->content);
+        if (std::string_view(name) != "directory-small") f.game.save(*f.shared->sessions,*f.shared->content);
     }
     std::cout<<"InterNIC directory sources, filtering, native controls, discovery, direct dial, rollback and saved continuation passed\n";
 }

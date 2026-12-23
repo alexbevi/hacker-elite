@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move remote Links into Lua](ENGINE_PLAN.md#next-checkpoint).
-  Share browsing controls between InterNIC and ordinary companies.
+- [Move saved gateway Links actions into Lua](ENGINE_PLAN.md#next-checkpoint).
+  Retire the shared browser’s remaining C++ controller.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

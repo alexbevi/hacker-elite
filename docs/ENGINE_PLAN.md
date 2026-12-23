@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move remote Links into Lua.**
-Share the browser layout and actions for the
-[InterNIC directory](content/authentication.md#internic-directory) and
-[company locations](content/authentication.md#ordinary-target-interface).
-Keep their different filters, discovery rules and return destinations.
-Preserve the filter, focus and scroll position across F5. Check both callers,
-failed reload, Store and direct dial in Lua. Keep saved gateway Links working
-and verify the standalone engine.
+**Route saved gateway Links through the pack entry.**
+Use the [shared layout](content/authentication.md#links-browser) for
+[saved bookmarks](content/tutorial.md#l2b-link-permission-and-c-links-view).
+Move delete, display cycling and dialing into Lua with focused Lua journeys
+for expired hosts, permission denial, filter refresh and F5. Preserve both
+remote browsers. Replace the Links-specific layout adapter and controller
+with shared list and input primitives, then verify the standalone engine.
 
 ## Delivery order
 

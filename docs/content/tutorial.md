@@ -288,9 +288,10 @@ cannot change links. Save-generation changes alone do not invalidate the session
 revision. Commit does not re-run Lua or remove a world host. Candidates are
 transient C++ values, not serialized objects or a new Lua userdata API.
 
-Links owns literal ASCII-folded name matching, filtering, full/filtered order,
-row and thumb offsets, scrolling, editing/IME, display cycling, connect intents
-and dialogs in C++. Links prepares captions and tooltips before changing the
+The [Lua layout](authentication.md#links-browser) selects the display-name
+filter and supplies row geometry, headings and controls. C++ still owns
+saved-list ordering, row and thumb offsets, scrolling, editing/IME, display
+cycling, connection requests and dialogs. Links prepares captions and tooltips before changing the
 world. For display changes, `GameSession::setHostDisplay` checks the revision,
 host address and previous mode before updating the host. The view then updates
 its row and control tooltip. Denial and failed preparation preserve live links

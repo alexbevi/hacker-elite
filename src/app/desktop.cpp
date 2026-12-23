@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "app/game_entry.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
@@ -1994,32 +1995,59 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-void Desktop::installRemoteLinks() {
+void Desktop::installRemoteLinks(const Links *previous) {
     prepareNavigationPublication();
     const auto *menu = _remotePage.get<RemoteView>();
     auto *service = publicService();
-    const bool directory = service && service->kind() == PublicServiceKind::InterNic &&
-        !service->isWelcome() && !service->isAdministration();
-    const bool company = menu && menu->destination() == RemoteRoute{RemoteMenu::Main} &&
-        destination() == Destination::CompanyInternal;
-    if (!live() || (!directory && !company))
-        throw std::logic_error("Remote Links publication requires the InterNIC or company Internal Services menu");
-    auto removed=_remotePage.registrations();
-    const auto animation=_expandedActive?_expanded->animation():_map->animation();
+    const bool directory = previous ? previous->source() == Links::Source::Directory :
+        service && service->kind() == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration();
+    const bool company = previous ? previous->source() == Links::Source::Company :
+        menu && menu->destination() == RemoteRoute{RemoteMenu::Main} && destination() == Destination::CompanyInternal;
+    if (!live() || (!directory && !company) || (previous && previous != linksPage()))
+        throw std::logic_error("Remote Links requires its current menu or browser");
+
+    const std::string operation = directory ? "internic.directory" : "links.list";
+    auto &accepted = _viewSources[operation];
+    auto candidate = previous ? reloadViews() : nullptr;
+    const auto *views = candidate ? candidate.get() : accepted.get();
+    GameEntry::Form form(views ? *views : *_shared->content, operation, "links", "Remote Links");
+    Links::Browser browser{form.content, form.target, form.page, form.observation,
+        [form = std::move(form)](std::string role, bool stored) -> std::string {
+            const auto result = form.dispatch({"action", std::move(role)}, stored);
+            if (!result.command) return {};
+            if (!result.command->argument.empty()) throw std::runtime_error("Unexpected Links command argument");
+            return result.command->name;
+        }};
+
+    const bool focus = previous && previous->filterFocused();
+    auto removed = _remotePage.registrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
-        const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
     }
-    ButtonManager::Replacement replacement(_buttons,removed);
-    if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
-    auto next=std::make_unique<Links>(*_renderer,_shared->assets->theme,_shared->data,*_shared->content,_shared->locale,
-        _shared->assets->fonts,_buttons,_messages,*_session,*_session->state(),*_shared->resources,768,_shared->localized,
-        ScriptCancellation{},directory ? Links::Source::Directory : Links::Source::Company);
-    auto view=std::make_unique<LinksView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);view->draw(*next);
-    if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
+        _shared->locale, _shared->assets->fonts, _buttons, _messages, *_session, *_session->state(),
+        *_shared->resources, 768, _shared->localized, ScriptCancellation{},
+        directory ? Links::Source::Directory : Links::Source::Company, std::move(browser), previous);
+    auto view = std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *next);
+    view->draw(*next);
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
     _expandedActive = false;
     clearRemote();
-    _remotePage.install(LinksPage{std::move(next), std::move(view)}).start();
+    auto &links = _remotePage.install(LinksPage{std::move(next), std::move(view)});
+    links.start();
     replacement.commit();
+    if (focus) links.focusFilter();
+    if (candidate) accepted = std::move(candidate);
 }
 const SessionAuthentication *Desktop::MenuLogin::grant() const {
     if (const auto *finish = std::get_if<PendingHighSecurityChange>(&source))
@@ -2443,6 +2471,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     try {
         if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
+        } else if (auto *links = linksPage(); links && links->source() != Links::Source::Saved) {
+            installRemoteLinks(links);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
             reload(*password, password->routeName());
         } else if (auto *service = publicService(); service && !service->routeName().empty()) {
@@ -4026,6 +4056,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = files->observation();
     } else if (const auto *console = _remotePage.get<ConsolePage>()) {
         page = console->observation();
+    } else if (const auto *links = linksPage()) {
+        page = links->observation();
     } else if (const auto *view = _remotePage.get<RemoteView>()) {
         page = view->observation();
     } else if (const auto *password = _remotePage.get<PasswordScreenPage>()) {

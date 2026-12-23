@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "record_scenario.h"
+#include "links_scenario.h"
 #include "game/company_world.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -54,7 +55,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             scenario == "host-pages-custom" || scenario == "admin-toggle-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (scenario == "host-pages")
-            args.insert(args.end(), {"--pack", utf8(root / "ledger"), "--dev-pack", utf8(base)});
+            args.insert(args.end(), {"--pack", utf8(root / "ledger"), "--pack", utf8(root / "atlas"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args) argv.push_back(arg.data());
         auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
@@ -296,59 +297,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             continue;
         }
         const auto filesRow = "menuscreentext 0 2 " + std::string(target);
-        const auto linksRow = "menuscreentext 2 6 " + std::string(target);
         if (scenario == "reader") {
             click("menuscreentext 3 7 " + std::string(target));
             require(!desktop->messages().visible(), "Ordinary reader's disabled Admin row retained callbacks");
         }
         if (scenario.starts_with("host-pages")) {
-            const auto principal = *session.remotePrincipal();
-            const auto route = session.state()->route;
             Test::Scenario::DesktopInput input{renderer.get(), window.get(), desktop.get(), now, {}};
             const auto speed = session.state()->speed;
             session.state()->speed = 0;
             Test::recordScenario(input, *shared, session, root, scenario);
             session.state()->speed = speed;
-            const auto beforeLinks = *session.state();
-            click(linksRow);
-            require(button("linksscreen_maintitle")->caption == "Example {Labs}" &&
-                    button("linksscreen_subtitle")->caption == "Links" && button("linksscreen_comptitle")->caption == "Location name" &&
-                    !desktop->buttons().get("linksscreen_deletelink 0") && !desktop->buttons().get("linksscreen_showlink 0"),
-                "Company Links lost its title, headings or remote row controls");
-            require(session.state()->sameWorld(beforeLinks), "Company Links opening changed the saved world or route");
-            std::optional<unsigned> publicRow;
-            bool foundInternal = false;
-            for (unsigned row = 0; row < 33; ++row) {
-                const auto &address = button("linksscreen_link " + std::to_string(row))->caption;
-                if (address.empty()) break;
-                require(address != "192.1.1.2" && address != "192.2.1.2", "Company Links included another company's locations");
-                if (address == target) foundInternal = true;
-                if (address == relay) publicRow = row;
-            }
-            require(publicRow && foundInternal, "Company Links excluded its unlisted public host or current Internal Services host");
-            const auto addLink = "linksscreen_addlink " + std::to_string(*publicRow);
-            if (scenario == "host-pages") {
-                click(addLink);
-                require(session.state()->links.front() == relay && session.state()->findHost(relay)->display == 1 &&
-                        session.state()->route == route && session.remotePrincipal() && *session.remotePrincipal() == principal,
-                    "Company Links Add did not discover the selected location in place");
-                const auto added = session.state()->links;
-                click(addLink);
-                require(session.state()->links == added, "Company Links added a duplicate");
-            }
-            const auto storedLinks = session.state()->links;
-            click("linksscreen_close");
-            advance(1000);
-            require(button("menuscreen_subtitle")->caption == "Internal Services Main Menu" && session.remotePrincipal() &&
-                    *session.remotePrincipal() == principal && session.state()->route == route,
-                "Company Links Close lost its authenticated menu");
-            click(linksRow);
-            click("linksscreen_link " + std::to_string(*publicRow));
-            for (int i = 0; i < 15 && desktop->buttons().get("dialler.number"); ++i) advance(110);
-            advance(1000);
-            require(session.state()->route == std::vector<std::string>{"127.0.0.1", relay} &&
-                    session.state()->connected && !session.remotePrincipal() && session.state()->links == storedLinks &&
-                    !desktop->takeError(), "Company Links dial retained the old grant/route or changed stored links");
+            Test::linksScenario(input, *shared, session, root, scenario, relay);
             continue;
         }
         click(filesRow);

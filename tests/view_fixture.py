@@ -7,6 +7,15 @@ import shutil
 from catalog_fixture import write_json
 
 
+def links_scenario(root):
+    reload_fixture(root, "atlas", routing=True)
+    pack = root / "atlas"
+    compact = json.loads((pack / "replacement.json").read_text())
+    compact["views"]["atlas"]["script"] = "src/ui/screens/compact.lua"
+    write_json(pack / "compact.json", compact)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/remote_links.lua", root / "remote_links.lua")
+
+
 def record_scenario(root):
     reload_fixture(root, "ledger", routing=True)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/host_records.lua", root / "host_records.lua")

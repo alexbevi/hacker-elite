@@ -10,13 +10,14 @@ from public_service_entry import prepare
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import links_scenario, reload_fixture
 
 if __name__ == '__main__':
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
     with tempfile.TemporaryDirectory(prefix='hacker élite contacts ') as temporary:
         root = Path(temporary); prepare(root, base)
+        links_scenario(root)
         reload_fixture(root, "addressbook", routing=True)
         pack = root / "addressbook"
         invalid = json.loads((pack / "routing.json").read_text())

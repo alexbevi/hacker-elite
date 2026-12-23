@@ -1616,15 +1616,48 @@ approach locked, follows the alternate route, and uses Disable to reopen the
 original approach on the same connection. The replay leaves the saved profile
 and lock state on disk intact.
 
+### Links browser
+
+The [game entry](runtime.md#game-entry) requests the `links` collection for
+`internic.directory` and `links.list`. The selected
+[Links view](../../packs/hacker-elite/src/ui/screens/links.lua) returns a page
+from `open()`. Its `compose(page, source, height)` returns that page after
+declaring the layout. Sources are `directory`, `company` and `saved`.
+[Gateway Links](tutorial.md#l2b-link-permission-and-c-links-view) uses the
+same view directly for layout. A replacement of `hacker-elite:links` must
+support all three sources. Replace a route in the entry to change just one.
+
+- `host.rows(capacity, pitch, addressX, nameX, filter)` sets the visible
+  count, row spacing and text offsets within the link rectangle. The adapter
+  scans the captured list using `display-contains` or `canonical-prefix`.
+  Both fold ASCII case. Display names use the selected session catalog.
+- `host.box(role, x, y, width, height, key, tip)` declares each rectangle
+  once. Supply `title`, `subtitle`, `address`, `name`, `corner`, `scroll`,
+  `filter`, `input`, `link`, `action` and either `close` for remote pages or
+  `display` for saved links. The row roles (`link`, `action` and
+  `display`) repeat by pitch. Icon keys name TIFF stems under `graphics/`.
+  Text and tooltip keys accept qualified catalog IDs or default to
+  `hacker-elite`. Company titles receive the named `company` argument.
+- Remote `handle(page, action, stored)` receives the entry's mapped action
+  and whether the row is saved. The default maps `link` to `dial`, `action`
+  to `store` for missing links, and `filter` and `close` to themselves.
+  Commands have empty arguments. The host binds the clicked row to the
+  captured address and rechecks the session before publication.
+
+F5 rebuilds the active remote route with its captured list, applied filter,
+editable draft, focus and separately clamped row and thumb offsets. A failed
+preview keeps the old controls and selection. A successful one retires their
+callbacks. The [Lua journeys](../../tests/lua/scenarios/remote_links.lua)
+exercise both callers and an independent two-row company layout.
+
 ### InterNIC directory
 
 [Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search
 and Source::Saved for gateway Links. The directory captures listed SessionHosts
 in canonical cohort order. Listed is independent of displayed, running, private,
 saved-link and canonical-computer facts. The native VLocation index order remains
-an explicit standalone adaptation. Selected world content owns those facts;
-C++ owns enumeration for the view, name filtering, scrolling, Add and dialing.
-The directory adds no Lua behavior, VM binding, saved field or RNG draw.
+an explicit standalone adaptation. The [Links browser](#links-browser)
+selects the display-name filter. Opening it consumes no RNG and adds no saved field.
 
 The directory shares gateway row geometry, alternating backgrounds, hover borders
 and case-insensitive ASCII name substring filtering. Headers always appear;
@@ -1827,7 +1860,7 @@ disconnect preserve the existing grant/route/cancellation checks. Missing banks
 or failed text/renderer preparation retain the preceding page and world state.
 
 View records opens the [company record browser](records.md#company-host-records).
-View links uses the shared [Links controller](../../src/ui/links.h) under the
+View links uses the shared [Links browser](#links-browser) under the
 selected `links.list` permission. It captures canonical computers whose raw
 location names start with the connected company name, using case-insensitive
 matching independently of listed or saved status. Any Filter input narrows

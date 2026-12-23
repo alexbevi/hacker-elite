@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/game_session.h"
+#include "game/tutorial_progression.h"
 #include "resources/resources.h"
 #include "ui/button_background.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
+#include <functional>
 
 namespace HackerElite {
 struct LinkRequest {
@@ -14,10 +16,17 @@ struct LinkRequest {
 class Links {
 public:
     enum class Source { Saved, Directory, Company };
+    struct Browser {
+        const ContentSet &views;
+        std::string target, page;
+        TutorialRemotePage observation;
+        std::function<std::string(std::string, bool)> command;
+    };
     Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
           std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages, GameSession &session,
           const SessionState &initial, const Resources &resources, int screenHeight, bool forceLocalized = false,
-          ScriptCancellation cancellation = {}, Source source = Source::Saved);
+          ScriptCancellation cancellation = {}, Source source = Source::Saved,
+          std::optional<Browser> browser = {}, const Links *previous = nullptr);
     ~Links();
     Links(const Links &) = delete;
     Links &operator=(const Links &) = delete;
@@ -30,6 +39,9 @@ public:
     bool accepts(const LinkRequest &request) const;
     bool takeCloseRequest();
     Source source() const;
+    TutorialRemotePage observation() const;
+    bool filterFocused() const;
+    void focusFilter();
     std::optional<std::string> takeError();
     void cancel();
 

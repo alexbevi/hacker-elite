@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import record_scenario, entry_fixture, reload_fixture
+from view_fixture import links_scenario, record_scenario, entry_fixture, reload_fixture
 
 
 def variants(root, base):
@@ -115,6 +115,7 @@ if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite ordinary target ") as directory:
         root = Path(directory)
+        links_scenario(root)
         record_scenario(root)
         fixtures(root, base)
         variants(root, base)

@@ -54,7 +54,10 @@ local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigat
 
 local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 
+local links = form("hacker-elite:links", "none", "links")
 local routes = {
+    ["internic.directory"] = links,
+    ["links.list"] = links,
     ["records.read"] = {
         view = "hacker-elite:host-records",
         snapshot = "record",
