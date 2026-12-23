@@ -988,9 +988,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installStockQuotes();
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
         installBoard();
-    else if (operation == RemoteOperation::ExchangeGateway &&
-             destination() == Destination::InternalServices)
-        installGateways();
     else if (operation == RemoteOperation::ListFiles &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() ||
@@ -1091,9 +1088,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     case Academic:
     case SocialSecurity:
         current = connected() && _remotePage.get<PersonRecordPage>() && destination() == (action == Academic ? Destination::Academic : Destination::SocialSecurity);
-        break;
-    case GatewayCatalogue:
-        current = internalPage(_remotePage.get<GatewayCataloguePage>());
         break;
     case View: {
         const auto *view = _remotePage.get<RemoteView>();
@@ -1812,7 +1806,7 @@ std::optional<Desktop::PublicServiceNavigation> Desktop::ActiveRemotePage::takeS
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
 bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
     return get<RemoteView>() ||
-           get<GatewayCataloguePage>() || get<MissionBoardPage>() || get<MissionContactPage>();
+           get<MissionBoardPage>() || get<MissionContactPage>();
 }
 bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
     return get<HighSecurityPage>() || get<VoiceAnalysisPage>() || get<CompanyContactPage>() ||
@@ -2532,11 +2526,16 @@ bool Desktop::installRemoteView(RemoteOperation operation, bool reload) {
         return false;
     }
 
-    RemoteCheckout checkout{*_shared->content,
+    RemoteCheckout checkout{*_shared->content, _gatewayDefinitions,
         [this](SessionSoftwarePurchase &purchase) { publishSoftwarePurchase(purchase); },
         [this](SessionHardwarePurchase &purchase) {
             auto notifications = prepareWorldPresentation(purchase.state());
             _session->commitHardwarePurchase(purchase, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        },
+        [this](SessionGatewayPurchase &purchase) {
+            auto notifications = prepareWorldPresentation(purchase.state());
+            _session->commitGatewayPurchase(purchase, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
         }};
     publishView<RemoteView>(content, operation, std::move(route), reload ? _remotePage.get<RemoteView>() : nullptr,
@@ -2576,7 +2575,6 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     };
     try {
         if (const auto *view = _remotePage.get<RemoteView>()) installRemoteView(view->operation(), true);
-        else if (_remotePage.get<GatewayCataloguePage>()) installGateways(true);
         else if (_remotePage.get<MissionBoardPage>()) installBoard(true);
         else if (auto *contact = _remotePage.get<MissionContactPage>()) {
             auto &accepted = _viewSources[MissionContactPage::target];
@@ -2627,15 +2625,6 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     return true;
 }
 
-void Desktop::installGateways(bool reload) {
-    if (_gatewayDefinitions.entries().empty()) _gatewayDefinitions.load(*_shared->resources);
-    installView<GatewayCataloguePage>(reload, *_shared->content, _gatewayDefinitions,
-        [this](SessionGatewayPurchase &purchase) {
-            auto notifications = prepareWorldPresentation(purchase.state());
-            _session->commitGatewayPurchase(purchase, *_shared->content);
-            if (notifications) _notifications->publishChange(*notifications);
-        });
-}
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(PublicNavigation page, std::uint32_t now) {
     auto next = std::make_unique<PublicPage>();
     const auto &shared = *_shared;
@@ -3324,7 +3313,6 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
             _buttons.resetInteraction();
         }
     }
-    consumeMenuRequest<GatewayCataloguePage>(RemoteMenuReturn::GatewayCatalogue, "desktop.gateway-catalogue", _gatewayCatalogueFailure, now);
     if (auto command = _remotePage.take(&RemoteView::takeCommand)) {
         try {
             publishMail(*command);
@@ -4049,7 +4037,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
                       : _clockFailure ? "desktop.clock.failed"
                       : diagnostic ? _taskDiagnostic->body
                       : (_taskFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _viewFailure ||
-                         _mailFailure || _gatewayCatalogueFailure)
+                         _mailFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
     if (!key)
@@ -4071,8 +4059,6 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_consoleFailure) _consoleFailure = false;
     else if (_boardFailure) _boardFailure = false;
     else if (_viewFailure) _viewFailure = false;
-    else if (_gatewayCatalogueFailure)
-        _gatewayCatalogueFailure = false;
     else if (_mailFailure)
         _mailFailure = false;
     else _taskFailure = false;
@@ -4215,8 +4201,6 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = TutorialRemotePage::MissionBoard;
     } else if (const auto *view = _remotePage.get<RemoteView>()) {
         page = view->observation();
-    } else if (_remotePage.get<GatewayCataloguePage>()) {
-        page = TutorialRemotePage::GatewayCatalogue;
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>() ||

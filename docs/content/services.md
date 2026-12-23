@@ -505,9 +505,13 @@ The [Lua screen](../../packs/hacker-elite/src/ui/screens/gateway_catalogue.lua)
 owns the layout, navigation, text, reveal times and confirmation flow for
 Internal Services → Gateway upgrades. Replace `hacker-elite:gateway-catalogue`
 through the [view API](runtime.md#presentation-views). The
-[adapter](../../src/app/gateway_catalogue_page.cpp) checks the connection,
-principal, access epoch, session revision and registration. It uses the
-session's selected catalogue and exchange rules across view reloads.
+[game entry](runtime.md#game-entry) maps both the list and confirmation
+form to the `gateway-catalogue` tutorial observation. The
+[remote view](../../src/app/remote_view.cpp) checks the connection,
+principal, access epoch, session revision and registration. It keeps the
+original list controls while the form is open and restores them on Cancel.
+The [offer adapter](../../src/app/gateway_offers.cpp) uses the session's
+selected catalogue and exchange rules across view reloads.
 
 `handle(state, action, running, value, count, selected, offset, quote, balance, mode)`
 receives a one-based slot or a zero-based scrollbar position. The selected
@@ -545,9 +549,11 @@ preview retains the confirmation and leaves the world unchanged.
 ### Gateway exchanges
 
 Upgrade opens a separate confirmation for an affordable selection. The displayed
-quote is bound to the definition and rechecked on Proceed. Cancel returns to
-the catalogue with the selection intact. If an order is already scheduled,
-the page identifies it and offers Cancel without another Proceed. The balance
+quote is bound to the definition and rechecked on Proceed. A change to the
+installed gateway's name or saved definition refreshes the trade-in prices
+when the list returns. Cancel preserves the selected offer and scroll position.
+If an order is already scheduled, the page identifies it and offers Cancel
+without another Proceed. The balance
 check uses the selected Player balance when linked accounts are captured.
 The signed charge posts against the current account. Negative quotes credit it.
 
@@ -591,8 +597,8 @@ There is no saved chapter or VM state.
 Default Lua owns 28 narrated entries and the final menu return, inherited Next/
 latch values and all objective predicates from
 [the native contract](../evidence/tutorial-chapter-three.md). Existing invocation
-snapshots gain five semantic page tags. The game entry maps committed Help roles
-to tags independently of translations. For native
+snapshots gain five semantic page tags. The game entry maps Help and Gateway
+Catalogue roles to tags independently of translations. For native
 ComputerScreen type 33, Lua accepts main-menu, help-root or help-menu at Internal
 Services. The exact Help/ gate accepts only help-root; the exact Internal
 Services Main Menu gate accepts only main-menu. Mission-board and gateway-

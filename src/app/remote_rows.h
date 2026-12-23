@@ -28,14 +28,27 @@ private:
     static ViewList::Model rankingsModel(const AgentRankings &standings);
 };
 
+class RemotePanels {
+public:
+    enum class Panel { List, Form };
+    using Render = std::function<void(ViewList &)>;
+    virtual ViewList &show(Panel panel, const Render &render) = 0;
+
+protected:
+    ~RemotePanels() = default;
+};
+
 class RemoteRows {
 public:
     enum class Update { None, Refresh, Redraw };
     static std::unique_ptr<RemoteRows> open(std::string_view collection, RemoteOperation operation, GameSession &session,
-                                            const ViewSource &view, const std::string &target,
+                                            ViewSource &view, const std::string &target, RemotePanels &panels,
                                             std::optional<RemoteCheckout> checkout, SoundCommandQueue &sounds);
     virtual ~RemoteRows() = default;
     virtual bool stopsOnError() const { return false; }
+    virtual bool suspended() const { return false; }
+    virtual void rejectUpdate() {}
+    virtual bool tracksHover() const { return selector(); }
     virtual bool selector() const { return false; }
     virtual std::unique_ptr<RemoteRows> browse(const std::string &) const {
         throw std::runtime_error("Collection has no categories");
@@ -47,6 +60,8 @@ public:
     virtual void rejectRefresh(const ViewList &) {}
 
 private:
+    static std::unique_ptr<RemoteRows> gatewayOffers(GameSession &session, ViewSource &view, const std::string &target,
+                                                     RemotePanels &panels, RemoteCheckout checkout);
     static std::unique_ptr<RemoteRows> hardwareRows(GameSession &session, RemoteCheckout checkout);
     static std::unique_ptr<RemoteRows> softwareOffers(GameSession &session, const ViewSource &view,
                                                       const std::string &target, RemoteCheckout checkout,

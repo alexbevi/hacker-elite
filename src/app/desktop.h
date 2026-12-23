@@ -61,7 +61,7 @@
 #include "app/console_page.h"
 #include "app/mission_board_page.h"
 #include "app/mission_contact_page.h"
-#include "app/gateway_catalogue_page.h"
+#include "resources/gateway_definitions.h"
 #include "app/remote_view.h"
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
@@ -170,7 +170,7 @@ private:
     enum class RemotePageRequest { UserId, MainMenu };
     enum class RemoteMenuReturn {
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
-        GatewayCatalogue, View, MissionBoard
+        View, MissionBoard
     };
     using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
@@ -298,7 +298,6 @@ private:
     template <typename Page, typename... Args>
     void installView(bool reload = false, Args &&...args);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
-    void installGateways(bool reload = false);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});
@@ -469,7 +468,7 @@ private:
         static const Page *pageTarget(const Page &page) { return &page; }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
-                     std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
+                     std::unique_ptr<MissionBoardPage>,
                      std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
                      std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
@@ -512,8 +511,7 @@ private:
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
     bool _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _viewFailure = false, _mailFailure = false,
-         _gatewayCatalogueFailure = false;
+         _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _viewFailure = false, _mailFailure = false;
     bool _securityFailureReported = false;
     QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;

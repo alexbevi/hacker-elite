@@ -14,8 +14,10 @@
 namespace HackerElite {
 struct RemoteCheckout {
     const ContentSet &rules;
+    GatewayDefinitions &gateways;
     std::function<void(SessionSoftwarePurchase &)> software;
     std::function<void(SessionHardwarePurchase &)> hardware;
+    std::function<void(SessionGatewayPurchase &)> gateway;
 };
 
 class RemoteView final : public RemotePageInput {

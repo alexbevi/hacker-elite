@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the Gateway Catalogue to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve selection on cancellation and recheck the quote before purchase.
+- [Move the mission board to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve mission selection across refreshes, acceptance and contact.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

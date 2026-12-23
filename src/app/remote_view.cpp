@@ -9,14 +9,14 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view entry = "hacker-elite:entry";
 } // namespace
-struct RemoteView::State {
+struct RemoteView::State final : RemotePanels {
     SDL_Renderer *renderer;
     ViewSource shared;
     GameSession *session;
     ButtonManager *buttons;
     MessageBox *messages;
     std::weak_ptr<State> self;
-    std::shared_ptr<ViewList> frame, selectorFrame;
+    std::shared_ptr<ViewList> frame, rootFrame;
     SoundCommandQueue sounds;
     std::optional<RemoteSnapshot> snapshot;
     std::string page;
@@ -58,7 +58,7 @@ struct RemoteView::State {
         if (wantsSnapshot)
             snapshot.emplace(view.snapshot, operation, game, previous ? &previous->snapshot.value() : nullptr);
         if (!view.collection.empty())
-            rows = RemoteRows::open(view.collection, operation, game, shared, target, std::move(purchases), sounds);
+            rows = RemoteRows::open(view.collection, operation, game, shared, target, *this, std::move(purchases), sounds);
     }
     void failure(const std::exception &why) {
         error = why.what();
@@ -117,29 +117,38 @@ struct RemoteView::State {
             }, trackHover ? hover(token) : Button::Callback{});
     }
 
-    void browse(const std::string &category) {
-        auto nextRows = rows->browse(category);
-        auto state = initial();
-        const auto tag = observe(nextRows->selector() ? "selector" : "list");
+    using Interaction = ButtonManager::Replacement::Interaction;
+
+    void replacePanel(const std::string &role, bool restore, Interaction interaction, const Render &render) {
+        const auto tag = observe(role);
         ButtonManager::Replacement replacement(*buttons, frame->registrations());
-        std::shared_ptr<ViewList> next;
-        std::uint64_t token = 0;
-        if (nextRows->selector()) {
-            if (!selectorFrame) throw std::runtime_error("Missing category selector");
-            next = selectorFrame;
-            replacement.attach(next->registrations());
-        } else {
-            token = nextToken();
-            next = makeList(token, true);
-            nextRows->compose(*next, state, route.back(), now, nullptr);
-        }
-        next->draw();
+        const auto token = restore ? 0 : nextToken();
+        auto next = restore ? rootFrame : makeList(token, true);
+        if (restore) replacement.attach(next->registrations());
+        render(*next);
         frame = std::move(next);
-        rows = std::move(nextRows);
-        page = std::move(state);
         generation = token;
         observation = tag;
-        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        replacement.commit(interaction);
+    }
+
+    ViewList &show(Panel panel, const Render &render) override {
+        const bool restore = panel == Panel::List;
+        if (restore == (frame == rootFrame)) throw std::logic_error("Invalid form transition");
+        replacePanel(restore ? "list" : "form", restore, Interaction::Reset, render);
+        return *frame;
+    }
+
+    void browse(const std::string &category) {
+        auto next = rows->browse(category);
+        auto state = initial();
+        const bool restore = next->selector();
+        replacePanel(restore ? "selector" : "list", restore, Interaction::Retain, [&](ViewList &list) {
+            if (!restore) next->compose(list, state, route.back(), now, nullptr);
+            list.draw();
+        });
+        rows = std::move(next);
+        page = std::move(state);
     }
 
     void prepare(std::string nextPage, const ViewCommand *command = nullptr) {
@@ -148,10 +157,10 @@ struct RemoteView::State {
         if (rows && command && command->name == "browse") return browse(command->argument);
         if (rows || snapshot) {
             if (!frame) {
-                const bool selector = rows && rows->selector();
-                observation = observe(snapshot ? "form" : (selector ? "selector" : "list"));
-                frame = makeList(0, snapshot || selector);
-                if (selector) selectorFrame = frame;
+                if (snapshot) observation = observe("form");
+                else observation = observe(rows->selector() ? "selector" : "list");
+                frame = makeList(0, snapshot || rows->tracksHover());
+                rootFrame = frame;
             }
             if (snapshot) frame->compose(nextPage, route.back(), snapshot->model(shared), now);
             else rows->compose(*frame, nextPage, route.back(), now, command);
@@ -259,7 +268,7 @@ bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
 void RemoteView::update(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
-    if (!s.started || !s.current() || s.failed) return;
+    if (!s.started || !s.current() || s.failed || (s.rows && s.rows->suspended())) return;
     try {
         s.frame->update(now);
         if (!s.rows) return;
@@ -275,6 +284,7 @@ void RemoteView::update(std::uint32_t now) {
             break;
         }
     } catch (const std::exception &why) {
+        if (s.rows) s.rows->rejectUpdate();
         s.failure(why);
     }
 }
@@ -282,6 +292,7 @@ void RemoteView::draw() {
     if (_state->current()) _state->frame->draw();
 }
 bool RemoteView::animating() const {
+    if (_state->rows && _state->rows->suspended()) return false;
     return !_state->failed && _state->current() && _state->frame->animating();
 }
 RemoteOperation RemoteView::operation() const { return _state->operation; }

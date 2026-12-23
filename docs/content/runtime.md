@@ -218,30 +218,30 @@ This creates the replaceable view `<pack-id>:entry`. It supports the same
 private imports and path checks as other views. Declaring a second view
 named `entry` in that pack is an error.
 
-The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help, News,
-the Hardware and Software Markets, Agent Rankings and the campaign version
-report inside Desktop. It uses the [standalone calls](../../src/engine/view.h)
-with an operation as context. Desktop supplies the canvas, the session
-and a key repeat flag.
+The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
+[standalone calls](../../src/engine/view.h) with an operation as context.
+Desktop supplies the canvas, the session and a key repeat flag.
 
-- After the main menu authorizes an Internal Services operation,
-  `open(operation)` returns a qualified view target. An empty string leaves
-  the operation to the existing menu handler. An invalid target or failed
-  provider aborts navigation. Before returning a nonempty target, the entry can request
-  one data source for the authorized operation. For a live [list](#list-views),
-  [News](services.md#internal-services-news-reader) calls
-  `host.collection("news")` on `news.read`. The
-  [Hardware Market](services.md#hardware-market-view) calls
-  `host.collection("hardware")` on `hardware.purchase` and the
-  [Software Market](software.md#software-market-view) calls
-  `host.collection("software")` on `software.purchase`.
-  For a [form](#sheets-and-forms),
-  [Agent Rankings](services.md#agent-rankings) requests
-  `host.snapshot("rankings")` on `rankings.read` and the
-  [version report](services.md#campaign-program-version-report) requests
-  `host.snapshot("campaign.versions")` on `campaign.versions.read`.
-  F5 keeps the rows captured on entry, rejects a change of snapshot source
-  and never repeats entry effects. Closing the view releases the snapshot.
+After the main menu authorizes an Internal Services operation,
+`open(operation)` returns a qualified view target. An empty string leaves
+the operation to the existing menu handler. An invalid target or failed
+provider aborts navigation. Before returning a nonempty target, the entry
+can request one data source for the authorized operation.
+
+| Operation | Screen | Data request |
+| --- | --- | --- |
+| `help.read` | [Help](services.md#internal-services-help) | None |
+| `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |
+| `hardware.purchase` | [Hardware Market](services.md#hardware-market-view) | `host.collection("hardware")` |
+| `software.purchase` | [Software Market](software.md#software-market-view) | `host.collection("software")` |
+| `gateway.exchange` | [Gateway Catalogue](services.md#gateway-catalogue-presentation) | `host.collection("gateways")` |
+| `rankings.read` | [Agent Rankings](services.md#agent-rankings) | `host.snapshot("rankings")` |
+| `campaign.versions.read` | [Version report](services.md#campaign-program-version-report) | `host.snapshot("campaign.versions")` |
+
+Collections supply live rows. For snapshots, F5 keeps the rows captured
+on entry, rejects a change of source and never repeats entry effects.
+Closing the view releases the snapshot.
+
 - `handle(operation, kind, key, x, y, repeated)` maps a bound control
   (`action`) or SDL key name (`key`) to the selected view's action. Coordinates
   are zero. Only repeated keydowns set `repeated` to true. Row clicks and

@@ -185,14 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the [Gateway Catalogue](content/services.md#gateway-catalogue-presentation)
-to the [game entry](content/runtime.md#game-entry).** Use the shared remote
-view for the catalogue, confirmation and pending order notice. Preserve
-selection and scroll position on cancellation. Recheck the reviewed quote
-before purchase and keep the accepted view on failure. Remove the dedicated
-[controller](../src/app/gateway_catalogue_page.cpp) and Desktop route.
-Verify [confirmation, checkout and F5](../tests/gateway_catalogue_page.cpp),
-both markets, Lua cases and the [standalone engine](TESTING.md#standalone-pack-engine).
+**Move the [mission board](content/missions.md#mission-board-presentation)
+to the [game entry](content/runtime.md#game-entry).** Keep selection by
+mission ID across live updates, protect hidden offer details and publish
+acceptance with the world change. Preserve the handoff to Contact and
+the return to the same host. Remove the dedicated
+[controller](../src/app/mission_board_page.cpp) and Desktop route.
+Verify [refresh, acceptance, contact and F5](../tests/mission_board_page.cpp),
+the Gateway Catalogue, Lua cases and the [standalone engine](TESTING.md#standalone-pack-engine).
 
 ## Delivery order
 

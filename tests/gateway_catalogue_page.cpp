@@ -319,12 +319,22 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             continue;
         }
         if (test == "scroll") {
+            session.state()->account.balance = 200000;
+            advance(1);
             const auto details = button("changegateway_text")->caption;
             click("scrolldown changegatewayscroll");
             click("scrolldown changegatewayscroll");
             require(button("changegateway_title 0")->caption.find("MEMORY") != std::string::npos &&
                         button("changegateway_text")->caption == details,
                     "Scroll changed details or ignored offset");
+            const auto row = button("changegateway_title 0");
+            const auto scrolled = snapshot();
+            click("changegateway_buy");
+            require(button("changegateway_close")->caption == "Cancel", "Scrolled selection did not open review");
+            click("changegateway_close");
+            require(desktop.buttons().contains(row) && row->caption.find("MEMORY") != std::string::npos &&
+                        button("changegateway_text")->caption == details && snapshot() == scrolled,
+                    "Cancel lost the scrolled catalogue, selected details or world state");
             click("changegateway_close");
             advance(1500);
             click(menu->id());
@@ -426,6 +436,32 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         click("changegateway_close");
         require(button("changegateway_buy")->caption == "Upgrade" && snapshot() == orderBase,
                 "Cancel changed the order or failed to return to the catalogue");
+        if (reload) {
+            click("changegateway_buy");
+            GatewayDefinitions definitions;
+            definitions.load(*shared->resources);
+            auto &gateway = session.state()->gateway;
+            const auto *installed = gateway.resolveDefinition(definitions);
+            require(installed, "Missing installed gateway for quote check");
+            gateway.snapshot = *installed;
+            gateway.snapshot->cost += 1000;
+            gateway.definitionValue = gateway.snapshot->cost;
+            const auto repriced = snapshot();
+            click("changegateway_buy");
+            require(desktop.messages().visible() && button("changegateway_buy")->caption == "Upgrade" &&
+                        snapshot() == repriced && !pendingGatewayExchange(*session.state()),
+                    "Proceed accepted a changed trade-in quote or changed the world");
+            click("msgbox_close");
+            click("changegateway_buy");
+            require(!desktop.messages().visible() && button("changegateway_buy")->caption == "Proceed",
+                    "The refreshed quote could not be reviewed after a trade-in price change");
+            advance(8000);
+            require(button("changegateway_text")->caption.find("8,000 credits") != std::string::npos,
+                    "Review retained the old trade-in price");
+            click("changegateway_close");
+            session.state()->gateway = oldGateway;
+            advance(1);
+        }
         click("changegateway_buy");
         const auto oldDate = session.state()->date;
         SessionRandom expectedRandom(session.state()->randomSeed);

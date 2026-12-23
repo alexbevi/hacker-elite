@@ -22,6 +22,12 @@ end
 local routes = {
     ["campaign.versions.read"] = report("hacker-elite:campaign-versions", "campaign.versions"),
     ["rankings.read"] = report("hacker-elite:agent-rankings", "rankings"),
+    ["gateway.exchange"] = {
+        view = "hacker-elite:gateway-catalogue",
+        collection = "gateways",
+        keys = navigation,
+        observations = { list = "gateway-catalogue", form = "gateway-catalogue" },
+    },
     ["help.read"] = {
         view = "hacker-elite:help",
         keys = navigation,
