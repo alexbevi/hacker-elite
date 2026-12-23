@@ -552,9 +552,41 @@ After success, old callbacks and weak page proofs retire. Remote transitions
 reveal task windows before subsequent task dispatch, using the existing C++
 window owner and ordering.
 
+The English remote.criminal.* entry IDs cover title, welcome, child/parent/menu
+captions, status, tooltips and explicit denied/unavailable feedback. The title
+takes a named computer argument. Reference English uses retail status/Proceed
+bitmaps. Changed captions use the existing text renderer. Catalog-only changes
+retain gameplay identity.
+Search Records uses the [criminal controller](records.md#criminal-record-presentation).
+View Logs uses the [shared computer view](logs.md#remote-computer-logs); Security remains
+explicitly unavailable. Normal opening prepares
+the canonical criminal role; the purchased
+Decypher uses the task contract above.
+[Native mapping and checks](../evidence/criminal-authentication.md#entry-navigation).
+
+### Cypher view
+
+`hacker-elite:remote-cypher` selects a [Lua form](../../packs/hacker-elite/src/ui/screens/remote_cypher.lua)
+for the [challenge list](#high-security-challenge-view) children and the
+standalone Uplink administrator screen. It shares heading and Proceed helpers
+with the parent. It chooses the captions, controls and placement of the
+[grid surface](runtime.md#view-execution).
+
+- Use the parent’s `open`, `compose` and `handle` signatures. The form receives
+  zero rows, no selection and no changes. Uplink receives site `internal` and
+  the computer name. Place one surface. Decypher targets its lower edge,
+  300 pixels from the right.
+- `command("target", "")` offers the current grid to the selected task.
+  `command("proceed", "")` requests authentication. A successful child returns
+  to the parent for review. Uplink checks its own administrator grant directly.
+- [F5](runtime.md#development-reload) replaces the controls and retires old
+  page and lock proofs. The live grid retains its digits, locks, animation
+  deadline and random stream. Decypher keeps its work and looks up the current
+  grid on its next update. A rejected layout leaves the working page in place.
+
 The cypher matrix uses CypherGrid's independent presentation stream and accurate
-UI clock. Reopening creates fresh cells without clearing captured canonical
-challenge levels. Grid clicks only request targeting; they cannot lock cells.
+UI clock. Leaving and reopening the page creates fresh cells without clearing
+captured challenge levels. Grid clicks can only request targeting.
 The C++ tool mechanism can lock cells on the current live page. It grants no
 authority. CypherGrid prepares owned cell/RNG snapshots before lock publication.
 Discarded or failed preparations leave accepted cells and UI randomness intact;
@@ -567,15 +599,3 @@ constructor keeps direct animation/locking but explicitly rejects staged locks,
 because its captures may borrow mutable services. These operations are confined
 to the UI thread. Proceed authenticates the actual current count through the
 selected rule. There are no added Back, Cancel or free bypass controls.
-
-The English remote.criminal.* entry IDs cover title, welcome, child/parent/menu
-captions, status, tooltips and explicit denied/unavailable feedback. The title
-takes a named computer argument. Reference English uses retail status/Proceed
-bitmaps; changed captions use the existing text renderer. Lua gains no UI hosts,
-providers, exports or saved fields. Catalog-only changes retain gameplay identity.
-Search Records uses the [criminal controller](records.md#criminal-record-presentation).
-View Logs uses the [shared computer view](logs.md#remote-computer-logs); Security remains
-explicitly unavailable. Normal opening prepares
-the canonical criminal role; the purchased
-Decypher uses the task contract above.
-[Native mapping and checks](../evidence/criminal-authentication.md#entry-navigation).

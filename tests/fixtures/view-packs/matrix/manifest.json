@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "views-v1"],
+  "id": "matrix",
+  "version": "1.0.0",
+  "title": "Cypher surface fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "views": {
+    "matrix": {"script": "src/ui/screens/matrix.lua", "replaces": "hacker-elite:remote-cypher"}
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

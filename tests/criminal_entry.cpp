@@ -122,6 +122,17 @@ void gridDrawing(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     for (unsigned i = 1; i <= 9; ++i) {
         time = i * 100.;
         page->update(static_cast<std::uint32_t>(time));
+        if (i == 5) {
+            page->draw();
+            const auto shade = pixel(62, 134).r;
+            const auto retired = page->presentation();
+            page->reload(*shared.content, 501);
+            time = 575.;
+            page->update(575);
+            page->draw();
+            require(!retired->active() && page->unlocked() == 0 && pixel(62, 134).r == shade,
+                    "Reload reset the grid, kept the old proof or admitted a cycle at 75 ms");
+        }
     }
     page->draw();
     p = pixel(62, 134);

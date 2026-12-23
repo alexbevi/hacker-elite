@@ -3,15 +3,16 @@
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
 #include "ui/cypher_grid.h"
-#include "ui/public_server_controls.h"
-#include "ui/remote_text.h"
+#include "ui/message_box.h"
 #include "ui/pane_presentation.h"
 
 namespace HackerElite {
 class HighSecurityPage final : public PanePresentation {
   public:
-    static constexpr std::string_view target = "hacker-elite:remote-challenges";
     enum class Kind { Parent, Cypher, AdministrationCypher };
+    static constexpr std::string_view targetFor(Kind kind) {
+        return kind == Kind::Parent ? "hacker-elite:remote-challenges" : "hacker-elite:remote-cypher";
+    }
     enum class Request { Password, Cypher, Proceed, Target, Voice };
     HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, const SessionState &snapshot, Kind kind,
@@ -37,8 +38,9 @@ class HighSecurityPage final : public PanePresentation {
     std::vector<std::shared_ptr<Button>> registrations() const override;
 
   private:
-    void replaceParent(const ContentSet &content, std::uint32_t now, SessionHighSecurityChange *change);
     struct State;
+    explicit HighSecurityPage(std::shared_ptr<State> state);
+    void replaceView(const ContentSet &content, std::uint32_t now, SessionHighSecurityChange *change);
     std::shared_ptr<State> _state;
 };
 } // namespace HackerElite

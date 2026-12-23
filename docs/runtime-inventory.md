@@ -174,13 +174,14 @@ Target IDs use the prefix `hacker-elite:`. Use the
 
 ## Selected views
 
-Welcome, UserID, menus, challenges and Security share the [remote title resolver](../packs/hacker-elite/src/ui/remote.lua).
+Welcome, UserID, menus, challenges, cyphers and Security share the [remote title resolver](../packs/hacker-elite/src/ui/remote.lua).
 [Selection tests](../tests/behavior_selection.py) cover [private imports](content/runtime.md#private-view-modules).
 The [menu replacement](../tests/fixtures/view-packs/shortcuts/manifest.json)
 exercises shared dependencies and F5 recovery.
 
 | Target | Screen and host | Focused checks | Contract |
 | --- | --- | --- | --- |
+| hacker-elite:remote-cypher | [Cypher](../packs/hacker-elite/src/ui/screens/remote_cypher.lua), [grid adapter](../src/app/high_security_page.cpp) | [Routing](../tests/lua/ui/screens/remote_cypher_test.lua), [replacement](../tests/fixtures/view-packs/matrix/src/ui/screens/matrix.lua), [live reload](../tests/decypher_task.cpp), [Uplink](../tests/internal_services.cpp) | [Cypher view](content/software.md#cypher-view) |
 | hacker-elite:remote-challenges | [Challenges](../packs/hacker-elite/src/ui/screens/remote_challenges.lua), [adapter](../src/app/high_security_page.cpp) | [Routing](../tests/lua/ui/screens/remote_challenges_test.lua), [replacement](../tests/fixtures/view-packs/checklist/src/ui/screens/checklist.lua), [reload](../tests/criminal_entry.cpp) | [Challenge list](content/software.md#high-security-challenge-view) |
 | hacker-elite:remote-security | [Security](../packs/hacker-elite/src/ui/screens/remote_security.lua), [adapter](../src/app/remote_computer.cpp) | [Routing](../tests/lua/ui/screens/remote_security_test.lua), [replacement](../tests/fixtures/view-packs/switches/src/ui/screens/switches.lua), [Uplink](../tests/internal_services.cpp), [company](../tests/ordinary_target.cpp), [criminal](../tests/criminal_entry.cpp) | [Remote Security](content/security.md#remote-security-view) |
 | hacker-elite:remote-userid | [UserID](../packs/hacker-elite/src/ui/screens/remote_userid.lua), [adapter](../src/app/remote_computer.cpp), [editing](../src/ui/login_input.cpp) | [Routing](../tests/lua/ui/screens/remote_userid_test.lua), [Desktop](../tests/internal_services.cpp), [replacement](../tests/fixtures/view-packs/signin/src/ui/screens/signin.lua) | [Remote UserID](content/authentication.md#remote-userid-form) |

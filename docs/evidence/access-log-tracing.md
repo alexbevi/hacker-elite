@@ -407,8 +407,9 @@ Remove at 0x08096ae0 retires these controls. MenuScreenInterface::ClickMenuScree
 at 0x080a5060 runs the encoded page/address without another grant; Create at
 0x080a4830 owns the existing 250 ms row timing and permission dimming.
 
-HighSecurityPage reuses the grid mechanism as AdministrationCypher; C++ owns UX
-and scoped proof publication. Lua world.authentication retains cypher outcomes
+HighSecurityPage reuses the grid mechanism as AdministrationCypher. The
+[Lua form](../content/software.md#cypher-view) places the controls. C++ checks
+and publishes the scoped proof. Lua world.authentication retains cypher outcomes
 and adds Uplink files.list/logs.read thresholds 1. The selected
 initialized-computers-v2 administration_cypher export supplies missing canonical
 difficulty, default 300, without domain hosts, RNG, account regeneration or saved

@@ -55,6 +55,8 @@ struct Fixture {
                                       path(font)};
         if (!pack.empty())
             args.insert(args.end(), {"--pack", path(root / pack)});
+        if (!restart && retail.empty() && name == "ui-custom")
+            args.insert(args.end(), {"--pack", path(root / "matrix"), "--dev-pack", path(base)});
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
@@ -418,6 +420,14 @@ struct Tour {
         e.text.text = value;
         desktop.event(e, ++now);
     }
+    void reload(const fs::path &pack, const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.key = SDLK_F5;
+        event.key.windowID = SDL_GetWindowID(&window);
+        desktop.event(event, ++now);
+    }
     void capture(const fs::path &file) {
         desktop.draw();
         auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
@@ -488,6 +498,49 @@ struct Tour {
         return h;
     }
 };
+void reloadWorkingGrid(Tour &tour, Fixture &f, TaskHandle task, const fs::path &pack) {
+    auto &desktop = tour.desktop;
+    auto &session = f.session;
+    const auto work = *session.decypher(task);
+    const auto record = f.record();
+    const auto epoch = session.remoteAccessEpoch();
+    const auto old = desktop.currentCypher()->decypherGrid();
+    const auto cells = old->unlocked();
+    const auto previous = tour.button("cypherscreen_cypher");
+    const auto pending = old->prepareLocks(CypherGrid::cellCount);
+    require(work.phase == DecypherPhase::Work && cells && cells < CypherGrid::cellCount && pending->current(),
+            "Expected a partly locked live grid");
+    tour.reload(pack, "replacement.json");
+    const auto grid = desktop.currentCypher()->decypherGrid();
+    const auto control = tour.button("matrix_grid");
+    require(!old->active() && !pending->current() && !desktop.buttons().contains(previous) &&
+                grid->active() && grid->anchor() == DecypherPosition{160, 370} && grid->unlocked() == cells,
+            "Cypher reload lost progress, retained old controls or missed the new anchor");
+    const auto reject = [&](const char *manifest, const char *reason) {
+        tour.reload(pack, manifest);
+        require(desktop.takeError().value_or("").find(reason) != std::string::npos && desktop.messages().visible() &&
+                    !desktop.buttons().get("trial") && !desktop.buttons().get("extra") &&
+                    desktop.buttons().contains(control) && grid->active(),
+                "Invalid surface retired the working grid or leaked controls");
+        tour.click("msgbox_close");
+    };
+    reject("missing.json", "Missing drawing surface");
+    reject("duplicate.json", "Duplicate drawing surface");
+    reject("outside.json", "Region exceeds");
+    reject("slide.json", "Slide requires");
+    tour.click("matrix_skip");
+    require(desktop.takeError().value_or("").find("Invalid cypher command") != std::string::npos,
+            "Cypher accepted a sibling challenge command");
+    tour.click("matrix_check");
+    tour.click("decypher_progress " + std::to_string(task.instance));
+    require(session.tasks()->selected() == task, "Could not select the active task after reload");
+    tour.click("matrix_grid");
+    require(grid->active() && grid->unlocked() == cells && !session.tasks()->selected() &&
+                session.decypher(task) && *session.decypher(task) == work && session.remoteAccessEpoch() == epoch &&
+                !session.remotePrincipal() && f.record() == record,
+            "Reload or early Proceed changed work, cells, access, world or RNG");
+}
+
 void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const fs::path &data,
         const fs::path &base, const fs::path &font, const fs::path &retail, bool restart) {
     if (!restart) {
@@ -624,6 +677,8 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
             f.session.save(*f.shared->sessions, *f.shared->content);
             continue;
         }
+        const bool reload = name == "custom" && retail.empty();
+        if (reload) reloadWorkingGrid(t, f, h, root / "matrix");
         for (unsigned i = 0;
              i < 100 && f.session.decypher(h) && f.session.decypher(h)->phase != DecypherPhase::Finished; ++i)
             t.advance(100);
@@ -631,7 +686,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
                     desktop.currentCypher()->unlocked() == 0 && !f.session.remotePrincipal(),
                 "Decypher did not finish cells separately from authority");
         t.capture(root / (name + "-complete.bmp"));
-        t.click("cypherscreen_proceed");
+        t.click(reload ? "matrix_check" : "cypherscreen_proceed");
         require(!desktop.currentCypher() && !f.session.remotePrincipal(),
                 "Child return granted full authority");
         t.click("highsecurity_proceed");

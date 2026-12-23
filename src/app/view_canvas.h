@@ -10,6 +10,7 @@
 namespace HackerElite {
 class ViewCanvas {
 public:
+    using Surface = std::function<void(SDL_Rect, ButtonState)>;
     using Bind = std::function<void(const std::shared_ptr<Button> &, std::string)>;
     ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                std::string target, std::uint32_t now, Bind bind);
@@ -60,5 +61,7 @@ private:
     std::size_t _imageBytes = 0;
     std::vector<std::pair<SDL_Rect, Rgb>> _underlays;
     std::vector<Item> _items;
+    Surface _paintSurface;
+    std::shared_ptr<Button> _surface;
 };
 } // namespace HackerElite

@@ -1,12 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local remote = (...).remote
 local children = { password = true, cypher = true, voice = true }
-local catalog = { ["lan-main-server"] = "mainframe", ["lan-authentication"] = "criminal" }
-
-local function title(site, name)
-  if site == "lan-main-server" then return remote.prefix .. "lan-main-server.high-security.title" end
-  return remote.title(site, name)
-end
 
 local function status_images(prefix)
   local images = {}
@@ -60,9 +54,9 @@ local function handle(state, action)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, name, ...)
-  local base = remote.prefix .. (catalog[site] or site) .. "."
+  local title, base = remote.security_heading(site, name)
   local prefix = base .. "high-security."
-  host.text("highsecurity_maintitle", title(site, name), "title", 80, 60, 350, 25, "", "")
+  host.text("highsecurity_maintitle", title, "title", 80, 60, 350, 25, "", "")
   host.text("highsecurity_subtitle", prefix .. "subtitle", "subtitle", 80, 80, 350, 20, "", "")
   local images = status_images(prefix)
   for index = 1, count do

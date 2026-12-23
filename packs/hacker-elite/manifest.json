@@ -221,6 +221,7 @@
     "remote": { "script": "src/ui/remote.lua" }
   },
   "views": {
+    "remote-cypher": { "script": "src/ui/screens/remote_cypher.lua", "imports": ["remote"] },
     "remote-challenges": { "script": "src/ui/screens/remote_challenges.lua", "imports": ["remote"] },
     "remote-security": { "script": "src/ui/screens/remote_security.lua", "imports": ["remote"] },
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },

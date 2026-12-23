@@ -22,6 +22,7 @@ public:
         std::function<std::string(std::string_view)> image{};
         Queue queue = Queue::None;
         std::function<std::optional<double>(int, std::string_view)> decimal{};
+        ViewCanvas::Surface surface{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -33,6 +34,7 @@ public:
     void update(std::uint32_t now);
     bool animating() const;
     bool inputRegion(std::string_view id) const;
+    SDL_Rect surfaceBounds() const;
     bool localized() const { return _canvas._localized; }
     bool queued() const { return !_queue.empty(); }
     int offset() const { return _offset; }

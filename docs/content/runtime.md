@@ -189,7 +189,7 @@ returns one table. Keep per-screen state in the view's explicit state.
 to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [UserID](authentication.md#remote-userid-form), [remote computer menus](authentication.md#remote-computer-menus),
 [Security](security.md#remote-security-view), [challenge lists](software.md#high-security-challenge-view),
-Help, News, both markets,
+[cyphers](software.md#cypher-view), Help, News, both markets,
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
@@ -244,6 +244,7 @@ strings omit the binding or tooltip.
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
 | `preload_image(name)` | Prepare a full-opacity TIFF from `graphics/` without drawing it. Uses the same image cache and limits as `image`. |
+| `surface(id, x, y, w, h, action, tip)` | Forms with a native drawing callback require exactly one static surface. Use a positive rectangle inside the canvas. It receives normal pointer events and clips the callback at its place in draw order. Slides are invalid. Drawing needs no per-frame Lua call. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |

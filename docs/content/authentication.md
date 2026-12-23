@@ -556,7 +556,8 @@ reject stale publication. Restore recreates no partial or full grant.
 
 The C++ CypherGrid owns transient digit/lock animation and samples the accurate
 presentation clock twice for an admitted cycle. Its UI random stream is separate
-from saved gameplay RNG. It exposes no pack API or serialized state. Native
+from saved gameplay RNG. The [Lua form](software.md#cypher-view) places the
+grid without access to its cells. The grid has no serialized state. Native
 navigation, draw order and timing are recorded in the
 [cypher evidence](../evidence/criminal-authentication.md#grid-and-presentation).
 

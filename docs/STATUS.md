@@ -22,10 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [cypher child](../src/app/high_security_page.cpp) to
-  a pack view. Keep the grid and its [Decypher proof](content/software.md#decypher-task-and-current-page-publication)
-  native. Check F5 during active work, child return and the separate Uplink
-  administrator route without resetting the grid or granting access early.
+  loop. Next, move the [password screen](../src/app/password_screen_page.cpp)
+  into a pack view. Keep editing and credential buffers native. Check Password
+  Breaker targeting, child return, direct access and LAN routes. A successful
+  F5 must clear pending entry and retire old proofs without granting access.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

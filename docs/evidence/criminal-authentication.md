@@ -110,10 +110,11 @@ always draws rather than interpreting native adjacent lock bytes as ASCII '1'.
 The focused [grid contract](../../tests/cypher_grid.cpp) checks conditional draw
 counts/positions, occupied-coordinate retries, completion/countdown, fractional
 and fresh-sample deadlines, no catch-up and signed timestamp conversions.
-HighSecurityPage renders these cells with the existing Medium text renderer,
-preserving the caller's clip. The entry check independently observes bright and
-dark locked quads, unchanged gameplay state and retired controls/proofs. This
-does not establish native executable pixel equivalence.
+HighSecurityPage renders these cells with the Medium text renderer in the
+clipped bounds supplied by the [Lua form](../content/software.md#cypher-view).
+The [entry check](../../tests/criminal_entry.cpp) observes bright and dark
+locked quads, unchanged gameplay state and retired controls and proofs.
+It does not establish native executable pixel equivalence.
 
 Prepared CypherGrid::Locks snapshots clone the seed constructor's owned UI RNG,
 cells and count without changing the source. Accepted snapshots preserve native

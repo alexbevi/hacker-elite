@@ -14,6 +14,14 @@ local function title(site, name)
   return prefix .. (site == "test" and "internal" or site) .. ".title"
 end
 
+local function security_heading(site, name)
+  if site == "lan-main-server" then
+    return prefix .. "lan-main-server.high-security.title", prefix .. "mainframe."
+  end
+  local catalog = site == "lan-authentication" and "criminal" or site
+  return title(site, name), prefix .. catalog .. "."
+end
+
 local function proceed(id, label, x, y, action, measured)
   local tip = label .. ".tooltip"
   if measured then
@@ -25,4 +33,10 @@ local function proceed(id, label, x, y, action, measured)
   end
 end
 
-return { title = title, proceed = proceed, prefix = prefix, bank = bank }
+return {
+  title = title,
+  security_heading = security_heading,
+  proceed = proceed,
+  prefix = prefix,
+  bank = bank,
+}

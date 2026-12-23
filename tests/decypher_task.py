@@ -13,6 +13,33 @@ from criminal_entry import entry_assets
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
+from view_fixture import reload_fixture
+
+
+def matrix_pack(root):
+    reload_fixture(root, "matrix")
+    pack = root / "matrix"
+    manifest = json.loads((pack / "replacement.json").read_text())
+    surface = 'host.surface("trial", 60, 140, 380, 250, "aim", "")'
+    for name, layout in {
+        "missing": 'host.region("trial", 60, 140, 380, 250, "aim", "")',
+        "duplicate": surface + '\n' + 'host.surface("extra", 20, 30, 380, 250, "aim", "")',
+        "outside": 'host.surface("trial", 900, 140, 380, 250, "aim", "")',
+        "slide": surface + '\nhost.slide(0, 100, 1000)',
+    }.items():
+        script = f"src/ui/screens/{name}.lua"
+        manifest["views"]["matrix"]["script"] = script
+        write_json(pack / f"{name}.json", manifest)
+        (pack / script).write_text("""
+return {
+  open = function() return "trial" end,
+  handle = function() return "" end,
+  compose = function()
+    %s
+    return "form"
+  end,
+}
+""" % layout)
 
 
 def rule_packs(root,base):
@@ -54,6 +81,7 @@ if __name__=='__main__':
     binary,data,base=(Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite Decypher task ') as directory:
         root=Path(directory);fixtures(root,base);entry_assets(root);rule_packs(root,base)
+        matrix_pack(root)
         (root/'graphics/software/dec.tif').write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         retail=[str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []

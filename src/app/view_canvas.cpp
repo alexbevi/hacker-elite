@@ -208,7 +208,8 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"slide", {Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
-            if (_items.empty() || _items.back().duration || _items.back().hitBox) throw std::runtime_error("Slide requires a new control");
+            if (_items.empty() || _items.back().duration || _items.back().hitBox || _items.back().control == _surface)
+                throw std::runtime_error("Slide requires a movable control");
             auto &item = _items.back();
             item.origin = {number(a[0], -1024, 1024), number(a[1], -768, 768)};
             item.duration = number(a[2], 1, 60000);
@@ -324,7 +325,11 @@ void ViewCanvas::render(bool complete) {
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
         if (bounds.x < 0 || bounds.y < 0) continue;
         const auto state = _controls.buttons().state(item.control);
-        if (item.fill) {
+        if (item.control == _surface) {
+            check(SDL_SetRenderClipRect(&_renderer, &bounds));
+            _paintSurface(bounds, state);
+            check(SDL_SetRenderClipRect(&_renderer, nullptr));
+        } else if (item.fill) {
             fill(bounds, *item.fill);
         } else if (item.shape != Shape::None) {
             drawShape(item, bounds, state);

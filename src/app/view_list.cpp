@@ -23,6 +23,11 @@ ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &but
               }),
       _dispatch(std::move(dispatch)), _hover(std::move(hover)) {}
 
+SDL_Rect ViewList::surfaceBounds() const {
+    if (!_canvas._surface) throw std::logic_error("View has no drawing surface");
+    return _canvas._surface->bounds;
+}
+
 bool ViewList::inputRegion(std::string_view id) const {
     return std::ranges::any_of(_canvas._items, [&](const auto &item) {
         return item.region && !item.duration && item.destination.w > 0 && item.destination.h > 0 &&
@@ -623,6 +628,17 @@ void ViewList::compose(const std::string &state, const std::string &address, con
         _canvas._started = now;
         host = _canvas.bindings([&batch](const auto &ref) { return batch.lookup(ref); });
         layoutBindings(host);
+        if (model.surface) {
+            using enum ScriptKind;
+            _canvas._paintSurface = model.surface;
+            host.push_back({"surface", {String, Integer, Integer, Integer, Integer, String, String}, Nil,
+                [this](Args a) -> ScriptValue {
+                    if (_canvas._surface) throw std::runtime_error("Duplicate drawing surface");
+                    region(a.subspan(1));
+                    _canvas._surface = _canvas.add(a, 1, 5).control;
+                    return {};
+                }});
+        }
     }
     batch.bindings(host);
     host.insert(host.end(), model.bindings.begin(), model.bindings.end());
@@ -632,6 +648,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     const auto role = model.layout == Layout::Form ? "form" : "list";
     if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != role)
         throw std::runtime_error("Expected a list view");
+    if (_canvas._paintSurface && !_canvas._surface) throw std::runtime_error("Missing drawing surface");
     batch.publish(now);
     if (initial && _keyed && _registrations.empty()) _registrations = _canvas.registrations();
     if (initial && !_keyed) {

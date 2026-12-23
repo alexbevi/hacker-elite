@@ -2276,7 +2276,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
 
     auto next = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                    *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()),
-                                                   CypherGrid::Clock{}, _viewSources[HighSecurityPage::target].get());
+                                                   CypherGrid::Clock{}, _viewSources[HighSecurityPage::targetFor(kind)].get());
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2644,11 +2644,10 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             contact->reload(ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
-        } else if (auto *parent = _remotePage.get<HighSecurityPage>();
-                   parent && parent->kind() == HighSecurityPage::Kind::Parent) {
-            auto &accepted = _viewSources[HighSecurityPage::target];
+        } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
+            auto &accepted = _viewSources[HighSecurityPage::targetFor(security->kind())];
             auto candidate = reloadViews();
-            parent->reload(*candidate, _now);
+            security->reload(*candidate, _now);
             accepted = std::move(candidate);
         } else if (auto *menu = computer(); menu && !menu->viewTarget().empty()) {
             auto &accepted = _viewSources[menu->viewTarget()];
@@ -3969,7 +3968,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         replace([&] {
             return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                       HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{},
-                                                      _viewSources[HighSecurityPage::target].get());
+                                                      _viewSources[HighSecurityPage::targetFor(HighSecurityPage::Kind::Parent)].get());
         }, true);
         return;
     }
