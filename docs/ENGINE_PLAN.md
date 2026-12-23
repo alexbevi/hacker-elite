@@ -79,6 +79,19 @@ implementation. Add scenario operations as the engine exposes them.
   Keep process restart and end-to-end UI checks. Python can still prepare
   external fixtures and orchestrate processes.
 
+### Retire redundant C++ gameplay tests
+
+In each migration slice, review the affected C++ tests and move gameplay
+assertions into Lua as the corresponding behavior moves. Verify equivalent
+coverage of the existing cases, including replacement and failure cases where
+applicable. Remove the duplicated C++ assertions in the same change. Delete
+the test source and CMake registration if no distinct coverage remains.
+
+For mixed tests, retain assertions that cover a different boundary, such as
+native bindings, rejected transactions, process restart or rendering. If a
+gameplay assertion still needs a capability the Lua runner lacks, keep it and
+identify the missing capability in the slice handoff.
+
 ## Event pump and dispatch
 
 Keep the blocking wait, SDL queue, thread affinity, window lifetime, device
@@ -193,7 +206,7 @@ screens. Keep gameplay providers free of presentation capabilities.
 | Application | Move remote pages, panes, HUD, maps and desktop routing by family. Move the initial screen, canvas, intro, music, login, onboarding and shutdown behind the pack entry point. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
 | World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 
-For each family, move the source and its gameplay assertions together.
+For each slice, [move gameplay assertions and remove redundant C++ tests](#retire-redundant-c-gameplay-tests).
 When a component supports multiple instances, exercise two in the same VM.
 Change or close one and verify the other still behaves independently. For
 a shared rule, exercise its callers with the same replacement to catch copied

@@ -107,6 +107,9 @@ in TestLabels.cmake.
 
 ## Gameplay tests in Lua
 
+Follow the [test retirement criteria](ENGINE_PLAN.md#retire-redundant-c-gameplay-tests)
+when moving a feature into Lua.
+
 Build the headless runner and select a case with the usual helper.
 
 ```sh
