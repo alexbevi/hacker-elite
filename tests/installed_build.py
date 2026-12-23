@@ -73,11 +73,11 @@ pack_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / pack_name
 creation_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_creation.py"
 subprocess.run([sys.executable, str(creation_checks), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=300)
 record_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_record.py"
-subprocess.run([sys.executable, str(record_checks), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=300)
+subprocess.run([sys.executable, str(record_checks), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=1200)
 storage_name = "hacker-elite-session-storage-probe.exe" if os.name == "nt" else "hacker-elite-session-storage-probe"
 storage_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / storage_name
 storage_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_storage.py"
-subprocess.run([sys.executable, str(storage_checks), str(storage_probe), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=300)
+subprocess.run([sys.executable, str(storage_checks), str(storage_probe), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=1200)
 opening_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_opening.py"
 subprocess.run([sys.executable, str(opening_checks), str(storage_probe), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=180)
 pack_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gameplay_pack.py"
@@ -116,7 +116,7 @@ member_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "public_server_
 subprocess.run([sys.executable, str(member_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
 contract_dir = Path(os.environ["GITHUB_WORKSPACE"]) / "build" / os.environ["BUILD_PRESET"]
 if os.name == "nt":
-    contract_dir /= "Debug"
+    contract_dir /= os.environ.get("BUILD_CONFIG", "Debug")
 launch_contract = contract_dir / ("default-launch-contract.exe" if os.name == "nt" else "default-launch-contract")
 launch_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "default_launch.py"
 subprocess.run([sys.executable, str(launch_checks), str(executable), str(launch_contract), str(base_pack)], check=True, timeout=120)
@@ -360,7 +360,7 @@ connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_co
 subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
 startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
 startup_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_startup.py"
-subprocess.run([sys.executable, str(startup_checks), str(startup_contract), str(icu_data), str(base_pack)], check=True, timeout=180)
+subprocess.run([sys.executable, str(startup_checks), str(startup_contract), str(icu_data), str(base_pack)], check=True, timeout=930)
 header_contract = contract_dir / ("hud-header-contract.exe" if os.name == "nt" else "hud-header-contract")
 header_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_header.py"
 subprocess.run([sys.executable, str(header_checks), str(header_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=150)

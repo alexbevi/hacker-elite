@@ -13,13 +13,15 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
+    env:
+      BUILD_CONFIG: Release
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Linux / GCC
             os: ubuntu-24.04
-            preset: dev
+            preset: release
             binary: bin/hacker-elite
           - name: Windows / MSVC
             os: windows-2022
@@ -27,7 +29,7 @@ jobs:
             binary: bin/hacker-elite.exe
           - name: macOS / AppleClang
             os: macos-15
-            preset: dev
+            preset: release
             binary: hacker-elite.app/Contents/MacOS/hacker-elite
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -51,11 +53,11 @@ jobs:
         if: runner.os != 'Linux'
         run: cmake --preset ${{ matrix.preset }}
       - name: Build
-        run: cmake --build --preset ${{ matrix.preset }} --parallel 2
+        run: cmake --build --preset ${{ matrix.preset }} --config ${{ env.BUILD_CONFIG }} --parallel 2
       - name: Contract tests
-        run: ctest --preset ${{ matrix.preset }} --parallel 2
+        run: ctest --preset ${{ matrix.preset }} --build-config ${{ env.BUILD_CONFIG }} --parallel 2
       - name: Install
-        run: cmake --install build/${{ matrix.preset }} --config Debug --prefix "${{ runner.temp }}/hacker-elite-install"
+        run: cmake --install build/${{ matrix.preset }} --config ${{ env.BUILD_CONFIG }} --prefix "${{ runner.temp }}/hacker-elite-install"
       - name: Run installed shell and probe outside the checkout
         shell: bash
         working-directory: ${{ runner.temp }}

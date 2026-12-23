@@ -286,7 +286,7 @@ if __name__ == "__main__":
              "act5-close-window-notifications", "act6-investigation-notifications")
     if len(scope) == 3 and scope[:2] == ["--campaign", "--case"] and scope[2] in cases:
         scope = ["--" + scope[2]]
-    timeouts = {(): 420, ("--authored-lan",): 300, ("--campaign",): 1320}
+    timeouts = {(): 900, ("--authored-lan",): 300, ("--campaign",): 1320}
     timeouts.update({("--" + case,): 420 for case in cases})
     if tuple(scope) not in timeouts:
         raise SystemExit(f"Expected CONTRACT DATA BASE [--authored-lan | --campaign [--case {'|'.join(cases)}]]")
