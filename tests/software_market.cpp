@@ -68,7 +68,7 @@ struct Fixture {
     }
 };
 void balanceChanges(const IcuData &data, const std::filesystem::path &base, const std::filesystem::path &root) {
-    for (const auto variant : {"default", "overdraft", "suppress-fine", "balance-error", "assignment-error"}) {
+    for (const auto variant : {"default", "overdraft", "suppress-fine", "balance-error", "balance-budget-error", "assignment-error"}) {
         const auto content = std::string_view(variant) == "default" ? ContentSet::load({base}, &data)
             : ContentSet::load({base, root / variant}, &data);
         Fixture live(content, root / (std::string(variant) + "-balance"));
@@ -91,7 +91,14 @@ void balanceChanges(const IcuData &data, const std::filesystem::path &base, cons
         state.validate(content);
         const auto original = encodeSessionRecord(state, content);
         if (std::string_view(variant).ends_with("error")) {
-            rejects([&] { live.prepare("password-breaker"); });
+            try {
+                live.prepare("password-breaker");
+                throw std::runtime_error("Expected nested balance failure");
+            } catch (const ScriptError &error) {
+                const auto reason = std::string_view(variant) == "balance-budget-error"
+                    ? ScriptFailure::Instructions : ScriptFailure::Runtime;
+                require(error.reason == reason, "Checkout lost the balance failure reason");
+            }
             require(encodeSessionRecord(state, content) == original, "Late balance child failure installed software or charged money");
             continue;
         }
@@ -178,32 +185,6 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         }
     }
     require(total == 73, "Native versions omitted");
-    const auto decision = [&](std::string_view id, int v, int balance, bool space, bool analysis, bool lan) {
-        std::vector<std::string> upgrades;
-        if (analysis) upgrades.emplace_back("HUD_ConnectionAnalysis");
-        if (lan) upgrades.emplace_back("HUD_LANView");
-        return market.quote(content, id, v, balance, space, upgrades).outcome;
-    };
-    using O = SoftwarePurchaseOutcome;
-    require(decision("password-breaker", 1, 3000, true, false, false) == O::Purchased &&
-                decision("password-breaker", 1, 0, false, false, false) == O::Memory &&
-                decision("password-breaker", 1, 0, true, false, false) == O::Credits,
-            "Ordinary failure precedence differs");
-    for (const auto id : {"firewall-bypass", "lan-probe"}) {
-        require(decision(id, 1, 0, false, false, false) == O::Memory &&
-                    decision(id, 1, 0, true, false, false) == O::Credits,
-                "Prerequisite preceded capacity/funds");
-    }
-    require(decision("firewall-bypass", 1, 100000, true, false, false) == O::ConnectionAnalysis &&
-                decision("lan-probe", 1, 100000, true, false, false) == O::LanView &&
-                decision("firewall-bypass", 1, 100000, true, true, false) == O::Purchased &&
-                decision("lan-probe", 1, 100000, true, false, true) == O::Purchased,
-            "HUD prerequisites differ");
-    require(decision("hud-lanview", 1, 0, false, false, false) == O::Memory &&
-                decision("hud-lanview", 1, 0, true, false, false) == O::Credits &&
-                decision("hud-lanview", 1, 100000, false, false, false) == O::Purchased,
-            "HUD placement quirk differs");
-
     Fixture live(content, root / "live");
     rejects([&] { live.prepare("password-breaker"); });
     live.login();
@@ -236,7 +217,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             "Purchase log lost native fields or deferred localization");
     const auto declinedBefore = encodeSessionRecord(state, content);
     auto decline = live.prepare("password-breaker");
-    require(decline.outcome() == O::Credits, "Insufficient credits purchased an item");
+    require(decline.outcome() == SoftwarePurchaseOutcome::Credits, "Insufficient credits purchased an item");
     live.session.commitSoftwarePurchase(decline, content);
     require(encodeSessionRecord(state, content) == declinedBefore, "Declined purchase changed state");
     state.account.balance = 100000;
@@ -337,6 +318,18 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             const auto invalid = ContentSet::load({base, root / name}, &data);
             SoftwareMarket broken(invalid);
         });
+    }
+    for (const auto name : {"skip-install", "skip-debit", "wrong-debit", "double-debit", "double-install",
+                            "wrong-kind", "wrong-upgrade", "invalid-slot", "late-error", "late-grant-error"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        Fixture bad(selected, root / (std::string(name) + "-session"));
+        bad.login();
+        auto &world = *bad.session.state();
+        world.account.balance = 100000;
+        const auto original = encodeSessionRecord(world, selected);
+        const bool hud = std::string_view(name) == "wrong-upgrade" || std::string_view(name) == "late-grant-error";
+        rejects([&] { bad.prepare(hud ? "hud-connectionanalysis" : "password-breaker"); });
+        require(encodeSessionRecord(world, selected) == original, "Failed checkout changed the accepted world");
     }
     for (const auto name : {"error", "wrong-result", "budget", "purchase-host", "overdraft", "no-memory",
                             "missing-price", "negative-price", "duplicate-price", "large-price", "invalid-outcome"}) {

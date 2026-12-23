@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "behaviors-v1"],
+  "id": "reserved-slot",
+  "version": "1.0.0",
+  "title": "Reserved software placement fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "checkout": {
+      "script": "src/game/software/checkout.lua",
+      "state_schema": null,
+      "exports": {
+        "apply": {
+          "function": "apply",
+          "arguments": ["string", "integer", "string", "integer", "integer"],
+          "result": "nil"
+        }
+      }
+    }
+  },
+  "replacements": {"hacker-elite:software.checkout": "checkout"},
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

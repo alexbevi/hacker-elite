@@ -89,19 +89,40 @@ reject rather than substitute the primary balance. Additional-account opening
 and current-account selection remain gated. The [test fixture](../../tests/fixtures/rule-packs/org.example.software-market/manifest.json)
 changes two prices and owns its saved charge text.
 
-GameSession prepares a move-only SessionSoftwarePurchase only with the current
-software.purchase permission and frozen gameplay selection. The preview contains
-candidate state, semantic outcome and an optional new FileId. Preparation changes
-no live state. Catalogue references last until session reset/republication;
-preview pointers last until successful commit, move or destruction. C++ stages
-ordinary type-2 Data with full metadata, or idempotent
-canonical gateway.upgrades ownership, then composes the selected
-[Player balance change](financial-world.md#selected-player-balance-changes).
-The current account receives the debit, including zero-cost logs and wrapped
-int32 arithmetic. Any overdraft fine, assignment advance, mission ID and RNG
-remain in the same candidate as the installed software. First-fit insertion
-keeps the existing sparse bank/IDs. Repeated HUD purchases charge/log again without
-adding duplicate ownership. Full file/log/upgrade bounds fail without publication.
+### Checkout
+
+GameSession requires current `software.purchase` permission and a matching
+gameplay selection. A `purchased` decision from either market API runs the
+selected [checkout rule](../../packs/hacker-elite/src/game/software/checkout.lua)
+once in a fresh VM against a private candidate. Browsing, requoting and
+declining never invoke it. The separate `hacker-elite:software.checkout`
+target lets existing catalogue and pricing replacements share this rule.
+
+Declare one stateless export under `behaviors-v1` with a null state schema.
+
+```text
+apply(offer: string, version: integer, upgrade: string, first_fit: integer, price: integer) -> nil
+```
+
+The arguments identify the selected offer and version, its declared HUD ID
+(empty for a file), the first available zero-based slot (−1 if none) and
+the accepted price. Request exactly one installation followed by one debit.
+
+- `host.place(slot)` inserts the selected file with its full metadata into
+  a free range. The default uses first fit. A [replacement](../../tests/fixtures/rule-packs/reserved-slot/src/game/software/checkout.lua)
+  can choose another valid starting slot.
+- `host.grant(upgrade)` grants only the selected nonempty HUD ID. A repeat
+  purchase charges again and keeps a single ownership entry.
+- `host.debit(price)` requires the exact quote and uses the market's charge
+  description. The [balance rule](financial-world.md#selected-player-balance-changes)
+  updates the current account using wrapped int32 arithmetic and logs even
+  zero-cost transactions. Fines, assignments, IDs and RNG share the candidate.
+
+A missing, repeated or invalid operation, capacity failure, cancellation or
+script error discards the candidate, even after a debit. No other provider
+runs in its place. The move-only `SessionSoftwarePurchase` preview exposes
+the resulting state, outcome and optional new FileId until commit, move or
+destruction. Catalogue references last until session reset or republication.
 
 Commit consumes the handle and rechecks owner, session revision, access epoch,
 the complete captured world, active market, content and current permission,

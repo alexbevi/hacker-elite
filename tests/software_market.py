@@ -8,84 +8,82 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import behavior_script, gameplay_pack
+from gameplay_pack_fixture import gameplay_pack
+from software_market_fixture import market_pack
 
 
 def fixtures(root, base):
-    original = behavior_script(base, "software.market").read_text()
-    declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
-    variants = {
-        "bad-size": original.replace("size = 2", "size = -1", 1),
-        "bad-upgrade": original.replace('upgrade = ""', 'upgrade = "unsupported"', 1),
-        "duplicate": original.replace('id = "decypher"', 'id = "decrypter"'),
-        "missing-text": original.replace('key .. ".name"', '"unowned:missing"'),
-        "module-host": 'host.charge_description("invalid"); ' + original,
-        "schema": original,
-        "signature": original,
-        "feature": original,
-        "empty": 'return {catalogue=function() return nil end,purchase=function() return "denied" end}',
-        "error": original.replace('local product = assert(offers[id])', 'error("purchase failed")'),
-        "wrong-result": original.replace('local product = assert(offers[id])', 'return true'),
-        "budget": original.replace('local product = assert(offers[id])', 'while true do end'),
-        "purchase-host": original.replace('local product = assert(offers[id])', 'host.charge_description("invalid")'),
-        "overdraft": original.replace('if price <= balance then', 'if true then'),
-        "suppress-fine": original.replace('if price <= balance then', 'if true then'),
-        "balance-error": original.replace('if price <= balance then', 'if true then'),
-        "assignment-error": original.replace('if price <= balance then', 'if true then'),
-        "no-memory": original.replace('if can_place or product.upgrade ~= "" then', 'if true then'),
-    }
-    # Replacements must remain syntactically valid Lua after an unconditional
-    # return or error; substitute the entire purchase function for those cases.
-    start = original.index("  purchase = function(")
-    for name, body in {"error": 'error("purchase failed")', "wrong-result": "return true",
-                       "budget": "while true do end", "purchase-host": 'host.charge_description("invalid"); return "purchased"'}.items():
-        variants[name] = original[:start] + "  purchase = function() " + body + " end,\n}\n"
-    quote_bodies = {
-        "missing-price": 'return "purchased"',
-        "negative-price": 'host.price(-1); return "purchased"',
-        "duplicate-price": 'host.price(5); host.price(5); return "purchased"',
-        "large-price": 'host.price(2147483648); return "purchased"',
-        "invalid-outcome": 'host.price(5); return "invalid"',
-    }
-    start = original.index("  quote = function(")
-    for name, body in quote_bodies.items():
-        variants[name] = original[:start] + f"  quote = function() {body} end,\n}}\n"
-    for name, source in variants.items():
+    model = json.loads((base / "manifest.json").read_text())
+    checkout = model["behaviors"]["software.checkout"]
+    for name, body in {
+        "skip-install": "host.debit(price)",
+        "skip-debit": "host.place(slot)",
+        "wrong-debit": "host.place(slot); host.debit(price - 1)",
+        "double-debit": "host.place(slot); host.debit(price); host.debit(price)",
+        "double-install": "host.place(slot); host.place(slot + 2); host.debit(price)",
+        "wrong-kind": 'host.grant("HUD_LANView"); host.debit(price)',
+        "wrong-upgrade": 'host.grant("HUD_LANView"); host.debit(price)',
+        "invalid-slot": "host.place(65536); host.debit(price)",
+        "late-error": 'host.place(slot); host.debit(price); error("after debit")',
+        "late-grant-error": 'host.grant(upgrade); host.debit(price); error("after grant")',
+    }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
-        if name != "feature":
-            manifest["requires"].append("software-market-v1")
-        behavior = copy.deepcopy(declaration)
-        if name in quote_bodies:
-            manifest["requires"].append("software-market-quotes-v2")
-            del behavior["exports"]["purchase"]
-            del behavior["exports"]["quote"]["optional"]
-        else:
-            del behavior["exports"]["quote"]
-            del behavior["exports"]["purchase"]["optional"]
-        behavior["script"] = "scripts/flow.lua"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["behaviors"] = {"checkout": dict(checkout, script="scripts/flow.lua")}
+        manifest["replacements"] = {"hacker-elite:software.checkout": "checkout"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(
+            "return {apply = function(id, version, upgrade, slot, price)\n"
+            f"  {body}\n  return nil\nend}}\n"
+        )
+
+    variants = {
+        "bad-size": dict(size=-1),
+        "bad-upgrade": dict(upgrade="unsupported"),
+        "duplicate": dict(duplicate=True),
+        "missing-text": dict(name_key="unowned:missing"),
+        "module-host": dict(preamble='host.charge_description("invalid")'),
+        "empty": dict(empty=True),
+        "error": dict(purchase='error("purchase failed")'),
+        "wrong-result": dict(purchase="return true"),
+        "budget": dict(purchase="while true do end"),
+        "purchase-host": dict(purchase='host.charge_description("invalid"); return "purchased"'),
+        "missing-price": dict(quote='return "purchased"'),
+        "negative-price": dict(quote='host.price(-1); return "purchased"'),
+        "duplicate-price": dict(quote='host.price(5); host.price(5); return "purchased"'),
+        "large-price": dict(quote='host.price(2147483648); return "purchased"'),
+        "invalid-outcome": dict(quote='host.price(5); return "invalid"'),
+    }
+    for name in ("schema", "signature", "feature", "overdraft", "suppress-fine",
+                 "balance-error", "balance-budget-error", "assignment-error", "no-memory"):
+        variants[name] = {}
+    for name, options in variants.items():
+        folder = root / name
+        manifest = market_pack(folder, model, **options)
+        behavior = manifest["behaviors"]["market"]
+        if name == "feature":
+            manifest["requires"].remove("software-market-v1")
         if name == "schema":
             behavior["state_schema"] = 1
         if name == "signature":
             behavior["exports"]["purchase"]["result"] = "boolean"
-        manifest["behaviors"] = {"market": behavior}
-        manifest["replacements"] = {"hacker-elite:software.market": "market"}
-        if name in {"suppress-fine", "balance-error", "assignment-error"}:
+        if name in {"suppress-fine", "balance-error", "balance-budget-error", "assignment-error"}:
             assignment = name == "assignment-error"
             target = "missions.fine-assignment" if assignment else "player.balance-change"
             manifest["requires"].append("fine-assignment-v1" if assignment else "player-balance-change-v1")
-            child = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"][target])
+            child = copy.deepcopy(model["behaviors"][target])
             child["script"] = "scripts/balance.lua"
             manifest["behaviors"]["balance"] = child
             manifest["replacements"]["hacker-elite:" + target] = "balance"
             body = 'return nil' if name == "suppress-fine" else 'error("late balance failure")'
+            if name == "balance-budget-error":
+                body = "while true do end"
             if name == "balance-error":
                 body = 'host.fine(500, host.date()+604800, "hacker-elite:bank.overdraft.offence"); ' + body
             (folder / "scripts/balance.lua").write_text('return {' + ('assign' if assignment else 'changed')
                 + '=function() ' + body + ' end}')
         write_json(folder / "manifest.json", manifest)
-        (folder / "scripts/flow.lua").write_text(source)
 
 
 if __name__ == "__main__":

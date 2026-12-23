@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/software_market.h"
+#include "game/player_balance_change.h"
+#include "game/player_financial.h"
 #include <algorithm>
 #include <array>
+#include <exception>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -199,5 +202,65 @@ SoftwareQuote SoftwareMarket::quote(const ContentSet &content, std::string_view 
         fail();
         throw std::runtime_error("Software market evaluation failed: " + _instance->provider());
     }
+}
+SoftwareReceipt SoftwareMarket::checkout(const ContentSet &content, SessionState &candidate, std::string_view offer,
+                                          std::int32_t requestedVersion, ScriptCancellation cancellation) {
+    const auto &item = product(offer);
+    const auto &selected = version(item, requestedVersion);
+    const auto data = item.file(selected);
+    const auto placement = candidate.gateway.files.findPlacement(data);
+    const auto balance = candidate.financial ? playerBalance(content, candidate, cancellation) : candidate.account.balance;
+    const auto sale = quote(content, offer, requestedVersion, balance, placement.has_value(), candidate.gateway.upgrades);
+    SoftwareReceipt receipt{sale.outcome, {}};
+    if (sale.outcome != SoftwarePurchaseOutcome::Purchased) return receipt;
+
+    constexpr std::string_view target = "hacker-elite:software.checkout";
+    const auto &contract = content.behavior(target).declaration;
+    require(!contract.stateSchema && contract.exports.size() == 1);
+    std::exception_ptr balanceError;
+    enum class Stage { Pending, Installed, Charged };
+    auto stage = Stage::Pending;
+    using enum ScriptKind;
+    auto rule = content.activate(target, {
+        {"place", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            require(stage == Stage::Pending && item.upgrade.empty() && placement);
+            const auto slot = number(args, 0);
+            auto &files = candidate.gateway.files;
+            require(std::size_t(slot) < files.memory().size());
+            receipt.file = files.insert(data, slot);
+            require(receipt.file.has_value());
+            stage = Stage::Installed;
+            return {};
+        }},
+        {"grant", {String}, Nil, [&](auto args) -> ScriptValue {
+            require(stage == Stage::Pending && !item.upgrade.empty() && string(args, 0) == item.upgrade);
+            auto &upgrades = candidate.gateway.upgrades;
+            if (std::ranges::find(upgrades, item.upgrade) == upgrades.end()) upgrades.push_back(item.upgrade);
+            stage = Stage::Installed;
+            return {};
+        }},
+        {"debit", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            require(stage == Stage::Installed && number(args, 0) == sale.price);
+            try {
+                candidate = preparePlayerBalanceChange(content, candidate, -sale.price,
+                    {std::string(softwareMarketTarget), _chargeDescription, {}}, cancellation);
+            } catch (const ScriptError &) {
+                balanceError = std::current_exception();
+                throw;
+            }
+            stage = Stage::Charged;
+            return {};
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 5> args{item.id, std::int64_t(selected.version), item.upgrade,
+                                          std::int64_t(placement.value_or(-1)), std::int64_t(sale.price)};
+    try {
+        require(std::holds_alternative<std::monostate>(rule->invoke("apply", args, cancellation)));
+    } catch (const ScriptError &) {
+        if (balanceError) std::rethrow_exception(balanceError);
+        throw;
+    }
+    require(stage == Stage::Charged && checkActive());
+    return receipt;
 }
 } // namespace HackerElite

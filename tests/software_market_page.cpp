@@ -57,6 +57,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test == "shop")
             arguments.insert(arguments.end(), {"--pack", utf8(root / "shop"), "--dev-pack", utf8(base)});
+        if (test == "discount")
+            arguments.insert(arguments.end(), {"--pack", utf8(examples / "reserved-slot")});
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
@@ -509,7 +511,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const SDL_Rect firstRow{20, 50, 624, 17};
         require(SDL_RectsEqual(&button("SWsale 0")->bounds, &firstRow), "Native sale row geometry changed");
         (void)desktop.takeSoundCommands();
-        click("SWsale 22");
+        const bool singleOffer = test == "rule-error" || test == "overdraft" || test == "bad-fine-row";
+        click(singleOffer ? "SWsale 0" : "SWsale 22");
         advance(2000);
         require(button("swsales_details")->caption.find("PASSWORD BREAKER") != std::string::npos,
                 "Description did not reveal through real selection");
@@ -566,6 +569,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(button("SWsale 22")->caption.find("1500") != std::string::npos &&
                     rowUses(shared->assets->theme.color("DimmedText").rgb()), "Unaffordable list price missing");
             session.state()->gateway.upgrades.push_back("HUD_MapShowTrace");
+            require(!session.state()->gateway.files.atMemory(12) &&
+                        !session.state()->gateway.files.atMemory(13), "Reserved placement must start empty");
             const auto beforeRefresh = snapshot();
             click("swsales_accept");
             require(snapshot() == beforeRefresh && button("SWsale 22")->caption.find("700") != std::string::npos &&
@@ -574,7 +579,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             click("swsales_accept");
             const auto &account = session.state()->account;
             const auto &files = session.state()->gateway.files;
-            require(account.balance == 300 && account.logs.size() == 1 &&
+            const auto *installed = files.atMemory(12);
+            require(account.balance == 300 && account.logs.size() == 1 && installed &&
+                    installed->data.title == "Password_Breaker" && installed == files.atMemory(13) &&
                     std::ranges::count_if(files.entries(), [](const auto &file) {
                         return file && file->data.title == "Password_Breaker";
                     }) == 1, "Discounted purchase did not debit and deliver exactly once");

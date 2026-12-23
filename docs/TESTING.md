@@ -134,8 +134,17 @@ The [runner](../tests/lua_gameplay.cpp) discovers files in path order.
 Each case gets a fresh test VM and a separate selected rule instance. Call
 the rule's declared operations through `host`, assert the results and
 explicitly return `nil` from every export. Only the test VM sees the test
-bindings. Use these checks for operations that can run without game hosts.
-Keep stateful integration and rendering checks with their engine owners.
+bindings. Keep stateful integration and rendering checks with their engine owners.
+
+For a rule that calls the host, set up its bindings before the first operation.
+Supply read-only answers with `host.stub_flag(name, key, boolean)`. A case can
+change an answer between calls. Queue effects before each operation with
+`host.expect_integer(name, value)` or `host.expect_string(name, value)`.
+Each takes one argument in the rule VM and returns nil. The runner checks
+the order, arguments and number of effects. See the [market decisions](../tests/lua/game/software/market_test.lua)
+and [checkout order](../tests/lua/game/software/checkout_test.lua). Run
+`python3 tools/check.py lua-gameplay --case game/software/checkout.replacement`
+to exercise a replacement with its own placement policy.
 
 Suites under [tests/lua/ui](../tests/lua/ui) select view targets and optional
 [view fixtures](../tests/fixtures/view-packs). Use `host.open()` and

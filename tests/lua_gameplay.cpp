@@ -3,6 +3,7 @@
 #include "i18n/icu_data.h"
 #include "resources/detail.h"
 #include <algorithm>
+#include <deque>
 #include <filesystem>
 #include <iostream>
 #include <map>
@@ -66,19 +67,74 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     invoke(suite, test.name);
 }
 
+struct RuleCalls {
+    using Args = std::span<const ScriptValue>;
+    struct Effect {
+        std::string name;
+        ScriptValue input;
+    };
+    std::deque<Effect> expected;
+    std::map<std::string, std::map<std::string, bool>> flags;
+
+    void verify() const {
+        if (!expected.empty()) throw std::runtime_error("Missing rule call to " + expected.front().name);
+    }
+
+    std::vector<ScriptHostFunction> bindings() {
+        using enum ScriptKind;
+        std::vector<ScriptHostFunction> hosts;
+        for (const auto &[name, values] : flags) {
+            hosts.push_back({name, {String}, Boolean, [&values](Args args) -> ScriptValue {
+                return values.at(std::get<std::string>(args[0]));
+            }});
+        }
+        std::set<std::string> names;
+        for (const auto &effect : expected) {
+            if (!names.insert(effect.name).second) continue;
+            const auto kind = static_cast<ScriptKind>(effect.input.index());
+            hosts.push_back({effect.name, {kind}, Nil, [this, name = effect.name](Args args) -> ScriptValue {
+                if (expected.empty() || expected.front().name != name || expected.front().input != args[0])
+                    throw std::runtime_error("Unexpected rule call to " + name);
+                expected.pop_front();
+                return {};
+            }});
+        }
+        return hosts;
+    }
+};
+
 void runCase(const ContentSet &content, const Case &test, const std::string &source, const std::string &file) {
     const auto selected = content.behavior(test.target);
     if (!test.fixture.empty() && !selected.provider.starts_with(test.fixture + ":"))
         throw std::runtime_error("Fixture did not replace " + test.target);
 
-    auto rule = content.activate(test.target);
-    std::vector<ScriptHostFunction> operations;
+    using enum ScriptKind;
+    using Args = RuleCalls::Args;
+    RuleCalls calls;
+    const auto expect = [&](Args args) -> ScriptValue {
+        calls.expected.push_back({std::get<std::string>(args[0]), args[1]});
+        return {};
+    };
+    std::vector<ScriptHostFunction> operations{
+        {"expect_integer", {String, Integer}, Nil, expect},
+        {"expect_string", {String, String}, Nil, expect},
+        {"stub_flag", {String, String, Boolean}, Nil, [&](Args args) -> ScriptValue {
+            calls.flags[std::get<std::string>(args[0])][std::get<std::string>(args[1])] = std::get<bool>(args[2]);
+            return {};
+        }},
+    };
+    std::unique_ptr<BehaviorInstance> rule;
     for (const auto &[name, signature] : selected.declaration.exports) {
-        operations.push_back({name, signature.arguments, signature.result,
-                              [&rule, name](std::span<const ScriptValue> args) { return rule->invoke(name, args); }});
+        operations.push_back({name, signature.arguments, signature.result, [&, name](Args args) {
+            if (!rule) rule = content.activate(test.target, calls.bindings());
+            auto result = rule->invoke(name, args);
+            calls.verify();
+            return result;
+        }});
     }
     ScriptProgram suite(source, file, std::move(operations));
     invoke(suite, test.name);
+    calls.verify();
 }
 
 void run(const fs::path &dataFile, const fs::path &pack, const fs::path &tests, const std::string &filter) {

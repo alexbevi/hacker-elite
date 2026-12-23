@@ -2,7 +2,6 @@
 """Exercise the real market and failed publication with disposable profiles."""
 
 from pathlib import Path
-import copy
 import json
 import shutil
 import subprocess
@@ -12,7 +11,8 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import behavior_script, gameplay_pack
+from gameplay_pack_fixture import gameplay_pack
+from software_market_fixture import market_pack
 from tiff_probe import tiff
 
 
@@ -47,44 +47,15 @@ def variants(root, base):
         if name == "bad-fine-row":
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
-    folder = root / "rule-error"
-    manifest = gameplay_pack(folder)
-    manifest["requires"].append("software-market-v1")
-    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
-    behavior = copy.deepcopy(
-        json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
-    )
-    del behavior["exports"]["quote"]
-    del behavior["exports"]["purchase"]["optional"]
-    behavior["script"] = "scripts/flow.lua"
-    manifest["behaviors"] = {"market": behavior}
-    manifest["replacements"] = {"hacker-elite:software.market": "market"}
-    write_json(folder / "manifest.json", manifest)
-    source = behavior_script(base, "software.market").read_text()
-    source = (
-        source[: source.index("  purchase = function(")]
-        + '  purchase=function() error("market test failure") end,\n}\n'
-    )
-    (folder / "scripts/flow.lua").write_text(source)
-
-    for name in ["overdraft", "bad-fine-row"]:
+    model = json.loads((base / "manifest.json").read_text())
+    for name in ("rule-error", "overdraft", "bad-fine-row"):
         folder = root / name
-        manifest = (json.loads((folder / "manifest.json").read_text()) if name == "bad-fine-row"
-                    else gameplay_pack(folder))
-        manifest["requires"].extend(["behaviors-v1", "software-market-v1"])
-        manifest["requires"] = list(dict.fromkeys(manifest["requires"]))
-        manifest["script_api"], manifest["lua"] = 1, "5.5"
-        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
-        behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"])
-        del behavior["exports"]["quote"]
-        del behavior["exports"]["purchase"]["optional"]
-        behavior["script"] = "scripts/flow.lua"
-        manifest["behaviors"] = {"market": behavior}
-        manifest["replacements"] = {"hacker-elite:software.market": "market"}
-        write_json(folder / "manifest.json", manifest)
-        (folder / "scripts").mkdir(exist_ok=True)
-        (folder / "scripts/flow.lua").write_text(behavior_script(base, "software.market").read_text()
-            .replace("if price <= balance then", "if true then"))
+        options = {}
+        if name == "bad-fine-row":
+            options["manifest"] = json.loads((folder / "manifest.json").read_text())
+        if name == "rule-error":
+            options["purchase"] = 'error("market test failure")'
+        write_json(folder / "manifest.json", market_pack(folder, model, **options))
 
     folder = root / "bypass-custom"
     manifest = gameplay_pack(folder)

@@ -376,8 +376,10 @@ manifest structure, authoring APIs, schemas and compatibility.
 
 Compose shared rules inside the parent's transaction. For example, the
 [software market](docs/content/software.md#software-market-contract) uses one
-selected quote for display and debit. Purchases, mission advances and deferred
-rewards use the same balance operation. Nested fines share the private world
+selected quote for display and debit. The [Lua checkout](docs/content/software.md#checkout)
+chooses file placement or a HUD grant and requests the debit. The host checks
+the selected item, placement, operation order and amount. Purchases, mission
+advances and deferred rewards use the same balance operation. Nested fines share the private world
 and are bounded by list, log and ID capacity. A child failure discards the
 whole transaction. Compare notification identities even when counts match.
 

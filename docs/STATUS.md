@@ -22,8 +22,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, [move software purchase composition into Lua](ENGINE_PLAN.md#delivery-order)
-  while preserving quote refresh, rollback and saved inventory.
+  loop. Next, [move recurring interest scheduling into Lua](ENGINE_PLAN.md#delivery-order)
+  and compare default and capped charges across save and restart.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

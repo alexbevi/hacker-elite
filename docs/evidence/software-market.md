@@ -270,8 +270,9 @@ catalogue data, quotes and purchase decisions. The
 present those facts. Stable offer IDs and canonical installed titles remain
 independent of sale indices, file IDs and translated strings.
 
-The native purchase installs before it debits. The standalone transaction
-stages both changes together to avoid partial publication. The session
+The native purchase installs before it debits. The selected
+[checkout](../content/software.md#checkout) requests those changes in order
+and the standalone transaction publishes them together. The session
 rechecks the principal, access epoch and world before committing. A HUD
 grant uses the existing ownership list. The native placement query still
 uses the sale's stored size, even when the row shows zero.
@@ -284,10 +285,10 @@ physical input, audio or visual parity. See [open acceptance](../STATUS.md).
 ## Software quote rules
 
 Full default catalogue metadata and description hashes are checked against the
-record above. C++ preserves first-fit placement, owned HUD strings and atomic
-account/gateway publication. Record version 4 adds the immutable purchase-log
-subset; native null data2/data3 and unchanged originals need no second mutable
-authority. Older records convert to empty logs without inventing history.
+record above. The default pack requests first-fit placement for files.
+The engine validates slot ranges and HUD identities before publication.
+Record version 4 adds immutable purchase logs. Native null data2/data3 and
+unchanged originals need no second mutable authority. Older records convert to empty logs without inventing history.
 
 The current transaction preserves default failure order and custom prices/text.
 Selected balance changes now own overdraft effects. Invalid storage and stale

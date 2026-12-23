@@ -614,15 +614,26 @@
         }
       }
     },
+    "software.checkout": {
+      "script": "src/game/software/checkout.lua",
+      "state_schema": null,
+      "exports": {
+        "apply": {
+          "function": "apply",
+          "arguments": ["string", "integer", "string", "integer", "integer"],
+          "result": "nil"
+        }
+      }
+    },
     "software.market-price": {
-      "script": "src/software_market_price.lua",
+      "script": "src/game/software/price.lua",
       "state_schema": null,
       "exports": {
         "price": { "function": "price", "arguments": ["string", "integer", "integer"], "result": "integer" }
       }
     },
     "software.market": {
-      "script": "src/software_market.lua",
+      "script": "src/game/software/market.lua",
       "state_schema": null,
       "exports": {
         "catalogue": {

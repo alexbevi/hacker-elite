@@ -9,7 +9,6 @@
 #include "game/high_security.h"
 #include "game/player_runtime.h"
 #include "game/player_financial.h"
-#include "game/player_balance_change.h"
 #include "resources/gateway_definitions.h"
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
@@ -1324,29 +1323,13 @@ SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view of
     if (!_state || !_state->bootComplete || !usesGameplay(content) || !_market ||
         !permitsRemote(RemoteOperation::PurchaseSoftware))
         throw std::logic_error("Software purchase requires current remote authorization");
-    const auto &product = _market->product(offer);
-    const auto &selected = _market->version(product, version);
     auto before = std::make_unique<SessionState>(*_state);
     auto after = std::make_unique<SessionState>(*before);
-    const auto placement = after->gateway.files.findPlacement(product.file(selected));
-    const auto owns = [&](std::string_view upgrade) {
-        return std::ranges::find(before->gateway.upgrades, upgrade) != before->gateway.upgrades.end();
-    };
-    const auto balance = before->financial ? playerBalance(content, *before, cancellation) : before->account.balance;
-    const auto quote = _market->quote(content, offer, version, balance, placement.has_value(),
-                                      before->gateway.upgrades);
-    std::optional<FileId> file;
-    if (quote.outcome == SoftwarePurchaseOutcome::Purchased) {
-        if (product.upgrade.empty()) {
-            if (!placement || !(file = after->gateway.files.insert(product.file(selected), placement)))
-                throw std::runtime_error("Purchased software cannot be placed");
-        } else if (!owns(product.upgrade)) after->gateway.upgrades.push_back(product.upgrade);
-        *after = preparePlayerBalanceChange(content, *after, -quote.price,
-            {std::string(softwareMarketTarget), _market->chargeDescription(), {}}, cancellation);
-    }
+    const auto receipt = _market->checkout(content, *after, offer, version, cancellation);
     after->validate(content);
     checkCancellation(cancellation);
-    return SessionSoftwarePurchase(this, _revision, _accessEpoch, std::move(before), std::move(after), quote.outcome, file);
+    return SessionSoftwarePurchase(this, _revision, _accessEpoch, std::move(before), std::move(after),
+                                   receipt.outcome, receipt.file);
 }
 void GameSession::commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
                                         ScriptCancellation cancellation) {

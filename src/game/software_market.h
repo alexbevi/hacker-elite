@@ -23,15 +23,17 @@ struct SoftwareQuote {
     std::int32_t price;
     SoftwarePurchaseOutcome outcome;
 };
-// Session-owned selected game rule. Catalogue values freeze after preparation;
-// its hosts cannot mutate inventory, accounts or presentation.
+struct SessionState;
+struct SoftwareReceipt {
+    SoftwarePurchaseOutcome outcome;
+    std::optional<FileId> file;
+};
 class SoftwareMarket {
 public:
     explicit SoftwareMarket(const ContentSet &content, ScriptCancellation cancellation = {});
     SoftwareMarket(const SoftwareMarket &) = delete;
     SoftwareMarket &operator=(const SoftwareMarket &) = delete;
     const auto &products() const { return _products; }
-    const auto &chargeDescription() const { return _chargeDescription; }
     const SoftwareProduct &product(std::string_view id) const;
     const SoftwareVersion &version(const SoftwareProduct &product, std::int32_t version) const;
     SoftwareQuote quote(const ContentSet &content, std::string_view offer, std::int32_t version,
@@ -39,6 +41,9 @@ public:
     bool hasQuotes() const { return _hasQuotes; }
     bool checkActive();
 private:
+    friend class GameSession;
+    SoftwareReceipt checkout(const ContentSet &content, SessionState &candidate, std::string_view offer,
+                             std::int32_t version, ScriptCancellation cancellation);
     void fail();
     void catalog(std::string_view id) const;
     const ContentSet *_declaredContent = nullptr;

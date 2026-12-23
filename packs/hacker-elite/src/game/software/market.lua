@@ -129,47 +129,51 @@ local products = {
     {version = 2, cost = 10000, size = 5},
   }},
 }
-local offers = {}
-for _, product in ipairs(products) do offers[product.id] = product end
 
-local function decision(product, price, balance, can_place, analysis, lan)
-  if can_place or product.upgrade ~= "" then
-    if price <= balance then
-      if product.category == 5 and not analysis then return "connection-analysis" end
-      if product.category == 6 and not lan then return "lan-view" end
-      return "purchased"
-    end
-    if can_place then return "credits" end
-  end
-  return "memory"
+local offers = {}
+for _, product in ipairs(products) do
+  offers[product.id] = product
 end
 
-return {
-  catalogue = function()
-    host.charge_description("hacker-elite:software.market.charge.description")
-    for _, product in ipairs(products) do
-      local key = "hacker-elite:software.market.product." .. product.id
-      host.product(product.id, product.title, product.category, key .. ".name", product.upgrade)
-      for _, version in ipairs(product.versions) do
-        host.version(product.id, version.version, version.cost, version.size,
-                     key .. ".description.v" .. version.version)
-      end
+local function decision(product, price, balance, can_place, analysis, lan)
+  if not can_place and product.upgrade == "" then return "memory" end
+  if price > balance then
+    return can_place and "credits" or "memory"
+  end
+
+  if product.category == 5 and not analysis then return "connection-analysis" end
+  if product.category == 6 and not lan then return "lan-view" end
+  return "purchased"
+end
+
+local function catalogue()
+  host.charge_description("hacker-elite:software.market.charge.description")
+  for _, product in ipairs(products) do
+    local key = "hacker-elite:software.market.product." .. product.id
+    host.product(product.id, product.title, product.category, key .. ".name", product.upgrade)
+    for _, version in ipairs(product.versions) do
+      host.version(product.id, version.version, version.cost, version.size,
+                   key .. ".description.v" .. version.version)
     end
-    return nil
-  end,
-  purchase = function(id, version, balance, can_place, analysis, lan)
-    local product = assert(offers[id])
-    local selected
-    for _, value in ipairs(product.versions) do
-      if value.version == version then selected = value; break end
+  end
+  return nil
+end
+
+local function purchase(id, version, balance, can_place, analysis, lan)
+  local product = assert(offers[id])
+  for _, item in ipairs(product.versions) do
+    if item.version == version then
+      return decision(product, item.cost, balance, can_place, analysis, lan)
     end
-    assert(selected)
-    return decision(product, selected.cost, balance, can_place, analysis, lan)
-  end,
-  quote = function(id, version, balance, can_place, price)
-    local product = assert(offers[id])
-    host.price(price)
-    return decision(product, price, balance, can_place,
-                    host.owns_upgrade("HUD_ConnectionAnalysis"), host.owns_upgrade("HUD_LANView"))
-  end,
-}
+  end
+  error("Unknown software version")
+end
+
+local function quote(id, version, balance, can_place, price)
+  local product = assert(offers[id])
+  host.price(price)
+  return decision(product, price, balance, can_place,
+                  host.owns_upgrade("HUD_ConnectionAnalysis"), host.owns_upgrade("HUD_LANView"))
+end
+
+return { catalogue = catalogue, purchase = purchase, quote = quote }
