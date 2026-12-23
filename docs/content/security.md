@@ -1753,8 +1753,12 @@ Native control flow and remaining scope are recorded in
 
 ### Console view
 
-The [remote-console view](../../packs/hacker-elite/src/ui/screens/remote_console.lua)
-owns layout. Its [command module](../../packs/hacker-elite/src/ui/console_commands.lua)
+The [game entry](runtime.md#game-entry) selects the
+[remote-console view](../../packs/hacker-elite/src/ui/screens/remote_console.lua)
+for `console.open` and maps the `edit` and `submit` controls. An empty action
+does nothing. The default maps each control to its own action and reports
+`none` for the tutorial. The view owns layout.
+Its [command module](../../packs/hacker-elite/src/ui/console_commands.lua)
 parses input and selects directory transitions, captions, delays and follow-up actions.
 The adapter owns input, authority checks and cancellation.
 
@@ -1764,7 +1768,8 @@ The adapter owns input, authority checks and cancellation.
   the catalog entry that supplies output locale and font selection.
 - `handle(directory, action, value, systemFilesDeleted)` returns the directory.
   Only `cd` may change it. Entry passes the user name or an empty guest name.
-  Post and Return pass the entire field as `submit`. `host.find(text, literal)`
+  By default, Post and Return pass the entire field as `submit`. Only the
+  selected screen receives the command text. `host.find(text, literal)`
   searches bytes and returns a one-based position or zero.
   `host.prompt(text)` stages a field replacement on submission or CD.
 - `host.enqueue(action, value, delayMs)` stages work in emission order.

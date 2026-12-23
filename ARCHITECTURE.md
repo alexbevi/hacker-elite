@@ -43,7 +43,9 @@ checks the data request and tutorial observation for forms and
 [sparse lists](docs/content/runtime.md#sparse-lists).
 [Editable forms](src/app/view_form.cpp) use this same route for account
 registration, payments and stock quotes. They retain field values by role
-across view changes.
+across view changes. [Console](docs/content/security.md#console-view)
+uses the same entry. During reload, the adapter replaces the controls
+and retains the directory, output, command queue and deadlines.
 [LoginInput](src/ui/login_input.cpp) keeps text editing and composition private.
 [RemoteComputerPage](src/app/remote_computer.cpp) validates the connection
 before showing a welcome or UserID form. [RemoteView](src/app/remote_view.cpp)

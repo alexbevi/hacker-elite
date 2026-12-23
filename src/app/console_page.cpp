@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/console_page.h"
+#include "app/game_entry.h"
 #include "app/view_arguments.h"
 #include "app/view_canvas.h"
-#include "content/view_action.h"
 #include "ui/access_log_rows.h"
 #include "ui/login_input.h"
 #include <algorithm>
@@ -50,13 +50,17 @@ std::string outcomeName(ConsoleOutcome result) {
 
 struct Display {
     const ContentSet &content;
+    std::string target;
+    TutorialRemotePage observation;
     std::unique_ptr<ViewCanvas> canvas;
     std::unique_ptr<LoginInput> input;
     std::vector<Control> rows;
     Control field, post;
     CatalogSelection blank;
 
-    explicit Display(const ContentSet &views) : content(views) {}
+    explicit Display(const ContentSet &views)
+        : content(views), target(GameEntry::formTarget(views, ConsolePage::operation(), "", "Console")),
+          observation(GameEntry::observe(views, ConsolePage::operation(), "form")) {}
 };
 } // namespace
 
@@ -215,7 +219,7 @@ struct ConsolePage::State {
             {"string_arg", {String, String}, Nil, [&](Args a) { return argument(string(a[0]), string(a[1])); }},
             {"integer_arg", {String, Integer}, Nil, [&](Args a) { return argument(string(a[0]), std::get<std::int64_t>(a[1])); }},
             {"format", {String}, String, [&](Args a) {
-                auto result = display->content.viewText(target, shared->locale, string(a[0]), arguments);
+                auto result = display->content.viewText(display->target, shared->locale, string(a[0]), arguments);
                 arguments.clear();
                 return result.message.text;
             }},
@@ -280,7 +284,7 @@ struct ConsolePage::State {
             limits.hostCalls = 65536;
             limits.instructions = 1000000;
         }
-        const auto next = directoryFor(display->content.invokeView(target, "handle", args, std::move(host), limits));
+        const auto next = directoryFor(display->content.invokeView(display->target, "handle", args, std::move(host), limits));
         if (!arguments.empty() || (next != directory && action != "cd") || (prompt && !prompt->current()))
             throw std::runtime_error("Invalid Console publication");
         if (caption || (!pending.empty() && action != "submit")) {
@@ -319,11 +323,15 @@ struct ConsolePage::State {
         const auto active = [this, weak = std::weak_ptr(page)] {
             return !weak.expired() && weak.lock() == display && interactive();
         };
-        button->on(PointerAction::Up, [this, active](Button &b) {
+        button->on(PointerAction::Up, [this, active, role](Button &) {
             if (!active()) return;
-            if (&b == display->field.get()) return buttons->highlight(display->field);
-            try { execute({"submit", display->field->caption}); }
-            catch (const std::exception &why) { failure(why); }
+            try {
+                const auto action = GameEntry::handle(display->content, operation(), {"action", role}, false);
+                if (action.empty()) return;
+                if (action == "edit") buttons->highlight(display->field);
+                else if (action == "submit") execute({action, display->field->caption});
+                else throw std::runtime_error("Invalid Console action");
+            } catch (const std::exception &why) { failure(why); }
         });
         button->on(PointerAction::Down, [this, active](Button &b) {
             if (active()) buttons->press(buttons->get(b.id()));
@@ -350,23 +358,23 @@ struct ConsolePage::State {
     void present(const ContentSet &content) {
         std::span<const Control> previous;
         const bool focused = display && buttons->highlighted() == display->field;
+        auto page = std::make_shared<Display>(content);
         if (display) previous = display->canvas->registrations();
-        else directory = directoryFor(content.invokeView(target, "open", {}, {}));
+        else directory = directoryFor(content.invokeView(page->target, "open", {}, {}));
 
         ButtonManager::Replacement replacement(*buttons, previous);
-        auto page = std::make_shared<Display>(content);
         page->canvas = std::make_unique<ViewCanvas>(*renderer, ViewSource(*shared, content), *buttons, *messages,
-            std::string(target), now, [this, weak = std::weak_ptr(page)](const Control &control, const std::string &role) {
+            page->target, now, [this, weak = std::weak_ptr(page)](const Control &control, const std::string &role) {
                 bind(weak.lock(), control, role);
             });
         auto host = page->canvas->bindings();
         using enum ScriptKind;
         host.push_back({"output_style", {String}, Nil, [&](Args a) -> ScriptValue {
-            page->blank = content.viewText(target, shared->locale, string(a[0]));
+            page->blank = content.viewText(page->target, shared->locale, string(a[0]));
             return {};
         }});
         const std::array<ScriptValue, 1> args{std::string(consoleDirectoryName(directory))};
-        const auto prompt = content.invokeView(target, "compose", args, std::move(host));
+        const auto prompt = content.invokeView(page->target, "compose", args, std::move(host));
         if (page->rows.empty() || !page->field || !page->post || page->blank.provider.empty() ||
             (display && page->rows.size() != display->rows.size()))
             throw std::runtime_error("Invalid Console controls or changed history size");
@@ -439,6 +447,7 @@ void ConsolePage::draw() {
     auto &s = *_state;
     if (s.current() || s.retainedOnLan()) s.render(*s.display);
 }
+TutorialRemotePage ConsolePage::observation() const { return _state->display->observation; }
 bool ConsolePage::animating() const {
     const auto &s = *_state;
     return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.deadline ||

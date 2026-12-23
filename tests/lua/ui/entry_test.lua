@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("console", "hacker-elite:entry", "")
     host.test("sparse_lists", "hacker-elite:entry", "")
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
@@ -38,6 +39,18 @@ local function report(operation, target, snapshot, exit)
     assert(event(operation, "key", "Escape") == "escape")
     assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "form") == "main-menu")
+end
+
+local function console()
+    local operation = "console.open"
+    assert(host.lookup(operation) == "hacker-elite:remote-console")
+    assert(host.collection() == "" and host.snapshot() == "")
+    assert(host.observe(operation, "form") == "none")
+    assert(event(operation, "action", "edit") == "edit")
+    assert(event(operation, "action", "submit") == "submit")
+    assert(event(operation, "key", "Return") == "")
+    assert(event(operation, "key", "Escape") == "")
+    return nil
 end
 
 local function sparse_lists()
@@ -380,7 +393,7 @@ local function shop()
 end
 
 return {
-    cases = cases, sparse_lists = sparse_lists, connect = connect, welcome = welcome, userid = userid, password = password,
+    cases = cases, console = console, sparse_lists = sparse_lists, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
     quotes = quotes, registration = registration, payment = payment,
     account_overview = account_overview, customer_menu = customer_menu,

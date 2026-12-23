@@ -2268,7 +2268,7 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     auto change = _session->prepareConsoleEntry(choice);
     RemotePageReplacement replacement(*this);
     auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice,
-                                              selectedView(ConsolePage::target));
+                                              selectedView(ConsolePage::operation()));
     next->draw();
     _session->commitConsole(change);
     replacement.publish(std::move(next));
@@ -2466,7 +2466,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *files = _remotePage.get<FileServerPage>()) {
             reload(*files, FileServerPage::operation());
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
-            reload(*console, ConsolePage::target);
+            reload(*console, ConsolePage::operation());
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::operation);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
@@ -4033,6 +4033,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = menu->observation();
     } else if (const auto *files = _remotePage.get<FileServerPage>()) {
         page = files->observation();
+    } else if (const auto *console = _remotePage.get<ConsolePage>()) {
+        page = console->observation();
     } else if (const auto *view = _remotePage.get<RemoteView>()) {
         page = view->observation();
     } else if (const auto *password = _remotePage.get<PasswordScreenPage>()) {

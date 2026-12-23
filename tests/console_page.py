@@ -15,12 +15,16 @@ from tiff_probe import tiff
 from view_fixture import reload_fixture
 
 if __name__ == '__main__':
-    binary, data, base, font = [Path(p).resolve() for p in sys.argv[1:]]
+    binary, data, base, font = [Path(p).resolve() for p in sys.argv[1:5]]
+    selected = sys.argv[5:]
+    if selected and (len(selected) != 2 or selected[0] != "--case" or not selected[1]):
+        raise ValueError("Expected --case NAME")
     with tempfile.TemporaryDirectory(prefix='he console page é ') as directory:
         root = Path(directory)
         (root / 'ui').mkdir()
         fixtures(root / 'ui', base)
-        reload_fixture(root, 'terminal')
+        reload_fixture(root, 'terminal', routing=True)
+        shutil.copyfile(Path(__file__).parent / 'lua/scenarios/console.lua', root / 'console.lua')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
             (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))
         shutil.copyfile(Path(__file__).parent / 'fixtures/console-native.json', root / 'console-native.json')
@@ -315,7 +319,7 @@ end}''')
     end
     return nil
 end}''')
-        result = subprocess.run([str(binary), str(data), str(base), str(root), str(font)], capture_output=True, text=True, timeout=220)
+        result = subprocess.run([str(binary), str(data), str(base), str(root), str(font), *selected], capture_output=True, text=True, timeout=220)
         assert result.returncode == 0, result.stderr
         assert not result.stderr, result.stderr
         print(result.stdout.strip())

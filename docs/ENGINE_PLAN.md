@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route Console through the game entry.**
-Select the [Console view](content/security.md#console-view) for `console.open`
-and map control actions in Lua. Preserve the directory, draft, focus, output
-and pending command deadlines across F5. Test failed reload, retained LAN
-access and single execution across a program deadline in Lua. Verify the
-standalone engine.
+**Move the shared record browser into Lua.**
+Route `records.read` for [bank administration](content/records.md#bank-administration-records)
+and [company records](content/records.md#company-host-records) through the
+game entry. Share layout and browsing controls. Preserve the selected record,
+access checks and read-only fields across F5. Test both callers, failed reload,
+Proxy denial and single publication of entry and commit logs in Lua.
+Verify the standalone engine.
 
 ## Delivery order
 

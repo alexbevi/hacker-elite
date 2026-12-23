@@ -260,6 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `console.open` | [Console](security.md#console-view) | None |
 | `files.list` | [File Server](security.md#authorized-remote-file-server) | None |
 | `logs.read`, `bank.statement.read` | [Computer logs and statements](logs.md#remote-computer-logs) | None |
 | `bank.payment` | [Transfers, repayments and borrowing](financial-world.md#customer-transfer-controls) | None |
@@ -298,9 +299,10 @@ Closing the view releases the snapshot.
   are zero. Only repeated keydowns set `repeated` to true. Row clicks and
   scrolls keep their numeric value when the entry maps the action. An archive change sends the action `refresh`.
   Return an empty string to pass the event on. On UserID, password, challenge
-  list, cypher and voice forms the entry receives only bound control actions.
-  Text and IME composition stay in the input controller. Return submits UserID and inserts
-  a newline in a focused single password field.
+  list, cypher, voice and Console forms the entry receives only bound control
+  actions. Text and IME composition stay in the input controller. Return
+  activates the submit control on UserID and Console and inserts a newline
+  in a focused single password field.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.
 

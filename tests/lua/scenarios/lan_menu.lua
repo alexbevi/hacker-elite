@@ -18,7 +18,8 @@ end
 
 local function cases()
     for _, name in ipairs({"files", "logs", "console", "limited", "retry", "disconnect", "reload"}) do
-        host.scenario(name, "en", "", "", (name == "reload" or name == "logs" or name == "files") and "shortcuts" or "", 12345, false)
+        local reload = name == "reload" or name == "logs" or name == "files" or name == "console"
+        host.scenario(name, "en", "", "", reload and "shortcuts" or "", 12345, false)
     end
     return nil
 end
@@ -124,8 +125,14 @@ local function visit(address, services, service, connection, name)
         click(close)
     else
         assert(host.caption("console_text 20") == "User 'Guest' logged on")
+        local field = host.control("console_typehere")
         click("console_typehere")
-        host.text_input("exit")
+        host.text_input("ex")
+        host.key("F5", false)
+        assert(host.control("console_typehere") ~= field and host.log_snapshot(address) == expected, host.diagnostic())
+        guest(connection, services)
+        host.text_input("it")
+        assert(host.caption("console_typehere") == "/:>exit")
         host.key("Return", false)
         for _ = 1, 10 do host.tick(1001) end
     end

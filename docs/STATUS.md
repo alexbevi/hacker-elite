@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route Console through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve the draft and run queued work once across reload.
+- [Move the shared record browser into Lua](ENGINE_PLAN.md#next-checkpoint).
+  Preserve bank and company access checks and record selection on reload.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

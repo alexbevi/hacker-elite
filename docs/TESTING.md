@@ -443,8 +443,12 @@ scenario changes the underlying balance to make an early poll visible.
 In Console, run `cd sys`, submit `dir` and start typing another command.
 Move the prompt in [the layout](../packs/hacker-elite/src/ui/screens/remote_console.lua)
 and press F5. Check the draft, focus and unbroken sequence of output.
-The [Console journey](../tests/console_page.cpp) checks replacement, failed
-publication and one execution across a program deadline.
+Run `python3 tools/check.py console-page-contract --case desktop-test` for
+the [Lua journey](../tests/lua/scenarios/console.lua) through failed reload
+and a [replacement entry](../tests/fixtures/view-packs/terminal/src/app/main.lua)
+that swaps the edit and submit actions. Use `--case program` for a pending
+launch at its deadline and `lan-menu-contract --case console` for retained
+Guest access. Omit `--case` to include the campaign simulations.
 On Logs, scroll down and move the row origin in
 [`remote_logs.lua`](../packs/hacker-elite/src/ui/screens/remote_logs.lua).
 Press F5. Check the same physical entry and thumb position. Repeat on a

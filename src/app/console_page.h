@@ -3,13 +3,14 @@
 #include "app/catalog_login_options.h"
 #include "app/remote_page_input.h"
 #include "game/game_session.h"
+#include "game/tutorial_progression.h"
 #include "ui/message_box.h"
 
 namespace HackerElite {
 enum class ConsoleNavigation { Menu, Disconnect };
 class ConsolePage final : public RemotePageInput {
 public:
-    static constexpr std::string_view target = "hacker-elite:remote-console";
+    static std::string_view operation() { return remoteOperationName(RemoteOperation::OpenConsole); }
     // Shared services, renderer and session outlive this embedded page.
     ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                 MessageBox &messages, GameSession &session, std::uint32_t now,
@@ -23,6 +24,7 @@ public:
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
+    TutorialRemotePage observation() const;
     std::optional<ConsoleNavigation> takeRequest();
     std::optional<SessionConsoleChange> takeDisconnection();
     std::optional<std::string> takeError();

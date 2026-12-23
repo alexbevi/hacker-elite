@@ -17,6 +17,9 @@ end
 
 local function handle(directory, action, value)
   if action == "text" then host.reveal(value, 200) end
+  if action == "execute" then
+    assert(directory == "usr" and host.apply() == "applied")
+  end
   if action == "shutdown" then
     assert(directory == "sys" and host.apply() == "kernel-missing")
     error("rejected shutdown")
