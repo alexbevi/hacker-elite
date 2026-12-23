@@ -219,10 +219,10 @@ private imports and path checks as other views. Declaring a second view
 named `entry` in that pack is an error.
 
 The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help, News,
-the Software Market, Agent Rankings and the campaign version report inside
-Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
-as a standalone application, with an operation as its context. Desktop
-supplies the existing canvas and session instead of creating a new window.
+the Hardware and Software Markets, Agent Rankings and the campaign version
+report inside Desktop. It uses the [standalone calls](../../src/engine/view.h)
+with an operation as context. Desktop supplies the canvas, the session
+and a key repeat flag.
 
 - After the main menu authorizes an Internal Services operation,
   `open(operation)` returns a qualified view target. An empty string leaves
@@ -230,7 +230,9 @@ supplies the existing canvas and session instead of creating a new window.
   provider aborts navigation. Before returning a nonempty target, the entry can request
   one data source for the authorized operation. For a live [list](#list-views),
   [News](services.md#internal-services-news-reader) calls
-  `host.collection("news")` on `news.read` and the
+  `host.collection("news")` on `news.read`. The
+  [Hardware Market](services.md#hardware-market-view) calls
+  `host.collection("hardware")` on `hardware.purchase` and the
   [Software Market](software.md#software-market-view) calls
   `host.collection("software")` on `software.purchase`.
   For a [form](#sheets-and-forms),
@@ -240,10 +242,10 @@ supplies the existing canvas and session instead of creating a new window.
   `host.snapshot("campaign.versions")` on `campaign.versions.read`.
   F5 keeps the rows captured on entry, rejects a change of snapshot source
   and never repeats entry effects. Closing the view releases the snapshot.
-- `handle(operation, kind, key, x, y)` maps a bound control (`action`) or SDL
-  key name (`key`) to the selected view's action. Coordinates are zero for
-  these inputs. Row clicks and scrolls keep their numeric value when the
-  entry maps the action. An archive change sends the action `refresh`.
+- `handle(operation, kind, key, x, y, repeated)` maps a bound control
+  (`action`) or SDL key name (`key`) to the selected view's action. Coordinates
+  are zero. Only repeated keydowns set `repeated` to true. Row clicks and
+  scrolls keep their numeric value when the entry maps the action. An archive change sends the action `refresh`.
   Return an empty string to pass the event on.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.

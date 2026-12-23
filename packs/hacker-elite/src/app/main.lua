@@ -28,6 +28,13 @@ local routes = {
         observations = { root = "help-root", menu = "help-menu", document = "help-document" },
     },
     ["news.read"] = list("hacker-elite:news", "news", "none"),
+    ["hardware.purchase"] = {
+        view = "hacker-elite:hardware-market",
+        collection = "hardware",
+        keys = { Escape = "escape" },
+        ignore_repeat = true,
+        observations = { selector = "none", list = "none" },
+    },
     ["software.purchase"] = list("hacker-elite:software-market", "software", "software-sales"),
 }
 
@@ -39,9 +46,10 @@ local function open(operation)
     return route.view
 end
 
-local function handle(operation, kind, key)
+local function handle(operation, kind, key, x, y, repeated)
     local route = assert(routes[operation])
     if kind == "action" then return key end
+    if repeated and route.ignore_repeat then return "" end
     if kind == "key" then return route.keys[key] or "" end
     return ""
 end

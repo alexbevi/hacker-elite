@@ -986,8 +986,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         return;
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
         installStockQuotes();
-    else if (operation == RemoteOperation::PurchaseHardware && destination() == Destination::InternalServices)
-        installHardwareMarket();
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
         installBoard();
     else if (operation == RemoteOperation::ExchangeGateway &&
@@ -1100,14 +1098,11 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     case View: {
         const auto *view = _remotePage.get<RemoteView>();
         current = internalPage(view);
-        if (current && view->hasCheckout()) failure = FailureRoute::Desktop;
+        if (current && view->stopsOnError()) failure = FailureRoute::Desktop;
         break;
     }
     case MissionBoard:
         current = internalPage(_remotePage.get<MissionBoardPage>());
-        break;
-    case HardwareMarket:
-        current = internalPage(_remotePage.get<HardwareMarketPage>());
         break;
     }
     if (!current)
@@ -1816,7 +1811,7 @@ std::optional<Desktop::PublicServiceNavigation> Desktop::ActiveRemotePage::takeS
 }
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
 bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
-    return get<RemoteView>() || get<HardwareMarketPage>() ||
+    return get<RemoteView>() ||
            get<GatewayCataloguePage>() || get<MissionBoardPage>() || get<MissionContactPage>();
 }
 bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
@@ -2319,14 +2314,6 @@ void Desktop::publishSoftwarePurchase(SessionSoftwarePurchase &purchase) {
     if (lanView) _lanViewToggle = std::move(lanView);
     if (toolbar) toolbar->commit(ButtonManager::Replacement::Interaction::Retain);
 }
-void Desktop::installHardwareMarket(bool reload) {
-    installView<HardwareMarketPage>(reload, *_shared->content,
-        [this](SessionHardwarePurchase &purchase) {
-            auto notifications = prepareWorldPresentation(purchase.state());
-            _session->commitHardwarePurchase(purchase, *_shared->content);
-            if (notifications) _notifications->publishChange(*notifications);
-        });
-}
 void Desktop::prepareNavigationPublication() {
     if (_candidate)
         throw std::runtime_error("Desktop start must supply a remote page");
@@ -2545,9 +2532,13 @@ bool Desktop::installRemoteView(RemoteOperation operation, bool reload) {
         return false;
     }
 
-    RemoteCheckout checkout{*_shared->content, [this](SessionSoftwarePurchase &purchase) {
-        publishSoftwarePurchase(purchase);
-    }};
+    RemoteCheckout checkout{*_shared->content,
+        [this](SessionSoftwarePurchase &purchase) { publishSoftwarePurchase(purchase); },
+        [this](SessionHardwarePurchase &purchase) {
+            auto notifications = prepareWorldPresentation(purchase.state());
+            _session->commitHardwarePurchase(purchase, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        }};
     publishView<RemoteView>(content, operation, std::move(route), reload ? _remotePage.get<RemoteView>() : nullptr,
                             std::move(checkout));
     if (candidate) accepted = std::move(candidate);
@@ -2585,7 +2576,6 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     };
     try {
         if (const auto *view = _remotePage.get<RemoteView>()) installRemoteView(view->operation(), true);
-        else if (_remotePage.get<HardwareMarketPage>()) installHardwareMarket(true);
         else if (_remotePage.get<GatewayCataloguePage>()) installGateways(true);
         else if (_remotePage.get<MissionBoardPage>()) installBoard(true);
         else if (auto *contact = _remotePage.get<MissionContactPage>()) {
@@ -3334,7 +3324,6 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
             _buttons.resetInteraction();
         }
     }
-    consumeMenuRequest<HardwareMarketPage>(RemoteMenuReturn::HardwareMarket, "desktop.hardware-market", _marketFailure, now);
     consumeMenuRequest<GatewayCataloguePage>(RemoteMenuReturn::GatewayCatalogue, "desktop.gateway-catalogue", _gatewayCatalogueFailure, now);
     if (auto command = _remotePage.take(&RemoteView::takeCommand)) {
         try {
@@ -4059,7 +4048,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     const char *key = _saveFailure    ? "desktop.logoff.failed"
                       : _clockFailure ? "desktop.clock.failed"
                       : diagnostic ? _taskDiagnostic->body
-                      : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _viewFailure ||
+                      : (_taskFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _viewFailure ||
                          _mailFailure || _gatewayCatalogueFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
@@ -4077,7 +4066,6 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_clockFailure)
         _clockFailure = false;
     else if (diagnostic) _taskDiagnostic.reset();
-    else if (_marketFailure) _marketFailure = false;
     else if (_fileFailure) _fileFailure = false;
     else if (_logsFailure) _logsFailure = false;
     else if (_consoleFailure) _consoleFailure = false;

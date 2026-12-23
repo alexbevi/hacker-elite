@@ -62,7 +62,6 @@
 #include "app/mission_board_page.h"
 #include "app/mission_contact_page.h"
 #include "app/gateway_catalogue_page.h"
-#include "app/hardware_market_page.h"
 #include "app/remote_view.h"
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
@@ -171,7 +170,7 @@ private:
     enum class RemotePageRequest { UserId, MainMenu };
     enum class RemoteMenuReturn {
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
-        GatewayCatalogue, View, MissionBoard, HardwareMarket
+        GatewayCatalogue, View, MissionBoard
     };
     using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
@@ -279,7 +278,6 @@ private:
     void installVoiceAnalysis(std::uint32_t now);
     void publishSoftwarePurchase(SessionSoftwarePurchase &purchase);
     RemoteText prepareLanViewToggle();
-    void installHardwareMarket(bool reload = false);
     void prepareNavigationPublication();
     void installFiles(std::uint32_t now, SessionAuthentication *authentication = nullptr,
                       const RetainedLanMenuChoice *choice = nullptr);
@@ -471,7 +469,6 @@ private:
         static const Page *pageTarget(const Page &page) { return &page; }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
-                     std::unique_ptr<HardwareMarketPage>,
                      std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
                      std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
@@ -515,7 +512,7 @@ private:
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
     bool _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _viewFailure = false, _mailFailure = false,
+         _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _viewFailure = false, _mailFailure = false,
          _gatewayCatalogueFailure = false;
     bool _securityFailureReported = false;
     QuicksaveBar _quicksaves;

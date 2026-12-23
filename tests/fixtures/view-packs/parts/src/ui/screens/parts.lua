@@ -8,6 +8,8 @@ end
 local function handle(state, action, running, value)
   if action == "processors" then
     host.command("browse", "cpu")
+  elseif action == "reject" then
+    host.command("browse", "memory")
   elseif action == "scroll" then
     return tostring(value)
   elseif action == "select" then
@@ -23,7 +25,11 @@ end
 local function compose(state, address, initial, count, selected, changed, category, amount, balance, outcome)
   if category == "" then
     host.text("processors", ui .. "cpu", "button", 40, 80, 200, 20, "processors", "")
+    host.text("bad_category", ui .. "memory", "button", 40, 110, 200, 20, "reject", "")
     return "selector"
+  elseif category == "memory" then
+    host.text("partial", ui .. "memory", "button", 40, 80, 200, 20, "buy", "")
+    error("rejected category preview")
   end
   if initial then
     host.list("part_", 40, 80, 330, 20, 17, 1, "select")

@@ -104,6 +104,9 @@ std::unique_ptr<RemoteRows> RemoteRows::open(std::string_view collection, Remote
                                              std::optional<RemoteCheckout> checkout, SoundCommandQueue &sounds) {
     if (collection == "news" && operation == RemoteOperation::ReadNews)
         return std::make_unique<NewsRows>(session, view);
+    if (collection == "hardware" && operation == RemoteOperation::PurchaseHardware &&
+        checkout && checkout->hardware && session.hasHardwareMarketAccess(checkout->rules))
+        return hardwareRows(session, std::move(*checkout));
     if (collection == "software" && operation == RemoteOperation::PurchaseSoftware &&
         checkout && checkout->software && session.usesGameplay(checkout->rules))
         return softwareOffers(session, view, target, std::move(*checkout), sounds);

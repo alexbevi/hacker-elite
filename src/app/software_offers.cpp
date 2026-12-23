@@ -45,7 +45,7 @@ public:
                    RemoteCheckout checkout, SoundCommandQueue &sounds)
         : session(game), source(view), target(target), checkout(std::move(checkout)), sounds(sounds) {}
 
-    bool hasCheckout() const override { return true; }
+    bool stopsOnError() const override { return true; }
 
     void arguments(std::vector<ScriptValue> &args) const override {
         args.emplace_back(std::int64_t(session.softwareCatalogue().size()));

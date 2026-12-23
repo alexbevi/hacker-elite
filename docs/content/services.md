@@ -250,8 +250,9 @@ See [native receipt evidence](../evidence/internal-services-help.md).
 
 ## Hardware upgrades
 
-The Internal Services menu opens [HardwareMarketPage](../../src/app/hardware_market_page.h)
-under the current PurchaseHardware grant. The
+The [game entry](runtime.md#game-entry) opens the Hardware Market under
+the current Internal Services grant. The [offer adapter](../../src/app/hardware_offers.cpp)
+supplies rows and checks orders against the session's selected rules. The
 [pack view](../../packs/hacker-elite/src/ui/screens/hardware_market.lua)
 puts Processors and Modems on the left, Memory and Security on the right,
 and Exit below the right column. The selector loads normal, hover and pressed icons from the mounted
@@ -265,9 +266,11 @@ selected offer. Each market opens with no initial selection. The current
 Player balance dims unaffordable offers. Selecting any offer reveals its
 localized details over two seconds. The purchase action checks the current
 order terms and shows its outcome in the details panel. Back or Escape returns from a category to the selector,
-or from the selector to Internal Services. C++ prepares each replacement view and retires the old
-controls after preparation succeeds. It prepares feedback and the resulting
-notifications before publishing an authorized order. Session revision, access
+or from the selector to Internal Services. The entry ignores key repeats.
+The [remote view](../../src/app/remote_view.cpp) restores the original selector
+controls on Back. A failed switch leaves the active controls and selection
+intact. Desktop prepares notifications before publishing an authorized order
+with its feedback. Session revision, access
 epoch and the captured world bind the order candidate. Stale, consumed or
 unauthorized candidates cannot charge or queue work.
 
@@ -336,8 +339,7 @@ in the existing world transaction. Active behavior selection supplies future
 delivery outcomes. Invalid, failing or cancelled providers abort preparation.
 `hardware.market.*` English keys own item, credit, status and mail text.
 The modem title follows `Modem ( N Gq / s )` from the native hardware table.
-`HardwareMarketPage` reveals the selected offer's heading and description
-in two seconds. The `ui.details.cpu` and `ui.details.modem` keys take the
+The `ui.details.cpu` and `ui.details.modem` keys take the
 displayed `item` and a string `model` derived from the numeric offer amount.
 The `ui.details.memory` key takes the displayed `item` and integer `amount`.
 Base remains 0.1.0. See [native evidence](../evidence/hardware-market.md).

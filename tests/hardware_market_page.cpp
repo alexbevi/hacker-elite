@@ -581,6 +581,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         click("hardware_market_back");
         selector();
 
+        const auto selectorButton = desktop.buttons().get("hardware_market_category_modem");
         click("hardware_market_category_modem");
         require(desktop.buttons().get("hardware_market_modem_4") && !desktop.buttons().get("hardware_market_cpu_60") &&
                     !desktop.buttons().get("hardware_market_memory_8"),
@@ -612,8 +613,13 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         escape.type = SDL_EVENT_KEY_DOWN;
         escape.key.windowID = SDL_GetWindowID(&window);
         escape.key.key = SDLK_ESCAPE;
+        escape.key.repeat = true;
+        desktop.event(escape, ++now);
+        require(desktop.buttons().contains(retiredOffer), "Holding Escape left the category");
+        escape.key.repeat = false;
         desktop.event(escape, ++now);
         selector();
+        require(desktop.buttons().contains(selectorButton), "Back rebuilt the hardware selector");
         require(!desktop.buttons().contains(retiredOffer) && encodeSessionRecord(state, content) == start,
                 "Leaving a category retained a sale control or changed the world");
 
@@ -719,6 +725,14 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             reload("replacement.json");
             require(!desktop.buttons().contains(original) && boundsOf("processors").x == 40,
                     "Reload kept the original hardware selector");
+            const auto processors = desktop.buttons().get("processors");
+            click("bad_category");
+            const auto diagnostic = desktop.takeError().value_or("");
+            require(diagnostic.find("rejected category preview") != diagnostic.npos && desktop.messages().visible() &&
+                        desktop.buttons().contains(processors) && !desktop.buttons().get("partial") &&
+                        encodeSessionRecord(state, content) == before,
+                    "Rejected category replaced the selector or changed the world");
+            click("msgbox_close");
             click("processors");
             const auto offer = desktop.buttons().get("part_0");
             require(offer && offer->caption == "250c", "Replacement did not start at the first price");

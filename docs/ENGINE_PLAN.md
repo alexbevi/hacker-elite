@@ -185,15 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the [Hardware Market](content/services.md#hardware-market-view) to the
-[game entry](content/runtime.md#game-entry).** Let the pack switch between
-the selector and category tables on the shared remote view. Opening a
-category clears the old selection. Keep the accepted controls on a failed
-switch and publish an order with its feedback and notifications. Remove
-the dedicated [controller](../src/app/hardware_market_page.cpp) and Desktop
-route. Verify [category navigation, checkout and F5](../tests/hardware_market_page.cpp),
-the Software Market, News, Lua cases and the
-[standalone engine](TESTING.md#standalone-pack-engine).
+**Move the [Gateway Catalogue](content/services.md#gateway-catalogue-presentation)
+to the [game entry](content/runtime.md#game-entry).** Use the shared remote
+view for the catalogue, confirmation and pending order notice. Preserve
+selection and scroll position on cancellation. Recheck the reviewed quote
+before purchase and keep the accepted view on failure. Remove the dedicated
+[controller](../src/app/gateway_catalogue_page.cpp) and Desktop route.
+Verify [confirmation, checkout and F5](../tests/gateway_catalogue_page.cpp),
+both markets, Lua cases and the [standalone engine](TESTING.md#standalone-pack-engine).
 
 ## Delivery order
 

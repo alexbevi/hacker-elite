@@ -15,6 +15,7 @@ namespace HackerElite {
 struct RemoteCheckout {
     const ContentSet &rules;
     std::function<void(SessionSoftwarePurchase &)> software;
+    std::function<void(SessionHardwarePurchase &)> hardware;
 };
 
 class RemoteView final : public RemotePageInput {
@@ -36,7 +37,7 @@ class RemoteView final : public RemotePageInput {
     RemoteOperation operation() const;
     TutorialRemotePage observation() const;
     bool takeMenuRequest();
-    bool hasCheckout() const;
+    bool stopsOnError() const;
     std::vector<SoundCommand> takeSoundCommands();
     std::optional<PreparedSessionCommand> takeCommand();
     std::optional<std::string> takeError();

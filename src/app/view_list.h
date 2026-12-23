@@ -33,7 +33,8 @@ public:
              std::string target, Dispatch dispatch, Button::Callback hover = {});
     ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
              std::string target, std::uint32_t now, ViewCanvas::Bind bind);
-    std::string composeCanvas(const std::string &state, const std::string &address, ScriptHostFunction query);
+    std::string composeCanvas(std::span<const ScriptValue> args, std::uint32_t now,
+                              std::optional<ScriptHostFunction> query = {});
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
     void draw();
     ScriptHostFunction feedbackBinding();

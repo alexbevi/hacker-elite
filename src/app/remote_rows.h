@@ -35,7 +35,11 @@ public:
                                             const ViewSource &view, const std::string &target,
                                             std::optional<RemoteCheckout> checkout, SoundCommandQueue &sounds);
     virtual ~RemoteRows() = default;
-    virtual bool hasCheckout() const { return false; }
+    virtual bool stopsOnError() const { return false; }
+    virtual bool selector() const { return false; }
+    virtual std::unique_ptr<RemoteRows> browse(const std::string &) const {
+        throw std::runtime_error("Collection has no categories");
+    }
     virtual void arguments(std::vector<ScriptValue> &args) const = 0;
     virtual void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
                          const ViewCommand *command) = 0;
@@ -43,6 +47,7 @@ public:
     virtual void rejectRefresh(const ViewList &) {}
 
 private:
+    static std::unique_ptr<RemoteRows> hardwareRows(GameSession &session, RemoteCheckout checkout);
     static std::unique_ptr<RemoteRows> softwareOffers(GameSession &session, const ViewSource &view,
                                                       const std::string &target, RemoteCheckout checkout,
                                                       SoundCommandQueue &sounds);

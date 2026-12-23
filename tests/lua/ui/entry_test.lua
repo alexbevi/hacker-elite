@@ -1,17 +1,22 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
     host.test("remote", "hacker-elite:entry", "")
+    host.test("hardware", "hacker-elite:entry", "")
     host.test("market", "hacker-elite:entry", "")
     host.test("shop", "hacker-elite:entry", "shop")
     return nil
 end
 
+local function event(operation, kind, key, repeated)
+    return host.event(operation, kind, key, 0, 0, repeated or false)
+end
+
 local function report(operation, target, snapshot, exit)
     assert(host.lookup(operation) == target)
     assert(host.collection() == "" and host.snapshot() == snapshot)
-    assert(host.event(operation, "action", exit, 0, 0) == exit)
-    assert(host.event(operation, "key", "Escape", 0, 0) == "escape")
-    assert(host.event(operation, "key", "Return", 0, 0) == "return")
+    assert(event(operation, "action", exit) == exit)
+    assert(event(operation, "key", "Escape") == "escape")
+    assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "form") == "main-menu")
 end
 
@@ -20,19 +25,19 @@ local function remote()
     assert(host.lookup(operation) == "hacker-elite:help")
     assert(host.collection() == "")
     assert(host.lookup("unregistered") == "")
-    assert(host.event(operation, "action", "mail", 0, 0) == "mail")
-    assert(host.event(operation, "key", "Return", 0, 0) == "return")
-    assert(host.event(operation, "key", "Keypad Enter", 0, 0) == "return")
-    assert(host.event(operation, "key", "Escape", 0, 0) == "escape")
-    assert(host.event(operation, "key", "Space", 0, 0) == "")
+    assert(event(operation, "action", "mail") == "mail")
+    assert(event(operation, "key", "Return") == "return")
+    assert(event(operation, "key", "Keypad Enter") == "return")
+    assert(event(operation, "key", "Escape") == "escape")
+    assert(event(operation, "key", "Space") == "")
     assert(host.observe(operation, "root") == "help-root")
     assert(host.observe(operation, "menu") == "help-menu")
     assert(host.observe(operation, "document") == "help-document")
 
     assert(host.lookup("news.read") == "hacker-elite:news")
     assert(host.collection() == "news")
-    assert(host.event("news.read", "action", "refresh", 0, 0) == "refresh")
-    assert(host.event("news.read", "key", "Escape", 0, 0) == "escape")
+    assert(event("news.read", "action", "refresh") == "refresh")
+    assert(event("news.read", "key", "Escape") == "escape")
     assert(host.observe("news.read", "list") == "none")
 
     report("campaign.versions.read", "hacker-elite:campaign-versions", "campaign.versions", "close")
@@ -46,11 +51,25 @@ local function checkout(key, ignored)
     local operation = "software.purchase"
     assert(host.lookup(operation) == "hacker-elite:software-market")
     assert(host.collection() == "software" and host.snapshot() == "")
-    assert(host.event(operation, "action", "choose", 0, 0) == "choose")
-    assert(host.event(operation, "key", "Escape", 0, 0) == "escape")
-    assert(host.event(operation, "key", key, 0, 0) == "return")
-    assert(host.event(operation, "key", ignored, 0, 0) == "")
+    assert(event(operation, "action", "choose") == "choose")
+    assert(event(operation, "key", "Escape", true) == "escape")
+    assert(event(operation, "key", "Escape") == "escape")
+    assert(event(operation, "key", key) == "return")
+    assert(event(operation, "key", ignored) == "")
     assert(host.observe(operation, "list") == "software-sales")
+end
+
+local function hardware()
+    local operation = "hardware.purchase"
+    assert(host.lookup(operation) == "hacker-elite:hardware-market")
+    assert(host.collection() == "hardware" and host.snapshot() == "")
+    assert(event(operation, "action", "cpu") == "cpu")
+    assert(event(operation, "key", "Escape", true) == "")
+    assert(event(operation, "key", "Escape") == "escape")
+    assert(event(operation, "key", "Return") == "")
+    assert(host.observe(operation, "selector") == "none")
+    assert(host.observe(operation, "list") == "none")
+    return nil
 end
 
 local function market()
@@ -63,4 +82,4 @@ local function shop()
     return nil
 end
 
-return { cases = cases, remote = remote, market = market, shop = shop }
+return { cases = cases, remote = remote, hardware = hardware, market = market, shop = shop }
