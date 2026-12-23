@@ -14,7 +14,7 @@
 #include "game/file_copier_task.h"
 #include "i18n/utf8.h"
 #include "profiles/onboarding_identity.h"
-#include <SDL3/SDL_main.h>
+#include "sdl_wide_main.h"
 #include <algorithm>
 #include <array>
 #include <fstream>
@@ -2269,6 +2269,7 @@ void deliveryChecks(const fs::path &root, const fs::path &data, const fs::path &
 } // namespace
 #ifdef _WIN32
 int wmain(int argc,wchar_t **argv) {
+    SDL_SetMainReady();
 #else
 int main(int argc,char **argv) {
 #endif

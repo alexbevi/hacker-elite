@@ -2,7 +2,7 @@
 #include "app/frontend.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
-#include <SDL3/SDL_main.h>
+#include "sdl_wide_main.h"
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -904,6 +904,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
+    SDL_SetMainReady();
 #else
 int main(int argc, char *argv[]) {
 #endif

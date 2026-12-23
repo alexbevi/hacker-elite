@@ -1859,6 +1859,11 @@ foreach(target IN LISTS project_targets)
     endif()
 endforeach()
 
+if(MSVC AND BUILD_TESTING)
+    target_compile_options(session-record-contract PRIVATE /bigobj)
+    target_compile_options(session-startup-contract PRIVATE /bigobj)
+endif()
+
 set_target_properties(hacker-elite PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER org.hackerelite.app
     MACOSX_BUNDLE_BUNDLE_NAME "Hacker Elite"

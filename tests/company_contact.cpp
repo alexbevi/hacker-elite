@@ -6,7 +6,7 @@
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
-#include <SDL3/SDL_main.h>
+#include "sdl_wide_main.h"
 #include <algorithm>
 #include <iostream>
 
@@ -349,6 +349,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
+    SDL_SetMainReady();
 #else
 int main(int argc, char *argv[]) {
 #endif
