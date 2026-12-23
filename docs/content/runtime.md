@@ -2,6 +2,43 @@
 
 [Content pack contracts](../CONTENT_PACKS.md)
 
+## Lua module design
+
+Give each module one responsibility and a small public interface. A caller
+should be able to use it without knowing its storage layout or host bindings.
+
+### State and dependencies
+
+- Keep calculations such as a loan rate as functions of explicit inputs.
+  Use an object when several operations share state with a common lifetime.
+  A local constructor can return a table of named operations that close over
+  private state. Create a fresh instance per owner. The [restricted VM](../../src/scripts/detail/context.c)
+  omits metatable access, so use composition and plain Lua tables.
+- Pass only the data and operations a component needs. Keep mutable state out
+  of globals and shared module tables. Keep durable facts in the session.
+  A rejected command must leave the next call observing the accepted state.
+- Separate reading inputs, deciding an outcome and applying effects. Keep
+  calculations free of host writes. Put ordering and state transitions in one
+  coordinating operation. Preserve the exact order of RNG draws and effects.
+  Route replaceable rules through the selected provider.
+
+### Functions and reuse
+
+- Group constants and local data first, then private helpers near their
+  callers, then public operations. Return a small table of named exports at
+  the end. Keep constructors beside the operations they assemble.
+- Use descriptive `snake_case` names and verbs for actions. Use two spaces
+  per indent, one statement per line and blank lines between functions and
+  logical steps. Keep guards beside the work they protect. Extract a named
+  function when a branch or callback hides a distinct decision.
+- Give each policy one implementation. For example, account display and
+  interest calculation should both use the selected loan terms. Keep expected
+  rates in tests independent of the implementation.
+- Share common behavior when callers change for the same reason. Keep a
+  helper local until a second module needs it. Name shared code for the
+  domain it serves. Avoid generic utility collections, inheritance frameworks
+  and functions that select unrelated operations through boolean flags.
+
 ## Script debug logging
 
 To call `host.debug(component, level, message) -> nil`, declare

@@ -136,6 +136,14 @@ and references. Saved gameplay fingerprints are diagnostic. The active selection
 owns live rules. Ghidra establishes native behavior, not the meaning of a new
 modding API. Define that API explicitly from the recovered use case.
 
+## Lua design and readability
+
+Follow the [Lua module design guidance](docs/content/runtime.md#lua-module-design)
+for new and migrated code. During review, trace one action from input through
+its decision, effects and cleanup. Check that each rule has one owner and that
+another instance cannot observe its private state. Keep unrelated formatting
+out of the slice.
+
 ## C++ design and readability
 
 - Follow local naming and layout. Use C++20, standard containers and RAII.

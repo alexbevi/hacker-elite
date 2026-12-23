@@ -66,8 +66,11 @@ tests/
   fixtures/
 ```
 
-Keep data, rules and migrations with their domain. Keep screen state and
-routing out of simulation modules. Share a helper within its domain first.
+Apply the [Lua module design guidance](content/runtime.md#lua-module-design)
+as each domain moves. Keep its data, rules and migrations together. The
+application wires screens to commands. Screens own navigation and compose
+widgets. Widgets report actions without knowing game rules. Simulation
+modules must run without importing the application or UI.
 Expose only selectable behaviors and entry points through the manifest.
 Keep tests and fixtures outside the installed pack. Test edits must leave
 gameplay identity unchanged. A selected replacement still contributes to it.
@@ -279,6 +282,10 @@ existing controllers. Keep gameplay providers free of presentation capabilities.
 | 9. World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 
 For each family, move the source and its gameplay assertions together.
+When a component supports multiple instances, exercise two in the same VM.
+Change or close one and verify the other still behaves independently. For
+a shared rule, exercise its callers with the same replacement to catch copied
+policy.
 Delete the displaced controller, handler and adapter as each owner moves.
 Use the [runtime inventory](runtime-inventory.md) to find remaining owners and
 [focused checks](TESTING.md). Preserve native evidence and default/custom
