@@ -265,6 +265,7 @@ one data source for the authorized operation.
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
 | `public-server.registration` | [Agent registration](#agent-registration) | None |
 | `gateway.select` | [Nearest gateway](#nearest-gateway) | None |
+| `gateway.selected` | [Gateway explanation](#gateway-explanation) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
 | `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
@@ -416,6 +417,19 @@ the choice stays locked even if the explanation fails. The onboarding exit
 requests `open` with `login`. F5 preserves the help reveal clock and discards
 pending clicks on success. See the [native positions](../evidence/gateway-map.md).
 
+### Gateway explanation
+
+After publishing or restoring a selected gateway, the entry resolves
+`gateway.selected` to the [explanation](../../packs/hacker-elite/src/ui/screens/gateway_explanation.lua).
+The form receives `onboarding` (true) and no profile data. It uses the
+[public server widget](../../packs/hacker-elite/src/ui/widgets/public_server.lua)
+for the login exit and for activating Done from either Enter key.
+
+Only this operation can request `host.command("open", "gateway.connect")`.
+It cannot select another location. Connection preparation must succeed before
+the explanation closes. F5 replaces the view and discards pending input without
+advancing the checkpoint. See [failure and retry behavior](../evidence/gateway-explanation.md#source-and-standalone-mapping).
+
 ### Gateway dialogs
 
 A fresh boot opens `gateway.boot` and an ordinary restore opens
@@ -481,7 +495,7 @@ returns one table. Keep per-screen state in the view's explicit state.
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
 to enable F5 in [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
 [Membership](#uplink-public-server-membership), [agent registration](#agent-registration),
-[nearest gateway](#nearest-gateway),
+[nearest gateway](#nearest-gateway), [gateway explanation](#gateway-explanation),
 [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-company-bank-and-internic-entry),
 [public menus](authentication.md#public-service-menus),

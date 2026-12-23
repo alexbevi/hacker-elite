@@ -33,8 +33,10 @@ public:
     };
     static constexpr auto registration = "public-server.registration";
     static constexpr auto gateway = "gateway.select";
+    static constexpr auto selected = "gateway.selected";
+    struct Connect {};
     struct Login {};
-    using Destination = std::variant<Route, Login, AgentRegistration, GatewaySelection>;
+    using Destination = std::variant<Route, Login, AgentRegistration, GatewaySelection, Connect>;
 
     PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      std::uint32_t now, PublicServerPageHost host = {}, std::string operation = about,

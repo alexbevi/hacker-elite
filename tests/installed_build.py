@@ -217,7 +217,7 @@ assert (base_pack / "src/ui/screens/agent_registration.lua").is_file()
 registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
 subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=120)
 explanation_contract = contract_dir / ("gateway-explanation-contract.exe" if os.name == "nt" else "gateway-explanation-contract")
-assert not (base_pack / "scripts" / "gateway_explanation.lua").exists()
+assert (base_pack / "src/ui/screens/gateway_explanation.lua").is_file()
 explanation_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_explanation.py"
 subprocess.run([sys.executable, str(explanation_checks), str(explanation_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
 gateway_contract = contract_dir / ("gateway-selection-contract.exe" if os.name == "nt" else "gateway-selection-contract")

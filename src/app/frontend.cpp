@@ -346,7 +346,6 @@ void Frontend::enterLogin(std::uint32_t now) {
         _retryDesktop = false;
         _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _exitSaveFailed.reset();
         _connectionView.reset(); _connection.reset();
-        _explanationView.reset(); _explanation.reset();
         _explanationResponse.reset();
         _gatewayPending = false;
         _registrationDraft.reset(); _onboardingProfile.reset();
@@ -385,12 +384,16 @@ PublicServerForm *Frontend::about() const { return publicForm(PublicServerForm::
 PublicServerForm *Frontend::publicMenu() const { return publicForm(PublicServerForm::menu); }
 PublicServerForm *Frontend::membership() const { return publicForm(PublicServerForm::membership); }
 
+std::unique_ptr<PublicServerForm> Frontend::preparePublicForm(const std::string &operation, std::uint32_t now) {
+    const auto accepted = _publicViews.find(operation);
+    const auto &views = accepted == _publicViews.end() || !accepted->second ? _shared->content : accepted->second;
+    return std::make_unique<PublicServerForm>(*_renderer, *_shared, *views, now, PublicServerPageHost{},
+                                             operation, operation == PublicServerForm::menu ? &_menuImages : nullptr);
+}
+
 void Frontend::enterPublicForm(const std::string &operation, std::uint32_t now) {
     try {
-        const auto accepted = _publicViews.find(operation);
-        const auto &views = accepted == _publicViews.end() || !accepted->second ? _shared->content : accepted->second;
-        auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, *views,
-            now, PublicServerPageHost{}, operation, operation == PublicServerForm::menu ? &_menuImages : nullptr);
+        auto next = preparePublicForm(operation, now);
         if (_loading) prepareOpeningMenus(now);
         _loadingView.reset();
         _loading.reset();
@@ -414,7 +417,6 @@ ButtonManager &Frontend::activeButtons() {
     if (_login) return _login->controls.buttons;
     if (_loading) return _loading->buttons;
     if (_publicScreen) return _publicScreen->buttons;
-    if (_explanation) return _explanation->buttons;
     if (_connection) return _connection->buttons;
     throw std::logic_error("Frontend has no active screen");
 }
@@ -428,7 +430,6 @@ MessageBox &Frontend::activeMessages() {
     if(_login)return _login->controls.messages;
     if(_loading)return _loading->messages;
     if (_publicScreen) return _publicScreen->messages;
-    if(_explanation)return _explanation->messages;
     if(_connection)return _connection->messages;
     throw std::logic_error("Frontend has no active screen");
 }
@@ -456,6 +457,10 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
             if (!_onboardingProfile) publishGateway(*choice, now);
             return;
         }
+        if (std::holds_alternative<PublicServerForm::Connect>(*request)) {
+            enterConnection(now);
+            return;
+        }
         _registrationDraft = std::move(std::get<AgentRegistration>(*request));
         _gatewayPending = true;
     }
@@ -465,8 +470,7 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
 void Frontend::enterGateway(std::uint32_t now) {
     try {
         if (!_registrationDraft) throw std::logic_error("Gateway selection requires an owned registration");
-        auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, *_shared->content, now,
-                                                       PublicServerPageHost{}, PublicServerForm::gateway);
+        auto next = preparePublicForm(PublicServerForm::gateway, now);
         prepareOpeningMenus(now);
         if (_opening)
             _opening->registerOpeningPlayer(*_registrationDraft, *_shared->content);
@@ -515,13 +519,7 @@ void Frontend::enterExplanation(std::uint32_t now) {
     try {
         if (!_onboardingProfile || _onboardingProfile->stage!=OnboardingProfile::Stage::GatewaySelected || !_onboardingProfile->identity)
             throw std::logic_error("Gateway explanation requires a published checkpoint");
-        auto next=std::make_unique<GatewayExplanation>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
-            _shared->localized,_shared->resources.get(),now);
-        if(next->takeError())throw std::runtime_error("Gateway explanation preparation failed");
-        auto view=std::make_unique<GatewayExplanationView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
-        _publicScreen.reset();
-        _explanation = std::move(next);
-        _explanationView = std::move(view);
+        _publicScreen = preparePublicForm(PublicServerForm::selected, now);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=explanation");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway explanation could not initialize\n",stderr);
@@ -539,11 +537,6 @@ void Frontend::enterExplanation(std::uint32_t now) {
             });
     }
 }
-void Frontend::consumeExplanation(std::uint32_t now) {
-    if(_explanation->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway explanation failed\n",stderr);}
-    if(_explanation->takeReturnRequest()){enterLogin(now);return;}
-    if(_explanation->takeConnectionRequest())enterConnection(now);
-}
 void Frontend::enterConnection(std::uint32_t now) {
     const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
     try {
@@ -553,11 +546,13 @@ void Frontend::enterConnection(std::uint32_t now) {
             _shared->localized,now,ScriptCancellation{},_shared->resources.get(),_shared->resourceVariant,LoadingSequenceKind::Gateway);
         if(next->takeError())throw std::runtime_error("Gateway connection preparation failed");
         auto view=std::make_unique<LoadingSequenceView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,next.get());
-        _explanationView.reset();_explanation.reset();_connection=std::move(next);_connectionView=std::move(view);
+        _publicScreen.reset();
+        _connection = std::move(next);
+        _connectionView = std::move(view);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: Gateway connection could not initialize\n",stderr);
-        _explanation->messages.showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
+        _publicScreen->messages.showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:gateway.connection.failed"),now);
         return;
     }
@@ -752,16 +747,14 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
         if (_restoreProfile->stage==OnboardingProfile::Stage::GatewayConnected) {
             enterSession(*_restoreProfile,now); return;
         }
-        auto next=std::make_unique<GatewayExplanation>(_shared->data,*_shared->content,_shared->locale,
-            _shared->assets->fonts,_shared->localized,_shared->resources.get(),now);
-        if (next->takeError()) throw std::runtime_error("Restored explanation could not initialize");
-        auto view=std::make_unique<GatewayExplanationView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
-        view->draw(*next);
+        auto next = preparePublicForm(PublicServerForm::selected, now);
+        next->draw();
         OnboardingProfile current;
         if (!_shared->onboarding || !_shared->onboarding->load(_restoreProfile->registration.name,current).succeeded()
             || !sameCheckpoint(*_restoreProfile, current)) throw std::runtime_error("Restored checkpoint changed during preparation");
         _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset();
-        _login.reset(); _explanation=std::move(next); _explanationView=std::move(view);
+        _login.reset();
+        _publicScreen = std::move(next);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=explanation");
         persistPreference(StartupTransition::Resume);
         servicePreferences(now);
@@ -1288,7 +1281,6 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_boot) {_boot->event(*_renderer,event);consumeBoot(now);return;}
     if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
-    if (_explanation) {_explanation->event(*_renderer,event,now);consumeExplanation(now);return;}
     if (_publicScreen) {
         if (!_shared->developmentPacks.empty() &&
             _publicScreen->developmentInput(event, SDL_GetWindowID(_window), now,
@@ -1374,7 +1366,6 @@ void Frontend::update(std::uint32_t now) {
     else if (_options) _options->update(now);
     else if (_login) _login->update(now);
     else if(_connection){_connection->update(now);consumeConnection(now);}
-    else if(_explanation){_explanation->update(now);consumeExplanation(now);}
     else if (_publicScreen) {
         _publicScreen->update(now, _optionsPreferences.buttonAnimation);
         consumePublicScreen(now);
@@ -1398,7 +1389,6 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else if (_desktop) _desktop->draw();
     else if (_boot) _bootView->draw(*_boot);
     else if (_connection) _connectionView->draw(*_connection);
-    else if (_explanation) _explanationView->draw(*_explanation);
     else if (_options) _options->draw();
     else if (_login) _login->draw(unixSeconds);
     else if (_loading) _loadingView->draw(*_loading);
@@ -1411,7 +1401,6 @@ bool Frontend::animating() const {
     if (_desktop) return _desktop->animating();
     if (_boot) return _boot->animating();
     if (_connection) return _connection->animating();
-    if (_explanation) return _explanation->animating();
     if (_options) return _options->messages.animating();
     if (_login) return _login->animating();
     if (_loading) return _loading->animating();

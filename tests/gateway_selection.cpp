@@ -292,7 +292,11 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         require(frontend.gateway()!=nullptr,"Fallback-locale flow did not prepare the gateway");
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);frontend.update(100000);frontend.draw(0);
-        require(frontend.onboardingProfile() && !frontend.failed() && frontend.explanation() && !frontend.explanation()->text().empty(),"Localized explanation failed or used unrelated text");
+        require(frontend.onboardingProfile() && !frontend.failed() && frontend.explanation(),
+                "Fallback locale failed to open the explanation");
+        const auto body = frontend.explanation()->buttons.get("gateway_explanation");
+        require(body && body->caption.starts_with("Registration is now taking place.") &&
+                body->caption.ends_with("cost 300 credits a month."), "Fallback explanation was incomplete");
         click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,100002);fs::remove(root/"active/Draft.usr");
         shared->locale="en";shared->localized=false;
     }

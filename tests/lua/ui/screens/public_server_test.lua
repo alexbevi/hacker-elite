@@ -4,6 +4,7 @@ local function cases()
         host.test(page, "hacker-elite:public-server-" .. page, "")
     end
     host.test("registration", "hacker-elite:agent-registration", "")
+    host.test("explanation", "hacker-elite:gateway-explanation", "")
     return nil
 end
 
@@ -64,4 +65,15 @@ local function registration()
     end)
 end
 
-return { cases = cases, about = about, menu = menu, membership = membership, registration = registration }
+local function explanation()
+    return check_actions(function(check)
+        check("return", true, "gateway_done", "activate")
+        check("done", true, "gateway.connect")
+        check("unknown", true)
+    end)
+end
+
+return {
+    cases = cases, about = about, menu = menu, membership = membership,
+    registration = registration, explanation = explanation,
+}

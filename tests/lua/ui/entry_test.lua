@@ -413,6 +413,7 @@ end
 
 local function gateways()
     check_dialog("gateway.select", "gateway-selection", "")
+    check_dialog("gateway.selected", "gateway-explanation", "return")
     assert(event("gateway.select", "action", "london") == "london")
     local operation = "gateway.exchange"
     assert(host.lookup(operation) == "hacker-elite:gateway-catalogue")

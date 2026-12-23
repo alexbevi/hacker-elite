@@ -14,9 +14,11 @@ from catalog_fixture import write_json
 from gateway_selection import fixtures as gateway_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from registration import translation
+from view_fixture import reload_fixture
 
 def fixtures(root, base):
     gateway_fixtures(root, base)
+    reload_fixture(root, "allocation")
     translation(root / "explanation-translation", {
         "gateway.explanation.title": "Page FR", "gateway.explanation.subtitle": "Votre passerelle",
         "gateway.explanation.body": "A\u0301V", "gateway.explanation.done": "Continuer",
@@ -67,7 +69,7 @@ def app_checks(app, root, data, base, env, timeout=40):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Check C++ gateway explanation and optional app startup.")
+    parser = argparse.ArgumentParser(description="Check pack gateway explanation and optional app startup.")
     parser.add_argument("contract", type=Path)
     parser.add_argument("data", type=Path)
     parser.add_argument("base", type=Path)

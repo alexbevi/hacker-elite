@@ -22,8 +22,9 @@ ViewForm::Model model(const CatalogLoginData &shared, std::string operation, boo
             {.role = "confirmation", .password = true, .retainOnReload = false},
         };
     }
+    if (!onboarding && (page.operation == PublicServerForm::gateway || page.operation == PublicServerForm::selected))
+        throw std::runtime_error("Gateway setup requires onboarding");
     if (page.operation == PublicServerForm::gateway) {
-        if (!onboarding) throw std::runtime_error("Gateway selection requires onboarding");
         page.extra.emplace_back(shared.defconMap);
         for (const auto &point : resolveGatewayLocations(*shared.content, shared.defconMap))
             page.points.push_back({point.x, point.y});
@@ -151,7 +152,9 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
             const auto &target = command->argument;
             constexpr std::string_view prefix = "public-server.";
             if (target == "login" && !_controls.embedded()) return Login{};
-            if (form.operation() != gateway && (target != registration || form.operation() == membership) &&
+            if (form.operation() == selected && target == "gateway.connect") return Connect{};
+            if (form.operation() != gateway && form.operation() != selected &&
+                (target != registration || form.operation() == membership) &&
                 target.starts_with(prefix) && target.size() > prefix.size() && target.size() <= 128 &&
                 target.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") == std::string::npos) {
                 return Route{target};

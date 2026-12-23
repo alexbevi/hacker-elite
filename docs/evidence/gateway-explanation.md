@@ -1,11 +1,8 @@
 # Gateway explanation
 
-The gateway explanation opens after a successful gateway selection. This record retains
-the native display and handoff evidence alongside the historical Lua mapping.
-
-M8b6 opens the selected explanation after successful gateway publication. Done
-or Enter requests the connection sequence implemented in [M8b7a](gateway-connection.md). No connected checkpoint,
-financial operation, world mutation or audio is created by this page.
+The explanation opens after gateway selection or restore of that checkpoint.
+Done or Enter requests the [connection sequence](gateway-connection.md).
+The page does not charge the player, start audio or advance the save.
 
 ## Native evidence
 
@@ -46,43 +43,30 @@ connection artwork loads at its own consumer. No source Interface hierarchy,
 Common services, controller autosave/session work, native code-card check or world
 creation is imported. The direct map-to-page-5 route follows the source engine.
 
-[GatewayExplanation](../../src/ui/gateway_explanation.h) owns the selected VM,
-prepared immediate text, Done/Return, tooltips, dialogs and optional CPU image.
-Its view uploads that image before Frontend replaces the map. It uses the existing
-opaque image/clip path and 0.85 alpha preparation; it adds no rasterizer or decoder.
-Both inspected retail resource variants supply graphics/start/publicaccessserver.tif
-at 100x100, decoded RGBA CRC32 `ceca3ec2`. This identifies the resource, not macOS
-executable parity or native raster output.
+The [Lua screen](../../packs/hacker-elite/src/ui/screens/gateway_explanation.lua)
+chooses the server TIFF, immediate labels, positions, tooltip and Done action.
+The [shared form](../../src/app/public_server_form.cpp) prepares the text and
+uploads the texture before replacing the map. It uses clipped opaque drawing
+with 0.85 alpha. Both inspected retail resource variants supply
+`graphics/start/publicaccessserver.tif` at 100x100, decoded RGBA CRC32
+`ceca3ec2`. This identifies the resource only.
 
-Frontend retains the published checkpoint and registration independently of the
-map. Failed model/resource/texture preparation leaves the locked map and record
-intact. A scoped engine-owned Yes/No box offers retry or return to login. Yes stages
-a retry for post-event consumption; it does not rewrite or change the gateway.
-No stages the existing Return route. This avoids an automatic repeated-error loop.
-Success releases map controls/textures after the replacement is ready. Return
-creates login first, clears in-memory onboarding and preserves the saved record.
-
-Default Lua owns five native catalog IDs, the server-art choice and Done's
-connection intent. C++ supplies fixed presentation, checked effects and ownership.
-There is one public host path for defaults and custom providers, with no fallback.
-The [pack guide](../script-boundary.md#accepted-ownership) defines
-the complete authoring contract. M8b7a now consumes Done with a prepared connection
-scene; it never advances the record's selected stage or creates `.tmp`.
-
-Base `0.16.0`/runtime v16 add gateway-explanation-v1. Lua 5.5.1/numeric patches,
-script API 1 and dependency/toolchain pins stay fixed. HEONBD01's format is unchanged.
-The new gameplay/runtime identity differs from M8b5b's v15 selection; no automatic
-conversion or playable restore is provided. M7c3/M9 must define supported migrations
-and validate identity before live restoration.
+[Frontend](../../src/app/frontend.cpp) keeps the published choice locked on the
+map if the explanation fails. Yes retries preparation after the event without
+writing the profile again. No returns to login. On restore, the login screen
+stays active until preparation and a second checkpoint identity check succeed.
+A missing connection asset leaves the explanation usable. Return clears the
+in-memory onboarding state after preparing login and keeps the saved choice.
+See the [view contract](../content/runtime.md#gateway-explanation) for replacement
+and reload.
 
 ## Verification boundary
 
-The explanation contract uses synthetic assets and disposable storage. It checks
-the native body hash/geometry, immediate text, opaque server pixels, visible body,
-passive input, Done/Enter/keypad/foreign-window/Escape routing and accepted image
-retention after source removal. Custom cases check French text, no-art presentation,
-suppression without resources, frozen source/VM state, cancellation, staged rollback
-and type/metadata/budget/glyph/layout/scope errors.
+The [explanation contract](../../tests/gateway_explanation.py) uses synthetic
+assets and disposable storage. It checks the body hash, geometry, translated
+text, keyboard activation, rollback, reload and checkpoint handoff.
+The [restore contract](../../tests/login_restore.cpp) also follows a saved
+choice through connection into a session.
 
 The native run exposed a test assumption about window alpha, not a drawing failure:
 Metal readback is ARGB8888 with source alpha 216 after setAlpha(0.85); the software
@@ -91,13 +75,3 @@ The contract now checks alpha according to the returned target format. This foll
 [SDL's NONE blend definition](https://wiki.libsdl.org/SDL3/SDL_BlendMode), which copies
 source RGBA, and the pinned Metal/software readback implementations. The renderer
 is unchanged.
-
-Frontend checks cover saved-choice ownership, failed destination retention, Yes
-retry without a second publication, No/Return to login, old-map release and explicit
-pending connection without a completion file. The gateway/registration contracts
-now cover the live destination; the optional retail route captures explanation
-with both resource variants on the host. No retail data or personal profiles change.
-
-PROGRESS records commands and results. Native runtime/raster parity, other host
-platforms, dialling, completion persistence, sessions, audio
-and whole-language support remain unverified or pending.

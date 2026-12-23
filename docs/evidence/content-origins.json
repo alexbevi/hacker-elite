@@ -644,7 +644,7 @@
         "Server art is restored at this consumer with existing opaque drawing and 0.85 alpha; earlier public pages still omit it.",
         "Only the required server image loads here; connection assets/timers/audio remain with the connection consumer.",
         "Frontend keeps the published choice/map on explanation failure and the accepted explanation on connection failure. Return keeps the saved record.",
-        "Catalog contributions retain Unicode layout and stable identity; they cannot omit art, suppress the page or replace Done."
+        "The gateway.selected entry selects hacker-elite:gateway-explanation. The view chooses artwork and Done routing independently of catalog translations."
       ]
     },
     "gateway-layout": {

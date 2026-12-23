@@ -61,6 +61,7 @@ local routes = {
     ["public-server.registration"] = form("hacker-elite:agent-registration", "none"),
     ["public-server.menu"] = form("hacker-elite:public-server-menu", "none"),
     ["gateway.select"] = form("hacker-elite:gateway-selection", "none"),
+    ["gateway.selected"] = form("hacker-elite:gateway-explanation", "none", nil, acknowledge),
     ["gateway.links"] = links,
     ["gateway.boot"] = form("hacker-elite:gateway-started", "none"),
     ["gateway.setup"] = form("hacker-elite:gateway-setup", "none"),

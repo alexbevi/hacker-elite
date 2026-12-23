@@ -249,6 +249,7 @@
     "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description", "remote_list"] },
     "remote-files": { "script": "src/ui/screens/remote_files.lua", "imports": ["remote", "remote_list"] },
     "gateway-selection": { "script": "src/ui/screens/gateway_selection.lua", "imports": ["public_server"] },
+    "gateway-explanation": { "script": "src/ui/screens/gateway_explanation.lua", "imports": ["public_server"] },
     "gateway-started": { "script": "src/ui/screens/gateway_started.lua", "imports": ["gateway_dialog"] },
     "gateway-setup": { "script": "src/ui/screens/gateway_setup.lua", "imports": ["gateway_dialog"] },
     "gateway-login": { "script": "src/ui/screens/gateway_login.lua", "imports": ["gateway_dialog"] },

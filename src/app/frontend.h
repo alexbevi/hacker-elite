@@ -13,7 +13,6 @@
 #include "app/makers_screen.h"
 #include "app/disavowed_screen.h"
 #include "ui/loading_sequence.h"
-#include "ui/gateway_explanation.h"
 #include "ui/gateway_boot.h"
 #include "game/game_session.h"
 #include "app/public_server_form.h"
@@ -55,7 +54,7 @@ public:
     PublicServerForm *publicMenu() const;
     PublicServerForm *membership() const;
     PublicServerForm *gateway() const { return publicForm(PublicServerForm::gateway); }
-    GatewayExplanation *explanation() const { return _explanation.get(); }
+    PublicServerForm *explanation() const { return publicForm(PublicServerForm::selected); }
     LoadingSequence *connection() const { return _connection.get(); }
     GatewayBoot *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
@@ -90,7 +89,6 @@ private:
     void enterGateway(std::uint32_t now);
     void publishGateway(GatewaySelection choice, std::uint32_t now);
     void enterExplanation(std::uint32_t now);
-    void consumeExplanation(std::uint32_t now);
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
     void completeConnection(std::uint32_t now);
@@ -121,6 +119,7 @@ private:
     void enterLogin(std::uint32_t now);
     void prepareOpeningMenus(std::uint32_t now);
     PublicServerForm *publicForm(std::string_view operation) const;
+    std::unique_ptr<PublicServerForm> preparePublicForm(const std::string &operation, std::uint32_t now);
     void enterPublicForm(const std::string &operation, std::uint32_t now);
     void consumePublicScreen(std::uint32_t now);
     MessageBox &activeMessages();
@@ -178,8 +177,6 @@ private:
     bool _gatewayPending = false;
     std::optional<AgentRegistration> _registrationDraft;
     std::optional<OnboardingProfile> _onboardingProfile;
-    std::unique_ptr<GatewayExplanation> _explanation;
-    std::unique_ptr<GatewayExplanationView> _explanationView;
     std::unique_ptr<LoadingSequence> _connection;
     std::unique_ptr<LoadingSequenceView> _connectionView;
     std::unique_ptr<LoadingSequence> _loading;
