@@ -20,7 +20,7 @@ Style textStyle(const std::string &name) {
     if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
     if (name == "clipped-body" || name == "clipped-row") return Style::ClippedBody;
-    if (name == "clipped-button") return Style::ClippedButton;
+    if (name == "clipped-button" || name == "column-header") return Style::ClippedButton;
     if (name == "button" || name == "center" || name == "panel-label") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");
 }
@@ -145,12 +145,20 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             const auto &name = string(a[2]);
             item.link = name == "link";
             if (name == "panel-label") item.shape = Shape::PanelLabel;
-            item.button = name == "button" || name == "clipped-button" || name == "clipped-row";
+            item.button = name == "column-header" || name == "button" || name == "clipped-button" || name == "clipped-row";
             const auto style = textStyle(name);
             if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
                 throw std::runtime_error("Body requires space inside its margins");
             item.text = prepareRemoteText(_shared.data, _shared.assets.fonts, *item.source, style,
                                           item.destination, !_localized);
+            if (name == "column-header") {
+                item.text->ink = Rgb{255, 255, 255};
+                item.text->legacyOverflow = true;
+                if (auto &box = item.text->shaped) {
+                    const auto &area = item.destination;
+                    box->baseline = area.y + std::clamp(area.h / 2 + 2, box->above, area.h - box->below);
+                }
+            }
             item.control->caption = item.text->text;
             return {};
         }},

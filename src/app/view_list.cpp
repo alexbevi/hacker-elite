@@ -69,8 +69,10 @@ bool ViewList::inputRegion(std::string_view id) const {
 void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
     using enum ScriptKind;
     const auto tips = [this](Args a) {
-        return ScrollBarText{_canvas.lookup(string(a[0])).message.text, _canvas.lookup(string(a[1])).message.text,
-                             _canvas.lookup(string(a[2])).message.text};
+        const auto tip = [&](const ScriptValue &id) {
+            return string(id).empty() ? std::string{} : _canvas.lookup(string(id)).message.text;
+        };
+        return ScrollBarText{tip(a[0]), tip(a[1]), tip(a[2])};
     };
     const auto layout = [this](Args a) {
         if (!_bounds.empty()) throw std::runtime_error("Duplicate list");
@@ -210,7 +212,7 @@ struct ViewList::Batch {
         if (model.layout == Layout::Form) return index;
         if (offset < 0 || index <= offset || index > offset + int(list._bounds.size()))
             throw std::runtime_error("List cell outside the visible range");
-        return model.layout == Layout::Sparse ? index - offset : index;
+        return model.windowRelative ? index - offset : index;
     }
     Row &addRow(Args a) {
         const auto slot = number(a[0], 1, static_cast<int>(list._bounds.size()));
@@ -223,6 +225,8 @@ struct ViewList::Batch {
             const auto rgb = number(a[index], 0, 0xffffff);
             return {float(rgb >> 16) / 255, float((rgb >> 8) & 255) / 255, float(rgb & 255) / 255};
         };
+        if (model.layout == Layout::Sparse && std::get<std::int64_t>(a[2]) == -1 && std::get<std::int64_t>(a[3]) == -1)
+            return rows.emplace_back(Row{{}, {}, color(4).rgb(), {}});
         const auto key = [&](int index) {
             if (model.layout == Layout::Sparse) return std::to_string(number(a[index], 0, 0xffffff));
             return string(a[index]);
@@ -297,6 +301,24 @@ struct ViewList::Batch {
             const bool dimmed = list._keyed && std::get<bool>(a[1]);
             row.lines.push_back({std::move(cell), static_cast<std::uint8_t>(dimmed ? 128 : 255)});
         }
+    }
+    void addColumn(Args a) {
+        if (rows.empty() || rows.back().lines.size() >= 16) throw std::runtime_error("Invalid column count");
+        const auto &area = list._bounds[rows.size() - 1];
+        const int x = number(a[1], 0, area.w - 1);
+        const int width = number(a[2], 1, area.w - x);
+        auto &row = rows.back();
+        if (!row.lines.empty()) row.caption += "    ";
+        if (string(a[0]).empty()) return;
+        const auto value = lookup(a[0]);
+        countText(value);
+        const auto &shared = canvas._shared;
+        auto cell = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::Column,
+                                      {area.x + x, area.y, width, area.h}, !canvas._localized);
+        cell.ink = Rgb{255, 255, 255};
+        cell.legacyOverflow = true;
+        row.caption += cell.text;
+        row.lines.push_back({std::move(cell), 255});
     }
     void addLine(Args a) {
         if (rows.empty()) throw std::runtime_error("Line requires a row");
@@ -454,6 +476,9 @@ struct ViewList::Batch {
                 showScroll = true;
                 return {};
             }});
+            host.push_back({"column_line", {String, Integer, Integer}, Nil,
+                            [this](Args a) -> ScriptValue { addColumn(a); return {}; }});
+            host.push_back({"caption", {String}, String, [this](Args a) { return lookup(a[0]).message.text; }});
             host.push_back({"band", {Integer, Boolean, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
                 addRow(a).framed = std::get<bool>(a[1]);
                 return {};
@@ -856,7 +881,8 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
         const auto drawLines = [&] {
             for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
         };
-        if (_layout == Layout::Sparse) drawLines();
+        const bool borderLast = _layout == Layout::Sparse && !_backdrop;
+        if (borderLast) drawLines();
         if (_keyed) {
             auto state = ButtonState::Normal;
             if (row.framed) state = ButtonState::Highlighted;
@@ -872,7 +898,7 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
                                            buttons.state(_slots[i]) == ButtonState::Highlighted;
             if (row.framed || highlight) _canvas.border(bounds, row.border);
         }
-        if (_layout != Layout::Sparse) drawLines();
+        if (!borderLast) drawLines();
     }
     if (_layout == Layout::Sheet || _layout == Layout::Sparse) {
         for (std::size_t i = rows.size(); i < _bounds.size(); ++i) _canvas.clear(_bounds[i]);

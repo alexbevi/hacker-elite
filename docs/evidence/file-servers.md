@@ -153,9 +153,10 @@ names; that statement is corrected in place. No credential is added to this entr
 
 The standalone captures the C++ layout on a new file-server birth. Body 52 saves
 it without consulting names, type 0, file contents or missions. Reuse leaves old
-layouts alone; unknown older type-0 computers stay unsupported. Lua receives only
-the semantic file-server role for selected file-list permission. C++ owns direct
-UserID-to-bank routing, native controls, presentation preflight and publication.
+layouts alone. Unknown older type-0 computers stay unsupported. The permission
+rule receives the semantic file-server role. Desktop preflights the
+[Lua view](../content/security.md#authorized-remote-file-server) before
+publishing the grant and bank together.
 The access-logs-v4 file_server event runs after login in that same private
 candidate, with typed failure propagation and count-only committed diagnostics.
 The [canonical contract](../content/authentication.md#dedicated-file-server-interface)

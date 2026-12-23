@@ -1726,8 +1726,8 @@ current registrations. Disconnect and restore retain no live authority or task.
 The dedicated page's Close identity uses next page -1. Close and Escape consume
 their action but leave the page and grant intact. They do not invent a menu or
 log out. Existing company/test screens retain their respective return pages.
-C++ owns all of this navigation and presentation; there is no Lua UX behavior or
-screen-layout host. The [native mapping](../evidence/file-servers.md#live-dedicated-file-servers)
+The [Lua view](security.md#authorized-remote-file-server) selects the Close
+identity and handles both actions. The [native mapping](../evidence/file-servers.md#live-dedicated-file-servers)
 and [default/custom, transfer, rollback and restore check](../../tests/delivery_server.py)
 cover the path. Default ALL target selection and checked live generation remain
 separate work. Other file-page producers and row-access logs retain their current

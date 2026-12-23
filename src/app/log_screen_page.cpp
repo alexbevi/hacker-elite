@@ -163,6 +163,7 @@ struct LogScreenPage::State {
             {site, title, std::int64_t(span.last), std::int64_t(count), std::int64_t(base),
              std::int64_t(offset), std::int64_t(scroll)}};
         model.layout = ViewList::Layout::Sparse;
+        model.windowRelative = true;
         model.value = [&](int slot, std::string_view field, int word) {
             return logValue(entry(slot).value(), field, word);
         };

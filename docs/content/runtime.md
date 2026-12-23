@@ -193,6 +193,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [account overviews](banking.md#account-overview),
 [account registration](authentication.md#account-registration-view),
 [stock quotes](authentication.md#stock-market-quotes),
+[File Server](security.md#authorized-remote-file-server),
 [computer Logs and statements](logs.md#remote-computer-logs), [Console](security.md#console-view),
 [transfers and loans](financial-world.md#customer-transfer-controls),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
@@ -321,14 +322,22 @@ scroll position and reveal. Layout errors or a failed script discard the batch.
 
 ### Sparse lists
 
-[Logs](logs.md#remote-computer-logs) uses fixed row controls. Declare the list,
-tooltip and scrollbar on entry. Call `host.show_scrollbar()` on each composition
-that needs the bar. A visible bar keeps its identity and drag across updates.
-No document or detail panel is required.
+[Logs](logs.md#remote-computer-logs) and [File Server](security.md#authorized-remote-file-server)
+use fixed row controls. Declare the list, tooltip and scrollbar on entry.
+An empty scrollbar tooltip suppresses that caption. Call
+`host.show_scrollbar()` on each composition that needs the bar. Logs retains
+the bar and drag across updates. File Server replaces the controls when its
+bank or offset changes. Neither list requires a document or detail panel.
 
 After `host.range`, emit a `host.band(slot, framed, start, end, border)` for
-each slot in range. Colors are 24-bit RGB integers. Add clipped cells with
-`host.line(text, x, 0, width, height, opacity)` relative to that row.
+each slot in range. Colors are 24-bit RGB integers. Use -1 for both gradient
+ends to leave the background clear. Add inset, clipped cells with
+`host.line(text, x, 0, width, height, opacity)` relative to the row.
+`host.column_line(text, x, width)` draws a white column without an inset.
+It and the `column-header` button style allow legacy glyphs to extend past
+the column and clip shaped text. `host.caption(ref)` reads the text of a
+resolved label, for example to look up a display alias.
+
 The control caption joins cells in submission order. A band without cells
 and slots beyond the last row clear to the background and remain clickable.
 The host checks model indices against the window before resolving slots.

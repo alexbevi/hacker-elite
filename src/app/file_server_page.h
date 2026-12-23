@@ -9,15 +9,17 @@
 namespace HackerElite {
 class FileServerPage final : public RemotePageInput {
   public:
+    static constexpr std::string_view target = "hacker-elite:remote-files";
     // Shared services, renderer and session outlive this embedded page.
     // Pending authentication and retained menu choices are borrowed during construction.
     FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
                    GameSession &session, std::uint32_t now, const SessionAuthentication *pending = nullptr,
-                   const RetainedLanMenuChoice *choice = nullptr);
+                   const RetainedLanMenuChoice *choice = nullptr, const ContentSet *views = nullptr);
     ~FileServerPage() override;
     FileServerPage(const FileServerPage &) = delete;
     FileServerPage &operator=(const FileServerPage &) = delete;
     void start() noexcept;
+    void reload(const ContentSet &content, std::uint32_t now);
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;
@@ -29,6 +31,6 @@ class FileServerPage final : public RemotePageInput {
 
   private:
     struct State;
-    std::shared_ptr<State> _state;
+    std::unique_ptr<State> _state;
 };
 } // namespace HackerElite

@@ -25,6 +25,7 @@ public:
         ViewCanvas::Surface surface{};
         std::optional<bool> indicator{};
         std::function<std::string(int, std::string_view, int)> value{};
+        bool windowRelative = false;
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -48,6 +49,7 @@ public:
     void setIndicator(bool enabled) noexcept;
     bool localized() const { return _canvas._localized; }
     bool queued() const { return !_queue.empty(); }
+    int capacity() const { return int(_bounds.size()); }
     int offset() const { return _offset; }
     bool slot(int index) const { return index > _offset && index <= _offset + int(_bounds.size()); }
     bool visible(int index) const { return index > _offset && index <= _offset + int(_rows.size()); }

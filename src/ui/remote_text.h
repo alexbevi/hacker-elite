@@ -41,6 +41,7 @@ struct RemoteText {
     std::vector<std::string> lines;
     std::optional<TextBox> shaped;
     std::optional<Rgb> ink{};
+    bool legacyOverflow = false;
 };
 RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
                              RemoteTextStyle style, SDL_Rect bounds, bool referenceEnglish);

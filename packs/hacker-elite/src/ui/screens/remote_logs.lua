@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local logs = (...).log_description
 local key = "hacker-elite:remote.logs."
-local capacity = 15
+local list = (...).remote_list
+local capacity = list.capacity
 local titles = {
   ["lan-log"] = "hacker-elite:remote.lan-log-server.title",
   ["lan-main"] = "hacker-elite:remote.lan-main-server.logs.title",
@@ -22,8 +23,7 @@ local function layout(site, name)
   host.text("logscreen_subtitle", subtitles[site] or key .. "subtitle", "subtitle", 80, 80, 350, 20, "", "")
   host.text("logscreen_datetitle", key .. "header.date", "clipped-button", 15, 120, 96, 15, "header", "")
   host.text("logscreen_actiontitle", key .. "header.action", "clipped-button", 115, 120, 300, 15, "header", "")
-  host.image("logscreen_close", "close.tif", "close_h.tif", "close_c.tif", 421, 121, 13, 13, 100, "close", key .. "close.tooltip")
-  host.blend_image()
+  list.close("logscreen_close", key .. "close.tooltip")
   host.list("logscreen_log ", 15, 140, 400, 15, 14, capacity, "pick")
   host.row_tip(key .. "row.tooltip")
   host.scrollbar("logscreen_scroll", 420, 140, 225, "scroll", key .. "scroll.up", key .. "scroll.track", key .. "scroll.down")
@@ -45,9 +45,7 @@ local function window(count, last, previous, base, offset, scroll)
 end
 
 local function row(slot, index, physical)
-  local left, right = 0x081400, 0x081450
-  if physical % 2 == 1 then left, right = right, left end
-  host.band(slot, false, left, right, 0xffffff)
+  list.band(slot, physical)
   if not host.selected(index) then return end
   local date = host.date(host.number(index, "date"), "hacker-elite:calendar.short")
   host.line(date, 0, 0, 96, 14, 255)
@@ -59,16 +57,7 @@ local function open()
 end
 
 local function handle(state, action, can_close, index, count, current)
-  if can_close and (action == "close" or (action == "escape" and current)) then
-    host.command("close", "")
-  elseif action == "scroll" and index >= 0 and index <= count - capacity then
-    host.command("scroll", "")
-  elseif action == "pick" and index >= 1 and index <= capacity then
-    host.command("target", "")
-  else
-    return ""
-  end
-  return state
+  return list.handle(state, action, can_close, index, count, current, true)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, name, last, previous, base, offset, scroll)

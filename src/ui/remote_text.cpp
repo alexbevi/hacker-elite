@@ -116,7 +116,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
                        part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody ||
                        part.style == Style::MiniTitle;
     if (part.legacy) {
-        const bool unclipped = part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ||
+        const bool unclipped = part.legacyOverflow || part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ||
                                part.style == Style::MiniTitle || part.style == Style::OverlayTitle ||
                                part.style == Style::MemoryIndex || part.style == Style::MemoryLabel ||
                                part.style == Style::SoftwareLabel;

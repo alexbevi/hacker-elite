@@ -2382,8 +2382,7 @@ void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authenticat
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this);
     auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-                                                 authentication, choice);
-    next->draw();
+                                                 authentication, choice, _viewSources[FileServerPage::target].get());
     if (authentication)
         _session->commitAuthentication(*authentication);
     else
@@ -2623,6 +2622,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*form, BankTransferPage::target);
         } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
             reload(*logs, LogScreenPage::target);
+        } else if (auto *files = _remotePage.get<FileServerPage>()) {
+            reload(*files, FileServerPage::target);
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
             reload(*console, ConsolePage::target);
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {

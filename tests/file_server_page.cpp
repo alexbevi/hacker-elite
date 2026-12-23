@@ -66,6 +66,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   scenario == "fallback" ? "fr" : "en"};
+        const auto preview = root / "storage";
+        const bool reloadFiles = retail.empty() && (scenario == "scroll" || scenario == "default");
+        if (reloadFiles) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
         if (scenario == "firewall" || scenario == "override" || scenario == "permission-error" ||
             scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied" ||
             scenario == "entry-log-error" || scenario == "row-log-error")
@@ -167,6 +170,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             e.type = SDL_EVENT_MOUSE_BUTTON_UP;
             desktop.event(e, ++now);
         };
+        const auto reload = [&](const char *manifest) {
+            std::filesystem::copy_file(preview / manifest, preview / "manifest.json",
+                                       std::filesystem::copy_options::overwrite_existing);
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = SDL_GetWindowID(window.get());
+            event.key.key = SDLK_F5;
+            desktop.event(event, ++now);
+        };
         const auto advance = [&](std::uint32_t elapsed) {
             desktop.update(now += elapsed);
             desktop.draw();
@@ -246,8 +258,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(diskSnapshot(home) == disk, "Failed entry wrote storage");
             continue;
         }
-        require(!desktop.messages().visible() && !desktop.buttons().get(menu->id()),
-                "File Server did not replace its menu");
+        if (desktop.messages().visible() || desktop.buttons().get(menu->id()))
+            throw std::runtime_error("File Server did not replace its menu: " +
+                                     desktop.takeError().value_or("no controller error"));
         require(snapshot() == afterEntry, "Opening Files did not append exactly one paired access log");
         if (scenario == "default") {
             click("fileserverscreen_click 2 128.185.0.4");
@@ -363,7 +376,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         "File server did not retain a real launched copier");
                 observed(1 | 2 | 4 | 512, 32 | 128 | 256);
                 const auto afterCopy = withFileLog("Accessed file " + host().files->atMemory(0)->data.title);
-                click("fileserverscreen_file 0");
+                if (reloadFiles) {
+                    const auto before = snapshot();
+                    reload("replacement.json");
+                    require(button("block 0")->bounds.x == 34 && !desktop.buttons().get("fileserverscreen_file 0") &&
+                                session.tasks()->selected() == copier && snapshot() == before,
+                            "Reload consumed the File Copier selection or replayed page entry");
+                    click("block 0");
+                    reload("original.json");
+                } else click("fileserverscreen_file 0");
                 require(session.fileCopier(copier)->phase == FileCopierPhase::Source &&
                             session.fileCopier(copier)->required == 270 && session.tasks()->isLastTarget(copier) &&
                             snapshot() == afterCopy,
@@ -539,7 +560,33 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(button("fileserverscreen_file 0")->caption.starts_with("Free space"),
                         "Scrollbar did not advance memory intervals");
                 const auto expected = withFileLog("Accessed free space at row 1");
-                click("fileserverscreen_file 0");
+                if (reloadFiles) {
+                    const auto before = snapshot();
+                    const auto first = button("fileserverscreen_file 0");
+                    const auto thumb = button("scrollbar fileserverscreen_scroll");
+                    session.tasks()->select(tutorial);
+                    for (const auto *bad : {"invalid.json", "reset.json"}) {
+                        reload(bad);
+                        const auto error = desktop.takeError();
+                        if (std::string_view(bad) == "reset.json")
+                            require(error && error->find("changed the visible window") != std::string::npos,
+                                    "Reload did not detect the reset offset");
+                        require(error && desktop.messages().visible() &&
+                                    !desktop.buttons().get("partial") && button(first->id()) == first &&
+                                    button(thumb->id()) == thumb && snapshot() == before &&
+                                    session.tasks()->selected() == tutorial,
+                                "Failed reload lost file controls, selection or bank state");
+                        click("msgbox_close");
+                    }
+                    reload("replacement.json");
+                    require(button("block 0")->caption == "Free space" && button("block 1")->caption == "Repeated title" &&
+                                !desktop.buttons().get(first->id()) && session.tasks()->selected() == tutorial,
+                            "Replacement lost the visible free run or selected tool");
+                    click("block 0");
+                    reload("original.json");
+                    require(button(first->id())->caption.starts_with("Free space") && !desktop.buttons().get("block 0"),
+                            "Restoring the default view reset the file offset");
+                } else click("fileserverscreen_file 0");
                 require(snapshot() == expected, "Scrolled free-space log used a visible row index");
                 host().files = FileBank(15);
                 for (int i = 0; i < 15; ++i)

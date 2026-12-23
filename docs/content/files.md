@@ -112,13 +112,10 @@ draws during initialization. A custom provider uses the same API to choose other
 empty bank or no bank at all. These are one-time world definitions, not a live
 file-manipulation or mission API.
 
-T9a1's C++ file-server row projection reads this owned memory map, including
-free intervals and stable bank-local FileIds. It does not add a Lua UI provider,
-host, catalog, feature, runtime version or saved field. Row order is presentation;
-selected initialization still owns the file definitions. T9a2b presents and
-targets that bank through the selected T9a2a firewall query.
-[The native mapping](../evidence/file-server.md)
-records which target decisions need game rules and which checks belong to C++.
+[fileServerRows](../../src/ui/file_server_rows.h) groups the owned memory map
+into files and free intervals. The [File Server view](security.md#authorized-remote-file-server)
+presents the rows. The session validates a selected interval against its
+bank-local FileId and memory position. [Native mapping](../evidence/file-server.md).
 
 HESESS01 body **version 3** adds required state.remote_files_initialized:boolean
 and a required nullable files field on each host. A present bank uses the same

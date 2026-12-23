@@ -168,33 +168,10 @@ Tutorial's inherited handler is documented in the task-lifecycle evidence.
 Password Breaker's bank-type rejection is recorded above. No current supported
 non-file tool can turn a bank click into copying or a new trace.
 
-FileServerPage owns the C++ view, weak callbacks, transient display generations,
-scrollbar and Close/Escape return. It reads the actual authorized host FileBank,
-with no duplicate content list or fake persistent selection. Replacing rows on
-bank/offset changes invalidates retained controls. A changed display refreshes
-without dispatch; the firewall query still runs first. SessionFileTarget binds
-the current session, route, grant epoch/principal/registration, security epoch,
-bank contents and selected TaskHandle before publication. It validates FileId
-and starting memory interval, including free intervals, then rechecks after
-presentation preflight. Consumed, stale, foreign or retired-task commands reject.
-Typed C++ checks replace native untyped object pointers.
-
-Selected files.list permission guards entry/targeting; world.security's v4 query
-owns firewall eligibility. Default/custom providers use the same public path.
-Known non-file tools ignore the bank and end selection; unknown payloads reject
-explicitly. No tool starts work, consumes RNG or invents a copied file here.
-The page does not cancel/pause shared security. Current system descriptors remain
-owned by SessionSecurity; mutable security/bypass tools are not added.
-
-Sixteen remote.files caption IDs map headings, size/level templates, tooltips,
-refusal and native filename display aliases to the C++ owner. Named integers
-replace printf formats without digit grouping. Localized text is shaped as a
-complete line and clipped to each column. File IDs, canonical names, memory
-positions and control/resource identities remain independent of translations.
-[Provenance](content-origins.json) records
-native wording. No Lua export/host/provider, base/runtime version or save field
-changes from v110/body 6. Remote access logs, File Copier/storage and mission
-submission remain separate unsupported operations.
+The [standalone File Server](../content/security.md#authorized-remote-file-server)
+uses a Lua view and typed session targets in place of native object pointers.
+[Caption provenance](content-origins.json) maps the sixteen remote.files IDs
+to native wording. Named integers replace printf formats without digit grouping.
 
 The public page contract uses real link/welcome/UserID/menu input, selected
 permissions and owned native bank data. It checks default/custom firewall,

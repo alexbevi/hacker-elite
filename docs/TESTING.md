@@ -283,6 +283,12 @@ On Logs, scroll down and move the row origin in
 Press F5. Check the same physical entry and thumb position. Repeat on a
 statement. The `remote-logs-contract`, `log-deleter-ui-contract` and
 `financial-customer-contract` journeys exercise these paths with synthetic data.
+On [File Server](content/security.md#authorized-remote-file-server), scroll to
+a free run and select a tool. Move the rows in
+[`remote_files.lua`](../packs/hacker-elite/src/ui/screens/remote_files.lua)
+and press F5. Check the same interval and selection, then click the new row.
+`file-server-page-contract` covers rollback, offset retention, File Copier
+targeting and single access-log publication.
 On Browse quotes, filter and advance one page, then type without submitting.
 Edit [the market layout](../packs/hacker-elite/src/ui/screens/stock_market.lua)
 and press F5. The draft and current results should remain independent. Reload

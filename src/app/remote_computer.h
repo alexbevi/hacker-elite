@@ -23,6 +23,7 @@ enum class RemoteComputerKind {
     Bank,
     StockMarket
 };
+std::string remoteSiteName(RemoteComputerKind kind);
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind, bool versionReportAvailable);

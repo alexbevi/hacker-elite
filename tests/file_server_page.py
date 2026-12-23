@@ -15,9 +15,16 @@ from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tutorial_observation_fixture import observation_pack
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def variants(root, base):
+    reload_fixture(root, "storage")
+    folder = root / "storage"
+    manifest = json.loads((folder / "replacement.json").read_text())
+    view = manifest["views"]["storage"]
+    view["script"] = "src/ui/screens/reset.lua"
+    write_json(folder / "reset.json", manifest)
     for name, entries in {
         "translated": {
             "remote.files.header.filename": message("Fichiers " + "é" * 70),

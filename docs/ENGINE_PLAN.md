@@ -165,9 +165,9 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-After the remote File Server slice, establish a pack entry point and remove
-one existing screen adapter before migrating another screen family. Split the
-checkpoint into independently verifiable slices.
+Establish a pack entry point and remove one existing screen adapter before
+migrating another screen family. Split the checkpoint into independently
+verifiable slices.
 
 1. **Boot from a pack.** Build a standalone engine target that depends only on
    generic mechanisms. Select the entry module from the manifest. Boot an

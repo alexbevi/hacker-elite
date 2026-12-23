@@ -27,7 +27,8 @@ constexpr std::array companyAdminOperations{RemoteOperation::ReadLogs, RemoteOpe
                                            RemoteOperation::OpenConsole};
 constexpr std::array uplinkAdminOperations{RemoteOperation::ListFiles, RemoteOperation::AdministerHost,
                                           RemoteOperation::ReadLogs};
-std::string siteName(RemoteComputerKind kind) {
+} // namespace
+std::string remoteSiteName(RemoteComputerKind kind) {
     using enum RemoteComputerKind;
     switch (kind) {
     case Uplink: return "internal";
@@ -41,10 +42,10 @@ std::string siteName(RemoteComputerKind kind) {
     case StockMarket: return "stock-market";
     case Bank: return "bank";
     case FileServer: return "files";
+    case PlotPersonal: return "plot-personal";
     default: throw std::logic_error("Computer has no service menu");
     }
 }
-} // namespace
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
     if (!state.findHost(address)) return {};
     if (const auto *computer = state.findComputer(address)) {
@@ -319,7 +320,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     }
     ViewList::Model menuModel() const {
         ViewList::Model model{0, false, false, {}, {}};
-        model.extra = {siteName(kind), administration, company, std::int64_t(versionReportEntries)};
+        model.extra = {remoteSiteName(kind), administration, company, std::int64_t(versionReportEntries)};
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
             return allowedOperation(std::get<std::string>(args[0])).has_value();
         }});
@@ -371,7 +372,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (!access && !welcome) bindInput();
     }
     ViewList::Model viewModel() {
-        if (welcome) return {0, false, false, {}, {}, {}, {siteName(kind), company}};
+        if (welcome) return {0, false, false, {}, {}, {}, {remoteSiteName(kind), company}};
         if (!access) return loginModel(false);
         if (security) return securityModel(securitySlots, "");
         if (pageEntry == Entry::Rankings) return rankingsModel();
@@ -385,7 +386,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             return CatalogSelection{{codes.at(index - 1), "en", false}, {}, {}};
         }};
         model.layout = ViewList::Layout::Form;
-        model.extra = {siteName(kind), company, denied};
+        model.extra = {remoteSiteName(kind), company, denied};
         if (!denied) {
             using enum ScriptKind;
             model.bindings.push_back({"inputs", {String, String, String, Integer}, Nil, [this](auto a) -> ScriptValue {
@@ -459,7 +460,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 throw std::runtime_error("Unknown device field");
             }};
         model.layout = ViewList::Layout::Form;
-        model.extra = {siteName(kind), company, canToggle(), std::move(outcome)};
+        model.extra = {remoteSiteName(kind), company, canToggle(), std::move(outcome)};
         return model;
     }
     void toggleDevice(const std::string &argument) {

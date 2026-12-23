@@ -21,10 +21,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [remote File Server](content/security.md#authorized-remote-file-server)
-  layout, scrolling and navigation into Lua. Keep FileId and free intervals
-  stable across F5. Verify that stale rows cannot consume a selected tool.
+- [Lua game plan](ENGINE_PLAN.md#next-checkpoint) starts the next phase with
+  an unrelated pack booting without the Hacker Elite frontend. Then remove one
+  existing C++ screen adapter before moving more screen families.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.
