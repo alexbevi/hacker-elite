@@ -121,17 +121,41 @@ surface; gameplay ordering must not depend on unspecified `pairs` order.
 The pinned Lua 5.5.1 build and its two upstream numeric fixes are part of
 the [runtime contract](../../src/scripts/contract.h) used in gameplay fingerprints.
 
+## Presentation views
+
+Add `views-v1` to `requires` and declare 1 to 256 local views. A view-only
+pack uses the same `catalogs-v1`, `dependencies`, `script_api: 1` and `lua: "5.5"`
+fields as a rule pack. It can use empty catalogs and a null default locale.
+
+```json
+{
+  "views": {
+    "guide": {"script": "src/ui/screens/guide.lua", "replaces": "example:help"}
+  }
+}
+```
+
+Omit `replaces` to provide a new target. Replacements must name a view in
+an exact direct dependency. Missing targets, competing providers, chains and
+reuse of a source path across roles fail selection. View sources use the
+same contained paths, UTF-8 text and byte budgets as rules. Discovery
+snapshots them without executing Lua. Inspect the selected view providers
+with `hacker-elite-pack-probe --selection`.
+
+View selection is separate from `ContentSet::activate`. View declarations,
+scripts and view-only packs stay outside the gameplay record. In a mixed
+pack, dependencies on other gameplay packs still count toward gameplay
+identity. Use a view-only pack for a purely visual replacement.
+
 <a id="implemented-m5b1-behavior-candidates"></a>
 
 ## Behavior candidates
 
-ContentPack now owns catalog and gameplay candidate data; it replaces the former
-CatalogPack class name. Manifest `format_version` stays 1. `behaviors-v1` enables
-and requires `script_api`, `lua`, `behaviors`, `replacements` and `dependencies`.
-`catalogs-v1` remains required. There may be up to 32 unique supported required
-features; unknown features/fields still fail. Dependencies no longer require
-`translations-v1` when `behaviors-v1` is present; translation contributions still
-do. Script-only packs use empty catalogs and null default locale.
+Manifest `format_version` stays 1. `behaviors-v1` enables and requires
+`behaviors` and `replacements` alongside the script and dependency fields.
+`catalogs-v1` remains required. Unknown features and fields fail.
+Translation contributions require `translations-v1`. Script-only packs
+use empty catalogs and a null default locale.
 
 A behavior-enabled manifest adds these fields to the common identity/provenance
 and catalog fields:

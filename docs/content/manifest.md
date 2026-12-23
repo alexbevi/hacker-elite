@@ -15,8 +15,8 @@ policy and text. Custom packs use the same registration, lookup and
 validated host operations. The engine dispatches a behavior by ID through the
 resolved content set. It must not bypass that lookup to call the default rule.
 
-A custom pack can add missions, replace declared behaviors, supply translations,
-or combine those contributions. It can use the mechanics exposed by the host
+A custom pack can add missions, replace declared behaviors or views, supply
+translations, or combine those contributions. It can use the mechanics exposed by the host
 API. New mechanics may require C++ work. Replacing a rule does not replace
 engine ownership, file parsing or state-integrity checks.
 
@@ -29,9 +29,9 @@ from intentional custom changes.
 
 Each pack has a root `manifest.json`. See the [base pack](../../packs/hacker-elite/manifest.json)
 for a complete example. Paths use `/` and stay within the pack root.
-Declare [translations and dependencies](catalogs.md#implemented-m4b-translation-selection)
-and [behavior providers](runtime.md#implemented-m5b1-behavior-candidates)
-explicitly. A dependency alone does not authorize replacement.
+Declare [translations and dependencies](catalogs.md#implemented-m4b-translation-selection),
+[behavior providers](runtime.md#implemented-m5b1-behavior-candidates)
+and [views](runtime.md#presentation-views) explicitly. A dependency alone does not authorize replacement.
 
 ## Mission declarations
 

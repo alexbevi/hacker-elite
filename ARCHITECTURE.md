@@ -36,14 +36,15 @@ The sections below describe the running application. Migrate one owner at a time
 | [Frontend](src/app/frontend.cpp) | Login, onboarding, profile/session preparation and screen handoffs. Presents the [loading frame](docs/evidence/login-loading.md#loading-frame) before synchronous Login restore. |
 | [Desktop](src/app/desktop.cpp) | HUD, maps, local/remote panes, task windows and presentation of committed effects. |
 | [GameSession](src/game/game_session.cpp) | Canonical world, session clock/RNG, transient tasks, access authority and checked game operations. |
-| [ContentSet](src/content/content_set.cpp) | Pack resolution, explicit replacements and selected rule activation. |
+| [ContentSet](src/content/content_set.cpp) | Pack resolution, separate rule and view selection, and rule activation. |
 | [Resources](src/resources/resources.cpp) | Retail archives, loose-file precedence and explicit dataset variants. |
 | [UI](src/ui/) | Controls, input/focus, text/layout, rendering, animation and callback lifetime. |
 | [Audio](src/audio/) | Decode/mix/output, music and UI cues. |
 
-Lua owns game-state decisions, world data, gameplay timing and outcomes. C++ owns
-UI/UX flow and mechanisms. Mixed operations separate rules from presentation;
-rules emit semantic results rather than opening screens or playing sounds.
+Lua owns game-state decisions, world data, gameplay timing and outcomes.
+Migrate each screen from its C++ controller to an independently selected Lua
+view. Keep the SDL pump, device resources and revocable control lifetimes native.
+Simulation emits semantic results and has no access to views.
 The [ownership contract](docs/script-boundary.md) defines this boundary.
 
 Use values, standard containers and RAII. Prefer unique ownership; document
@@ -227,8 +228,8 @@ resets the world update cursor so the next eligible tick can run immediately.
 Direct publication and quickload retain the prepared cursor.
 Restore rebuilds transient owners from saved facts.
 Callback retirement follows the owner lifetime; closed/replaced views cannot
-publish through old callbacks. C++ owns navigation and presentation clocks;
-game clocks and recurring schedules belong to game rules and saved world state.
+publish through old callbacks. Views use presentation time for navigation and
+animation. Game clocks and schedules belong to rules and saved world state.
 
 ### Authentication and identity
 

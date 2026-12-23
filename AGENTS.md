@@ -3,8 +3,8 @@
 Hacker Elite is a standalone C++ reimplementation of Uplink for Linux, Windows
 and macOS. Preserve native behavior through Ghidra evidence while moving game
 rules into scripts and display text into English string tables.
-C++ owns UI/UX flow and functional mechanisms. Lua owns game-state decisions,
-gameplay timing and outcomes. The [ownership contract](docs/script-boundary.md)
+Lua owns gameplay and the screens migrated under the [engine plan](docs/ENGINE_PLAN.md).
+C++ owns native mechanisms and the remaining screen controllers. The [ownership contract](docs/script-boundary.md)
 and [runtime inventory](docs/runtime-inventory.md) describe the implemented boundary.
 
 ## Start here
@@ -110,17 +110,17 @@ For each recovered game-logic slice:
 1. Prove the native contract with the Ghidra workflow. Record binary identity,
    qualified functions/addresses, trigger, state changes, timing, strings and
    error paths in the Uplink architecture or a linked evidence record.
-2. Classify the recovered contract as game rule, C++ UI/mechanism or mixed.
-   Put game rules/declarative world content in `hacker-elite`, display
-   text in catalogs, and UI navigation, menus, focus, presentation timing,
-   animations, UI audio, platform/decoding/storage and integrity in C++.
+2. Separate simulation, presentation and native mechanisms.
+   Put rules and world data in the pack's `src/game/`, migrated navigation,
+   layout, timing and cue choices in `src/ui/`, and display text in catalogs.
+   Keep platform access, decoding, storage and integrity in C++.
    Split mixed responsibilities before moving them. Explain temporary C++ game
    policy and remaining extraction work. Do not create a second active rule.
 3. Map the evidence to stable pack/behavior IDs, script entry points, host
    operations/events, qualified string IDs and persistent-state schemas. Choose
    observable game boundaries; do not mirror every native function in Lua.
-   For a UI-only slice, record the C++ controller and catalog IDs instead of
-   creating a Lua behavior. Rules emit semantic outcomes; C++ presents them.
+   For a UI-only slice, record the view or remaining C++ controller and
+   catalog IDs. Rules emit semantic outcomes. Views decide how to present them.
 4. Create game-rule instances through [ContentSet::activate](src/content/content_set.h).
    Defaults use the same public API as custom packs. Register replacements
    explicitly; never bypass lookup, patch globals or silently call a default
@@ -173,9 +173,10 @@ out of the slice.
 - Keep platform and library details out of game rules. Expose narrow script
   operations with explicit inputs and outcomes. Scripts request state changes
   through validated C++ operations and use the session clock and RNG.
-- Do not add UX Lua behaviors or presentation hosts. Their migration is complete.
-  Preserve native timing, cancellation and catalog lookup
-  in the C++ owner. A custom UI flow or changed clock increment alone does not
+- Keep [views](docs/content/runtime.md#presentation-views) separate from gameplay
+  behaviors. Use generic presentation primitives and checked game commands.
+  Preserve timing, cancellation, catalog lookup and control lifetimes.
+  A custom UI flow or changed clock increment alone does not
   prove moddable gameplay: the required recurring-rule/save/reload/UI check is
   defined in [script-boundary.md](docs/script-boundary.md#required-gameplay-acceptance).
 - Maintain only the English catalog. Do not add bundled translations or public

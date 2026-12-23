@@ -45,6 +45,7 @@ public:
     std::shared_ptr<const void> selectionIdentity() const { return _selectionIdentity; }
     // Qualified target -> qualified selected provider; borrowed until selection destruction/replacement.
     const std::map<std::string, std::string, std::less<>> &providers() const { return _providers; }
+    const std::map<std::string, std::string, std::less<>> &views() const { return _views; }
     // Qualified mission ID -> qualified behavior target.
     const std::map<std::string, std::string, std::less<>> &missions() const { return _missions; }
     const std::string &canonical() const { return _canonical; }
@@ -66,7 +67,7 @@ private:
     explicit ContentSet(CatalogSet catalogs) : _catalogs(std::move(catalogs)) {}
     std::shared_ptr<const void> _selectionIdentity = std::make_shared<const char>(0);
     CatalogSet _catalogs;
-    std::map<std::string, std::string, std::less<>> _providers, _missions;
+    std::map<std::string, std::string, std::less<>> _providers, _missions, _views;
     std::map<std::string, std::shared_ptr<ScriptProgram::SelectedChunk>, std::less<>> _chunks;
     std::string _canonical, _sha256;
 };

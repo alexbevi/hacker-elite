@@ -183,10 +183,8 @@ without writing. Never serialize a VM, closure or UI handle.
 ## Delivery order
 
 Each row is a checkpoint. Split independent behavior changes into separate
-commits. Before the first presentation API, update the UI restrictions in
-[AGENTS.md](../AGENTS.md), [script ownership](script-boundary.md) and the
-[pack guide](content/overview.md) together. Distinguish migrated screens from
-existing controllers. Keep gameplay providers free of presentation capabilities.
+commits. Use [view selection](content/runtime.md#presentation-views) for migrated
+screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |

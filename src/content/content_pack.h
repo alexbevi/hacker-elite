@@ -47,6 +47,9 @@ private:
     friend class CatalogSet;
     friend class ContentSet;
     ContentPack() = default;
+    struct View {
+        std::string script, source, replaces;
+    };
     struct Entry {
         std::string text;
         MessageSignature signature;
@@ -65,6 +68,7 @@ private:
                             const MessageArguments *arguments = nullptr) const;
     PackIdentity _identity;
     std::optional<GameplayPack> _gameplay;
+    std::map<std::string, View, std::less<>> _views;
     std::map<std::string, std::map<std::string, Entry, std::less<>>, std::less<>> _catalogs;
     std::map<std::string, std::string, std::less<>> _dependencies;
     std::vector<Translation> _translations;

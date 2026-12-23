@@ -34,6 +34,25 @@ bool compatible(const BehaviorDeclaration &target, const BehaviorDeclaration &pr
 ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directories, const IcuData *data) {
     ContentSet result(CatalogSet::load(directories, data));
     std::map<std::string, const BehaviorDeclaration *, std::less<>> declarations;
+    for (const auto &id : result._catalogs.order()) {
+        const auto &pack = result._catalogs._packs.at(id);
+        for (const auto &[name, view] : pack._views) {
+            const auto provider = id + ":" + name;
+            result._views.emplace(provider, provider);
+            if (view.replaces.empty()) continue;
+
+            const auto target = result._views.find(view.replaces);
+            if (target == result._views.end())
+                throw std::runtime_error("Unknown view '" + view.replaces + "' for provider '" + provider + "'");
+            if (target->second != view.replaces)
+                throw std::runtime_error("Competing view providers '" + target->second + "' and '" + provider + "'");
+            const auto colon = view.replaces.find(':');
+            const auto &owner = result._catalogs._packs.at(view.replaces.substr(0, colon));
+            if (!owner._views.at(view.replaces.substr(colon + 1)).replaces.empty())
+                throw std::runtime_error("View replacement chain through '" + view.replaces + "'");
+            target->second = provider;
+        }
+    }
     auto packs = nlohmann::json::object();
     for (const auto &[id, pack] : result._catalogs._packs) {
         if (!pack.gameplay()) continue;

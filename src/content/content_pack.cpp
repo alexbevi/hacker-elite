@@ -77,6 +77,7 @@ constexpr auto supportedPackFeatures = std::to_array<std::string_view>({
     "mission-contributions-v1",
     // Manifest and catalogs
     "behaviors-v1",
+    "views-v1",
     "catalogs-v1",
     "debug-log-v1",
     "messageformat-v1",
@@ -510,18 +511,30 @@ std::uint64_t unsignedValue(const Json &value, std::uint64_t maximum, const std:
     return value.get<std::uint64_t>();
 }
 
+std::string readScript(const std::filesystem::path &root, const std::string &path, std::size_t &total,
+                       const std::string &label) {
+    std::vector<std::uint8_t> bytes;
+    try { bytes = Detail::readFile(containedFile(root, path), std::min(maxScriptSourceBytes, maxPackBytes - total)); }
+    catch (const std::exception &error) { fail(label + " script '" + path + "' (1 MiB file/64 MiB pack input)", error.what()); }
+    total += bytes.size();
+    const std::string source(bytes.begin(), bytes.end());
+    if (source.empty() || source.front() == '\x1b' || source.find('\0') != source.npos)
+        fail(label, "expected nonempty text-only Lua source without NUL");
+    try { (void)Json(source).dump(); }
+    catch (const Json::exception &error) { fail(label, std::string("Lua source must be UTF-8: ") + error.what()); }
+    return source;
+}
+
 GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &root, const PackIdentity &identity,
                           const std::map<std::string, std::string, std::less<>> &dependencies,
                           const std::set<std::string> &features, std::set<std::string> &paths, std::size_t &total) {
     const auto context = "Pack '" + identity.id + "' gameplay";
-    if (unsignedValue(manifest.at("script_api"), 1, context + " script_api") != 1)
-        fail(context, "unsupported script_api");
-    if (text(manifest.at("lua"), context + " lua", 16) != "5.5") fail(context, "expected Lua language 5.5");
     const auto &behaviors = manifest.at("behaviors");
     if (!behaviors.is_object() || behaviors.empty() || behaviors.size() > 256)
         fail(context, "expected 1..256 behavior declarations");
     GameplayPack result;
     result.requirements = features;
+    result.requirements.erase("views-v1");
     Json normalized = Json::object(), modules = Json::object();
     // Reject oversized candidates before hashing; actual reads enforce the budget again.
     std::set<std::string> declaredScripts;
@@ -543,18 +556,10 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         BehaviorDeclaration declaration;
         declaration.script = text(entry.at("script"), label + " script", 240);
         if (!result.scripts.contains(declaration.script)) {
-            std::vector<std::uint8_t> bytes;
-            try { bytes = Detail::readFile(containedFile(root, declaration.script), std::min(maxScriptSourceBytes, maxPackBytes - total)); }
-            catch (const std::exception &error) { fail(label + " script '" + declaration.script + "' (1 MiB file/64 MiB pack input)", error.what()); }
-            total += bytes.size();
-            const std::string source(bytes.begin(), bytes.end());
-            if (source.empty() || source.front() == '\x1b' || source.find('\0') != source.npos)
-                fail(label, "expected nonempty text-only Lua source without NUL");
-            try { (void)Json(source).dump(); }
-            catch (const Json::exception &error) { fail(label, std::string("Lua source must be UTF-8: ") + error.what()); }
+            auto source = readScript(root, declaration.script, total, label);
             const auto digest = ContentDetail::sha256(source);
             modules[declaration.script] = digest;
-            result.scripts.emplace(declaration.script, ScriptSnapshot{source, digest});
+            result.scripts.emplace(declaration.script, ScriptSnapshot{std::move(source), digest});
         }
         const auto &exports = entry.at("exports");
         if (!exports.is_object() || exports.empty() || exports.size() > 32) fail(label, "expected 1..32 exports");
@@ -624,7 +629,8 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
     }
     auto gameplayFeatures = Json::array();
     for (const auto &feature : features)
-        if (feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1") gameplayFeatures.push_back(feature);
+        if (feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" &&
+            feature != "views-v1") gameplayFeatures.push_back(feature);
     Json record{{"kind", "hacker-elite.pack-gameplay.v1"}, {"pack_id", identity.id}, {"runtime_contract", scriptRuntimeContract},
         {"script_api", 1}, {"lua", "5.5"}, {"requires", std::move(gameplayFeatures)}, {"behaviors", std::move(normalized)},
         {"scripts", std::move(modules)}, {"replacements", replacements}};
@@ -998,12 +1004,21 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
     if (features.contains("session-world-warm-up-v1") && !features.contains("session-start-date-v1"))
         fail(context, "session-world-warm-up-v1 requires session-start-date-v1");
     requireGameplay({"starter-missions-v1"});
-    for (const auto field : {"script_api", "lua", "behaviors", "replacements"})
-        if (manifest.contains(field) != gameplay) fail(context, "behaviors-v1 requires script_api/lua/behaviors/replacements fields");
+    const bool views = features.contains("views-v1");
+    if (manifest.contains("views") != views) fail(context, "views and views-v1 require each other");
+    for (const auto field : {"behaviors", "replacements"})
+        if (manifest.contains(field) != gameplay) fail(context, "behaviors-v1 requires behaviors/replacements fields");
+    for (const auto field : {"script_api", "lua"})
+        if (manifest.contains(field) != (gameplay || views))
+            fail(context, "script_api and lua require behaviors-v1 or views-v1 and vice versa");
+    if (gameplay || views) {
+        unsignedValue(manifest.at("script_api"), 1, context + " script_api");
+        if (text(manifest.at("lua"), context + " lua", 16) != "5.5") fail(context, "expected Lua language 5.5");
+    }
     if (translations) {
         if (!manifest.contains("dependencies") || !manifest.contains("translations"))
             fail(context, "translations-v1 requires dependencies and translations fields");
-    } else if (manifest.contains("translations") || (manifest.contains("dependencies") && !gameplay)) {
+    } else if (manifest.contains("translations") || (manifest.contains("dependencies") && !gameplay && !views)) {
         fail(context, "dependencies/translations fields require translations-v1");
     }
     return features;
@@ -1015,11 +1030,12 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::size_t total = 0;
     const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
     const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions"});
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views"});
     version(manifest.at("format_version"), context);
     const auto features = readManifestFeatures(manifest, context);
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
+    const bool views = features.contains("views-v1");
     ContentPack pack;
     auto &identity = pack._identity;
     identity.id = text(manifest.at("id"), context + " id", 128);
@@ -1040,8 +1056,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (!catalogs.is_object() || catalogs.size() > 256)
         fail(context, "catalogs must be an object with at most 256 locales");
     if (catalogs.empty()) {
-        if ((!translations && !gameplay) || !manifest.at("default_locale").is_null())
-            fail(context, "only translation/behavior packs may use empty catalogs and null default_locale");
+        if ((!translations && !gameplay && !views) || !manifest.at("default_locale").is_null())
+            fail(context, "only translation/behavior/view packs may use empty catalogs and null default_locale");
     } else {
         identity.defaultLocale = text(manifest.at("default_locale"), context + " default_locale", 32);
         if (!localeId(identity.defaultLocale) || !catalogs.contains(identity.defaultLocale))
@@ -1127,8 +1143,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
                          "format/signature differs from owner default");
             }
     }
-    if (translations || gameplay) {
-        if (!manifest.contains("dependencies")) fail(context, "behavior/translation packs require dependencies");
+    if (translations || gameplay || views) {
+        if (!manifest.contains("dependencies")) fail(context, "behavior/translation/view packs require dependencies");
         const auto &dependencies = manifest.at("dependencies");
         if (!dependencies.is_object() || dependencies.size() > 128)
             fail(context, "dependencies must be an object with at most 128 pack IDs");
@@ -1143,7 +1159,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     }
     if (translations) {
         const auto &contributions = manifest.at("translations");
-        if (!contributions.is_array() || contributions.size() > 256 || (catalogs.empty() && contributions.empty() && !gameplay))
+        if (!contributions.is_array() || contributions.size() > 256 || (catalogs.empty() && contributions.empty() && !gameplay && !views))
             fail(context, "expected at most 256 translations; translation-only packs need a contribution");
         std::set<std::pair<std::string, std::string>> targets;
         for (const auto &entry : contributions) {
@@ -1170,6 +1186,28 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         }
     }
     if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, paths, total);
+    if (views) {
+        const auto &entries = manifest.at("views");
+        if (!entries.is_object() || entries.empty() || entries.size() > 256)
+            fail(context, "expected 1..256 view declarations");
+        for (const auto &[id, entry] : entries.items()) {
+            const auto label = context + " view '" + id + "'";
+            if (!identifier(id, false)) fail(label, "invalid local view id");
+            fields(entry, {"script"}, label, {"replaces"});
+            View view;
+            view.script = text(entry.at("script"), label + " script", 240);
+            if (!paths.insert(view.script).second) fail(label, "script path is already used by another file role");
+            if (entry.contains("replaces")) {
+                view.replaces = text(entry.at("replaces"), label + " replaces", 257);
+                const auto colon = view.replaces.find(':');
+                if (colon == view.replaces.npos || !pack._dependencies.contains(view.replaces.substr(0, colon)) ||
+                    !identifier(view.replaces.substr(colon + 1), false))
+                    fail(label, "view replacement must target a direct dependency");
+            }
+            view.source = readScript(root, view.script, total, label);
+            pack._views.emplace(id, std::move(view));
+        }
+    }
     pack._inputBytes = total;
     HE_DEBUG(2, Debug::Component::Content, "Loaded pack=%s version=%s catalogs=%zu gameplay=%d bytes=%zu",
              identity.id.c_str(), identity.version.c_str(), pack._catalogs.size(), gameplay, total);

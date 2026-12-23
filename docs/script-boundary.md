@@ -1,23 +1,23 @@
-# Lua game rules and C++ presentation
+<a id="lua-game-rules-and-c-presentation"></a>
+
+# Lua simulation and presentation
 
 ## Accepted ownership
 
-Lua owns game rules; C++ owns UI/UX flow and functional mechanisms. The earlier
-UX Lua providers have been retired. [The runtime inventory](runtime-inventory.md)
-lists active owners/hosts; [STATUS](STATUS.md) records remaining acceptance.
+Lua rules own world data, game decisions, gameplay timing and outcomes.
+A rule can choose narrative content or deliver mail. It cannot open a screen,
+animate a field or play a cue.
 
-Lua owns initialization, game-world data, simulation conditions, gameplay timing
-and outcomes. C++ owns the frame loop, deterministic dispatch, validated state
-operations, storage/integrity, input, widgets, screen/pane navigation, focus,
-presentation timing, animation and UI sound/music. A rule can choose narrative
-content and emit a semantic outcome such as delivered mail. It cannot choose a
-screen, animate a field or play a notification sound. C++ presents the resulting
-state through localizable catalogs.
+[Presentation views](content/runtime.md#presentation-views) own migrated UI
+flow, layout, catalog and asset choices, animation timing and input routing.
+Give each view only its model and presentation primitives. Views may propose
+commands. The simulation checks authority and commits changes independently.
+Keep the remaining controllers in C++ until their replacements pass the
+[engine plan](ENGINE_PLAN.md) checks. Retire each displaced controller.
 
-Player actions may change persistent state through C++ operations. That alone
-does not make their button dispatch, draft capture or route-list manipulation a
-Lua rule. Semantic permissions and game consequences belong in rules; index,
-range, reference, lifetime and supported-operation checks remain in C++.
+C++ owns the SDL pump, resource lifetimes, rendering, storage integrity,
+dispatch and validated state operations. The [runtime inventory](runtime-inventory.md)
+maps the current owners and [STATUS](STATUS.md) records open acceptance.
 
 For each new or revised export, document the gameplay trigger, facts visible to
 Lua, permitted effects, invocation frequency and failure behavior. Exercise one
@@ -34,8 +34,8 @@ replacement rule. See the [market contract](content/software.md#software-market-
   not widgets, navigation commands or writable world pointers. C++ preflights
   compound effects and publishes them once. Preserve native numeric/RNG/order
   semantics in the default rule; define custom differences explicitly.
-- Use the session clock and RNG for gameplay. UI ticks, reveal, animation,
-  autosave, focus, navigation and audio cues stay in C++. A custom UI flow or a
+- Use the session clock and RNG for gameplay. Keep presentation time, focus,
+  reveal and audio cues outside simulation. A custom UI flow or a
   changed clock increment does not establish moddable gameplay.
 - Keep one active implementation. Removing/changing a Lua API also updates the
   manifest/features, runtime contract, consumers, installation and meaningful
@@ -51,7 +51,8 @@ replacement rule. See the [market contract](content/software.md#software-market-
   active selection. Preserve known world facts across provider/catalog changes.
   Schema, version, checksum and reference integrity still validate. See
   [saves and compatibility](content/sessions.md#saves-and-compatibility).
-- C++ owns UI string lookup. Game-produced narrative references retain their
+- Views choose catalog keys. The engine checks access and formats text.
+  Game-produced narrative references retain their
   producer's authority and named arguments. Catalog-only changes remain
   independent of gameplay identity. Keep protocol identities separate from
   translated captions.

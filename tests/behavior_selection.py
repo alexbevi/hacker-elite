@@ -85,6 +85,78 @@ class BehaviorSelection(unittest.TestCase):
             ["org.example.flow"],
         )
 
+    def declare_view(self):
+        self.owner["requires"].append("views-v1")
+        self.owner["views"] = {"guide": {"script": "scripts/guide.lua"}}
+        write_json(self.root / "owner/manifest.json", self.owner)
+        script = self.root / "owner/scripts/guide.lua"
+        script.write_text('error("discovery ran a view")')
+        return script
+
+    def new_view_pack(self, name, target="org.example.flow:guide"):
+        directory = self.root / name
+        directory.mkdir()
+        manifest = {
+            "format_version": 1,
+            "requires": ["catalogs-v1", "views-v1"],
+            "id": name,
+            "version": "1.0.0",
+            "title": name,
+            "default_locale": None,
+            "catalogs": {},
+            "dependencies": {target.split(":")[0]: "1.0.0"},
+            "script_api": 1,
+            "lua": "5.5",
+            "views": {"panel": {"script": "view.lua", "replaces": target}},
+            "provenance": self.owner["provenance"],
+        }
+        write_json(directory / "manifest.json", manifest)
+        (directory / "view.lua").write_text("return {}")
+        return directory
+
+    def test_view_selection_preserves_gameplay(self):
+        before = self.selected()
+        script = self.declare_view()
+        target = "org.example.flow:guide"
+        default = self.selected()
+        self.assertEqual(default["views"], {target: target})
+        self.assertEqual(default["sha256"], before["sha256"])
+        script.write_text("return {}")
+        self.assertEqual(default, self.selected())
+        replacement = self.new_view_pack("custom-ui")
+        self.directories.append(replacement)
+        selected = self.selected()
+        self.assertEqual(selected, self.selected(directories=self.directories[::-1]))
+        self.assertEqual(selected["views"][target], "custom-ui:panel")
+        for key in ("record", "providers", "sha256"):
+            self.assertEqual(selected[key], before[key])
+        self.rejected("unknown behavior", mode=self.call(target))
+
+    def test_view_replacements_require_a_unique_direct_target(self):
+        self.declare_view()
+        self.directories.append(self.new_view_pack("first"))
+        for name, target, reason in [
+            ("second", "org.example.flow:guide", "Competing view providers"),
+            ("chain", "first:panel", "replacement chain"),
+            ("wrong-role", OWNER, "Unknown view"),
+        ]:
+            directory = self.new_view_pack(name, target)
+            self.rejected(reason, directories=[*self.directories, directory])
+        manifest = json.loads((self.root / "first/manifest.json").read_text())
+        manifest["dependencies"] = {}
+        write_json(self.root / "first/manifest.json", manifest)
+        self.rejected("must target a direct dependency")
+
+    def test_view_sources_respect_pack_and_role_boundaries(self):
+        script = self.declare_view()
+        for data in (b"", b"\x1bLua", b"invalid\0source", b"\xff"):
+            script.write_bytes(data)
+            self.rejected("Lua source")
+        for path, reason in [("scripts/flow.lua", "another file role"), ("../custom/scripts/flow.lua", "path")]:
+            self.owner["views"]["guide"]["script"] = path
+            write_json(self.root / "owner/manifest.json", self.owner)
+            self.rejected(reason)
+
     def test_missions_are_qualified_and_change_gameplay_identity(self):
         self.custom["replacements"] = {}
         write_json(self.root / "custom/manifest.json", self.custom)

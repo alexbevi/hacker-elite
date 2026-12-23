@@ -19,10 +19,10 @@ No evidence files, test inventories or README history are installed.
 
 ## Ownership decision and current API
 
-Lua packs own game rules/data, gameplay timing and semantic outcomes. C++ owns
-UI/UX flow and functional mechanisms. Display text stays in catalogs. Rules can
-select game-authored narrative content; C++ owns its presentation, navigation,
-animation, focus and UI sound. The [current runtime inventory](../runtime-inventory.md)
+Lua rules own gameplay and semantic outcomes. Select
+[presentation views](runtime.md#presentation-views) separately for migrated
+screens. Other screens retain their C++ controllers. Keep display text in
+catalogs, and device and resource access in the engine. The [current runtime inventory](../runtime-inventory.md)
 lists active exports, host capabilities, state and test fixtures. The
 [ownership decision](../script-boundary.md) records their required boundary.
 
