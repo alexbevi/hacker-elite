@@ -7,6 +7,7 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
@@ -81,7 +82,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         nodes.emplace(page.at("page").get<int>(), page);
     const auto scenarios = newsMode ? std::vector{"default", "news-custom", "denied"} :
         std::vector{"default", "fallback", "translated", "bad-entry", "bad-document", "overflow", "denied",
-                    "stale", "mail-preflight"};
+                    "stale", "mail-preflight", "guide"};
     for (const auto scenario : scenarios) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
@@ -435,6 +436,36 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         "hacker-elite:remote.help." + node.at("id").get<std::string>() + "." + field)
                 .message.text;
         };
+        if (test == "guide") {
+            const auto read = button("guide.read");
+            require(read->bounds.x == 155 && read->bounds.y == 135 &&
+                        read->caption == expected(nodes.at(28), "title") && !desktop.buttons().get("menuscreeninterface"),
+                    "Replacement view did not own its layout and catalog selection");
+            for (const auto &[control, reason] : std::array{
+                     std::pair{"guide.broken", "duplicate view control"},
+                     std::pair{"guide.forge", "unavailable for mail"},
+                     std::pair{"guide.abort", "rejected after staging"}}) {
+                click(control);
+                const auto error = desktop.takeError().value_or("no error");
+                if (error.find(reason) == error.npos) throw std::runtime_error("Unexpected view error: " + error);
+                require(desktop.messages().visible() &&
+                            desktop.buttons().contains(read) && !desktop.buttons().get("partial") &&
+                            snapshot() == before && diskSnapshot(home) == disk,
+                        "View failure changed published state");
+                click("msgbox_close");
+            }
+            click("guide.read");
+            require(!desktop.buttons().contains(read) && button("guide.article")->caption.empty(),
+                    "Replacement route retained its parent or skipped reveal");
+            advance(40);
+            require(button("guide.article")->caption == expected(nodes.at(30), "body"),
+                    "Replacement document or reveal duration was ignored");
+            key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
+            require(!desktop.buttons().get("guide.article") && desktop.buttons().get(menu->id()) &&
+                        snapshot() == before && diskSnapshot(home) == disk,
+                    "Replacement keyboard routing failed to return to the menu cleanly");
+            continue;
+        }
         if (test == "mail-preflight") {
             advance(1000);
             click(optionId("menuscreentext", 0, 40));

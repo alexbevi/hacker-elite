@@ -125,15 +125,28 @@ report's text. [Native page](../evidence/ordinary-missions.md#act-3-services-upd
 
 The [native evidence](../evidence/internal-services-help.md) and
 [content ledger](../../tests/fixtures/internal-services-help-pages.json)
-cover five menus and 24 documents. C++ `HelpPage` still owns the graph and
-rendering. Lua selects which documents can be mailed. The ledger serves as
-an independent expectation for the page tests.
+cover five menus and 24 documents. The selected [Help view](../../packs/hacker-elite/src/ui/screens/help.lua)
+owns the graph, navigation, text and image selection, geometry and timing.
+[HelpPage](../../src/app/help_page.cpp) adapts the [view interface](runtime.md#view-execution)
+to Desktop and checks session, connection, principal, frame and access lifetimes.
+
+Replace `hacker-elite:help` to change presentation independently of game
+rules. The view starts at state `"20"`. Its nonempty state is at most 256
+bytes. Composition gets the remote address and returns `root`, `menu` or
+`document` for the tutorial observation. A page can ask once whether to show
+mail with `host.allowed("document.mail", id)`. The action handler receives
+the bound action or a normalized `return` or `escape`, plus whether the
+game is running. Menu Return and Escape are inert. Keyboard Return leaves
+a document only while running. The Back button also works while paused.
+`host.command("close", "")` requests the Internal Services menu.
+`host.command("document.mail", id)` requests a checked receipt without
+leaving the document or restarting its reveal.
 
 Catalogs use the qualified `hacker-elite:remote.help.` prefix. Each ledger
 page's semantic ID owns `.title` and `.subtitle`; documents add `.body` and
 `.return`. Menus own `.option.<destination-id>.label` and `.tooltip`, with
 `main-menu` for the external return. Shared `mail.label`/`mail.tooltip` retain
-native wording. T12a2c retires the earlier unsupported-receipt feedback. The English catalog contains 174 Help entries. Native text hashes and attribution are in
+native wording. The English catalog contains 174 Help entries. Native text hashes and attribution are in
 [the provenance](../evidence/internal-services-help.md).
 
 Translation packs can replace these catalog entries through the existing catalog

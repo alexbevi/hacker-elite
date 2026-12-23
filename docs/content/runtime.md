@@ -130,7 +130,7 @@ fields as a rule pack. It can use empty catalogs and a null default locale.
 ```json
 {
   "views": {
-    "guide": {"script": "src/ui/screens/guide.lua", "replaces": "example:help"}
+    "guide": {"script": "src/ui/screens/guide.lua", "replaces": "hacker-elite:help"}
   }
 }
 ```
@@ -148,6 +148,47 @@ pack, dependencies on other gameplay packs still count toward gameplay
 identity. Use a view-only pack for a purely visual replacement.
 
 <a id="implemented-m5b1-behavior-candidates"></a>
+
+### View execution
+
+`ContentSet::invokeView` compiles the selected source once per provider and
+runs each call in a fresh bounded VM. All three functions must exist and
+return a string. Pass local state explicitly. The VM cannot retain callbacks,
+world objects or rejected changes between calls. Errors identify the target,
+provider, path and operation. A failed replacement has no fallback.
+
+- `open()` chooses the initial state.
+- `handle(state, action, running)` returns the next state. Return an empty
+  string to ignore input, or the current state to consume it without redrawing.
+  Only this phase can stage `host.command(name, argument)`. The controller
+  validates one request after a successful return. A command keeps the current
+  state. The simulation checks the request independently.
+- `compose(state, address)` describes the current remote page and returns a
+  role for the embedding controller. All controls, layout and resources must
+  prepare together. The previous page stays active on failure.
+  [Help](services.md#internal-services-help) defines the available actions,
+  roles, permission query and commands.
+
+Use the following `host` operations during composition. Keys are qualified
+catalog IDs owned by the view provider or its direct dependencies. Coordinates
+and durations are integers. Control IDs must be unique. Empty action and tip
+strings omit the binding or tooltip.
+
+| Operation | Result |
+| --- | --- |
+| `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
+| `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, body or button and register its region. |
+| `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
+| `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF from a basename in mounted graphics. Opacity is a percentage. |
+| `slide(x, y, ms)`, `reveal(ms)` | Move the last control from the given origin or reveal the last body by grapheme. Durations are 1 to 60,000 ms. |
+
+The [canvas](../../src/app/view_canvas.cpp) supports 128 controls on the
+current 1024 × 768 surface and 16 image variants totaling at most 16 MiB
+of decoded pixels per page. It prepares both the complete and initial
+frames. Native updates interpolate and clip without calling Lua per frame.
+A new page retires previous controls and animations. State and UI operations
+are transient and absent from saved world records.
 
 ## Behavior candidates
 

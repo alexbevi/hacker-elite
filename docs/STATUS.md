@@ -22,9 +22,7 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, [move the Help view into Lua](ENGINE_PLAN.md#first-vertical-slice-through-the-engine).
-  The current [ownership contract](script-boundary.md) still applies
-  until the corresponding migration slice lands.
+  loop. Next, [reuse the Help view interface for News](ENGINE_PLAN.md#first-vertical-slice-through-the-engine).
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

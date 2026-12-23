@@ -4,6 +4,7 @@
 #include "content/sha256.h"
 #include "debug/log.h"
 
+#include <algorithm>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 
@@ -39,6 +40,7 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
         for (const auto &[name, view] : pack._views) {
             const auto provider = id + ":" + name;
             result._views.emplace(provider, provider);
+            result._viewChunks.emplace(provider, ScriptProgram::newSelectedChunk());
             if (view.replaces.empty()) continue;
 
             const auto target = result._views.find(view.replaces);
@@ -101,6 +103,43 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
     HE_DEBUG(3, Debug::Component::Content, "Gameplay identity runtime=%.*s sha256=%s",
              static_cast<int>(scriptRuntimeContract.size()), scriptRuntimeContract.data(), result._sha256.c_str());
     return result;
+}
+
+const std::string &ContentSet::viewProvider(std::string_view target) const {
+    const auto found = _views.find(target);
+    if (found == _views.end()) throw std::runtime_error("Unknown view '" + std::string(target) + "'");
+    return found->second;
+}
+
+std::string ContentSet::invokeView(std::string_view target, std::string_view entry,
+                                   std::span<const ScriptValue> arguments, std::vector<ScriptHostFunction> host) const {
+    const auto &provider = viewProvider(target);
+    const auto colon = provider.find(':');
+    const auto &pack = _catalogs._packs.at(provider.substr(0, colon));
+    const auto &view = pack._views.at(provider.substr(colon + 1));
+    static const std::array<std::string, 3> exports{"open", "handle", "compose"};
+    if (std::ranges::find(exports, entry) == exports.end()) throw std::invalid_argument("Unknown view operation");
+    try {
+        ScriptProgram program(view.source, view.script, std::move(host), {}, {}, {std::string(target), provider},
+                              _viewChunks.at(provider).get());
+        program.requireExports(exports);
+        auto result = program.invoke(entry, arguments);
+        if (auto value = std::get_if<std::string>(&result)) return std::move(*value);
+        throw std::runtime_error("Expected one string result");
+    } catch (const std::exception &error) {
+        throw std::runtime_error("View '" + std::string(target) + "', provider '" + provider + "', " +
+                                 view.script + " " + std::string(entry) + ": " + error.what());
+    }
+}
+
+CatalogSelection ContentSet::viewText(std::string_view target, std::string_view locale, std::string_view key) const {
+    const auto &provider = viewProvider(target);
+    const auto &pack = _catalogs._packs.at(provider.substr(0, provider.find(':')));
+    const auto colon = key.find(':');
+    const std::string owner(key.substr(0, colon));
+    if (colon == key.npos || (owner != pack.identity().id && !pack._dependencies.contains(owner)))
+        throw std::runtime_error("View '" + provider + "' cannot read undeclared catalog namespace '" + owner + "'");
+    return _catalogs.lookup(locale, key);
 }
 
 std::unique_ptr<BehaviorInstance> ContentSet::activate(std::string_view target, std::vector<ScriptHostFunction> host,

@@ -137,6 +137,14 @@ explicitly return `nil` from every export. Only the test VM sees the test
 bindings. Use these checks for operations that can run without game hosts.
 Keep stateful integration and rendering checks with their engine owners.
 
+Suites under [tests/lua/ui](../tests/lua/ui) select view targets and optional
+[view fixtures](../tests/fixtures/view-packs). Use `host.open()` and
+`host.handle(state, action, running)` to exercise routing. Inspect the proposed
+command and argument with `host.command()` and `host.argument()`. The runner
+never submits the command. Try `python3 tools/check.py lua-gameplay --case ui/screens/help.navigation`.
+The [Desktop check](../tests/help_page.cpp) exercises rendering, publication
+and rollback with the same [replacement](../tests/fixtures/view-packs/guide/src/ui/screens/guide.lua).
+
 ## Edit a source pack without rebuilding
 
 Run `python3 tools/check.py editable-pack-contract` once to build the

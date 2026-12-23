@@ -43,6 +43,33 @@ std::vector<Case> discover(const std::string &source, const std::string &file) {
     return cases;
 }
 
+void runViewCase(const ContentSet &content, const Case &test, const std::string &source, const std::string &file) {
+    const auto &provider = content.views().at(test.target);
+    if (!test.fixture.empty() && !provider.starts_with(test.fixture + ":"))
+        throw std::runtime_error("Fixture did not replace " + test.target);
+
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    std::string command, argument;
+    const ScriptHostFunction submit{"command", {String, String}, Nil, [&](Args args) -> ScriptValue {
+        if (!command.empty()) throw std::runtime_error("Duplicate command");
+        command = std::get<std::string>(args[0]);
+        argument = std::get<std::string>(args[1]);
+        return {};
+    }};
+    ScriptProgram suite(source, file, {
+        {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
+        {"handle", {String, String, Boolean}, String, [&](Args args) {
+            command.clear();
+            argument.clear();
+            return content.invokeView(test.target, "handle", args, {submit});
+        }},
+        {"command", {}, String, [&](Args) { return command; }},
+        {"argument", {}, String, [&](Args) { return argument; }},
+    });
+    invoke(suite, test.name);
+}
+
 void runCase(const ContentSet &content, const Case &test, const std::string &source, const std::string &file) {
     const auto selected = content.behavior(test.target);
     if (!test.fixture.empty() && !selected.provider.starts_with(test.fixture + ":"))
@@ -81,12 +108,15 @@ void run(const fs::path &dataFile, const fs::path &pack, const fs::path &tests, 
             if (!filter.empty() && filter != id) continue;
             std::cout << "Running " << id << std::endl;
 
-            if (!selections.contains(test.fixture)) {
+            const bool view = file.starts_with("ui/");
+            const auto key = test.fixture.empty() ? "" : (view ? "view-packs/" : "rule-packs/") + test.fixture;
+            if (!selections.contains(key)) {
                 std::vector<fs::path> packs{pack};
-                if (!test.fixture.empty()) packs.push_back(tests / "fixtures/rule-packs" / test.fixture);
-                selections.emplace(test.fixture, ContentSet::load(packs, &data));
+                if (!key.empty()) packs.push_back(tests / "fixtures" / key);
+                selections.emplace(key, ContentSet::load(packs, &data));
             }
-            runCase(selections.at(test.fixture), test, source, file);
+            if (view) runViewCase(selections.at(key), test, source, file);
+            else runCase(selections.at(key), test, source, file);
             ++count;
         }
     }

@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_canvas.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+using Style = RemoteTextStyle;
+const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+
+int number(const ScriptValue &value, int minimum, int maximum) {
+    const auto n = std::get<std::int64_t>(value);
+    if (n < minimum || n > maximum) throw std::runtime_error("View value outside supported range");
+    return static_cast<int>(n);
+}
+
+Style textStyle(const std::string &name) {
+    if (name == "title") return Style::Title;
+    if (name == "subtitle") return Style::Subtitle;
+    if (name == "option") return Style::MenuOption;
+    if (name == "body") return Style::Body;
+    if (name == "button") return Style::Button;
+    throw std::runtime_error("Unknown view text style '" + name + "'");
+}
+
+void check(bool value) {
+    if (!value) throw std::runtime_error(SDL_GetError());
+}
+bool reference(const CatalogSelection &value) {
+    return value.provider == "hacker-elite" && value.message.locale == "en" &&
+           std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
+}
+RemoteText positioned(RemoteText text, SDL_Rect bounds) {
+    const int dx = bounds.x - text.bounds.x, dy = bounds.y - text.bounds.y;
+    text.bounds = bounds;
+    if (text.shaped) {
+        text.shaped->bounds.x += dx;
+        text.shaped->bounds.y += dy;
+        if (text.shaped->baseline) *text.shaped->baseline += dy;
+    }
+    return text;
+}
+} // namespace
+
+ViewCanvas::ViewCanvas(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                       MessageBox &messages, std::string target, std::uint32_t now, Bind bind)
+    : _renderer(renderer), _shared(shared),
+      _controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale, shared.localized,
+                {&buttons, &messages}),
+      _painter(renderer, shared.assets->fonts, shared.assets->theme), _backgrounds(renderer, shared.assets->theme),
+      _target(std::move(target)), _started(now), _bind(std::move(bind)),
+      _localized(shared.localized || shared.locale != "en") {}
+
+CatalogSelection ViewCanvas::lookup(const std::string &key) const {
+    return _shared.content->viewText(_target, _shared.locale, key);
+}
+
+ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t action) {
+    const auto &id = string(args[0]);
+    const auto &event = string(args[action]);
+    const auto &tip = string(args[action + 1]);
+    if (_items.size() >= 128 || id.empty() || id.size() > 256 || event.size() > 128 ||
+        id.find('\0') != id.npos || _controls.buttons().get(id))
+        throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
+
+    auto &item = _items.emplace_back();
+    item.destination = {number(args[geometry], 0, 1024), number(args[geometry + 1], 0, 768),
+                        number(args[geometry + 2], 0, 1024), number(args[geometry + 3], 0, 768)};
+    const auto &bounds = item.destination;
+    if (bounds.x + bounds.w > 1024 || bounds.y + bounds.h > 768 ||
+        (geometry != 1 && (!bounds.w || !bounds.h)))
+        throw std::runtime_error("View control exceeds the canvas");
+    item.control = _controls.add(id, bounds);
+    for (const auto pointer : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+        item.control->on(pointer, {});
+    if (!tip.empty()) {
+        item.control->tooltip = lookup(tip).message.text;
+        _controls.buttons().validateTooltip(item.control->tooltip);
+    }
+    if (!event.empty()) _bind(item.control, event);
+    return item;
+}
+
+const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
+    const auto key = std::pair{name, opacity};
+    if (const auto it = _images.find(key); it != _images.end()) return it->second.get();
+    if (_images.size() >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
+        name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != name.npos)
+        throw std::runtime_error("Invalid view image or image budget exceeded");
+    const auto path = "graphics/" + name;
+    auto decoded = decodeTiff(_shared.resources->read(path), path);
+    _imageBytes += decoded.rgba.size();
+    if (_imageBytes > 16 * 1024 * 1024) throw std::runtime_error("View image budget exceeded");
+    decoded.setAlpha(float(opacity) / 100.0f);
+    auto texture = std::make_unique<ImageTexture>(_renderer, decoded);
+    return _images.emplace(key, std::move(texture)).first->second.get();
+}
+
+std::vector<ScriptHostFunction> ViewCanvas::bindings() {
+    using enum ScriptKind;
+    return {
+        {"localized", {String}, Boolean, [this](Args a) {
+            const auto value = lookup(string(a[0]));
+            _localized = _localized || !reference(value);
+            return _localized;
+        }},
+        {"width", {String, Integer, Integer}, Integer, [this](Args a) -> ScriptValue {
+            const auto value = lookup(string(a[0]));
+            const SDL_Rect bounds{0, 0, number(a[1], 1, 1024), number(a[2], 1, 768)};
+            const auto box = prepareTextLine(_shared.data, value.message.text, value.message.locale, "view.width",
+                                             _shared.assets->fonts, bounds, FontRole::Small);
+            if (box.above + box.below > bounds.h) throw std::runtime_error("View font is too tall");
+            return std::int64_t(box.lines.front().right - box.lines.front().left);
+        }},
+        {"height", {String, Integer, Integer}, Integer, [this](Args a) -> ScriptValue {
+            const SDL_Rect bounds{0, 0, number(a[1], 21, 1024), number(a[2], 5, 768)};
+            const auto text = prepareRemoteText(_shared.data, _shared.assets->fonts, lookup(string(a[0])),
+                                                Style::Body, bounds, false);
+            const auto &box = *text.shaped;
+            return std::int64_t(box.above + box.below + int(box.lines.size() - 1) * box.lineHeight + 4);
+        }},
+        {"region", {String, Integer, Integer, Integer, Integer, String, String}, Nil, [this](Args a) -> ScriptValue {
+            add(a, 1, 5);
+            return {};
+        }},
+        {"text", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [this](Args a) -> ScriptValue {
+            auto &item = add(a, 3, 7);
+            item.source = lookup(string(a[1]));
+            const auto style = textStyle(string(a[2]));
+            if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
+                throw std::runtime_error("Body requires space inside its margins");
+            item.text = prepareRemoteText(_shared.data, _shared.assets->fonts, *item.source, style,
+                                          item.destination, !_localized);
+            item.control->caption = item.text->text;
+            return {};
+        }},
+        {"image", {String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [this](Args a) -> ScriptValue {
+            auto &item = add(a, 4, 9);
+            const int opacity = number(a[8], 0, 100);
+            for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), opacity);
+            return {};
+        }},
+        {"slide", {Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || _items.back().duration) throw std::runtime_error("Slide requires a new control");
+            auto &item = _items.back();
+            item.origin = {number(a[0], -1024, 1024), number(a[1], -768, 768)};
+            item.duration = number(a[2], 1, 60000);
+            item.control->bounds.x = item.origin.x;
+            item.control->bounds.y = item.origin.y;
+            return {};
+        }},
+        {"reveal", {Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().text || _items.back().text->style != Style::Body || _items.back().caption)
+                throw std::runtime_error("Reveal requires a new body");
+            auto &item = _items.back();
+            item.caption.emplace(_shared.data);
+            item.caption->start(item.text->text, _started, number(a[0], 1, 60000));
+            showPrefix(item);
+            return {};
+        }},
+    };
+}
+
+void ViewCanvas::showPrefix(Item &item) {
+    auto value = *item.source;
+    value.message.text = item.caption->text();
+    auto shown = prepareRemoteText(_shared.data, _shared.assets->fonts, value, Style::Body, item.destination,
+                                   item.text->legacy);
+    if (shown.shaped) {
+        const auto &full = *item.text->shaped;
+        if (shown.shaped->above > full.above || shown.shaped->lineHeight > full.lineHeight ||
+            *full.baseline + int(shown.shaped->lines.size() - 1) * full.lineHeight + shown.shaped->below >
+                full.bounds.y + full.bounds.h)
+            throw std::runtime_error("Caption prefix exceeds its accepted layout");
+        shown.shaped->baseline = full.baseline;
+        shown.shaped->lineHeight = full.lineHeight;
+    }
+    item.control->caption = value.message.text;
+    item.shown = std::move(shown);
+}
+
+void ViewCanvas::update(std::uint32_t now) {
+    const auto elapsed = now - _started;
+    if (elapsed >= 0x80000000U) return;
+    for (auto &item : _items) {
+        if (item.duration) {
+            const auto position = [&](int from, int to) {
+                if (elapsed >= item.duration) return to;
+                return from + int(double(elapsed) * float(double(to - from) / item.duration));
+            };
+            item.control->bounds.x = position(item.origin.x, item.destination.x);
+            item.control->bounds.y = position(item.origin.y, item.destination.y);
+        }
+        if (item.caption && item.caption->active()) {
+            item.caption->update(now);
+            try {
+                showPrefix(item);
+            } catch (...) {
+                item.caption->cancel();
+                throw;
+            }
+        }
+    }
+}
+
+bool ViewCanvas::animating(std::uint32_t now) const {
+    return std::ranges::any_of(_items, [&](const Item &item) {
+        return now - _started < item.duration || (item.caption && item.caption->active());
+    });
+}
+
+void ViewCanvas::render(bool complete) {
+    for (const auto &item : _items) {
+        const auto &bounds = complete ? item.destination : item.control->bounds;
+        if (bounds.x < 0 || bounds.y < 0) continue;
+        const auto state = _controls.buttons().state(item.control);
+        if (item.images.front()) {
+            check(SDL_SetRenderClipRect(&_renderer, &bounds));
+            item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+        }
+        if (!item.text) continue;
+        if (item.text->style == Style::Button) {
+            check(SDL_SetRenderClipRect(&_renderer, nullptr));
+            _backgrounds.button(bounds, state);
+        }
+        const auto &text = !complete && item.shown ? *item.shown : *item.text;
+        if (item.duration && !complete) _painter.draw(positioned(text, bounds));
+        else _painter.draw(text);
+    }
+}
+
+void ViewCanvas::draw(bool complete) {
+    auto *renderer = &_renderer;
+    const bool clipped = SDL_RenderClipEnabled(renderer);
+    SDL_Rect previous{};
+    SDL_BlendMode blend;
+    Uint8 r, g, b, a;
+    check(SDL_GetRenderClipRect(renderer, &previous));
+    check(SDL_GetRenderDrawBlendMode(renderer, &blend));
+    check(SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a));
+    struct Restore {
+        SDL_Renderer *r;
+        bool clipped;
+        SDL_Rect clip;
+        SDL_BlendMode blend;
+        Uint8 red, green, blue, alpha;
+        ~Restore() {
+            SDL_SetRenderClipRect(r, clipped ? &clip : nullptr);
+            SDL_SetRenderDrawBlendMode(r, blend);
+            SDL_SetRenderDrawColor(r, red, green, blue, alpha);
+        }
+    } restore{renderer, clipped, previous, blend, r, g, b, a};
+    render(complete);
+}
+} // namespace HackerElite

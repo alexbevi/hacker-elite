@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v509";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v510";
 
 namespace {
 
@@ -628,9 +628,9 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         }
     }
     auto gameplayFeatures = Json::array();
-    for (const auto &feature : features)
-        if (feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" &&
-            feature != "views-v1") gameplayFeatures.push_back(feature);
+    for (const auto &feature : result.requirements)
+        if (feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1")
+            gameplayFeatures.push_back(feature);
     Json record{{"kind", "hacker-elite.pack-gameplay.v1"}, {"pack_id", identity.id}, {"runtime_contract", scriptRuntimeContract},
         {"script_api", 1}, {"lua", "5.5"}, {"requires", std::move(gameplayFeatures)}, {"behaviors", std::move(normalized)},
         {"scripts", std::move(modules)}, {"replacements", replacements}};

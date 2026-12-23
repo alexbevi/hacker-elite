@@ -36,7 +36,7 @@ The sections below describe the running application. Migrate one owner at a time
 | [Frontend](src/app/frontend.cpp) | Login, onboarding, profile/session preparation and screen handoffs. Presents the [loading frame](docs/evidence/login-loading.md#loading-frame) before synchronous Login restore. |
 | [Desktop](src/app/desktop.cpp) | HUD, maps, local/remote panes, task windows and presentation of committed effects. |
 | [GameSession](src/game/game_session.cpp) | Canonical world, session clock/RNG, transient tasks, access authority and checked game operations. |
-| [ContentSet](src/content/content_set.cpp) | Pack resolution, separate rule and view selection, and rule activation. |
+| [ContentSet](src/content/content_set.cpp) | Pack resolution, separate rule and view selection, and bounded Lua execution. |
 | [Resources](src/resources/resources.cpp) | Retail archives, loose-file precedence and explicit dataset variants. |
 | [UI](src/ui/) | Controls, input/focus, text/layout, rendering, animation and callback lifetime. |
 | [Audio](src/audio/) | Decode/mix/output, music and UI cues. |
@@ -366,8 +366,10 @@ The selection lazily compiles provider source in memory and reuses immutable
 chunks across fresh execution VMs. The
 [activation contract](docs/content/runtime.md#selection-and-activation)
 defines cache ownership and heap limits.
-Host operations expose semantic inputs and candidate outputs, not writable
-world pointers or UI controls. The [pack guide](docs/CONTENT_PACKS.md) owns
+Game hosts expose semantic inputs and candidate outputs. The
+[Help view](packs/hacker-elite/src/ui/screens/help.lua) runs in a separate
+presentation VM. [View calls](docs/content/runtime.md#view-execution)
+compose scoped controls and propose commands without world access. The [pack guide](docs/CONTENT_PACKS.md) owns
 manifest structure, authoring APIs, schemas and compatibility.
 
 Compose shared rules inside the parent's transaction. For example, the

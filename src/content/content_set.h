@@ -46,6 +46,9 @@ public:
     // Qualified target -> qualified selected provider; borrowed until selection destruction/replacement.
     const std::map<std::string, std::string, std::less<>> &providers() const { return _providers; }
     const std::map<std::string, std::string, std::less<>> &views() const { return _views; }
+    std::string invokeView(std::string_view target, std::string_view entry, std::span<const ScriptValue> arguments,
+                           std::vector<ScriptHostFunction> host) const;
+    CatalogSelection viewText(std::string_view target, std::string_view locale, std::string_view key) const;
     // Qualified mission ID -> qualified behavior target.
     const std::map<std::string, std::string, std::less<>> &missions() const { return _missions; }
     const std::string &canonical() const { return _canonical; }
@@ -62,13 +65,14 @@ public:
                                              ScriptCancellation cancellation = {}) const;
 
 private:
+    const std::string &viewProvider(std::string_view target) const;
     const ContentPack &providerPack(std::string_view target) const;
     void authorizeCatalog(std::string_view target, std::string_view qualifiedId) const;
     explicit ContentSet(CatalogSet catalogs) : _catalogs(std::move(catalogs)) {}
     std::shared_ptr<const void> _selectionIdentity = std::make_shared<const char>(0);
     CatalogSet _catalogs;
     std::map<std::string, std::string, std::less<>> _providers, _missions, _views;
-    std::map<std::string, std::shared_ptr<ScriptProgram::SelectedChunk>, std::less<>> _chunks;
+    std::map<std::string, std::shared_ptr<ScriptProgram::SelectedChunk>, std::less<>> _chunks, _viewChunks;
     std::string _canonical, _sha256;
 };
 

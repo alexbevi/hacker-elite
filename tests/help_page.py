@@ -126,6 +126,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite Help ") as directory:
         root = Path(directory)
         variants(root, base)
+        shutil.copytree(repository / "tests/fixtures/view-packs/guide", root / "guide")
         if not retail:
             fixtures(root, base)
             if "--news" in sys.argv:

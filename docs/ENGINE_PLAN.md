@@ -57,7 +57,7 @@ widgets. Widgets report actions without knowing game rules. Simulation
 modules must run without importing the application or UI.
 Expose only selectable behaviors and entry points through the manifest.
 Keep tests and fixtures outside the installed pack. Test edits must leave
-gameplay identity unchanged. A selected replacement still contributes to it.
+gameplay identity unchanged. A selected rule replacement still contributes to it.
 
 Group modules by domain. Update the
 [inventory](runtime-inventory.md) and links as each family moves. Read fixture
@@ -125,21 +125,12 @@ focus, cancellation and close tests still pass.
 
 ## First vertical slice through the engine
 
-Embed one Lua view in the existing [remote page](../src/app/remote_page_input.h)
-slot. Keep Desktop responsible for the surrounding session until its own
-migration. The proposed interface has three operations.
-
-- **Open** receives a read-only model and initial local state. Lua selects the
-  screen and resources. C++ owns a revocable scope for controls and timers.
-- **Handle** receives one normalized input, timer or committed result. Lua
-  returns updated local state, any command and the next wake request.
-- **Compose** uses that state and the model to submit keyed hit regions and
-  drawing commands. Recomposition must never issue a purchase or play a cue.
-
-Implement Help navigation and Back locally. Use the
-[document ID command](content/services.md#help-document-receipts) for a mailed
-copy. Notify the view only after commit. Closing the page revokes its scope.
-Reuse the same entry points for News before generalizing to the application.
+Use the [view interface](content/runtime.md#view-execution) from
+[Help](content/services.md#internal-services-help) for News. Keep Desktop
+responsible for the surrounding session. Extend the read-only model with
+visible rows, selection and article text. Keep input routing and scrolling
+in Lua. Verify that the same drawing and animation primitives handle both
+screens. Recomposition must never issue a purchase or play a cue.
 
 ## Runtime changes as features need them
 
@@ -188,7 +179,6 @@ screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
 | News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
 | Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
 | Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |

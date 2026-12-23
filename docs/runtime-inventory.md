@@ -170,6 +170,12 @@ Target IDs use the prefix `hacker-elite:`. Use the
 | [world.voice-identification](../packs/hacker-elite/src/voice_identification.lua) | [world_authentication](../src/game/world_authentication.cpp) | [voice_identification](../tests/voice_identification.py) | [Evidence](evidence/voice-identification.md) |
 | [world.voice-phone](../packs/hacker-elite/src/voice_phone.lua) | [voice_phone_page](../src/app/voice_phone_page.h) | [voice_phone](../tests/voice_phone.py) | [Evidence](evidence/voice-identification.md#phone-routing-and-presentation) |
 
+## Selected views
+
+| Target | Screen and host | Focused checks | Contract |
+| --- | --- | --- | --- |
+| hacker-elite:help | [Help](../packs/hacker-elite/src/ui/screens/help.lua), [adapter](../src/app/help_page.cpp), [canvas](../src/app/view_canvas.cpp) | [Routing](../tests/lua/ui/screens/help_test.lua), [Desktop](../tests/help_page.cpp) | [Help](content/services.md#internal-services-help), [views](content/runtime.md#view-execution) |
+
 ## C++ controllers
 
 | Controller | Owner | Focused checks | Contract |

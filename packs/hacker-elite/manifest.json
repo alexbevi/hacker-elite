@@ -4,6 +4,7 @@
     "catalogs-v1",
     "messageformat-v1",
     "behaviors-v1",
+    "views-v1",
     "session-start-date-v1",
     "session-world-warm-up-v1",
     "starter-missions-v1",
@@ -216,6 +217,9 @@
   "lua": "5.5",
   "dependencies": {},
   "replacements": {},
+  "views": {
+    "help": { "script": "src/ui/screens/help.lua" }
+  },
   "behaviors": {
     "world.public-bank": {
       "script": "src/company_world.lua",

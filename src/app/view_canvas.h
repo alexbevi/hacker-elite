@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "app/catalog_login_options.h"
+#include "ui/button_background.h"
+#include "ui/caption_reveal.h"
+#include "ui/public_server_controls.h"
+#include "ui/remote_text.h"
+
+namespace HackerElite {
+class ViewCanvas {
+public:
+    using Bind = std::function<void(const std::shared_ptr<Button> &, std::string)>;
+    ViewCanvas(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+               std::string target, std::uint32_t now, Bind bind);
+    std::vector<ScriptHostFunction> bindings();
+    const auto &registrations() const { return _controls.registrations(); }
+    void draw(bool complete = false);
+    void update(std::uint32_t now);
+    bool animating(std::uint32_t now) const;
+
+private:
+    struct Item {
+        std::shared_ptr<Button> control;
+        SDL_Rect destination{};
+        SDL_Point origin{};
+        std::uint32_t duration = 0;
+        std::array<const ImageTexture *, 3> images{};
+        std::optional<RemoteText> text, shown;
+        std::optional<CatalogSelection> source;
+        std::optional<CaptionReveal> caption;
+    };
+
+    using Args = std::span<const ScriptValue>;
+    CatalogSelection lookup(const std::string &key) const;
+    Item &add(Args args, std::size_t geometry, std::size_t action);
+    const ImageTexture *image(const std::string &name, int opacity);
+    void showPrefix(Item &item);
+    void render(bool complete);
+    SDL_Renderer &_renderer;
+    const CatalogLoginData &_shared;
+    PublicServerControls _controls;
+    RemoteTextPainter _painter;
+    ButtonBackgrounds _backgrounds;
+    std::string _target;
+    std::uint32_t _started;
+    Bind _bind;
+    bool _localized;
+    std::map<std::pair<std::string, int>, std::unique_ptr<ImageTexture>> _images;
+    std::size_t _imageBytes = 0;
+    std::vector<Item> _items;
+};
+} // namespace HackerElite
