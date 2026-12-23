@@ -26,6 +26,47 @@ The test checks the images and saved results across fresh processes, an entry
 edit, a rule and schema change, and rejected operations. It uses dummy video
 and software rendering. Physical input remains a separate check.
 
+## Iteration benchmarks
+
+Run these separately from acceptance checks. Use a clean disposable source
+copy under `build/` for the [native edit driver](../tools/benchmark_native_edit.py).
+
+```sh
+cmake --preset dev
+cmake --build build/dev --target help-page-contract recurring-interest-contract
+HE_BENCHMARK_EDITS=1 ctest --test-dir build/dev -V -R '^(help-page-contract|editable-pack-contract)$'
+
+mkdir -p build/pack-source
+git archive HEAD CMakeLists.txt cmake src/engine src/scripts src/content tests/pack_engine.py tests/fixtures/engine-packs | tar -x -C build/pack-source
+cmake -S build/pack-source -B build/pack-only -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPACK_ENGINE_ONLY=ON -DBUILD_TESTING=ON
+python3 tools/benchmark_native_edit.py build/pack-only
+```
+
+- [Help](../tests/help_page.py) alternates the replacement guide's button x
+  coordinate between 155 and 205. Each edit includes the write, F5 and first
+  software presentation. The driver checks the published bounds and session.
+- [Interest](../tests/editable_pack.py) writes the 17% rule and launches the
+  same driver against the same pre-charge checkpoint. The end time comes
+  from the first presented notice showing 3,042. Use the frame measurement
+  for comparison. The separate process duration includes shutdown.
+- Both pack checks verify the executable digest and use dummy SDL. Neither
+  measures physical display latency. The native driver alternates punctuation
+  in an application diagnostic with two build jobs and ccache disabled.
+  Each edit recompiles `application.cpp`, relinks `pack-runtime` and
+  `pack-engine`, then runs `pack-engine-contract`.
+
+Baseline on `128a67bc` with the benchmark instrumentation, macOS 26.7.3,
+Intel i7-9750H, Ninja Debug. Times in seconds exclude trial zero.
+The native total uses paired trials.
+
+| Workload | Five trials | Median |
+| --- | --- | ---: |
+| Help | 0.612, 0.551, 0.560, 0.512, 0.458 | 0.551 |
+| Interest | 2.744, 2.365, 2.351, 2.512, 2.508 | 2.508 |
+| Native build | 3.074, 3.294, 3.329, 3.330, 3.990 | 3.329 |
+| Native test | 1.398, 1.730, 1.421, 1.343, 1.923 | 1.421 |
+| Native total | 4.472, 5.024, 4.749, 4.673, 5.913 | 4.749 |
+
 ## Select the checks
 
 | Change | Starting scope | Expand when |

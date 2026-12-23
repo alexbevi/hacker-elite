@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -30,7 +31,7 @@ def run(root, binary, data, source):
     subprocess.run([*command, "live"], check=True, timeout=120)
     saved = snapshot(root / "checkpoint")
 
-    def replay(label, malformed=False):
+    def replay(label, malformed=False, edit_ns=None):
         start = time.perf_counter()
         result = subprocess.run([*command, "resume"], capture_output=True, text=True, timeout=60)
         elapsed = time.perf_counter() - start
@@ -45,6 +46,10 @@ def run(root, binary, data, source):
         if result.returncode:
             raise RuntimeError(result.stderr)
         observed = json.loads(result.stdout)
+        presented = observed.pop("presented_ns")
+        if edit_ns is not None:
+            assert presented > edit_ns
+            print(f"{label} to frame {(presented - edit_ns) / 1e6:.3f} ms")
         print(f"{label}: {elapsed:.3f}s including restore and presentation, loan {observed['loan']}")
         return observed
 
@@ -62,7 +67,17 @@ def run(root, binary, data, source):
 
     custom = assets / "rule-packs/org.example.loan-terms"
     provider = json.loads((custom / "manifest.json").read_text(encoding="utf-8"))
-    shutil.copyfile(custom / provider["behaviors"]["loan-terms"]["script"], base / script)
+    replacement = custom / provider["behaviors"]["loan-terms"]["script"]
+    if os.getenv("HE_BENCHMARK_EDITS"):
+        for trial in range(6):
+            shutil.copyfile(source / script, base / script)
+            start = time.time_ns()
+            shutil.copyfile(replacement, base / script)
+            result = replay(f"Rule edit {trial}", edit_ns=start)
+            assert result["gameplay"] != baseline["gameplay"] and result["loan"] == 3042
+        return
+
+    shutil.copyfile(replacement, base / script)
     rule = replay("Lua edit")
     assert rule["gameplay"] != baseline["gameplay"]
     assert rule["edited"] and not rule["original"] and rule["loan"] == 3042

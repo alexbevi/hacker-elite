@@ -10,6 +10,7 @@
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -367,12 +368,14 @@ void editablePack(SDL_Renderer &renderer, const fs::path &root, const fs::path &
     desktop.update(8001);
     desktop.draw();
     check(SDL_RenderPresent(&renderer));
+    const auto presented = std::chrono::system_clock::now().time_since_epoch();
     require(!desktop.takeError() && !desktop.messages().visible(), "Could not present the interest notice");
 
     const auto subject = caption(desktop, "email_subject");
     const auto body = caption(desktop, "email_body box");
     require(body.find(std::to_string(state.account.loan)) != std::string::npos, "Displayed loan differs from the account");
-    std::cout << nlohmann::json{{"gameplay", fixture.content->sha256()},
+    std::cout << nlohmann::json{{"presented_ns", std::chrono::duration_cast<std::chrono::nanoseconds>(presented).count()},
+                               {"gameplay", fixture.content->sha256()},
                                {"loan", state.account.loan},
                                {"original", subject.find("Interest charged") != std::string::npos},
                                {"edited", subject.find("Monthly charge") != std::string::npos}} << '\n';

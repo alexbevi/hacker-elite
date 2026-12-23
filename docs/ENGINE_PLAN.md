@@ -23,24 +23,10 @@ a checkpoint with a fresh selection. Never patch closures in a running world.
 
 ## Iteration benchmarks
 
-Capture the baseline now, before removing the Help adapter. Repeat the same
-workloads when evaluating the migration. Record the revision, host, build
-configuration, commands and fixture. Use at least five measured trials after
-one warmup and report the median and individual times.
-
-| Workflow | Start and finish | Baseline workload |
-| --- | --- | --- |
-| Screen edit to visible result | From an on-disk Lua edit through reload and the first frame showing the change. | Change one Help layout property, trigger F5 and verify the changed frame. |
-| Rule edit to visible result | From an on-disk Lua edit through session launch, checkpoint restore and the first frame showing the changed outcome. | Change the loan interest rule and restore just before a charge. Verify the new amount in the notice. Reuse the [editable pack fixture](TESTING.md#edit-a-source-pack-without-rebuilding). |
-| Native edit to passing focused test | From a saved C++ change in an already configured build through the incremental build and successful test. | Use the [standalone engine build](TESTING.md#standalone-pack-engine). Alternate the same small edit in a pack-runtime source file and run `pack-engine-contract`. Record build and test times separately and list the rebuilt targets. |
-
-Automate the edit and verification where practical. For the pack edit cases,
-use the same executable and verify its digest. Record any headless or
-process-exit proxy separately from first-frame latency. For native iteration
-use the same build type, parallelism and compiler cache settings in each
-comparison. Keep clean build measurements separate if collected. Retain the
-commands and baseline results with the revision so later slices can repeat
-the comparison.
+Use the [iteration benchmarks](TESTING.md#iteration-benchmarks) to compare
+the same Help layout, loan rule and native edits at migration checkpoints.
+Keep build settings and fixtures fixed. Report each trial and the median
+after one warmup, with first-frame and process-exit measurements separate.
 
 ## Lua source layout
 

@@ -83,7 +83,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     const auto scenarios = newsMode ? std::vector{"default", "news-custom", "denied", "guide", "empty-news", "reload"} :
         std::vector{"default", "fallback", "translated", "bad-entry", "bad-document", "overflow", "denied",
                     "stale", "mail-preflight", "guide", "reload"};
+    const bool benchmark = !newsMode && std::getenv("HE_BENCHMARK_EDITS");
     for (const auto scenario : scenarios) {
+        if (benchmark && std::string_view(scenario) != "reload") continue;
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -224,6 +226,21 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto before = snapshot();
             click(menu);
             const auto original = button(newsMode ? "bulletin_0" : "guide.read");
+            if (benchmark) {
+                for (unsigned trial = 0; trial < 6; ++trial) {
+                    const bool moved = trial % 2 == 0;
+                    const auto start = SDL_GetTicksNS();
+                    copy(moved ? "moved.lua" : "original.lua", source);
+                    key(SDLK_F5, windowId);
+                    advance(0);
+                    const auto elapsed = SDL_GetTicksNS() - start;
+                    require(button("guide.read")->bounds.x == (moved ? 205 : 155) && !desktop.takeError(),
+                            "Reload did not present the edited layout");
+                    std::cout << "Help reload " << trial << " " << elapsed / 1e6 << " ms\n";
+                }
+                require(snapshot() == before && diskSnapshot(home) == disk, "Reload changed the session");
+                continue;
+            }
             copy("preview.lua", source);
             copy("edited.json", catalog);
             key(SDLK_F5, windowId + 1);

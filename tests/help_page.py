@@ -3,7 +3,9 @@
 
 from pathlib import Path
 import copy
+import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -144,6 +146,12 @@ if __name__ == "__main__":
         sources = repository / "tests/fixtures/view-packs"
         shutil.copytree(sources / "guide", root / "guide")
         reload_fixture(root, base, sources, "--news" in sys.argv)
+        benchmark = bool(os.getenv("HE_BENCHMARK_EDITS")) and "--news" not in sys.argv
+        if benchmark:
+            digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+            source = (root / "reload/live.lua").read_text()
+            (root / "original.lua").write_text(source)
+            (root / "moved.lua").write_text(source.replace("155, 100 + i", "205, 100 + i"))
         if not retail:
             fixtures(root, base)
             if "--news" in sys.argv:
@@ -181,6 +189,9 @@ if __name__ == "__main__":
             check=False,
         )
         assert "help-page-private-key" not in result.stdout + result.stderr
+        if benchmark:
+            assert digest == hashlib.sha256(binary.read_bytes()).hexdigest()
+            print(f"Help driver {digest}")
         print(result.stdout, end="")
         if "--capture" in sys.argv:
             destination = Path(sys.argv[sys.argv.index("--capture") + 1])
