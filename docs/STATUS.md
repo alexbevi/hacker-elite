@@ -22,8 +22,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, [let a synthetic pack define a saved field and event](ENGINE_PLAN.md#delivery-order)
-  and verify exactly one effect across restarts.
+  loop. Next, [move remote pages into Lua](ENGINE_PLAN.md#delivery-order),
+  starting with the Hardware Market. Preserve selection, ordering and the
+  delayed installation across save and restart.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

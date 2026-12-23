@@ -268,10 +268,12 @@ not live access grants.
 
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,
-RNG draws or writes. Selected opening preparation fills only missing facts;
-known saved facts are preserved. Gameplay fingerprints are diagnostic: current
-pack selection owns live rules. Native retail save import and arbitrary
-serialized provider state remain unsupported. Exact versions and conversion
+RNG draws or writes. Opening prepares missing facts and runs selected
+[pack migrations](docs/content/sessions.md#pack-simulation) on a private world.
+[Pack handlers](src/game/pack_simulation.cpp) share the ordered queue, stale
+result checks and publication path with built-in events. The active selection
+owns live rules. Gameplay fingerprints remain diagnostic. Native retail save
+import and serialized Lua heaps remain unsupported. Exact versions and conversion
 rules live in [Saves and compatibility](docs/content/sessions.md#saves-and-compatibility).
 The [schedule codec](src/game/session_record_schedule.cpp) owns event payloads
 and the version rules for scheduled and retained events.

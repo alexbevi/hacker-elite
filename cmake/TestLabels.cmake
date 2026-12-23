@@ -318,6 +318,7 @@ label_test_domain(session
     session-storage-contract
     legacy-pack-contract
     session-storage-probe
+    pack-simulation-contract
     session-record-contract
     all-file-theft-record-contract
     file-server-layout-record-contract

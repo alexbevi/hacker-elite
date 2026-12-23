@@ -117,8 +117,7 @@ std::vector<std::uint8_t> envelope(std::span<const std::uint8_t> header, std::st
 void supported(const OnboardingProfile &profile) {
     if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected)
         fail(SessionRecordCode::AgentMismatch);
-    // No provider-state export/import API exists yet. Never discard required state.
-    if (!profile.identity->stateSchemas.empty()) fail(SessionRecordCode::UnsupportedState);
+    if (!supportedStateSchemas(*profile.identity)) fail(SessionRecordCode::UnsupportedState);
 }
 Json fileJson(const FileData &file) {
     return {{"title", file.title},
@@ -1663,6 +1662,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     if (version >= 13 && !value.at("player_convictions").is_null()) result.playerConvictions = string(value.at("player_convictions"));
     if (version >= 10 && !value.at("company_world").is_null())
         result.companyWorld = companyWorldValue(value.at("company_world"), version);
+    if (version >= packRecordVersion) require(!value.at("world_schedule").is_null());
     if (version >= 11 && !value.at("world_schedule").is_null()) {
         require(value.at("loan_interest_next").is_null());
         result.worldSchedule = scheduleValue(value.at("world_schedule"), version);
@@ -2090,7 +2090,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
 SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const OnboardingProfile &expected, const ContentSet &content) {
     try {
         supported(expected);
-        if (!captureOnboardingIdentity(content).stateSchemas.empty()) fail(SessionRecordCode::UnsupportedState);
+        if (!supportedStateSchemas(captureOnboardingIdentity(content))) fail(SessionRecordCode::UnsupportedState);
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         if (bytes.size() < magic.size() || !std::equal(magic.begin(), magic.end(), bytes.begin())) fail(SessionRecordCode::UnsupportedFormat);
         require(bytes.size() >= 14);
@@ -2098,7 +2098,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
             fail(SessionRecordCode::Checksum);
         const auto body = parseWireJson(bytes.subspan(8, bytes.size() - 12));
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > gatewaySnapshotVersion))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > packRecordVersion))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
@@ -2111,6 +2111,14 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         supported(profile);
         const auto version = unsigned32(body.at("version"));
         auto result = state(body.at("state"), std::move(profile), version);
+        for (const auto &[target, original] : result.profile.identity->stateSchemas) {
+            if (!result.worldSchedule) fail(SessionRecordCode::UnsupportedState);
+            const auto &records = result.worldSchedule->records;
+            const auto owner = std::string_view(target).substr(0, target.size() - simulationSuffix.size());
+            const auto record = records.find(owner);
+            if (record == records.end() || record->second.schema < original)
+                fail(SessionRecordCode::UnsupportedState);
+        }
         const auto requireDefinition = [&](const SessionMission &mission) {
             if (!mission.definition) return;
             require(validMissionDefinitionId(*mission.definition));

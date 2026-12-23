@@ -2,6 +2,7 @@
 
 #include "game/world_limits.h"
 #include "game/session_state.h"
+#include "game/state_key.h"
 #include "game/access_codes.h"
 #include "game/company_stock.h"
 #include "content/content_set.h"
@@ -51,10 +52,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
     return facts(*this) == facts(other);
 }
 bool validPlotRole(std::string_view role) {
-    return !role.empty() && role.size() <= 64 && std::ranges::all_of(role, [](char value) {
-        return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z') ||
-            (value >= '0' && value <= '9') || value == '.' || value == '_' || value == '-';
-    });
+    return validStateKey(role);
 }
 const CampaignState::Value *CampaignState::find(std::string_view owner, std::string_view key) const {
     if (!validPlotRole(key)) throw std::invalid_argument("Invalid campaign state key");

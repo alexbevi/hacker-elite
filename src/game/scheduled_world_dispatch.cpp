@@ -15,6 +15,7 @@
 #include "game/hardware_market.h"
 #include "game/membership_fee.h"
 #include "game/obituary.h"
+#include "game/pack_simulation.h"
 #include "game/person_legal.h"
 #include "game/session_creation.h"
 #include "game/world_dispatch_timing.h"
@@ -167,6 +168,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         if (kind == Kind::MissionDueCheck) queue.missionDueEnabled = deadline.has_value();
         if (deadline) queue.insert(kind, *deadline);
     }
+    preparePackSimulations(content, queue, state.date, cancellation);
     if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
     result.loanInterestNext = result.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
     result.validate(content);
@@ -241,7 +243,9 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run() {
 }
 
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
-    if (event.kind == WorldEventKind::PlotScene) {
+    if (event.pack) {
+        dispatchPackEvent(*_security._content, _schedule, event, _after.date, _security._cancellation);
+    } else if (event.kind == WorldEventKind::PlotScene) {
         const auto hosts = _after.hosts.size();
         _effects.plot.merge(runPlotScene(*_security._content, _after, _schedule, *event.plot, _source, _security._cancellation));
         _effects.generated = _effects.generated || _after.hosts.size() > hosts;

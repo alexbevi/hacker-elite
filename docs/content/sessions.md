@@ -4,7 +4,7 @@
 
 Jump to [opening and warm-up](#session-starting-date-and-world-warm-up),
 [campaign state](#opening-campaign-state), [session opening](#session-opening),
-[quicksaves](#quicksaves) or [save compatibility](#saves-and-compatibility).
+[quicksaves](#quicksaves), [pack simulation](#pack-simulation) or [save compatibility](#saves-and-compatibility).
 
 ## Session random stream
 
@@ -2634,6 +2634,52 @@ quicksave and the current terminal record before publishing a new desktop.
 It uses the terminal record's generation so ordinary saving can continue.
 A stale or damaged slot leaves the report and primary save intact.
 
+## Pack simulation
+
+A pack can declare one local behavior named `simulation` with a positive
+`state_schema`. Its qualified target owns its record and events. A replacement
+cannot take over another pack's simulation. This standalone API lets a pack
+introduce fields and event names without changing the engine. See the
+[example declaration](../../tests/fixtures/rule-packs/dispatch-test/manifest.json)
+and [delivery rule](../../tests/fixtures/rule-packs/dispatch-test/src/game/delivery.lua).
+
+| Export | Contract |
+| --- | --- |
+| `migrate(previous, now) -> nil` | Called for a missing record (version zero) or an older schema. Convert to the declared version in one call. A newer record blocks opening. |
+| `validate() -> boolean` | Check the record after opening or dispatch. False rejects the candidate. |
+| `accepts(name, payload) -> boolean` | Recognize an event and validate its payload, including any retained from an older schema. Reject an unknown handler. |
+| `dispatch(name, payload, deadline, now) -> nil` | Apply one strictly due event using its queued date and the current game date. |
+
+The host exposes only the calling pack's fields. Use `host.has(key)` before
+`host.integer(key)` or `host.text(key)` for optional data. A missing or wrongly
+typed read fails. Only migration and dispatch may call `host.set_integer(key, value)`,
+`host.set_text(key, value)`, `host.remove(key)` or
+`host.schedule(name, payload, date)`. A migration may schedule at or after
+`now`. A handler schedules strictly after its own deadline. Dates are nonzero
+unsigned 32-bit game seconds. The [world queue](mission-scheduling.md#dispatch)
+supplies insertion order, capacity limits and the shared two-pass gate.
+
+Opening visits active simulation targets in qualified ID order after built-in
+registration. Migrations and handlers use fresh instances. A separate instance
+checks the resulting record and pending events before publication. Failure
+discards all staged changes. Opening an existing save writes nothing. An inactive
+pack's records survive saves, but a pending event requires its owner at opening.
+Pure record inspection never activates Lua.
+
+Body 147 stores `world_schedule.records` by pack ID with a schema and fields.
+A `pack` queue entry carries its owner, name and text payload alongside the
+usual deadline and sequence. Up to 32 owners can each store 64 signed 64-bit
+integers or text values. Field and event names allow 1–64 ASCII letters, digits,
+dots, underscores or hyphens. Text and payloads allow up to 1,024 UTF-8 bytes
+without NUL. A record must exist for every queued owner and every simulation
+declared in the saved profile, at least at its original version. Worlds without
+these records retain their earlier wire version.
+
+The [restart check](../../tests/pack_simulation.py) runs with
+`python3 tools/check.py pack-simulation-contract`. It covers old worlds,
+schema upgrades, equal dates, rejected updates, independent owners and
+reactivation after saving with a pack disabled.
+
 ## Saves and compatibility
 
 In-memory profile validation reuses the last exact validated gameplay identity on
@@ -2669,7 +2715,8 @@ the new cursor. The saved date, RNG and event order carry through Login.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 
-Structural conversion accepts bodies 1 through 146. Body 146 can store a
+Structural conversion accepts bodies 1 through 147. [Body 147](#pack-simulation)
+adds pack records and scheduled events. Body 146 can store a
 `definition_snapshot` in the pending order, the Ready transfer or the installed
 gateway. It preserves the purchased definition's resource keys, costs,
 limits and slot coordinates. The snapshot supplies retained model metadata
@@ -3019,8 +3066,8 @@ including the board and [interest schedule](banking.md#l3b2-persisted-loan-inter
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
 referenced catalog entry still needs to resolve with the expected arguments and producer
 authority. A missing pack matters when it leaves a required reference unresolved.
-Required saved or selected provider state still rejects because the current
-record format cannot transport that state. Legacy records require explicit import.
+Required provider schemas outside the simulation entry point reject as
+`UnsupportedState`. Legacy records require explicit import.
 
 The gameplay fingerprint covers scripts, gameplay data, relevant manifest/API
 contracts and resolved providers/dependencies. Catalog bytes, chosen locale,

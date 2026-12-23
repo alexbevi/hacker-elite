@@ -43,10 +43,9 @@ replacement rule. See the [market contract](content/software.md#software-market-
   contracts; do not build a second UI scripting language.
 - Canonical world state persists through the session record. Campaign behaviors
   can share [bounded state owned by their pack](content/sessions.md#pack-owned-campaign-state).
-  Current providers have null VM state schemas. Lua locals, closures, handles
-  and heaps are transient. Non-null required provider schemas reject as UnsupportedState.
-  Add bounded schema-aware export/import if a new rule actually needs durable
-  provider state; do not disguise it as transient state to bypass persistence.
+  A [pack simulation](content/sessions.md#pack-simulation) can define versioned
+  fields and scheduled effects. Its Lua module owns validation, migrations and
+  event handling. Lua locals, closures, handles and heaps are transient.
 - Saves retain gameplay identity for diagnostics and bind live rules from the
   active selection. Preserve known world facts across provider/catalog changes.
   Schema, version, checksum and reference integrity still validate. See

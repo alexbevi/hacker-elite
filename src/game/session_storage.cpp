@@ -45,8 +45,8 @@ void checkCheckpoint(const fs::path &root, const OnboardingProfile &expected, co
     if (!current.identity || current.registration != expected.registration ||
         current.gateway != expected.gateway || current.stage != expected.stage)
         fail(SessionStorageCode::Checkpoint);
-    if (!current.identity->stateSchemas.empty() || !expected.identity->stateSchemas.empty() ||
-        !captureOnboardingIdentity(content).stateSchemas.empty())
+    if (!supportedStateSchemas(*current.identity) || !supportedStateSchemas(*expected.identity) ||
+        !supportedStateSchemas(captureOnboardingIdentity(content)))
         throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::UnsupportedState);
 }
 struct Slot {

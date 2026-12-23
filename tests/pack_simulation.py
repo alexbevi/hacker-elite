@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Drive ordinary session opens in separate processes with a pack-defined event."""
+
+import json
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
+from pathlib import Path
+
+binary, data, base = (Path(item).resolve() for item in sys.argv[1:])
+delivery = Path(__file__).parent.resolve() / "fixtures/rule-packs/dispatch-test"
+
+
+def run(home, mode, *packs, reject=False):
+    def snapshot():
+        return {path.name: path.read_bytes() for path in home.iterdir() if path.is_file()}
+
+    before = snapshot()
+    result = subprocess.run(
+        [binary, data, home, mode, base, *packs], capture_output=True, text=True, timeout=30
+    )
+    assert result.returncode == (1 if reject else 0), (mode, packs, result.stderr)
+    if reject or mode in ("inspect", "open", "reject"):
+        assert snapshot() == before, f"{mode} wrote the profile"
+
+
+def latest_path(home):
+    return max(
+        home.glob("Agent.state?"),
+        key=lambda path: json.loads(path.read_bytes()[8:-4])["state"]["generation"],
+    )
+
+
+def latest(home):
+    return json.loads(latest_path(home).read_bytes()[8:-4])
+
+
+def variant(folder, source, schema=2, owner="dispatch-test"):
+    manifest = json.loads((delivery / "manifest.json").read_text())
+    manifest["id"] = owner
+    rule = manifest["behaviors"]["simulation"]
+    rule["state_schema"] = schema
+    path = folder / rule["script"]
+    path.parent.mkdir(parents=True)
+    path.write_text(source)
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    return folder
+
+
+def write_record(path, saved, body):
+    wire = saved[:8] + json.dumps(body).encode()
+    path.write_bytes(wire + struct.pack("<I", zlib.crc32(wire)))
+
+
+def malformed(home):
+    path = latest_path(home)
+    saved = path.read_bytes()
+    for change in (
+        lambda record, event: record.update(schema=0),
+        lambda record, event: record.update(schema=3),
+        lambda record, event: record["fields"].update(received=2**63),
+        lambda record, event: record["fields"].update(received=-1),
+        lambda record, event: record["fields"].update(status="x" * 1025),
+        lambda record, event: record["fields"].update({str(i): i for i in range(65)}),
+        lambda record, event: event.update(owner="absent"),
+        lambda record, event: event.update(name="unhandled"),
+        lambda record, event: event.update(payload="unexpected"),
+    ):
+        body = json.loads(saved[8:-4])
+        queue = body["state"]["world_schedule"]
+        event = next(row["pack"] for row in queue["events"] if row["kind"] == "pack")
+        change(queue["records"]["dispatch-test"], event)
+        write_record(path, saved, body)
+        run(home, "save", delivery, reject=True)
+    path.write_bytes(saved)
+
+
+def restart(root):
+    home = root / "legacy"
+    home.mkdir()
+    run(home, "new")
+    original = latest(home)
+    assert original["version"] < 147
+    run(home, "open", delivery)
+    run(home, "save", delivery)
+    prepared = latest(home)
+    assert prepared["version"] == 147
+    queue = prepared["state"]["world_schedule"]
+    pending = [row for row in queue["events"] if row["kind"] == "pack"]
+    assert len(pending) == 1 and pending[0]["date"] == original["state"]["date"] + 60
+    assert pending[0]["pack"] == dict(owner="dispatch-test", name="deliver", payload="parcel")
+    assert queue["records"]["dispatch-test"] == dict(schema=2, fields=dict(received=0, status="waiting"))
+    malformed(home)
+    run(home, "inspect")
+    run(home, "save", reject=True)
+    broken = variant(root / "broken", """
+        return {
+          migrate = function() error("unexpected migration") end,
+          validate = function() return true end,
+          accepts = function() return true end,
+          dispatch = function(name, payload, deadline)
+            host.set_integer("received", 9)
+            host.schedule(name, payload, deadline + 10)
+            error("discard this candidate")
+          end
+        }
+    """)
+    run(home, "reject", broken)
+    run(home, "equal", delivery)
+    equal = latest(home)["state"]["world_schedule"]
+    assert equal["records"] == queue["records"] and pending[0] in equal["events"]
+    run(home, "advance", delivery)
+    delivered = latest(home)["state"]["world_schedule"]
+    assert all(row["kind"] != "pack" for row in delivered["events"])
+    assert delivered["records"]["dispatch-test"]["fields"] == dict(received=1, status="delivered")
+    for packs in [(delivery,), (), (delivery,)]:
+        run(home, "later", *packs)
+        assert latest(home)["state"]["world_schedule"]["records"] == delivered["records"]
+
+
+def upgrade(root):
+    home = root / "upgrade"
+    home.mkdir()
+    old = variant(root / "old", """
+        return {
+          migrate = function(previous, now)
+            assert(previous == 0)
+            host.set_integer("count", 0)
+            host.schedule("deliver", "parcel", now + 60)
+            return nil
+          end,
+          validate = function() return host.integer("count") == 0 end,
+          accepts = function(name) return name == "deliver" end,
+          dispatch = function() error("upgrade before delivery") end
+        }
+    """, schema=1)
+    other = variant(root / "other", (delivery / "src/game/delivery.lua").read_text(), owner="second-test")
+    run(home, "new", old, other)
+    saved = latest(home)
+    assert saved["profile"]["state_schemas"]["dispatch-test:simulation"] == 1
+    run(home, "save", delivery, other)
+    upgraded = latest(home)["state"]["world_schedule"]
+    assert upgraded["events"] == saved["state"]["world_schedule"]["events"]
+    assert upgraded["records"]["dispatch-test"] == upgraded["records"]["second-test"]
+    run(home, "save", old, other, reject=True)
+    run(home, "advance", delivery, other)
+    records = latest(home)["state"]["world_schedule"]["records"]
+    assert all(entry["fields"]["received"] == 1 for entry in records.values())
+    current = latest_path(home)
+    saved = current.read_bytes()
+    damaged = latest(home)
+    del damaged["state"]["world_schedule"]["records"]["second-test"]
+    write_record(current, saved, damaged)
+    run(home, "inspect", reject=True)
+    current.write_bytes(saved)
+    run(home, "save")
+    assert latest(home)["state"]["world_schedule"]["records"] == records
+
+
+def follow_up(root):
+    home = root / "follow-up"
+    home.mkdir()
+    pack = variant(root / "chain", """
+        local function dispatch(name, payload, deadline)
+          if name == "begin" then
+            assert(not host.has("started"))
+            host.set_integer("started", deadline)
+            host.schedule("finish", payload, deadline + 30)
+          else
+            assert(deadline == host.integer("started") + 30)
+            assert(not host.has("receipt"))
+            host.set_text("receipt", payload)
+          end
+          return nil
+        end
+
+        return {
+          migrate = function(previous, now)
+            assert(previous == 0)
+            host.schedule("begin", "ticket", now + 1)
+            return nil
+          end,
+          validate = function() return not host.has("receipt") or host.has("started") end,
+          accepts = function(name, payload)
+            return (name == "begin" or name == "finish") and payload == "ticket"
+          end,
+          dispatch = dispatch
+        }
+    """)
+    run(home, "new", pack)
+    run(home, "advance", pack)
+    run(home, "advance", pack)
+    queue = latest(home)["state"]["world_schedule"]
+    assert queue["records"]["dispatch-test"]["fields"]["receipt"] == "ticket"
+    assert all(row["kind"] != "pack" for row in queue["events"])
+
+
+with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
+    restart(Path(directory))
+    upgrade(Path(directory))
+    follow_up(Path(directory))

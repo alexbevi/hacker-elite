@@ -329,8 +329,8 @@ calling an omitted operation fails without falling back. Omitted and false
 markers normalize identically; true is part of the gameplay digest.
 
 `state_schema` is required: null for stateless declarations, otherwise a positive
-32-bit schema version. This is identity metadata. See [save compatibility](sessions.md#saves-and-compatibility)
-for persistence limits. Optional `limits` requires all three keys,
+32-bit schema version. Only the [simulation entry point](sessions.md#pack-simulation)
+can persist a non-null schema. Other required schemas prevent session opening. Optional `limits` requires all three keys,
 `heap_bytes`, `instructions` and `host_calls`, within the VM's supported ranges.
 Normalization records defaults explicitly in the digest. Host APIs must still
 bound C/host work; these limits do not promise a wall-clock deadline.

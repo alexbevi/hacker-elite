@@ -152,8 +152,9 @@ changes. Keep accepted state explicit so rejected Lua table mutations cannot
 leak into the next call. Preserve provider failure without implicit fallback.
 
 **Durability.** Keep the current [save contract](content/sessions.md#saves-and-compatibility)
-during UI work. Move one domain at a time to pack-defined, versioned records
-and event payloads with stable IDs. Lua supplies semantic validation and
+during UI work. Move one domain at a time to
+[pack-defined records and events](content/sessions.md#pack-simulation).
+Keep field and event names stable across releases. Lua supplies semantic validation and
 migrations. C++ enforces structural limits, reference integrity, generation
 checks, encoding and atomic storage. Migrate a private candidate after decoding.
 Preserve dormant pack data. Use the
@@ -169,7 +170,6 @@ screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
 | Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
 | World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 

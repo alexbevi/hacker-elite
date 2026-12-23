@@ -59,6 +59,8 @@ Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
         Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
+        if (event.pack) item["pack"] = {{"owner", event.pack->owner}, {"name", event.pack->name},
+                                         {"payload", event.pack->payload}};
         if (event.agent) item["agent"] = *event.agent;
         if (event.mission) item["mission"] = *event.mission;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
@@ -71,6 +73,12 @@ Json scheduleJson(const WorldSchedule &schedule) {
         events.push_back(std::move(item));
     }
     Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
+    for (const auto &[owner, record] : schedule.records) {
+        auto values = Json::object();
+        for (const auto &[key, value] : record.fields)
+            values[key] = std::visit([](const auto &field) { return Json(field); }, value);
+        result["records"][owner] = {{"schema", record.schema}, {"fields", std::move(values)}};
+    }
     if (schedule.missionDueEnabled) result["mission_due_enabled"] = *schedule.missionDueEnabled;
     const auto pendingJson = [](const PlotSceneEvent &pending) {
         return Json{{"date", pending.date}, {"sequence", pending.sequence}, {"act", pending.act}, {"scene", pending.scene}};
@@ -87,12 +95,24 @@ Json scheduleJson(const WorldSchedule &schedule) {
 WorldSchedule scheduleValue(const Json &value, unsigned version) {
     fields(value, {"next_sequence", "events"}, version >= 48 && value.contains("mission_due_enabled") ? "mission_due_enabled" : nullptr,
            version >= 95 && value.contains("pending_plot") ? "pending_plot" : nullptr,
-           version >= 114 && value.contains("pending_plots") ? "pending_plots" : nullptr);
+           version >= 114 && value.contains("pending_plots") ? "pending_plots" : nullptr,
+           version >= packRecordVersion ? "records" : nullptr);
     require(value.at("next_sequence").is_number_unsigned());
     WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
         array(value.at("events"), [version](const Json &item) {
             require(item.is_object() && item.contains("kind"));
             const auto kind = string(item.at("kind"));
+            if (kind == "pack") {
+                require(version >= packRecordVersion);
+                fields(item, {"kind", "date", "sequence", "pack"});
+                const auto &pack = item.at("pack");
+                fields(pack, {"owner", "name", "payload"});
+                require(item.at("sequence").is_number_unsigned());
+                WorldEvent event{WorldEventKind::Pack, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
+                event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")),
+                                       boundedString(pack.at("payload"), PackRecord::maxTextBytes)};
+                return event;
+            }
             const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";
             const bool arrest = kind == "arrest" || kind == "arrest-warning";
             const bool shooting = kind == "shot-by-feds" || kind == "shot-by-feds-warning";
@@ -145,6 +165,21 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt,
                 missionDeadline ? std::optional(unsigned32(item.at("mission"))) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256)};
+    if (version >= packRecordVersion) {
+        const auto &records = value.at("records");
+        require(records.is_object() && !records.empty() && records.size() <= PackRecord::maxOwners);
+        for (const auto &[owner, entry] : records.items()) {
+            fields(entry, {"schema", "fields"});
+            auto &record = result.records[owner];
+            record.schema = unsigned32(entry.at("schema"));
+            const auto &values = entry.at("fields");
+            require(values.is_object() && values.size() <= PackRecord::maxFields);
+            for (const auto &[key, field] : values.items()) {
+                if (field.is_string()) record.fields.emplace(key, boundedString(field, PackRecord::maxTextBytes));
+                else record.fields.emplace(key, signed64(field));
+            }
+        }
+    }
     if (value.contains("mission_due_enabled")) result.missionDueEnabled = boolean(value.at("mission_due_enabled"));
     const auto pendingValue = [](const Json &pending) {
         fields(pending, {"date", "sequence", "act", "scene"});
@@ -172,6 +207,7 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     if (!value)
         return baseRecordVersion;
     const auto &schedule = *value;
+    if (!schedule.records.empty()) return packRecordVersion;
     unsigned version = baseRecordVersion;
     if (std::ranges::find(schedule.events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != schedule.events.end())
         version = 81;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_loading.h"
+#include "profiles/onboarding_identity.h"
 #include "debug/error_report.h"
 
 #include <stdexcept>
@@ -94,7 +95,7 @@ void LoginLoading::load(std::string_view name, std::uint32_t now) {
         else if (state.result) {
             if (!loaded.identity)
                 body = "hacker-elite:ui.load.legacy-import.body";
-            else if (!loaded.identity->stateSchemas.empty())
+            else if (!supportedStateSchemas(*loaded.identity))
                 body = "hacker-elite:ui.load.state-unavailable.body";
             else {
                 if (loaded.stage != OnboardingProfile::Stage::GatewaySelected && loaded.stage != OnboardingProfile::Stage::GatewayConnected)

@@ -317,7 +317,7 @@ Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
 invoking Lua or writing files. Subsequent explicit saves use body 28. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
-state publication. Required provider state remains unsupported.
+state publication. These mission providers remain stateless.
 
 The evaluator uses existing saved objective fields. See
 [native and storage evidence](../evidence/academic-records.md#ms8c4a-record-objective-storage).

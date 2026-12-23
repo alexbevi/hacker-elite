@@ -2,6 +2,14 @@
 #include "profiles/onboarding_identity.h"
 #include "content/content_set.h"
 namespace HackerElite {
+bool supportedStateSchemas(const OnboardingIdentity &identity) {
+    for (const auto &[target, schema] : identity.stateSchemas) {
+        if (!schema || !target.ends_with(simulationSuffix) ||
+            !validContentPackId(std::string_view(target).substr(0, target.size() - simulationSuffix.size())))
+            return false;
+    }
+    return true;
+}
 OnboardingIdentity captureOnboardingIdentity(const ContentSet &content) {
     OnboardingIdentity result{content.canonical(), content.sha256(), {}, {}};
     for (const auto &[target, provider] : content.providers()) {

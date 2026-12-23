@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_schedule.h"
+#include "game/state_key.h"
+#include "content/content_pack.h"
 #include <algorithm>
 #include <set>
 #include <stdexcept>
@@ -31,6 +33,7 @@ void validateText(std::string_view value, std::size_t maximum) {
     catch (const nlohmann::json::exception &) { require(false); }
 }
 void validateEvent(const WorldEvent &event) {
+    require((event.kind == WorldEventKind::Pack) == event.pack.has_value());
     require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
     require((event.kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
     require((event.kind == WorldEventKind::PlotScene) == event.plot.has_value());
@@ -38,6 +41,11 @@ void validateEvent(const WorldEvent &event) {
     require((event.kind == WorldEventKind::HardwareWarning || event.kind == WorldEventKind::HardwareInstall) ==
             event.hardware.has_value());
     switch (event.kind) {
+    case WorldEventKind::Pack:
+        require(!event.agent && !event.seizure && !event.legal);
+        require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
+        validateText(event.pack->payload, PackRecord::maxTextBytes);
+        break;
     case WorldEventKind::MissionDeadline:
         require(*event.mission && !event.agent && !event.seizure && !event.legal);
         break;
@@ -96,6 +104,7 @@ void validateEvent(const WorldEvent &event) {
 }
 std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
+    case WorldEventKind::Pack: return "pack";
     case WorldEventKind::LoanInterest: return "loan-interest";
     case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::MissionDeadline: return "mission-deadline";
@@ -167,6 +176,12 @@ void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, Gatew
 }
 void WorldSchedule::insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data) {
     insert(WorldEvent{kind, date, nextSequence, {}, {}, std::move(data)});
+}
+void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
+    require(records.contains(data.owner));
+    WorldEvent event{WorldEventKind::Pack, date, nextSequence};
+    event.pack = std::move(data);
+    insert(std::move(event));
 }
 void WorldSchedule::insertBankRobbery(std::uint32_t date, BankRobberyEventData data) {
     insert(WorldEvent{WorldEventKind::BankRobbery, date, nextSequence, {}, {}, {}, std::move(data)});
@@ -264,6 +279,15 @@ bool WorldSchedule::hasLegacyEventOrder() const {
            std::is_sorted(events.begin() + 1, events.end(), eventPrecedes);
 }
 void WorldSchedule::validate() const {
+    require(records.size() <= PackRecord::maxOwners);
+    for (const auto &[owner, record] : records) {
+        require(validContentPackId(owner) && record.schema && record.fields.size() <= PackRecord::maxFields);
+        for (const auto &[key, value] : record.fields) {
+            require(validStateKey(key));
+            if (const auto *text = std::get_if<std::string>(&value))
+                validateText(*text, PackRecord::maxTextBytes);
+        }
+    }
     require(std::ranges::count(events, WorldEventKind::GatewayExchange, &WorldEvent::kind) <= 1);
     const auto total = events.size() + pendingPlots.size();
     require(nextSequence && total <= maxOtherEvents + reservedSlots);
@@ -278,6 +302,7 @@ void WorldSchedule::validate() const {
     std::uint32_t latestDate = 0;
     for (const auto &event : events) {
         validateEvent(event);
+        if (event.pack) require(records.contains(event.pack->owner));
         hasPlot |= event.kind == WorldEventKind::PlotScene;
         if (usesReservedSlot(event.kind))
             reserved.insert(event.kind);

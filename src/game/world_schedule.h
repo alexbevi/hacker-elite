@@ -5,7 +5,9 @@
 #include "game/bank_transfer_submission.h"
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <optional>
+#include <variant>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -14,7 +16,7 @@ namespace HackerElite {
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
-                            RecentHackCheck, MembershipFee, CompanyGrowth, PlotScene, GatewayExchange, MissionDeadline };
+                            RecentHackCheck, MembershipFee, CompanyGrowth, PlotScene, GatewayExchange, MissionDeadline, Pack };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;
@@ -60,6 +62,17 @@ struct GatewayExchange {
     void validate() const;
     bool operator==(const GatewayExchange &) const = default;
 };
+struct PackRecord {
+    using Value = std::variant<std::int64_t, std::string>;
+    static constexpr std::size_t maxOwners = 32, maxFields = 64, maxTextBytes = 1024;
+    std::uint32_t schema = 0;
+    std::map<std::string, Value, std::less<>> fields{};
+    bool operator==(const PackRecord &) const = default;
+};
+struct PackEvent {
+    std::string owner, name, payload;
+    bool operator==(const PackEvent &) const = default;
+};
 struct WorldEvent {
     WorldEventKind kind;
     std::uint32_t date;
@@ -72,6 +85,7 @@ struct WorldEvent {
     std::optional<PlotScene> plot{};
     std::optional<GatewayExchange> exchange{};
     std::optional<std::uint32_t> mission{};
+    std::optional<PackEvent> pack{};
     bool operator==(const WorldEvent &) const = default;
 };
 struct PlotSceneEvent {
@@ -89,6 +103,8 @@ struct WorldSchedule {
     std::optional<bool> missionDueEnabled{};
     // Scenes without a selected handler retain their deadlines and insertion identities.
     std::vector<PlotSceneEvent> pendingPlots{};
+    std::map<std::string, PackRecord, std::less<>> records{};
+    void insertPack(std::uint32_t date, PackEvent event);
     void insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent = {});
     void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(WorldEventKind kind, std::uint32_t date, PersonLegalEventData data);

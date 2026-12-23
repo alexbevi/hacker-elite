@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "behaviors-v1"],
+  "id": "dispatch-test",
+  "version": "1.0.0",
+  "title": "Saved delivery fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "simulation": {
+      "script": "src/game/delivery.lua",
+      "state_schema": 2,
+      "exports": {
+        "migrate": {"function": "migrate", "arguments": ["integer", "integer"], "result": "nil"},
+        "validate": {"function": "validate", "arguments": [], "result": "boolean"},
+        "accepts": {"function": "accepts", "arguments": ["string", "string"], "result": "boolean"},
+        "dispatch": {"function": "dispatch", "arguments": ["string", "string", "integer", "integer"], "result": "nil"}
+      }
+    }
+  },
+  "replacements": {},
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}
