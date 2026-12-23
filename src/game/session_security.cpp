@@ -65,20 +65,60 @@ private:
     bool _created;
 };
 
-class WorldPublicationSlots {
+// These vectors have reserved capacity so existing objects keep their addresses.
+template<class T>
+class PublicationTail {
 public:
-    WorldPublicationSlots(SessionState &live, SessionState *prepared)
-        : _obituary(live.obituary, prepared ? &prepared->obituary : nullptr),
-          _progress(live.progress, prepared ? &prepared->progress : nullptr) {}
+    PublicationTail(std::vector<T> *live, const std::vector<T> *prepared) : _live(live) {
+        if (!_live)
+            return;
+        _size = _live->size();
+        try {
+            for (auto i = _size; i < prepared->size(); ++i)
+                _live->push_back((*prepared)[i]);
+        } catch (...) {
+            rollback();
+            throw;
+        }
+    }
+    ~PublicationTail() { rollback(); }
+    PublicationTail(const PublicationTail &) = delete;
+    PublicationTail &operator=(const PublicationTail &) = delete;
+
+    void publish() noexcept { _live = nullptr; }
+
+private:
+    void rollback() noexcept {
+        if (_live)
+            while (_live->size() > _size)
+                _live->pop_back();
+    }
+
+    std::vector<T> *_live;
+    std::size_t _size = 0;
+};
+
+class WorldPublicationStorage {
+public:
+    WorldPublicationStorage(SessionState &live, SessionState *prepared, bool world, bool owners)
+        : _obituary(live.obituary, world ? &prepared->obituary : nullptr),
+          _progress(live.progress, world ? &prepared->progress : nullptr),
+          _computers(world && owners && live.companyWorld ? &live.companyWorld->computers : nullptr,
+                     world && owners && prepared->companyWorld ? &prepared->companyWorld->computers : nullptr),
+          _hosts(owners ? &live.hosts : nullptr, owners ? &prepared->hosts : nullptr) {}
 
     void publish() noexcept {
         _obituary.publish();
         _progress.publish();
+        _computers.publish();
+        _hosts.publish();
     }
 
 private:
     PublicationSlot<SessionObituary> _obituary;
     PublicationSlot<SessionProgress> _progress;
+    PublicationTail<SessionComputer> _computers;
+    PublicationTail<SessionHost> _hosts;
 };
 
 template<class T>
@@ -2137,7 +2177,7 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (change._data->after && change._data->after->obituary)
         throw std::logic_error("Terminal world requires checked save and presentation");
     auto &data = *change._data;
-    WorldPublicationSlots slots(*_state, data.world ? data.after.get() : nullptr);
+    WorldPublicationStorage slots(*_state, data.after.get(), data.world, data.actorChanges || data.generated);
     slots.publish();
     publishSecurity(change);
 }
@@ -2163,7 +2203,7 @@ SessionPublication GameSession::saveRetiringSecurity(SessionSecurityChange &chan
     if (!d.world || !d.after || content.sha256() != _gameplayFingerprint || _revision == UINT64_MAX)
         throw std::logic_error("Checked publication requires a current complete candidate");
     d.after->generation = _state->generation;
-    WorldPublicationSlots slots(*_state, d.after.get());
+    WorldPublicationStorage slots(*_state, d.after.get(), d.world, d.actorChanges || d.generated);
     const auto result = storage.save(*d.after,content);
     const auto generation = d.after->generation;
     slots.publish();
@@ -2187,7 +2227,7 @@ void SessionSecurityChange::Data::publishComputerLogs(SessionState &state) noexc
     if ((console || !logs.empty() || !breaches.empty() || !npcAttempts.empty() || traceConsequences ||
          changedComputerLogs) && after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
-        for (std::size_t c = 0; c < state.companyWorld->computers.size(); ++c)
+        for (std::size_t c = 0; c < before->companyWorld->computers.size(); ++c)
             state.companyWorld->computers[c].logs.swap(after->companyWorld->computers[c].logs);
     }
 }
@@ -2289,7 +2329,7 @@ void SessionSecurityChange::Data::publishWorld(SessionState &state) noexcept {
     state.uplinkRating = candidate.uplinkRating;
     state.neuromancerRating = candidate.neuromancerRating;
     state.creditRating = candidate.creditRating;
-    for (std::size_t i = 0; i < state.hosts.size(); ++i) {
+    for (std::size_t i = 0; i < before->hosts.size(); ++i) {
         state.hosts[i].display = candidate.hosts[i].display;
         state.hosts[i].recentHacks = candidate.hosts[i].recentHacks;
         // Preserve the host and optional FileBank addresses borrowed by UI
@@ -2354,7 +2394,6 @@ void SessionSecurityChange::Data::publishWorldActors(SessionState &state) noexce
             world.companies[i].administrator.swap(updatedWorld.companies[i].administrator);
         if (actorChanges || generated) {
             appendOwners(world.companies, updatedWorld.companies);
-            appendOwners(world.computers, updatedWorld.computers);
         }
     }
     if (actorChanges || npcBorn) {
@@ -2382,7 +2421,6 @@ void SessionSecurityChange::Data::publishSharedWorld(SessionState &state) noexce
     static_assert(std::is_nothrow_swappable_v<CampaignState>);
     if (after && (world || event == SecurityEvent::Connect))
         swap(state.campaignState, after->campaignState);
-    if (actorChanges || generated) appendOwners(state.hosts, after->hosts);
 }
 
 void SessionSecurityChange::Data::logWorldTick(const SessionState &state) const noexcept {
