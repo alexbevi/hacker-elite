@@ -189,7 +189,7 @@ in TestLabels.cmake.
 
 ## Gameplay tests in Lua
 
-Follow the [test retirement criteria](ENGINE_PLAN.md#retire-redundant-c-gameplay-tests)
+Follow the [test retirement criteria](ENGINE_PLAN.md#retire-superseded-gameplay-tests)
 when moving a feature into Lua.
 
 Build the headless runner and select a case with the usual helper.
@@ -219,7 +219,8 @@ The [runner](../tests/lua_gameplay.cpp) discovers files in path order.
 Each case gets a fresh test VM and a separate selected rule instance. Call
 the rule's declared operations through `host`, assert the results and
 explicitly return `nil` from every export. Only the test VM sees the test
-bindings. Keep stateful integration and rendering checks with their engine owners.
+bindings. Write game-specific scenarios and expectations in Lua. Keep native
+checks scoped to engine behavior with synthetic inputs.
 
 For a rule that calls the host, set up its bindings before the first operation.
 Supply read-only answers with `host.stub_flag(name, key, boolean)` or

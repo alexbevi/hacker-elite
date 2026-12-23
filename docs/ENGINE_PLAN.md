@@ -71,33 +71,33 @@ with explicit test providers.
 
 ## Gameplay tests in Lua
 
-Use the [headless runner](TESTING.md#gameplay-tests-in-lua) to move
-gameplay assertions with their rules. Keep fixtures independent of the
-implementation. Add scenario operations as the engine exposes them.
+Put all game-specific tests in Lua. Use the [headless runner](TESTING.md#gameplay-tests-in-lua)
+for selected rules, screens and full gameplay scenarios. Keep fixtures
+independent of the implementation. Exercise default and replacement packs.
 
 - **Rule tests** call a selected export with small inputs and independent
-  expected values. No window, world generation or retail data for a pure rule.
-- **Scenario tests** start from a synthetic state with a fixed clock and seed.
-  Drive real commands and advance time. Assert accepted facts, event order,
-  notifications, rollback and continuation after restore. Keep gameplay
-  assertions in Lua as the corresponding operations become available.
-- **Engine checks** retain C++ coverage for binding errors, limits, exact
-  arithmetic primitives, cancellation, lifetime, codecs and rendering.
-  Keep process restart and end-to-end UI checks. Python can still prepare
-  external fixtures and orchestrate processes.
+  expected values. Pure rules need no window, world generation or retail data.
+- **Scenario tests** use a synthetic state, fixed clock and seed. Drive real
+  commands, input and time. Assert game and view outcomes, including reload
+  and save/restore where relevant. Add the generic runner operations needed to
+  exercise those paths. A missing runner operation is unfinished migration work.
+- **Engine tests** may use C++ for generic behavior such as bindings, resource
+  limits, lifetime, atomic storage and rendering. Use synthetic inputs and
+  keep these tests independent of Hacker Elite rules, screens and assets.
+  C++ or Python harnesses may provide generic setup and process control for a
+  Lua scenario. Lua owns its game-specific inputs and assertions.
 
-### Retire redundant C++ gameplay tests
+<a id="retire-redundant-c-gameplay-tests"></a>
 
-In each migration slice, review the affected C++ tests and move gameplay
-assertions into Lua as the corresponding behavior moves. Verify equivalent
-coverage of the existing cases, including replacement and failure cases where
-applicable. Remove the duplicated C++ assertions in the same change. Delete
-the test source and CMake registration if no distinct coverage remains.
+### Retire superseded gameplay tests
 
-For mixed tests, retain assertions that cover a different boundary, such as
-native bindings, rejected transactions, process restart or rendering. If a
-gameplay assertion still needs a capability the Lua runner lacks, keep it and
-identify the missing capability in the slice handoff.
+In each migration slice, review the affected Lua, C++ and Python tests.
+Keep a meaningful case for each distinct behavior and failure path. Move
+gameplay assertions and scenarios into Lua, preserving useful coverage.
+Remove the superseded C++ and Python assertions and any extraneous or
+duplicated cases in the same slice. Delete unused drivers, fixtures and
+CMake registrations. Strip game-specific assertions from mixed tests and
+keep their distinct engine coverage in engine-scoped tests.
 
 ## Event pump and dispatch
 
@@ -205,7 +205,7 @@ screens. Keep gameplay providers free of presentation capabilities.
 | Application | Move remote pages, panes, HUD, maps and desktop routing by family. Move the initial screen, canvas, intro, music, login, onboarding and shutdown behind the pack entry point. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
 | World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 
-For each slice, [move gameplay assertions and remove redundant C++ tests](#retire-redundant-c-gameplay-tests).
+For each slice, [move gameplay assertions and remove superseded tests](#retire-superseded-gameplay-tests).
 When a component supports multiple instances, exercise two in the same VM.
 Change or close one and verify the other still behaves independently. For
 a shared rule, exercise its callers with the same replacement to catch copied
