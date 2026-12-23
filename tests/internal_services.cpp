@@ -200,7 +200,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool reloadWelcome = testMachine && retail.empty() && caseName == "default";
         const bool reloadLogin = !testMachine && retail.empty() && caseName == "admin-code";
         const bool reloadSecurity = retail.empty() && caseName == "administration-security";
+        const bool reloadLogs = retail.empty() && testMachine && (caseName == "logs" || caseName == "logs-deleter");
         fs::path preview;
+        if (reloadLogs) preview = root / "logbook";
         if (reloadSecurity) preview = root / "switches";
         if (reloadLogin) preview = root / "signin";
         if (reloadRankings) preview = root / "podium";
@@ -1892,7 +1894,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     get(prefix+"title "+suffix)->tooltip==std::string("Log Deleter v")+(std::string_view(scenario)=="logs-deleter-v4" ? "4.0" : "1.0"),
                     "Log Deleter initial geometry/caption/version differs");
                 const auto original=*computer.logs;
-                click("logscreen_log 0");
+                if (reloadLogs) {
+                    reload("replacement.json");
+                    require(get("history 0") && session.tasks()->selected() == handle && slot() == -1,
+                            "Reloading Logs consumed a selected tool");
+                    click("history 0");
+                    reload("original.json");
+                    require(get("logscreen_log 0") && slot() == 18 && completed() == 0 && *computer.logs == original,
+                            "Reloading a targeted log lost the physical slot or advanced the task");
+                } else click("logscreen_log 0");
                 if (logTask && std::string_view(scenario).ends_with("-proxy")) {
                     desktop.update(now+=2000);
                     require(desktop.messages().visible() && desktop.messages().text()=="Denied access by Proxy Server" &&
@@ -1959,7 +1969,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto blue = [&](int x,int y) { Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),x*pixels->w/1024,y*pixels->h/768,&r,&g,&b,&a)); return b; };
             require(blue(18,142)>blue(412,142) && blue(18,157)<blue(412,157),"Log gradients followed row/suspicion order instead of physical parity");
             check(SDL_SaveBMP(pixels.get(),utf8(root/"access-logs.bmp").c_str()));
-            const auto firstRow=row(0), thumb=get("scrollbar logscreen_scroll");
+            auto firstRow=row(0), thumb=get("scrollbar logscreen_scroll");
             click("scrolldown logscreen_scroll");
             require(row(0)==firstRow && row(0)->caption.ends_with("Event 17") &&
                 row(14)->caption.ends_with("0c deposited from IP 7.8.9.0, acc no. 0"),"Log scrolling compacted holes or misformatted incoming transfer metadata");
@@ -1975,6 +1985,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.update(++now);
             require(row(0)==firstRow && get("scrollbar logscreen_scroll")==thumb && row(0)->caption.ends_with("Event 16"),
                 "Appending replaced the row/scrollbar owner or jumped a scrolled view to newest");
+            if (reloadLogs) {
+                reload("invalid.json");
+                require(desktop.takeError().has_value() && desktop.messages().visible() && !get("partial") &&
+                            row(0) == firstRow && get("scrollbar logscreen_scroll") == thumb,
+                        "Failed Logs reload lost the row, scrollbar or prior controls");
+                click("msgbox_close");
+                reload("reset.json");
+                require(desktop.takeError().value_or("").find("changed the visible position") != std::string::npos &&
+                            desktop.messages().visible() && row(0) == firstRow && get("scrollbar logscreen_scroll") == thumb,
+                        "Reload replaced the anchored row with the new tail");
+                click("msgbox_close");
+                reload("replacement.json");
+                require(get("history 0") && get("history 0")->caption.ends_with("Event 16") &&
+                            get("history 6")->caption.empty() && !get("logscreen_log 0"),
+                        "Replacement Logs jumped to the newest entry or compacted a hole");
+                reload("original.json");
+                firstRow = row(0);
+                thumb = get("scrollbar logscreen_scroll");
+                require(firstRow->caption.ends_with("Event 16") && thumb && !get("history 0") &&
+                            encodeSessionRecord(*session.state(), *shared->content) == appended,
+                        "Logs reload changed evidence or lost the anchored row");
+            }
             click("scrolldown logscreen_scroll"); require(row(0)->caption.ends_with("Event 16"),"Native append retained neither base offset nor scroll index");
             click("scrollup logscreen_scroll"); require(row(0)->caption.ends_with("Event 17"),"Scroll callback did not resolve the new physical tail");
             const auto pointer = [&](Uint32 kind,float logicalX,float logicalY) {

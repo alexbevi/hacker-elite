@@ -193,6 +193,11 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), opacity);
             return {};
         }},
+        {"blend_image", {}, Nil, [this](Args) -> ScriptValue {
+            if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
+            _items.back().imageMode = ImageDrawMode::Blend;
+            return {};
+        }},
         {"image_label", {String}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
             _items.back().control->caption = lookup(string(a[0])).message.text;
@@ -398,7 +403,7 @@ void ViewCanvas::render(bool complete) {
             drawShape(item, bounds, state);
         } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
-            item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+            item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, item.imageMode);
         }
         if (!item.text) continue;
         if (item.button) {

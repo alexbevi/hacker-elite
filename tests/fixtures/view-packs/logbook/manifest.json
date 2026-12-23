@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "views-v1"],
+  "id": "logbook",
+  "version": "1.0.0",
+  "title": "Log book fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "views": {
+    "logbook": {"script": "src/ui/screens/logbook.lua", "replaces": "hacker-elite:remote-logs"}
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

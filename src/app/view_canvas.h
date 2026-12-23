@@ -33,6 +33,7 @@ private:
         SDL_Point origin{};
         std::uint32_t duration = 0;
         std::array<const ImageTexture *, 3> images{};
+        ImageDrawMode imageMode = ImageDrawMode::Opaque;
         std::optional<RemoteText> text, shown;
         std::optional<CatalogSelection> source;
         std::optional<CaptionReveal> caption;

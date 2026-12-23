@@ -23,6 +23,20 @@ ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &but
               }),
       _dispatch(std::move(dispatch)), _hover(std::move(hover)) {}
 
+ScriptHostFunction ViewList::feedbackBinding() {
+    using enum ScriptKind;
+    return {"feedback", {String, String, String}, Nil, [this](Args args) -> ScriptValue {
+        if (_feedback.size() >= 8 || !_feedback.try_emplace(string(args[0]), string(args[1]), string(args[2])).second)
+            throw std::runtime_error("Invalid view feedback");
+        return {};
+    }};
+}
+
+void ViewList::showFeedback(const std::string &reason, std::uint32_t now) {
+    const auto &[title, body] = _feedback.at(reason);
+    showError(title, body, now);
+}
+
 void ViewList::showError(const std::string &title, const std::string &body, std::uint32_t now) {
     _canvas._controls.showError(_canvas.lookup(title), _canvas.lookup(body), now);
 }
@@ -104,14 +118,19 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
             const int x = number(a[1], 0, 1009), y = number(a[2], 0, 737), h = number(a[3], 31, 768 - y);
             if (_scroll || _slots.empty() || string(a[4]).size() > 128)
                 throw std::runtime_error("Expected one scrollbar after list creation");
-            _scroll = std::make_unique<ScrollBar>(_canvas._controls.buttons(), string(a[0]), SDL_Rect{x, y, 15, h},
-                _window, loadScrollBarImages(_canvas._shared.resources),
-                [this, send = _dispatch, action = string(a[4])](int index) {
-                    if (index == _offset) return;
-                    syncScrollbar();
-                    send(action, index);
-                }, tips(a.subspan(5)));
-            _rail = std::make_unique<ScrollBarView>(_canvas._renderer, _canvas._shared.assets.theme, *_scroll);
+            if (_createScroll) throw std::runtime_error("Duplicate scrollbar");
+            _createScroll = [this, id = string(a[0]), x, y, h, action = string(a[4]), text = tips(a.subspan(5))] {
+                auto bar = std::make_unique<ScrollBar>(_canvas._controls.buttons(), id, SDL_Rect{x, y, 15, h},
+                    _window, loadScrollBarImages(_canvas._shared.resources),
+                    [this, send = _dispatch, action](int index) {
+                        if (index == _offset && _layout != Layout::Sparse) return;
+                        syncScrollbar();
+                        send(action, index);
+                    }, text);
+                _rail = std::make_unique<ScrollBarView>(_canvas._renderer, _canvas._shared.assets.theme, *bar);
+                _scroll = std::move(bar);
+            };
+            if (_layout != Layout::Sparse) _createScroll();
             return {};
         }});
     host.push_back({"row_tip", {String}, Nil, [this](Args a) -> ScriptValue {
@@ -162,7 +181,7 @@ struct ViewList::Batch {
     std::optional<CatalogSelection> document;
     std::list<CatalogSelection> pending;
     std::vector<RemoteText> previews;
-    bool consumed = false;
+    bool consumed = false, showScroll = false;
     int offset = -1, duration = 0;
     Fields fields;
     std::map<std::string, std::string> captions;
@@ -191,7 +210,7 @@ struct ViewList::Batch {
         if (model.layout == Layout::Form) return index;
         if (offset < 0 || index <= offset || index > offset + int(list._bounds.size()))
             throw std::runtime_error("List cell outside the visible range");
-        return index;
+        return model.layout == Layout::Sparse ? index - offset : index;
     }
     Row &addRow(Args a) {
         const auto slot = number(a[0], 1, static_cast<int>(list._bounds.size()));
@@ -199,15 +218,24 @@ struct ViewList::Batch {
             throw std::runtime_error("List rows must be consecutive and visible");
         const auto &theme = canvas._shared.assets.theme;
         const auto &area = list._bounds.front();
-        const auto colors = std::pair{string(a[2]), string(a[3])};
+        const auto color = [&](int index) -> ThemeColor {
+            if (model.layout != Layout::Sparse) return theme.color(string(a[index]));
+            const auto rgb = number(a[index], 0, 0xffffff);
+            return {float(rgb >> 16) / 255, float((rgb >> 8) & 255) / 255, float(rgb & 255) / 255};
+        };
+        const auto key = [&](int index) {
+            if (model.layout == Layout::Sparse) return std::to_string(number(a[index], 0, 0xffffff));
+            return string(a[index]);
+        };
+        const auto colors = std::pair{key(2), key(3)};
         auto &background = gradients[colors];
         if (const auto it = list._gradients.find(colors); it != list._gradients.end())
             background = it->second;
         if (!background && (!colors.first.empty() || !colors.second.empty())) {
-            auto pixels = makeButtonBackground(area.w, area.h, theme.color(colors.first), theme.color(colors.second));
+            auto pixels = makeButtonBackground(area.w, area.h, color(2), color(3));
             background = std::make_shared<ImageTexture>(canvas._renderer, pixels);
         }
-        return rows.emplace_back(Row{{}, background, theme.color(string(a[4])).rgb(), {}});
+        return rows.emplace_back(Row{{}, background, color(4).rgb(), {}});
     }
     void countText(const CatalogSelection &value) {
         tableBytes += value.message.text.size();
@@ -281,6 +309,11 @@ struct ViewList::Batch {
         const auto &shared = canvas._shared;
         auto line = prepareRemoteText(shared.data, shared.assets.fonts, lookup(a[0]), RemoteTextStyle::ClippedText,
                                       box, !canvas._localized);
+        if (model.layout == Layout::Sparse) {
+            if (box.y != row.y || box.h > row.h) throw std::runtime_error("Cell exceeds row bounds");
+            if (!rows.back().caption.empty()) rows.back().caption += "    ";
+            rows.back().caption += line.text;
+        }
         rows.back().lines.push_back({std::move(line), static_cast<std::uint8_t>(number(a[5], 0, 255))});
     }
     void argument(const std::string &name, MessageArgument value) {
@@ -415,7 +448,17 @@ struct ViewList::Batch {
     }
     void bindings(std::vector<ScriptHostFunction> &host) {
         using enum ScriptKind;
-        if (model.layout != Layout::List) fieldBindings(host);
+        if (model.layout == Layout::Sheet || model.layout == Layout::Form) fieldBindings(host);
+        if (model.layout == Layout::Sparse) {
+            host.push_back({"show_scrollbar", {}, Nil, [this](Args) -> ScriptValue {
+                showScroll = true;
+                return {};
+            }});
+            host.push_back({"band", {Integer, Boolean, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                addRow(a).framed = std::get<bool>(a[1]);
+                return {};
+            }});
+        }
         if (model.layout == Layout::Form) queueBindings(host);
         if (model.decimal) {
             host.push_back({"decimal_arg", {String, Integer, String}, Boolean, [this](Args a) {
@@ -493,6 +536,13 @@ struct ViewList::Batch {
                      {"day", std::int64_t(date.day)}, {"month", std::int64_t(date.month)},
                      {"year", std::int64_t(date.year)}}));
             }});
+        }
+        if (model.layout == Layout::Sparse || !model.number) {
+            host.push_back({"line", {String, Integer, Integer, Integer, Integer, Integer}, Nil,
+                            [this](Args a) -> ScriptValue { addLine(a); return {}; }});
+        }
+        if (model.layout == Layout::Sparse) return;
+        if (model.number) {
             host.push_back({"pair", {Integer, Integer, String, String, String, String, Integer, String, Integer}, Nil,
                             [this](Args a) -> ScriptValue { addPair(a); return {}; }});
             host.push_back({"record", {Integer, Boolean, String, String, String, Boolean}, Nil,
@@ -502,8 +552,6 @@ struct ViewList::Batch {
                 addRow(a).caption = lookup(a[1]).message.text;
                 return {};
             }});
-            host.push_back({"line", {String, Integer, Integer, Integer, Integer, Integer}, Nil,
-                            [this](Args a) -> ScriptValue { addLine(a); return {}; }});
         }
         host.push_back({"bytes", {String}, Integer, [this](Args a) {
             return std::int64_t(lookup(a[0]).message.text.size());
@@ -569,6 +617,29 @@ struct ViewList::Batch {
         keyed.controls = std::move(controls);
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
+    void publishSparse(std::uint32_t now) {
+        if (list._slots.empty() || list._document || list._panel || list._keyed || !list._createScroll)
+            throw std::runtime_error("Expected a fixed list with a scrollbar");
+        if (bool(list._scroll) == showScroll) return publishPanel(now);
+
+        auto registrations = canvas.registrations();
+        auto previous = std::move(list._scroll);
+        auto rail = std::move(list._rail);
+        try {
+            if (showScroll) {
+                list._createScroll();
+                list._scroll->publishRange(model.count, offset);
+                const auto &added = list._scroll->registrations();
+                registrations.insert(registrations.end(), added.begin(), added.end());
+            }
+            publishPanel(now);
+            list._registrations.swap(registrations);
+        } catch (...) {
+            list._rail = std::move(rail);
+            list._scroll = std::move(previous);
+            throw;
+        }
+    }
     void publish(std::uint32_t now) {
         const int count = std::max(0, model.count);
         if (!arguments.empty()) throw std::runtime_error("Unconsumed message arguments");
@@ -578,7 +649,9 @@ struct ViewList::Batch {
         } else if (offset < 0 || int(rows.size()) != std::clamp(count - offset, 0, int(list._bounds.size()))) {
             throw std::runtime_error("Incomplete list composition");
         }
-        if (model.layout != Layout::List) {
+        if (model.layout == Layout::Sparse) {
+            publishSparse(now);
+        } else if (model.layout != Layout::List) {
             if (list._keyed || list._document || list._panel || document)
                 throw std::runtime_error("Unexpected field layout");
             const auto preview = [&](bool full) {
@@ -623,7 +696,8 @@ struct ViewList::Batch {
         }
         for (std::size_t i = 0; i < list._slots.size(); ++i) {
             auto &button = *list._slots[i];
-            button.bounds = list._backdrop || model.layout == Layout::Sheet || i < rows.size() ? list._bounds[i] : SDL_Rect{-2, -2, 0, 0};
+            const bool active = list._backdrop || model.layout != Layout::List || i < rows.size();
+            button.bounds = active ? list._bounds[i] : SDL_Rect{-2, -2, 0, 0};
             if (i < rows.size()) button.caption.swap(rows[i].caption);
             else button.caption.clear();
         }
@@ -697,7 +771,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     }
     batch.publish(now);
     if (initial && _keyed && _registrations.empty()) _registrations = _canvas.registrations();
-    if (initial && !_keyed) {
+    if (initial && !_keyed && _registrations.empty()) {
         if (_document) _registrations = _document->registrations();
         if (_scroll) {
             const auto &rail = _scroll->registrations();
@@ -768,8 +842,16 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
     for (std::size_t i = 0; i < rows.size(); ++i) {
         const auto &row = rows[i];
         const auto bounds = _bounds[i];
+        if (_layout == Layout::Sparse && row.lines.empty()) {
+            _canvas.clear(bounds);
+            continue;
+        }
         if (row.background) row.background->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         const auto &buttons = _canvas._controls.buttons();
+        const auto drawLines = [&] {
+            for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
+        };
+        if (_layout == Layout::Sparse) drawLines();
         if (_keyed) {
             auto state = ButtonState::Normal;
             if (row.framed) state = ButtonState::Highlighted;
@@ -780,13 +862,14 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
             }
         } else if (_layout == Layout::Sheet && buttons.highlighted() == _slots[i]) {
             _canvas.border(bounds, _canvas._shared.assets.theme.color("PanelHighlightBorder").rgb());
-        } else if (row.framed || (_panel ? buttons.highlighted() == _slots[i] :
-                   buttons.state(_slots[i]) == ButtonState::Highlighted)) {
-            _canvas.border(bounds, row.border);
+        } else {
+            const bool highlight = _panel ? buttons.highlighted() == _slots[i] :
+                                           buttons.state(_slots[i]) == ButtonState::Highlighted;
+            if (row.framed || highlight) _canvas.border(bounds, row.border);
         }
-        for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
+        if (_layout != Layout::Sparse) drawLines();
     }
-    if (_layout == Layout::Sheet) {
+    if (_layout == Layout::Sheet || _layout == Layout::Sparse) {
         for (std::size_t i = rows.size(); i < _bounds.size(); ++i) _canvas.clear(_bounds[i]);
     }
     if (_rail) _rail->draw(*_scroll);

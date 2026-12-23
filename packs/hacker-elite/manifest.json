@@ -234,6 +234,7 @@
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
+    "remote-logs": { "script": "src/ui/screens/remote_logs.lua" },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },
     "account-registration": { "script": "src/ui/screens/account_registration.lua" },
     "bank-transfer": { "script": "src/ui/screens/bank_transfer.lua", "imports": ["bank-amount"] },

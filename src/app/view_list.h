@@ -7,7 +7,7 @@
 namespace HackerElite {
 class ViewList {
 public:
-    enum class Layout { List, Sheet, Form };
+    enum class Layout { List, Sheet, Form, Sparse };
     enum class Queue { None, Append, Advance };
     struct Model {
         int count;
@@ -31,6 +31,8 @@ public:
              std::string target, Dispatch dispatch, Button::Callback hover = {});
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
     void draw();
+    ScriptHostFunction feedbackBinding();
+    void showFeedback(const std::string &reason, std::uint32_t now);
     void showError(const std::string &title, const std::string &body, std::uint32_t now);
     void showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
         _canvas._controls.showError(title, body, now);
@@ -39,6 +41,7 @@ public:
     void update(std::uint32_t now);
     bool animating() const;
     bool inputRegion(std::string_view id) const;
+    SDL_Rect slotBounds(int slot) const { return _bounds.at(slot - 1); }
     SDL_Rect surfaceBounds() const;
     void setSurfaceCaption(std::string value);
     void setIndicator(bool enabled) noexcept;
@@ -87,6 +90,7 @@ private:
     };
     using Fields = std::map<std::string, Field>;
     Fields _fields;
+    std::map<std::string, std::pair<std::string, std::string>> _feedback;
     std::list<CatalogSelection> _queue;
     Layout _layout = Layout::List;
     void syncScrollbar();
@@ -109,6 +113,7 @@ private:
     std::vector<Row> _rows;
     using Gradients = std::map<std::pair<std::string, std::string>, std::shared_ptr<ImageTexture>>;
     Gradients _gradients;
+    std::function<void()> _createScroll;
     std::unique_ptr<ScrollBar> _scroll;
     std::unique_ptr<ScrollBarView> _rail;
     std::unique_ptr<ScrollText> _document;

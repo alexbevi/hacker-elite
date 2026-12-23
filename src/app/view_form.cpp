@@ -11,7 +11,6 @@ struct ViewForm::Display {
     std::unique_ptr<ViewList> view;
     std::unique_ptr<LoginInput> input;
     std::map<std::string, std::shared_ptr<Button>> fields;
-    std::map<std::string, std::pair<std::string, std::string>> feedback;
 
     Display(const ContentSet &content, std::string_view target)
         : content(content), page(content.invokeView(target, "open", {}, {})) {
@@ -62,12 +61,7 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
             if (config.submit.empty()) config.returnAction = InputReturnAction::Newline;
             return {};
         }},
-        {"feedback", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
-            if (display.feedback.size() >= 8 ||
-                !display.feedback.try_emplace(string(args[0]), string(args[1]), string(args[2])).second)
-                throw std::runtime_error("Invalid form feedback");
-            return {};
-        }}
+        display.view->feedbackBinding()
     };
 }
 
@@ -128,8 +122,7 @@ std::optional<ViewCommand> ViewForm::handle(const std::string &action, std::vect
     return command;
 }
 void ViewForm::show(const std::string &reason, std::uint32_t now) {
-    const auto &[title, body] = _display->feedback.at(reason);
-    _display->view->showError(title, body, now);
+    _display->view->showFeedback(reason, now);
 }
 void ViewForm::draw() { _display->draw(); }
 void ViewForm::update(std::uint32_t now) { _display->view->update(now); }

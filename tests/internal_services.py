@@ -48,6 +48,14 @@ def variants(root, base, test_machine=False):
         reload_fixture(root, "switches")
     else:
         reload_fixture(root, "greeting")
+        reload_fixture(root, "logbook")
+        book = root / "logbook"
+        reset = json.loads((book / "replacement.json").read_text())
+        view = reset["views"]["logbook"]
+        source = (book / view["script"]).read_text()
+        view["script"] = "src/ui/screens/reset.lua"
+        (book / view["script"]).write_text(source.replace("host.anchor(base)", "host.anchor(last)"))
+        write_json(book / "reset.json", reset)
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
         namespace="hacker-elite", locale="en",

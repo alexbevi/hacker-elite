@@ -185,6 +185,9 @@ independent denials and legacy Finance navigation.
 For [account overviews](../tests/lua/ui/screens/bank_account_test.lua), use
 `host.actions(state, action, running, repay, borrow)` to check Escape and
 the two independent loan offers.
+For [Logs](../tests/lua/ui/screens/remote_logs_test.lua), use
+`host.list_input(state, action, canClose, index, count, current)` for row
+and scrollbar limits, Escape and the retained LAN close action.
 For [stock quotes](../tests/lua/ui/screens/stock_market_test.lua), use
 `host.list_input(state, action, detail, offset, count, trading)` to check
 page boundaries, selection and guest restrictions.
@@ -263,6 +266,11 @@ On Account, edit a field position in
 and press F5 between polls. Check the new position, unchanged account and
 balance, and the original refresh deadline. The default financial customer
 scenario changes the underlying balance to make an early poll visible.
+On Logs, scroll down and move the row origin in
+[`remote_logs.lua`](../packs/hacker-elite/src/ui/screens/remote_logs.lua).
+Press F5. Check the same physical entry and thumb position. Repeat on a
+statement. The `remote-logs-contract`, `log-deleter-ui-contract` and
+`financial-customer-contract` journeys exercise these paths with synthetic data.
 On Browse quotes, filter and advance one page, then type without submitting.
 Edit [the market layout](../packs/hacker-elite/src/ui/screens/stock_market.lua)
 and press F5. The draft and current results should remain independent. Reload

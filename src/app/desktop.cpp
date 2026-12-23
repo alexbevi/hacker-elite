@@ -1545,8 +1545,8 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     } else if (action == BankAction::Statement) {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
-                                                    LogScreenSource::BankStatement);
-        statement->draw();
+                                                    LogScreenSource::BankStatement, nullptr, nullptr,
+                                                    _viewSources[LogScreenPage::target].get());
     } else if (action == BankAction::Account) {
         std::optional<FinancialAccountReference> remote;
         if (customer) {
@@ -2398,8 +2398,8 @@ void Desktop::installLogs(std::uint32_t now, SessionAuthentication *authenticati
                                                : RemotePageReplacement::SourceControls::Replace;
     RemotePageReplacement replacement(*this, sourceControls);
     auto next = std::make_unique<LogScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-                                                LogScreenSource::Computer, authentication, choice);
-    next->draw();
+                                                LogScreenSource::Computer, authentication, choice,
+                                                _viewSources[LogScreenPage::target].get());
     if (authentication)
         _session->commitAuthentication(*authentication);
     replacement.publish(std::move(next));
@@ -2620,6 +2620,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*account, BankAccountPage::target);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
             reload(*form, BankTransferPage::target);
+        } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
+            reload(*logs, LogScreenPage::target);
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::target);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {

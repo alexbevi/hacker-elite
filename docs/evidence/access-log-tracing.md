@@ -312,8 +312,9 @@ values; deriving the base from last-index on every refresh changes native rows.
 The scrollbar and fifteen row registrations survive updates and scrolling.
 
 Standalone GameSession::remoteComputerLogs returns a copied canonical bank under
-selected logs.read permission. LogScreenPage owns C++ navigation, row shaping,
-scrolling, source lifetime and preflight. Its title binds SessionComputer.name
+selected logs.read permission. The [Lua view](../content/logs.md#remote-computer-logs)
+chooses navigation, row layout and scrolling. LogScreenPage checks source
+lifetime and preflights publication. Its title binds SessionComputer.name
 for direct initialized/record-computer entries; company administration uses the
 company title recovered below. Native LogScreen stores its own title rather than
 deriving it from the bank. Calendar.short and remote.logs.* own the text.
@@ -1080,11 +1081,10 @@ is established by these checks.
 
 ## Ownership, diagnostics and standalone limits
 
-The standalone mapping must keep log values/storage and checked publication in
-C++, matching/recovery, game work and scheduling in selected Lua rules, and
-Logs/tool controls and catalog formatting in C++. No rule IDs, host signatures
-or rule APIs are defined by this recovery alone. Computer/account persistence
-proves the two owners; the standalone wire mapping is defined separately above.
+The [standalone contract](../content/logs.md#live-log-tools) defines the
+selected rules and checked publication boundary. Computer and account
+persistence establish the two owners. The standalone wire mapping is defined
+separately above.
 
 Diagnostics observe the actual selected candidate and accepted publication.
 They never call TraceLog again, emit raw log contents or infer successful

@@ -193,6 +193,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [account overviews](banking.md#account-overview),
 [account registration](authentication.md#account-registration-view),
 [stock quotes](authentication.md#stock-market-quotes),
+[computer Logs and statements](logs.md#remote-computer-logs),
 [transfers and loans](financial-world.md#customer-transfer-controls),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
 [remote computer menus](authentication.md#remote-computer-menus),
@@ -260,6 +261,7 @@ strings omit the binding or tooltip.
 | `surface(id, x, y, w, h, action, tip)` | Forms with a native drawing callback require exactly one static surface. Use a positive rectangle inside the canvas. It receives normal pointer events and clips the callback at its place in draw order. Slides are invalid. Drawing needs no per-frame Lua call. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
+| `blend_image()` | Draw the preceding image using its alpha channel. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
@@ -314,6 +316,21 @@ arguments also accept qualified catalog keys. Use `host.display(ref, ms)`
 once to replace a document and scroll to the top, with zero for immediate
 display or up to 60,000 ms for reveal. Omit it to retain the open document,
 scroll position and reveal. Layout errors or a failed script discard the batch.
+
+### Sparse lists
+
+[Logs](logs.md#remote-computer-logs) uses fixed row controls. Declare the list,
+tooltip and scrollbar on entry. Call `host.show_scrollbar()` on each composition
+that needs the bar. A visible bar keeps its identity and drag across updates.
+No document or detail panel is required.
+
+After `host.range`, emit a `host.band(slot, framed, start, end, border)` for
+each slot in range. Colors are 24-bit RGB integers. Add clipped cells with
+`host.line(text, x, 0, width, height, opacity)` relative to that row.
+The control caption joins cells in submission order. A band without cells
+and slots beyond the last row clear to the background and remain clickable.
+The host checks model indices against the window before resolving slots.
+It draws the candidate before publishing a related session change.
 
 ### Table views
 

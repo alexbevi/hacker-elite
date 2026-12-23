@@ -217,7 +217,8 @@ also opens this controller with its native Log Screen subtitle and returns to
 administration. Bank administration remains separate. [Customer statements](authentication.md#customer-bank-pages)
 reuse this controller with their own account binding and selected permission.
 
-The page owns fifteen stable rows in reverse physical order. Visible first/last
+The [remote-logs view](../../packs/hacker-elite/src/ui/screens/remote_logs.lua)
+lays out fifteen stable rows in reverse physical order. Visible first/last
 slots bound the scrollbar span; interior holes remain blank, while original-only
 leading/trailing slots do not extend it. Native geometry, parity gradients and
 short-date/action formats are retained. Appends preserve the old base and scroll
@@ -228,6 +229,32 @@ view. Entering a [File Server without an entry page](authentication.md#saved-lan
 on the same LAN keeps the prepared computer Logs rows visible after access is
 revoked. Scheduled changes still publish to SessionState and refresh the retained
 view.
+
+`hacker-elite:remote-logs` uses a [sparse list](runtime.md#sparse-lists).
+The [adapter](../../src/app/log_screen_page.cpp) supplies the common list
+arguments followed by `site, name, last, previous, base, offset, scroll`.
+
+- Site is `computer`, `statement`, `internic`, `uplink`, `lan-main` or
+  `lan-log`. The name comes from the captured computer or bank. Lua chooses
+  the titles, images, row colors, date format and error keys.
+- Count is the physical span. Last is the last visible physical index or −1.
+  Previous is the prior count or −1 on entry. Base is the physical index at
+  the top, independent of the zero-based scrollbar offset. Scroll is the
+  requested new offset or −1 on a refresh. Call `host.anchor(base)` once.
+  A one-based slot maps to `base - slot + 1` for both reading and targeting.
+- Use `host.selected(index)` to test presence. Occupied rows expose
+  `host.number(index, "date")` and `host.cell(index, "description")`.
+  The [action formatter](../../src/ui/access_log_rows.cpp) also serves Console.
+  The view receives no original entries, suspicion flags, owner or data3.
+- On entry, use `host.feedback(reason, titleKey, bodyKey)` for `denied` and
+  `unsupported`. `handle(state, action, canClose, index, count, current)`
+  accepts a row slot or requested scroll offset. Issue `target`, `scroll` or
+  `close` with an empty argument. The session checks the captured bank, grant
+  and Proxy permission before attaching a selected tool. Retained LAN pages
+  can outlive the current grant.
+- F5 preserves both base and offset. A candidate that changes either or fails
+  to render leaves the previous page active. Reload never runs a target
+  command or advances tool work. See the [replacement fixture](../../tests/fixtures/view-packs/logbook/src/ui/screens/logbook.lua).
 
 remote.logs.* owns headings, tooltips, title/subtitle and action templates;
 calendar.short owns dates. Type -1 renders a deleted marker. Types 2..5 describe

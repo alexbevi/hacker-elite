@@ -44,6 +44,7 @@ struct Fixture {
             args.insert(args.end(), {"--pack", path(root / name)});
         if (name == "default" && !restart)
             args.insert(args.end(), {"--pack", path(root / "balance"), "--pack", path(root / "remit"), "--dev-pack", path(base)});
+        if (name == "current") args.insert(args.end(), {"--dev-pack", path(base)});
         if (name == "deny")
             args.insert(args.end(), {"--pack", path(root / "teller"), "--dev-pack", path(base)});
         if (std::getenv("HE_BANK_TRACE"))
@@ -393,6 +394,12 @@ void statement(Tour &t, const std::string &name) {
                 !t.desktop.buttons().get("bank_option1") && f.record() == before,
             "Statement used a computer-log source/title or changed canonical facts");
     auto expected = before;
+    if (name == "current") {
+        const auto original = t.button("logscreen_log 0");
+        t.key(SDLK_F5);
+        require(!t.desktop.buttons().contains(original) && f.record() == before && f.session.remotePrincipal(),
+                "Statement reload retained old controls or changed the account or grant");
+    }
     const auto row = t.button("logscreen_log 0");
     if (name == "current") {
         require(row->caption.ends_with("From unknown : Saved purchase é") &&

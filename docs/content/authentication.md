@@ -335,8 +335,7 @@ and Done/0. Computer Logs uses the ordinary selected ReadLogs and scoped Log
 Deleter mechanisms. Close/Escape returns to administration without authentication
 or score changes. Done returns to the public bank menu. View All Accounts
 requires the separate bank Records permission described below.
-Current-account statement recipes remain immutable and
-are independent of this computer log bank.
+Current-account statements use a separate log bank.
 
 The [synthetic default/custom journey](../../tests/bank_administration.py) uses
 normal installed tools, memory-row targeting, live password/voice/cypher pages,
@@ -402,18 +401,17 @@ The query requires the current full principal and connection/credential scope,
 with no fallback to Finance's account or a remembered password.
 
 RemoteBankStatement owns the exact bank/account reference, raw company name and
-a variant of `AccessLogBank` or `std::vector<SessionAccountLog>`. Owned accounts return
-complete sparse visible/original pairs, including original-only slots and null
-versus allocated-empty data values. The current-account tag copies its existing
-immutable purchase-log recipes instead of creating another raw log bank or
-formatting catalog text in the game layer. A prepared empty statement returns an
-empty value; unavailable financial data or authority returns no snapshot.
+a variant of `AccessLogBank` or `SessionAccountLogBank`. Both preserve sparse
+visible/original pairs, original-only slots and null versus allocated-empty
+fields. The current account can hold both raw receipts and catalog recipes.
+A prepared empty bank returns an empty value. Unavailable financial data or
+authority returns no snapshot.
 
 Snapshots are observations, not access grants or editing targets. Controllers
 must retain their own page/access lifetime and requery for later observations.
 Queries consume no RNG and change no account, log, route, Finance selection or
 saved file. Permission errors retire authority and propagate a sanitized failure.
-Body 25 is unchanged. Log-task targeting remains unimplemented.
+[Tool targeting](logs.md#live-log-tools) requires a separate checked operation.
 [Native binding](../evidence/financial-missions.md#account-statement-binding-and-presentation)
 and the [access check](../../tests/financial_access.py) cover this boundary.
 
@@ -464,14 +462,11 @@ owner names projected by Records. Later Finance selection preserves the scope
 and any open page's resolved reference. Unknown legacy financial histories keep
 the explicit current-account overview adapter.
 
-View Statement opens the shared C++ LogScreenPage with a captured canonical
-account reference. It retains the same fifteen physical rows, sparse raw values,
-scroll behavior and catalog descriptions as the [computer view](logs.md#remote-computer-logs).
-Current-account vectors stay as SessionAccountLog recipes; only visible rows
-format the selected catalog recipe as data1 before applying the generic From
-description. No raw bank or original copy is fabricated for that immutable subset.
-`remote.logs.statement.subtitle` owns Account Statement; the title is the raw
-canonical bank company. Transfer rows never display data3 receiver names.
+View Statement opens the [shared Logs view](logs.md#remote-computer-logs)
+with the captured account reference, canonical bank company and
+`remote.logs.statement.subtitle`. Visible catalog recipes resolve to the
+description used by the From template. Transfer rows omit data3 receiver names.
+Browsing and F5 preserve the account and its log bank.
 
 Close/Escape returns to the same authenticated customer menu. Updates requery the
 captured bank/account under live authority, and compound world changes preflight
@@ -479,7 +474,6 @@ their new rows before publication. Failed entry keeps the source menu and world;
 retired callbacks cannot act after a connection/grant changes. The Finance
 shortcut supplies canonical authority only through the checked dial completion
 above; its legacy overview adapter does not supply statement access.
-Log-task targeting and current-account editing remain unavailable.
 
 Known financial worlds restore disconnected without grants or tasks. Reauthentication
 and inspection do not rewrite profiles or regenerate saved financial facts.

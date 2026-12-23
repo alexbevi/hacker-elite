@@ -423,20 +423,18 @@ or establish physical-input, audio or full native gameplay parity.
 
 ### Read-only statement presentation
 
-LogScreenPage shares its fifteen-row native layout, span/scroll logic and action
-formatter between computer logs and customer statements. A BankStatement source
+The [Logs view](../content/logs.md#remote-computer-logs) shares its fifteen-row
+layout and scrolling between computer logs and statements. A BankStatement source
 captures the exact FinancialAccountReference. Live reads must retain that reference,
 connection, epoch and full principal. Close/Escape returns to the authenticated
 customer menu on the same bank. Menu and row preparation precede source retirement;
 a failed statement entry keeps the prior menu, authority and world.
 
-Owned accounts supply sparse AccessLogBank values. Current accounts retain their
-existing SessionAccountLog vectors; only visible rows resolve the producer's
-catalog recipe as data1 before applying the shared From wrapper. No raw bank or
-original is invented for current recipes. Transfer rows preserve raw amounts,
-use the bounded counterpart tokens and omit data3 receiver names. The subtitle
-is org.hackerelite.base:remote.logs.statement.subtitle; company titles come from
-the canonical bank, independently of the connected computer's name.
+The [statement adapter](../content/authentication.md#customer-bank-statement-authority)
+preserves raw values and resolves visible catalog recipes as data1 for the From
+wrapper. Transfer rows preserve raw amounts, use the bounded counterpart tokens
+and omit data3 receiver names. Company titles come from the canonical bank,
+independently of the connected computer's name.
 
 Descriptions use a single clipped line. Native LogDraw passes the complete
 description to GciDrawText at x+100/y+10 inside the 400x14 row scissor.
@@ -452,11 +450,9 @@ rollback and same-bank return. Default/custom fresh processes preserve complete
 facts apart from their checked computer access-log appends and do not rewrite
 profile files. Local macOS retail-asset runs use fixed synthetic rule resources
 and inspect both raw and current statement captures. They verify asset integration,
-not native executable, physical-input or full gameplay parity. Shared log-tool
-targeting now uses selected Proxy admission and typed financial references/physical
-slots. The task contract checks owned-bank deletion, retained originals, foreign
-targets and current-account refusal without money/credential/RNG changes. Current
-recipes remain immutable. [Shared tool contract](../content/logs.md#live-log-tools).
+not native executable, physical-input or full gameplay parity. The
+[shared tool contract](../content/logs.md#live-log-tools) covers Proxy admission,
+physical targeting and edits to account logs.
 
 ## Ordinary financial generation
 
@@ -1247,7 +1243,7 @@ paid generated-trace gameplay acceptance remains planned:
 | --- | --- |
 | Shared log storage | Financial accounts and optional computer logs share AccessLog/AccessLogPair/AccessLogBank values. Body 25 adds optional computer logs; bodies 1..24 retain unknown computer logs without preparation. Financial nested JSON and the current SessionAccount log owner are unchanged. Sparse visible/original values remain independent through record/storage round trips. No automatic writes or statement operation is enabled by this storage boundary. |
 | Selected authentication and C++ authority | Authentication v9 adds bank.statement.read / RemoteOperation::ReadBankStatement. Lua owns the default threshold. GameSession::remoteBankStatement shares the account reader's canonical lookup under current full-principal/connection/credential scope and returns owned raw log pairs or current purchase-log recipes. Missing authority/data differs from a prepared empty bank. Snapshots supply no later editing authority. |
-| C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Same-bank close and scoped Proxy-gated typed task targeting are implemented; current recipes remain read-only. No Lua presentation behavior is added. |
+| [Logs and statements](../content/logs.md#remote-computer-logs) | Lua composes physical rows and navigation. The session scopes tool targeting to the authenticated computer or account. |
 | Selected bank.transfer rule | bank-transfer-v1 selects amount/funds/refusal decisions for NPC requests. C++ resolves canonical actor/account facts and prepares atomic wrapping balances and paired raw logs without a second funds policy. Current-account raw writes and Player-account transfer/theft paths remain unsupported. Candidate publication belongs to the caller; no offer subtype or player UI is enabled here. |
 | missions.financial-query and missions.board | Body 26 retains captured receiver names with the proven 63-byte bound. Board v5 authors them; query v2 uses ASCII-insensitive matching and requires source facts before matching. Mail v8 owns retry/common rewards. |
 | missions.generate | Generation v9 retains selection, extended amount truncation, pre-credit and unchecked ordinary refusal. The selected NPC settlement candidate, captured name, offer and RNG publish together. Primary Player attempts use the separate admission parent; complete type-7 consequences remain gated. |
