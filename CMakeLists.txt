@@ -1082,6 +1082,10 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(recurring-interest-contract PROPERTIES TIMEOUT 2100
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME editable-pack-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/editable_pack.py"
+        "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(editable-pack-contract PROPERTIES TIMEOUT 240
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME membership-fee-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/membership_fee.py"
         "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(membership-fee-contract PROPERTIES TIMEOUT 240

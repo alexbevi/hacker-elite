@@ -22,8 +22,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Start by proving that a source pack edit reaches play with the same
-  executable. The current [ownership contract](script-boundary.md) still applies
+  loop. Next, [prepare the pack rename](ENGINE_PLAN.md#pack-rename-and-save-compatibility).
+  The current [ownership contract](script-boundary.md) still applies
   until the corresponding migration slice lands.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)

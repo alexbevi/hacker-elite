@@ -12,28 +12,12 @@ new migration plan. The old screen-specific host functions stay retired.
 
 ## Start with the edit loop
 
-**Next slice.** Run the same executable against an editable source pack.
-[Normal launch](../src/app/default_launch.cpp) discovers the
-staged base pack. The development path already accepts a base directory through
-[`--login`](../src/app/main.cpp). [Additional packs](../src/app/catalog_login_options.cpp)
-use `--pack`. Use disposable profile, retirement and preference directories.
+Use the [source pack check](TESTING.md#edit-a-source-pack-without-rebuilding)
+to measure the same saved action across a catalog edit and a gameplay edit.
+Reuse checkpoints for subsequent screens so iteration skips onboarding.
 
-1. Capture a reproducible synthetic checkpoint and input sequence. Use a
-   working copy of the base pack. Record its resolved path and the executable
-   digest. Compare a baseline, a caption edit and a rule edit from the same
-   starting state. The [interest fixture](../tests/recurring_interest.py)
-   already pairs translated notices with a [capped rule](../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json).
-   Relaunch for each change with no build, install or staging.
-2. Verify the observed caption and world change independently. Only the rule
-   edit should change gameplay identity. Check malformed source at activation,
-   with the provider and source location in the diagnostic and no save write.
-3. Make this a short repeatable development recipe using the existing launcher
-   and focused driver where possible. Measure edit to visible result, including
-   restore. Keep the executable digest fixed throughout. Reuse checkpoints for
-   subsequent screens so iteration does not require replaying onboarding.
-
-Relaunch is enough for the first proof. Once two screens share the interface,
-add an explicit development reload for presentation modules and catalogs.
+Once two screens share the interface, add an explicit development reload
+for presentation modules and catalogs.
 Resolve and prepare the complete replacement off to the side. Swap between
 dispatches, retire old callbacks and invalidate changed assets. Reject a failed
 reload visibly and keep the last accepted view. No duplicate cues or actions.
@@ -270,8 +254,7 @@ existing controllers. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| 1. Source pack | Complete the edit loop above. Compare each subsequent pack-only variation against its own fixed engine build. |
-| 1a. [Pack rename](#pack-rename-and-save-compatibility) | Prove short IDs, move the source tree, then switch the public ID and verify existing saves across restart. |
+| 1. [Pack rename](#pack-rename-and-save-compatibility) | Prove short IDs, move the source tree, then switch the public ID and verify existing saves across restart. |
 | 2. Lua source and tests | Move loan terms first. Prove the focused Lua case and full group detect a wrong rate. Add a second test file with the same runner binary and no build changes. |
 | 3. Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
 | 4. News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |

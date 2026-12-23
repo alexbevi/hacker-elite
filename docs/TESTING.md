@@ -105,6 +105,28 @@ with `python3 tools/check.py --list --json TEST_NAME`; all executable arguments
 are mapped to their build targets. New registered tests need an owning domain
 in TestLabels.cmake.
 
+## Edit a source pack without rebuilding
+
+Run `python3 tools/check.py editable-pack-contract` once to build the
+recurring-interest driver. Repeat the check directly with the same binary.
+
+```sh
+ctest --test-dir build/dev -V -R '^editable-pack-contract$'
+```
+
+The [driver](../tests/editable_pack.py) copies the source pack into a temporary
+directory and saves just before the first charge. Each fresh process restores
+the same checkpoint, dispatches the update and opens the notice in Desktop.
+The subject edit preserves the gameplay digest and loan of 3,050. The 17%
+rule changes the digest and loan to 3,042. A syntax error must identify the
+provider and source line without writing the profile. Timings include process
+startup, restore, dummy SDL presentation and exit. They exclude fixture setup
+and do not measure physical display latency.
+
+For interactive edits use `--login` with the editable pack **root** as the base
+directory and separate development profiles and preferences. Relaunch after
+each edit. Normal launch reads the staged pack, and `--pack` adds a provider.
+
 ## Played-save benchmark
 
 Use the opt-in command on local macOS with a quiescent profile and an explicit

@@ -336,6 +336,48 @@ std::unique_ptr<CatalogLoginData> services(const fs::path &root, const fs::path 
     return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
 }
 
+void editablePack(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base,
+                  const fs::path &font, bool seed) {
+    auto shared = services(root, icu, base, font);
+    Fixture fixture(*shared, {base}, root / "checkpoint", seed);
+    auto &state = *fixture.session->state();
+    if (seed) {
+        for (unsigned frame = 0; frame < framesPerMonth; ++frame) {
+            fixture.clock();
+            if (state.date > state.loanInterestNext.value()) {
+                fixture.save();
+                return;
+            }
+            fixture.world();
+        }
+        throw std::runtime_error("No interest boundary for the edit checkpoint");
+    }
+
+    const auto previous = state.messages.size();
+    fixture.world();
+    require(state.messages.size() == previous + 1 && state.messages.back().subject.behavior == loanInterestTarget,
+            "The restored update did not produce one interest notice");
+
+    shared->sessions.emplace(fixture.home);
+    Desktop desktop(renderer, *shared, *fixture.session, state, 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    click(desktop, renderer, "okbutton 0 0 127.0.0.1", 1);
+    desktop.update(1000);
+    click(desktop, renderer, "hud_message " + std::to_string(previous), 1001);
+    desktop.update(8001);
+    desktop.draw();
+    check(SDL_RenderPresent(&renderer));
+    require(!desktop.takeError() && !desktop.messages().visible(), "Could not present the interest notice");
+
+    const auto subject = caption(desktop, "email_subject");
+    const auto body = caption(desktop, "email_body box");
+    require(body.find(std::to_string(state.account.loan)) != std::string::npos, "Displayed loan differs from the account");
+    std::cout << nlohmann::json{{"gameplay", fixture.content->sha256()},
+                               {"loan", state.account.loan},
+                               {"original", subject.find("Interest charged") != std::string::npos},
+                               {"edited", subject.find("Monthly charge") != std::string::npos}} << '\n';
+}
+
 void seedMembershipWorld(SessionState &state) {
     Test::addFinancialWorld(state);
     Test::addActorWorld(state);
@@ -837,7 +879,9 @@ int main(int argc, char **argv) {
             const std::string_view mode(argv[5]);
             const std::string_view phase(argv[6]);
             require(phase == "live" || phase == "resume", "Invalid recurring mode");
-            if (mode == "--membership")
+            if (mode == "--editable-pack")
+                editablePack(*renderer, path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), phase == "live");
+            else if (mode == "--membership")
                 runMembership(*renderer, path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), phase == "resume");
             else if (mode == "--company-growth")
                 runCompanyGrowth(*renderer, path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), phase == "resume");

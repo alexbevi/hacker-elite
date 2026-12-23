@@ -341,6 +341,7 @@ label_test_domain(session
     game-date-probe)
 
 label_test_domain(scripts
+    editable-pack-contract
     behavior-selection
     behavior-lifecycle
     gameplay-pack-probe
