@@ -1,0 +1,194 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local relay = "10.20.30.40"
+local finish = "highsecurity_proceed"
+
+local function services_for(address)
+    local services = {
+        {name = "files", page = 4, label = "File Server", operation = "files.list", log = "Accessed fileserver"},
+        {name = "logs", page = 5, label = "Log Server", operation = "logs.read"},
+        {name = "console", page = 6, label = "Console", operation = "console.open", log = "Accessed console"},
+    }
+    for i, service in ipairs(services) do
+        local suffix = (i - 1) .. " " .. service.page .. " " .. address
+        service.row = "menuscreentext " .. suffix
+        service.icon = "menuscreenimage " .. suffix
+    end
+    return services
+end
+
+local function cases()
+    for _, name in ipairs({"files", "logs", "console", "limited", "retry", "disconnect", "reload"}) do
+        host.scenario(name, "en", "", "", name == "reload" and "shortcuts" or "", 12345, false)
+    end
+    return nil
+end
+
+local function click(id)
+    host.mouse(id, true)
+    host.mouse(id, false)
+end
+
+local function dial(level)
+    local address = host.mainframe(level)
+    host.lan_main_server(address)
+    host.set("speed", 1)
+    host.save()
+    host.reopen()
+    host.plan_route(relay, address)
+    click("worldmap_smallmap")
+    click("worldmap_connect")
+    for _ = 1, 50 do
+        if host.fact("lanNode") == 3 then break end
+        host.tick(110)
+    end
+    assert(host.destination() == address and host.fact("lanNode") == 3, host.diagnostic())
+    click("hud_lanview")
+    click("lansystem 7")
+    click("lansystem 15")
+    click("lan_connect")
+    assert(host.fact("lanNode") == 15, host.diagnostic())
+    click("lan_main_server_ok")
+    assert(host.exists(finish) and host.principal() == "", host.diagnostic())
+    return address
+end
+
+local function login(level, retry)
+    if retry then
+        local prior, before, epoch = host.control(finish), host.record(), host.fact("access")
+        host.reserve("menuscreen_subtitle")
+        click(finish)
+        assert(host.modal() and host.control(finish) == prior and host.principal() == "")
+        assert(host.record() == before and host.fact("access") == epoch)
+        host.dismiss()
+        host.release("menuscreen_subtitle")
+    end
+    click(finish)
+    assert(host.principal() == "Valid" and host.fact("security") == level, host.diagnostic())
+    assert(host.fact("highSecurityHacks") == 1 and not host.exists(finish))
+    assert(host.challenge_level(0) == 10 and host.challenge_level(1) == 10)
+    assert(host.caption("menuscreen_subtitle") == "Main Menu")
+end
+
+local function guest(connection, services)
+    assert(host.fact("lanNode") == 18 and host.fact("lanConnection") == connection)
+    assert(not host.has_identity())
+    for _, service in ipairs(services) do assert(not host.permitted(service.operation)) end
+end
+
+local function hop(connection, services)
+    local files, icon = services[1].row, services[1].icon
+    local row_id, icon_id = host.control(files), host.control(icon)
+    click("hud_lanview")
+    click("lansystem 18")
+    click("lan_connect")
+    click("lan_title")
+    guest(connection, services)
+    host.set("speed", 0)
+    host.tick(1200)
+    assert(host.control(files) == row_id and host.control(icon) == icon_id)
+    assert(host.bounds(files, "x") == 140 and host.bounds(icon, "x") == 100)
+    assert(host.ink(140, host.bounds(files, "y"), host.bounds(files, "w"), host.bounds(files, "h"), 180) > 0)
+end
+
+local function disabled(services, first)
+    local menu, before = host.control("menuscreen_subtitle"), host.record()
+    for i = first, #services do
+        local row = services[i].row
+        assert(host.bounds(row, "x") == 140)
+        click(row)
+        assert(host.control("menuscreen_subtitle") == menu and not host.modal())
+    end
+    assert(host.record() == before and host.diagnostic() == "")
+end
+
+local function visit(address, services, service, connection, shortcut)
+    local expected = host.log_snapshot(address)
+    if service.log then expected = host.with_log(relay, "PLAYER", 1, service.log) end
+    if shortcut then host.key("Space", false) else click(service.row) end
+    for _ = 1, 10 do host.tick(200) end
+    guest(connection, services)
+    assert(host.log_snapshot(address) == expected, service.name)
+    if service.name == "files" then
+        assert(host.caption("fileserverscreen_maintitle") == "Main Server")
+        click("fileserverscreen_click 3 " .. address)
+    elseif service.name == "logs" then
+        assert(host.caption("logscreen_maintitle") == "Log Server")
+        click("logscreen_close")
+    else
+        assert(host.caption("console_text 20") == "User 'Guest' logged on")
+        click("console_typehere")
+        host.text_input("exit")
+        host.key("Return", false)
+        for _ = 1, 10 do host.tick(1001) end
+    end
+    host.tick(1200)
+    assert(not host.exists("fileserverscreen_maintitle") and not host.exists("logscreen_close"))
+    assert(not host.exists("console_typehere") and host.caption("menuscreen_subtitle") == "Main Menu")
+    disabled(services, 1)
+    guest(connection, services)
+end
+
+local function replace(files)
+    local original = host.control(files)
+    host.manifest("routing")
+    host.key("F5", false)
+    local accepted = host.control(files)
+    assert(accepted ~= original)
+    host.manifest("invalid")
+    host.key("F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), "Rejected layout"))
+    assert(host.control(files) == accepted and not host.exists("partial"))
+    host.dismiss()
+    host.manifest("original")
+end
+
+local function run(name)
+    local level = name == "limited" and 2 or 1
+    local address = dial(level)
+    local connection = host.fact("lanConnection")
+    local disk = host.disk()
+    login(level, name == "retry")
+    local services = services_for(address)
+    local selected = services[1]
+    for i, service in ipairs(services) do
+        assert(host.caption(service.row) == service.label)
+        assert(host.permitted(service.operation) == (i == 1 or level == 1))
+        if name == service.name then selected = service end
+    end
+    if name == "files" then
+        assert(host.bounds(selected.row, "x") < 140 and host.bounds(selected.icon, "x") < 100)
+    else
+        host.tick(1200)
+        if name == "logs" then host.capture("lan-entry-granted") end
+    end
+    if name == "reload" then replace(selected.row) end
+    hop(connection, services)
+    if name == "reload" then
+        local retained = host.control(selected.row)
+        host.key("F5", false)
+        assert(host.modal() and host.contains(host.diagnostic(), "stale view"))
+        assert(host.control(selected.row) == retained)
+        host.dismiss()
+    end
+    if name == "limited" then disabled(services, 2) end
+    if name == "disconnect" then
+        click("worldmap_connect")
+        host.tick(1200)
+        assert(host.fact("lanConnection") == 0 and not host.exists(selected.row))
+    else
+        if name == "files" then host.capture("lan-entry-retained") end
+        visit(address, services, selected, connection, name == "reload")
+        if name == "files" then host.capture("lan-entry-guest") end
+        if name == "reload" then
+            local prior = host.control(selected.row)
+            host.key("F5", false)
+            assert(host.control(selected.row) ~= prior)
+            host.tick(1200)
+            disabled(services, 1)
+        end
+    end
+    assert(host.disk() == disk)
+    return nil
+end
+
+return {cases = cases, run = run}

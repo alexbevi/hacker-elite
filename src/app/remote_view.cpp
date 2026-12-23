@@ -36,7 +36,12 @@ struct RemoteView::State final : RemotePanels {
     std::unique_ptr<RemoteRows> rows;
     TutorialRemotePage observation = TutorialRemotePage::Other;
     std::vector<std::string> route;
-    RemotePrincipal principal;
+    std::optional<RemotePrincipal> principal;
+    struct LanMenu {
+        std::uint32_t owner;
+        std::uint64_t connection;
+    };
+    std::optional<LanMenu> lan;
     AgentRegistration registration;
     std::uint64_t revision, access, generation = 0, serial = 0;
     std::uint32_t now;
@@ -68,13 +73,17 @@ struct RemoteView::State final : RemotePanels {
             parent = RemoteMenu::Main;
         }
         const auto *active = login ? &login->principal() : game.remotePrincipal();
-        if (!active) throw std::logic_error("Remote access was cancelled");
-        principal = *active;
+        if (active) principal = *active;
+        if (const auto *node = game.lanMainServerPage(); !operation && node)
+            lan = LanMenu{node->id, game.lanConnectionEpoch().value()};
+        if (!principal && !retained())
+            throw std::logic_error("Remote access was cancelled");
         route = state->route;
         registration = state->profile.registration;
         const bool wantsSnapshot = !view.snapshot.empty();
         if (previous) {
-            if (previous->session != session || previous->destination != destination || !previous->scope())
+            if (previous->session != session || previous->destination != destination ||
+                previous->principal != principal || !previous->scope())
                 throw std::logic_error("Cannot reload a stale view");
             if (previous->snapshot.has_value() != wantsSnapshot)
                 throw std::runtime_error("Cannot change a snapshot during reload");
@@ -107,13 +116,25 @@ struct RemoteView::State final : RemotePanels {
     }
     WorldRows *world() const { return rows ? rows->world() : nullptr; }
 
+    bool enabled(RemoteOperation operation) const {
+        const auto found = permissions.find(operation);
+        return found != permissions.end() && found->second;
+    }
+    bool retained() const {
+        return lan && session->retainsLanPage(lan->owner) && !session->remoteIdentity();
+    }
     bool scope() const {
         const auto *state = session->state();
+        if (!state || !state->bootComplete || !state->connected || (rows && !rows->available()) ||
+            session->revision() != revision || state->route != route || state->profile.registration != registration)
+            return false;
+        if (lan) {
+            const auto *node = session->lanMainServerPage();
+            if (!node || node->id != lan->owner || session->lanConnectionEpoch() != lan->connection) return false;
+            if (retained()) return true;
+        }
         const auto *active = session->remotePrincipal();
-        return state && state->bootComplete && state->connected && (!rows || rows->available()) &&
-               session->revision() == revision &&
-               session->remoteAccessEpoch() == access && state->route == route &&
-               state->profile.registration == registration && active && *active == principal;
+        return session->remoteAccessEpoch() == access && active && *active == principal;
     }
     bool current() const {
         return scope() && frame && std::ranges::all_of(frame->registrations(), [&](const auto &b) {
@@ -211,7 +232,10 @@ struct RemoteView::State final : RemotePanels {
                        remoteTitleArgument(*menuSite, world, route.back()), std::int64_t(count)};
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [&](auto args) {
             const auto op = remoteOperation(std::get<std::string>(args[0]));
-            if (!op || (*op == RemoteOperation::ReadCampaignVersions && !count)) return false;
+            if (!principal || !op || (*op == RemoteOperation::ReadCampaignVersions && !count)) return false;
+            if (lan && *op != RemoteOperation::ListFiles && *op != RemoteOperation::ReadLogs &&
+                *op != RemoteOperation::OpenConsole)
+                return false;
             if (operatorMenu && !admin && (*op == RemoteOperation::ReadLogs || *op == RemoteOperation::OpenConsole))
                 return false;
             auto [item, fresh] = allowed.try_emplace(*op);
@@ -295,7 +319,7 @@ struct RemoteView::State final : RemotePanels {
                     returning = true;
                 } else if (std::holds_alternative<RemoteMenu>(destination)) {
                     const auto op = remoteOperation(command->argument);
-                    if (command->name != "select" || !op || !permissions.contains(*op) || !permissions.at(*op))
+                    if (command->name != "select" || !op || !enabled(*op))
                         throw std::runtime_error("Unavailable menu operation");
                     selection = op;
                 } else if (failed || (error && command->name == "purchase")) {
@@ -330,6 +354,9 @@ std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu)
     case RemoteComputerKind::StockMarket: return main ? "stock-market.menu" : "stock-market.admin";
     case RemoteComputerKind::TestMachine:
         if (main) return "test.menu";
+        break;
+    case RemoteComputerKind::LanMainServer:
+        if (main) return "lan-main-server.menu";
         break;
     case RemoteComputerKind::Mainframe:
         if (main) return "mainframe.menu";
@@ -447,6 +474,11 @@ const RemoteRoute &RemoteView::destination() const { return _state->destination;
 std::optional<RemoteOperation> RemoteView::takeSelection() {
     auto selection = std::exchange(_state->selection, {});
     return selection && _state->interactive() ? selection : std::nullopt;
+}
+std::optional<RetainedLanMenuChoice> RemoteView::retainedChoice(RemoteOperation operation) const {
+    const auto &s = *_state;
+    if (!s.retained() || !s.interactive() || !s.enabled(operation)) return {};
+    return RetainedLanMenuChoice(*s.session, operation, s.lan->owner, s.lan->connection);
 }
 TutorialRemotePage RemoteView::observation() const { return _state->observation; }
 bool RemoteView::stopsOnError() const { return _state->rows && _state->rows->stopsOnError(); }

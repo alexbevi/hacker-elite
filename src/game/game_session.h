@@ -47,11 +47,11 @@
 namespace HackerElite {
 class GatewayDefinitions;
 class GameSession;
-class RemoteComputerPage;
+class RemoteView;
 struct CompanyWorldSource;
 class RetainedLanMenuChoice {
     friend class GameSession;
-    friend class RemoteComputerPage;
+    friend class RemoteView;
 
     RetainedLanMenuChoice(const GameSession &session, RemoteOperation operation, std::uint32_t owner,
                           std::uint64_t connection);

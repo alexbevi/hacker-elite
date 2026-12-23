@@ -881,7 +881,7 @@ void Desktop::requireRemoteComputer(FailureRoute &failure) {
     failure = FailureRoute::Desktop;
     if (!computer() || !_session->state()->connected ||
         (destination() != Destination::InternalServices && destination() != Destination::CompanyInternal &&
-         destination() != Destination::FileServer && destination() != Destination::Mainframe && !_session->lanMainServerPage() &&
+         destination() != Destination::FileServer && destination() != Destination::Mainframe &&
          destination() != Destination::TestMachine && destination() != Destination::Academic && destination() != Destination::SocialSecurity &&
          destination() != Destination::Criminal && destination() != Destination::BankPublic && destination() != Destination::StockMarket))
         throw std::runtime_error("Remote page requires its current connection");
@@ -904,19 +904,12 @@ void Desktop::handleAction(const AgentRegistration &credentials, FailureRoute &f
     prepareRemoteLogin(credentials);
 }
 void Desktop::handleAction(RemoteOperation operation, FailureRoute &failure) {
-    if (const auto *view = _remotePage.get<RemoteView>()) {
-        failure = FailureRoute::Desktop;
-        const auto *menu = std::get_if<RemoteMenu>(&view->destination());
-        if (!menu) throw std::runtime_error("Invalid remote page request");
-        prepareRemoteOperation(operation, *menu);
-        return;
-    }
-    requireRemoteComputer(failure);
-    auto *page = computer();
-    if (page->isUserId())
-        throw std::runtime_error("Invalid remote page request");
-    const auto choice = page->retainedChoice(operation);
-    prepareRemoteOperation(operation, RemoteMenu::Main, choice ? &*choice : nullptr);
+    failure = FailureRoute::Desktop;
+    const auto *view = _remotePage.get<RemoteView>();
+    const auto *menu = view ? std::get_if<RemoteMenu>(&view->destination()) : nullptr;
+    if (!menu) throw std::runtime_error("Invalid remote page request");
+    const auto choice = view->retainedChoice(operation);
+    prepareRemoteOperation(operation, *menu, choice ? &*choice : nullptr);
 }
 void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     auto *menu = computer();
@@ -1096,16 +1089,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         installComputerMenu(RemoteMenu::Administration);
         return;
     }
-    if (_session->remotePrincipal()) {
-        installComputerMenu();
-        return;
-    }
-    std::optional<LanMenuAccess> menuAccess;
-    if (const auto *node = _session->lanMainServerPage();
-        node && _session->retainsLanPage(node->id) && (action == Files || action == Logs || action == Console)) {
-        menuAccess.emplace();
-    }
-    installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(menuAccess));
+    installComputerMenu();
 }
 void Desktop::handleAction(const FinancialAccountReference &account, FailureRoute &) {
     const auto &current = _session->state()->account;
@@ -1731,7 +1715,7 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         return;
     }
     if (const auto entry = computerLanding(connection.destination)) {
-        installComputer(now, *entry, {}, PreparedConnection{connection});
+        installComputer(now, *entry, &connection);
         return;
     }
     switch (connection.destination) {
@@ -2069,42 +2053,19 @@ void Desktop::MenuLogin::commit(GameSession &session) const {
 void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
     if (!kind) throw std::logic_error("Missing remote computer");
-    if (*kind != RemoteComputerKind::LanMainServer) {
-        const auto route = RemoteView::menuRoute(*kind, menu);
-        installRemoteView({.destination = menu, .login = login, .branch = {route, {}}});
-        return;
-    }
-
-    const auto *grant = login.grant();
-    const auto *principal = grant ? &grant->principal() : _session->remotePrincipal();
-    if (!principal) throw std::logic_error("Remote menu requires its current authenticated computer");
-    if (menu != RemoteMenu::Main) throw std::logic_error("Missing administrator menu route");
-    LanMenuAccess access{*principal, {}};
-    for (const auto operation : {RemoteOperation::ListFiles, RemoteOperation::ReadLogs, RemoteOperation::OpenConsole}) {
-        if (grant ? _session->permitsRemote(*grant, operation) : _session->permitsRemote(operation))
-            access.permitted.push_back(operation);
-    }
-    installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(access), login);
+    const auto route = RemoteView::menuRoute(*kind, menu);
+    installRemoteView({.destination = menu, .login = login, .branch = {route, {}}});
 }
-void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry,
-                              std::optional<LanMenuAccess> access, ComputerTransition transition) {
+void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry, Connection *connection) {
     prepareNavigationPublication();
-    const auto *connect = std::get_if<PreparedConnection>(&transition);
-    auto *connection = connect ? &connect->connection : nullptr;
-    const auto *login = std::get_if<MenuLogin>(&transition);
-
     auto *menu = computer();
     auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool fromWelcome = menu && menu->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
     const bool fromPublicLogin = service && !service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
         (service->kind() == PublicServiceKind::Bank || service->kind() == PublicServiceKind::StockMarket);
-    const bool fromRemoteChild = _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() ||
-                                 _remotePage.get<ConsolePage>();
-    const bool fromLogin = menu && menu->isUserId() && login && login->grant() && access;
-    if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin &&
-                    !fromRemoteChild && !fromLogin))
-        throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
+    if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin))
+        throw std::logic_error("Remote login requires a connection, welcome page or challenge");
     auto removed=_remotePage.registrations();
     // High-security transactions still validate the original source registrations.
     if (highSecurity) removed.clear();
@@ -2114,22 +2075,15 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    const auto *snapshot = _session->state();
-    if (connection)
-        snapshot = &connection->candidate;
-    else if (const auto *finish = std::get_if<PendingHighSecurityChange>(&login->source))
-        snapshot = &finish->change.state();
-
-    const auto &views = _viewSources[RemoteComputerPage::targetFor(entry, access.has_value())];
+    const auto *snapshot = connection ? &connection->candidate : _session->state();
+    const auto &views = _viewSources[RemoteComputerPage::targetFor(entry)];
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, access, entry, views.get());
+                                                     *snapshot, now, entry, views.get());
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
-    } else {
-        login->commit(*_session);
     }
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
@@ -3308,8 +3262,6 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
         request(OpenUserId{}, now);
     if (auto credentials = _remotePage.take(&RemoteComputerPage::takeCredentials))
         request(std::move(*credentials), now);
-    if (auto operation = _remotePage.take(&RemoteComputerPage::takeRequest))
-        request(*operation, now);
     if (const auto action = _remotePage.take(&HighSecurityPage::takeRequest))
         request(*action, now);
 }
@@ -3554,7 +3506,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             request(GatewayAction::Continue, now);
         return;
     }
-    if (auto *menu = computer(); menu && (menu->isUserId() || menu->isWelcome()) && enter && !_messages.visible()) {
+    if (auto *menu = computer(); menu && enter && !_messages.visible()) {
         menu->event(event,now); consume(now); serviceErrors(now); return;
     }
     if (auto *service = publicService(); service && (service->isWelcome() || service->isTopic()) && enter && !_messages.visible()) {
@@ -3831,9 +3783,9 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
     if (reopenSignIn) {
         replace([&] {
             constexpr auto entry = RemoteComputerPage::Entry::UserId;
-            const auto target = RemoteComputerPage::targetFor(entry, false);
+            const auto target = RemoteComputerPage::targetFor(entry);
             return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
-                                                         _now, std::nullopt, entry, _viewSources[target].get());
+                                                         _now, entry, _viewSources[target].get());
         });
         return;
     }
@@ -4092,12 +4044,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                                   : TutorialPane::None;
     auto page = TutorialRemotePage::None;
     if (menu) {
-        if (menu->isWelcome())
-            page = TutorialRemotePage::Welcome;
-        else if (menu->isUserId())
-            page = TutorialRemotePage::UserId;
-        else
-            page = TutorialRemotePage::MainMenu;
+        page = menu->isWelcome() ? TutorialRemotePage::Welcome : TutorialRemotePage::UserId;
     } else if (_remotePage.get<FileServerPage>()) {
         page = TutorialRemotePage::FileServer;
     } else if (const auto *view = _remotePage.get<RemoteView>()) {

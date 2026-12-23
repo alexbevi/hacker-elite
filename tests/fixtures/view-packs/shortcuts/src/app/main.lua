@@ -5,6 +5,7 @@ local menus = {
     ["test.menu"] = {view = "hacker-elite:remote-menu", space = "files"},
     ["criminal.menu"] = {view = "hacker-elite:remote-menu", space = "records"},
     ["mainframe.menu"] = {view = "hacker-elite:remote-menu", space = "files"},
+    ["lan-main-server.menu"] = {view = "hacker-elite:remote-menu", space = "files"},
     ["academic.menu"] = {view = "hacker-elite:remote-menu", space = "records"},
     ["social-security.menu"] = {view = "hacker-elite:remote-menu", space = "logs"},
     ["stock-market.menu"] = {view = "hacker-elite:remote-menu", space = "admin"},

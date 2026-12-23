@@ -43,6 +43,7 @@ local routes = {
     ["academic.menu"] = menu,
     ["criminal.menu"] = menu,
     ["mainframe.menu"] = menu,
+    ["lan-main-server.menu"] = menu,
     ["social-security.menu"] = menu,
     ["company.menu"] = menu,
     ["company.admin"] = menu,

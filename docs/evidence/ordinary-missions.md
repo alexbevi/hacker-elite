@@ -5299,7 +5299,7 @@ Standalone allows Close on retained Files and main-server Logs, then builds
 the original server's menu with disabled service rows and no authenticated
 principal. The LAN journeys check both returns, their unchanged node and
 connection, and Close on the dedicated log server. A retained menu finishes
-moving its registered rows and icons after the hop. `lan-main-server-contract`
+moving its registered rows and icons after the hop. `lan-menu-contract`
 enters a page-less node during that movement and checks the settled row,
 icon and rendered caption at Guest security. Already registered menu
 callbacks have a separate lifetime from new menu registration. Native menu
@@ -5361,13 +5361,14 @@ Delete All (`0x10004de30`) cleared the physical Files bank from ten
 entries to zero. The Console stayed open at Guest/10 on node 15.
 
 Standalone runs retained Console callbacks through the existing
-`org.hackerelite.base:world.console` behavior on the physical LAN. The
+`hacker-elite:world.console` behavior on the physical LAN. The
 Console queue and its UI deadlines belong to `ConsolePage`. A queued
 Exit rebuilds the main menu at Guest security. Desktop opens each enabled
 retained menu row against its owning node and current LAN connection, using
-the original permission mask and the current Guest identity. The LAN
-main-server journey checks all three entries, paired log writes for Files
-and Console, the Guest Console caption and the disabled replacement menu.
+the original permissions and the current Guest identity. The
+[Lua journeys](../../tests/lua/scenarios/lan_menu.lua) check all three entries,
+paired log writes for Files and Console, the Guest Console caption and the
+disabled replacement menu.
 
 ###### Targeting tools from retained Files and Logs
 

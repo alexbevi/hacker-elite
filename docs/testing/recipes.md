@@ -37,6 +37,12 @@ failed replacement and return from Files. The full test-machine-contract also
 runs the connection, log and tool cases in internal-services-contract.
 Use remote-logs-contract and console-page-contract for their child return paths.
 
+lan-menu-contract runs the [LAN main server journeys](../../tests/lua/scenarios/lan_menu.lua).
+Use `python3 tools/check.py lan-menu-contract --case files` for a node change
+during menu animation or `--case reload` for F5 before and after losing the grant.
+Use lan-main-server-contract for password and voice challenges, tool targeting,
+Console shutdown and restore.
+
 mainframe-menu-contract checks [mainframe menus](../../tests/lua/scenarios/mainframe_menu.lua)
 at security levels 1 through 4, including failed publication, stale input and
 return from Files, Logs and Console. Use

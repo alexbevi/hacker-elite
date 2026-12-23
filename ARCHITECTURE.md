@@ -38,9 +38,10 @@ registry. Both applications use the same bounded VM,
 starts in Frontend and owns its existing session format. Desktop consults
 the [game entry](docs/content/runtime.md#game-entry) for Internal Services,
 the shared [Security screen](docs/content/security.md#remote-security-view)
-and [signed-in menus](docs/content/authentication.md#remote-computer-menus)
-including the Stock Market and mainframes. Only the LAN main server still
-uses [RemoteComputerPage](src/app/remote_computer.cpp) for its menu.
+and [remote computer menus](docs/content/authentication.md#remote-computer-menus).
+[RemoteView](src/app/remote_view.cpp) checks the current grant or a retained
+LAN choice. [RemoteComputerPage](src/app/remote_computer.cpp) handles remote
+welcome and UserID forms.
 
 ## Runtime ownership
 

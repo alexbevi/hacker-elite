@@ -86,7 +86,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
         std::optional<SecurityChallengeKind> challenge() const noexcept override {
             const auto s = owner.lock();
-            if (s && (s->kind == RemoteComputerKind::Criminal || s->kind == RemoteComputerKind::Mainframe) && s->input && !s->access && !s->welcome)
+            if (s && (s->kind == RemoteComputerKind::Criminal || s->kind == RemoteComputerKind::Mainframe) && s->input && !s->welcome)
                 return SecurityChallengeKind::Password;
             return {};
         }
@@ -108,10 +108,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     const ContentSet &content;
     std::unique_ptr<ViewList> view;
     std::string page;
-    std::optional<std::uint64_t> lanConnection;
-    std::optional<std::uint32_t> lanOwner;
     std::string company;
-    std::optional<LanMenuAccess> access;
     struct LoginFields {
         std::string name, code, submit;
         int pace = 0;
@@ -126,37 +123,29 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::unique_ptr<LoginInput> input;
     std::unique_ptr<FieldCaptions> prefill;
     std::optional<AgentRegistration> credentials;
-    std::optional<RemoteOperation> request;
     std::optional<std::string> error;
     bool userIdRequest = false;
     std::optional<PasswordTarget> passwordTarget;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          const SessionState &snapshot, std::uint32_t time, std::optional<LanMenuAccess> menu, Entry entry,
+          const SessionState &snapshot, std::uint32_t time, Entry entry,
           const ContentSet *views)
         : shared(&s), session(&game), renderer(&r), buttons(&b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           route(snapshot.route), revision(game.revision()), now(time),
           kind(connectedRemoteComputerKind(game, snapshot).value_or(RemoteComputerKind::Uplink)),
           pageEntry(entry), welcome(entry == Entry::Welcome),
-          content(views ? *views : *s.content),
-          access(std::move(menu)) {
+          content(views ? *views : *s.content) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
-            ((kind == RemoteComputerKind::LanMainServer) != access.has_value()) ||
-            (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
+            kind == RemoteComputerKind::LanMainServer ||
+            (welcome && kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic &&
+             kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal))
             throw std::logic_error("Remote page requires its prepared connection and screen");
-        if (entry == Entry::UserId && !access) {
+        if (entry == Entry::UserId) {
             for (const auto &code : snapshot.codes)
                 if (!code.lanNode && code.address == route.back()) codes.push_back(code.value);
         }
         if (views && !game.usesGameplay(content))
             throw std::logic_error("Remote view does not match the current session");
-        if (access && !access->principal && !access->permitted.empty())
-            throw std::logic_error("An unauthenticated LAN menu cannot enable services");
-        if (const auto *owner = game.lanMainServerPage(); owner && kind == RemoteComputerKind::LanMainServer &&
-            access && access->principal) {
-            lanOwner = owner->id;
-            lanConnection = game.lanConnectionEpoch();
-        }
         company = remoteTitleArgument(kind, snapshot, route.back());
     }
     const auto &registrations() const {
@@ -165,35 +154,15 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     bool registered() const {
         return std::ranges::all_of(registrations(), [&](const auto &b) { return buttons->contains(b); });
     }
-    std::optional<RemoteOperation> allowedOperation(std::string_view key) const {
-        const auto found = std::ranges::find(access->permitted, key, remoteOperationName);
-        if (found == access->permitted.end()) return {};
-        return *found;
-    }
     bool current() const {
         const auto *state = session->state();
         return state && state->bootComplete && revision == session->revision() && state->connected &&
-               state->route == route &&
-               (kind != RemoteComputerKind::LanMainServer || session->lanMainServerPage());
-    }
-    bool presenting() const {
-        return started && !failed && registered() && current();
+               state->route == route;
     }
     bool live() const {
-        if (!presenting()) return false;
-        if (!access) return true;
-        const auto *principal = session->remotePrincipal();
-        return access->principal ? principal && *principal == *access->principal : !principal;
+        return started && !failed && registered() && current();
     }
-    bool retainedLanMenu() const {
-        return lanOwner && lanConnection && session->lanConnectionEpoch() == lanConnection &&
-            session->retainsLanPage(*lanOwner) && !session->remoteIdentity() && presenting();
-    }
-    bool canSelectMenu() const { return live() || retainedLanMenu(); }
-    bool canUpdatePresentation() const {
-        return kind == RemoteComputerKind::LanMainServer ? presenting() : live();
-    }
-    bool active() const noexcept override { return input && !access && !welcome && live(); }
+    bool active() const noexcept override { return input && !welcome && live(); }
     std::unique_ptr<PasswordPresentationCommit> prepare(std::optional<std::string_view> name,
                                                         std::optional<std::string_view> code) override {
         if (!active()) throw std::runtime_error("Password target form is no longer current");
@@ -221,16 +190,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             error = "Password targeting failed";
         }
     }
-    ViewList::Model menuModel() const {
-        ViewList::Model model{0, false, false, {}, {}};
-        model.extra = {remoteSiteName(kind), false, company, std::int64_t{0}};
-        model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
-            return allowedOperation(std::get<std::string>(args[0])).has_value();
-        }});
-        return model;
-    }
     bool viewAction(const std::string &action) {
-        if (!canSelectMenu() || controls.messages().visible() || userIdRequest || request) return false;
+        if (!live() || controls.messages().visible() || userIdRequest) return false;
         try {
             const std::array<ScriptValue, 3> args{page, action, session->state()->speed > 0};
             auto [next, command] = handleView(content, target(), args);
@@ -243,17 +204,15 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 loginAction(*command);
             else if (command->name == "continue" && command->argument.empty() && welcome)
                 userIdRequest = true;
-            else if (command->name == "select" && access) {
-                request = allowedOperation(command->argument);
-                if (!request) throw std::runtime_error("Unavailable menu operation");
-            } else throw std::runtime_error("Invalid remote view action");
+            else
+                throw std::runtime_error("Invalid remote view action");
         } catch (const std::exception &failure) {
             error = failure.what();
         }
         return true;
     }
     std::string_view target() const {
-        return targetFor(pageEntry, access.has_value());
+        return targetFor(pageEntry);
     }
     void showView() {
         page = content.invokeView(target(), "open", {}, {});
@@ -262,18 +221,17 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             std::string(target()), [weak = self](const std::string &action, int) {
                 if (const auto s = weak.lock()) s->viewAction(action);
             }, [weak = self](Button &button) {
-                if (const auto s = weak.lock(); s && s->canSelectMenu() && !s->controls.messages().visible())
+                if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
                     s->buttons->hover(s->buttons->get(button.id()), s->now);
             });
         auto model = viewModel();
         model.layout = ViewList::Layout::Form;
         view->compose(page, route.back(), model, now);
-        if (!access && !welcome) bindInput();
+        if (!welcome) bindInput();
     }
     ViewList::Model viewModel() {
         if (welcome) return {0, false, false, {}, {}, {}, {remoteSiteName(kind), company}};
-        if (!access) return loginModel(false);
-        return menuModel();
+        return loginModel(false);
     }
     ViewList::Model loginModel(bool denied) {
         using namespace ViewArguments;
@@ -343,17 +301,14 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             credentials = std::move(value);
     }
 };
-std::string_view RemoteComputerPage::targetFor(Entry entry, bool hasAccess) {
-    if (entry == Entry::UserId && !hasAccess) return "hacker-elite:remote-userid";
-    if (entry == Entry::Welcome) return "hacker-elite:remote-welcome";
-    return menuTarget;
+std::string_view RemoteComputerPage::targetFor(Entry entry) {
+    return entry == Entry::UserId ? "hacker-elite:remote-userid" : "hacker-elite:remote-welcome";
 }
 RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                        MessageBox &messages, GameSession &session, const SessionState &snapshot,
-                                       std::uint32_t now, std::optional<LanMenuAccess> access, Entry entry,
+                                       std::uint32_t now, Entry entry,
                                        const ContentSet *views)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, std::move(access),
-                                     entry, views)) {
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, entry, views)) {
     _state->self = _state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
@@ -365,7 +320,7 @@ RemoteComputerPage::~RemoteComputerPage() {
     _state->started = false;
 }
 void RemoteComputerPage::start() noexcept { _state->started = true; }
-bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
+bool RemoteComputerPage::isUserId() const { return !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }
 std::string_view RemoteComputerPage::viewTarget() const { return _state->target(); }
 void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now) {
@@ -374,7 +329,7 @@ void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now
         throw std::logic_error("Remote view is no longer current");
     ButtonManager::Replacement replacement(*s.buttons, registrations());
     RemoteComputerPage next(*s.renderer, *s.shared, *s.buttons, s.controls.messages(), *s.session,
-                            *s.session->state(), now, s.access, s.pageEntry, &content);
+                            *s.session->state(), now, s.pageEntry, &content);
     next.draw();
     _state.swap(next._state);
     start();
@@ -393,7 +348,7 @@ bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
 void RemoteComputerPage::update(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
-    if (!s.canUpdatePresentation()) return;
+    if (!s.live()) return;
     try {
         s.view->update(now);
         if (s.input) s.input->updateCaptions(now);
@@ -404,7 +359,7 @@ void RemoteComputerPage::update(std::uint32_t now) {
 }
 bool RemoteComputerPage::animating() const {
     const auto &s = *_state;
-    return s.canUpdatePresentation() && (s.view->animating() || (s.input && s.input->animating()));
+    return s.live() && (s.view->animating() || (s.input && s.input->animating()));
 }
 void RemoteComputerPage::invalidCredentials(std::uint32_t now) {
     auto &s = *_state;
@@ -414,16 +369,6 @@ void RemoteComputerPage::invalidCredentials(std::uint32_t now) {
 std::optional<AgentRegistration> RemoteComputerPage::takeCredentials() {
     auto value = std::exchange(_state->credentials, {});
     return _state->live() ? std::move(value) : std::nullopt;
-}
-std::optional<RemoteOperation> RemoteComputerPage::takeRequest() {
-    auto value = std::exchange(_state->request, {});
-    return _state->canSelectMenu() ? value : std::nullopt;
-}
-std::optional<RetainedLanMenuChoice> RemoteComputerPage::retainedChoice(RemoteOperation operation) const {
-    const auto &s = *_state;
-    if (!s.retainedLanMenu()) return {};
-    if (std::ranges::find(s.access->permitted, operation) == s.access->permitted.end()) return {};
-    return RetainedLanMenuChoice(*s.session, operation, *s.lanOwner, *s.lanConnection);
 }
 bool RemoteComputerPage::takeUserIdRequest() { return std::exchange(_state->userIdRequest, false) && _state->live(); }
 std::shared_ptr<HighSecurityPresentation> RemoteComputerPage::presentation() const { return _state->source; }

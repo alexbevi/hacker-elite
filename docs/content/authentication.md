@@ -1217,8 +1217,9 @@ the count when captured.
 
 A hop to a node without an entry page leaves the main-server welcome or
 challenge usable. The password target, voice playback and accepted voice
-result stay attached to the original page. Proceed opens that server's menu
-without moving the active node. The selected authentication provider receives
+result stay attached to the original page. On Proceed the [game entry](runtime.md#game-entry)
+opens `lan-main-server.menu` with the pending grant, keeping the active node.
+The selected authentication provider receives
 `computer_role() == "lan-main-server"` for its permission queries. The default
 grants Files at level 3 or lower, Logs and Console at level 1 or lower. Those
 pages return to the main menu. LAN View stays attached to the physical
@@ -1228,6 +1229,11 @@ can open their services at Guest security. Closing Files or Logs or exiting
 Console then opens a fresh main menu with all three services disabled. Disconnect
 retires the graph and current node. Discovery tasks use the physical connection
 epoch.
+
+[F5](runtime.md#development-reload) can replace the menu while signed in or
+on the fresh Guest menu. It rejects replacement of a menu still holding
+choices from a retired grant. The [Lua journeys](../../tests/lua/scenarios/lan_menu.lua)
+cover replacement, retained choices and return to Guest.
 
 The [native mapping](../evidence/ordinary-missions.md#lan-main-server) covers the
 entry, challenge gates, menu and [shutdown behavior](security.md#selected-console-operations).
@@ -1351,10 +1357,10 @@ can still open and complete its checks. The [main server](#captured-lan-main-ser
 can complete its password and voice checks and grant scoped service access.
 If the hop takes place while the main-server menu is opening, its registered
 rows and icons finish sliding into place after the grant is revoked.
-`RemoteComputerPage` checks the original permission mask before handing Desktop
-a retained menu choice scoped to one service, the original node, and the live
-session and access epochs. The chosen controller stays on the physical LAN
-with Guest authority. File Server and Console entry write their usual paired
+[RemoteView](../../src/app/remote_view.cpp) checks that the original menu
+requested and received permission for the service. The retained choice binds
+that service to the original node, physical connection, session and access epoch.
+The chosen controller stays on the physical LAN with Guest authority. File Server and Console entry write their usual paired
 access logs. Logs opens the physical bank without writing an entry.
 A retained radio transmitter keeps its tuner
 and pending signal on the same physical LAN.
@@ -1940,10 +1946,9 @@ The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
 targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
 selects the main and administrator menus for Internal Services, company
 computers and the [Stock Market](#stock-market-administration). It also
-selects the main menu for mainframes, the Test Machine and the Academic,
-Social Security and Criminal databases. Each route retains its own accepted
-reload selection on return from a child. [RemoteComputerPage](../../src/app/remote_computer.cpp)
-uses the same provider for LAN main servers.
+selects the main menu for mainframes, [LAN main servers](#captured-lan-main-server),
+the Test Machine and the Academic, Social Security and Criminal databases.
+Each route retains its own accepted reload selection on return from a child.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
 returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).

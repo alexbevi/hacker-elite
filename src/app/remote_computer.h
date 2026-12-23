@@ -27,20 +27,14 @@ std::string remoteSiteName(RemoteComputerKind kind);
 std::string remoteTitleArgument(RemoteComputerKind kind, const SessionState &world, std::string_view address);
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
-struct LanMenuAccess {
-    std::optional<RemotePrincipal> principal;
-    std::vector<RemoteOperation> permitted;
-};
 class RemoteComputerPage final : public PanePresentation {
   public:
     enum class Entry { UserId, Welcome };
-    static constexpr std::string_view menuTarget = "hacker-elite:remote-menu";
-    static std::string_view targetFor(Entry entry, bool hasAccess);
+    static std::string_view targetFor(Entry entry);
     // Shared services, renderer and stable session outlive this embedded page.
-    // Menu access is presentation preflight data, never an active grant.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                       std::optional<LanMenuAccess> access = {}, Entry entry = Entry::UserId,
+                       Entry entry,
                        const ContentSet *views = nullptr);
     ~RemoteComputerPage() override;
     RemoteComputerPage(const RemoteComputerPage &) = delete;
@@ -56,8 +50,6 @@ class RemoteComputerPage final : public PanePresentation {
     bool animating() const override;
     void invalidCredentials(std::uint32_t now);
     std::optional<AgentRegistration> takeCredentials();
-    std::optional<RemoteOperation> takeRequest();
-    std::optional<RetainedLanMenuChoice> retainedChoice(RemoteOperation operation) const;
     bool takeUserIdRequest();
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     std::optional<std::string> takeError();

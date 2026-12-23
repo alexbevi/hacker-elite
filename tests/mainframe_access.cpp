@@ -3,6 +3,7 @@
 #include "financial_world_fixture.h"
 #include "file_bank_fixture.h"
 #include "fixtures/mainframe_native.h"
+#include "lan_menu_fixture.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/plot.h"
@@ -170,15 +171,7 @@ struct Fixture {
                 target.security.action = 0;
             }
             if (lan() && !generated) {
-                target.security.type = 0x40;
-                target.externallyOpen = true;
-                target.layout = ComputerLayout::LanRouter;
-                target.passwordChallenge = SessionPasswordChallenge{"lan-fixture-password", 500};
-                target.lanTopology = LanTopology{{
-                    {3, LanNodeKind::Router, 0, 0, 2},
-                    {7, LanNodeKind::Hub, 100, 0, 2},
-                    {15, LanNodeKind::MainServer, 200, 0, 2}
-                }, {{3, 7, 3}, {7, 15, 3}}};
+                Test::stageLanMainServer(target);
                 if (mode == "lan-default" || mode == "lan-custom" || research) {
                     target.lanTopology->find(3)->authoredNote = routerNote;
                     target.lanTopology->find(7)->authoredNote = hubNote;
@@ -1397,62 +1390,6 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     verifyGuestLanMainMenu(t, 18);
     require(game.lanConnectionEpoch() == physical && !t.desktop.buttons().contains(logRow),
             "Closing retained Logs kept its rows or changed the connection");
-
-    enterHub();
-    authenticate();
-    const auto menuRow = t.button(t.menu(0));
-    const auto menuIcon = t.button("menuscreenimage 0 4 " + f.address);
-    require(game.permitsRemote(RemoteOperation::ListFiles) && menuRow->bounds.x < 140 && menuIcon->bounds.x < 100,
-            "The main-server menu did not start moving under an active grant");
-    hop(18);
-    t.frames(10);
-    require(t.desktop.buttons().contains(menuRow) && t.desktop.buttons().contains(menuIcon) &&
-                menuRow->bounds.x == 140 && menuIcon->bounds.x == 100 && t.whiteInk(menuRow->bounds) > 0,
-            "The retained menu did not finish drawing its registered row and icon");
-    require(game.currentLanNode()->id == 18 && game.lanConnectionEpoch() == physical &&
-                !game.permitsRemote(RemoteOperation::ListFiles), "The completed animation restored the revoked Files grant");
-
-    constexpr std::array services{
-        "fileserverscreen_maintitle", "logscreen_maintitle", "console_title"};
-    constexpr std::array details{"Accessed fileserver", "", "Accessed console"};
-    for (unsigned row = 0; row < services.size(); ++row) {
-        if (row != 0) {
-            enterHub();
-            authenticate();
-            t.frames(10);
-            hop(18);
-        }
-        const auto beforeEntry = game.state()->findComputer(f.address)->logs->entries();
-        t.click(t.menu(row));
-        t.frames(10);
-        const auto service = t.button(services[row]);
-        const auto &after = game.state()->findComputer(f.address)->logs->entries();
-        require(game.currentLanNode()->id == 18 && game.lanConnectionEpoch() == physical &&
-                    !game.remoteIdentity() && !game.permitsRemote(RemoteOperation::ListFiles) &&
-                    !game.permitsRemote(RemoteOperation::ReadLogs) && !game.permitsRemote(RemoteOperation::OpenConsole),
-                "A retained menu row moved the LAN connection or restored its old grant");
-        require(after.size() == beforeEntry.size() + (row == 1 ? 0 : 1) &&
-                    std::equal(beforeEntry.begin(), beforeEntry.end(), after.begin()),
-                "A retained service changed the existing log bank or added the wrong number of entries");
-        if (row != 1) {
-            const auto &entry = after.back();
-            require(entry.visible && entry.visible == entry.original && entry.visible->type == 1 &&
-                        entry.visible->source == game.state()->route[game.state()->route.size() - 2] &&
-                        entry.visible->data[0] == details[row],
-                    "A retained service did not add its paired access log");
-        }
-        if (row == 0) {
-            t.click("fileserverscreen_click 3 " + f.address);
-        } else if (row == 1) {
-            t.click("logscreen_close");
-        } else {
-            require(t.button("console_text 20")->caption == "User 'Guest' logged on",
-                    "Console did not report the active Guest name");
-            t.command("exit", 10);
-        }
-        verifyGuestLanMainMenu(t, 18);
-        require(!t.desktop.buttons().contains(service), "Returning from a retained service kept its controls");
-    }
 
     enterHub();
     authenticate();

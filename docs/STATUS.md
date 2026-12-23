@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the LAN main server menu to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve retained choices across node changes and clear them on disconnect.
+- [Move the remote menu registry into the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve public route names and access checks.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

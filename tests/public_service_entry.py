@@ -528,6 +528,9 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         command = [str(binary), str(root), str(data), str(base), str(font)]
+        if '--lan-menu' in sys.argv:
+            menu_scenarios(command, root, "lan_menu.lua")
+            sys.exit(0)
         if '--mainframe-menu' in sys.argv:
             menu_scenarios(command, root, "mainframe_menu.lua")
             sys.exit(0)

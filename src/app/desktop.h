@@ -200,8 +200,7 @@ private:
     void handleAction(const FinancialAccountReference &account, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
-    void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
-                                const RetainedLanMenuChoice *choice = nullptr);
+    void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice);
     void preparePublicService(PublicServiceNavigation request);
     void preparePublicServiceTopic(std::string_view topicId);
     void preparePasswordSubmission(std::string_view attempt);
@@ -271,9 +270,8 @@ private:
         void commit(GameSession &session) const;
     };
     void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, MenuLogin login = {});
-    using ComputerTransition = std::variant<MenuLogin, PreparedConnection>;
     void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
-                         std::optional<LanMenuAccess> access = {}, ComputerTransition transition = {});
+                         Connection *connection = nullptr);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();

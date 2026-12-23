@@ -11,6 +11,7 @@
 #include "scripts/program.h"
 #include "company_world_fixture.h"
 #include "criminal_entry_fixture.h"
+#include "lan_menu_fixture.h"
 #include "stock_market_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
@@ -396,6 +397,18 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 state.highSecurityHacks = 0;
                 return target.address;
             }},
+            {"lan_main_server", {String}, Nil, [&](Args a) -> ScriptValue {
+                auto &state = world();
+                auto &target = state.companyWorld->computers.back();
+                require(target.address == text(a[0]), "Missing mainframe fixture");
+                Test::stageLanMainServer(target);
+                target.lanTopology->nodes.push_back({18, LanNodeKind::FileServer, 420, 170, 2});
+                target.lanTopology->links.push_back({15, 18, 3});
+                target.security.speed = -1;
+                target.security.action = 0;
+                state.gateway.upgrades.push_back("HUD_LANView");
+                return {};
+            }},
             {"plan_route", {String, String}, Nil, [&](Args a) -> ScriptValue {
                 world().route = {"127.0.0.1", text(a[0]), text(a[1])};
                 return {};
@@ -503,6 +516,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(computer && computer->logs, "Missing computer log bank");
                 return logBooks.capture({computer->address, computer->name, *computer->logs});
             }},
+            {"with_log", {String, String, Integer, String}, Integer, [&](Args a) {
+                const auto *site = world().findComputer(world().route.back());
+                require(site && site->logs, "Missing site logs");
+                RemoteComputerLogs expected{site->address, site->name, *site->logs};
+                expected.logs.append({world().date, text(a[0]), text(a[1]), int(number(a[2])), 0, {text(a[3])}});
+                return logBooks.capture(std::move(expected));
+            }},
             {"log_count", {}, Integer, [&](Args) { return std::int64_t(logs().entries().size()); }},
             {"last_log", {}, String, [&](Args) {
                 const auto &entries = logs().entries();
@@ -592,6 +612,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 if (!op) throw std::invalid_argument("Unknown operation");
                 return active->remotePrincipal() && active->permitsRemote(*op);
             }},
+            {"has_identity", {}, Boolean, [&](Args) { return active->remoteIdentity() != nullptr; }},
             {"principal", {}, String, [&](Args) {
                 const auto *principal = active->remotePrincipal();
                 return principal ? principal->name : std::string{};
@@ -628,6 +649,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"fact", {String}, Integer, [&](Args a) -> std::int64_t {
                 const auto &name = text(a[0]);
+                if (name == "lanNode") return active->currentLanNode() ? std::int64_t(active->currentLanNode()->id) : -1;
+                if (name == "lanConnection") return active->lanConnectionEpoch().value_or(0);
                 if (name == "access") return active->remoteAccessEpoch();
                 if (name == "security") {
                     require(active->remotePrincipal(), "Missing access grant");
