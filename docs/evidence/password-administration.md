@@ -257,12 +257,12 @@ wording and hash. The native string inventory records executable literals and
 their Ghidra use sites. Raw secrets,
 entered captions and private provider failures stay out of diagnostics.
 
-[Desktop and restoration scenarios](../../tests/public_service_entry.py) cover
+[Desktop and restoration scenarios](../../tests/lua/scenarios/remote_password.lua) cover
 literal, known-empty and custom authentication, first remembered-code selection,
 raw Password Breaker targeting, Return/Escape, selected Logs denial, Close/Exit,
 and failed view/provider publication. The shared
 [input check](../../tests/configured_input.cpp) covers masked LF retention and
-single-field teardown. The six focused checks are public-service-entry-contract, configured-input-contract,
+single-field teardown. Related checks include remote-password-contract, configured-input-contract,
 base-catalog-contract, base-catalog-probe, remote-logs-contract and
 bank-transfer-page-contract. The optional ELF check verifies identity and 68 literal
 mappings. The earlier public-entry record comparison now permits only connection

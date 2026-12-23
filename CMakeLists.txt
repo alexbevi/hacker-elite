@@ -2151,6 +2151,9 @@ if(BUILD_TESTING)
     add_test(NAME criminal-menu-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/criminal_entry.py"
         "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --menus)
     set_tests_properties(criminal-menu-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME remote-password-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_service_entry.py"
+        "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --passwords)
+    set_tests_properties(remote-password-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME stock-market-menu-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_service_entry.py"
         "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --market-menus)
     set_tests_properties(stock-market-menu-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")

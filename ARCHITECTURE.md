@@ -37,9 +37,10 @@ registry. Both applications use the same bounded VM,
 [record operations](src/engine/record_bindings.cpp). Hacker Elite still
 starts in Frontend and owns its existing session format. The Lua
 [game entry](docs/content/runtime.md#game-entry) chooses whether a remote
-connection starts with a welcome or UserID. It also selects service menus,
-Security and Internal Services views. Their
-[shared adapter](src/app/game_entry.h) passes actions and tutorial observations.
+connection starts with a welcome or UserID. It also selects password forms,
+service menus, Security and Internal Services views. The
+[shared adapter](src/app/game_entry.h) checks login data requests and passes
+control actions and tutorial observations.
 [LoginInput](src/ui/login_input.cpp) keeps text editing and composition private.
 [RemoteComputerPage](src/app/remote_computer.cpp) validates the connection
 before showing a welcome or UserID form. [RemoteView](src/app/remote_view.cpp)

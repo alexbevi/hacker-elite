@@ -3,6 +3,7 @@
 #include "debug/session_encoding.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
+#include "game/initialized_computers.h"
 #include "game/session_creation.h"
 #include "game/world_population.h"
 #include "i18n/text_buffer.h"
@@ -422,6 +423,26 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 world().route = {"127.0.0.1", text(a[0]), text(a[1])};
                 return {};
             }},
+            {"fixed_sites", {}, Nil, [&](Args) -> ScriptValue {
+                auto &state = world();
+                Test::addCompanyWorld(state);
+                state.population.emplace();
+                state.socialSecurity.emplace();
+                state.criminal.emplace();
+                state.financial.emplace();
+                state = prepareInitializedComputers(content, state,
+                    [](auto) { return std::vector<std::uint8_t>{'a', 'b', 'c', '\n'}; }, true);
+                for (auto &company : state.companyWorld->companies) company.administrator = "Unlisted";
+                return {};
+            }},
+            {"password_site", {String, String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                auto &sites = world().companyWorld.value().computers;
+                auto site = std::ranges::find(sites, text(a[0]), &SessionComputer::address);
+                require(site != sites.end(), "Missing fixed site");
+                site->passwordChallenge = SessionPasswordChallenge{text(a[1]), int(number(a[2]))};
+                site->logs.emplace();
+                return {};
+            }},
             {"stock_market", {String}, Nil, [&](Args a) -> ScriptValue {
                 Test::addCompanyWorld(world());
                 world().initializedWorld.emplace();
@@ -510,6 +531,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             {"instance", {String}, Integer, [&](Args a) -> std::int64_t {
                 const auto task = active->tasks()->first(text(a[0]));
                 return task ? task.instance : 0;
+            }},
+            {"targeted", {String}, Boolean, [&](Args a) {
+                const auto *task = active->passwordBreaker(active->tasks()->first(text(a[0])));
+                return task && task->targeted;
             }},
             {"working", {String}, Boolean, [&](Args a) {
                 const auto task = active->tasks()->first(text(a[0]));
@@ -683,6 +708,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"fact", {String}, Integer, [&](Args a) -> std::int64_t {
                 const auto &name = text(a[0]);
+                if (name == "tasks") return active->tasks()->snapshot().size();
+                if (name == "logType" || name == "logSuspicious") {
+                    const auto &entries = logs().entries();
+                    require(!entries.empty() && entries.back().visible, "Missing log entry");
+                    const auto &entry = *entries.back().visible;
+                    return name == "logType" ? entry.type : entry.suspicious;
+                }
                 if (name == "lanNode") return active->currentLanNode() ? std::int64_t(active->currentLanNode()->id) : -1;
                 if (name == "lanConnection") return active->lanConnectionEpoch().value_or(0);
                 if (name == "access") return active->remoteAccessEpoch();

@@ -32,24 +32,6 @@ def entry_assets(root):
 
 
 def prepare(root, base):
-    reload_fixture(root, "passcode")
-    pack = root / "passcode"
-    manifest = json.loads((pack / "replacement.json").read_text())
-    manifest["views"]["passcode"]["script"] = "src/ui/screens/moving.lua"
-    write_json(pack / "moving.json", manifest)
-    (pack / "src/ui/screens/moving.lua").write_text("""
-return {
-  open = function() return "trial" end,
-  handle = function() return "" end,
-  compose = function()
-    host.region("moving", 180, 245, 100, 12, "aim", "")
-    host.slide(0, 100, 1000)
-    host.input("moving", 10)
-    return "form"
-  end,
-}
-""")
-
     fixtures(root, base)
     entry_assets(root)
     model = json.loads((base / 'manifest.json').read_text())
@@ -205,26 +187,6 @@ return {
             namespace='hacker-elite', locale='en', messages={key: message('Selected panel é' if name == 'password-panel' else 'invalid\ncaption')}, replaces=[key])
         catalog['dependencies']['hacker-elite'] = model['version']
         write_json(root / name / 'manifest.json', catalog)
-    original = behavior_script(base, 'world.authentication').read_text()
-    for name in ['password-custom', 'password-denied', 'password-error']:
-        folder = root / name
-        manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'hacker-elite': model['version']}
-        manifest['requires'].append('world-authentication-v10')
-        declaration = copy.deepcopy(model['behaviors']['world.authentication'])
-        declaration['script'] = 'scripts/flow.lua'
-        manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'hacker-elite:world.authentication': 'rule'}
-        write_json(folder / 'manifest.json', manifest)
-        source = original
-        if name == 'password-custom':
-            source = source.replace('code == host.password_code()', 'code == "Lua-password"').replace(
-                'then host.grant("Admin", 1)', 'then host.grant("Lua Admin", 2)')
-        elif name == 'password-denied':
-            source = source.replace('        local threshold', '        if operation=="logs.read" then return false end\n        local threshold', 1)
-        else:
-            source = source.replace('password = function(code)', 'password = function(code) error("password-private-error")')
-        (folder / 'scripts/flow.lua').write_text(source)
     for name, text in [('catalog', 'Centre e\u0301 public'), ('bad-body', '\U0010ffff')]:
         catalog, _ = translation_fixture(root / name, identity='org.example.service-text',
             namespace='hacker-elite', locale='en', messages={'public-service.internic.welcome.body': message(text)},
@@ -507,18 +469,84 @@ def market_menus(command, root, version):
     menu_scenarios(command, root, "stock_market_menu.lua")
 
 
+def password_packs(root, base):
+    reload_fixture(root, "passcode", routing=True)
+    pack = root / "passcode"
+    invalid = json.loads((pack / "routing.json").read_text())
+    invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
+    write_json(pack / "bad-source.json", invalid)
+    manifest = json.loads((pack / "replacement.json").read_text())
+    manifest["views"]["passcode"]["script"] = "src/ui/screens/moving.lua"
+    write_json(pack / "moving.json", manifest)
+    (pack / "src/ui/screens/moving.lua").write_text("""
+return {
+  open = function() return "trial" end,
+  handle = function() return "" end,
+  compose = function()
+    host.region("moving", 180, 245, 100, 12, "aim", "")
+    host.slide(0, 100, 1000)
+    host.input("moving", 10)
+    return "form"
+  end,
+}
+""")
+
+    model = json.loads((base / "manifest.json").read_text())
+    original = behavior_script(base, 'world.authentication').read_text()
+    for name in ['password-custom', 'password-denied', 'password-error']:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        manifest['requires'].append('world-authentication-v10')
+        declaration = copy.deepcopy(model['behaviors']['world.authentication'])
+        declaration['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'rule': declaration}
+        manifest['replacements'] = {'hacker-elite:world.authentication': 'rule'}
+        write_json(folder / 'manifest.json', manifest)
+        source = original
+        if name == 'password-custom':
+            source = source.replace('code == host.password_code()', 'code == "Lua-password"').replace(
+                'then host.grant("Admin", 1)', 'then host.grant("Lua Admin", 2)')
+        elif name == 'password-denied':
+            source = source.replace('        local threshold', '        if operation=="logs.read" then return false end\n        local threshold', 1)
+        else:
+            source = source.replace('password = function(code)', 'password = function(code) error("password-private-error")')
+        (folder / 'scripts/flow.lua').write_text(source)
+
+
+def desktop_scenarios(command, root, script, *, retail=None, restore=()):
+    tests = Path(__file__).resolve().parent
+    args = [*command, tests / "fixtures/view-packs", tests / "lua/scenarios" / script]
+    if retail:
+        args.extend(["windows-linux", retail])
+
+    def run(*selection):
+        result = subprocess.run([*args, *selection], capture_output=True, text=True, cwd=root, timeout=150)
+        for marker in ("scenario-private-key", "fixture-market-code", "raw-private-password",
+                       "password-private-error", "Lua-password"):
+            assert marker not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(result.stderr)
+
+    def saved(profile):
+        return {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profile.iterdir() if p.is_file()}
+
+    selected = sys.argv[sys.argv.index("--case") + 1] if "--case" in sys.argv else None
+    run(*(["--case", selected] if selected else []))
+    for name in restore:
+        if retail or (selected and name != selected):
+            continue
+        profile = root / (name + "-profiles")
+        before = saved(profile)
+        run("--resume", name)
+        assert saved(profile) == before, "Restoring a scenario wrote storage"
+    copy_captures(root)
+
+
 def menu_scenarios(command, root, script):
     reload_fixture(root, "shortcuts", routing=True)
-    tests = Path(__file__).resolve().parent
-    command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios" / script])
-    if "--case" in sys.argv:
-        command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])
-    result = subprocess.run(command, capture_output=True, text=True, cwd=root, timeout=150)
-    assert all(secret not in result.stdout + result.stderr for secret in ("scenario-private-key", "fixture-market-code"))
-    print(result.stdout, end="")
-    if result.returncode:
-        raise RuntimeError(result.stderr)
-    copy_captures(root)
+    desktop_scenarios(command, root, script)
 
 
 if __name__ == '__main__':
@@ -528,6 +556,12 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         command = [str(binary), str(root), str(data), str(base), str(font)]
+        if "--passwords" in sys.argv:
+            retail = Path(sys.argv[sys.argv.index("--retail") + 1]).resolve(strict=True) if "--retail" in sys.argv else None
+            password_packs(root, base)
+            desktop_scenarios(command, root, "remote_password.lua", retail=retail,
+                              restore=("password-default", "password-custom"))
+            sys.exit(0)
         if '--lan-menu' in sys.argv:
             menu_scenarios(command, root, "lan_menu.lua")
             sys.exit(0)
@@ -676,7 +710,7 @@ end }
         assert 'password-private-error' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
         saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
-                 for name in ['access-terminal', 'empty', 'unknown', 'password-default', 'password-custom']
+                 for name in ['access-terminal', 'empty', 'unknown']
                  for p in (root / (name + '-profiles')).iterdir() if p.is_file()}
         restored = subprocess.run([str(binary), str(root), str(data), str(base), str(font), 'restore'],
             cwd=root, capture_output=True, text=True, timeout=90)

@@ -80,7 +80,7 @@ struct Fixture {
             name=="fixed-notices-custom" || name=="plot-personal" ||
             name=="introversion-restricted" || name=="protovision-restricted" ||
             name=="protovision-failed" || name=="protovision-declined" ||
-            ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
+            ((name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
         if (!restore && (name == "bank-opening" || name == "stock-registration"))
@@ -88,9 +88,6 @@ struct Fixture {
         if ((!restore && (name == "stock-default" || name == "stock-trading")) ||
             (restore && name == "stock-trading-custom"))
             args.insert(args.end(), {"--pack", path(root / "ticker"), "--dev-pack", path(base)});
-        if (name == "password-denied") args.insert(args.end(), {"--dev-pack", path(base)});
-        if (name == "password-tool" && retail.empty())
-            args.insert(args.end(), {"--pack", path(root / "passcode"), "--dev-pack", path(base)});
         if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
@@ -264,14 +261,6 @@ struct Fixture {
             if(name=="relocated") {
                 internic=Test::companyPublic;state.initializedWorld->roles[InitializedComputerRole::InterNic]=internic;
                 state.links.push_back(internic);
-            }
-            if(name.starts_with("password-")) {
-                auto *computer=&*std::ranges::find(state.companyWorld->computers,internic,&SessionComputer::address);
-                computer->passwordChallenge=SessionPasswordChallenge{name=="password-empty"?"":name=="password-tool"?"r":"raw-private-password",70};
-                computer->logs.emplace();
-                state.codes.push_back({internic,"NAME:'wrong' CODE:'raw-private-password'"});
-                state.codes.push_back({internic,"CODE:'raw-private-password'"});
-                require(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),"Cannot install raw password task");
             }
             if (name == "access-terminal") {
                 for (const auto address : terminalAddresses) {
@@ -530,148 +519,6 @@ void desktopCapture(SDL_Renderer &renderer,Tour &tour,const fs::path &file) {
     tour.desktop.draw();
     std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
     check(bool(pixels));check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
-}
-void reloadPassword(Tour &tour, const fs::path &pack) {
-    auto &desktop = tour.desktop;
-    const auto old = tour.button("passwordscreen_password");
-    const auto before = tour.f.record();
-    tour.text("pending");
-    require(old->caption == "pending", "Expected a partially typed password");
-    tour.reload(pack, "moving.json");
-    require(desktop.takeError().value_or("").find("Missing stationary password field") != std::string::npos &&
-                desktop.messages().visible() && !desktop.buttons().get("moving") &&
-                desktop.buttons().contains(old) && old->caption == "pending",
-            "Failed reload lost the existing password or leaked a moving field");
-    tour.click("msgbox_close");
-    tour.reload(pack, "replacement.json");
-    const auto field = tour.button("passcode_entry");
-    require(!desktop.buttons().contains(old) && field->bounds.x == 180 && field->caption.empty() &&
-                !desktop.messages().visible() && !tour.f.session.remotePrincipal() && tour.f.record() == before,
-            "Password reload retained the old input or changed access or world state");
-    tour.click("passcode_skip");
-    require(desktop.takeError().value_or("").find("Password action failed") != std::string::npos && desktop.messages().visible() &&
-                !tour.f.session.remotePrincipal() && tour.f.record() == before,
-            "Replacement submitted an unauthorized password command");
-    tour.click("msgbox_close");
-    tour.click("passcode_recall");
-    tour.frame();
-    require(field->caption == "wrong" && !tour.f.session.remotePrincipal(),
-            "Replacement lost the saved code or ignored its shorter reveal time");
-    tour.click("passcode_entry");
-    tour.key(SDLK_ESCAPE);
-    require(field->caption.empty(), "Replacement did not clear its own input");
-}
-void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const fs::path &retail) {
-    std::vector<std::string> scenarios{"password-default","password-custom","password-denied","password-empty",
-                         "password-entry-failure","password-menu-failure","password-logs-failure","password-error","password-tool","password-panel"};
-    if(!retail.empty())scenarios.push_back("password-retail");
-    for(const auto &name:scenarios) {
-        Fixture f(root,data,base,font,name,(name=="password-retail" || name=="password-panel")?retail:fs::path{});Tour t(renderer,f);t.connect(f.internic);t.click("messagescreen_click 1 "+f.internic);t.wait(12);
-        const auto before=f.record();const auto menu=t.button("menuscreentext 1 3 "+f.internic);
-        const auto count=f.session.state()->findComputer(f.internic)->logs->entries().size();
-        t.desktop.takeSoundCommands();
-        if(name=="password-default") {
-            t.click("worldmap_smallmap");t.wait(12);t.desktop.buttons().activate(menu->id());t.desktop.update(++f.now);
-        } else t.click(menu->id());
-        const std::string scenario=name;
-        if(scenario=="password-entry-failure") {
-            require(t.desktop.messages().visible() && t.desktop.buttons().contains(menu) && !t.desktop.buttons().get("passwordscreen_password") && f.record()==before,
-                    "Failed password page retired the public menu or changed the world");continue;
-        }
-        const auto field=t.button("passwordscreen_password");
-        require(!t.desktop.buttons().get("worldmap_close"),"Password publication retained the expanded map");
-        if(scenario=="password-panel")require(t.button("passwordscreen_panel_heading")->caption=="Selected panel é","Selected password heading remained trapped in the bitmap");
-        require(field->bounds.x==206 && field->bounds.y==251 && field->bounds.w==145 && field->bounds.h==14 &&
-                    !t.desktop.buttons().get("useridscreen_name") && !t.desktop.buttons().get("useridscreen_proceed"),
-                "Password page acquired UserID controls or changed native field geometry");
-        require(t.button("passwordscreen_codes")->caption=="NAME:'wrong' CODE:'raw-private-password'",
-                "Password page did not use the first remembered host datum");
-        t.key(SDLK_ESCAPE);require(t.desktop.buttons().contains(field),"Unfocused password Escape navigated away");
-        if(scenario=="password-error") {
-            t.desktop.update(f.now+=110);
-            require(t.desktop.takeError().has_value() && t.desktop.messages().visible() && !f.session.remotePrincipal() && f.record()==before,
-                    "Selected password error fell back or changed the world");continue;
-        }
-        if(scenario=="password-empty") t.frame();
-        else {
-            t.click("passwordscreen_codes");t.wait(3);
-            require(field->caption=="wrong" && !f.session.remotePrincipal(),"Known code did not reveal its first quoted value");
-            t.click("passwordscreen_password");t.key(SDLK_ESCAPE);t.text("wrong");t.key(SDLK_RETURN);t.frame();
-            require(field->caption=="wrong\n" && !f.session.remotePrincipal() && f.record()==before,
-                    "Wrong password or Return submitted, changed the world or dropped LF");
-            t.key(SDLK_ESCAPE);
-            if(scenario=="password-default" || scenario=="password-retail" || scenario=="password-panel")desktopCapture(renderer,t,root/("internic-password-"+scenario+".bmp"));
-            if(scenario=="password-tool") {
-                const bool replace = retail.empty();
-                if (replace) reloadPassword(t, root / "passcode");
-                const auto task = t.launch("Password_Breaker", 4);
-                t.click("passwordbreaker " + std::to_string(task.instance));
-                t.click(replace ? "passcode_entry" : "passwordscreen_password");
-                require(f.session.passwordBreaker(task) && f.session.passwordBreaker(task)->targeted &&
-                            !f.session.remotePrincipal(),"Password field did not bind the selected raw task");
-                for(unsigned i=0;i<200 && !f.session.remotePrincipal();++i)t.frame();
-                require(!f.session.passwordBreaker(task),"Finished raw task retained its scoped UI target");
-            } else {
-                t.text(scenario=="password-custom"?"Lua-password":"raw-private-password");t.desktop.update(f.now+=110);
-                require(t.desktop.takeError().has_value()==(scenario=="password-menu-failure"),"Unexpected password publication failure");
-            }
-        }
-        if(scenario=="password-menu-failure") {
-            require(t.desktop.messages().visible() && t.desktop.buttons().contains(field) &&
-                        !t.desktop.buttons().get("menuscreen_subtitle") && !f.session.remotePrincipal() && f.record()==before,
-                    "Failed administration preflight published its grant/log or retired the password field");
-            for(const auto &command:t.desktop.takeSoundCommands())if(const auto *sound=std::get_if<PlaySound>(&command))
-                require(sound->resource!="sounds/login.wav","Failed password publication leaked login audio");
-            continue;
-        }
-        const auto *principal=f.session.remotePrincipal();
-        require(principal && principal->name==(scenario=="password-custom"?"Lua Admin":"Admin") &&
-                    !t.desktop.buttons().get("passwordscreen_password") && !t.desktop.buttons().get("passcode_entry") &&
-                    t.button("menuscreen_subtitle")->caption=="Admin menu",
-                "Automatic password acceptance did not publish the selected principal and administration together");
-        const auto &bank=*f.session.state()->findComputer(f.internic)->logs;
-        require(bank.entries().size()==count+1 && bank.entries().back().visible->data[0]=="Password authentication accepted" &&
-                    bank.entries().back().visible->type==1 && bank.entries().back().visible->suspicious==0,
-                "Password acceptance did not append exactly its distinct access log");
-        const auto sounds=t.desktop.takeSoundCommands();
-        require(std::ranges::count_if(sounds,[](const auto &command){const auto *s=std::get_if<PlaySound>(&command);return s && s->resource=="sounds/login.wav" && s->gain==.25f;})==1,
-                "Password acceptance did not publish one login cue");
-        if (scenario == "password-denied") {
-            const auto grant = *principal;
-            const auto original = t.button("menuscreentext 0 5 " + f.internic);
-            const auto authenticated = f.record();
-            t.key(SDLK_F5);
-            require(!t.desktop.buttons().contains(original) && f.session.remotePrincipal() &&
-                        *f.session.remotePrincipal() == grant && f.record() == authenticated &&
-                        t.button("menuscreen_subtitle")->caption == "Admin menu",
-                    "Reloading administration changed the grant, page or world");
-        }
-        t.wait(12);
-        if(scenario=="password-default" || scenario=="password-retail")desktopCapture(renderer,t,root/("internic-admin-"+scenario+".bmp"));
-        const auto authenticated=f.record();const auto logs=t.button("menuscreentext 0 5 "+f.internic);
-        t.click(logs->id());
-        if(scenario=="password-denied") {
-            require(t.desktop.buttons().contains(logs) && !t.desktop.buttons().get("logscreen_close") && !t.desktop.messages().visible() && f.record()==authenticated,
-                    "Dimmed Logs row invoked an action or discarded selected denial");
-        } else if(scenario=="password-logs-failure") {
-            require(t.desktop.buttons().contains(logs) && t.desktop.messages().visible() && !t.desktop.buttons().get("logscreen_close") && f.record()==authenticated,
-                    "Failed Logs preflight lost administration or altered the accepted grant/log");
-            require(t.desktop.takeError().has_value(),"Failed Logs publication was not reported");t.desktop.messages().close();
-        } else {
-            require(t.desktop.buttons().get("logscreen_close") && !t.desktop.buttons().get(logs->id()),"InterNIC administration did not open computer Logs");
-            require(t.button("logscreen_subtitle")->caption=="Log Screen","InterNIC Logs lost its native subtitle");
-            if(scenario=="password-default" || scenario=="password-retail")desktopCapture(renderer,t,root/("internic-logs-"+scenario+".bmp"));
-            t.key(SDLK_ESCAPE);t.wait(12);require(t.desktop.buttons().get(logs->id()) && f.record()==authenticated,
-                    "Logs Escape did not return to administration without another login");
-            t.click(logs->id());t.click("logscreen_close");t.wait(12);
-        }
-        t.click("menuscreentext 1 1 "+f.internic);t.wait(12);
-        require(t.desktop.buttons().get("menuscreentext 1 3 "+f.internic) && f.record()==authenticated,
-                "Administration Exit did not return to the public menu");
-        t.home();
-        if(scenario=="password-default" || scenario=="password-custom") {t.desktop.storeState();f.session.save(*f.shared->sessions,*f.shared->content);}
-    }
-    std::cout<<"InterNIC literal/empty/custom password, raw tool, native input, Logs returns and atomic rollback passed\n";
 }
 void navigateLanHubs(Tour &t, const fs::path &capture) {
     const auto record = t.f.record();
@@ -2543,13 +2390,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     accessTerminalJourney(*renderer, root, data, base, font, restore);
     if(restore) {
-        for(const auto name:{"empty","unknown","prepared","password-default","password-custom"}) {
-            if(std::string_view(name).starts_with("password-")) {
-                Fixture f(root,data,base,font,name,{},Fixture::Restore{});
-                require(f.session.state()->findComputer(f.internic)->passwordChallenge->password=="raw-private-password" &&
-                        f.session.state()->findComputer(f.internic)->logs->entries().size()>=1,"Restored password/log facts were lost");
-                continue;
-            }
+        for(const auto name:{"empty","unknown","prepared"}) {
             const bool prepared=std::string_view(name)=="prepared",empty=std::string_view(name)=="empty";
             Fixture f(root,data,base,font,prepared?"unknown":name,{},Fixture::Restore{.prepareMissing=prepared});Tour t(*renderer,f);
             if(empty) {t.unavailable(f.internic);t.unavailable(f.session.state()->account.bank);continue;}
@@ -2576,7 +2417,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         }
         std::cout<<"Fresh-process unknown/empty roles, known-phase replacement and selected missing preparation passed\n";return;
     }
-    passwordJourneys(*renderer,root,data,base,font,retail);
     for(const auto name:{"default","catalog","named-bank","relocated","unknown"}) {
         Fixture f(root,data,base,font,name);Tour t(*renderer,f);const auto original=f.record();
         t.connect(f.internic);

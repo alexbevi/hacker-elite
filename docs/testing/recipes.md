@@ -251,15 +251,20 @@ commitConnection so security authority matches the route, including before logof
 
 public-service-entry-contract owns public bank/InterNIC map/link entry, selected
 names/text/admission, motion/hover pixels, scope retirement and preparation
-rollback. It also owns InterNIC's literal/empty/custom password, first remembered
-code, raw task targeting, masked Return/Escape, selected Logs permissions and
-administration/Logs return paths. Selected panel captions replace the reference
-English bitmap. It saves accepted password/log facts and unknown/known-empty
-roles and opens them in a fresh process, checking retained adapters, suppressed fallback, selected missing-state
-preparation and unchanged storage. Its driver accepts --capture DIR and optional
---retail DIR. Retail resources use the windows-linux dataset layout; the test binary
-still runs on macOS. This checks assets and the standalone renderer, not execution
-of the native Linux program.
+rollback. It saves unknown and known-empty roles, then checks missing-state
+preparation and unchanged storage in a fresh process.
+
+remote-password-contract runs the [InterNIC journeys](../../tests/lua/scenarios/remote_password.lua).
+Use `python3 tools/check.py remote-password-contract --case password-tool`
+for action remapping, filled-field rollback and retirement of a pending target.
+Use `--case password-default` for remembered codes, Return/Escape, Logs, exit
+and fresh-process restore. The group also checks empty and custom login,
+denied access, failed publication and a translated panel caption.
+
+Both drivers accept `--capture DIR` and optional `--retail DIR`. The macOS
+test binary reads retail assets from the windows-linux dataset layout.
+This checks assets and the standalone renderer. It provides no evidence
+about execution of the native Linux program.
 
 bank-administration-contract owns the three-child parent and its separate host
 Logs and View All Accounts paths. The record journey checks inherited ordinals,

@@ -36,12 +36,17 @@ local welcome = {
     observations = { form = "welcome" },
 }
 
-local userid = {
-    view = "hacker-elite:remote-userid",
-    collection = "codes",
-    keys = {},
-    observations = { form = "user-id" },
-}
+local function login(view, observation)
+    return {
+        view = view,
+        collection = "codes",
+        keys = {},
+        observations = { form = observation },
+    }
+end
+
+local userid = login("hacker-elite:remote-userid", "user-id")
+local password = login("hacker-elite:remote-password", "other")
 
 local menu = {
     view = "hacker-elite:remote-menu",
@@ -84,6 +89,13 @@ local routes = {
     },
     ["software.purchase"] = list("hacker-elite:software-market", "software", "software-sales"),
 }
+
+for _, site in ipairs({
+    "internic", "introversion", "protovision", "plot-personal", "bank",
+    "lan-main-server", "lan-authentication", "lan-modem", "lan-terminal", "lan-log-server",
+}) do
+    routes[site .. ".password"] = password
+end
 
 local landings = {}
 

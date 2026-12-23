@@ -2,6 +2,7 @@
 local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
+    host.test("password", "hacker-elite:entry", "")
     host.test("userid", "hacker-elite:entry", "")
     host.test("menu", "hacker-elite:entry", "")
     host.test("security", "hacker-elite:entry", "")
@@ -53,6 +54,22 @@ local function welcome()
         assert(host.observe(route, "form") == "welcome")
     end
     assert(host.lookup("internal.welcome") == "")
+    return nil
+end
+
+local function password()
+    for _, site in ipairs({"internic", "introversion", "protovision", "plot-personal", "bank",
+                           "lan-main-server", "lan-authentication", "lan-modem", "lan-terminal", "lan-log-server"}) do
+        local route = site .. ".password"
+        assert(host.lookup(route) == "hacker-elite:remote-password", route)
+        assert(host.collection() == "codes" and host.snapshot() == "" and host.parent() == "")
+        for _, action in ipairs({"target", "prefill"}) do
+            assert(event(route, "action", action) == action)
+        end
+        assert(event(route, "key", "Return") == "" and event(route, "key", "Escape") == "")
+        assert(host.observe(route, "form") == "other")
+    end
+    assert(host.lookup("test.password") == "")
     return nil
 end
 
@@ -212,7 +229,8 @@ local function shop()
 end
 
 return {
-    cases = cases, connect = connect, welcome = welcome, userid = userid, menu = menu, security = security,
+    cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
+    menu = menu, security = security,
     remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

@@ -197,6 +197,7 @@ for desktop scenarios. The [desktop runner](../tests/desktop_scenario.cpp) loads
 [Mission Board](../tests/lua/scenarios/mission_board.lua),
 [Contact](../tests/lua/scenarios/mission_contact.lua),
 [Test Machine and connections](../tests/lua/scenarios/test_machine.lua),
+[InterNIC passwords](../tests/lua/scenarios/remote_password.lua),
 [Internal Services](../tests/lua/scenarios/internal_services.lua) and
 [administration](../tests/lua/scenarios/administration.lua) cases from disk.
 Run `python3 tools/check.py internal-services-contract uplink-administration-contract`
@@ -358,7 +359,8 @@ set the welcome's `keys` to `{ Space = "return" }` and press F5. Return should
 leave the welcome open and Space should open the [UserID form](content/authentication.md#remote-userid-form).
 Restore the mapping after the check. Edit `remote_welcome.lua` for the layout
 or `remote_userid.lua` for the form. For a single password field, open Admin on InterNIC
-and edit [`remote_password.lua`](../packs/hacker-elite/src/ui/screens/remote_password.lua).
+and edit [`remote_password.lua`](../packs/hacker-elite/src/ui/screens/remote_password.lua)
+or the `internic.password` route in `main.lua`.
 Successful reloads clear the inputs on either form. A failed edit preserves them.
 After login, edit `remote_menu.lua` on the main menu or `remote_security.lua`
 on the administrator Security page. For the high-security list, open a mainframe
@@ -434,7 +436,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract criminal-menu-contract mainframe-menu-contract lan-menu-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-menu-contract stock-market-browsing-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract criminal-menu-contract mainframe-menu-contract lan-menu-contract decypher-task-contract public-service-entry-contract remote-password-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-menu-contract stock-market-browsing-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

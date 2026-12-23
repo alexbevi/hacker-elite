@@ -165,17 +165,17 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (views && !game.usesGameplay(content))
             throw std::logic_error("Remote view does not match the current session");
 
-        auto selection = GameEntry::lookup(content, screen.operation);
-        if (selection.target.empty()) throw std::runtime_error("The requested view is no longer registered");
         if (screen.entry == Entry::UserId) {
-            if (selection.collection != "codes" || !selection.parent.empty())
-                throw std::runtime_error("UserID requires the connected computer's codes");
+            target = GameEntry::loginTarget(content, screen.operation, "UserID");
             for (const auto &code : snapshot.codes)
                 if (!code.lanNode && code.address == route.back()) codes.push_back(code.value);
-        } else if (!selection.collection.empty() || !selection.snapshot.empty() || !selection.parent.empty()) {
-            throw std::runtime_error("A welcome cannot request a data source or parent");
+        } else {
+            auto selection = GameEntry::lookup(content, screen.operation);
+            if (selection.target.empty()) throw std::runtime_error("The requested view is no longer registered");
+            if (!selection.collection.empty() || !selection.snapshot.empty() || !selection.parent.empty())
+                throw std::runtime_error("A welcome cannot request a data source or parent");
+            target = std::move(selection.target);
         }
-        target = std::move(selection.target);
         observation = GameEntry::observe(content, screen.operation, "form");
         company = remoteTitleArgument(screen.kind, snapshot, route.back());
     }

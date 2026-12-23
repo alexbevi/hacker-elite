@@ -230,7 +230,7 @@ the [welcome](authentication.md#remote-welcome-screens). A direct UserID
 request cannot skip a required challenge. Other results abort the connection.
 Public services, password-only sites and mainframes have separate arrival paths.
 
-Desktop combines the site with `.welcome`, `.userid`, `.menu`, `.admin` or
+Desktop combines the site with `.welcome`, `.userid`, `.password`, `.menu`, `.admin` or
 `.security`. It prepares the requested form before committing the connection
 and queuing the login sound for caching. Continuing from a welcome or
 reloading the current form does not repeat the initial choice.
@@ -252,6 +252,7 @@ one data source for the authorized operation.
 | --- | --- | --- |
 | `test.welcome`, `academic.welcome`, `social-security.welcome`, `criminal.welcome` | [Remote welcomes](authentication.md#remote-welcome-screens) | None |
 | `internal.userid`, `test.userid`, `company.userid`, `files.userid`, `academic.userid`, `social-security.userid`, `criminal.userid`, `mainframe.userid`, `bank.userid`, `stock-market.userid` | [UserID](authentication.md#remote-userid-form) | `host.collection("codes")` |
+| `internic.password`, `introversion.password`, `protovision.password`, `plot-personal.password`, `bank.password`, `lan-main-server.password`, `lan-authentication.password`, `lan-modem.password`, `lan-terminal.password`, `lan-log-server.password` | [Password](authentication.md#remote-password-form) | `host.collection("codes")` |
 | `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `stock-market.menu`, `stock-market.admin`, `academic.menu`, `social-security.menu`, `criminal.menu`, `mainframe.menu`, `lan-main-server.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
@@ -282,9 +283,10 @@ Closing the view releases the snapshot.
   (`action`) or SDL key name (`key`) to the selected view's action. Coordinates
   are zero. Only repeated keydowns set `repeated` to true. Row clicks and
   scrolls keep their numeric value when the entry maps the action. An archive change sends the action `refresh`.
-  Return an empty string to pass the event on. For UserID the entry receives
-  only bound control actions. Text, key events and IME composition stay in
-  the input controller. Return activates the form's submit control.
+  Return an empty string to pass the event on. On UserID and password forms
+  the entry receives only bound control actions. Text, key events and IME
+  composition stay in the input controller. Return submits UserID and inserts
+  a newline in a focused single password field.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.
 

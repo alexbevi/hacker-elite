@@ -1986,8 +1986,13 @@ A failed composition leaves the previous page in place.
 
 ### Remote password form
 
-`hacker-elite:remote-password` selects the [single-field Lua form](../../packs/hacker-elite/src/ui/screens/remote_password.lua).
-It chooses the panel image or measured layout, headings, field bounds, tooltips,
+The [game entry](runtime.md#game-entry) resolves `<site>.password` to
+`hacker-elite:remote-password`, requests `codes`, maps control actions and
+reports `other` for the tutorial. A missing route, another source or a parent
+menu cancels navigation. Each site keeps its own accepted F5 selection.
+
+The [single-field Lua form](../../packs/hacker-elite/src/ui/screens/remote_password.lua)
+chooses the panel image or measured layout, headings, field bounds, tooltips,
 remembered-code control and actions. The [adapter](../../src/app/password_screen_page.cpp)
 keeps entered text, editing and the current challenge in the host.
 

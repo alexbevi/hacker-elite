@@ -1902,7 +1902,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source) {
         entry = Entry::LanLogServer;
     }
     auto next = std::make_unique<PasswordScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, entry, selectedView(PasswordScreenPage::target));
+        *snapshot, now, entry, [this](std::string_view route) { return selectedView(route); });
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2449,7 +2449,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
-            reload(*password, PasswordScreenPage::target);
+            reload(*password, password->routeName());
         } else if (auto *service = publicService(); service && !service->viewTarget().empty()) {
             reload(*service, service->viewTarget());
         } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
@@ -4037,10 +4037,11 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = TutorialRemotePage::FileServer;
     } else if (const auto *view = _remotePage.get<RemoteView>()) {
         page = view->observation();
+    } else if (const auto *password = _remotePage.get<PasswordScreenPage>()) {
+        page = password->observation();
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
-               _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>() ||
-               _remotePage.get<PasswordScreenPage>()) {
+               _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>()) {
         page = TutorialRemotePage::Other;
     }
     const auto attachment = composer() ? composer()->draft().attachment : std::nullopt;

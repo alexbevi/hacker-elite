@@ -185,14 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route single-field password forms through the game entry.**
-Let the entry select the [password form](content/authentication.md#remote-password-form)
-by site, map control actions and report the tutorial observation. Keep typed
-text and IME composition private. Preserve the current challenge, tool
-targeting and remembered-code timing across public, personal and LAN sites.
-Move the affected journeys to [Lua](TESTING.md#gameplay-tests-in-lua).
-Check a replacement, failed reload with filled input, successful reload with
-a pending tool and return to the correct parent. Verify the standalone engine.
+**Route the high-security challenge list through the game entry.**
+Let the entry select the [challenge list](content/software.md#high-security-challenge-view)
+by site and map its controls. Keep the session responsible for checking the
+offered challenges and committing the result. Cover an empty list, denial,
+a rejected action and failure while preparing a replacement. Verify that a
+child returns to the accepted list with the right levels and no duplicate
+effects. Move the affected journeys to [Lua](TESTING.md#gameplay-tests-in-lua)
+and check the standalone engine.
 
 ## Delivery order
 
