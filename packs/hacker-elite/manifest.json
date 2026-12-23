@@ -1794,7 +1794,7 @@
       "state_schema": null
     },
     "world.bank-account-opening": {
-      "script": "src/bank_account_opening.lua",
+      "script": "src/game/bank/account_opening.lua",
       "exports": {
         "register": { "function": "register", "arguments": ["string", "string", "string"], "result": "boolean" }
       },
@@ -1802,7 +1802,7 @@
       "state_schema": null
     },
     "world.stock-market-registration": {
-      "script": "src/stock_market.lua",
+      "script": "src/game/stock_market/registration.lua",
       "exports": {
         "register": { "function": "register", "arguments": ["string", "string", "string"], "result": "boolean" }
       },
@@ -1810,7 +1810,7 @@
       "state_schema": null
     },
     "world.stock-market-trade": {
-      "script": "src/stock_market.lua",
+      "script": "src/game/stock_market/trade.lua",
       "exports": {
         "trade": { "function": "trade", "arguments": ["boolean", "integer", "integer", "integer"], "result": "string" }
       },

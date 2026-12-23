@@ -135,28 +135,6 @@ local function legacy(unavailable, expected_owner, initial, escape)
     return nil
 end
 
-local function opened(bank, number, password, holder, custom, restore)
-    if restore then
-        manage(bank)
-        enter(user, number)
-        enter(code, password)
-        click(proceed)
-    else
-        click("bank_registration_continue")
-    end
-    wait()
-    local grant = host.principal()
-    assert(grant ~= 0 and host.security() == 3 and host.owner() == holder)
-    assert(host.balance() == (custom and 75 or 0) and host.loan() == (custom and 4 or 0))
-    click(account)
-    wait()
-    assert(host.caption(owner) == holder)
-    click(close)
-    wait()
-    assert(host.exists(account) and host.principal() == grant and host.owner() == holder)
-    return nil
-end
-
 local function connect(bank, link, company)
     click("linksscreen_link " .. link)
     for i = 1, 40 do
@@ -558,5 +536,5 @@ end
 
 return {
     legacy = legacy, rejected_overview = rejected_overview,
-    opened = opened, customer = customer,
+    customer = customer,
 }

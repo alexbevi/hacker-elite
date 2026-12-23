@@ -2344,8 +2344,9 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
+    const auto *views = selectedView(AccountRegistrationPage::operation(kind));
     auto next = std::make_unique<AccountRegistrationPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                          kind, confirm, _now, selectedView(AccountRegistrationPage::target));
+                                                          kind, confirm, _now, views);
     if (confirm) {
         if (bank) _session->commitBankAccountOpening(*change, *_shared->content);
         else _session->commitStockRegistration(*change, *_shared->content);
@@ -2469,7 +2470,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::target);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
-            reload(*registration, AccountRegistrationPage::target);
+            reload(*registration, AccountRegistrationPage::operation(registration->service()));
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, contacts->routeName());
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
@@ -4052,9 +4053,10 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = account->observation();
     } else if (const auto *payment = _remotePage.get<BankTransferPage>()) {
         page = payment->observation();
+    } else if (const auto *registration = _remotePage.get<AccountRegistrationPage>()) {
+        page = registration->observation();
     } else if (publicPage() || _remotePage.get<LogScreenPage>() ||
-               _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
-               _remotePage.get<AccountRegistrationPage>()) {
+               _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>()) {
         page = TutorialRemotePage::Other;
     }
     const auto attachment = composer() ? composer()->draft().attachment : std::nullopt;

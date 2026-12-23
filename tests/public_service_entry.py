@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import bank_scenario, reload_fixture
+from view_fixture import reload_fixture
 
 
 def entry_assets(root):
@@ -514,6 +514,10 @@ return {
         (folder / 'scripts/flow.lua').write_text(source)
 
 
+def profile_snapshot(profile):
+    return {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profile.iterdir() if p.is_file()}
+
+
 def desktop_scenarios(command, root, script, *, retail=None, restore=()):
     tests = Path(__file__).resolve().parent
     args = [*command, tests / "fixtures/view-packs", tests / "lua/scenarios" / script]
@@ -529,19 +533,39 @@ def desktop_scenarios(command, root, script, *, retail=None, restore=()):
         if result.returncode:
             raise RuntimeError(result.stderr)
 
-    def saved(profile):
-        return {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profile.iterdir() if p.is_file()}
-
     selected = sys.argv[sys.argv.index("--case") + 1] if "--case" in sys.argv else None
     run(*(["--case", selected] if selected else []))
     for name in restore:
         if retail or (selected and name != selected):
             continue
         profile = root / (name + "-profiles")
-        before = saved(profile)
+        before = profile_snapshot(profile)
         run("--resume", name)
-        assert saved(profile) == before, "Restoring a scenario wrote storage"
+        assert profile_snapshot(profile) == before, "Restoring a scenario wrote storage"
     copy_captures(root)
+
+
+def service_cases(command, root, modes, secrets, *, fresh_only=()):
+    selected = sys.argv[sys.argv.index("--case") + 1] if "--case" in sys.argv else None
+    if selected is not None and selected not in modes:
+        raise ValueError(f"Unknown case {selected}. Choose from {', '.join(modes)}")
+
+    def run(step):
+        result = subprocess.run([*command, step], cwd=root, capture_output=True, text=True, timeout=90)
+        assert all(secret not in result.stdout + result.stderr for secret in secrets)
+        assert result.returncode == 0, result.stderr
+
+    completed = []
+    for mode in modes if selected is None else [selected]:
+        run(mode)
+        profiles = root / (mode + "-profiles")
+        if mode not in fresh_only:
+            before = profile_snapshot(profiles)
+            run(mode + "-restore")
+            assert before and profile_snapshot(profiles) == before, "Service restore wrote storage"
+        print(f"Passed {mode}")
+        completed.append(profiles)
+    return completed
 
 
 def menu_scenarios(command, root, script):
@@ -585,13 +609,13 @@ if __name__ == '__main__':
                 copy_captures(root)
                 sys.exit(0)
         if '--bank-opening' in sys.argv or '--stock-market' in sys.argv:
-            reload_fixture(root, "enroll")
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/registration.lua", root / "registration.lua")
+            reload_fixture(root, "enroll", routing=True)
             pack = root / "enroll"
             manifest = json.loads((pack / "replacement.json").read_text())
             manifest["views"]["enroll"]["script"] = "src/ui/screens/unmasked.lua"
             write_json(pack / "unmasked.json", manifest)
         if '--bank-opening' in sys.argv:
-            bank_scenario(root)
             folder = root / 'bank-opening-custom'
             manifest = gameplay_pack(folder)
             model = json.loads((base / 'manifest.json').read_text())
@@ -606,12 +630,8 @@ if __name__ == '__main__':
                 '  if password ~= confirmation then return false end\n'
                 '  host.accept("Alternate holding", password, 7, 75, 4)\n'
                 '  return true\nend}\n')
-            for mode in ('bank-opening', 'bank-opening-custom'):
-                for step in (mode, mode + '-restore'):
-                    result = subprocess.run([*command, step], cwd=root, capture_output=True, text=True, timeout=80)
-                    assert 'reserve-bank-fixture-password' not in result.stdout + result.stderr
-                    assert result.returncode == 0, result.stderr
-                profiles = root / (mode + '-profiles')
+            for profiles in service_cases(command, root, ("bank-opening", "bank-opening-custom"),
+                                          ["reserve-bank-fixture-password"]):
                 body = max((json.loads(p.read_bytes()[8:-4]) for p in profiles.glob('Agent.state[01]')),
                            key=lambda entry: entry['state']['generation'])
                 assert body['version'] == 97
@@ -672,21 +692,9 @@ return { trade = function(buy, shares, paid, quote)
     return "executed"
 end }
 ''')
-            def run_market(mode):
-                result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), mode],
-                    cwd=root, capture_output=True, text=True, timeout=90)
-                assert all(secret not in result.stdout + result.stderr
-                           for secret in ['fixture-market-code', 'selected-market-key'])
-                assert result.returncode == 0, result.stderr
-            for mode in ['stock-default', 'stock-restricted']:
-                run_market(mode)
-            for mode in ['stock-registration', 'stock-registration-custom', 'stock-trading', 'stock-trading-custom']:
-                run_market(mode)
-                saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
-                         for p in (root / (mode + '-profiles')).iterdir() if p.is_file()}
-                run_market(mode + '-restore')
-                assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Market restore wrote storage'
-            print('Stock quote, recovery, registration and trading journeys passed')
+            browse = ("stock-default", "stock-restricted")
+            modes = (*browse, "stock-registration", "stock-registration-custom", "stock-trading", "stock-trading-custom")
+            service_cases(command, root, modes, ["fixture-market-code", "selected-market-key"], fresh_only=browse)
             sys.exit(0)
         if '--lan-scan' in sys.argv or '--lan-probe' in sys.argv:
             tool = 'scan' if '--lan-scan' in sys.argv else 'probe'

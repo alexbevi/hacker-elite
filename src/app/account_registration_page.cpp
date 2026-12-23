@@ -33,9 +33,11 @@ struct AccountRegistrationPage::State {
     }
     bool interactive() const { return current() && !messages.visible() && !request; }
 
-    void activate(const std::string &action) {
+    void activate(const Engine::Input &input, bool repeated = false) {
         if (!interactive()) return;
         try {
+            const auto action = GameEntry::handle(form->content(), operation(service), input, repeated);
+            if (action.empty()) return;
             const auto command = form->handle(action, context());
             if (!command) return;
             if (!command->argument.empty()) throw std::runtime_error("Unexpected registration argument");
@@ -54,10 +56,10 @@ AccountRegistrationPage::AccountRegistrationPage(SDL_Renderer &renderer, const C
         std::uint32_t now, const ContentSet *views)
     : _state(std::make_unique<State>(renderer, buttons, messages, game, service, confirmation)) {
     ButtonManager::Replacement replacement(buttons, {});
-    ViewForm::Model model{target, _state->route.back(), _state->context(), {}, now};
+    ViewForm::Model model{ViewForm::Route{operation(service)}, _state->route.back(), _state->context(), {}, now};
     if (!confirmation) model.editors = {{"name"}, {"password", true}, {"confirm", true}};
     _state->form = std::make_unique<ViewForm>(renderer, shared, views ? *views : *shared.content, buttons, messages,
-        std::move(model), [this](const std::string &action) { _state->activate(action); });
+        std::move(model), [this](const std::string &action) { _state->activate({"action", action}); });
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 AccountRegistrationPage::~AccountRegistrationPage() = default;
@@ -71,12 +73,18 @@ void AccountRegistrationPage::reload(const ContentSet &content, std::uint32_t no
 }
 void AccountRegistrationPage::event(const SDL_Event &event) {
     auto &page = *_state;
-    if (page.interactive() && page.form->input()) page.form->input()->event(event);
-    else if (page.interactive() && page.confirmed && event.type == SDL_EVENT_KEY_DOWN &&
-             event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&page.renderer)) &&
-             (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER))
-        page.activate("return");
-    else page.buttons.event(page.renderer, event);
+    if (page.interactive()) {
+        if (auto *editor = page.form->input()) {
+            editor->event(event);
+            return;
+        }
+        if (event.type == SDL_EVENT_KEY_DOWN &&
+            event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&page.renderer))) {
+            page.activate({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
+            return;
+        }
+    }
+    page.buttons.event(page.renderer, event);
 }
 void AccountRegistrationPage::update(std::uint32_t now) {
     if (!current()) return;
@@ -92,6 +100,7 @@ void AccountRegistrationPage::draw() {
 void AccountRegistrationPage::reject(std::uint32_t now) { _state->form->show("rejected", now); }
 bool AccountRegistrationPage::current() const { return _state->current(); }
 bool AccountRegistrationPage::animating() const { return current() && _state->form->animating(); }
+TutorialRemotePage AccountRegistrationPage::observation() const { return _state->form->observation(); }
 bool AccountRegistrationPage::confirmation() const { return _state->confirmed; }
 AccountRegistrationPage::Service AccountRegistrationPage::service() const { return _state->service; }
 std::optional<AccountRegistrationPage::Request> AccountRegistrationPage::takeRequest() {

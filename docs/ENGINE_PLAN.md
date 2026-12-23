@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route account registration through the game entry.**
-Select the [registration view](content/authentication.md#account-registration-view)
-for banks and the stock market. Map actions in Lua. Keep passwords private,
-retain edits and focus across F5, and preserve the grant on confirmation.
-Test rejected forms, cancellation, single submission and restore in Lua.
-Verify the standalone engine.
+**Route stock quotes and trading through the game entry.**
+Select the [market view](content/authentication.md#stock-market-quotes) and
+map its actions in Lua. Preserve filter text, focus, paging and the captured
+price history across F5. Test guest access, custom trades, stale quotes,
+single settlement and restore in Lua. Verify the standalone engine.
 
 ## Delivery order
 

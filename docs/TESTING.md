@@ -229,6 +229,11 @@ for account polling, transfer edits and fresh-process restore. Use
 shortcuts with both loan providers or just one. Run
 `python3 tools/check.py bank-contract bank-account-contract bank-account-opening-contract`
 for Finance, paused input, failed overview entry and registration.
+To run one [registration journey](testing/recipes.md#additional-bank-account-opening),
+use `python3 tools/check.py bank-account-opening-contract --case bank-opening`
+or `python3 tools/check.py stock-market-browsing-contract --case stock-registration`.
+Append `-custom` to either case name to test the replacement rule. Each case
+reopens the profile in a fresh process.
 
 Run `python3 tools/check.py bank-transfer-page-contract --case default` for
 [transfer editing and single settlement](../tests/lua/scenarios/bank_payment.lua).

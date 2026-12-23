@@ -996,8 +996,16 @@ F5 selections. Returning from Quotes or Logs restores the respective menu.
 
 ### Account registration view
 
-The [registration screen](../../packs/hacker-elite/src/ui/screens/account_registration.lua)
-targets `hacker-elite:account-registration` for both public services.
+The [game entry](runtime.md#game-entry) selects the
+[registration screen](../../packs/hacker-elite/src/ui/screens/account_registration.lua)
+(`hacker-elite:account-registration`) for `bank.registration` and
+`stock-market.registration`. Each service keeps its own F5 selection.
+Both report `other` to the tutorial.
+
+While editing, the entry receives only control actions. Return activates the
+configured submit control. On confirmation the entry maps Return and Keypad
+Enter to `return` and forwards button actions unchanged.
+
 `compose` receives two extra arguments after the standard form arguments.
 `confirmed` distinguishes the acknowledgment from the entry form and
 `service` is `bank` or `stock`. The [editors](runtime.md#editable-forms) are
@@ -1039,7 +1047,7 @@ the record, link, code and immediate grant. Continue opens the authenticated
 menu. The save stores the canonical credentials, link and code. Reopening
 requires UserID sign-in.
 [Native registration](../evidence/initialized-computers.md#stock-market-registration)
-[Desktop registration check](../../tests/public_service_entry.py).
+[Registration and restore checks](../../tests/lua/scenarios/registration.lua).
 
 ### Bank customer UserID difficulty
 

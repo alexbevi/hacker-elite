@@ -19,9 +19,19 @@ public:
           session(game), shared(login), root(files) {}
 
     void run(std::string_view entry, std::initializer_list<ScriptValue> args,
-             std::vector<ScriptHostFunction> extra = {}) {
+             std::vector<ScriptHostFunction> extra = {}, const std::string &script = "bank_menu") {
         auto host = input.bindings(shared.assets->theme, root, "");
         host.insert(host.end(), {
+            {"highlighted", {String}, Boolean, [this](Args a) {
+                const auto button = input.desktop->buttons().get(text(a[0]));
+                return button && input.desktop->buttons().highlighted() == button;
+            }},
+            {"select_manifest", {String, String}, Nil, [this](Args a) -> ScriptValue {
+                const auto pack = root / leaf(text(a[0]));
+                std::filesystem::copy_file(pack / (leaf(text(a[1])) + ".json"), pack / "manifest.json",
+                                           std::filesystem::copy_options::overwrite_existing);
+                return {};
+            }},
             {"time", {}, Integer, [this](Args) { return std::int64_t(input.now); }},
             {"pause", {Boolean}, Nil, [this](Args a) -> ScriptValue {
                 session.state()->speed = std::get<bool>(a[0]) ? 0 : 1;
@@ -54,8 +64,8 @@ public:
             }},
         });
         host.insert(host.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
-        const auto bytes = Detail::readFile(root / "bank_menu.lua", maxScriptSourceBytes);
-        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "bank menu", std::move(host),
+        const auto bytes = Detail::readFile(root / (script + ".lua"), maxScriptSourceBytes);
+        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), script, std::move(host),
                             {.instructions = 500000, .hostCalls = 32768});
         std::get<std::monostate>(suite.invoke(entry, args));
     }

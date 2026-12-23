@@ -15,7 +15,6 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
-#include <bit>
 #include <fstream>
 #include <iostream>
 #include <tuple>
@@ -1236,132 +1235,6 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
                 session.state()->randomSeed == randomSeed,
             "Market browsing mutated world facts or retained authority after disconnect");
 }
-void stockRegistrationJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
-        const fs::path &base, const fs::path &font, bool custom, bool restore) {
-    const std::string fixture = custom ? "stock-registration-custom" : "stock-registration";
-    Fixture f(root, data, base, font, fixture, {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
-    Tour t(renderer, f);
-    auto &session = f.session;
-    constexpr auto role = InitializedComputerRole::StockMarket;
-    const auto market = session.state()->initializedWorld->roles.at(role);
-    const auto accounts = [&] { return session.state()->findComputer(market)->accounts(role); };
-    const auto enter = [&](const char *field, std::string text) {
-        t.click(field);
-        t.key(SDLK_ESCAPE);
-        if (!text.empty()) t.text(text);
-    };
-    const RemotePrincipal expected{custom ? "Lua market user" : "guest", custom ? 6 : 3};
-    const std::string password = custom ? "selected-market-key" : "";
-    if (!restore) {
-        t.connect(market);
-        t.click("messagescreen_click 1 " + market);
-        t.wait(12);
-        const auto registerButton = "menuscreentext 1 2 " + market;
-        const auto old = accounts();
-        const auto codes = session.state()->codes;
-        t.click(registerButton);
-        require(t.button("stock_registration_name")->caption == "New market user" &&
-                    t.button("stock_registration_password")->caption.empty() &&
-                    t.button("stock_registration_confirm")->caption.empty(),
-                "Stock form did not isolate the initial name from the two masked editors");
-        t.click("stock_registration_cancel");
-        t.wait(12);
-        require(!session.remotePrincipal() && accounts() == old && session.state()->codes == codes &&
-                    t.button(registerButton)->caption == "Create an account",
-                "Cancel changed saved market facts");
-        t.click(registerButton);
-        enter("stock_registration_name", "guest");
-        const std::string prefix(32, 'p');
-        enter("stock_registration_password", prefix + "a");
-        enter("stock_registration_confirm", prefix + "b");
-        t.click("stock_registration_submit");
-        require(t.desktop.messages().visible() && !session.remotePrincipal() && accounts() == old &&
-                    session.state()->codes == codes,
-                "Market compared truncated passwords or published a declined account");
-        t.desktop.messages().close();
-
-        auto stale = session.prepareStockRegistration("discarded", "discarded", "discarded", *f.shared->content);
-        require(stale.has_value(), "Market did not prepare a stale-publication fixture");
-        t.home();
-        bool rejected = false;
-        try { session.commitStockRegistration(*stale, *f.shared->content); }
-        catch (const std::logic_error &) { rejected = true; }
-        require(rejected && accounts() == old && session.state()->codes == codes,
-                "Disconnected market request changed account facts");
-
-        t.connect(market);
-        t.click("messagescreen_click 1 " + market);
-        t.wait(12);
-        // A map caller may have no remembered market link.
-        std::erase(session.state()->links, market);
-        t.click(registerButton);
-        enter("stock_registration_name", "guest");
-        t.click("stock_registration_submit");
-        require(session.remotePrincipal() && *session.remotePrincipal() == expected &&
-                    accounts().size() == old.size() + 1 &&
-                    accounts().back() == SessionComputerAccount{expected.name, password, expected.security} &&
-                    session.state()->links.front() == market,
-                "Market registration did not publish the record, link and immediate grant together");
-        const auto code = "NAME:'" + expected.name + "', CODE:'" + password + "'";
-        require(session.state()->codes.back() == SessionCode{market, code} &&
-                    !t.desktop.buttons().get("stock_registration_password"),
-                "Market registration lost the code or retained the password form");
-        if (custom) {
-            t.click("stock_registration_continue");
-        } else {
-            const auto before = f.record();
-            t.reload(root / "enroll", "replacement.json");
-            require(t.desktop.buttons().get("finish") && !t.desktop.buttons().get("join-password") &&
-                        f.record() == before && session.remotePrincipal() && *session.remotePrincipal() == expected,
-                    "Reloading confirmation repeated registration or lost the grant");
-            t.reload(root / "enroll", "original.json");
-            require(t.desktop.buttons().get("stock_registration_continue") && f.record() == before,
-                    "Restoring confirmation repeated registration");
-            t.key(SDLK_RETURN);
-        }
-        t.wait(12);
-        require(t.button("menuscreentext 0 7 " + market)->caption == "Browse quotes",
-                "Registration confirmation did not open the signed-in menu");
-        t.home();
-        if (!custom) {
-            t.connect(market);
-            t.click("messagescreen_click 1 " + market);
-            t.wait(12);
-            t.click(registerButton);
-            enter("stock_registration_name", "");
-            t.click("stock_registration_submit");
-            require(session.remotePrincipal() && *session.remotePrincipal() == RemotePrincipal{"", 3} &&
-                        accounts().back() == SessionComputerAccount{"", "", 3},
-                    "Cleared market name did not produce the empty account and grant");
-            t.click("stock_registration_continue");
-            t.wait(12);
-            t.home();
-        }
-        f.session.save(*f.shared->sessions, *f.shared->content);
-        return;
-    }
-    const auto restored = accounts();
-    require(std::ranges::find(restored, SessionComputerAccount{expected.name, password, expected.security}) != restored.end() &&
-                !session.remotePrincipal(), "Restored market lost the account or retained the immediate grant");
-    marketSignIn(t, market);
-    enter("useridscreen_name", expected.name);
-    enter("useridscreen_code", password);
-    t.click("useridscreen_proceed");
-    t.wait(12);
-    require(session.remotePrincipal() && *session.remotePrincipal() == expected,
-            "Restored UserID did not match the saved Name and Password together");
-    t.home();
-    if (!custom) {
-        marketSignIn(t, market);
-        enter("useridscreen_name", "");
-        enter("useridscreen_code", "");
-        t.click("useridscreen_proceed");
-        t.wait(12);
-        require(session.remotePrincipal() && *session.remotePrincipal() == RemotePrincipal{"", 3},
-                "Market UserID could not reopen the saved empty Name and Password");
-        t.home();
-    }
-}
 void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
         const fs::path &base, const fs::path &font, bool custom, bool restore) {
     Fixture f(root, data, base, font, custom ? "stock-trading-custom" : "stock-trading", {},
@@ -1483,124 +1356,105 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     t.home();
     session.save(*f.shared->sessions, *f.shared->content);
 }
-void previewRegistration(Tour &t, const fs::path &pack) {
-    const auto before = t.f.record();
-    const auto original = t.button("bank_registration_confirm");
-    auto &desktop = t.desktop;
-    t.reload(pack, "unmasked.json");
-    require(desktop.takeError().value_or("").find("Incorrect masking") != std::string::npos &&
-                desktop.messages().visible() && desktop.buttons().contains(original) &&
-                !desktop.buttons().get("visible") && t.f.record() == before,
-            "An unmasked replacement accepted the password or lost the form");
-    t.click("msgbox_close");
-    t.click("bank_registration_confirm");
-    t.reload(pack, "replacement.json");
-    require(!desktop.buttons().contains(original) && desktop.buttons().highlighted() == t.button("join-confirm") &&
-                t.button("join-name")->caption == "Reserve Fund" && t.f.record() == before,
-            "Replacement lost the focused registration field or changed the world");
-    t.key(SDLK_TAB);
-    require(desktop.buttons().highlighted() == t.button("join-name"), "Replacement lost its Tab order");
-    t.key(SDLK_RETURN);
-    require(desktop.takeError().value_or("").find("Incomplete bank confirmation") != std::string::npos &&
-                desktop.messages().visible() && desktop.buttons().get("join") && !t.f.session.remotePrincipal() &&
-                t.f.record() == before,
-            "Broken confirmation published a grant, consumed RNG or lost editable controls");
-    t.click("msgbox_close");
-    t.reload(pack, "original.json");
-    require(desktop.buttons().get("bank_registration_submit") && !desktop.buttons().get("join") &&
-                t.f.record() == before, "Failed confirmation prevented a retry");
-}
-
-void bankOpeningJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
-                        const fs::path &base, const fs::path &font, bool custom, bool restore) {
-    Fixture f(root, data, base, font, custom ? "bank-opening-custom" : "bank-opening", {},
-              restore ? std::optional(Fixture::Restore{}) : std::nullopt);
-    Tour t(renderer, f);
-    auto &session = f.session;
-    session.state()->speed = 1;
-    session.state()->worldNextUpdate = session.state()->date + 1000;
-    const std::string bank = Test::companyInternal;
-    const auto open = "menuscreentext 1 4 " + bank;
-    const std::string holder = custom ? "Alternate holding" : "Reserve Fund";
-    const auto password = "reserve-bank-fixture-password";
-    const auto enter = [&](const std::string &id, std::string_view value) {
-        t.click(id);
-        t.key(SDLK_ESCAPE);
-        t.text(std::string(value));
-    };
-    t.connect(bank);
-    t.wait(12);
-    if (!restore) {
-        const auto initial = session.state()->account;
-        const auto links = *session.state()->financial->playerAccounts;
-        const auto initialSeed = session.state()->randomSeed;
-        const auto codes = session.state()->codes;
-        t.click(open);
-        t.click("bank_registration_cancel");
-        t.wait(12);
-        require(t.desktop.buttons().get(open) && !session.remotePrincipal() &&
-                *session.state()->financial->playerAccounts == links, "Bank opening cancel changed account ownership");
-
-        auto stale = session.prepareBankAccountOpening("Stale", password, password, *f.shared->content);
-        require(stale.has_value(), "Bank did not stage a checked opening");
-        t.home();
-        bool rejected = false;
-        try { session.commitBankAccountOpening(*stale, *f.shared->content); }
-        catch (const std::logic_error &) { rejected = true; }
-        require(rejected && *session.state()->financial->playerAccounts == links &&
-                session.state()->codes == codes && session.state()->randomSeed == initialSeed,
-                "Disconnected bank opening published account facts or RNG");
-        t.connect(bank);
-        t.wait(12);
-        t.click(open);
-        enter("bank_registration_name", "Reserve Fund");
-        enter("bank_registration_password", password);
-        enter("bank_registration_confirm", "different");
-        t.click("bank_registration_submit");
-        require(t.desktop.messages().visible() && !session.remotePrincipal() &&
-                *session.state()->financial->playerAccounts == links && session.state()->randomSeed == initialSeed,
-                "Invalid bank fields published an account or consumed RNG");
-        t.desktop.messages().close();
-
-        enter("bank_registration_confirm", password);
-        if (!custom) previewRegistration(t, root / "enroll");
-        SessionRandom expected(initialSeed);
-        const auto increment = custom ? 0u : static_cast<std::uint32_t>(expected.draw(0, INT32_MAX) * (999999.0 / 0x1p31));
-        const auto number = custom ? 7 : std::bit_cast<std::int32_t>(
-            static_cast<std::uint32_t>(INT32_MAX) + increment);
-        t.click("bank_registration_submit");
-        const auto ref = session.state()->financial->playerAccounts->back();
-        require(ref == FinancialAccountReference{bank, number} &&
-                session.state()->financial->playerAccounts->size() == links.size() + 1 &&
-                session.state()->findFinancialBank(bank)->previousNumber() == number &&
-                session.state()->codes.back() == SessionCode{bank, userIdAccessCode(std::to_string(number), password)} &&
-                session.state()->account == initial && session.state()->randomSeed == expected.state() &&
-                !t.desktop.buttons().get("bank_registration_password"),
-                "Bank opening split its account, cursor, access code or immediate authentication");
-
-        const auto selected = preparePlayerAccountSelection(*f.shared->content, *session.state(), ref);
-        const auto reopened = decodeSessionRecord(encodeSessionRecord(selected, *f.shared->content),
-                                                  selected.profile, *f.shared->content);
-        require(reopened.sameWorld(selected) && reopened.account.number == number && reopened.account.bank == bank &&
-                reopened.findFinancialBank(bank)->find(number)->holder == holder &&
-                reopened.financialAccount(ref)->owner == holder, "Switching to the opened account lost its holder");
+void registrationJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                         const fs::path &base, const fs::path &font, const std::string &fixture, bool restore) {
+    using namespace Test::Scenario;
+    Fixture f(root, data, base, font, fixture, {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    Tour tour(renderer, f);
+    auto &game = f.session;
+    const auto &content = *f.shared->content;
+    const bool bank = fixture.starts_with("bank-opening");
+    constexpr auto role = InitializedComputerRole::StockMarket;
+    const std::string address = bank ? Test::companyInternal : game.state()->initializedWorld->roles.at(role);
+    if (bank) {
+        game.state()->speed = 1;
+        game.state()->worldNextUpdate = game.state()->date + 1000;
     }
-    const auto &ref = session.state()->financial->playerAccounts->back();
-    Test::Scenario::BankScenario(renderer, t.desktop, f.now, session, *f.shared, root)
-        .run("opened", {bank, std::to_string(ref.number), std::string(password), holder, custom, restore});
-    t.home();
-    if (restore) return;
-
-    if (!custom) {
-        t.connect(bank);
-        t.wait(12);
-        const auto seed = session.state()->randomSeed;
-        const auto duplicate = session.prepareBankAccountOpening(holder, password, password, *f.shared->content);
-        require(!duplicate && session.state()->randomSeed == seed && !session.remotePrincipal(),
-                "Existing account holder was accepted or drew a new number");
-        t.home();
-    }
-    session.save(*f.shared->sessions, *f.shared->content);
+    const auto marketAccounts = [&] { return game.state()->findComputer(address)->accounts(role); };
+    const auto bankLinks = [&]() -> const auto & { return game.state()->financial->playerAccounts.value(); };
+    const auto bankRef = [&] { return bankLinks().back(); };
+    const auto current = game.state()->account;
+    Snapshots<SessionRandomState> seeds;
+    std::optional<SessionRandom> preview;
+    Snapshots<std::vector<SessionCode>> codes;
+    Snapshots<std::vector<SessionComputerAccount>> accounts;
+    Snapshots<std::vector<FinancialAccountReference>> links;
+    std::optional<SessionAccountRegistration> pending;
+    BankScenario(renderer, tour.desktop, f.now, game, *f.shared, root).run(
+        bank ? "bank" : "market", {address, fixture.ends_with("-custom"), restore}, {
+        {"connect", {}, Nil, [&](Args) -> ScriptValue {
+            tour.connect(address);
+            return {};
+        }},
+        {"home", {}, Nil, [&](Args) -> ScriptValue {
+            tour.home();
+            return {};
+        }},
+        {"save", {}, Nil, [&](Args) -> ScriptValue {
+            game.save(*f.shared->sessions, content);
+            return {};
+        }},
+        {"prepare", {String, String, String}, Boolean, [&](Args a) {
+            auto candidate = bank
+                ? game.prepareBankAccountOpening(text(a[0]), text(a[1]), text(a[2]), content)
+                : game.prepareStockRegistration(text(a[0]), text(a[1]), text(a[2]), content);
+            pending.reset();
+            if (candidate) pending.emplace(std::move(*candidate));
+            return bool(pending);
+        }},
+        {"commit", {}, Boolean, [&](Args) {
+            auto candidate = std::move(pending.value());
+            pending.reset();
+            try {
+                if (bank) game.commitBankAccountOpening(candidate, content);
+                else game.commitStockRegistration(candidate, content);
+            } catch (const std::logic_error &) {
+                return false;
+            }
+            return true;
+        }},
+        {"codes", {}, Integer, [&](Args) { return codes.capture(game.state()->codes); }},
+        {"last_code", {String}, Boolean, [&](Args a) {
+            const auto &saved = game.state()->codes;
+            return !saved.empty() && saved.back() == SessionCode{address, text(a[0])};
+        }},
+        {"accounts", {}, Integer, [&](Args) {
+            return bank ? links.capture(bankLinks()) : accounts.capture(marketAccounts());
+        }},
+        {"count", {}, Integer, [&](Args) -> std::int64_t {
+            return bank ? bankLinks().size() : marketAccounts().size();
+        }},
+        {"seed", {}, Integer, [&](Args) { return seeds.capture(game.state()->randomSeed); }},
+        {"draw", {Integer}, Integer, [&](Args a) -> std::int64_t {
+            preview.emplace(seeds.at(number(a[0])));
+            return preview->draw(0, INT32_MAX);
+        }},
+        {"next_seed", {}, Integer, [&](Args) { return seeds.capture(preview.value().state()); }},
+        {"number", {}, Integer, [&](Args) -> std::int64_t { return bankRef().number; }},
+        {"cursor", {}, Integer, [&](Args) -> std::int64_t {
+            return game.state()->findFinancialBank(address)->previousNumber().value();
+        }},
+        {"current_unchanged", {}, Boolean, [&](Args) { return game.state()->account == current; }},
+        {"round_trip", {String}, Boolean, [&](Args a) {
+            const auto ref = bankRef();
+            const auto selected = preparePlayerAccountSelection(content, *game.state(), ref);
+            const auto reopened = decodeSessionRecord(encodeSessionRecord(selected, content), selected.profile, content);
+            return reopened.sameWorld(selected) && ref.bank == address && reopened.account.bank == address &&
+                   reopened.account.number == ref.number && reopened.findFinancialBank(address)->find(ref.number)->holder == text(a[0]) &&
+                   reopened.financialAccount(ref)->owner == text(a[0]);
+        }},
+        {"forget_link", {}, Nil, [&](Args) -> ScriptValue {
+            std::erase(game.state()->links, address);
+            return {};
+        }},
+        {"first_link", {}, String, [&](Args) { return game.state()->links.at(0); }},
+        {"credential", {String, String, Integer, Boolean}, Boolean, [&](Args a) {
+            const SessionComputerAccount expected{text(a[0]), text(a[1]), static_cast<int>(number(a[2]))};
+            const auto rows = marketAccounts();
+            if (std::get<bool>(a[3])) return !rows.empty() && rows.back() == expected;
+            return std::ranges::find(rows, expected) != rows.end();
+        }},
+    }, "registration");
 }
 
 enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration, BankOpening, CustomBankOpening,
@@ -2386,11 +2240,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         return;
     }
     if (journey == ServiceJourney::Registration || journey == ServiceJourney::CustomRegistration) {
-        stockRegistrationJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomRegistration, restore);
+        registrationJourney(*renderer, root, data, base, font,
+                            journey == ServiceJourney::CustomRegistration ? "stock-registration-custom" : "stock-registration", restore);
         return;
     }
     if (journey == ServiceJourney::BankOpening || journey == ServiceJourney::CustomBankOpening) {
-        bankOpeningJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomBankOpening, restore);
+        registrationJourney(*renderer, root, data, base, font,
+                            journey == ServiceJourney::CustomBankOpening ? "bank-opening-custom" : "bank-opening", restore);
         return;
     }
     if (journey == ServiceJourney::Trading || journey == ServiceJourney::CustomTrading) {

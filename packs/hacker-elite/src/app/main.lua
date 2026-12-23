@@ -46,9 +46,9 @@ local password = form("hacker-elite:remote-password", "other", "codes")
 local challenges = form("hacker-elite:remote-challenges", "none", "challenges")
 local cypher = form("hacker-elite:remote-cypher", "none")
 local voice = form("hacker-elite:remote-voice", "none")
-local public_welcome = form("hacker-elite:public-welcome", "none", nil, {
-    Return = "return", ["Keypad Enter"] = "return",
-})
+local acknowledge = { Return = "return", ["Keypad Enter"] = "return" }
+local public_welcome = form("hacker-elite:public-welcome", "none", nil, acknowledge)
+local registration = form("hacker-elite:account-registration", "other", nil, acknowledge)
 local public_menu = form("hacker-elite:public-menu", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
@@ -59,6 +59,8 @@ local routes = {
     ["internic.public-menu"] = public_menu,
     ["stock-market.public-menu"] = public_menu,
     ["bank.public-menu"] = public_menu,
+    ["bank.registration"] = registration,
+    ["stock-market.registration"] = registration,
     ["bank.customer-menu"] = form("hacker-elite:bank-menu", "other"),
     ["bank.payment"] = form("hacker-elite:bank-transfer", "other", nil, navigation),
     ["bank.account-overview"] = form("hacker-elite:bank-account", "other", nil, escape_only),

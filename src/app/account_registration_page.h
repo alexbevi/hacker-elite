@@ -2,6 +2,7 @@
 #pragma once
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
+#include "game/tutorial_progression.h"
 #include "ui/pane_presentation.h"
 
 namespace HackerElite {
@@ -11,9 +12,11 @@ class MessageBox;
 
 class AccountRegistrationPage final : public PanePresentation {
 public:
-    static constexpr std::string_view target = "hacker-elite:account-registration";
     enum class Request { Submit, Cancel, Continue };
     enum class Service { StockMarket, Bank };
+    static constexpr std::string_view operation(Service service) {
+        return service == Service::Bank ? "bank.registration" : "stock-market.registration";
+    }
     AccountRegistrationPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                             MessageBox &messages, const GameSession &session, Service service, bool confirmation,
                             std::uint32_t now, const ContentSet *views);
@@ -29,6 +32,7 @@ public:
     bool animating() const override;
     bool confirmation() const;
     Service service() const;
+    TutorialRemotePage observation() const;
     std::optional<Request> takeRequest();
     std::array<std::string, 3> fields() const;
     std::vector<std::shared_ptr<Button>> registrations() const override;

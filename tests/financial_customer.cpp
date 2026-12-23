@@ -203,16 +203,6 @@ void customer(SDL_Renderer &renderer, Fixture &f, const fs::path &root, const st
             const auto &route = f.session.state()->route;
             return route.empty() ? std::string{} : route.back();
         }},
-        {"highlighted", {String}, Boolean, [&](Args a) {
-            const auto button = desktop.buttons().get(text(a[0]));
-            return button && desktop.buttons().highlighted() == button;
-        }},
-        {"select_manifest", {String, String}, Nil, [&](Args a) -> ScriptValue {
-            const auto pack = root / leaf(text(a[0]));
-            fs::copy_file(pack / (leaf(text(a[1])) + ".json"), pack / "manifest.json",
-                          fs::copy_options::overwrite_existing);
-            return {};
-        }},
         {"task", {String}, Integer, [&](Args a) -> std::int64_t {
             task = f.session.tasks()->first(text(a[0]));
             return task ? task.instance : 0;

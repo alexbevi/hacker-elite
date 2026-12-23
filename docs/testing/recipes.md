@@ -1014,11 +1014,13 @@ retail pixels, physical input or IME delivery.
 
 ## Additional bank account opening
 
-bank-account-opening-contract uses the public bank form on the local SDL
-backend. It checks default number allocation, duplicate and invalid input,
+The [Lua registration scenarios](../../tests/lua/scenarios/registration.lua)
+drive both services through the local SDL backend. Run
+`bank-account-opening-contract` for the public bank form. It checks default number allocation, duplicate and invalid input,
 stale publication, replacement terms, masked editor reload, failed confirmation
-and retry, and saved customer login. Use stock-market-browsing-contract for the
-market prompt, empty credentials and confirmation reload without a second record.
+and retry, and saved customer login. Use `stock-market-browsing-contract` for the
+market prompt, empty credentials and confirmation reload. Its replacement
+entry accepts F9 to continue and preserves the grant without a second record.
 Use financial-access-contract for current customer authority. Use session-record-contract for old save
 versions and base-catalog-contract for English lookup.
 

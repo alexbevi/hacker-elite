@@ -3,6 +3,7 @@ local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
+    host.test("registration", "hacker-elite:entry", "")
     host.test("payment", "hacker-elite:entry", "")
     host.test("account_overview", "hacker-elite:entry", "")
     host.test("customer_menu", "hacker-elite:entry", "")
@@ -76,6 +77,20 @@ local function check_form(route, target, collection, actions, escape, observatio
     end
     assert(event(route, "key", "Return") == "" and event(route, "key", "Escape") == (escape or ""))
     assert(host.observe(route, "form") == (observation or "none"))
+end
+
+local function registration()
+    for _, route in ipairs({"bank.registration", "stock-market.registration"}) do
+        assert(host.lookup(route) == "hacker-elite:account-registration")
+        assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
+        for _, action in ipairs({"submit", "cancel", "continue"}) do
+            assert(event(route, "action", action) == action)
+        end
+        assert(event(route, "key", "Return") == "return")
+        assert(event(route, "key", "Keypad Enter") == "return")
+        assert(event(route, "key", "Escape") == "" and host.observe(route, "form") == "other")
+    end
+    return nil
 end
 
 local function payment()
@@ -341,7 +356,7 @@ end
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
-    payment = payment, account_overview = account_overview, customer_menu = customer_menu,
+    registration = registration, payment = payment, account_overview = account_overview, customer_menu = customer_menu,
     public_services = public_services, contacts = contacts, remote = remote,
     hardware = hardware, gateways = gateways, missions = missions, market = market, shop = shop,
 }
