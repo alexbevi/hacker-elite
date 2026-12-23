@@ -1588,20 +1588,34 @@ a complete world. [Clock mapping](../evidence/session-clock.md#very-fast-dispatc
 Pause stops dispatch. A caught outcome is supported only from a world
 update; other trigger callbacks must not request caught consequences. An
 unavailable target description or unsupported consequence rejects explicitly.
-C++ prepares the disconnected page, header and map against the
-candidate before committing route, RNG, counters and grant revocation. Failed
-destination preparation leaves accepted state and controls intact and reports
-failure. Repeated failures are reported once until a successful update. Remote
-termination collapses an expanded map and uses the catalog ID
-desktop.gateway.disconnected.remote.body. Its English text comes from native
-gateway page 2, distinct from manual page 1. Both reveal over 2000 ms and
-acknowledge to Links. Nonempty owned lost-login captures add the native ordered
-list at 50,180,400,200 with its own 2000-ms reveal. C++ preflights the full names
-and catalogs before publication and retires the list on acknowledgement.
-desktop.gateway.disconnected.lost-logins and .lost-system own its display text.
-[Native mapping and adaptations](../evidence/connection-tracing.md#disconnected-lost-login-list).
-Closing the tool or its CPU row does not cancel the connection's trace. No tracker task
-or tutorial timer is involved.
+Desktop prepares the [disconnection notice](#disconnection-notice), header
+and map before committing route, RNG, counters and grant revocation. Failed
+preparation keeps accepted state and controls intact. Repeated failures are
+reported once until a successful update. Closing the tool or its CPU row
+does not cancel the connection's trace.
+
+### Disconnection notice
+
+The [entry](runtime.md#game-entry) selects `gateway.disconnected` for manual
+and remote termination. The [view](../../packs/hacker-elite/src/ui/screens/disconnected.lua)
+receives `compose(page, address, initial, count, selected, changed, remote, lost)`
+and returns `"form"`. The address is the gateway. The two selection flags are
+false. The view chooses the gateway or remote-host message and starts its
+2000 ms reveal. Remote termination collapses an expanded map.
+
+`lost` means the disconnect captured revoked logins. `count` counts the
+resolved names in capture order. For a nonempty list, `host.item(index)`
+returns one name using a one-based index. Lua formats each name through
+`desktop.gateway.disconnected.lost-system`, combines the lines and starts
+an independent reveal of `desktop.gateway.disconnected.lost-logins`.
+See the [native mapping](../evidence/connection-tracing.md#disconnected-lost-login-list)
+for missing hosts and legacy names.
+
+`handle(page, action, running)` requests `host.command("open", "gateway.links")`
+on OK or on Return while running. The host only accepts this destination.
+F5 reuses the captured names, termination source and original start time.
+Rejection leaves the existing notice active. Neither reload nor dismissal
+runs the disconnect again or writes a save.
 
 ### Saved counters and transient tracing
 

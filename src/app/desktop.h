@@ -26,6 +26,7 @@
 #include "ui/hud_notifications.h"
 #include "ui/hud_toolbar.h"
 #include "app/link_source.h"
+#include "app/view_form.h"
 #include "ui/memory_pane.h"
 #include "ui/status_pane.h"
 #include "ui/software_launcher.h"
@@ -118,10 +119,11 @@ public:
     MessageBox &messages() { return _messages; }
 
 private:
-    enum class GatewayKind { Started, Setup, Login, Upgrade, Disconnected, Offline, Private };
+    enum class GatewayKind { Started, Setup, Login, Upgrade, Offline, Private };
     enum class GatewayAction { Continue, SkipTutorial, RunTutorial };
     enum class PublicNavigation { About, Menu, Membership, Registration, SubmitRegistration, Links };
     struct Gateway;
+    struct Notice;
     struct Disconnection;
     struct PublicPage;
     struct Connection;
@@ -168,7 +170,7 @@ private:
         LinkList, StockQuotes, Files, Logs, Console, Criminal, Academic, SocialSecurity,
         View
     };
-    using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
+    using NavigationRequest = std::variant<Entry, GatewayAction, ViewForm::Event, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
                                            CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
@@ -177,6 +179,7 @@ private:
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(GatewayAction action, FailureRoute &failure);
+    void handleAction(const ViewForm::Event &event, FailureRoute &failure);
     void handleAction(PublicNavigation action, FailureRoute &failure);
     void handleAction(CompactMapAction action, FailureRoute &failure);
     void handleAction(ExpandedMapAction action, FailureRoute &failure);
@@ -206,8 +209,7 @@ private:
     void prepareVoiceAccess();
     void prepareHighSecurity(HighSecurityPage::Request action);
     void prepareAccountRegistration(AccountRegistrationPage::Request action);
-    std::unique_ptr<Gateway> prepareGateway(GatewayKind kind, const Disconnection *disconnect = nullptr,
-                                           std::span<const std::string> lostLogins = {});
+    std::unique_ptr<Gateway> prepareGateway(GatewayKind kind);
     void installLinks(bool runTutorial);
     void installGateway(std::unique_ptr<Gateway> gateway);
     struct DialogText {
@@ -469,7 +471,7 @@ private:
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
                      std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
                      std::unique_ptr<BankAccountPage>,
-                     std::unique_ptr<Gateway>, std::unique_ptr<PublicPage>> _page;
+                     std::unique_ptr<Gateway>, std::unique_ptr<Notice>, std::unique_ptr<PublicPage>> _page;
     };
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _viewSources;
     bool _pointerDown = false, _discardRelease = false;

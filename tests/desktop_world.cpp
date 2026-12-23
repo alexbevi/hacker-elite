@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "notice_scenario.h"
 #include "loan_interest_fixture.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
@@ -644,6 +645,7 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
               const fs::path &font,const fs::path &example) {
     for(const auto name:{"npc-connected","npc-draft","npc-collision","npc-active","npc-active-full","npc-active-collision"}) {
         Fixture f(root,data,base,font,example,name);
+        if (std::string_view(name) == "npc-connected") f.shared->developmentPacks = {base, root / "notice"};
         f.session.state()->rememberCode({Test::npcTraceTarget,userIdAccessCode("admin","ordinary-private-key")});
         Desktop desktop(renderer,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored);
         open(desktop,renderer);
@@ -668,7 +670,9 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
         if(collision) {
             require(f.encoded()==original && disk(root/"active")==files && desktop.buttons().contains(collision),
                 "Rejected passive teardown changed world, storage or source controls");
-            require(desktop.messages().visible(),"Passive teardown collision was not reported");
+            const auto error = desktop.takeError();
+            require(desktop.messages().visible() && error && error->find(collision->id()) != std::string::npos,
+                    "Teardown did not identify the conflicting control");
             desktop.messages().close();desktop.buttons().remove(collision);desktop.update(1002);
         }
         require(!state.connected && state.route==std::vector<std::string>{"127.0.0.1"} && !f.session.security() &&
@@ -682,14 +686,9 @@ void npcTrace(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,c
         const auto count=std::string_view(name)=="npc-active-full" || std::string_view(name)=="npc-active-collision" ? 2u : 1u;
         require(seizures==count && warnings==count,"Caught action lost its delayed consequences");
         if(count==2)require(std::ranges::count(state.missions,20,&SessionMission::type)==1,"Active UI publication lost the fine");
-        const auto list=desktop.buttons().get("disconnectedscreen_loginslost");
-        require(list && list->caption.empty(),"Caught publication lost the captured lost-login list");
-        state.speed=0;desktop.update(3002);
-        require(list->caption=="Your username and password was revoked on these systems:\n\n    - Trace target\n",
-            "Active/passive disconnect did not reveal the captured system name");
-        click(desktop,renderer,"disconnectedscreen_click 0 127.0.0.1",3003);
-        require(!desktop.buttons().contains(list) && !desktop.buttons().get("disconnectedscreen_loginslost"),
-            "Caught acknowledgement retained its lost-login capture");
+        state.speed = 0;
+        Test::noticeScenario(renderer, desktop, *f.shared, f.session, root, collision ? 1002 : 1001,
+                             std::string_view(name) == "npc-connected" ? "remote-preview" : "remote");
         desktop.draw();check(SDL_RenderPresent(&renderer));
     }
     programDisconnect(renderer, root, data, base, font, example);

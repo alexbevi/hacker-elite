@@ -12,11 +12,13 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as desktop_fixtures
 from links import scroll_images
+from view_fixture import notice_scenario
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    notice_scenario(root)
     (root / "data").mkdir(exist_ok=True)
     (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     scroll_images(root)

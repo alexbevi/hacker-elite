@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("disconnected", "hacker-elite:entry", "")
     host.test("links", "hacker-elite:entry", "")
     host.test("records", "hacker-elite:entry", "")
     host.test("console", "hacker-elite:entry", "")
@@ -41,6 +42,17 @@ local function report(operation, target, snapshot, exit)
     assert(event(operation, "key", "Escape") == "escape")
     assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "form") == "main-menu")
+end
+
+local function disconnected()
+    local operation = "gateway.disconnected"
+    assert(host.lookup(operation) == "hacker-elite:disconnected")
+    assert(host.observe(operation, "form") == "none")
+    assert(event(operation, "action", "ok") == "ok")
+    assert(event(operation, "key", "Return") == "return")
+    assert(event(operation, "key", "Keypad Enter") == "return")
+    assert(event(operation, "key", "Escape") == "")
+    return nil
 end
 
 local function links()
@@ -416,7 +428,7 @@ local function shop()
 end
 
 return {
-    cases = cases, links = links, records = records, console = console, sparse_lists = sparse_lists, connect = connect, welcome = welcome, userid = userid, password = password,
+    cases = cases, disconnected = disconnected, links = links, records = records, console = console, sparse_lists = sparse_lists, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
     quotes = quotes, registration = registration, payment = payment,
     account_overview = account_overview, customer_menu = customer_menu,

@@ -2,6 +2,7 @@
 #include "desktop_arrival_sounds.h"
 #include "company_world_fixture.h"
 #include "app/desktop.h"
+#include "notice_scenario.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -132,13 +133,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 click(desktop, "okbutton 0 0 127.0.0.1", 0);
             require(bool(desktop.buttons().get("linksscreen_link 0")), "Disconnect fixture has no remote Links");
         };
-        const auto key = [&](Desktop &desktop, std::uint32_t now) {
-            SDL_Event event{};
-            event.type = SDL_EVENT_KEY_DOWN;
-            event.key.windowID = SDL_GetWindowID(window.get());
-            event.key.key = SDLK_RETURN;
-            desktop.event(event, now);
-        };
         for (unsigned test = 0; test < 5; ++test) {
             const bool expanded = test == 2 || test == 3;
             const bool early = test == 1 || test == 2;
@@ -211,34 +205,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     }
                 require(changed, "Disconnect caption did not draw any glyph pixels");
             }
-            if (paused) {
-                key(desktop, 1064);
-                require(desktop.buttons().contains(message), "Paused Return acknowledged the remote screen");
-            }
-            if (!early) {
-                desktop.update(3000);
-                require(message->caption ==
-                            shared->content->catalogs()
-                                .lookup(shared->locale, "hacker-elite:desktop.gateway.disconnected.body")
-                                .message.text,
-                        "Disconnect caption text/duration changed");
-                desktop.update(10000);
-                if (paused)
-                    require(!desktop.animating(), "Finished paused notice retained animation");
-            }
+            Test::noticeScenario(*renderer, desktop, *shared, session, root, 1063, early ? "early" : "manual");
+            if (expanded && !early) cue(desktop);
+            require(!desktop.buttons().contains(message) && desktop.takeSoundCommands().empty(),
+                    "Acknowledgement retained the notice or emitted an extra cue");
             const auto retained = message->caption;
-            if (early)
-                key(desktop, 1064);
-            else {
-                if (expanded) {
-                    click(desktop, "worldmap_close", 10001);
-                    cue(desktop);
-                }
-                click(desktop, "disconnectedscreen_click 0 127.0.0.1", 10002);
-            }
-            require(!desktop.buttons().contains(message) && !desktop.buttons().get("worldmap_largemap") &&
-                        desktop.buttons().get("linksscreen_link 0") && desktop.takeSoundCommands().empty(),
-                    "Disconnect acknowledgement did not return silently to compact Links");
             desktop.update(50000);
             require(message->caption == retained && !model.connected && model.route.size() == 1 &&
                         model.savedRoute == saved && model.date == date && model.randomSeed == seed &&
@@ -319,6 +290,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             initial.connected = false;
             initial.route.resize(1);
             Test::addCompanyWorld(initial);
+            if (name == "native") shared->developmentPacks = {base, root / "notice"};
             initial.companyWorld->companies[0].administrator = "";
             initial.companyWorld->computers[1].name = "Zulu café";
             if (custom) {
@@ -396,7 +368,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 if (name == "native") check(SDL_SaveBMP(shown.get(), utf8(root / "lost-logins.bmp").c_str()));
                 const auto sibling = name == "lost-ack-conflict"
                     ? desktop.buttons().add("linksscreen_subtitle", {1, 700, 5, 5}) : nullptr;
-                click(desktop, "disconnectedscreen_click 0 127.0.0.1", 3002);
+                if (name == "native")
+                    Test::noticeScenario(*renderer, desktop, *shared, session, root, 3001, "lost");
+                else
+                    click(desktop, "disconnectedscreen_click 0 127.0.0.1", 3002);
                 if (sibling) {
                     require(desktop.buttons().contains(list) && desktop.buttons().contains(sibling) && desktop.messages().visible() &&
                                 desktop.takeError() && encodeSessionRecord(model, *shared->content) == accepted,

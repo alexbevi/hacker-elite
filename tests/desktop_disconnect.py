@@ -8,12 +8,14 @@ import sys
 import tempfile
 from pathlib import Path
 
+from view_fixture import notice_scenario
 from gameplay_pack_fixture import behavior_script
 from map_handoff import fixtures as desktop_fixtures
 
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    notice_scenario(root)
     (root / "data").mkdir(exist_ok=True)
     (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
     from navigation_fixture import translations

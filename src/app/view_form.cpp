@@ -78,6 +78,12 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     InputConfiguration config;
     bool configured = false;
     if (!_model.editors.empty()) form.bindings = bindings(*next, config, configured);
+    if (!_model.items.empty()) {
+        form.count = static_cast<int>(_model.items.size());
+        form.bindings.push_back({"item", {ScriptKind::Integer}, ScriptKind::String, [this, count = form.count](auto args) {
+            return _model.items.at(ViewArguments::number(args[0], 1, count) - 1);
+        }});
+    }
     form.bindings.insert(form.bindings.end(), extra.begin(), extra.end());
     next->view->compose(next->form.page, _model.address, form, _model.start);
     if (!_model.editors.empty()) {

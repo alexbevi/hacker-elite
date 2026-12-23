@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the disconnection screen into the pack entry.**
-Have Lua select the message, lay out lost logins and route dismissal back to
-[saved Links](content/authentication.md#links-browser). Keep session teardown
-and connection publication checked. Exercise local and remote disconnects,
-lost access, failed preparation and F5 in a Lua desktop journey. Verify that
-dismissal cannot repeat the disconnect or leave old callbacks active.
+**Move connection failure notices into the pack entry.**
+Use the shared form and caption primitives for the offline and private
+[connection outcomes](content/authentication.md#connection-admission).
+Lua chooses the text, layout and return to Links. Keep admission, route reset
+and publication checked. Exercise both outcomes, early and paused dismissal,
+failed preparation and F5 without replaying the connection attempt.
 
 ## Delivery order
 

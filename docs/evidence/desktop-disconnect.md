@@ -37,63 +37,25 @@ graphemes and continues on real UI time while simulation is paused.
 
 ## Policy, text and publication
 
-The selected org.hackerelite.base:desktop.navigation provider declares
-`desktop-disconnect-v1`, which requires desktop-navigation-v1. The default handles
-map/disconnect with host.disconnect and owns the notice IDs, 2000-ms duration and
-subsequent gateway/continue -> Links choice. Catalogs own the new body/tooltip;
-existing blank and OK IDs are reused. The same host permits explicit custom
-navigation replacements, their text and duration. A provider may suppress or
-redirect a request. There is no C++ default rule or fallback after provider failure.
+The [Lua notice](../content/security.md#disconnection-notice) uses the
+shared form, catalog and caption operations. The session prepares the route
+reset and any [lost logins](connection-tracing.md#disconnected-lost-login-list).
+Desktop stages the location, notice and map controls before committing the
+session. Failed preparation restores the old controls and world. Failure to
+open Links after a successful disconnect keeps the accepted notice and
+freezes its reveals.
 
-The host accepts five qualified string IDs and a duration in 1..2^31-1 ms. It is
-available only inside a live connected navigation request, not startup. It stages
-one effect. C++ validates a disconnected candidate with localhost-only route,
-prepares immediate HUD location without advancing its clock/policy, validates full
-notice layout/drawing, and prepares the caption. A successful typed nil return
-precedes destination-control registration and, when expanded, selected map
-presentation/layout preparation against the candidate. The old remote and map
-registrations detach through the reversible ButtonManager transaction. Colliding
-foreign controls reject before mutation. Any failure in this preparation restores
-old registrations, route, remote page, map mode and header; navigation cancels once
-with existing action-failed feedback. Wrong returns, a second effect, invalid host
-arguments, catalog/layout errors and script/budget failures never publish.
-
-After preparation, location/route/connected state and prepared controls publish.
-The snapshot, agent, generation/revision, date, speed, session RNG and profile files
-do not change. Compact status and expanded status/undrained cues clear. Expanded
-mode, camera/phase and selected map VM survive the notice, with localhost geometry
-refreshed against the retained viewport. This retained owner is the existing
-standalone adaptation; native recreates large-map controls. Acknowledgement uses
-normal remote navigation, collapsing large mode silently before Links. Return is
-ignored while paused; OK remains usable. Old reveal state retires with the notice.
-There is no immediate persistence or new session/provider-state field.
-
-No extra disconnect sound is issued; ordinary shared press feedback still applies.
-Navigation play_sound remains limited to a staged map-mode effect, so it cannot
-be combined with disconnect. A later reveal/layout error cancels navigation and
-the reveal once; it does not undo an already accepted disconnection. Allocation
-failure is not fault-injected.
-
-Base 0.40.0 and runtime org.hackerelite.lua-5.5.1.v40 record the added surface.
-API 1, Lua/numeric patches, dependencies and save wire versions stay fixed.
-Prior gameplay identities reject read-only; translation-only edits stay compatible.
+Manual disconnect retains the expanded map's camera and controls, refreshes
+the localhost geometry and clears its status. Native recreates the large
+map. Acknowledgement collapses it silently. Remote termination collapses the
+map when the notice opens. The notice adds no saved state or disconnect sound.
 
 ## Checks and remaining boundaries
 
-The separate desktop-disconnect-contract reuses the map-handoff executable and
-authored resources. It checks compact/expanded disconnection, paused and early
-acknowledgement, native geometry/IDs, retained viewport/control identity, immediate
-header, English/pseudo-locale drawing, reveal timing and untouched session/files.
-Custom suppression, redirect, Unicode notice and all preparation/error boundaries
-are separate from default behavior. Failed acknowledgement retains the accepted
-notice/expanded map and freezes reveal without fallback. Installed checks use
-installed ICU/base separately from the installed application's asset-free smoke.
-
-Tests start from a valid authored connected SessionState; ordinary gameplay cannot
-yet establish that state through Connect. Native access logs, trace/security/LAN
-monitor teardown, account revocations and their optional login-lost list, guest/
-security/availability/private-computer metadata and extra Reset fields have no
-standalone world model. They are explicitly unsupported, not assumed empty or
-successful. Destination selection and pending dialling follow next. Synthetic
-checks do not prove native runtime/visual parity, physical input/audio, original
-save compatibility or other-platform acceptance.
+[Manual disconnect](../../tests/desktop_disconnect.py) checks compact and
+expanded maps, paused input, native geometry, glyphs, timing, translated
+captions and rollback. The [Lua journey](../../tests/lua/scenarios/disconnected.lua)
+runs after manual and [remote](../../tests/desktop_world.cpp) teardown. It
+checks replacement, rejected F5, retained names, retired controls and the
+serialized session through dismissal. These authored fixtures leave native
+pixel parity, physical input and audio unverified.

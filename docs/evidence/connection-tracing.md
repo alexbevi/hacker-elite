@@ -423,19 +423,13 @@ a newline. Missing locations are skipped; a missing computer asserts. It starts
 an independent 2000-ms caption reveal and clears the captured array. Click uses
 the existing OK next-page/address route; the list adds no action or navigation.
 
-Desktop consumes the owned lostLogins from SessionConnectionChange for manual
-disconnects and SessionSecurityChange for active/passive caught publication.
-It formats the ordered list before publishing the world or replacing controls,
-using desktop.gateway.disconnected.lost-logins with a systems argument and
-desktop.gateway.disconnected.lost-system with a system argument. Canonical
-computers supply their raw names. Supported legacy hosts without canonical
-computers use their catalog-formatted host names, an explicit standalone
-adaptation. Unresolved hosts are skipped. C++ owns the independent reveal,
-native bounds, clipping and acknowledgement retirement; no Lua API, runtime
-version, save field or persisted presentation queue is added. A failed preflight
-or registration leaves the source world and controls intact. An acknowledgement
-failure retains the accepted world and list. Captions do not produce tracing
-records; existing diagnostics retain their lost-login count.
+Desktop captures names from the prepared session in outcome order, skipping
+unresolved hosts. Canonical computers supply raw names. For legacy hosts
+without a canonical computer, the standalone uses the catalog-formatted
+host name. The [Lua notice](../content/security.md#disconnection-notice)
+owns layout, formatting, reveal timing and dismissal. A failed preflight
+leaves the source world and controls intact. Failed acknowledgement retains
+the accepted world and list. Captions produce no tracing records.
 
 The focused desktop-disconnect-contract covers a real default credential reset,
 custom reverse-route resets and translated rows, UTF-8 reveal, native geometry,

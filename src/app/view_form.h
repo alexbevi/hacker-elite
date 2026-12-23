@@ -18,6 +18,7 @@ public:
         std::vector<ScriptValue> extra;
         std::vector<Editor> editors;
         std::uint32_t start;
+        std::vector<std::string> items{};
     };
     struct Event {
         Engine::Input input;

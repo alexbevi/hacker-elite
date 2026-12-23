@@ -241,6 +241,7 @@
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
     "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description", "remote_list"] },
     "remote-files": { "script": "src/ui/screens/remote_files.lua", "imports": ["remote", "remote_list"] },
+    "disconnected": { "script": "src/ui/screens/disconnected.lua" },
     "links": { "script": "src/ui/screens/links.lua" },
     "host-records": { "script": "src/ui/screens/host_records.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },

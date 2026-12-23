@@ -7,6 +7,11 @@ import shutil
 from catalog_fixture import write_json
 
 
+def notice_scenario(root):
+    reload_fixture(root, "notice")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/disconnected.lua", root / "disconnected.lua")
+
+
 def links_scenario(root):
     reload_fixture(root, "atlas", routing=True)
     pack = root / "atlas"
