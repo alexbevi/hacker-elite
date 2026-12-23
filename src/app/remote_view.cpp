@@ -25,7 +25,7 @@ struct RemoteView::State final : RemotePanels {
     std::optional<RemoteMenu> parent;
     std::optional<RemoteOperation> selection;
     std::map<RemoteOperation, bool> permissions;
-    bool companyMenu = false;
+    std::optional<RemoteComputerKind> menuSite;
     std::size_t reports = 0;
     RemoteBranch branch;
     std::string target;
@@ -48,12 +48,8 @@ struct RemoteView::State final : RemotePanels {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const auto *state = game.state();
-        companyMenu = !operation && state && connectedRemoteComputerKind(game, *state) == RemoteComputerKind::CompanyInternal;
-        if (companyMenu && destination == RemoteRoute{RemoteMenu::Administration} &&
-            !game.permitsRemote(RemoteOperation::AdministerHost))
-            throw std::logic_error("Company administration requires current administrator access");
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
-            state->route.size() < 2 || (!devices && !companyMenu && !state->isInternalServices(state->route.back())) ||
+            state->route.size() < 2 || (operation && !devices && !state->isInternalServices(state->route.back())) ||
             (operation && !game.permitsRemote(*operation)))
             throw std::logic_error(devices ? "Security requires current administrator access" :
                                              "Remote view requires current Internal Services access");
@@ -80,6 +76,13 @@ struct RemoteView::State final : RemotePanels {
                 throw std::runtime_error("Cannot change a snapshot during reload");
         }
         if (!operation) {
+            menuSite = connectedRemoteComputerKind(game, *state);
+            const auto menu = std::get<RemoteMenu>(destination);
+            if (!menuSite || branch.name.empty() || branch.name != menuRoute(*menuSite, menu))
+                throw std::logic_error("Menu does not match the current computer");
+            if (*menuSite == RemoteComputerKind::CompanyInternal && menu == RemoteMenu::Administration &&
+                !game.permitsRemote(RemoteOperation::AdministerHost))
+                throw std::logic_error("Company administration requires current administrator access");
             if (view.collection != "operations" || branch.open) throw std::runtime_error("Expected a service menu");
             return;
         }
@@ -190,7 +193,8 @@ struct RemoteView::State final : RemotePanels {
     void prepareMenu(const SessionState &world, const SessionAuthentication *login,
                      const std::function<void()> &publish = {}) {
         const bool admin = std::get<RemoteMenu>(destination) == RemoteMenu::Administration;
-        const auto count = admin || companyMenu ? 0 : world.campaignVersionReportEntries();
+        const bool companyMenu = *menuSite == RemoteComputerKind::CompanyInternal;
+        const auto count = !admin && *menuSite == RemoteComputerKind::Uplink ? world.campaignVersionReportEntries() : 0;
         const auto *computer = companyMenu ? world.findComputer(route.back()) : nullptr;
         auto state = initial();
         const auto tag = observe("form");
@@ -200,7 +204,7 @@ struct RemoteView::State final : RemotePanels {
         std::map<RemoteOperation, bool> allowed;
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
-        model.extra = {std::string(companyMenu ? "company" : "internal"), admin,
+        model.extra = {remoteSiteName(*menuSite), admin,
                        computer ? computer->company : std::string{}, std::int64_t(count)};
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [&](auto args) {
             const auto op = remoteOperation(std::get<std::string>(args[0]));
@@ -315,11 +319,19 @@ struct RemoteView::State final : RemotePanels {
         return true;
     }
 };
+std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu) {
+    const bool main = menu == RemoteMenu::Main;
+    switch (kind) {
+    case RemoteComputerKind::Uplink: return main ? "internal.menu" : "internal.admin";
+    case RemoteComputerKind::CompanyInternal: return main ? "company.menu" : "company.admin";
+    case RemoteComputerKind::TestMachine:
+        if (!main) throw std::logic_error("Test Machine has no administrator menu");
+        return "test.menu";
+    default: return {};
+    }
+}
 std::string_view RemoteView::routeName(RemoteRoute destination, std::string_view branch) {
-    if (!branch.empty()) return branch;
-    if (const auto *menu = std::get_if<RemoteMenu>(&destination))
-        return *menu == RemoteMenu::Main ? "internal.menu" : "internal.admin";
-    return remoteOperationName(std::get<RemoteOperation>(destination));
+    return branch.empty() ? remoteOperationName(std::get<RemoteOperation>(destination)) : branch;
 }
 ViewRoute RemoteView::lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch) {
     return lookupView(content, entry, routeName(destination, branch));
@@ -347,7 +359,8 @@ void RemoteView::commitEntry() {
 }
 void RemoteView::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s = *_state;
-    if (!s.companyMenu && s.destination == RemoteRoute{RemoteMenu::Main} && s.reports != preview.campaignVersionReportEntries()) {
+    if (s.menuSite == RemoteComputerKind::Uplink && s.destination == RemoteRoute{RemoteMenu::Main} &&
+        s.reports != preview.campaignVersionReportEntries()) {
         if (!s.current()) throw std::logic_error("Cannot refresh a stale menu");
         return s.prepareMenu(preview, nullptr, publish);
     }

@@ -36,11 +36,13 @@ struct RemoteTransition {
     const SessionState *preview = nullptr;
 };
 
+enum class RemoteComputerKind;
 enum class RemoteMenu { Main, Administration };
 using RemoteRoute = std::variant<RemoteMenu, RemoteOperation>;
 
 class RemoteView final : public RemotePageInput {
   public:
+    static std::string_view menuRoute(RemoteComputerKind kind, RemoteMenu menu);
     static std::string_view routeName(RemoteRoute destination, std::string_view branch);
     static ViewRoute lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch = {});
     // Shared services, renderer and session outlive this embedded page tree.

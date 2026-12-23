@@ -2133,7 +2133,8 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --administration)
     set_tests_properties(uplink-administration-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME test-machine-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/internal_services.py"
-        "$<TARGET_FILE:internal-services-contract>" "${icu_data_file}" "${base_pack_source}" --test-machine)
+        "$<TARGET_FILE:internal-services-contract>" "${icu_data_file}" "${base_pack_source}" --test-machine
+        --runner "$<TARGET_FILE:desktop-scenario>")
     set_tests_properties(test-machine-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME company-menu-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ordinary_target.py"
         "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --menus)

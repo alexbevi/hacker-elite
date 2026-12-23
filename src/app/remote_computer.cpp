@@ -11,7 +11,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::array testOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
+constexpr std::array serverOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
                                     RemoteOperation::OpenConsole};
 constexpr std::array recordOperations{RemoteOperation::ReadRecords, RemoteOperation::ReadLogs};
 constexpr std::array criminalOperations{RemoteOperation::ReadRecords,RemoteOperation::ReadLogs,RemoteOperation::AdministerHost};
@@ -71,8 +71,7 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
     static constexpr std::array stockOperations{RemoteOperation::BrowseStocks, RemoteOperation::AdministerHost};
     if (kind == RemoteComputerKind::FileServer) return fileOperations;
     if (kind == RemoteComputerKind::StockMarket) return stockOperations;
-    if (kind == RemoteComputerKind::TestMachine) return testOperations;
-    if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return testOperations;
+    if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return serverOperations;
     if (kind == RemoteComputerKind::Criminal) return criminalOperations;
     if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) return recordOperations;
     throw std::invalid_argument("Unsupported remote computer");

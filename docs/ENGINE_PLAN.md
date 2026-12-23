@@ -185,14 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the [Test Machine menu](content/authentication.md#test-machine-presentation)
-to the [game entry](content/runtime.md#game-entry).** Reuse the service menu
-path for login, keyboard input and return from Files, Logs and Console.
-Preserve the 333/666/999 ms row arrivals, empty tooltips and selected denial.
-Move the [menu journeys](../tests/internal_services.cpp) to the
-[Lua desktop runner](TESTING.md#gameplay-tests-in-lua). Verify grant
-replacement, failed publication, independent F5 reload and the standalone
-engine. Keep the shared mainframe and LAN operations until those menus move.
+**Move the Academic and Social Security [menus](content/authentication.md#remote-computer-menus)
+to the [game entry](content/runtime.md#game-entry).** Both use Records and Logs.
+Remove their shared operation list from RemoteComputerPage. Keep each site's
+title, account permissions and accepted F5 selection independent. Check denial,
+stale grants, failed publication, child return and the standalone engine.
+Move menu assertions from the [Academic](../tests/academic_page.cpp) and
+[Social Security](../tests/social_security_page.cpp) journeys to the
+[Lua desktop runner](TESTING.md#gameplay-tests-in-lua).
 
 ## Delivery order
 

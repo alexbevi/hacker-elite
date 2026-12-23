@@ -222,7 +222,7 @@ The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
 [standalone calls](../../src/engine/view.h) with an operation as context.
 Desktop supplies the canvas, the session and a key repeat flag.
 
-Desktop requests `internal.menu` or `company.menu` during login. The selected
+Desktop requests `internal.menu`, `test.menu` or `company.menu` during login. The selected
 view must compose with the operations collection before Desktop commits
 the pending grant. The [Internal Services challenge](authentication.md#internal-services-presentation)
 prepares `internal.admin` with a new grant. [Company administration](authentication.md#ordinary-target-interface)
@@ -235,7 +235,7 @@ target, the entry can request one data source for the authorized operation.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |
-| `internal.menu`, `internal.admin`, `company.menu`, `company.admin` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
+| `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
 | `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |

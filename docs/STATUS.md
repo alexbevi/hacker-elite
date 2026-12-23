@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the Test Machine menu to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve the selected login and child permissions.
+- [Move the Academic and Social Security menus to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Share their Records and Logs navigation while preserving site permissions.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

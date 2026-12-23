@@ -37,6 +37,7 @@ registry. Both applications use the same bounded VM,
 [record operations](src/engine/record_bindings.cpp). Hacker Elite still
 starts in Frontend and owns its existing session format. Desktop consults
 the [game entry](docs/content/runtime.md#game-entry) for Internal Services,
+the [Test Machine menu](docs/content/authentication.md#test-machine-presentation),
 [company menus](docs/content/authentication.md#ordinary-target-interface)
 and the shared [Security screen](docs/content/security.md#remote-security-view).
 

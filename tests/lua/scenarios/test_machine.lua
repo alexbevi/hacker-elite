@@ -1,0 +1,258 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local address = "128.185.0.4"
+local start = "messagescreen_click 1 " .. address
+local body = "messagescreen_message"
+local account, code = "useridscreen_name", "useridscreen_code"
+local cue = "sounds/login.wav"
+local files = "menuscreentext 0 4 " .. address
+local logs = "menuscreentext 1 3 " .. address
+local close = "fileserverscreen_click 2 " .. address
+
+local function cases(synthetic)
+    local function add(name, pack, preview, locale)
+        host.scenario(name, locale or "en", pack or "", "", preview or "", 12345, false)
+    end
+    add("default")
+    add("custom", "org.example.authentication")
+    add("fallback", "", "", "fr")
+    add("stale")
+    if synthetic then
+        add("welcome-reload", "", "greeting")
+        add("menu-reload", "", "shortcuts")
+    end
+    for _, name in ipairs({"translated", "menu-failure", "permission-error", "welcome-failure"}) do add(name, name) end
+    for _, name in ipairs({"map", "malformed-code", "admin-code", "multiple-codes", "no-known-code"}) do add(name) end
+    return nil
+end
+
+local function click(id)
+    host.mouse(id, true)
+    host.mouse(id, false)
+end
+
+local function key(name)
+    host.key(name, false)
+end
+
+local function reload(manifest)
+    host.manifest(manifest)
+    key("F5")
+end
+
+local function reject(reason, id, control)
+    local error = host.diagnostic()
+    assert(host.contains(error, reason), error)
+    assert(host.modal() and host.control(id) == control and not host.exists("partial"))
+    click("msgbox_close")
+end
+
+local saved_code = {
+    translated = "CODE:'rosebud'",
+    ["admin-code"] = "CODE:'rosebud'",
+    ["multiple-codes"] = "CODE:'rosebud'",
+    ["malformed-code"] = "unparseable 'one' quote'",
+}
+
+local function dial(name)
+    host.set("speed", 1)
+    if saved_code[name] then host.codes(address, saved_code[name]) end
+    if name == "multiple-codes" then host.remember(address, "other-account", "wrong-code") end
+    host.save()
+    host.reopen()
+    local disk = host.disk()
+    click("okbutton 0 0 127.0.0.1")
+    host.advance(1000)
+    if name == "map" then
+        click("worldmap_smallmap")
+        host.advance(1000)
+        click("worldmap 128.185.0.8")
+        click("worldmap " .. address)
+        click("worldmap_connect")
+    else
+        click("linksscreen_link " .. host.link(address))
+    end
+    for _ = 1, 15 do
+        if not host.exists("dialler.number") then break end
+        host.tick(110)
+    end
+    assert(host.principal() == "" and not host.exists(account))
+    if name == "map" then
+        assert(host.hop(0) == "127.0.0.1" and host.hop(1) == "128.185.0.8")
+        assert(host.hop(2) == address and host.hop(3) == "")
+    end
+    return disk
+end
+
+local function check_background()
+    local a, b = host.color("ButtonNormalA"), host.color("ButtonNormalB")
+    local x, y = host.bounds(start, "x"), host.bounds(start, "y")
+    for _, edge in ipairs({x + 2, x + host.bounds(start, "w") - 3}) do
+        local pixel = host.rgb(edge, y + 2)
+        for _, shift in ipairs({0, 8, 16}) do
+            local low, high, value = (a >> shift) & 255, (b >> shift) & 255, (pixel >> shift) & 255
+            assert(value >= math.min(low, high) and value <= math.max(low, high), "Clipped Start button")
+        end
+    end
+end
+
+local function welcome(name)
+    assert(host.destination() == address and host.exists(start))
+    host.tick(1000)
+    local prefix = host.caption(body)
+    assert(#prefix > 0)
+    if name == "default" or name == "custom" or name == "fallback" then check_background() end
+    if name == "no-known-code" then
+        key("Return")
+    elseif name == "welcome-reload" then
+        local world = host.record()
+        reload("replacement")
+        local skip = host.control("skip")
+        assert(not host.exists(body))
+        key("Return")
+        assert(host.control("skip") == skip and not host.modal())
+        click("skip")
+        reject("Invalid remote view action", "skip", skip)
+        assert(host.principal() == "")
+        reload("invalid")
+        reject("Rejected layout", "skip", skip)
+        assert(host.record() == world)
+        key("Escape")
+    else
+        local full = host.catalog("hacker-elite:remote.test.welcome.body")
+        host.tick(999)
+        assert(#host.caption(body) > #prefix and host.caption(body) ~= full)
+        host.tick(1)
+        assert(host.caption(body) == full)
+        click(start)
+    end
+    assert(host.principal() == "" and not host.modal())
+    assert(host.caption(account) == "" and host.caption(code) == "")
+end
+
+local function input(user, password)
+    click(account)
+    key("Escape")
+    host.text_input(user)
+    key("Tab")
+    key("Escape")
+    host.text_input(password)
+end
+
+local function credentials(name)
+    if name == "default" then
+        local text = "a"
+        for _ = 1, 6 do text = text .. text end
+        input(text .. text, text)
+        key("Return")
+        assert(host.principal() == "" and #host.caption(account) == 127 and #host.caption(code) == 63)
+    end
+    input("agent", "scenario-private-key")
+    key("Return")
+    host.advance(1500)
+    assert(host.principal() == "" and host.caption("useridscreen_message") ~= "")
+    assert(not host.tracing() and host.sounds(cue, -1) == 0)
+    if name == "multiple-codes" then
+        assert(not host.exists(code .. " 2"))
+        click(code .. " 1")
+        host.tick(5000)
+        assert(host.principal() == "" and host.caption(account) == "other-account" and host.caption(code) == "wrong-code")
+    end
+    if saved_code[name] then
+        click(code .. " 0")
+        host.tick(5000)
+        assert(host.principal() == "")
+        if name ~= "malformed-code" then
+            assert(host.caption(account) == "admin" and host.caption(code) == "rosebud")
+            return
+        end
+        assert(host.caption(account) == "agent")
+    else
+        assert(not host.exists("useridscreen_codestitle"))
+    end
+    if name == "custom" then input("tester", "practice") else input("admin", "rosebud") end
+end
+
+local function arrivals()
+    assert(host.caption("menuscreen_subtitle") == "Test machine Main Menu")
+    for index, page in ipairs({4, 3, 5}) do
+        local suffix = " " .. (index - 1) .. " " .. page .. " " .. address
+        local row, icon = "menuscreentext" .. suffix, "menuscreenimage" .. suffix
+        assert(host.tooltip(row) == "" and host.tooltip(icon) == "")
+        host.tick(332)
+        assert(host.bounds(row, "x") < 140 and host.bounds(icon, "x") < 100)
+        host.tick(1)
+        assert(host.bounds(row, "x") == 140 and host.bounds(icon, "x") == 100)
+        assert(host.bounds(row, "y") == 125 + (index - 1) * 30)
+    end
+end
+
+local function replace_menu()
+    local original = host.control(files)
+    reload("routing")
+    local updated = host.control(files)
+    assert(updated ~= original)
+    reload("invalid")
+    reject("Rejected layout", files, updated)
+    key("Space")
+    assert(host.exists(close) and not host.exists(files))
+    key("Escape")
+    assert(host.exists(files) and not host.exists(close))
+    key("Space")
+    assert(host.exists(close), "Returning from Files lost the accepted entry")
+    click(close)
+    reload("original")
+    key("Space")
+    assert(host.exists(files) and not host.exists(close) and host.sounds(cue, -1) == 0)
+    host.tick(1000)
+end
+
+local function run(name)
+    local disk = dial(name)
+    if name == "welcome-failure" then
+        assert(host.destination() == "" and host.modal() and host.exists("linksscreen_link 0"))
+        assert(not host.exists(body) and host.disk() == disk)
+        return nil
+    end
+    welcome(name)
+    local world, field = host.record(), host.control(account)
+    credentials(name)
+    click("useridscreen_proceed")
+    if name == "menu-failure" or name == "permission-error" then
+        assert(host.principal() == "" and host.control(account) == field and host.modal())
+        assert(not host.exists("menuscreen_subtitle") and not host.tracing() and host.sounds(cue, -1) == 0)
+        assert(host.record() == world and host.disk() == disk)
+        return nil
+    end
+    local custom = name == "custom"
+    assert(host.principal() == (custom and "tester" or "admin") and host.fact("security") == (custom and 7 or 1))
+    assert(not host.exists(account) and host.tracing() == (not custom) and host.sounds(cue, 25) == 1)
+    local epoch = host.fact("access")
+    arrivals()
+    if name == "default" then host.capture("uplink-test-menu") end
+    if name == "menu-reload" then replace_menu() end
+    local row = host.control(files)
+    if name == "stale" then
+        assert(host.authenticate("admin", "rosebud") and host.fact("access") ~= epoch)
+        host.activate(files)
+        host.tick(1)
+        assert(not host.exists(close) and host.record() == world and host.disk() == disk)
+        return nil
+    end
+    if custom then
+        assert(not host.permitted("logs.read") and host.permitted("console.open"))
+        click(logs)
+        assert(host.control(files) == row and not host.modal())
+    end
+    click(files)
+    assert(not host.modal() and host.exists("fileserverscreen_file 0") and not host.exists(files))
+    if name == "default" then host.capture("uplink-test-files") end
+    click(close)
+    assert(host.control(files) ~= row and not host.exists("fileserverscreen_file 0"))
+    assert(host.fact("access") == epoch and host.diagnostic() == "")
+    assert(host.record() == world and host.disk() == disk)
+    click("worldmap_connect")
+    assert(host.fact("connected") == 0 and host.principal() == "" and not host.exists(files) and host.disk() == disk)
+    return nil
+end
+
+return {cases = cases, run = run}

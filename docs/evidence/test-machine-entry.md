@@ -58,21 +58,9 @@ Saved-link and expanded-map connections use the same session publication API;
 chosen bounce routes survive map collapse. Existing grant revocation applies to
 disconnect, reconnect and session replacement.
 
-The selected `world.authentication` provider owns the fixed test account and
-its three permission thresholds. This is an immutable initialized-record subset,
-alongside the profile-backed Internal Services subset. C++ does not compare
-credentials or treat saved-code text as a record bank. Later mutable accounts
-need a real world record model and must replace this adapter, not run alongside
-another active authority. The custom authentication example uses tester/practice,
-grants security 7 and disables logs through the same API.
-
-Base 0.101.0/runtime v101 add canonical permission operations `files.list`,
-`logs.read` and `console.open` to the existing primitive interface. No export,
-host, state schema or saved field is added. The gameplay selection changes;
-existing saves reopen under current selected rules with unchanged world data.
-Twelve new plain catalog IDs carry the recovered text and explicit standalone
-unavailable/denied feedback. Accent-only pseudo text preserves the full welcome
-message rather than replacing it with a shorter summary.
+The [Test Machine contract](../content/authentication.md#test-machine-presentation)
+maps the selected credentials, menu permissions and trace trigger to the
+current game. The menu uses the same security grant on return from a child.
 
 Disassembly at 0x080a49d1..0x080a49fe confirms x87 division followed by a
 temporary 0x0c00 rounding-control setting and FISTP. The interval truncates
@@ -80,20 +68,12 @@ toward zero; it is not rounded to 334 ms.
 
 ## Checks and limits
 
-`test-machine-contract` reuses the real Desktop/SDL driver with `--test-machine`.
-It exercises saved-link and bounced-map entry, welcome reveal and Return/Start,
-the actual selected default/custom authentication rules, empty initial known-code
-state, native prefill, wrong credentials, permission dimming, page/provider
-failures, retry and disconnect teardown. Temporary profiles and authored art
-are independent of retail assets; retail layouts can be supplied separately.
-The existing Internal Services driver remains a regression check on the shared
-controller. Progress records executed checks and platforms.
-
-Password_Breaker, Trace_Tracker, trace progression/penalties, log writes, mutable
-record banks, remote file/console/log operations and chapters 2/3 remain pending.
-These checks do not prove physical input, audible playback or native raster
-parity. Neither this stateless provider extension nor the transient UI closes
-the recurring-gameplay/save/restart acceptance gate.
+The [Lua journeys](../../tests/lua/scenarios/test_machine.lua) drive the
+real Desktop through SDL. They check direct and bounced entry, welcome timing,
+known codes, login failure, custom permissions, row arrivals, file return,
+reload and grant replacement. The [C++ fixture](../../tests/internal_services.cpp)
+also exercises the missing UserID image and retry. Synthetic resources do
+not establish native raster parity, physical input or audible playback.
 
 ## Welcome button clipping, 2026-11-13
 

@@ -150,7 +150,6 @@ private:
     Connection prepareAccountConnection();
     void installBank(Connection &connection, std::uint32_t now);
     void installCustomerBank(std::uint32_t now, SessionAuthentication *authentication = nullptr);
-    RemoteMenuAccess remoteMenuAccess(RemoteComputerPage::Entry entry);
     BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope,
                                       SessionAuthentication *pending = nullptr);
     std::unique_ptr<BankMenu> prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access);
@@ -263,7 +262,7 @@ private:
     using PasswordSource = std::variant<CurrentRemotePage, PreparedConnection, LanReset>;
     void installPasswordScreen(std::uint32_t now, PasswordSource source = CurrentRemotePage{});
     PublicServicePage::AdministrationAccess serviceAdministrationAccess(const SessionAuthentication *pending = nullptr);
-    void installComputerMenu(RemoteComputerPage::Entry entry);
+    void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, SessionAuthentication *login = nullptr);
     using ComputerTransition = std::variant<std::monostate, Connection *, SessionAuthentication *,
                                             SessionHighSecurityChange *>;
     void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,

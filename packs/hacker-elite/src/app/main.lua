@@ -39,6 +39,7 @@ local menu = {
 local routes = {
     ["internal.menu"] = menu,
     ["internal.admin"] = menu,
+    ["test.menu"] = menu,
     ["company.menu"] = menu,
     ["company.admin"] = menu,
     ["internal.security"] = security("administration"),

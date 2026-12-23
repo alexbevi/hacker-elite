@@ -1933,8 +1933,9 @@ without reconnecting.
 
 The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
 targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
-selects the main and administrator menus for Internal Services and company
-computers. Each of the four routes keeps its own accepted reload selection.
+selects the Test Machine main menu and the main and administrator menus
+for Internal Services and company computers. Each route keeps its own
+accepted reload selection.
 [RemoteComputerPage](../../src/app/remote_computer.cpp) uses the same
 provider for other computers.
 
@@ -2080,20 +2081,18 @@ without authentication or fabricated known codes.
 Native form behavior and connection-scoped grants are shared with Internal
 Services.
 
-The fixed default account and permission thresholds live in selected
-world.authentication. The custom example instead accepts tester/practice at
-level 7, permits files/console and denies logs. Both use the same UserID
-form, [remote menu](#remote-computer-menus) and grant publication.
-The three menu arrivals are 333/666/999 ms. Empty native tooltips remain empty.
+The selected authentication rule supplies the account and permissions. The
+custom example accepts tester/practice at level 7, permits Files and Console
+and denies Logs. The [game entry](runtime.md#game-entry) selects `test.menu`
+during login and on return from each child. The [remote menu](#remote-computer-menus)
+asks for permissions against the pending login. Its three rows arrive at
+333, 666 and 999 ms with empty tooltips.
 
-Twelve `remote.test.*` IDs own the host-specific welcome, subtitles, menu labels
-and failure feedback. The common form retains its existing catalog IDs. Default
-gameplay selection changes under v101; catalogs do not enter that digest. No
-saved field or state schema is added. Current rules reopen existing saves with
-the existing diagnostic-fingerprint policy. Native admin login's log write and
-trace initiation are recorded dependencies, still unimplemented alongside trace
-progression and the remote pages. [Evidence](../evidence/test-machine-entry.md)
-maps these limits and the C++/Lua owners.
+Publish the grant, login cue and [trace trigger](security.md#security-rule)
+together after the menu draws successfully. Failed preparation keeps the
+form and publishes none of them. F5 reopens the menu under the current grant.
+[Native evidence](../evidence/test-machine-entry.md) records the page numbers,
+timing, text and limits.
 
 ## Remembered-code storage
 

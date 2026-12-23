@@ -29,13 +29,13 @@ def variants(root, base, test_machine=False):
     bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
+    reload_fixture(root, "shortcuts", routing=True)
     if not test_machine:
         bad, _ = translation_fixture(root / "rankings-bad-caption", namespace="hacker-elite", locale="en",
             messages={"remote.internal.rankings.title": message("\U0010ffff")}, replaces=["remote.internal.rankings.title"])
         bad["dependencies"] = {"hacker-elite": model["version"]}
         write_json(root / "rankings-bad-caption/manifest.json", bad)
         reload_fixture(root, "podium")
-        reload_fixture(root, "shortcuts", routing=True)
         reload_fixture(root, "switches", routing=True)
         switches = root / "switches"
         bad_route = json.loads((switches / "routing.json").read_text())
@@ -223,14 +223,17 @@ if __name__ == "__main__":
             (root / "graphics/software/log.tif").write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
             for name, width, height in [("userid",220,120),("proceed",80,15),("proceed_h",80,15),("proceed_c",80,15)]:
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
-        scenario = sys.argv[sys.argv.index("--scenario") + 1] if "--scenario" in sys.argv else None
+        scenario = next((sys.argv[sys.argv.index(flag) + 1] for flag in ("--scenario", "--case") if flag in sys.argv), None)
         administration = "--administration" in sys.argv or (scenario and scenario.startswith("administration"))
-        native_case = scenario and (scenario.startswith("rankings") or scenario == "form-failure")
-        if not test_machine and not native_case:
+        native_case = scenario and (scenario.startswith(("rankings", "logs", "connection-", "password", "tracker-"))
+                                    or scenario == "form-failure")
+        if not native_case:
             tests = Path(__file__).resolve().parent
             runner = (Path(sys.argv[sys.argv.index("--runner") + 1]).resolve() if "--runner" in sys.argv
                       else contract.with_name("desktop-scenario" + contract.suffix))
-            suite = "administration.lua" if administration else "internal_services.lua"
+            suite = "test_machine.lua" if test_machine else "internal_services.lua"
+            if administration:
+                suite = "administration.lua"
             result = subprocess.run([runner, root, data, base, tests / "fixtures/calendar-fallback.ttf", examples,
                                      tests / "lua/scenarios" / suite, *retail,
                                      *(["--case", scenario] if scenario else [])],
@@ -240,9 +243,11 @@ if __name__ == "__main__":
             print(result.stdout, end="")
             if result.returncode:
                 raise RuntimeError(result.stderr)
-            if administration and "--capture" in sys.argv:
+            if "--capture" in sys.argv:
+                output = Path(sys.argv[sys.argv.index("--capture") + 1])
+                output.mkdir(parents=True, exist_ok=True)
                 for frame in root.glob("uplink-*.bmp"):
-                    shutil.copy2(frame, sys.argv[sys.argv.index("--capture") + 1])
+                    shutil.copy2(frame, output)
             if scenario or administration:
                 sys.exit(0)
         result = subprocess.run([str(contract), directory, str(data), str(base),
@@ -261,7 +266,6 @@ if __name__ == "__main__":
         if result.returncode:
             raise RuntimeError(f"Internal Services exited {result.returncode}: {result.stderr}")
         if "--trace-logging" in sys.argv:
-            scenario = sys.argv[sys.argv.index("--scenario") + 1]
             records = [line.partition("] ")[2] for line in result.stderr.splitlines() if line.startswith("[tracing ")]
             assert any("Active trace started" in line for line in records), records
             if scenario == "password-trace-view-failure":

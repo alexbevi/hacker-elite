@@ -31,6 +31,12 @@ shared window or lifecycle. The UI scenarios use synthetic resources.
 
 ### Remote entry and other controllers
 
+Run `python3 tools/check.py test-machine-contract --case menu-reload` to check
+the [Test Machine shortcut](../../tests/lua/scenarios/test_machine.lua),
+failed replacement and return from Files. The full test-machine-contract also
+runs the connection, log and tool cases in internal-services-contract.
+Use remote-logs-contract and console-page-contract for their child return paths.
+
 company-menu-contract runs the [Lua company journeys](../../tests/lua/scenarios/company_menu.lua)
 through desktop-scenario. Use `python3 tools/check.py company-menu-contract --case menu-reload`
 for independent main and administrator menu reloads. The group also checks

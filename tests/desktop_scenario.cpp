@@ -549,6 +549,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto *principal = active->remotePrincipal();
                 return principal ? principal->name : std::string{};
             }},
+            {"hop", {Integer}, String, [&](Args a) {
+                const auto index = std::size_t(number(a[0]));
+                const auto &route = world().route;
+                return index < route.size() ? route[index] : std::string{};
+            }},
             {"destination", {}, String, [&](Args) {
                 return world().connected ? world().route.back() : std::string{};
             }},

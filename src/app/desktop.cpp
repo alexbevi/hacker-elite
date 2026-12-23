@@ -797,7 +797,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
     case Proceed: {
         if (kind == Kind::AdministrationCypher) {
             if (auto authentication = highSecurity->authenticateCypher())
-                installRemoteView({.destination = RemoteMenu::Administration, .login = &*authentication});
+                installComputerMenu(RemoteMenu::Administration, &*authentication);
             return;
         }
         if (kind == Kind::Cypher) {
@@ -862,7 +862,7 @@ void Desktop::prepareAccountRegistration(AccountRegistrationPage::Request action
         if (bank) {
             installCustomerBank(_now);
         } else {
-            installComputerMenu(RemoteComputerPage::Entry::UserId);
+            installComputerMenu();
         }
     } else if (action == Cancel && !confirmed) {
         installPublicService(_now);
@@ -901,7 +901,7 @@ void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
             installComputer(_now);
         }
     } else if (action == RemotePageRequest::MainMenu && menu->isAdministration()) {
-        installComputerMenu(RemoteComputerPage::Entry::UserId);
+        installComputerMenu();
     } else {
         throw std::runtime_error("Invalid remote page request");
     }
@@ -958,16 +958,8 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         return;
     }
 
-    if (destination() == Destination::InternalServices || destination() == Destination::CompanyInternal) {
-        _sounds.stage(PlaySound{"sounds/login.wav", .25f});
-        installRemoteView({.login = &*authentication});
-        return;
-    }
-    RemoteMenuAccess access{authentication->principal(), {}};
-    for (const auto operation : remoteComputerOperations(*connectedRemoteComputerKind(*_session, *_session->state())))
-        access.permitted.push_back(_session->permitsRemote(*authentication, operation));
     _sounds.stage(PlaySound{"sounds/login.wav", .25f});
-    installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(access), &*authentication);
+    installComputerMenu(RemoteMenu::Main, &*authentication);
 }
 void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RetainedLanMenuChoice *choice) {
     const bool admin = menu == RemoteMenu::Administration;
@@ -1001,7 +993,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         installFiles(_now, nullptr, choice);
     else if (operation == RemoteOperation::AdministerHost &&
              (destination() == Destination::CompanyInternal || destination() == Destination::StockMarket) && !admin) {
-        installComputerMenu(RemoteComputerPage::Entry::Administration);
+        installComputerMenu(RemoteMenu::Administration);
     } else if (operation == RemoteOperation::AdministerHost &&
                (destination() == Destination::Criminal ||
                 ((destination() == Destination::CompanyInternal || destination() == Destination::InternalServices) && admin))) {
@@ -1033,14 +1025,14 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         if (links->source() == Links::Source::Directory) {
             installPublicService(_now);
         } else {
-            installComputerMenu(RemoteComputerPage::Entry::UserId);
+            installComputerMenu();
         }
         return;
     }
     case StockQuotes:
         if (!_remotePage.get<StockMarketPage>() || !connected() || destination() != Destination::StockMarket)
             throw std::runtime_error("Stock quotes return requires its current connection");
-        installComputerMenu(RemoteComputerPage::Entry::UserId);
+        installComputerMenu();
         return;
     case HostRecords:
         if (!_remotePage.get<HostRecordPage>() || !connected())
@@ -1049,7 +1041,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
             installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
                                         .administration = serviceAdministrationAccess()});
         } else if (destination() == Destination::CompanyInternal) {
-            installComputerMenu(RemoteComputerPage::Entry::UserId);
+            installComputerMenu();
         } else {
             throw std::runtime_error("Host records return requires a company or bank menu");
         }
@@ -1059,7 +1051,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         if (destination() == Destination::InternalServices) {
             if (!files || !_session->remotePrincipal())
                 throw std::logic_error("Internal Services files require their current administrator grant");
-            installComputerMenu(RemoteComputerPage::Entry::Administration);
+            installComputerMenu(RemoteMenu::Administration);
             return;
         }
         if (destination() == Destination::PlotPersonal) {
@@ -1092,9 +1084,7 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         const auto *view = _remotePage.get<RemoteView>();
         if (!connected() || !view) throw std::logic_error("Remote view requires its current connection");
         if (view->stopsOnError()) failure = FailureRoute::Desktop;
-        const auto parent = view->parentMenu() == RemoteMenu::Administration
-            ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
-        installComputerMenu(parent);
+        installComputerMenu(view->parentMenu());
         return;
     }
     }
@@ -1108,17 +1098,16 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     }
     if (action == Logs && destination() == Destination::StockMarket) {
         const bool admin = _session->permitsRemote(RemoteOperation::AdministerHost);
-        const auto entry = admin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
-        installComputerMenu(entry);
+        installComputerMenu(admin ? RemoteMenu::Administration : RemoteMenu::Main);
         return;
     }
     if ((action == Logs || action == Console) &&
         (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices)) {
-        installComputerMenu(RemoteComputerPage::Entry::Administration);
+        installComputerMenu(RemoteMenu::Administration);
         return;
     }
     if (_session->remotePrincipal()) {
-        installComputerMenu(RemoteComputerPage::Entry::UserId);
+        installComputerMenu();
         return;
     }
     std::optional<RemoteMenuAccess> menuAccess;
@@ -2077,24 +2066,24 @@ void Desktop::installRemoteLinks() {
     _remotePage.install(LinksPage{std::move(next), std::move(view)}).start();
     replacement.commit();
 }
-RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
-    const auto *principal = _session->remotePrincipal();
+void Desktop::installComputerMenu(RemoteMenu menu, SessionAuthentication *login) {
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
-    if (!principal || !kind)
-        throw std::logic_error("Remote menu requires its current authenticated computer");
-    RemoteMenuAccess access{*principal, {}};
-    const auto operations = entry == RemoteComputerPage::Entry::Administration
-        ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind);
-    for (const auto operation : operations) access.permitted.push_back(_session->permitsRemote(operation));
-    return access;
-}
-void Desktop::installComputerMenu(RemoteComputerPage::Entry entry) {
-    if (destination() == Destination::InternalServices || destination() == Destination::CompanyInternal) {
-        const auto menu = entry == RemoteComputerPage::Entry::Administration ? RemoteMenu::Administration : RemoteMenu::Main;
-        installRemoteView({.destination = menu});
+    if (!kind) throw std::logic_error("Missing remote computer");
+    const auto route = RemoteView::menuRoute(*kind, menu);
+    if (!route.empty()) {
+        installRemoteView({.destination = menu, .login = login, .branch = {route, {}}});
         return;
     }
-    installComputer(_now, entry, remoteMenuAccess(entry));
+
+    const auto *principal = login ? &login->principal() : _session->remotePrincipal();
+    if (!principal) throw std::logic_error("Remote menu requires its current authenticated computer");
+    const bool admin = menu == RemoteMenu::Administration;
+    const auto operations = admin ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind);
+    RemoteMenuAccess access{*principal, {}};
+    for (const auto operation : operations)
+        access.permitted.push_back(login ? _session->permitsRemote(*login, operation) : _session->permitsRemote(operation));
+    const auto entry = admin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
+    installComputer(_now, entry, std::move(access), login);
 }
 void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry,
                               std::optional<RemoteMenuAccess> access, ComputerTransition transition) {
@@ -2467,8 +2456,6 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     const bool menu = std::holds_alternative<RemoteMenu>(target);
     if (previous) branch = previous->branch();
     if (transition) branch = transition->branch;
-    if (menu && destination() == Destination::CompanyInternal)
-        branch.name = target == RemoteRoute{RemoteMenu::Main} ? "company.menu" : "company.admin";
     auto &accepted = _viewSources[RemoteView::routeName(target, branch.name)];
     auto candidate = previous ? reloadViews() : nullptr;
     const auto &source = candidate ? candidate : accepted;
