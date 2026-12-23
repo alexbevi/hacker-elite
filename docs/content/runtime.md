@@ -222,7 +222,8 @@ The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
 [standalone calls](../../src/engine/view.h) with an operation as context.
 Desktop supplies the canvas, the session and a key repeat flag.
 
-Desktop combines the connected site with `.menu`, `.admin` or `.security`.
+Desktop combines the site with `.welcome`, `.menu`, `.admin` or `.security`.
+A welcome runs against the proposed connection before Desktop commits it.
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.
 During login, the main menu must compose with the operations collection
@@ -239,6 +240,7 @@ one data source for the authorized operation.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |
+| `test.welcome`, `academic.welcome`, `social-security.welcome`, `criminal.welcome` | [Remote welcomes](authentication.md#remote-welcome-screens) | None |
 | `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `stock-market.menu`, `stock-market.admin`, `academic.menu`, `social-security.menu`, `criminal.menu`, `mainframe.menu`, `lan-main-server.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
@@ -273,10 +275,12 @@ Closing the view releases the snapshot.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.
 
-The [remote view](../../src/app/remote_view.cpp) checks the live grant and
-runs the [selected screen](#view-execution). Only that screen can query or
-submit commands. F5 resolves the operation again and retains the last accepted
-selection per operation. A missing route during reload leaves the old view live.
+A welcome can only request continuation on its current connection. For
+authenticated routes the [remote view](../../src/app/remote_view.cpp) checks
+the grant before running the [selected screen](#view-execution). Only the
+screen can query or submit commands. F5 resolves the operation again and
+retains the last accepted selection per operation. A missing route during
+reload leaves the old view live.
 
 ### Private view modules
 

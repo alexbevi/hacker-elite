@@ -94,6 +94,7 @@ if __name__ == '__main__':
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         if '--menus' in sys.argv:
             reload_fixture(root, "shortcuts", routing=True)
+            reload_fixture(root, "greeting", routing=True)
             tests = Path(__file__).resolve().parent
             command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios/criminal_menu.lua"])
             if "--case" in sys.argv:

@@ -35,13 +35,13 @@ and hashing. The host needs no game target, retail data or game-specific debug
 registry. Both applications use the same bounded VM,
 [view calls, input and command binding](src/engine/view.h) and
 [record operations](src/engine/record_bindings.cpp). Hacker Elite still
-starts in Frontend and owns its existing session format. Desktop consults
-the [game entry](docs/content/runtime.md#game-entry) for Internal Services,
-the shared [Security screen](docs/content/security.md#remote-security-view)
-and [remote computer menus](docs/content/authentication.md#remote-computer-menus).
-[RemoteView](src/app/remote_view.cpp) checks the current grant or a retained
-LAN choice. [RemoteComputerPage](src/app/remote_computer.cpp) handles remote
-welcome and UserID forms.
+starts in Frontend and owns its existing session format. The Lua
+[game entry](docs/content/runtime.md#game-entry) selects remote welcomes,
+service menus, Security and Internal Services views. Their
+[shared adapter](src/app/game_entry.h) passes input and tutorial observations.
+[RemoteComputerPage](src/app/remote_computer.cpp) validates the connection
+before showing a welcome or UserID form. [RemoteView](src/app/remote_view.cpp)
+checks the current grant or a retained LAN choice.
 
 ## Runtime ownership
 

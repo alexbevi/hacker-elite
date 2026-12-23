@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_view.h"
+#include "app/game_entry.h"
 #include "app/remote_rows.h"
 #include "app/remote_computer.h"
 #include "content/view_action.h"
@@ -8,8 +9,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view entry = "hacker-elite:entry";
-
 bool hasOperatorMenu(RemoteComputerKind kind) {
     return kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::StockMarket;
 }
@@ -159,8 +158,7 @@ struct RemoteView::State final : RemotePanels {
         b->on(PointerAction::Move, hover(token));
     }
     TutorialRemotePage observe(const std::string &role) const {
-        const std::array<ScriptValue, 2> args{std::string(routeName(destination, branch.name)), role};
-        return tutorialRemotePage(shared.content.invokeView(entry, "compose", args, {}));
+        return GameEntry::observe(shared.content, routeName(destination, branch.name), role);
     }
 
     std::string initial() const {
@@ -303,9 +301,7 @@ struct RemoteView::State final : RemotePanels {
         if (token != generation || !interactive()) return false;
         const bool refresh = rows && input.kind == "action" && input.key == "refresh";
         try {
-            const std::array<ScriptValue, 6> context{std::string(routeName(destination, branch.name)), input.kind,
-                                                     input.key, input.x, input.y, repeated};
-            const auto event = shared.content.invokeView(entry, "handle", context, {});
+            const auto event = GameEntry::handle(shared.content, routeName(destination, branch.name), input, repeated);
             if (event.empty()) return false;
             std::vector<ScriptValue> args{page, event, bool(session->state()->speed)};
             if (rows) {
@@ -353,7 +349,7 @@ std::string_view RemoteView::routeName(RemoteRoute destination, std::string_view
     return branch.empty() ? remoteOperationName(std::get<RemoteOperation>(destination)) : branch;
 }
 ViewRoute RemoteView::lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch) {
-    return lookupView(content, entry, routeName(destination, branch));
+    return GameEntry::lookup(content, routeName(destination, branch));
 }
 
 RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,

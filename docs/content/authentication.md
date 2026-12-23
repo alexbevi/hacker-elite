@@ -1919,9 +1919,11 @@ host is added.
 
 ### Remote welcome screens
 
-The [welcome view](../../packs/hacker-elite/src/ui/screens/remote_welcome.lua)
-targets `hacker-elite:remote-welcome`. It serves the Test Machine, Academic,
-Social Security and Criminal databases. It shares a layout widget with
+The [game entry](runtime.md#game-entry) selects
+[`hacker-elite:remote-welcome`](../../packs/hacker-elite/src/ui/screens/remote_welcome.lua)
+for the Test Machine, Academic, Social Security and Criminal databases. It
+maps Return and Keypad Enter to `return`, passes button actions through
+and reports `welcome` to the tutorial. The form shares a layout widget with
 [public welcomes](#public-company-bank-and-internic-entry). Each view owns
 its actions and button labels.
 
@@ -1937,8 +1939,10 @@ including while paused. It requests `host.command("continue", "")`.
 The host checks the connection and opens UserID or the Criminal Database
 high-security gate. A welcome has no menu permissions. It cannot select
 a service or issue a grant. Failed entry leaves the prior page in place.
-[Reload](runtime.md#development-reload) restarts the selected welcome
-without reconnecting.
+[Reload](runtime.md#development-reload) resolves the site's route again
+and restarts the welcome without reconnecting. A missing view, a request
+for data or a parent menu, or an invalid tutorial tag leaves the previous
+selection in place.
 
 ### Remote computer menus
 

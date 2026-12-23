@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("welcome", "hacker-elite:entry", "")
     host.test("menu", "hacker-elite:entry", "")
     host.test("security", "hacker-elite:entry", "")
     host.test("remote", "hacker-elite:entry", "")
@@ -22,6 +23,22 @@ local function report(operation, target, snapshot, exit)
     assert(event(operation, "key", "Escape") == "escape")
     assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "form") == "main-menu")
+end
+
+local function welcome()
+    for _, site in ipairs({"test", "academic", "social-security", "criminal"}) do
+        local route = site .. ".welcome"
+        assert(host.lookup(route) == "hacker-elite:remote-welcome")
+        assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
+        assert(event(route, "action", "start") == "start")
+        assert(event(route, "key", "Return") == "return")
+        assert(event(route, "key", "Keypad Enter") == "return")
+        assert(event(route, "key", "Escape") == "escape")
+        assert(event(route, "key", "Space") == "")
+        assert(host.observe(route, "form") == "welcome")
+    end
+    assert(host.lookup("internal.welcome") == "")
+    return nil
 end
 
 local function check_menu(operation, action)
@@ -164,6 +181,6 @@ local function shop()
 end
 
 return {
-    cases = cases, menu = menu, security = security, remote = remote, hardware = hardware, gateways = gateways,
+    cases = cases, welcome = welcome, menu = menu, security = security, remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

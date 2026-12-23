@@ -2075,9 +2075,10 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     const auto *snapshot = connection ? &connection->candidate : _session->state();
-    const auto *views = selectedView(RemoteComputerPage::targetFor(entry));
+    RemoteComputerPage::Screen screen(entry, *_session, *snapshot);
+    const auto *views = selectedView(screen.operation);
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, entry, views);
+                                                     *snapshot, now, std::move(screen), views);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2489,11 +2490,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*voice, VoiceAnalysisPage::target);
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
             reload(*security, HighSecurityPage::targetFor(security->kind()));
-        } else if (auto *menu = computer(); menu && !menu->viewTarget().empty()) {
-            auto &accepted = _viewSources[std::string(menu->viewTarget())];
-            auto candidate = reloadViews();
-            menu->reloadView(*candidate, _now);
-            accepted = std::move(candidate);
+        } else if (auto *menu = computer()) {
+            reload(*menu, menu->routeName());
         } else return false;
         _discardRelease = _pointerDown;
     } catch (const std::exception &error) {
@@ -3786,10 +3784,10 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
 
     if (reopenSignIn) {
         replace([&] {
-            constexpr auto entry = RemoteComputerPage::Entry::UserId;
-            const auto target = RemoteComputerPage::targetFor(entry);
+            RemoteComputerPage::Screen screen(RemoteComputerPage::Entry::UserId, *_session, after);
+            const auto *views = selectedView(screen.operation);
             return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
-                                                         _now, entry, selectedView(target));
+                                                         _now, std::move(screen), views);
         });
         return;
     }
@@ -4048,7 +4046,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                                   : TutorialPane::None;
     auto page = TutorialRemotePage::None;
     if (menu) {
-        page = menu->isWelcome() ? TutorialRemotePage::Welcome : TutorialRemotePage::UserId;
+        page = menu->observation();
     } else if (_remotePage.get<FileServerPage>()) {
         page = TutorialRemotePage::FileServer;
     } else if (const auto *view = _remotePage.get<RemoteView>()) {

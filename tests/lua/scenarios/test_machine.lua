@@ -18,6 +18,7 @@ local function cases(synthetic)
     add("stale")
     if synthetic then
         add("welcome-reload", "", "greeting")
+        add("welcome-missing", "shop")
         add("menu-reload", "", "shortcuts")
     end
     for _, name in ipairs({"translated", "menu-failure", "permission-error", "welcome-failure"}) do add(name, name) end
@@ -102,7 +103,10 @@ local function welcome(name)
     assert(#prefix > 0)
     if name == "default" or name == "custom" or name == "fallback" then check_background() end
     if name == "no-known-code" then
+        host.set("speed", 0)
         key("Return")
+        assert(host.exists(account) and host.fact("speed") == 0)
+        host.set("speed", 1)
     elseif name == "welcome-reload" then
         local world = host.record()
         reload("replacement")
@@ -115,8 +119,17 @@ local function welcome(name)
         assert(host.principal() == "")
         reload("invalid")
         reject("Rejected layout", "skip", skip)
-        assert(host.record() == world)
+        reload("routing")
+        local routed = host.control("skip")
+        assert(routed ~= skip)
         key("Escape")
+        assert(host.control("skip") == routed)
+        reload("bad-source")
+        reject("cannot request a data source", "skip", routed)
+        reload("bad-observation")
+        reject("Unknown tutorial page observation", "skip", routed)
+        assert(host.record() == world)
+        key("Space")
     else
         local full = host.catalog("hacker-elite:remote.test.welcome.body")
         host.tick(999)
@@ -208,7 +221,7 @@ end
 
 local function run(name)
     local disk = dial(name)
-    if name == "welcome-failure" then
+    if name == "welcome-failure" or name == "welcome-missing" then
         assert(host.destination() == "" and host.modal() and host.exists("linksscreen_link 0"))
         assert(not host.exists(body) and host.disk() == disk)
         return nil

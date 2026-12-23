@@ -31,6 +31,12 @@ shared window or lifecycle. The UI scenarios use synthetic resources.
 
 ### Remote entry and other controllers
 
+Use `python3 tools/check.py test-machine-contract --case welcome-reload`
+for a replacement welcome, key mapping and rollback. Use `--case welcome-missing`
+for a failed connection and `--case no-known-code` for early Return while paused.
+Run `python3 tools/check.py criminal-menu-contract --case welcome` to verify
+that the replacement still requires both challenges.
+
 Run `python3 tools/check.py test-machine-contract --case menu-reload` to check
 the [Test Machine shortcut](../../tests/lua/scenarios/test_machine.lua),
 failed replacement and return from Files. The full test-machine-contract also

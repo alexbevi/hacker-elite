@@ -16,6 +16,7 @@ local function cases()
     add("retry")
     add("stale")
     add("reload", "", "shortcuts")
+    add("welcome", "", "greeting")
     return nil
 end
 
@@ -38,7 +39,19 @@ local function dial(name)
         host.tick(110)
     end
     assert(host.caption("messagescreen_maintitle") == title)
-    click("messagescreen_click 1 " .. address)
+    if name == "welcome" then
+        local before, epoch = host.record(), host.fact("access")
+        host.manifest("routing")
+        host.key("F5", false)
+        click("skip")
+        assert(host.modal() and host.contains(host.diagnostic(), "Invalid remote view action"))
+        host.dismiss()
+        assert(host.record() == before and host.fact("access") == epoch)
+        host.key("Space", false)
+        assert(host.exists(finish) and host.principal() == "" and not host.exists("useridscreen_name"))
+    else
+        click("messagescreen_click 1 " .. address)
+    end
     return title
 end
 

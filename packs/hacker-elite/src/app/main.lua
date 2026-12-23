@@ -30,6 +30,12 @@ local function security(parent)
     }
 end
 
+local welcome = {
+    view = "hacker-elite:remote-welcome",
+    keys = navigation,
+    observations = { form = "welcome" },
+}
+
 local menu = {
     view = "hacker-elite:remote-menu",
     collection = "operations",
@@ -38,6 +44,10 @@ local menu = {
 }
 
 local routes = {
+    ["test.welcome"] = welcome,
+    ["academic.welcome"] = welcome,
+    ["social-security.welcome"] = welcome,
+    ["criminal.welcome"] = welcome,
     ["internal.security"] = security("administration"),
     ["company.security"] = security("administration"),
     ["criminal.security"] = security("main"),

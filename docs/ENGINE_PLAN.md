@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route [remote welcomes](content/authentication.md#remote-welcome-screens)
-through the [game entry](content/runtime.md#game-entry).** Use the connected
-site and the welcome role to select the screen. Check early Return, paused
-input, failed entry, F5 replacement and tutorial observations with
-[Lua journeys](TESTING.md#gameplay-tests-in-lua). Keep the Criminal Database
-challenge mandatory and verify the standalone engine.
+**Route the [remote UserID form](content/authentication.md#remote-userid-form)
+through the [game entry](content/runtime.md#game-entry).** Use the site to
+select the form and map its actions. Preserve field privacy, IME handling,
+known-code shortcuts, task targeting and challenge returns. Check failed
+reloads with filled fields, pending grants, denial feedback and tutorial
+observations in [Lua journeys](TESTING.md#gameplay-tests-in-lua). Verify the
+standalone engine.
 
 ## Delivery order
 

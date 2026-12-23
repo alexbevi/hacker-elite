@@ -352,9 +352,11 @@ mkdir -p build/play/profiles build/play/preferences
   --profiles build/play/profiles --preferences build/play/preferences
 ```
 
-Connect to the Test Machine and edit `remote_welcome.lua`, or continue
-to the [UserID form](content/authentication.md#remote-userid-form) and
-edit `remote_userid.lua`. For a single password field, open Admin on InterNIC
+Connect to the Test Machine. In [main.lua](../packs/hacker-elite/src/app/main.lua),
+set the welcome's `keys` to `{ Space = "return" }` and press F5. Return should
+leave the welcome open and Space should open the [UserID form](content/authentication.md#remote-userid-form).
+Restore the mapping after the check. Edit `remote_welcome.lua` for the layout
+or `remote_userid.lua` for the form. For a single password field, open Admin on InterNIC
 and edit [`remote_password.lua`](../packs/hacker-elite/src/ui/screens/remote_password.lua).
 Successful reloads clear the inputs on either form. A failed edit preserves them.
 After login, edit `remote_menu.lua` on the main menu or `remote_security.lua`

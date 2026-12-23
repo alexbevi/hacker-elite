@@ -2,6 +2,7 @@
 #pragma once
 #include "app/catalog_login_options.h"
 #include "game/game_session.h"
+#include "game/tutorial_progression.h"
 #include "ui/image_texture.h"
 #include "ui/login_input.h"
 #include "ui/public_server_controls.h"
@@ -30,11 +31,16 @@ std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession 
 class RemoteComputerPage final : public PanePresentation {
   public:
     enum class Entry { UserId, Welcome };
-    static std::string_view targetFor(Entry entry);
+    struct Screen {
+        Screen(Entry entry, const GameSession &session, const SessionState &snapshot);
+        Entry entry;
+        RemoteComputerKind kind;
+        std::string operation;
+    };
     // Shared services, renderer and stable session outlive this embedded page.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                       Entry entry,
+                       Screen screen,
                        const ContentSet *views = nullptr);
     ~RemoteComputerPage() override;
     RemoteComputerPage(const RemoteComputerPage &) = delete;
@@ -42,8 +48,9 @@ class RemoteComputerPage final : public PanePresentation {
     void start() noexcept;
     bool isUserId() const;
     bool isWelcome() const;
-    std::string_view viewTarget() const;
-    void reloadView(const ContentSet &content, std::uint32_t now);
+    TutorialRemotePage observation() const;
+    std::string_view routeName() const;
+    void reload(const ContentSet &content, std::uint32_t now);
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw() override;

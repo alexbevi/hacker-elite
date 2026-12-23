@@ -53,7 +53,13 @@ def variants(root, base, test_machine=False):
             (root / "shortcuts" / f"{name}.lua").write_text(source)
         reload_fixture(root, "signin")
     else:
-        reload_fixture(root, "greeting")
+        reload_fixture(root, "greeting", routing=True)
+        greeting = root / "greeting"
+        invalid = json.loads((greeting / "routing.json").read_text())
+        for name, script in (("bad-observation", "invalid"), ("bad-source", "source")):
+            invalid["views"]["routes"]["script"] = f"src/app/{script}.lua"
+            write_json(greeting / f"{name}.json", invalid)
+        shutil.copytree(Path(__file__).parent / "fixtures/view-packs/shop", root / "shop")
         reload_fixture(root, "logbook")
         book = root / "logbook"
         reset = json.loads((book / "replacement.json").read_text())
