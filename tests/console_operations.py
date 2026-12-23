@@ -31,23 +31,23 @@ def run(binary, data, base):
         for name, source in bodies.items():
             folder = root / ('console-' + name)
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'] += ['console-operations-v1']
             manifest['behaviors'] = {'rule': copy.deepcopy(model['behaviors']['world.console'])}
             manifest['behaviors']['rule']['script'] = 'scripts/flow.lua'
-            manifest['replacements'] = {'org.hackerelite.base:world.console': 'rule'}
+            manifest['replacements'] = {'hacker-elite:world.console': 'rule'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/flow.lua').write_text(source)
         legacy = root / 'console-logs-legacy'
         manifest = gameplay_pack(legacy)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['access-logs-v5']
         declaration = copy.deepcopy(model['behaviors']['world.access-logs'])
         declaration['exports'].pop('console')
         declaration['exports'].pop('file_row')
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'logs': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.access-logs': 'logs'}
+        manifest['replacements'] = {'hacker-elite:world.access-logs': 'logs'}
         write_json(legacy / 'manifest.json', manifest)
         (legacy / 'scripts/flow.lua').write_text(behavior_script(base, 'world.access-logs').read_text())
         cases, expected = [], []

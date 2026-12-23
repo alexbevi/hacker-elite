@@ -27,29 +27,29 @@ if __name__ == '__main__':
         for name in ['custom','provider-error']:
             folder = root/name
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base':model['version']}
+            manifest['dependencies'] = {'hacker-elite':model['version']}
             manifest['requires'].append('file-deleter-v1')
             declaration = copy.deepcopy(model['behaviors']['tasks.file-deleter'])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'deleter':declaration}
-            manifest['replacements'] = {'org.hackerelite.base:tasks.file-deleter':'deleter'}
+            manifest['replacements'] = {'hacker-elite:tasks.file-deleter':'deleter'}
             source = default.replace('size * 9','size * 2 + 1').replace('completed + units','completed + units * 3')
             if name == 'provider-error': source = default.replace('host.publish(next, next >= required)','host.publish(next,true);error("deletion-private-marker")')
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
         folder = root / 'defrag-custom'
         pack = gameplay_pack(folder)
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].append('file-defrag-v1')
         rule = copy.deepcopy(model['behaviors']['files.defrag'])
         rule['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'defrag': rule}
-        pack['replacements'] = {'org.hackerelite.base:files.defrag': 'defrag'}
+        pack['replacements'] = {'hacker-elite:files.defrag': 'defrag'}
         write_json(folder/'manifest.json', pack)
         (folder/'scripts/flow.lua').write_text('return {required=function() return 1 end, scan=function() return 1 end}')
-        manifest,_ = translation_fixture(root/'bad-caption',namespace='org.hackerelite.base',locale='en',
+        manifest,_ = translation_fixture(root/'bad-caption',namespace='hacker-elite',locale='en',
             messages={'file-deleter.ui.status.finished':message('\U0010ffff')},replaces=['file-deleter.ui.status.finished'])
-        manifest['dependencies'] = {'org.hackerelite.base':model['version']}
+        manifest['dependencies'] = {'hacker-elite':model['version']}
         write_json(root/'bad-caption/manifest.json',manifest)
         resources = os.environ.get('HE_DELETION_UI_RETAIL_ROOT',str(root))
         layout = os.environ.get('HE_DELETION_UI_RETAIL_LAYOUT','macos')

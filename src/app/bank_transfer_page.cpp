@@ -11,9 +11,9 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view transferPrefix = "org.hackerelite.base:desktop.bank.transfer.";
-constexpr std::string_view repaymentPrefix = "org.hackerelite.base:desktop.bank.repayment.";
-constexpr std::string_view borrowingPrefix = "org.hackerelite.base:desktop.bank.borrowing.";
+constexpr std::string_view transferPrefix = "hacker-elite:desktop.bank.transfer.";
+constexpr std::string_view repaymentPrefix = "hacker-elite:desktop.bank.repayment.";
+constexpr std::string_view borrowingPrefix = "hacker-elite:desktop.bank.borrowing.";
 constexpr std::array fieldIds{"s_accno_value -1 -1", "t_ip_value 0 0", "t_accno_value 0 0", "amount_value 0 0"};
 constexpr std::array fieldKeys{"source", "destination-bank", "destination-account", "amount"};
 constexpr std::array fieldY{150, 200, 230, 280};

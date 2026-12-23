@@ -95,7 +95,7 @@ def prepare_financial(root, base):
     query = copy.deepcopy(model['behaviors']['missions.financial-query'])
     query['script'] = 'scripts/financial-query.lua'
     custom['behaviors']['missions.financial-query'] = query
-    custom['replacements']['org.hackerelite.base:missions.financial-query'] = 'missions.financial-query'
+    custom['replacements']['hacker-elite:missions.financial-query'] = 'missions.financial-query'
     custom['requires'].append('financial-mission-v2')
     (folder/query['script']).write_text(financial_query(base, 'verified é'))
     write_json(folder/'manifest.json', custom)
@@ -105,7 +105,7 @@ def prepare_financial(root, base):
     kept = copy.deepcopy(custom)
     for target in ['missions.generate', 'missions.financial-query', 'world.mail']:
         del kept['behaviors'][target]
-        del kept['replacements']['org.hackerelite.base:'+target]
+        del kept['replacements']['hacker-elite:'+target]
     write_json(retained/'manifest.json', kept)
 
     folder = root/'changed-financial'
@@ -113,14 +113,14 @@ def prepare_financial(root, base):
     changed['id'] = 'org.example.changed-financial'
     generation_feature, = (feature for feature in model['requires'] if feature.startswith('mission-generation-v'))
     changed['requires'] += [generation_feature, 'financial-mission-v2', 'financial-world-v2', 'financial-record-v1', 'world-mail-v8', 'messageformat-v1']
-    changed['dependencies'] = {'org.hackerelite.base':model['version']}
+    changed['dependencies'] = {'hacker-elite':model['version']}
     changed['behaviors'] = {}
     for target, filename in [('missions.generate','generation.lua'), ('missions.financial-query','query.lua'),
                              ('world.mail','mail.lua'), ('world.financial','financial.lua'), ('records.financial','financial.lua')]:
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/'+filename
         changed['behaviors'][target] = declaration
-        changed['replacements']['org.hackerelite.base:'+target] = target
+        changed['replacements']['hacker-elite:'+target] = target
         source = (base/model['behaviors'][target]['script']).read_text()
         if target == 'missions.generate':
             source = financial_live_rule(source).replace('initial and date or date + 720 * 60', 'initial and date or date + 900')
@@ -143,9 +143,9 @@ def prepare_financial(root, base):
     messages = json.loads((base/'locales/en.json').read_text())['messages']
     keys = ['missions.financial.description.'+mode for mode in ['balance','loan','trace']]
     catalog, _ = translation_fixture(root/'financial-catalog-after-save',
-        identity='org.example.saved-financial-catalog', namespace='org.hackerelite.base', locale='en',
+        identity='org.example.saved-financial-catalog', namespace='hacker-elite', locale='en',
         messages={key:replace_text(messages[key], 'Saved catalog : '+messages[key]) for key in keys}, replaces=keys)
-    catalog['dependencies']['org.hackerelite.base'] = model['version']
+    catalog['dependencies']['hacker-elite'] = model['version']
     write_json(root/'financial-catalog-after-save/manifest.json', catalog)
 
 
@@ -288,8 +288,8 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
               'behaviors-v1', generation_feature, 'world-mail-v8', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
-              'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
-              'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
+              'dependencies': {'hacker-elite': manifest['version']}, 'script_api': 1, 'lua': '5.5',
+              'behaviors': behaviors, 'replacements': {f'hacker-elite:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
     if academic or social or criminal:
@@ -319,18 +319,18 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         shutil.copytree(folder, retained)
         retained_manifest = copy.deepcopy(custom)
         del retained_manifest['behaviors']['missions.generate']
-        del retained_manifest['replacements']['org.hackerelite.base:missions.generate']
+        del retained_manifest['replacements']['hacker-elite:missions.generate']
         write_json(retained/'manifest.json', retained_manifest)
         (retained/'scripts/population.lua').write_text('error("Known social world must not run population")')
         from gameplay_pack_fixture import gameplay_pack
         changed = gameplay_pack(root/'changed-social')
         changed['id'] = 'org.example.changed-social'
         changed['requires'] += [generation_feature, 'messageformat-v1']
-        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        changed['dependencies'] = {'hacker-elite': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
         changed['behaviors'] = {'rule': declaration}
-        changed['replacements'] = {'org.hackerelite.base:missions.generate': 'rule'}
+        changed['replacements'] = {'hacker-elite:missions.generate': 'rule'}
         write_json(root/'changed-social/manifest.json', changed)
         source = (base/manifest['behaviors']['missions.generate']['script']).read_text()
         source = source.replace('initial and date or date + 720 * 60', 'initial and date or date + 900')
@@ -347,27 +347,27 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         messages = json.loads((base/'locales/en.json').read_text())['messages']
         keys = ['missions.social-security.description.'+kind for kind in ['deceased', 'identity']]
         catalog, _ = translation_fixture(root/'social-catalog-after-save',
-            identity='org.example.saved-social-catalog', namespace='org.hackerelite.base', locale='en',
+            identity='org.example.saved-social-catalog', namespace='hacker-elite', locale='en',
             messages={key: replace_text(messages[key], 'Saved catalog : '+messages[key]) for key in keys}, replaces=keys)
-        catalog['dependencies']['org.hackerelite.base'] = manifest['version']
+        catalog['dependencies']['hacker-elite'] = manifest['version']
         write_json(root/'social-catalog-after-save/manifest.json', catalog)
     if criminal:
         retained = root/'retained-custom'
         shutil.copytree(folder, retained)
         retained_manifest = copy.deepcopy(custom)
         del retained_manifest['behaviors']['missions.generate']
-        del retained_manifest['replacements']['org.hackerelite.base:missions.generate']
+        del retained_manifest['replacements']['hacker-elite:missions.generate']
         write_json(retained/'manifest.json', retained_manifest)
         (retained/'scripts/criminal.lua').write_text('error("Known criminal world must not run initialization")')
         from gameplay_pack_fixture import gameplay_pack
         changed = gameplay_pack(root/'changed-criminal')
         changed['id'] = 'org.example.changed-criminal'
         changed['requires'] += [generation_feature, 'messageformat-v1']
-        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        changed['dependencies'] = {'hacker-elite': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
         changed['behaviors'] = {'rule': declaration}
-        changed['replacements'] = {'org.hackerelite.base:missions.generate': 'rule'}
+        changed['replacements'] = {'hacker-elite:missions.generate': 'rule'}
         write_json(root/'changed-criminal/manifest.json', changed)
         source = (base/manifest['behaviors']['missions.generate']['script']).read_text()
         source = source.replace('initial and date or date + 720 * 60', 'initial and date or date + 900')
@@ -384,31 +384,31 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         messages = json.loads((base/'locales/en.json').read_text())['messages']
         keys = ['missions.criminal.description.'+kind for kind in ['rival', 'hacker', 'clear']]
         catalog, _ = translation_fixture(root/'criminal-catalog-after-save',
-            identity='org.example.saved-criminal-catalog', namespace='org.hackerelite.base', locale='en',
+            identity='org.example.saved-criminal-catalog', namespace='hacker-elite', locale='en',
             messages={key: replace_text(messages[key], 'Saved catalog : '+messages[key]) for key in keys}, replaces=keys)
-        catalog['dependencies']['org.hackerelite.base'] = manifest['version']
+        catalog['dependencies']['hacker-elite'] = manifest['version']
         write_json(root/'criminal-catalog-after-save/manifest.json', catalog)
     if initialized:
         from gameplay_pack_fixture import gameplay_pack
         folder = root / 'changed-initializer'
         changed = gameplay_pack(folder)
         changed['requires'].append('initialized-computers-v3')
-        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        changed['dependencies'] = {'hacker-elite': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['world.initialized-computers'])
         declaration['script'] = 'scripts/flow.lua'
         changed['behaviors'] = {'rule': declaration}
-        changed['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
+        changed['replacements'] = {'hacker-elite:world.initialized-computers': 'rule'}
         write_json(folder / 'manifest.json', changed)
         (folder / 'scripts/flow.lua').write_text('error("Saved initialized facts must not execute this provider")')
         folder = root / 'changed-reset'
         changed = gameplay_pack(folder)
         changed['id'] = 'org.example.changed-reset'
         changed['requires'].append('security-reset-v3')
-        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        changed['dependencies'] = {'hacker-elite': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['world.security-reset'])
         declaration['script'] = 'scripts/flow.lua'
         changed['behaviors'] = {'rule': declaration}
-        changed['replacements'] = {'org.hackerelite.base:world.security-reset': 'rule'}
+        changed['replacements'] = {'hacker-elite:world.security-reset': 'rule'}
         write_json(folder / 'manifest.json', changed)
         (folder / 'scripts/flow.lua').write_text('''return {
 change_codes=function(i)return nil end,check=function(i)return nil end,
@@ -424,8 +424,8 @@ next_deadline=function(date,initial)return date+7200 end}''')
         messages = json.loads((base/'locales/en.json').read_text())['messages']
         keys = ['missions.academic.description.'+kind for kind in ['degree','improve','downgrade','qualification']]
         catalog,_ = translation_fixture(root/'catalog-after-save', identity='org.example.saved-academic-catalog',
-            namespace='org.hackerelite.base',locale='en',messages={key:'Saved catalog : '+messages[key] for key in keys},replaces=keys)
-        catalog['dependencies']['org.hackerelite.base']=manifest['version']
+            namespace='hacker-elite',locale='en',messages={key:'Saved catalog : '+messages[key] for key in keys},replaces=keys)
+        catalog['dependencies']['hacker-elite']=manifest['version']
         write_json(root/'catalog-after-save/manifest.json',catalog)
 
 
@@ -541,7 +541,7 @@ if __name__ == '__main__':
                     custom_path = root / 'custom/manifest.json'
                     selected = json.loads(custom_path.read_text())
                     del selected['behaviors']['world.security-reset']
-                    del selected['replacements']['org.hackerelite.base:world.security-reset']
+                    del selected['replacements']['hacker-elite:world.security-reset']
                     write_json(custom_path, selected)
                 result = subprocess.run([*command, 'reselected'], cwd=root, capture_output=True, text=True, timeout=300)
                 print(result.stdout, end='', flush=True)

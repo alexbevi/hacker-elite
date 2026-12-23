@@ -68,14 +68,14 @@ def fixtures(root, base):
     for name, body in sources.items():
         folder = root/name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base':model['version']}
+        manifest['dependencies'] = {'hacker-elite':model['version']}
         if name != 'feature': manifest['requires'].append('initialized-computers-v3')
         rule = copy.deepcopy(model['behaviors']['world.initialized-computers'])
         rule['script'] = 'scripts/flow.lua'
         if name == 'signature':rule['exports']['password_challenges']['arguments'] = ['boolean']
         if name == 'schema':rule['state_schema'] = 1
         manifest['behaviors'] = {'initialized':rule}
-        manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers':'initialized'}
+        manifest['replacements'] = {'hacker-elite:world.initialized-computers':'initialized'}
         write_json(folder/'manifest.json',manifest)
         source = 'error("password-challenge-private")' if body is None else (
             'return {initialize=function(n)return nil end,administration_cypher=function()return 300 end,'
@@ -93,13 +93,13 @@ def fixtures(root, base):
     }.items():
         folder = root/name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base':model['version']}
+        manifest['dependencies'] = {'hacker-elite':model['version']}
         manifest['requires'] += ['initialized-computers-v3', 'computer-revelation-v1',
                                  'fixed-world-opening-v1', 'fixed-gateway-opening-v1']
         rule = copy.deepcopy(model['behaviors']['world.initialized-computers'])
         rule['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'initialized':rule}
-        manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers':'initialized'}
+        manifest['replacements'] = {'hacker-elite:world.initialized-computers':'initialized'}
         write_json(folder/'manifest.json',manifest)
         (folder/'scripts/flow.lua').write_text(script)
     kinds = ['bank','bank','internic']

@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:tasks.password-breaker";
+constexpr std::string_view behavior = "hacker-elite:tasks.password-breaker";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid password breaker contract or outcome");
 }

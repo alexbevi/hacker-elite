@@ -23,12 +23,12 @@ def variants(root, base):
     folder = root / "ordinary-administrators"
     manifest = gameplay_pack(folder)
     manifest["id"] = "org.example.ordinary-administrators"
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("company-administrators-v2")
     declaration = copy.deepcopy(model["behaviors"]["world.company-administrators"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"administrators": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.company-administrators": "administrators"}
+    manifest["replacements"] = {"hacker-elite:world.company-administrators": "administrators"}
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text("""return {initialize=function()
 for i=0,host.company_count()-1 do
@@ -58,12 +58,12 @@ return nil end}""")
         (folder / "scripts/companies.lua").write_text(source)
     folder = root / "custom-denial"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     manifest["requires"].append("world-authentication-v10")
     declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+    manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
     source = behavior_script(base, "world.authentication").read_text().replace("        local threshold\n",
         '        if operation == "files.list" then return false end\n        local threshold\n')
     write_json(folder / "manifest.json", manifest)
@@ -71,28 +71,28 @@ return nil end}""")
     auth_manifest = manifest
     folder = root / "admin-toggle-custom"
     toggle = gameplay_pack(folder)
-    toggle["dependencies"] = {"org.hackerelite.base": model["version"]}
+    toggle["dependencies"] = {"hacker-elite": model["version"]}
     toggle["requires"].append("security-device-toggle-v1")
     declaration = copy.deepcopy(model["behaviors"]["security.device-toggle"])
     declaration["script"] = "scripts/flow.lua"
     toggle["behaviors"] = {"toggle": declaration}
-    toggle["replacements"] = {"org.hackerelite.base:security.device-toggle": "toggle"}
+    toggle["replacements"] = {"hacker-elite:security.device-toggle": "toggle"}
     write_json(folder / "manifest.json", toggle)
     (folder / "scripts/flow.lua").write_text('return {decide=function() return "denied" end}')
     folder = root / "host-pages-custom"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("bank-record-access-v1")
     declaration = copy.deepcopy(model["behaviors"]["records.company-access"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"company-records": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:records.company-access": "company-records"}
+    manifest["replacements"] = {"hacker-elite:records.company-access": "company-records"}
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text('return {permits=function() return "access-denied" end}')
     for name, operation in (("admin-denied", "host.admin"), ("admin-logs-denied", "logs.read")):
         folder = root / name
         selected = copy.deepcopy(auth_manifest)
-        selected["dependencies"]["org.hackerelite.base"] = json.loads((base / "manifest.json").read_text())["version"]
+        selected["dependencies"]["hacker-elite"] = json.loads((base / "manifest.json").read_text())["version"]
         gameplay_pack(folder)
         write_json(folder / "manifest.json", selected)
         source = behavior_script(base, "world.authentication").read_text().replace("        local threshold\n",
@@ -100,13 +100,13 @@ return nil end}""")
         (folder / "scripts/flow.lua").write_text(source)
     for name, key in (("bad-menu", "remote.company.menu.subtitle"), ("bad-files", "remote.company.files.subtitle"),
                       ("admin-bad-menu", "remote.company.admin.subtitle"), ("admin-bad-logs", "remote.logs.header.action")):
-        manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
+        manifest, _ = translation_fixture(root / name, namespace="hacker-elite", locale="en",
             messages={key: message("\U0010ffff")}, replaces=[key])
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / name / "manifest.json", manifest)
-    manifest, _ = translation_fixture(root / "reader", namespace="org.hackerelite.base", locale="en",
+    manifest, _ = translation_fixture(root / "reader", namespace="hacker-elite", locale="en",
         messages={"remote.files.name.test-data": message("Test-only display alias")}, replaces=["remote.files.name.test-data"])
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(root / "reader/manifest.json", manifest)
 
 

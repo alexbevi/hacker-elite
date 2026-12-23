@@ -252,8 +252,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 4702);
         request = hud.takeRequest();
         require(request && request->entry.id == 3, "Compaction did not rebind refreshed identity");
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 4800);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 4800);
         auto dialog = buttons.get("msgbox_title");
         buttons.activate("hud_message 0");
         require(!hud.takeRequest(), "Shared modal was bypassed");

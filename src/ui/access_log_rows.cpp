@@ -18,7 +18,7 @@ template<class Bank> AccessLogSpan visibleSpan(const Bank &bank) {
 AccessLogSpan accessLogSpan(const AccessLogBank &bank) { return visibleSpan(bank); }
 AccessLogSpan accessLogSpan(const SessionAccountLogBank &bank) { return visibleSpan(bank); }
 CatalogSelection accessLogDescription(const CatalogSet &catalogs, std::string_view locale, const AccessLog &log) {
-    const std::string prefix = "org.hackerelite.base:remote.logs.action.";
+    const std::string prefix = "hacker-elite:remote.logs.action.";
     const auto plain = [&](const char *key) { return catalogs.lookup(locale, prefix + key); };
     const auto format = [&](const char *key, MessageArguments arguments) {
         return catalogs.format(locale, prefix + key, arguments);

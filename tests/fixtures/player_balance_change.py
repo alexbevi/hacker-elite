@@ -20,7 +20,7 @@ def expected(case, before, variant='default'):
         'balance':balance+(1000 if variant=='advance' and fined else 0),
         'logs':case.get('logs',0)+1+(variant=='advance' and fined),
         'log':(before['date'],'unknown','Agent',1,0),
-        'description_behavior':'org.hackerelite.base:software.market',
+        'description_behavior':'hacker-elite:software.market',
         'missions':len(before['missions'])+fined,
         'fined':fined,
     }

@@ -163,7 +163,7 @@ def fixtures(root,base):
     for name,body in scripts.items():
         folder=root/name
         model=gameplay_pack(folder)
-        model['dependencies']={'org.hackerelite.base':manifest['version']}
+        model['dependencies']={'hacker-elite':manifest['version']}
         if name!='feature':model['requires'].append('all-file-theft-v1')
         declaration=copy.deepcopy(manifest['behaviors']['missions.all-file-theft'])
         declaration['script']='scripts/flow.lua'
@@ -171,7 +171,7 @@ def fixtures(root,base):
         if name=='signature':declaration['exports']['evaluate']['arguments']=['integer']
         if name=='extra-export':declaration['exports']['extra']=declaration['exports']['evaluate']
         model['behaviors']={'rule':declaration}
-        model['replacements']={'org.hackerelite.base:missions.all-file-theft':'rule'}
+        model['replacements']={'hacker-elite:missions.all-file-theft':'rule'}
         write_json(folder/'manifest.json',model)
         source='return {evaluate=function(...) '+body+' end}' if body else default
         if name=='fresh':source='local n=0;'+source

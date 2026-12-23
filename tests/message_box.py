@@ -19,11 +19,11 @@ if __name__ == "__main__":
         }
         manifest, _ = translation_fixture(
             root,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             messages=labels,
             replaces=[],
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / "manifest.json", manifest)
         env = os.environ.copy()
         if "--native" in sys.argv[4:]:

@@ -7,7 +7,7 @@ Jump to [bank customer pages](#customer-bank-pages), [public entry](#public-comp
 
 ## Remote authentication and permissions
 
-`org.hackerelite.base:world.authentication` requires behaviors-v1,
+`hacker-elite:world.authentication` requires behaviors-v1,
 world-authentication-v10 and null state_schema. It exports exactly:
 
 ```text
@@ -85,7 +85,7 @@ under the current diagnostic-fingerprint policy.
 
 ### Voice phone calls
 
-`org.hackerelite.base:world.voice-phone` requires behaviors-v1 and voice-phone-v1.
+`hacker-elite:world.voice-phone` requires behaviors-v1 and voice-phone-v1.
 It is stateless and exports `answer(integer status) -> boolean`, with no hosts.
 Each call activates the selected provider afresh. The base rule answers only
 status 0. Custom rules may choose another availability condition over that status;
@@ -166,7 +166,7 @@ Contact discovery persists through the existing link and host records.
 
 ### Voice identification candidates
 
-`org.hackerelite.base:world.voice-identification` is a separate stateless behavior
+`hacker-elite:world.voice-identification` is a separate stateless behavior
 requiring behaviors-v1 and voice-identification-v1. Its sole export is
 `authenticate(name: string) -> nil`. Existing six-entry world.authentication
 providers keep their contract and do not provide this entry.
@@ -382,7 +382,7 @@ and the [access check](../../tests/financial_access.py) cover this boundary.
 C++ Desktop routes declared financial banks through PublicServicePage's public
 menu, RemoteComputerPage's UserID form, BankMenu and BankAccountPage. Canonical
 bank/company names come from the prepared world. The new catalog ID
-`org.hackerelite.base:public-service.bank.userid.subtitle` owns the login subtitle;
+`hacker-elite:public-service.bank.userid.subtitle` owns the login subtitle;
 the pages reuse existing UserID and bank catalog IDs. No Lua UI behavior is added.
 The existing password task can target the stored customer Name using selected
 credentials, work and security rules. Discovering a password supplies no grant.
@@ -876,7 +876,7 @@ and Sell actions. The default admits market security levels 0 through 9.
 The quote list shows the number held. The detail page shows quantity, total
 paid, current value and profit alongside the saved price history.
 
-The stateless `org.hackerelite.base:world.stock-market-trade` rule exports
+The stateless `hacker-elite:world.stock-market-trade` rule exports
 `trade(buy: boolean, shares, paid, quote: integer) -> string`. It accepts
 signed 32-bit quantities, totals and current prices. Its hosts are
 `balance() -> integer` for the selected linked-account total,
@@ -913,7 +913,7 @@ Logs and Back.
 
 The public market menu offers an editable Name and two password fields.
 Cancel returns to the public menu. The stock market's selected
-`org.hackerelite.base:world.stock-market-registration` behavior has no
+`hacker-elite:world.stock-market-registration` behavior has no
 state schema. Its `register(name, password, confirmation: string) -> boolean`
 export accepts three UTF-8 strings with no NUL and at most 65,536 bytes each.
 The following hosts are available during `register`:
@@ -975,7 +975,7 @@ contact preparation retains the connected welcome. The
 also records the contact page's absent return destination.
 
 The bank title formats the canonical computer.company through
-org.hackerelite.base:public-service.bank.title with company:string. Lua supplies
+hacker-elite:public-service.bank.title with company:string. Lua supplies
 that raw name through the existing initialized-computer API. Unknown legacy
 computers use the host's existing owner text. The controller never infers a company
 from its displayed caption. The ordinary company generator's name-token sources
@@ -1005,7 +1005,7 @@ refusal leaves the active profile and saved game intact.
 
 The saved `access-terminal` layout reaches an information page through normal
 Desktop dialling. `PublicServicePage` formats the company title and reveals the
-status body over 2000 ms using `org.hackerelite.base:public-service.access-terminal`.
+status body over 2000 ms using `hacker-elite:public-service.access-terminal`.
 Return leaves the page in place. The page has no login, acknowledgement, menu,
 or mail control. The connection uses the usual dial admission and log publication
 for the terminal's address. Same-named terminals retain separate connections and
@@ -1016,7 +1016,7 @@ page, reveal and input handling. [Native mapping](../evidence/ordinary-missions.
 
 A canonical TYPE `0x40` computer with the saved `lan-router` layout can be
 reached through normal dialling. `PublicServicePage` presents the router status
-using the `org.hackerelite.base:public-service.lan-router` catalog prefix and
+using the `hacker-elite:public-service.lan-router` catalog prefix and
 formats the company name in `.title`. Its body and any authored note reveal
 over two seconds, including on a gateway without LAN View. The Desktop
 preflights the page through the usual connection transaction and selected
@@ -1167,7 +1167,7 @@ can belong to another node. Retracting the path changes where the administrator
 can go and leaves the Player's current node in place. The path, administrator
 position, timer and phase are transient.
 
-The stateless selected behavior `org.hackerelite.base:world.lan-pursuit`
+The stateless selected behavior `hacker-elite:world.lan-pursuit`
 requires `lan-pursuit-v1`. It exports
 `advance(phase, elapsed_ms, wait_ms, sensitive_node, at_player, has_next)`
 returning an action string, and `investigation_date(game_date)` returning an
@@ -1352,7 +1352,7 @@ callbacks before the world tick, so pursuit observes the receiver after a
 successful reply on that frame.
 [Radio callback order](../evidence/ordinary-missions.md#radio-reply-on-a-pursuit-tick)
 
-The selected `org.hackerelite.base:world.lan-radio` provider uses lan-radio-v1,
+The selected `hacker-elite:world.lan-radio` provider uses lan-radio-v1,
 behaviors-v1, API 1 and null state_schema.
 
 ```text
@@ -1406,7 +1406,7 @@ isolation bridge that references it. An undiscovered controller appears as an
 outline and remains unavailable for selection. Entering the lock reveals its
 status and any authored note over two seconds.
 
-The selected `org.hackerelite.base:world.lan-locks` provider uses
+The selected `hacker-elite:world.lan-locks` provider uses
 lan-locks-v1, behaviors-v1, API 1, and null state_schema.
 
 ```text
@@ -1437,7 +1437,7 @@ use the same authentication and lock contracts.
 ### LAN isolation bridge
 
 An entered bridge presents Enable and Disable without a credential challenge.
-The selected `org.hackerelite.base:world.lan-isolation` provider uses
+The selected `hacker-elite:world.lan-isolation` provider uses
 lan-isolation-v1, behaviors-v1, API 1 and null state_schema. Its `apply(enable)`
 operation shares the [lock hosts](#captured-lan-authentication-servers-and-locks).
 Only slots 0 and 1 are available, and the only writable field is `enabled`.

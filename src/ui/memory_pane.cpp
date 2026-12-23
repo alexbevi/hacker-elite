@@ -92,7 +92,7 @@ struct MemoryPane::State {
             buttons->remove(b);
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id = "org.hackerelite.base:desktop.memory." + std::string(key);
+        const auto id = "hacker-elite:desktop.memory." + std::string(key);
         return arguments.empty() ? content->catalogs().lookup(locale, id)
                                  : content->catalogs().format(locale, id, arguments);
     }
@@ -148,8 +148,8 @@ struct MemoryPane::State {
         failed = true;
         requested = false;
         error = why.what();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     bool inputReady() const { return live() && !failed && !requested && !messages->visible(); }

@@ -111,7 +111,7 @@ For each recovered game-logic slice:
    qualified functions/addresses, trigger, state changes, timing, strings and
    error paths in the Uplink architecture or a linked evidence record.
 2. Classify the recovered contract as game rule, C++ UI/mechanism or mixed.
-   Put game rules/declarative world content in `org.hackerelite.base`, display
+   Put game rules/declarative world content in `hacker-elite`, display
    text in catalogs, and UI navigation, menus, focus, presentation timing,
    animations, UI audio, platform/decoding/storage and integrity in C++.
    Split mixed responsibilities before moving them. Explain temporary C++ game
@@ -190,7 +190,7 @@ out of the slice.
 - For [comment-ratchet files](tools/comment_baseline.json), keep code decisions
   in an ADR. Use the [delete-comment skill](.agents/skills/delete-comment/SKILL.md)
   when reviewing comments or shrinking legacy allowances.
-- Keep the `org.hackerelite.base` release at `0.1.0` during development. Bump it
+- Keep the `hacker-elite` release at `0.1.0` during development. Bump it
   only when a release or an exact dependency needs a distinct pack version.
 - Update `scriptRuntimeContract` when Lua, its numeric patches, binding semantics
   or the exposed VM surface change. Gameplay digests rely on that execution

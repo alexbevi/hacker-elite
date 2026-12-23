@@ -27,7 +27,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view recentHackTarget = "org.hackerelite.base:world.recent-hacks";
+constexpr std::string_view recentHackTarget = "hacker-elite:world.recent-hacks";
 
 std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
         std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
@@ -326,8 +326,8 @@ void SessionSecurity::ScheduledDispatch::resolveGatewaySeizure(const WorldEvent 
     if (outcome.kind == GatewaySeizureKind::Escaped)
         _after = _security._mail.prepareGatewayEscape(_after, {outcome.uplinkDelta, outcome.neuromancerDelta});
     if (outcome.kind == GatewaySeizureKind::Disavowed) {
-        SessionText reason{"org.hackerelite.base:world.gateway-seizure",
-            "org.hackerelite.base:seizure.disavowed.reason",
+        SessionText reason{"hacker-elite:world.gateway-seizure",
+            "hacker-elite:seizure.disavowed.reason",
             {{"date", formatGameDate(_security._content->catalogs(), "en", GameDate(_after.date)).longText.message.text},
              {"reason", formatSessionText(*_security._content, "en", payload.reason)}}};
         _after.obituary = captureObituary(*_security._content, _after, std::move(reason), _security._cancellation);

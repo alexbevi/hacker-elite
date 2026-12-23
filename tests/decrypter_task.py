@@ -47,9 +47,9 @@ if __name__ == '__main__':
             (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
         (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
         model = json.loads((base / 'manifest.json').read_text())
-        manifest, _ = translation_fixture(root / 'bad-caption', namespace='org.hackerelite.base', locale='en',
+        manifest, _ = translation_fixture(root / 'bad-caption', namespace='hacker-elite', locale='en',
             messages={'decrypter.ui.status.finished': message('\U0010ffff')}, replaces=['decrypter.ui.status.finished'])
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         write_json(root / 'bad-caption/manifest.json', manifest)
         for resume in [[], ['default'], ['custom']]:
             result = subprocess.run([str(binary), str(root), str(data), str(base),

@@ -5,7 +5,7 @@
 #include "game/bank_transfer_submission.h"
 
 namespace HackerElite {
-inline constexpr std::string_view bankTransferTarget = "org.hackerelite.base:bank.transfer";
+inline constexpr std::string_view bankTransferTarget = "hacker-elite:bank.transfer";
 struct BankTransferRequest {
     FinancialAccountReference source, destination;
     std::int32_t amount = 0;

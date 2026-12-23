@@ -268,12 +268,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             auto &state = *session.state();
             if (scenario == "no-mail") state.messages.clear();
             if (scenario == "other-sender")
-                state.messages.front().from.key = "org.hackerelite.base:session.mail.welcome.subject";
+                state.messages.front().from.key = "hacker-elite:session.mail.welcome.subject";
             if (scenario == "other-subject")
-                state.messages.front().subject.key = "org.hackerelite.base:session.mission.test.description";
+                state.messages.front().subject.key = "hacker-elite:session.mission.test.description";
             if (scenario == "no-mission") state.missions.clear();
             if (scenario == "other-mission")
-                state.missions.front().employer.key = "org.hackerelite.base:session.owner.government";
+                state.missions.front().employer.key = "hacker-elite:session.owner.government";
             state.validate(*shared->content);
             auto expected = state;
             const auto saved = files(home);

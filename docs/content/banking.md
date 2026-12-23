@@ -6,7 +6,7 @@
 
 ## Loan-interest candidates
 
-Target `org.hackerelite.base:bank.loan-interest` requires behaviors-v1 and
+Target `hacker-elite:bank.loan-interest` requires behaviors-v1 and
 bank-loan-interest-v3, null state_schema, exactly
 `initialize(now: integer) -> integer` and `evaluate(deadline: integer) -> nil`.
 BankLoanInterest activates the selected provider through ContentSet::activate;
@@ -51,7 +51,7 @@ skips that principal. One successor advances the previous deadline by 2,592,000
 native seconds after the loop, even when no account was charged.
 [Native contract](../evidence/loan-interest.md).
 
-Catalogs `org.hackerelite.base:loan-interest.subject` and `.body` retain native
+Catalogs `hacker-elite:loan-interest.subject` and `.body` retain native
 wording. Body arguments are address:string, bank:string, account:integer,
 interest:integer and loan:integer. The bank is an owned leaf recipe resolved in
 the display locale. English subject/body lengths are checked against 127/32,768
@@ -146,7 +146,7 @@ now has its separate saved UI journey.
 
 ## Bank loan terms and C++ account view
 
-Target org.hackerelite.base:bank.loan-terms requires behaviors-v1 and
+Target hacker-elite:bank.loan-terms requires behaviors-v1 and
 bank-loan-terms-v1. It declares null state_schema and exactly
 annual_rate(loan: integer) -> integer. The host supplies the exact signed-32-bit
 principal, including negative values, and accepts a nonnegative signed-32-bit
@@ -202,7 +202,7 @@ authenticated account must match the current Finance account and appear in
 the saved Player links. Select another account in Finance before paying its
 loan. Sessions with unknown Player links cannot use this action.
 
-The selected host-free `org.hackerelite.base:bank.loan-repayment` provider
+The selected host-free `hacker-elite:bank.loan-repayment` provider
 declares `bank-loan-repayment-v2`, null state schema and two exports:
 
 - `allows(amount: integer, cash: integer, principal: integer) -> boolean`
@@ -216,7 +216,7 @@ the available advance to 100 times the saved credit rating and removes one
 rating point per 100 credits advanced. An advance adds its amount to cash and
 principal, including when the existing signed principal is negative.
 
-The selected host-free `org.hackerelite.base:bank.loan-borrowing` provider
+The selected host-free `hacker-elite:bank.loan-borrowing` provider
 declares `bank-loan-borrowing-v2`, null state schema and two exports:
 
 - `available(cash: integer, principal: integer, credit_rating: integer) -> integer`

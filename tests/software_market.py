@@ -53,7 +53,7 @@ def fixtures(root, base):
     for name, source in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("software-market-v1")
         behavior = copy.deepcopy(declaration)
@@ -70,7 +70,7 @@ def fixtures(root, base):
         if name == "signature":
             behavior["exports"]["purchase"]["result"] = "boolean"
         manifest["behaviors"] = {"market": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+        manifest["replacements"] = {"hacker-elite:software.market": "market"}
         if name in {"suppress-fine", "balance-error", "assignment-error"}:
             assignment = name == "assignment-error"
             target = "missions.fine-assignment" if assignment else "player.balance-change"
@@ -78,10 +78,10 @@ def fixtures(root, base):
             child = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"][target])
             child["script"] = "scripts/balance.lua"
             manifest["behaviors"]["balance"] = child
-            manifest["replacements"]["org.hackerelite.base:" + target] = "balance"
+            manifest["replacements"]["hacker-elite:" + target] = "balance"
             body = 'return nil' if name == "suppress-fine" else 'error("late balance failure")'
             if name == "balance-error":
-                body = 'host.fine(500, host.date()+604800, "org.hackerelite.base:bank.overdraft.offence"); ' + body
+                body = 'host.fine(500, host.date()+604800, "hacker-elite:bank.overdraft.offence"); ' + body
             (folder / "scripts/balance.lua").write_text('return {' + ('assign' if assignment else 'changed')
                 + '=function() ' + body + ' end}')
         write_json(folder / "manifest.json", manifest)

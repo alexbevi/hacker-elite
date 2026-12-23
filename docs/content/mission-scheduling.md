@@ -118,7 +118,7 @@ families stay unsupported.
 
 ## Offer ageing and expiry
 
-Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
+Selected `hacker-elite:missions.expire` uses mission-expiry-v1,
 behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.151.0/runtime v145.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a

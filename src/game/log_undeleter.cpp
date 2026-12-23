@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view targetId = "org.hackerelite.base:tasks.log-undeleter";
+constexpr std::string_view targetId = "hacker-elite:tasks.log-undeleter";
 constexpr std::array outcomes{"unchanged",  "admitted", "busy",     "empty",        "unsupported",
                               "recovering", "restored", "finished", "disconnected", "lost-slot"};
 void require(bool value) {

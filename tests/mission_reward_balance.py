@@ -66,7 +66,7 @@ if __name__ == '__main__':
         def pack(name, rules):
             folder = root/name
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['behaviors'], manifest['replacements'] = {}, {}
             for index, (target, feature, source) in enumerate(rules):
                 key = 'rule' + str(index)
@@ -74,14 +74,14 @@ if __name__ == '__main__':
                 declaration['script'] = 'scripts/' + key + '.lua'
                 manifest['requires'].append(feature)
                 manifest['behaviors'][key] = declaration
-                manifest['replacements']['org.hackerelite.base:' + target] = key
+                manifest['replacements']['hacker-elite:' + target] = key
                 (folder / declaration['script']).write_text(source)
             write_json(folder / 'manifest.json', manifest)
             return folder
 
         for name, source in {
             'suppress': 'return {changed=function() return nil end}',
-            'forced': 'return {changed=function() host.fine(17,host.date()+60,"org.hackerelite.base:bank.overdraft.offence"); return nil end}',
+            'forced': 'return {changed=function() host.fine(17,host.date()+60,"hacker-elite:bank.overdraft.offence"); return nil end}',
         }.items():
             selected = pack(name, [('player.balance-change', 'player-balance-change-v1', source)])
             check(binary, data, base, root, [{}, dict(payment=0), dict(payment=101), dict(status=2)], name, selected)
@@ -96,7 +96,7 @@ if __name__ == '__main__':
         coupled = original.replace('  local difficulty = host.mission(index, "difficulty")',
             '  assert(host.balance()==899)\n  host.pay(-1000,prefix .. "payment.description")\n'
             '  assert(host.balance()==899)\n  local difficulty = host.mission(index, "difficulty")')
-        advance = 'return {assign=function() host.pay(1000,"org.hackerelite.base:mail.payment.description"); return nil end}'
+        advance = 'return {assign=function() host.pay(1000,"hacker-elite:mail.payment.description"); return nil end}'
         selected = pack('coupled', [('world.mail', 'world-mail-v12', coupled),
             ('missions.fine-assignment', 'fine-assignment-v1', advance)])
         check(binary, data, base, root, [dict(reload=True)], 'coupled', selected)

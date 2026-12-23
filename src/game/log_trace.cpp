@@ -9,7 +9,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:world.log-trace";
+constexpr std::string_view behavior = "hacker-elite:world.log-trace";
 constexpr std::array outcomes{"origin", "follow", "gateway", "missing"};
 constexpr std::array stops{"origin", "gateway", "missing", "computer-unavailable", "company-unavailable",
                             "bank-unavailable", "cycle", "depth-limit"};

@@ -114,7 +114,7 @@ void journey(const ContentSet &content, const fs::path &root, bool custom, bool 
         auto incomplete = s.prepareWorldUpdate();
         require(incomplete.completedMissions() == 0 && incomplete.state().missions == state.missions &&
                 incomplete.state().account == state.account && incomplete.state().mail->pending.empty() &&
-                incomplete.state().messages.back().body.key == "org.hackerelite.base:mail.incomplete.not-changed" &&
+                incomplete.state().messages.back().body.key == "hacker-elite:mail.incomplete.not-changed" &&
                 encodeSessionRecord(state,content) == original, "Incomplete record claim lost retry state or published early");
         require(formatSessionText(content,"en",incomplete.state().messages.back().body) ==
                 "You haven't changed the data yet\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.", "Record failure reply differs from native bytes");

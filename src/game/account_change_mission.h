@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view accountChangeMissionTarget = "org.hackerelite.base:missions.account-change";
+inline constexpr std::string_view accountChangeMissionTarget = "hacker-elite:missions.account-change";
 struct AccountChangeMissionValues {
     std::int32_t balance = 0;
     AccessLogBank logs;

@@ -6,7 +6,7 @@
 #include <string_view>
 
 namespace HackerElite {
-inline constexpr std::string_view traceUserMissionTarget = "org.hackerelite.base:missions.trace-user";
+inline constexpr std::string_view traceUserMissionTarget = "hacker-elite:missions.trace-user";
 enum class TraceUserMissionOutcome { Completed, ReceiverOnly, NotResponsible, Unsupported };
 
 // Names come from the captured objective. No actor lookup, payment or caught

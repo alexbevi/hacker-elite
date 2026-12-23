@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:tasks.security-bypass";
+constexpr std::string_view target = "hacker-elite:tasks.security-bypass";
 constexpr std::string_view upgrade = "HUD_ConnectionAnalysis";
 enum class Decision { Ignore, Insufficient, Apply };
 }

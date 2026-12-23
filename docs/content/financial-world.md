@@ -138,7 +138,7 @@ confirmation fields. Cancel returns to the bank menu. After creation, Continue
 opens the signed-in customer menu for the new account. The Finance selection
 stays on the previous account until the Player changes it there.
 
-The selected org.hackerelite.base:world.bank-account-opening behavior exports
+The selected hacker-elite:world.bank-account-opening behavior exports
 register(holder, password, confirmation), which returns a boolean and has no
 saved script state. Hosts provide utf8_prefix(text, bytes), holder_exists(name),
 bank_cursor(), bank_has(number), random(min, max) and
@@ -264,7 +264,7 @@ already accept signed loans for current and authenticated customer pages.
 
 ### Selected Player balance changes
 
-`org.hackerelite.base:player.balance-change` requires player-balance-change-v1
+`hacker-elite:player.balance-change` requires player-balance-change-v1
 and behaviors-v1, API 1, null state_schema, and exactly
 `changed(amount: integer, balance: integer) -> nil`. The caller supplies a signed
 int32 change and a producer-authorized catalog description to
@@ -317,7 +317,7 @@ through the checked owner mechanism above. Fine offers and NPC fines retain thei
 
 ### Selected Player links and balance
 
-`org.hackerelite.base:world.player-financial` requires player-financial-v1 and
+`hacker-elite:world.player-financial` requires player-financial-v1 and
 behaviors-v1, API 1, null state_schema, and exactly two exports:
 `prepare(new_session: boolean) -> nil` and `balance() -> integer`.
 Each query activates a fresh selected instance through ContentSet::activate.
@@ -386,7 +386,7 @@ Current save and execution identities are recorded in the
 
 ### Selected financial world preparation
 
-`org.hackerelite.base:world.financial` uses financial-world-v2 and behaviors-v1,
+`hacker-elite:world.financial` uses financial-world-v2 and behaviors-v1,
 API 1/Lua 5.5, null state_schema and exactly
 `initialize(registered_name: string, initial: boolean) -> nil`.
 Existing financial-world-v1 replacements retain that same export and their
@@ -509,7 +509,7 @@ and before generating the public bank.
 
 ### Selected per-person financial records
 
-`org.hackerelite.base:records.financial` requires financial-record-v1 and
+`hacker-elite:records.financial` requires financial-record-v1 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its single export is
 `generate(registered_name: string, person: integer, initial: boolean) -> nil`.
 The default initializer and record provider share financial_world.lua. Their
@@ -577,7 +577,7 @@ account-name check and Agent bank codes.
 
 ### Monthly membership fee
 
-`org.hackerelite.base:world.membership-fee` requires `membership-fee-v1`
+`hacker-elite:world.membership-fee` requires `membership-fee-v1`
 and declares no provider state. `next_deadline(date, initial) -> integer`
 receives the current date when seeding a missing event and the saved deadline
 on recurrence. It must return a later uint32 date. The default seeds day 1 of
@@ -615,7 +615,7 @@ event. [Native evidence](../evidence/session-start-date.md#monthly-membership-fe
 
 ### NPC bank transfer candidates
 
-`org.hackerelite.base:bank.transfer` requires bank-transfer-v1, behaviors-v1,
+`hacker-elite:bank.transfer` requires bank-transfer-v1, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. It exports exactly:
 
 ```text
@@ -734,7 +734,7 @@ gameplay remains unfinished. Current execution identity is recorded in the
 
 ### Selected bank robbery evidence
 
-`org.hackerelite.base:bank.robbery` requires bank-robbery-v1 and behaviors-v1,
+`hacker-elite:bank.robbery` requires bank-robbery-v1 and behaviors-v1,
 with a null state_schema and exactly one stateless export:
 
 ```text
@@ -805,7 +805,7 @@ does not change the Lua runtime contract or base provider.
 
 ### Selected bank robbery admission
 
-`org.hackerelite.base:bank.robbery-admission` requires bank-robbery-admission-v1
+`hacker-elite:bank.robbery-admission` requires bank-robbery-admission-v1
 and behaviors-v1. Its stateless export is admit() -> nil. The default uses a
 fresh VM with 1 MiB heap, 100,000 instructions and 1,024 host calls.
 
@@ -856,7 +856,7 @@ This private pre-settlement mechanism is composed by the
 
 ### Selected bank robbery outcomes
 
-`org.hackerelite.base:bank.robbery-outcome` requires bank-robbery-outcome-v1
+`hacker-elite:bank.robbery-outcome` requires bank-robbery-outcome-v1
 and behaviors-v1. Its stateless export is resolve() -> nil, with default limits
 of 1 MiB heap, 100,000 instructions and 1,024 host calls.
 
@@ -886,7 +886,7 @@ For caught, C++ resolves the source computer only after selection and captures
 current canonical obituary facts through selected Player balance and obituary
 rules. It stamps the chosen key with this producer and supplies the processing
 date's long text and source computer name. The default English key is
-org.hackerelite.base:bank.robbery.disavowed.reason. Existing demo/warez flags are
+hacker-elite:bank.robbery.disavowed.reason. Existing demo/warez flags are
 preserved; current facts replace old report statistics. The candidate's speed
 becomes zero. Queue consumption, durable publication and terminal UI remain
 caller responsibilities.
@@ -985,7 +985,7 @@ catalog, feature or Lua runtime contract. [Native storage](../evidence/financial
 
 ### Player bank transfer authority
 
-`org.hackerelite.base:bank.transfer-access` requires bank-transfer-access-v1,
+`hacker-elite:bank.transfer-access` requires bank-transfer-access-v1,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its only export is:
 
 ```text

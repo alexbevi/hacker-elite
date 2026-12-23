@@ -51,21 +51,21 @@ struct VoicePhonePage::State {
         };
         const auto format = [&](std::string_view key, const MessageArguments &args) {
             return s.content->catalogs().format(
-                s.locale, "org.hackerelite.base:remote.phone." + std::string(key), args);
+                s.locale, "hacker-elite:remote.phone." + std::string(key), args);
         };
         title = prepare(format("title", {{"person", facts.name}}), RemoteTextStyle::Title, {80, 60, 350, 25});
         subtitle = prepare(format("subtitle", {{"address", facts.address}}), RemoteTextStyle::Subtitle,
                            {80, 80, 350, 20});
-        CatalogSelection transcript{{" ", s.locale, false}, "org.hackerelite.base", "org.hackerelite.base"};
+        CatalogSelection transcript{{" ", s.locale, false}, "hacker-elite", "hacker-elite"};
         const auto body = [&] {
             return prepare(transcript, RemoteTextStyle::LocalText, {40, 140, 300, 250});
         };
         initial = body();
         const auto append = [&](std::string_view key) {
             const auto fragment = s.content->catalogs().lookup(
-                s.locale, "org.hackerelite.base:remote.phone." + std::string(key));
+                s.locale, "hacker-elite:remote.phone." + std::string(key));
             transcript.message.text += fragment.message.text;
-            if (fragment.provider != "org.hackerelite.base")
+            if (fragment.provider != "hacker-elite")
                 transcript.provider = fragment.provider;
         };
         const auto step = [&](Phase phase, std::string sound, double delay) {

@@ -21,12 +21,12 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['id'] = 'org.example.recovery'
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += features
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        manifest['replacements'] = {'hacker-elite:' + target: 'rule'}
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'headline': 'Selected recovery headline', 'details': 'Selected recovery details'}})
@@ -91,7 +91,7 @@ end}''')
         observer = copy.deepcopy(model['behaviors']['world.plot-outbreak'])
         observer['script'] = 'scripts/observe.lua'
         manifest['behaviors']['outbreak'] = observer
-        manifest['replacements']['org.hackerelite.base:world.plot-outbreak'] = 'outbreak'
+        manifest['replacements']['hacker-elite:world.plot-outbreak'] = 'outbreak'
         write_json(folder / 'manifest.json', manifest)
         (folder / observer['script']).write_text('''return {observe=function(date, address, active, count)
     assert(count == 5)
@@ -123,12 +123,12 @@ end}''')
         factory = copy.deepcopy(model['behaviors']['world.internal-services'])
         factory['script'] = 'scripts/internal.lua'
         manifest['behaviors']['factory'] = factory
-        manifest['replacements']['org.hackerelite.base:world.internal-services'] = 'factory'
+        manifest['replacements']['hacker-elite:world.internal-services'] = 'factory'
         write_json(folder / 'manifest.json', manifest)
         (folder / factory['script']).write_text('''return {internal_services=function(company)
     local address = "77.8.9.10"
-    host.computer(address, company .. " Fixture Machine", company, "org.hackerelite.base:world.computer.internal",
-        "org.hackerelite.base:world.company.name", 10, 20, true, 1, true, 2, 15, 3, 45, true, true)
+    host.computer(address, company .. " Fixture Machine", company, "hacker-elite:world.computer.internal",
+        "hacker-elite:world.company.name", 10, 20, true, 1, true, 2, 15, 3, 45, true, true)
     host.bank(address, 3)
     assert(host.file(address, "fixture", 1, 1, 0, 0, 1.0, 0))
     host.account(address, "admin", "fixture-code", 1)
@@ -160,7 +160,7 @@ end}''')
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         scene['script'] = 'scripts/scene.lua'
         manifest['behaviors']['scene'] = scene
-        manifest['replacements']['org.hackerelite.base:world.plot-scene'] = 'scene'
+        manifest['replacements']['hacker-elite:world.plot-scene'] = 'scene'
         write_json(folder / 'manifest.json', manifest)
         path = folder / 'locales/en.json'
         catalog = json.loads(path.read_text())
@@ -216,7 +216,7 @@ if __name__ == '__main__':
         saved = max((json.loads(contents[8:-4]) for p, (contents, _) in snapshot.items() if p.name.startswith('Agent.state')),
                     key=lambda body: body['state']['generation'])
         assert saved['version'] == 125 and saved['state']['plot_phase'] == {'act': 4, 'scene': 1}
-        assert saved['state']['campaign_state']['org.hackerelite.base']['faction'] == 1
+        assert saved['state']['campaign_state']['hacker-elite']['faction'] == 1
         assert saved['state']['plot_recovery_gate'] is True
         assert saved['state']['plot_infections'] == ['10.20.30.41', '10.20.30.42']
         assert 'plot_victory' not in saved['state']

@@ -161,12 +161,12 @@ def fixtures(root,base):
     for name,source in scripts.items():
         folder=root/name; manifest=gameplay_pack(folder)
         if name!='feature': manifest['requires'].append('log-deleter-v1')
-        manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['dependencies']={'hacker-elite':model['version']}
         declaration=copy.deepcopy(model['behaviors']['tasks.log-deleter']); declaration['script']='scripts/flow.lua'
         if name=='schema': declaration['state_schema']=1
         if name=='signature': declaration['exports']['target']['arguments']=['integer']
         if name=='extra-export': declaration['exports']['extra']=declaration['exports']['target']
-        manifest['behaviors']={'deleter':declaration};manifest['replacements']={'org.hackerelite.base:tasks.log-deleter':'deleter'}
+        manifest['behaviors']={'deleter':declaration};manifest['replacements']={'hacker-elite:tasks.log-deleter':'deleter'}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
 
 

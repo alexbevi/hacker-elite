@@ -101,9 +101,9 @@ class CatalogProbe(unittest.TestCase):
         for locale in ["de", "pt-br", "es-419", "zh-hant-tw"]:
             self.assertTrue(self.selected(locale)["fallback"])
         base = copy.deepcopy(self.manifest)
-        base["id"] = "org.hackerelite.base"
+        base["id"] = "hacker-elite"
         write_json(self.pack / "manifest.json", base)
-        result = self.invoke(key="org.hackerelite.base:sample.greeting")
+        result = self.invoke(key="hacker-elite:sample.greeting")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["text"], "Salut, opérateur 👩🏽‍💻")
         self.assertEqual(self.invoke().returncode, 1)

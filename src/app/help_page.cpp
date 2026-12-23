@@ -11,7 +11,7 @@
 namespace HackerElite {
 namespace {
 using Style = RemoteTextStyle;
-constexpr std::string_view prefix = "org.hackerelite.base:remote.help.";
+constexpr std::string_view prefix = "hacker-elite:remote.help.";
 struct HelpSpec {
     int page;
     std::string_view id;
@@ -64,7 +64,7 @@ void check(bool value) {
     if (!value) throw std::runtime_error(SDL_GetError());
 }
 bool reference(const CatalogSelection &value) {
-    return value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+    return value.provider == "hacker-elite" && value.message.locale == "en" &&
            std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
 }
 RemoteText positioned(RemoteText text, SDL_Rect bounds) {

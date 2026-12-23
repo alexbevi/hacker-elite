@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "content/content_pack.h"
+#include "content/pack_compatibility.h"
 #include "content/json_detail.h"
 #include "content/mission_generation_version.h"
 #include "content/plot_scene_version.h"
@@ -1022,6 +1023,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     ContentPack pack;
     auto &identity = pack._identity;
     identity.id = text(manifest.at("id"), context + " id", 128);
+    if (identity.id == legacyBasePackId)
+        fail(context, "reserved pack id '" + identity.id + "' was renamed to 'hacker-elite'");
     if (!validContentPackId(identity.id))
         fail(context, "invalid pack id '" + identity.id + "'");
     identity.version = text(manifest.at("version"), context + " version", 32);
@@ -1130,6 +1133,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         if (!dependencies.is_object() || dependencies.size() > 128)
             fail(context, "dependencies must be an object with at most 128 pack IDs");
         for (const auto &[id, release] : dependencies.items()) {
+            if (id == legacyBasePackId)
+                fail(context, "dependency '" + id + "' was renamed to 'hacker-elite'. Update qualified references too");
             const auto value = text(release, context + " dependency '" + id + "'", 32);
             if (!identifier(id, true) || id == identity.id || !releaseVersion(value))
                 fail(context, "invalid dependency id/version or self dependency '" + id + "'");

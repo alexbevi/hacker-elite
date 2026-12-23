@@ -31,7 +31,7 @@ def fixtures(root, base):
     for name in [*scripts, 'feature', 'schema', 'signature', 'extra-export', 'no-gameplay']:
         folder = root / name
         pack = gameplay_pack(folder)
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': pack['requires'].append('remove-computer-mission-v1')
         if name == 'no-gameplay': pack['requires'].remove('behaviors-v1')
         rule = copy.deepcopy(model['behaviors']['missions.remove-computer'])
@@ -41,7 +41,7 @@ def fixtures(root, base):
         if name == 'extra-export': rule['exports']['other'] = copy.deepcopy(rule['exports']['evaluate'])
         if name == 'budget': rule['limits']['instructions'] = 1000
         pack['behaviors'] = {'query': rule}
-        pack['replacements'] = {'org.hackerelite.base:missions.remove-computer': 'query'}
+        pack['replacements'] = {'hacker-elite:missions.remove-computer': 'query'}
         write_json(folder / 'manifest.json', pack)
         (folder / rule['script']).write_text(scripts.get(name, scripts['custom']))
 

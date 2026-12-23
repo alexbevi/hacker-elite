@@ -129,7 +129,7 @@ SessionState prepareCaughtResponse(const ContentSet &content, const SessionState
             [&](std::span<const ScriptValue> args) -> ScriptValue {
                 active();
                 MailResponse notice{computer->company,
-                    {std::string(caughtResponseTarget), "org.hackerelite.base:caught.warning.from", {{"company", computer->company}}},
+                    {std::string(caughtResponseTarget), "hacker-elite:caught.warning.from", {{"company", computer->company}}},
                     {std::string(caughtResponseTarget), std::get<std::string>(args[0]), {}},
                     {std::string(caughtResponseTarget), std::get<std::string>(args[1]), {}}};
                 for (const auto *text : {&notice.from, &notice.subject, &notice.body})

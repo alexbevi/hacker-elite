@@ -113,7 +113,7 @@ ConnectionAnalysisPane::ConnectionAnalysisPane(SDL_Renderer &renderer, const Cat
         _controls[i] = buttons.add(ids[i], bounds[i]);
     _controls[1]->caption = _closeLabel.text;
     _controls[1]->tooltip = shared.content->catalogs().lookup(shared.locale,
-        "org.hackerelite.base:desktop.connection-analysis.close-tooltip").message.text;
+        "hacker-elite:desktop.connection-analysis.close-tooltip").message.text;
     buttons.validateTooltip(_controls[1]->tooltip);
     _controls[1]->on(PointerAction::Up, [this, &messages](Button &) {
         if (!messages.visible())
@@ -133,7 +133,7 @@ ConnectionAnalysisPane::~ConnectionAnalysisPane() {
         _buttons.remove(control);
 }
 CatalogSelection ConnectionAnalysisPane::catalog(std::string_view key, const MessageArguments &arguments) const {
-    const auto id = "org.hackerelite.base:desktop.connection-analysis." + std::string(key);
+    const auto id = "hacker-elite:desktop.connection-analysis." + std::string(key);
     const auto &catalogs = _shared.content->catalogs();
     return arguments.empty() ? catalogs.lookup(_shared.locale, id) : catalogs.format(_shared.locale, id, arguments);
 }

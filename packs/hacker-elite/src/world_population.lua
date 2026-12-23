@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Supported cohort and startup differences: docs/evidence/academic-records.md.
-local identity = "org.hackerelite.base:world.population.identity"
+local identity = "hacker-elite:world.population.identity"
 local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local truncate, compare = host.ext_truncate, host.ext_compare

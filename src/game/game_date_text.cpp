@@ -10,12 +10,12 @@ CatalogSelection formatGameMonth(const CatalogSet &catalogs, std::string_view lo
     static constexpr std::array months{
         "january", "february", "march", "april", "may", "june", "july", "august",
         "september", "october", "november", "december"};
-    return catalogs.lookup(locale, std::string("org.hackerelite.base:calendar.month.") + months.at(std::size_t(month) - 1));
+    return catalogs.lookup(locale, std::string("hacker-elite:calendar.month.") + months.at(std::size_t(month) - 1));
 }
 
 GameDateText formatGameDate(const CatalogSet &catalogs, std::string_view locale, GameDate date) {
     const auto fields = date.fields();
-    const std::string prefix = "org.hackerelite.base:calendar.";
+    const std::string prefix = "hacker-elite:calendar.";
     auto month = formatGameMonth(catalogs, locale, fields.month);
     MessageArguments arguments{
         {"hour", std::int64_t(fields.hour)}, {"minute", std::int64_t(fields.minute)},

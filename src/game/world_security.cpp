@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:world.security";
+constexpr std::string_view behavior = "hacker-elite:world.security";
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid security contract or outcome");
 }

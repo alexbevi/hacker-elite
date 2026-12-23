@@ -15,7 +15,7 @@ from fixtures.internal_services import expected, ConstructorRandom
 def fixtures(root, base):
     model = json.loads((base/'manifest.json').read_text())
     default = behavior_script(base, 'world.internal-services').read_text()
-    computer = 'host.computer("77.8.9.10",company .. " Internal Services Machine",company,"org.hackerelite.base:world.computer.internal","org.hackerelite.base:world.company.name",10,20,true,1,true,2,15,3,45,true,true);'
+    computer = 'host.computer("77.8.9.10",company .. " Internal Services Machine",company,"hacker-elite:world.computer.internal","hacker-elite:world.company.name",10,20,true,1,true,2,15,3,45,true,true);'
     bodies = {
         'custom': computer + '''host.bank("77.8.9.10",3)
             local locations = host.location_count()
@@ -32,7 +32,7 @@ def fixtures(root, base):
         'no-bank': computer+'return "77.8.9.10"',
         'double': computer+computer.replace('77.8.9.10','77.8.9.11')+'return "77.8.9.10"',
         'wrong-kind': computer.replace(',2,15,3,45,',',4,15,3,45,')+'host.bank("77.8.9.10",3);return "77.8.9.10"',
-        'wrong-owner': computer.replace(',company,"org.hackerelite',',"Other Company","org.hackerelite')+'host.bank("77.8.9.10",3);return "77.8.9.10"',
+        'wrong-owner': computer.replace(',company,"hacker-elite:',',"Other Company","hacker-elite:')+'host.bank("77.8.9.10",3);return "77.8.9.10"',
         'resource': 'return host.resource("../data/wordlist.txt")',
         'world': 'host.world();return "10.20.30.41"',
         'budget': 'while true do end',
@@ -46,13 +46,13 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder);manifest['id'] = 'org.example.internal'
         manifest['requires'] += ['messageformat-v1'] + ([] if name=='feature' else ['internal-services-v1'])
         manifest['requires'].append('computer-revelation-v1')
-        manifest['dependencies'] = {'org.hackerelite.base':model['version']}
+        manifest['dependencies'] = {'hacker-elite':model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.internal-services'])
         declaration['script'] = 'scripts/create.lua'
         if name=='signature':
             declaration['exports']['create']['arguments'] = ['boolean']
         manifest['behaviors'] = {'factory':declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.internal-services':'factory'}
+        manifest['replacements'] = {'hacker-elite:world.internal-services':'factory'}
         write_json(folder/'manifest.json', manifest)
         write_json(folder/'locales/en.json', {'format_version':1,'locale':'en','messages':{'background':'Custom background'}})
         source = default.replace('data/wordlist.txt','data/custom-words.txt') if name=='words' else 'return {internal_services=function(company) '+bodies[name]+' end}'

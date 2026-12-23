@@ -35,7 +35,7 @@ void run(const IcuData &icu,const fs::path &basePath,const fs::path &root,const 
     auto base=createSession(defaults,profile,{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
     Test::addFinancialWorld(base); base.generation=1;
     base.account.logs.append({base.date,"unknown",profile.registration.name,1,0,
-        {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}});
+        {"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.subject",{}}});
     base.financial->playerAccounts=std::vector{FinancialAccountReference{base.account.bank,std::int32_t(base.account.number)}};
     base.worldSchedule=WorldSchedule{};base.loanInterestNext=base.date+1000;
     base.worldSchedule->insert(WorldEventKind::LoanInterest,*base.loanInterestNext);

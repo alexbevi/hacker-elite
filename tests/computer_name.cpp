@@ -21,14 +21,14 @@ template <class F> void rejects(F operation) {
 }
 void run(const IcuData &data, const std::filesystem::path &base, const std::filesystem::path &fixtures) {
     const auto content = ContentSet::load({base}, &data);
-    const SessionText bank{"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.host.bank", {}};
+    const SessionText bank{"hacker-elite:session.initialize", "hacker-elite:session.host.bank", {}};
     const auto original = bank;
     require(queryComputerName(content, bank) == "Uplink International Bank", "Default bank name changed");
     auto internal = bank;
-    internal.key = "org.hackerelite.base:session.host.internal";
+    internal.key = "hacker-elite:session.host.internal";
     require(queryComputerName(content, internal) == "Uplink Internal Services System", "Internal name changed");
     auto unknown = bank;
-    unknown.key = "org.hackerelite.base:session.host.public";
+    unknown.key = "hacker-elite:session.host.public";
     require(queryComputerName(content, unknown).empty(), "Unsupported computer acquired a guessed identity");
     const auto translated = ContentSet::load({base, fixtures / "translation"}, &data);
     require(translated.sha256() == content.sha256(), "Catalog replacement changed gameplay identity");
@@ -58,7 +58,7 @@ void run(const IcuData &data, const std::filesystem::path &base, const std::file
         auto invalid = bank;
         switch (fault) {
         case 0:
-            invalid.behavior = "org.hackerelite.base:world.mail";
+            invalid.behavior = "hacker-elite:world.mail";
             break;
         case 1:
             invalid.arguments.emplace("bank", "rendered name");
@@ -70,7 +70,7 @@ void run(const IcuData &data, const std::filesystem::path &base, const std::file
             invalid.key = "org.other:bank";
             break;
         case 4:
-            invalid.key = "org.hackerelite.base:absent";
+            invalid.key = "hacker-elite:absent";
             break;
         }
         rejects([&] { (void)queryComputerName(content, invalid); });
@@ -80,7 +80,7 @@ void run(const IcuData &data, const std::filesystem::path &base, const std::file
     SessionMessage notice;
     notice.id = 2;
     notice.from = bank;
-    notice.subject = {"org.hackerelite.base:bank.loan-interest", "org.hackerelite.base:loan-interest.subject", {}};
+    notice.subject = {"hacker-elite:bank.loan-interest", "hacker-elite:loan-interest.subject", {}};
     require(queryMessageSender(content, notice).empty(), "Computer query broadened message-sender ownership");
     require(bank == original, "Lookup mutated the input reference");
 }

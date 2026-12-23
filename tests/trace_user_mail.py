@@ -56,7 +56,7 @@ def fixtures(root, base, case=None):
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.trace-' + name
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['behaviors'], pack['replacements'] = {}, {}
         for index, (target, feature, source) in enumerate(replacements):
             pack['requires'].append(feature)
@@ -64,7 +64,7 @@ def fixtures(root, base, case=None):
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/' + key + '.lua'
             pack['behaviors'][key] = declaration
-            pack['replacements']['org.hackerelite.base:' + target] = key
+            pack['replacements']['hacker-elite:' + target] = key
             (folder / declaration['script']).write_text(source)
         write_json(folder / 'manifest.json', pack)
     vectors = json.loads((Path(__file__).parent / 'fixtures/trace-user-mail.json').read_text())

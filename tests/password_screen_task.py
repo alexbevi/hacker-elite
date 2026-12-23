@@ -30,21 +30,21 @@ def fixtures(root,base):
         target='world.security' if name=='security-error' else 'tasks.password-breaker'
         feature='world-security-v10' if name=='security-error' else 'password-breaker-v1' if name=='raw-feature' else 'password-breaker-v2'
         folder=root/name;manifest=gameplay_pack(folder)
-        manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append(feature)
+        manifest['dependencies']={'hacker-elite':model['version']};manifest['requires'].append(feature)
         declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/flow.lua'
         if name=='raw-signature':declaration['exports']['password']['arguments']=['string']
         if name=='raw-schema':declaration['state_schema']=1
-        manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:'+target:'rule'}
+        manifest['behaviors']={'rule':declaration};manifest['replacements']={'hacker-elite:'+target:'rule'}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
 
 
     folder = root / 'dictionary-slow'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     declaration = copy.deepcopy(model['behaviors']['tasks.dictionary-hacker'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:tasks.dictionary-hacker': 'rule'}
+    manifest['replacements'] = {'hacker-elite:tasks.dictionary-hacker': 'rule'}
     write_json(folder / 'manifest.json', manifest)
     (folder / 'scripts/flow.lua').write_text('return {batch = function() return 1 end}')
 

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local prefix = "org.hackerelite.base:missions.contact."
+local prefix = "hacker-elite:missions.contact."
 local function reply(key) host.reply(prefix .. key) end
 local function succeeds(threshold)
     if threshold <= 0 then return false end
@@ -67,8 +67,8 @@ return {
         elseif question == "agree" then
             if status == 1 then
                 host.pay(payment < 0 and -((-payment) // 2) or payment // 2,
-                         "org.hackerelite.base:mail.payment.description")
-            elseif status == 2 then host.pay(payment, "org.hackerelite.base:mail.payment.description") end
+                         "hacker-elite:mail.payment.description")
+            elseif status == 2 then host.pay(payment, "hacker-elite:mail.payment.description") end
             return "agreed"
         elseif question == "refuse" then
             host.terms(host.mission_integer("original-payment"), host.mission_integer("original-status"), money, upfront)

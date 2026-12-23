@@ -183,7 +183,7 @@ NpcConnectionCandidate prepareNpcConnection(const ContentSet &content,const Sess
                 auto value=log(a[0]);value.data[index(a[1],3)]=std::get<std::string>(a[2]);edit(a[0],std::move(value));return {};
             }},
             {"file_access_text",{},ScriptKind::String,[&](auto)->ScriptValue {
-                active();return content.lookup(npcConnectionTarget,"en","org.hackerelite.base:access-log.file-access").message.text;
+                active();return content.lookup(npcConnectionTarget,"en","hacker-elite:access-log.file-access").message.text;
             }}
         };
         if (hasTraceAction) {

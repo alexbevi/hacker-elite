@@ -5,7 +5,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto prefix = "org.hackerelite.base:gateway.explanation.";
+constexpr auto prefix = "hacker-elite:gateway.explanation.";
 constexpr SDL_Rect titleBounds{80,60,350,25}, subtitleBounds{80,80,350,20}, bodyBounds{100,130,380,270};
 constexpr SDL_Rect doneBounds{270,380,100,20}, serverBounds{490,320,100,100}, returnBounds{864,10,150,20};
 struct Page { RemoteText title, subtitle, body, done; std::string tooltip; std::shared_ptr<const Image> server; };
@@ -39,8 +39,8 @@ struct GatewayExplanation::State {
     void reject(const std::exception &failure) {
         if (stopped()) return;
         failed=true; error=failure.what();
-        messages->showError(content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.title"),
-            content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.body"),now);
+        messages->showError(content->catalogs().lookup(locale,"hacker-elite:ui.action.failed.title"),
+            content->catalogs().lookup(locale,"hacker-elite:ui.action.failed.body"),now);
     }
     void publish(Page next) {
         page=std::move(next);
@@ -69,9 +69,9 @@ GatewayExplanation::GatewayExplanation(const IcuData &data, const ContentSet &co
     const FontSet &fonts, bool force, const Resources *resources, std::uint32_t now)
     : messages(data,buttons,fonts,content.catalogs(),locale,1024,768,force) {
     _state=std::make_shared<State>(data,content,fonts,resources,locale,force,buttons,messages); _state->self=_state; _state->now=now;
-    _state->back=prepareRemoteText(data,fonts,content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
+    _state->back=prepareRemoteText(data,fonts,content.catalogs().lookup(locale,"hacker-elite:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
     auto back=buttons.add("onboarding_return",returnBounds); back->caption=_state->back.text;
-    back->tooltip=content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
+    back->tooltip=content.catalogs().lookup(locale,"hacker-elite:onboarding.return.tooltip").message.text;
     buttons.enableTooltips(data,fonts,locale,768,_state->reference); buttons.validateTooltip(back->tooltip);
     const std::weak_ptr<State> weak=_state;
     back->on(PointerAction::Up,[weak](Button &) { if (auto state=weak.lock();state && !state->stopped()) state->returning=true; });

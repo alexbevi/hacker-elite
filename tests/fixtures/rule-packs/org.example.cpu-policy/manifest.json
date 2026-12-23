@@ -11,7 +11,7 @@
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.1.0"
+    "hacker-elite": "0.1.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -52,7 +52,7 @@
     }
   },
   "replacements": {
-    "org.hackerelite.base:tasks.cpu-policy": "cpu"
+    "hacker-elite:tasks.cpu-policy": "cpu"
   },
   "provenance": {
     "author": "Hacker Elite contributors",

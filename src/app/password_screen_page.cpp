@@ -139,7 +139,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     }
     bool active() const noexcept override { return started && !failed && input && registered() && valid(); }
     CatalogSelection lookup(std::string_view key) const {
-        return shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:remote.password."+std::string(key));
+        return shared.content->catalogs().lookup(shared.locale,"hacker-elite:remote.password."+std::string(key));
     }
     void label(std::string id, CatalogSelection value, RemoteTextStyle style, SDL_Rect bounds) {
         auto prepared = prepareRemoteText(shared.data,shared.assets->fonts,value,style,bounds,reference);
@@ -179,22 +179,22 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     }
     void present() {
         const auto heading=lookup("panel.heading");
-        reference=reference && heading.provider=="org.hackerelite.base" && heading.message.locale=="en";
+        reference=reference && heading.provider=="hacker-elite" && heading.message.locale=="en";
         label("passwordscreen_maintitle", plotPersonal ? shared.content->catalogs().format(shared.locale,
-              "org.hackerelite.base:public-service.plot-personal.title", {{"owner", company}}) : lanPassword ?
+              "hacker-elite:public-service.plot-personal.title", {{"owner", company}}) : lanPassword ?
               shared.content->catalogs().lookup(shared.locale, *lanPassword == LanNodeKind::Terminal
-                  ? "org.hackerelite.base:remote.lan-terminal.title" : *lanPassword == LanNodeKind::LogServer
-                  ? "org.hackerelite.base:remote.lan-log-server.title" : "org.hackerelite.base:remote.lan-modem.title") : lanAuthentication ?
-              shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-authentication.title") : lan ?
-              shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.title") : bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
+                  ? "hacker-elite:remote.lan-terminal.title" : *lanPassword == LanNodeKind::LogServer
+                  ? "hacker-elite:remote.lan-log-server.title" : "hacker-elite:remote.lan-modem.title") : lanAuthentication ?
+              shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-authentication.title") : lan ?
+              shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-main-server.title") : bank?shared.content->catalogs().format(shared.locale,"hacker-elite:public-service.bank.title",{{"company",company}}):
               shared.content->catalogs().lookup(shared.locale,siteRole
-                  ? "org.hackerelite.base:public-service." + std::string(initializedComputerRoleName(*siteRole)) + ".title"
-                  : "org.hackerelite.base:public-service.internic.title"),
+                  ? "hacker-elite:public-service." + std::string(initializedComputerRoleName(*siteRole)) + ".title"
+                  : "hacker-elite:public-service.internic.title"),
               RemoteTextStyle::Title,{150,120,350,25});
         const auto subtitle = (lan || lanAuthentication || lanPassword) ? shared.content->catalogs().lookup(shared.locale,
-            "org.hackerelite.base:remote.lan-main-server.password.subtitle") :
+            "hacker-elite:remote.lan-main-server.password.subtitle") :
             siteRole == InitializedComputerRole::Protovision ? shared.content->catalogs().lookup(shared.locale,
-                "org.hackerelite.base:public-service.protovision.password.subtitle") : lookup("subtitle");
+                "hacker-elite:public-service.protovision.password.subtitle") : lookup("subtitle");
         label("passwordscreen_subtitle", subtitle, RemoteTextStyle::Subtitle, {150,140,350,20});
         controls.add("passwordscreen_message",{168,185,220,110});
         if(reference) panel=std::make_unique<ImageTexture>(renderer,decodeTiff(shared.resources->read("graphics/passwordscreen.tif"),"passwordscreen.tif"));
@@ -209,7 +209,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         if (known) {
             label("passwordscreen_codestitle",lookup("known.label"),RemoteTextStyle::ClippedText,{200,310,250,15});
             label("passwordscreen_codes",shared.content->catalogs().format(shared.locale,
-                "org.hackerelite.base:remote.password.known.value",{{"code",*known}}),RemoteTextStyle::ClippedText,{200,330,250,15});
+                "hacker-elite:remote.password.known.value",{{"code",*known}}),RemoteTextStyle::ClippedText,{200,330,250,15});
             auto button=buttons.get("passwordscreen_codes");button->tooltip=lookup("known.tooltip").message.text;buttons.validateTooltip(button->tooltip);
             pointerFeedback(button);
             button->on(PointerAction::Up,[weak=self](Button &){if(const auto s=weak.lock())try{s->prefill();}catch(...){s->error="Password prefill failed";}});
@@ -247,8 +247,8 @@ std::optional<std::string> PasswordScreenPage::takeAttempt() {
     return value;
 }
 std::optional<std::string> PasswordScreenPage::takeError() {
-    auto &s=*_state;if(s.error)s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.title"),
-        s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.body"),s.now);
+    auto &s=*_state;if(s.error)s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.title"),
+        s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.body"),s.now);
     return std::exchange(s.error,{});
 }
 bool PasswordScreenPage::animating() const {return _state->active() && _state->input->animating();}

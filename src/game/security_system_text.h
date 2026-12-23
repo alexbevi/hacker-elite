@@ -11,7 +11,7 @@ inline std::string securitySystemNameId(std::int32_t type) {
     constexpr std::array keys{"unknown", "proxy", "firewall", "encrypter", "monitor"};
     const auto key = type >= 0 && static_cast<std::size_t>(type) < keys.size()
         ? keys[static_cast<std::size_t>(type)] : keys.front();
-    return std::string("org.hackerelite.base:desktop.connection-analysis.") + key;
+    return std::string("hacker-elite:desktop.connection-analysis.") + key;
 }
 
 }

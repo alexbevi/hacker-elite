@@ -27,7 +27,7 @@ def packs(root, base):
         declaration = copy.deepcopy(model['behaviors']['records.social-security'])
         declaration['script'] = 'scripts/social-records.lua'
         manifest['behaviors']['social-records'] = declaration
-        manifest['replacements']['org.hackerelite.base:records.social-security'] = 'social-records'
+        manifest['replacements']['hacker-elite:records.social-security'] = 'social-records'
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/social-records.lua').write_text('''local function fields(n,number)
 host.field('Name',n);host.field('Social Security',number);host.field('D.O.B','1 - 2 - 1980')
@@ -60,8 +60,8 @@ host.social_registered_record('Name');return nil'''
         if name != 'readonly':
             manifest['requires'].remove('academic-access-v1')
             manifest['requires'].append('social-security-access-v1')
-            del manifest['replacements']['org.hackerelite.base:records.academic-access']
-            manifest['replacements']['org.hackerelite.base:records.social-security-access'] = 'access'
+            del manifest['replacements']['hacker-elite:records.academic-access']
+            manifest['replacements']['hacker-elite:records.social-security-access'] = 'access'
             (folder / 'scripts/access.lua').write_text((folder / 'scripts/access.lua').read_text().replace('academic-ui-private-marker', 'social-ui-private-marker'))
         write_json(folder / 'manifest.json', manifest)
     for name in ['bad-entry', 'bad-record', 'bad-result']:

@@ -28,17 +28,17 @@ def variants(root, base):
     }.items():
         manifest, _ = translation_fixture(
             root / name,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / name / "manifest.json", manifest)
     folder = root / "file-denied"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v10")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][
             "world.authentication"
@@ -47,7 +47,7 @@ def variants(root, base):
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": declaration}
     manifest["replacements"] = {
-        "org.hackerelite.base:world.authentication": "authentication"
+        "hacker-elite:world.authentication": "authentication"
     }
     write_json(folder / "manifest.json", manifest)
     auth = behavior_script(base, "world.authentication").read_text()
@@ -62,7 +62,7 @@ def variants(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append("world-security-v10")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         declaration = copy.deepcopy(
             json.loads((base / "manifest.json").read_text())["behaviors"][
                 "world.security"
@@ -70,7 +70,7 @@ def variants(root, base):
         )
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"security": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.security": "security"}
+        manifest["replacements"] = {"hacker-elite:world.security": "security"}
         write_json(folder / "manifest.json", manifest)
         script = source.replace(
             "host.computer(0, 30, 1)",
@@ -94,9 +94,9 @@ def variants(root, base):
         folder = root / scenario
         manifest = gameplay_pack(folder)
         manifest["requires"] += ["access-logs-v5", "access-logs-file-row-v1", "optional-exports-v1"]
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["behaviors"] = {"access-logs": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.access-logs": "access-logs"}
+        manifest["replacements"] = {"hacker-elite:world.access-logs": "access-logs"}
         write_json(folder / "manifest.json", manifest)
         line = f"    append(c, host.route_address(last - 1), 1, 0, host.{formatter}())"
         assert source.count(line) == 1

@@ -9,7 +9,7 @@ constexpr SDL_Rect panel{56, 116, 334, 244};
 constexpr SDL_Rect titleBounds{64, 124, 246, 24};
 constexpr SDL_Rect closeBounds{318, 124, 64, 24};
 constexpr SDL_Rect bodyBounds{64, 156, 318, 196};
-constexpr std::string_view textPrefix = "org.hackerelite.base:revelation-tracker.ui.";
+constexpr std::string_view textPrefix = "hacker-elite:revelation-tracker.ui.";
 }
 
 CatalogSelection RevelationTrackerWindow::caption(std::string_view key) const {

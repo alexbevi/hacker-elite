@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Supported population and native differences: docs/evidence/ordinary-missions.md.
-local prefix = "org.hackerelite.base:world."
+local prefix = "hacker-elite:world."
 local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local truncate, compare = host.ext_truncate, host.ext_compare
@@ -241,7 +241,7 @@ local function background_logs(address)
     for _ = 1, logs do
         local source = host.location_index_address(scaled_draw(host.location_count()) + 1)
         host.log(address, host.world_date(), source, " ", 1, 0,
-            "org.hackerelite.base:access-log.file-access")
+            "hacker-elite:access-log.file-access")
     end
 end
 
@@ -859,7 +859,7 @@ local function authored_lan(company, address, name, x, y)
     local words = tokens("data/wordlist.txt", false)
     build_company(company, 2, size, growth, alignment, words)
     host.authored_officials()
-    local identity = "org.hackerelite.base:world.population.identity"
+    local identity = "hacker-elite:world.population.identity"
     host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)
     host.revelation_version(address, 0.0)
     host.system(address, 1, 5, true)

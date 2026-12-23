@@ -37,7 +37,7 @@ def fixtures(root):
         manifest["id"] = "org.example.clock"
         if name != "feature":
             manifest["requires"].append("session-clock-v2")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["behaviors"] = {
             "clock": {
                 "script": "scripts/flow.lua",
@@ -51,7 +51,7 @@ def fixtures(root):
                 "state_schema": None,
             }
         }
-        manifest["replacements"] = {"org.hackerelite.base:session.clock": "clock"}
+        manifest["replacements"] = {"hacker-elite:session.clock": "clock"}
         write_json(pack / "manifest.json", manifest)
         (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
 
@@ -74,11 +74,11 @@ def fixtures(root):
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.scene'
-        manifest['dependencies'] = {'org.hackerelite.base': '0.1.0'}
+        manifest['dependencies'] = {'hacker-elite': '0.1.0'}
         manifest['requires'].append('plot-scene-v1')
         manifest['behaviors'] = {'scene': {'script': 'scripts/flow.lua', 'state_schema': None,
             'exports': {'run': {'function': 'run', 'arguments': ['integer'] * 3, 'result': 'nil'}}}}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+        manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene'}
         write_json(pack / 'manifest.json', manifest)
         write_json(pack / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'first': 'Station opens', 'second': 'Weather service returns',

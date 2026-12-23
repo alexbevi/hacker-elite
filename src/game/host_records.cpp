@@ -97,7 +97,7 @@ SessionHostRecords GameSession::prepareHostRecordsChange(const HostRecordView *v
     data->owner = this; data->revision = _revision; data->accessEpoch = _accessEpoch;
     data->security = _security; data->securityEpoch = _security->_epoch; data->registry = _tasks;
     data->cancellation = cancellation; data->commit = view != nullptr;
-    data->permissionProvider = content.behavior("org.hackerelite.base:world.authentication").provider;
+    data->permissionProvider = content.behavior("hacker-elite:world.authentication").provider;
     data->before = std::make_unique<SessionState>(*_state); data->after = std::make_unique<SessionState>(*_state);
     auto &after = *std::ranges::find(data->after->companyWorld->computers, computer.address, &SessionComputer::address);
     if (view) {
@@ -108,8 +108,8 @@ SessionHostRecords GameSession::prepareHostRecordsChange(const HostRecordView *v
         const bool proxy = std::ranges::any_of(security->systems, [](const auto &s) {
             return s.type == 1 && s.enabled && !s.bypassed;
         });
-        const auto permission = view->isCompany() ? "org.hackerelite.base:records.company-access" :
-                                                   "org.hackerelite.base:records.bank-access";
+        const auto permission = view->isCompany() ? "hacker-elite:records.company-access" :
+                                                   "hacker-elite:records.bank-access";
         data->permissionProvider = content.behavior(permission).provider;
         data->outcome = recordEditAccess(content, permission, "bank-record-access-v1", RecordEditAction::Commit,
                                          remotePrincipal()->security, proxy, cancellation);

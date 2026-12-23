@@ -67,7 +67,7 @@ bool GatewayDeviceWindow::active() const {
 }
 
 CatalogSelection GatewayDeviceWindow::caption(std::string_view key) const {
-    return _catalogs.lookup(_locale, "org.hackerelite.base:gateway.devices.ui." + std::string(key));
+    return _catalogs.lookup(_locale, "hacker-elite:gateway.devices.ui." + std::string(key));
 }
 RemoteText GatewayDeviceWindow::label(std::string_view key, SDL_Rect bounds) const {
     return prepareRemoteText(_data, _fonts, caption(key), RemoteTextStyle::Button, bounds, _reference);

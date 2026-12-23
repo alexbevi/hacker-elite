@@ -8,12 +8,12 @@ def help_translation(root, text="A\u0301V", identity="org.example.help"):
     manifest, _ = translation_fixture(
         root,
         identity=identity,
-        namespace="org.hackerelite.base",
+        namespace="hacker-elite",
         locale="en",
         messages={"login.help.body": message(text)},
         replaces=["login.help.body"],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(root / "manifest.json", manifest)
     return manifest
 

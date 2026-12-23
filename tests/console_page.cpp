@@ -508,7 +508,7 @@ void missingCounterAttack(Fixture &fixture) {
                     std::equal(before.begin(), before.end(), after.messages.begin()),
                 "The missing-server launch did not append exactly two notices");
         for (const auto &notice : std::span(after.messages).last(2))
-            require(notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable" && notice.date == date,
+            require(notice.subject.key == "hacker-elite:plot.inquiry.unavailable" && notice.date == date,
                     "A compatibility notice lost its subject or dispatch time");
         game.save(storage, content);
         const auto saved = *game.state();
@@ -586,7 +586,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
     phase = "paired CounterAttack deadlines";
     constexpr auto address = Test::companyInternal;
     constexpr auto sender = "internal@Arunmor.net";
-    const std::string prefix = "org.hackerelite.base:plot.revelation-deadline.";
+    const std::string prefix = "hacker-elite:plot.revelation-deadline.";
     const auto prepare = [](SessionState &state, int faction) {
         state.progress.emplace();
         state.highSecurityHacks = 0;
@@ -997,7 +997,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
             return row.subject.key == prefix + "recovered";
         });
         const auto promotion = std::ranges::find_if(resumed.messages, [&](const auto &row) {
-            return row.subject.key == "org.hackerelite.base:mail.uplink.subject" && row.id >= before.mail->nextMessageId;
+            return row.subject.key == "hacker-elite:mail.uplink.subject" && row.id >= before.mail->nextMessageId;
         });
         require(resumed.connected && !resumed.obituary && resumed.plotInfections->empty() &&
                     resumed.findComputer(address)->revelationVersion == 0.0f && resumed.plotVictory &&
@@ -1192,7 +1192,7 @@ void unalignedAftermathChecks(const fs::path &root, const fs::path &data, const 
         require(live.plotPhase == report.scene && live.news->size() == previousNews + 1,
                 "The unaligned campaign did not publish one report for its saved scene");
         const auto &news = live.news->front();
-        const std::string key = "org.hackerelite.base:plot." + std::string(report.key);
+        const std::string key = "hacker-elite:plot." + std::string(report.key);
         require(news.date == live.date && news.type == 0 &&
                     std::get<SessionText>(news.headline).key == key + "-headline" && news.details &&
                     std::get<SessionText>(*news.details).key == key + "-details",
@@ -1288,7 +1288,7 @@ void outbreakVictoryChecks(SDL_Renderer &renderer, const fs::path &root, const f
         active.commitAuthentication(*login);
         return active.prepareConsole(execute);
     };
-    const std::string victory = "org.hackerelite.base:plot.revelation-victory.";
+    const std::string victory = "hacker-elite:plot.revelation-victory.";
     for (int count = 1; count <= 21; ++count) {
         const auto target = "30.50.60." + std::to_string(count);
         if (count == 20) {
@@ -1814,7 +1814,7 @@ void launchChecks(const fs::path &root, const fs::path &data, const fs::path &ba
                     const auto &report = candidate.news->front();
                     const auto &headline = std::get<SessionText>(report.headline);
                     require(report.type == 6 && report.data1 == address && report.details &&
-                                headline.key == "org.hackerelite.base:plot.launch.headline.company.first" &&
+                                headline.key == "hacker-elite:plot.launch.headline.company.first" &&
                                 headline.arguments == MessageArguments{{"company", target.company}} &&
                                 formatSessionText(*f.shared->content, "en", headline).ends_with(target.company),
                             "Immediate launch did not name the company in the first report");
@@ -2010,7 +2010,7 @@ void selectedLaunchChecks(const fs::path &root, const fs::path &data, const fs::
             f.game.commitConsole(command);
             require(state.news->size() == 1, "The legacy launch host lost its report");
             const auto &headline = std::get<SessionText>(state.news->front().headline);
-            require(headline.key == "org.hackerelite.base:plot.launch.headline.first" && headline.arguments.empty(),
+            require(headline.key == "hacker-elite:plot.launch.headline.first" && headline.arguments.empty(),
                     "The legacy provider's headline acquired company arguments");
             f.game.save(*f.shared->sessions, *f.shared->content);
             const auto saved = f.shared->sessions->load(state.profile, *f.shared->content);

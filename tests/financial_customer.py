@@ -29,7 +29,7 @@ def fixtures(root, base):
     no_offers(root, model)
     rule='''return {initialize=function(n,initial)
 host.world();host.reference_current()
-local t="org.hackerelite.base:world.population.identity"
+local t="hacker-elite:world.population.identity"
 host.company("Lua Finance","","lua-bank",3,2,-1,7,false)
 host.computer("lua-bank","Lua Customer Bank","Lua Finance",t,t,20,30,true,1,true,8,5,9,100,true,true)
 host.system("lua-bank",4,2,true);host.financial_bank("lua-bank",999)
@@ -38,16 +38,16 @@ host.financial_person(7,-4,0);return nil end}'''
     for name in ['custom','deny','limited','allow','bad-menu','bad-account',
                  'statement-only','statement-denied','bad-statement','current','named']:
         folder=root/name
-        pack=gameplay_pack(folder);pack['dependencies']={'org.hackerelite.base':model['version']}
+        pack=gameplay_pack(folder);pack['dependencies']={'hacker-elite':model['version']}
         pack['requires'].append('financial-world-v1')
         d=copy.deepcopy(model['behaviors']['world.financial']);d['script']='scripts/financial.lua'
-        pack['behaviors']={'financial':d};pack['replacements']={'org.hackerelite.base:world.financial':'financial'}
+        pack['behaviors']={'financial':d};pack['replacements']={'hacker-elite:world.financial':'financial'}
         source=rule.replace('"lua-secret",3,','"lua-secret",11,') if name in ['limited','allow'] else rule
         (folder/'scripts/financial.lua').write_text(source)
         if name in ['deny','allow','statement-only','statement-denied']:
             pack['requires'].append('world-authentication-v10')
             d=copy.deepcopy(model['behaviors']['world.authentication']);d['script']='scripts/authentication.lua'
-            pack['behaviors']['authentication']=d;pack['replacements']['org.hackerelite.base:world.authentication']='authentication'
+            pack['behaviors']['authentication']=d;pack['replacements']['hacker-elite:world.authentication']='authentication'
             body={'deny':'if operation=="bank.account.read" then return false end',
                   'allow':'if operation=="bank.account.read" or operation=="bank.account.manage" or operation=="bank.statement.read" then return true end',
                   'statement-only':'if operation=="bank.account.read" then return false end',
@@ -58,13 +58,13 @@ host.financial_person(7,-4,0);return nil end}'''
             key={'bad-menu':'desktop.bank.menu.subtitle','bad-account':'desktop.bank.account.subtitle',
                  'bad-statement':'remote.logs.statement.subtitle'}[name]
             pack['requires'].append('translations-v1')
-            pack['translations']=[{'namespace':'org.hackerelite.base','locale':'en',
+            pack['translations']=[{'namespace':'hacker-elite','locale':'en',
                                    'path':'locales/base-en.json','replaces':[key]}]
             write_json(folder/'locales/base-en.json',{'format_version':1,'locale':'en','messages':{key:message('\U0010ffff')}})
         if name=='current':
             key='software.market.charge.description'
             pack['requires'].append('translations-v1')
-            pack['translations']=[{'namespace':'org.hackerelite.base','locale':'en',
+            pack['translations']=[{'namespace':'hacker-elite','locale':'en',
                                    'path':'locales/base-en.json','replaces':[key]}]
             write_json(folder/'locales/base-en.json',{'format_version':1,'locale':'en',
                 'messages':{key:'Saved purchase é'}})

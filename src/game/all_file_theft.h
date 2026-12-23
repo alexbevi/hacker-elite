@@ -4,7 +4,7 @@
 #include "game/file_bank.h"
 
 namespace HackerElite {
-inline constexpr std::string_view allFileTheftTarget = "org.hackerelite.base:missions.all-file-theft";
+inline constexpr std::string_view allFileTheftTarget = "hacker-elite:missions.all-file-theft";
 struct AllFileTheftInput {
     std::int32_t fileCount, totalSize, payment;
     std::string category;

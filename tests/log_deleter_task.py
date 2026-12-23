@@ -17,17 +17,17 @@ if __name__=='__main__':
             root=Path(directory)/name;root.mkdir()
             model=json.loads((base/'manifest.json').read_text());pack=gameplay_pack(root/'custom')
             opening=gameplay_pack(root/'no-offers');opening['id']='org.example.log-task-opening'
-            opening['requires'].append('mission-generation-v17');opening['dependencies']={'org.hackerelite.base':model['version']}
+            opening['requires'].append('mission-generation-v17');opening['dependencies']={'hacker-elite':model['version']}
             generation=copy.deepcopy(model['behaviors']['missions.generate']);generation['script']='scripts/generation.lua'
-            opening['behaviors']={'generation':generation};opening['replacements']={'org.hackerelite.base:missions.generate':'generation'}
+            opening['behaviors']={'generation':generation};opening['replacements']={'hacker-elite:missions.generate':'generation'}
             write_json(root/'no-offers/manifest.json',opening)
             (root/'no-offers/scripts/generation.lua').write_text('return {initialize=function()return nil end,generate=function()return nil end,'
                 'next_deadline=function(d,initial)return initial and d or d+43200 end,'
                 'computer_hacked=function()return "declined" end,money_transferred=function()return "declined" end,'
                 'file_completed=function()return "declined" end}')
-            pack['requires'].append('log-deleter-v1');pack['dependencies']={'org.hackerelite.base':model['version']}
+            pack['requires'].append('log-deleter-v1');pack['dependencies']={'hacker-elite':model['version']}
             declaration=copy.deepcopy(model['behaviors']['tasks.log-deleter']);declaration['script']='scripts/flow.lua'
-            pack['behaviors']={'deleter':declaration};pack['replacements']={'org.hackerelite.base:tasks.log-deleter':'deleter'}
+            pack['behaviors']={'deleter':declaration};pack['replacements']={'hacker-elite:tasks.log-deleter':'deleter'}
             write_json(root/'custom/manifest.json',pack)
             source=behavior_script(base, 'tasks.log-deleter').read_text().replace('slot,60,0','slot,2,0').replace('"Unknown"','"Alternate"')
             (root/'custom/scripts/flow.lua').write_text(source)

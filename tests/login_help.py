@@ -87,7 +87,7 @@ class LoginHelp(unittest.TestCase):
             "script": "scripts/help.lua", "state_schema": None,
             "exports": {"start": {"function": "start", "arguments": [], "result": "nil"}},
         }}
-        self.manifest["replacements"] = {"org.hackerelite.base:login.help": "old.help"}
+        self.manifest["replacements"] = {"hacker-elite:login.help": "old.help"}
         (self.custom / "scripts").mkdir()
         (self.custom / "scripts/help.lua").write_text("return {start=function() return nil end}")
         write_json(self.custom / "manifest.json", self.manifest)

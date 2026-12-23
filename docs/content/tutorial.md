@@ -16,7 +16,7 @@ identity and prefills the existing composer. The selected tutorial observes
 draw order. [Mission failure rules](mission-contact.md) handle abandonment.
 [Evidence](../evidence/mission-details.md) records the native mapping and limits.
 
-Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
+Target `hacker-elite:tutorial.progression` requires behaviors-v1 and
 `tutorial-progression-v6` and a null state schema. It exports `advance`.
 
 ```text
@@ -32,7 +32,7 @@ registry owns contexts. The C++ daemon is launched through the in-game controls.
 T3a3b emits `recreate` when Desktop attaches a missing view to a live task.
 Clicking the CPU row of a visible daemon leaves its rule state alone.
 The C++ CPU view looks up the plain single-line catalog ID
-`org.hackerelite.base:tutorial.ui.task.title` for its displayed caption. A catalog
+`hacker-elite:tutorial.ui.task.title` for its displayed caption. A catalog
 contribution can translate it independently of the canonical `Tutorial` name
 used for launch, lookup and Lua observations. English keeps the native spelling.
 This adds no rule API, provider state or gameplay identity change. Row drawing
@@ -115,8 +115,8 @@ Default [tutorial.lua](../../packs/hacker-elite/src/tutorial.lua) owns
 all 29 chapter-1 branches, including one transition per eligible Tick, inherited
 flags, Next latching, missing-mail/mission entry redirects and menu suspension.
 Native English comparisons map to stable initialized references
-`org.hackerelite.base:session.mail.welcome.from` and
-`org.hackerelite.base:session.owner.uplink`. This adapter preserves default entry
+`hacker-elite:session.mail.welcome.from` and
+`hacker-elite:session.owner.uplink`. This adapter preserves default entry
 paths independently of translation; custom initializers should retain those
 semantic references or replace the tutorial rule. First-list order matters.
 The 29 narrative IDs use `tutorial.desktop.*.prompt`, including the generic
@@ -262,7 +262,7 @@ establishes persistent recurring gameplay; transient tutorial checks alone do no
 
 ## Link permission and C++ Links view
 
-Target org.hackerelite.base:world.link-policy requires behaviors-v1 and
+Target hacker-elite:world.link-policy requires behaviors-v1 and
 world-link-policy-v1. It declares null state_schema and exactly
 can_remove(address: string) -> boolean. It receives one nonempty address of at
 most 23 bytes, without NUL or line breaks, and no hosts, UI, catalogs, clock,

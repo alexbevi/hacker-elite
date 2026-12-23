@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Native rules and standalone preparation order: docs/evidence/financial-missions.md.
-local identity = "org.hackerelite.base:world.population.identity"
+local identity = "hacker-elite:world.population.identity"
 local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local truncate, compare, store = host.ext_truncate, host.ext_compare, host.ext_store_float

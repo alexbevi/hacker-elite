@@ -76,7 +76,7 @@ the [native evidence](../evidence/world-link-policy.md#ip-probe-reports).
 
 ## Password Breaker rule
 
-`org.hackerelite.base:tasks.password-breaker` requires behaviors-v1,
+`hacker-elite:tasks.password-breaker` requires behaviors-v1,
 password-breaker-v2 and null state_schema. Runtime v188 adds the password-only
 entry; the [runtime inventory](../runtime-inventory.md) owns current selection counts.
 [PasswordBreakerRule](../../src/game/password_breaker.h) activates the selected
@@ -233,7 +233,7 @@ host. The task itself does not submit the form. Close, exhaustion or a lost
 target retire the work. Saving preserves remembered codes through the normal
 save path. Task progress remains transient.
 
-The selected `org.hackerelite.base:tasks.dictionary-hacker` behavior exports
+The selected `hacker-elite:tasks.dictionary-hacker` behavior exports
 `batch() -> integer`. It has no hosts or saved state. It returns the positive
 number of list positions per CPU unit, four by default. The shared C++ password
 task owns the mounted list snapshot, target lifetime, and checked publication.
@@ -286,7 +286,7 @@ outcomes.
 Desktop consumes each committed release, starts a transient Revelation task
 at the saved campaign version, selects its CPU row and queues
 `sounds/revelation.wav`. Other scheduled scenes do not start a task.
-The CPU label uses `org.hackerelite.base:revelation-release.ui.task.title`.
+The CPU label uses `hacker-elite:revelation-release.ui.task.title`.
 The inspected Linux launch had a gated burst renderer
 whose visibility button was never created on cold launch.
 [Native release path](../evidence/ordinary-missions.md#grand-tour-victory)
@@ -302,7 +302,7 @@ and reports the purge. The version comparison uses the two live CPU records.
 A purge before the local Revelation reset prevents that task from resetting
 the gateway.
 
-Runtime v438 exposes `org.hackerelite.base:tasks.faith`, a stateless
+Runtime v438 exposes `hacker-elite:tasks.faith`, a stateless
 `faith-local-v1` behavior with `tick(version, revelation_version) -> string`.
 Both arguments are the captured binary32 task versions supplied as numbers. A
 target version of zero means the task lookup found no Revelation. The result
@@ -342,7 +342,7 @@ it. File access uses the existing administrator permission.
 ### Agent Directory launch rule
 
 With initialized campaign state, a new Desktop launch calls the selected
-`org.hackerelite.base:world.agent-directory-launch` behavior after installing
+`hacker-elite:world.agent-directory-launch` behavior after installing
 the view. Older saves with unknown campaign state still open the directory.
 API 1 requires `agent-directory-launch-v1` and a stateless `open(date) -> nil`
 export. The date is the live world date in seconds.
@@ -386,7 +386,7 @@ start work on the newly connected LAN. Close removes the task.
 If an unidentified node lacks scan parameters, Go reports that the LAN
 cannot be scanned. Identified nodes need only their saved visibility.
 
-The selected `org.hackerelite.base:tasks.lan-scan` behavior requires `lan-scan-v1`,
+The selected `hacker-elite:tasks.lan-scan` behavior requires `lan-scan-v1`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports `required() -> integer`
 and `advance(required, completed, units, version) -> integer`. The first three
 advance arguments are integer work counters. Version is a number from the installed
@@ -438,7 +438,7 @@ clears a pending Force target.
 If Probe or Force receives a target before its completion resets, the strip
 moves with the old result and the reset discards the new target.
 
-The selected `org.hackerelite.base:tasks.lan-probe` requires `lan-probe-v2`,
+The selected `hacker-elite:tasks.lan-probe` requires `lan-probe-v2`,
 `behaviors-v1`, API 1, Lua 5.5 and a null state schema. It exports
 `required(stage) -> integer` and
 `advance(stage, required, completed, units, version, target, current) -> integer`.
@@ -503,7 +503,7 @@ still exists. A redial completed between work ticks keeps the captured
 target and progress. A new dial clears the old spoofed identity and the
 strip keeps its finished result.
 
-The selected `org.hackerelite.base:tasks.lan-spoof` requires `lan-spoof-v1`,
+The selected `hacker-elite:tasks.lan-spoof` requires `lan-spoof-v1`,
 `behaviors-v1`, API 1 and a null state schema. It exports
 `required() -> integer` and `succeeds(version: number, difficulty: integer) -> boolean`.
 The default uses 70 work units and succeeds when the installed version is at
@@ -527,7 +527,7 @@ Force checks that the Player is connected. A redial completed between work
 ticks keeps the original target and progress. Closing the tool cancels
 immediately. The next visible tick after completion resets the tool for reuse.
 
-The selected `org.hackerelite.base:tasks.lan-force` requires `lan-force-v1`,
+The selected `hacker-elite:tasks.lan-force` requires `lan-force-v1`,
 `behaviors-v1`, API 1 and a null state schema. It exports:
 
 ```text
@@ -553,7 +553,7 @@ The task and pursuit are transient. [Native mapping and focused checks](../evide
 
 ## Task CPU policy
 
-Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and
+Target `hacker-elite:tasks.cpu-policy` requires behaviors-v1 and
 `task-cpu-policy-v1`, null state_schema, and exactly these exports:
 
 ```text

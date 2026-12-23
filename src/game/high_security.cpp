@@ -12,7 +12,7 @@ bool hasBankAdministration(const SessionState &state, std::string_view address) 
         (state.initializedWorld && state.initializedWorld->role(address) == InitializedComputerRole::PlayerBank));
 }
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.high-security";
+constexpr std::string_view target = "hacker-elite:world.high-security";
 std::string_view kindName(SecurityChallengeKind kind) {
     switch (kind) {
     case SecurityChallengeKind::Password: return "password";

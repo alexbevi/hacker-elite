@@ -16,57 +16,57 @@ from tiff_probe import tiff
 
 
 def variants(root, base, test_machine=False):
-    manifest,_=translation_fixture(root / "logs-entry-failure", namespace="org.hackerelite.base", locale="en",
+    manifest,_=translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
         messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
-    bad,_=translation_fixture(root / "logs-deleter-bad-caption", namespace="org.hackerelite.base", locale="en",
+    bad,_=translation_fixture(root / "logs-deleter-bad-caption", namespace="hacker-elite", locale="en",
         messages={"log-deleter.ui.status.finished":message("private-deletion-caption-marker\ninvalid")}, replaces=["log-deleter.ui.status.finished"])
-    bad["dependencies"]={"org.hackerelite.base":json.loads((base/"manifest.json").read_text())["version"]}
+    bad["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-deleter-bad-caption/manifest.json",bad)
-    bad_recovery,_=translation_fixture(root / "logs-undeleter-bad-caption", namespace="org.hackerelite.base", locale="en",
+    bad_recovery,_=translation_fixture(root / "logs-undeleter-bad-caption", namespace="hacker-elite", locale="en",
         messages={"log-undeleter.ui.status.finished":message("private-recovery-caption-marker\ninvalid")}, replaces=["log-undeleter.ui.status.finished"])
-    bad_recovery["dependencies"]={"org.hackerelite.base":json.loads((base/"manifest.json").read_text())["version"]}
+    bad_recovery["dependencies"]={"hacker-elite":json.loads((base/"manifest.json").read_text())["version"]}
     write_json(root / "logs-undeleter-bad-caption/manifest.json",bad_recovery)
     model=json.loads((base / "manifest.json").read_text())
     if not test_machine:
-        bad, _ = translation_fixture(root / "rankings-bad-caption", namespace="org.hackerelite.base", locale="en",
+        bad, _ = translation_fixture(root / "rankings-bad-caption", namespace="hacker-elite", locale="en",
             messages={"remote.internal.rankings.title": message("\U0010ffff")}, replaces=["remote.internal.rankings.title"])
-        bad["dependencies"] = {"org.hackerelite.base": model["version"]}
+        bad["dependencies"] = {"hacker-elite": model["version"]}
         write_json(root / "rankings-bad-caption/manifest.json", bad)
         folder = root / "rankings-custom"
         pack = gameplay_pack(folder)
-        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["dependencies"] = {"hacker-elite": model["version"]}
         pack["requires"].append("agent-rankings-v1")
         rule = copy.deepcopy(model["behaviors"]["world.agent-rankings"])
         rule["script"] = "scripts/rankings.lua"
         pack["behaviors"] = {"rankings": rule}
-        pack["replacements"] = {"org.hackerelite.base:world.agent-rankings": "rankings"}
+        pack["replacements"] = {"hacker-elite:world.agent-rankings": "rankings"}
         write_json(folder / "manifest.json", pack)
         source = behavior_script(base, "world.agent-rankings").read_text()
         source = source.replace("index * 3 + host.draw(20) + 1", "77")
         (folder / "scripts/rankings.lua").write_text(source)
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
-        namespace="org.hackerelite.base", locale="en",
+        namespace="hacker-elite", locale="en",
         messages={"log-modifier.ui.status.finished": message("Invalid\ncaption")},
         replaces=["log-modifier.ui.status.finished"])
-    bad_modifier["dependencies"] = {"org.hackerelite.base": model["version"]}
+    bad_modifier["dependencies"] = {"hacker-elite": model["version"]}
     write_json(root / "logs-modifier-bad-caption/manifest.json", bad_modifier)
     recovery=gameplay_pack(root/"logs-undeleter-custom")
     recovery["requires"].append("log-undeleter-v1")
-    recovery["dependencies"]={"org.hackerelite.base":model["version"]}
+    recovery["dependencies"]={"hacker-elite":model["version"]}
     rule=copy.deepcopy(model["behaviors"]["tasks.log-undeleter"]);rule["script"]="scripts/recovery.lua"
-    recovery["behaviors"]={"recovery":rule};recovery["replacements"]={"org.hackerelite.base:tasks.log-undeleter":"recovery"}
+    recovery["behaviors"]={"recovery":rule};recovery["replacements"]={"hacker-elite:tasks.log-undeleter":"recovery"}
     write_json(root/"logs-undeleter-custom/manifest.json",recovery)
     (root/"logs-undeleter-custom/scripts/recovery.lua").write_text(behavior_script(base, "tasks.log-undeleter").read_text().replace("slot,60,0","slot,2,0"))
-    manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+    manifest["dependencies"]={"hacker-elite":model["version"]}
     write_json(root / "logs-entry-failure/manifest.json",manifest)
     manifest=gameplay_pack(root / "logs-denied")
     feature=next(feature for feature in model["requires"] if feature.startswith("world-authentication-"))
     manifest["requires"].append(feature)
-    manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+    manifest["dependencies"]={"hacker-elite":model["version"]}
     declaration=copy.deepcopy(model["behaviors"]["world.authentication"]);declaration["script"]="scripts/flow.lua"
     manifest["behaviors"]={"authentication":declaration}
-    manifest["replacements"]={"org.hackerelite.base:world.authentication":"authentication"}
+    manifest["replacements"]={"hacker-elite:world.authentication":"authentication"}
     write_json(root / "logs-denied/manifest.json",manifest)
     source=behavior_script(base, "world.authentication").read_text()
     source=source.replace("        local threshold",'        if operation=="logs.read" then return false end\n        local threshold',1)
@@ -74,29 +74,29 @@ def variants(root, base, test_machine=False):
     for name in ("connection-custom", "connection-error"):
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["requires"].append("world-authentication-v10")
         declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"authentication": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+        manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
         source = behavior_script(base, "world.authentication").read_text()
         marker = 'if not running then return "offline" end'
         source = source.replace(marker, 'if true then return "allowed" end' if name == "connection-custom" else 'error("connection failed")')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
-    manifest, _ = translation_fixture(root / "connection-view-failure", namespace="org.hackerelite.base", locale="en",
+    manifest, _ = translation_fixture(root / "connection-view-failure", namespace="hacker-elite", locale="en",
         messages={"desktop.gateway.connection.offline.title": message("\U0010ffff")},
         replaces=["desktop.gateway.connection.offline.title"])
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(root / "connection-view-failure/manifest.json", manifest)
     folder = root / "administration-custom"
     manifest=gameplay_pack(folder)
-    manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+    manifest["dependencies"]={"hacker-elite":model["version"]}
     manifest["requires"].append("world-authentication-v10")
     declaration=copy.deepcopy(model["behaviors"]["world.authentication"]); declaration["script"]="scripts/flow.lua"
     manifest["behaviors"]={"authentication":declaration}
-    manifest["replacements"]={"org.hackerelite.base:world.authentication":"authentication"}
+    manifest["replacements"]={"hacker-elite:world.authentication":"authentication"}
     write_json(folder / "manifest.json",manifest)
     source=behavior_script(base, "world.authentication").read_text().replace(
         'if host.cypher_known() and unlocked == 0 then host.grant("Admin", 1)',
@@ -106,9 +106,9 @@ def variants(root, base, test_machine=False):
                      ("administration-menu-failure","remote.internal.admin.logs.label"),
                      ("administration-logs-failure","remote.logs.header.action"),
                      ("administration-files-failure","remote.files.header.filename")]:
-        manifest,_=translation_fixture(root / name, namespace="org.hackerelite.base",locale="en",
+        manifest,_=translation_fixture(root / name, namespace="hacker-elite",locale="en",
             messages={key:message("private-admin-marker\ninvalid")},replaces=[key])
-        manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+        manifest["dependencies"]={"hacker-elite":model["version"]}
         write_json(root / name / "manifest.json",manifest)
     site = "remote.test." if test_machine else "remote.internal."
     security = behavior_script(base, "world.security").read_text()
@@ -118,7 +118,7 @@ def variants(root, base, test_machine=False):
     practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n").replace("+ 1 + 0x80000000", "+ 2 + 0x80000000")
     folder = root / "password-trace-custom"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     manifest["requires"] += ["world-security-v10", "caught-immediate-v2"]
     manifest["behaviors"] = {}
     manifest["replacements"] = {}
@@ -126,7 +126,7 @@ def variants(root, base, test_machine=False):
         declaration = copy.deepcopy(model["behaviors"][target])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"][name] = declaration
-        manifest["replacements"][f"org.hackerelite.base:{target}"] = name
+        manifest["replacements"][f"hacker-elite:{target}"] = name
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text(practice)
     for name, messages in [
@@ -142,29 +142,29 @@ def variants(root, base, test_machine=False):
             "format": "icu-mf1", "text": "{percentage,plural, =50{invalid\ncaption} other{Trace: # %}}",
             "arguments": {"percentage": "integer"}}}),
     ]:
-        manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
+        manifest, _ = translation_fixture(root / name, namespace="hacker-elite", locale="en",
                                            messages=messages, replaces=list(messages))
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         if any(value.get("format", "plain") == "icu-mf1" for value in messages.values()):
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "permission-error"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v10")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+    manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text('return {password=function(c) host.deny();return nil end,cypher=function(u) host.deny();return nil end,connection=function() return "allowed" end, authenticate=function(a,n,c,r,k) if (a=="128.185.0.8" and n==r and c==k) or (a=="128.185.0.4" and n=="admin" and c=="rosebud") then host.grant(n,5) else host.deny() end; return nil end, permits=function() error("permission preflight failed") end, credential=function() host.deny(); return nil end}')
 
     messages={"password-breaker.ui.title":message("Décrypteur des mots de passe"),
               "password-breaker.ui.task.title":message("Décrypteur"),
               "password-breaker.ui.waiting":message("Choisissez la cible du code")}
-    manifest,_=translation_fixture(root / "password-translated",namespace="org.hackerelite.base",locale="en",
+    manifest,_=translation_fixture(root / "password-translated",namespace="hacker-elite",locale="en",
                                    messages=messages,replaces=list(messages))
-    manifest["dependencies"]["org.hackerelite.base"]="0.1.0"
+    manifest["dependencies"]["hacker-elite"]="0.1.0"
     write_json(root / "password-translated/manifest.json",manifest)
     for name, code in [("password-unicode", "e\u0301"), ("password-long", "z" * 63)]:
         folder=root / name
@@ -172,9 +172,9 @@ def variants(root, base, test_machine=False):
         declaration=copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
         declaration["script"]="scripts/flow.lua"
         manifest["requires"].append("world-authentication-v10")
-        manifest["dependencies"]={"org.hackerelite.base":"0.1.0"}
+        manifest["dependencies"]={"hacker-elite":"0.1.0"}
         manifest["behaviors"]={"accounts":declaration}
-        manifest["replacements"]={"org.hackerelite.base:world.authentication":"accounts"}
+        manifest["replacements"]={"hacker-elite:world.authentication":"accounts"}
         write_json(folder / "manifest.json",manifest)
         example=Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs/org.example.authentication/scripts/authentication.lua"
         source=example.read_text().replace('return "practice", 7, 30', 'return "'+code+'", 7, 30')

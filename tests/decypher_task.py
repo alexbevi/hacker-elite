@@ -28,25 +28,25 @@ def rule_packs(root,base):
              'target-error':wrap('host.random31();host.required(20,m);error("decypher-task-private-marker")',work)}
     for name,source in scripts.items():
         folder=root/name;manifest=gameplay_pack(folder);manifest['requires'].append('decypher-v1')
-        manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['dependencies']={'hacker-elite':model['version']}
         declaration=copy.deepcopy(model['behaviors']['tasks.decypher']);declaration['script']='scripts/flow.lua'
-        manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:tasks.decypher':'rule'}
+        manifest['behaviors']={'rule':declaration};manifest['replacements']={'hacker-elite:tasks.decypher':'rule'}
         (folder/'scripts/flow.lua').write_text(source)
         if name=='trace-order':
             manifest['requires'].append('world-security-v10')
             d=copy.deepcopy(model['behaviors']['world.security']);d['script']='scripts/security.lua'
-            manifest['behaviors']['security']=d;manifest['replacements']['org.hackerelite.base:world.security']='security'
+            manifest['behaviors']['security']=d;manifest['replacements']['hacker-elite:world.security']='security'
             source=behavior_script(base, 'world.security').read_text();old='elseif event == "trace-request" then begin_trace()'
             assert old in source
             (folder/'scripts/security.lua').write_text(source.replace(old,'elseif event == "trace-request" then host.random31(); begin_trace()'))
         if name=='custom':
             key='decypher.ui.status.working';manifest['requires'].append('translations-v1')
-            manifest['translations']=[{'namespace':'org.hackerelite.base','locale':'en','path':'locales/overrides.json','replaces':[key]}]
+            manifest['translations']=[{'namespace':'hacker-elite','locale':'en','path':'locales/overrides.json','replaces':[key]}]
             write_json(folder/'locales/overrides.json',{'format_version':1,'locale':'en','messages':{key:message('Décodage')}})
         write_json(folder/'manifest.json',manifest)
     folder=root/'bad-caption';key='decypher.ui.status.working'
-    manifest,_=translation_fixture(folder,namespace='org.hackerelite.base',locale='en',messages={key:message('\U0010ffff')},replaces=[key])
-    manifest['dependencies']={'org.hackerelite.base':model['version']}
+    manifest,_=translation_fixture(folder,namespace='hacker-elite',locale='en',messages={key:message('\U0010ffff')},replaces=[key])
+    manifest['dependencies']={'hacker-elite':model['version']}
     write_json(folder/'manifest.json',manifest)
 
 

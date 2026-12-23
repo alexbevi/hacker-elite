@@ -144,8 +144,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                          "Agent",
                          1,
                          0,
-                         {"org.hackerelite.base:session.initialize",
-                          "org.hackerelite.base:session.mail.welcome.subject",
+                         {"hacker-elite:session.initialize",
+                          "hacker-elite:session.mail.welcome.subject",
                           {}}});
             logs.appendRaw({date, "192.0.2.8", "Agent", 7, -1, {"receipt", std::nullopt, ""}});
             auto pairs = logs.entries();

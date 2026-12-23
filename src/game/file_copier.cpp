@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:tasks.file-copier";
+constexpr std::string_view behavior = "hacker-elite:tasks.file-copier";
 constexpr std::array actions{"none", "bind-source", "store", "attach", "clear-source", "retire"};
 constexpr std::array kinds{"other", "bank", "message"};
 void require(bool ok) {

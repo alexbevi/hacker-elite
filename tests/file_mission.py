@@ -35,7 +35,7 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": base_manifest["version"]}
+        manifest["dependencies"] = {"hacker-elite": base_manifest["version"]}
         if name != "feature":
             manifest["requires"].append("file-mission-v1")
         selected = copy.deepcopy(declaration)
@@ -46,7 +46,7 @@ def fixtures(root, base):
             selected["state_schema"] = 1
         manifest["behaviors"] = {"file-mission": selected}
         manifest["replacements"] = {
-            "org.hackerelite.base:missions.file-copy": "file-mission"
+            "hacker-elite:missions.file-copy": "file-mission"
         }
         write_json(folder / "manifest.json", manifest)
         prefix = 'host.contains("a","a");' if name == "module" else ""
@@ -55,7 +55,7 @@ def fixtures(root, base):
         )
     manifest, _ = translation_fixture(
         root / "translation",
-        namespace="org.hackerelite.base",
+        namespace="hacker-elite",
         locale="en",
         messages={
             "session.mission.test.description": message(
@@ -64,7 +64,7 @@ def fixtures(root, base):
         },
         replaces=["session.mission.test.description"],
     )
-    manifest["dependencies"] = {"org.hackerelite.base": base_manifest["version"]}
+    manifest["dependencies"] = {"hacker-elite": base_manifest["version"]}
     write_json(root / "translation/manifest.json", manifest)
 
 
@@ -96,7 +96,7 @@ if __name__ == "__main__":
         assert not result.stderr
         assert "candidate file claim outcome=" in verbose.stderr
         assert "candidate mission=7" in verbose.stderr
-        assert "provider=org.hackerelite.base:" in verbose.stderr
+        assert "provider=hacker-elite:" in verbose.stderr
         assert "provider=org.example.file-mission:" in verbose.stderr
         assert all(re.match(r"^\[mission *\] ", line) for line in verbose.stderr.splitlines())
         assert "mission-private-marker" not in verbose.stdout + verbose.stderr

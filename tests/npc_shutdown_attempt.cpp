@@ -325,7 +325,7 @@ void ui(const fs::path &data,const fs::path &base,const fs::path &root,const fs:
     if(recovered) require(desktop.buttons().get("useridscreen_name")&&desktop.buttons().get("useridscreen_code"),"Recovered computer did not open the live UserID view");
     if(!custom&&!recovered) {
         const auto message=desktop.buttons().get("messagescreen_message");require(bool(message),"Offline page missing");
-        const auto expected=shared->content->catalogs().lookup("en","org.hackerelite.base:desktop.gateway.connection.offline.body").message.text;
+        const auto expected=shared->content->catalogs().lookup("en","hacker-elite:desktop.gateway.connection.offline.body").message.text;
         require(message->caption==expected,"Existing offline page did not display the saved shutdown outcome");
     }
     desktop.draw();require(SDL_RenderPresent(renderer.get()),"Cannot render shutdown result");

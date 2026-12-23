@@ -64,13 +64,13 @@ def no_offers(root, model):
     """Keep small worlds from generating offers that require banks they lack."""
     folder = root / "no-offers"
     pack = gameplay_pack(folder)
-    pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+    pack["dependencies"] = {"hacker-elite": model["version"]}
     pack["id"] = "org.example.customer-offers"
     pack["requires"].append("mission-generation-v15")
     declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
     declaration["script"] = "scripts/flow.lua"
     pack["behaviors"] = {"generation": declaration}
-    pack["replacements"] = {"org.hackerelite.base:missions.generate": "generation"}
+    pack["replacements"] = {"hacker-elite:missions.generate": "generation"}
     (folder / "scripts/flow.lua").write_text(
         'return {file_completed=function()return "declined" end,'
         'money_transferred=function() return "declined" end,'

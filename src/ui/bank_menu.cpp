@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix = "org.hackerelite.base:desktop.bank.menu.";
+constexpr std::string_view prefix = "hacker-elite:desktop.bank.menu.";
 constexpr SDL_Rect titleBounds{80, 60, 350, 25}, subtitleBounds{80, 80, 350, 20};
 struct BankOption {
     BankAction action;
@@ -118,8 +118,8 @@ struct BankMenu::State {
         request.reset();
         for (auto &row : page->rows)
             row.moving = false;
-        controls.showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                      content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
+        controls.showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                      content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now);
     }
     void activate(BankAction action) {
         if (access.current && (!started || !access.current()))

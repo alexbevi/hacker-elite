@@ -9,7 +9,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.membership-fee";
+constexpr std::string_view target = "hacker-elite:world.membership-fee";
 constexpr std::string_view sender = "Uplink Corporation";
 
 void require(bool value) {

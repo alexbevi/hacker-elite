@@ -268,12 +268,12 @@
       "mapping": "Lua supplies canonical computer data selected by stable name references. C++ authorizes static references and validates UTF-8, NUL exclusion and the native 63-byte name limit. Display catalogs remain independent.",
       "native_text": "Canonical names and format retain Introversion Software text; not re-licensed. Query code and synthetic fixtures are authored GPL-3.0-or-later.",
       "names": {
-        "org.hackerelite.base:session.host.bank": {
+        "hacker-elite:session.host.bank": {
           "value": "Uplink International Bank",
           "generator": "WorldGenerator::GenerateCompanyUplink 0x081622c0 -> GeneratePublicBankServer 0x08157500 -> NameGenerator::GenerateInternationalBankName 0x0813f7e0",
           "format_address": "0x081b89f4"
         },
-        "org.hackerelite.base:session.host.internal": {
+        "hacker-elite:session.host.internal": {
           "value": "Uplink Internal Services System",
           "generator": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0"
         }
@@ -3292,169 +3292,169 @@
           "kind": "uplink",
           "index": 0,
           "string_address": "0x0818f660",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.unregistered"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.unregistered"
         },
         {
           "kind": "uplink",
           "index": 1,
           "string_address": "0x0818f66d",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.registered"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.registered"
         },
         {
           "kind": "uplink",
           "index": 2,
           "string_address": "0x0818f678",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.beginner"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.beginner"
         },
         {
           "kind": "uplink",
           "index": 3,
           "string_address": "0x0818f681",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.novice"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.novice"
         },
         {
           "kind": "uplink",
           "index": 4,
           "string_address": "0x0818f688",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.confident"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.confident"
         },
         {
           "kind": "uplink",
           "index": 5,
           "string_address": "0x0818f692",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.intermediate"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.intermediate"
         },
         {
           "kind": "uplink",
           "index": 6,
           "string_address": "0x0818f6be",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.skilled"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.skilled"
         },
         {
           "kind": "uplink",
           "index": 7,
           "string_address": "0x0818f69f",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.experienced"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.experienced"
         },
         {
           "kind": "uplink",
           "index": 8,
           "string_address": "0x0818f6ab",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.knowledgeable"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.knowledgeable"
         },
         {
           "kind": "uplink",
           "index": 9,
           "string_address": "0x0818f6b9",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.uber_skilled"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.uber_skilled"
         },
         {
           "kind": "uplink",
           "index": 10,
           "string_address": "0x0818f6c6",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.professional"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.professional"
         },
         {
           "kind": "uplink",
           "index": 11,
           "string_address": "0x0818f6d3",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.elite"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.elite"
         },
         {
           "kind": "uplink",
           "index": 12,
           "string_address": "0x0818f6d9",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.mage"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.mage"
         },
         {
           "kind": "uplink",
           "index": 13,
           "string_address": "0x0818f6de",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.expert"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.expert"
         },
         {
           "kind": "uplink",
           "index": 14,
           "string_address": "0x0818f6e5",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.veteran"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.veteran"
         },
         {
           "kind": "uplink",
           "index": 15,
           "string_address": "0x0818f6ed",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.techno_mage"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.techno_mage"
         },
         {
           "kind": "uplink",
           "index": 16,
           "string_address": "0x081caa32",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.terminal"
+          "catalog_id": "hacker-elite:desktop.status.rating.uplink.terminal"
         },
         {
           "kind": "neuromancer",
           "index": 0,
           "string_address": "0x0818f6f9",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.morally_bankrupt"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.morally_bankrupt"
         },
         {
           "kind": "neuromancer",
           "index": 1,
           "string_address": "0x0818f70a",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.sociopathic"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.sociopathic"
         },
         {
           "kind": "neuromancer",
           "index": 2,
           "string_address": "0x0818f716",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.indiscriminate"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.indiscriminate"
         },
         {
           "kind": "neuromancer",
           "index": 3,
           "string_address": "0x0818f725",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.notorious"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.notorious"
         },
         {
           "kind": "neuromancer",
           "index": 4,
           "string_address": "0x0818f72f",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.untrustworthy"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.untrustworthy"
         },
         {
           "kind": "neuromancer",
           "index": 5,
           "string_address": "0x0818f73d",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.neutral"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.neutral"
         },
         {
           "kind": "neuromancer",
           "index": 6,
           "string_address": "0x0818f745",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.aggressive"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.aggressive"
         },
         {
           "kind": "neuromancer",
           "index": 7,
           "string_address": "0x0818f750",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.single_minded"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.single_minded"
         },
         {
           "kind": "neuromancer",
           "index": 8,
           "string_address": "0x0818f75e",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.activist"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.activist"
         },
         {
           "kind": "neuromancer",
           "index": 9,
           "string_address": "0x0818f767",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.anarchic"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.anarchic"
         },
         {
           "kind": "neuromancer",
           "index": 10,
           "string_address": "0x0818f770",
-          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.revolutionary"
+          "catalog_id": "hacker-elite:desktop.status.rating.neuromancer.revolutionary"
         }
       ]
     },
@@ -3833,7 +3833,7 @@
       "narrative_source": "docs/evidence/tutorial-steps.json chapter 1; original native wording is not re-licensed",
       "additional_findings": [
         {
-          "default_reference": "org.hackerelite.base:session.mail.welcome.from",
+          "default_reference": "hacker-elite:session.mail.welcome.from",
           "native_field": "RunTutorial1 reads offset 0x90, written by SetFrom; SetSubject writes offset 4.",
           "evidence": "docs/evidence/tutorial-chapter-one.md#sender-mapping-correction"
         },

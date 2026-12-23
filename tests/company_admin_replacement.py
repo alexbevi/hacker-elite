@@ -69,13 +69,13 @@ repair=function()host.set_administrator(0,'Lua repair');return nil end}'''
     for name in ['feature', 'signature', 'schema']: variants[name] = custom
     for name, source in variants.items():
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': manifest['requires'].append('company-admin-replacement-v1')
         declaration = copy.deepcopy(model['behaviors']['world.company-admin-replacement']); declaration['script'] = 'scripts/flow.lua'
         if name == 'signature': declaration['exports']['replace']['arguments'] = ['string']
         if name == 'schema': declaration['state_schema'] = 1
         manifest['behaviors'] = {'replacement': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.company-admin-replacement': 'replacement'}
+        manifest['replacements'] = {'hacker-elite:world.company-admin-replacement': 'replacement'}
         write_json(folder / 'manifest.json', manifest); (folder / 'scripts/flow.lua').write_text(source)
     creator = '''return {create=function(kind)
 host.world();assert(kind=='person')
@@ -88,9 +88,9 @@ return id end}'''
         ('record-error', 'return {generate=function(n,id,i) error("replacement-private-marker") end}', 'records.financial', 'financial-record-v1'),
     ]:
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}; manifest['requires'].append(feature)
+        manifest['dependencies'] = {'hacker-elite': model['version']}; manifest['requires'].append(feature)
         declaration = copy.deepcopy(model['behaviors'][target]); declaration['script'] = 'scripts/flow.lua'
-        manifest['behaviors'] = {'nested': declaration}; manifest['replacements'] = {'org.hackerelite.base:' + target: 'nested'}
+        manifest['behaviors'] = {'nested': declaration}; manifest['replacements'] = {'hacker-elite:' + target: 'nested'}
         write_json(folder / 'manifest.json', manifest); (folder / 'scripts/flow.lua').write_text(source)
 
 

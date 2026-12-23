@@ -38,23 +38,23 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append("world-authentication-v10")
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
         declaration["script"] = "scripts/flow.lua"
         if name == "cypher-signature":
             declaration["exports"]["cypher"]["arguments"] = ["boolean"]
         manifest["behaviors"] = {"authentication": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+        manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
     folder = root / "broken-initializer"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("high-security-v3")
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     declaration = copy.deepcopy(model["behaviors"]["world.high-security"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"high": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.high-security": "high"}
+    manifest["replacements"] = {"hacker-elite:world.high-security": "high"}
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text('error("high-authority-private-marker")')
     folder = root / "limit-initializer"
@@ -80,11 +80,11 @@ def fixtures(root, base):
     trace_manifest = gameplay_pack(folder)
     trace_manifest["id"] = "org.example.trace"
     trace_manifest["requires"].append("world-security-v10")
-    trace_manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    trace_manifest["dependencies"] = {"hacker-elite": model["version"]}
     trace_declaration = copy.deepcopy(model["behaviors"]["world.security"])
     trace_declaration["script"] = "scripts/flow.lua"
     trace_manifest["behaviors"] = {"security": trace_declaration}
-    trace_manifest["replacements"] = {"org.hackerelite.base:world.security": "security"}
+    trace_manifest["replacements"] = {"hacker-elite:world.security": "security"}
     write_json(folder / "manifest.json", trace_manifest)
     (folder / "scripts/flow.lua").write_text(behavior_script(base, "world.security").read_text().replace(
         'elseif event == "trace-request" then begin_trace()',

@@ -27,11 +27,11 @@ def fixtures(root, base):
         directory = root / name
         pack = gameplay_pack(directory)
         pack["requires"].append("world-security-v10")
-        pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["world.security"])
         declaration["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"security": declaration}
-        pack["replacements"] = {"org.hackerelite.base:world.security": "security"}
+        pack["replacements"] = {"hacker-elite:world.security": "security"}
         write_json(directory / "manifest.json", pack)
         marker = "local function idle(now, next_update)\n"
         assert security.count(marker) == 1
@@ -42,20 +42,20 @@ def fixtures(root, base):
             + "\nend" + security[end:]
         )
     for name, body in {
-        "second-error": 'calls=calls+1; host.charge(0,5,"org.hackerelite.base:loan-interest.subject",'
-        '"org.hackerelite.base:loan-interest.body"); host.schedule(deadline+60); '
+        "second-error": 'calls=calls+1; host.charge(0,5,"hacker-elite:loan-interest.subject",'
+        '"hacker-elite:loan-interest.body"); host.schedule(deadline+60); '
         'if calls==2 then error("second interest event failed") end',
-        "cadence": 'host.charge(0,5,"org.hackerelite.base:loan-interest.subject",'
-        '"org.hackerelite.base:loan-interest.body"); host.schedule(deadline+60)',
+        "cadence": 'host.charge(0,5,"hacker-elite:loan-interest.subject",'
+        '"hacker-elite:loan-interest.body"); host.schedule(deadline+60)',
     }.items():
         directory = root / name
         pack = gameplay_pack(directory)
         pack["requires"].append("bank-loan-interest-v3")
-        pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["bank.loan-interest"])
         declaration["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"interest": declaration}
-        pack["replacements"] = {"org.hackerelite.base:bank.loan-interest": "interest"}
+        pack["replacements"] = {"hacker-elite:bank.loan-interest": "interest"}
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/flow.lua").write_text(
             "local calls=0; return {initialize=function(now) return now end,"
@@ -64,11 +64,11 @@ def fixtures(root, base):
     directory = root / "terms-shared"
     pack = gameplay_pack(directory)
     pack["requires"].append("bank-loan-terms-v1")
-    pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
     declaration = copy.deepcopy(manifest["behaviors"]["bank.loan-terms"])
     declaration["script"] = "scripts/flow.lua"
     pack["behaviors"] = {"terms": declaration}
-    pack["replacements"] = {"org.hackerelite.base:bank.loan-terms": "terms"}
+    pack["replacements"] = {"hacker-elite:bank.loan-terms": "terms"}
     write_json(directory / "manifest.json", pack)
     (directory / "scripts/flow.lua").write_text(
         "local calls=0; return {annual_rate=function() calls=calls+1; "

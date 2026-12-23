@@ -14,7 +14,7 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 def fixtures(root, base):
     original = behavior_script(base, "gateway.catalogue").read_text()
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.catalogue"]
-    prefix = "org.hackerelite.base:gateway.catalogue.definition.alpha."
+    prefix = "hacker-elite:gateway.catalogue.definition.alpha."
     offer = f'host.offer(1, "{prefix}name", "{prefix}description")'
     variants = {
         "module-host": "host.count(); " + original,
@@ -58,7 +58,7 @@ return {
     for name, source in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("gateway-catalogue-v1")
         if name == "requires-behavior":
@@ -70,7 +70,7 @@ return {
         if name == "signature":
             behavior["exports"]["quote"]["result"] = "boolean"
         manifest["behaviors"] = {"gateway": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:gateway.catalogue": "gateway"}
+        manifest["replacements"] = {"hacker-elite:gateway.catalogue": "gateway"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
         if name == "raw":

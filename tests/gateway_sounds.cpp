@@ -158,7 +158,7 @@ void sequences(CatalogLoginData &shared) {
         if (commit)
             screen->commitCompletion();
         else
-            screen->reportCompletionFailure("org.hackerelite.base:gateway.completion.failed", 1);
+            screen->reportCompletionFailure("hacker-elite:gateway.completion.failed", 1);
         screen->update(100000);
         require(screen->takeSoundCommands().empty(), "Connection completion/retry retained an undrained cue");
     }

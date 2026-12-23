@@ -34,17 +34,17 @@ def fixtures(root, base):
         for key, value in entries.items():
             messages["desktop.bank.menu." + key] = replace_text(messages["desktop.bank.menu." + key], value)
         manifest, _ = translation_fixture(root / ("bank-" + name), "org.example.bank",
-                                           "org.hackerelite.base", "en", messages, list(messages))
+                                           "hacker-elite", "en", messages, list(messages))
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / ("bank-" + name) / "manifest.json", manifest)
     for name in ["retired-feature", "retired-target"]:
         pack = gameplay_pack(root / ("bank-" + name))
-        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["dependencies"] = {"hacker-elite": "0.1.0"}
         if name == "retired-feature":
             pack["requires"].append("desktop-bank-menu-v1")
         else:
-            pack["replacements"] = {"org.hackerelite.base:desktop.bank-menu": "sample.flow"}
+            pack["replacements"] = {"hacker-elite:desktop.bank-menu": "sample.flow"}
         write_json(root / ("bank-" + name) / "manifest.json", pack)
 
 

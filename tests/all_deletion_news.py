@@ -49,17 +49,17 @@ def fixtures(root, base):
               'news-duplicate': source + ';' + source,
               'news-forbidden': 'host.random(0,3)',
               'news-authority': 'host.news(3,"org.example.unselected:title","org.example.unselected:details")',
-              'news-invalid': 'host.news(3,"org.hackerelite.base:news.all-deletion.headline","org.hackerelite.base:news.all-deletion.details")'}
+              'news-invalid': 'host.news(3,"hacker-elite:news.all-deletion.headline","hacker-elite:news.all-deletion.details")'}
     for name in [*bodies, 'news-module', 'news-feature', 'news-signature']:
         folder = root / name; manifest = gameplay_pack(folder)
         manifest['id'] = 'org.example.deletion-news'
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'news-feature': manifest['requires'].append('all-deletion-news-v1')
         declaration = copy.deepcopy(model['behaviors']['world.all-deletion-news'])
         declaration['script'] = 'scripts/news.lua'
         if name == 'news-signature': declaration['exports']['create']['arguments'] = ['boolean']
         manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.all-deletion-news': 'rule'}
+        manifest['replacements'] = {'hacker-elite:world.all-deletion-news': 'rule'}
         script = 'return {create=function() do ' + bodies.get(name, source) + ' end;return nil end}'
         if name == 'news-module': script = source + ';' + script
         write_json(folder / 'manifest.json', manifest)
@@ -69,11 +69,11 @@ def fixtures(root, base):
     manifest = gameplay_pack(folder)
     manifest['id'] = 'org.example.deletion-counter'
     manifest['requires'].append('mission-generation-v16')
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     declaration = copy.deepcopy(model['behaviors']['missions.generate'])
     declaration['script'] = 'scripts/counter.lua'
     manifest['behaviors'] = {'counter': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'counter'}
+    manifest['replacements'] = {'hacker-elite:missions.generate': 'counter'}
     write_json(folder / 'manifest.json', manifest)
     counter = behavior_script(base, 'missions.generate').read_text()
     assert 'host.hack_incident(target, 1)' in counter

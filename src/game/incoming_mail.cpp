@@ -14,7 +14,7 @@ void stopped(const ScriptCancellation &cancellation) {
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid incoming-mail contract or actor");
 }
-constexpr std::string_view authoredMailKey = "org.hackerelite.base:mail.authored";
+constexpr std::string_view authoredMailKey = "hacker-elite:mail.authored";
 
 const std::string &authoredValue(const SessionText &text) {
     const auto value = text.arguments.find("value");

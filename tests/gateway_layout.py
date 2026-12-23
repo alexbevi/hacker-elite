@@ -41,15 +41,15 @@ def fixtures(root, base):
         for key, value in entries.items():
             translated[key] = replace_text(translated[key], value)
         directory = root / ("layout-" + name)
-        model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+        model, _ = translation_fixture(directory, namespace="hacker-elite", locale="en",
                                        messages=translated, replaces=list(entries))
         model["requires"].append("messageformat-v1")
-        model["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        model["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(directory / "manifest.json", model)
     for name, feature in [("feature", "desktop-gateway-layout-v1"), ("target", None)]:
         directory = root / ("layout-retired-" + name)
         model = gameplay_pack(directory)
-        model["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        model["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             model["requires"].append(feature)
         model["behaviors"] = {"old.layout": {
@@ -59,7 +59,7 @@ def fixtures(root, base):
                 "activate": {"function": "activate", "arguments": ["string"], "result": "nil"},
             },
         }}
-        model["replacements"] = {"org.hackerelite.base:desktop.gateway-layout": "old.layout"}
+        model["replacements"] = {"hacker-elite:desktop.gateway-layout": "old.layout"}
         write_json(directory / "manifest.json", model)
         (directory / "scripts/layout.lua").write_text(
             "return {start=function() return nil end, activate=function() return nil end}", encoding="utf-8")

@@ -90,7 +90,7 @@ struct BankAccountPage::State {
         controls.cancel();
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id = "org.hackerelite.base:desktop.bank.account." + std::string(key);
+        const auto id = "hacker-elite:desktop.bank.account." + std::string(key);
         return arguments.empty() ? content->catalogs().lookup(locale, id)
                                  : content->catalogs().format(locale, id, arguments);
     }
@@ -186,8 +186,8 @@ struct BankAccountPage::State {
                 throw;
             failed = true;
             error = why.what();
-            controls.showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                          content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
+            controls.showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                          content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now);
         }
     }
 };

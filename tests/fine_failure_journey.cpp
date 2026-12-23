@@ -89,7 +89,7 @@ struct Journey {
         if(front.desktop()->messages().visible()) {
             auto &box=front.desktop()->messages();box.update(now,false);
             require(front.session()->speed==0 && box.text()==shared.content->catalogs().lookup(shared.locale,
-                    "org.hackerelite.base:hud.pause.body").message.text,"Unexpected dialog before fine resume");
+                    "hacker-elite:hud.pause.body").message.text,"Unexpected dialog before fine resume");
             click("msgbox_close");
         }
     }
@@ -249,7 +249,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             const auto employer=std::ranges::find(after.companyWorld->companies,fine.contact,&SessionCompany::mailbox);
             require(employer!=after.companyWorld->companies.end() && failure.sender==employer->name &&
                     formatSessionText(content,"en",failure.subject)=="Failure to pay fine" &&
-                    failure.body.key=="org.hackerelite.base:mail.fine.failed.body" && failure.body.arguments.empty(),
+                    failure.body.key=="hacker-elite:mail.fine.failed.body" && failure.body.arguments.empty(),
                     "Fine abandonment lost its raw employer, subject or fine-specific body");
             const auto body=formatSessionText(content,"en",failure.body);
             t.click("hud_message "+std::to_string(after.messages.size()-1));

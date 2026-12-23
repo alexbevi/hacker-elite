@@ -12,7 +12,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:missions.npc-dispatch";
+constexpr std::string_view target = "hacker-elite:missions.npc-dispatch";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid NPC mission-dispatch contract or scope");
 }
@@ -207,7 +207,7 @@ SessionState prepareNpcWorld(const ContentSet &content,const SessionState &state
     return result;
 }
 namespace {
-constexpr std::string_view assignmentTarget="org.hackerelite.base:missions.npc-assignment";
+constexpr std::string_view assignmentTarget="hacker-elite:missions.npc-assignment";
 void assignMission(const ContentSet &content,SessionState &after,PersonId investigator,std::uint32_t missionId,
         NpcDispatchObservation &observation,const ScriptCancellation &cancellation) {
     require(after.missionBoard&&after.npcWorld);

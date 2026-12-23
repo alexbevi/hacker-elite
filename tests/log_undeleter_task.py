@@ -14,9 +14,9 @@ def fixtures(root, base):
     model=json.loads((base/'manifest.json').read_text())
     opening=gameplay_pack(root/'no-offers');opening['id']='org.example.log-task-opening'
     opening['requires'].append('mission-generation-v17')
-    opening['dependencies']={'org.hackerelite.base':model['version']}
+    opening['dependencies']={'hacker-elite':model['version']}
     generation=copy.deepcopy(model['behaviors']['missions.generate']);generation['script']='scripts/generation.lua'
-    opening['behaviors']={'generation':generation};opening['replacements']={'org.hackerelite.base:missions.generate':'generation'}
+    opening['behaviors']={'generation':generation};opening['replacements']={'hacker-elite:missions.generate':'generation'}
     write_json(root/'no-offers/manifest.json',opening)
     (root/'no-offers/scripts/generation.lua').write_text('return {initialize=function()return nil end,generate=function()return nil end,'
         'next_deadline=function(d,initial)return initial and d or d+43200 end,'
@@ -24,9 +24,9 @@ def fixtures(root, base):
         'file_completed=function()return "declined" end}')
     for name in ['custom','rule-error']:
         pack=gameplay_pack(root/name);pack['requires'].append('log-undeleter-v1')
-        pack['dependencies']={'org.hackerelite.base':model['version']}
+        pack['dependencies']={'hacker-elite':model['version']}
         rule=copy.deepcopy(model['behaviors']['tasks.log-undeleter']);rule['script']='scripts/recovery.lua'
-        pack['behaviors']={'recovery':rule};pack['replacements']={'org.hackerelite.base:tasks.log-undeleter':'recovery'}
+        pack['behaviors']={'recovery':rule};pack['replacements']={'hacker-elite:tasks.log-undeleter':'recovery'}
         write_json(root/name/'manifest.json',pack)
         source=behavior_script(base, 'tasks.log-undeleter').read_text().replace('slot,60,0','slot,2,0')
         if name=='rule-error':

@@ -79,7 +79,7 @@ def fixtures(root, base):
     }
     for name, body in {**bodies, **ratings}.items():
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         is_rating = name in ratings
         feature = 'rating-change-v1' if is_rating else 'caught-immediate-v2'
         if name != 'feature': manifest['requires'].append(feature)
@@ -89,7 +89,7 @@ def fixtures(root, base):
         declaration['exports'][entry]['function'] = entry
         if name == 'signature': declaration['exports'][entry]['arguments'] = []
         if name == 'schema': declaration['state_schema'] = 1
-        manifest['behaviors'] = {'rule': declaration}; manifest['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        manifest['behaviors'] = {'rule': declaration}; manifest['replacements'] = {'hacker-elite:' + target: 'rule'}
         write_json(folder / 'manifest.json', manifest)
         prefix = 'host.counters(1,2,3);' if name == 'module' else ''
         admission = '' if is_rating else 'admit=function(status)return status==0 end,'

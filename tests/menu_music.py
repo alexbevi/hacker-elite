@@ -41,11 +41,11 @@ def fixtures(root):
     for name in ["feature", "target"]:
         directory = root / ("retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["dependencies"] = {"hacker-elite": "0.1.0"}
         if name == "feature":
             pack["requires"].append("menu-music-v1")
         else:
-            pack["replacements"] = {"org.hackerelite.base:menu.music": "sample.flow"}
+            pack["replacements"] = {"hacker-elite:menu.music": "sample.flow"}
         write_json(directory / "manifest.json", pack)
     return game
 

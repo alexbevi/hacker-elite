@@ -70,10 +70,10 @@ struct PublicServerMenu::State {
         if (!stopped() && !failed) request=destination;
     }
     void present(std::uint32_t now) {
-        Page next{prepare("org.hackerelite.base:public-server.title",RemoteTextStyle::Title,titleBounds),
-                  prepare("org.hackerelite.base:public-server.menu.subtitle",RemoteTextStyle::Subtitle,subtitleBounds),{},loadImages()};
-        const std::array labels{"org.hackerelite.base:public-server.menu.about","org.hackerelite.base:public-server.menu.register"};
-        const std::array tooltips{"org.hackerelite.base:public-server.menu.about-tooltip","org.hackerelite.base:public-server.menu.register-tooltip"};
+        Page next{prepare("hacker-elite:public-server.title",RemoteTextStyle::Title,titleBounds),
+                  prepare("hacker-elite:public-server.menu.subtitle",RemoteTextStyle::Subtitle,subtitleBounds),{},loadImages()};
+        const std::array labels{"hacker-elite:public-server.menu.about","hacker-elite:public-server.menu.register"};
+        const std::array tooltips{"hacker-elite:public-server.menu.about-tooltip","hacker-elite:public-server.menu.register-tooltip"};
         for (int i=0;i<2;++i) {
             const std::uint32_t ms=500*(i+1);
             const auto tooltip=lookup(tooltips[i]).message.text;buttons->validateTooltip(tooltip);
@@ -101,8 +101,8 @@ struct PublicServerMenu::State {
         if(page)for(auto &row:page->rows)row.moving=false;
         if(stopped())return;
         failed=true;error=failure.what();
-        controls->showError(lookup("org.hackerelite.base:ui.action.failed.title"),
-                       lookup("org.hackerelite.base:ui.action.failed.body"),now);
+        controls->showError(lookup("hacker-elite:ui.action.failed.title"),
+                       lookup("hacker-elite:ui.action.failed.body"),now);
     }
 };
 PublicServerMenu::PublicServerMenu(const IcuData &data,const CatalogSet &catalogs,std::string locale,const FontSet &fonts,
@@ -121,9 +121,9 @@ PublicServerMenu::PublicServerMenu(const IcuData &data,const CatalogSet &catalog
     _state->self=_state; _state->controls = _controls.get();
     const std::weak_ptr<State> weak=_state;
     if (!_controls->embedded()) {
-        _state->back=prepareRemoteText(data,fonts,catalogs.lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
+        _state->back=prepareRemoteText(data,fonts,catalogs.lookup(locale,"hacker-elite:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
         auto back=_controls->add("onboarding_return",returnBounds);back->caption=_state->back.text;
-        back->tooltip=catalogs.lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
+        back->tooltip=catalogs.lookup(locale,"hacker-elite:onboarding.return.tooltip").message.text;
         buttons.enableTooltips(data,fonts,locale,768,_state->reference);buttons.validateTooltip(back->tooltip);
         back->on(PointerAction::Up,[weak](Button &){if(auto state=weak.lock();state && !state->stopped())state->returning=true;});
     }

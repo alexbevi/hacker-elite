@@ -96,7 +96,7 @@ struct Fixture {
         }
         mission.links = {mission.target};
         mission.description = {std::string(mailRuleTarget),
-                               "org.hackerelite.base:mail.authored",
+                               "hacker-elite:mail.authored",
                                {{"value", std::string("Trace fixture")}}};
         mission.traceHacker = test.value("self", false) ? "PLAYER" : state.population->people.front().name;
         if (!test.contains("receiver") || !test.at("receiver").is_null())

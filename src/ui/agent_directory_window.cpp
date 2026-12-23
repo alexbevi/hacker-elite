@@ -31,7 +31,7 @@ AgentDirectoryWindow::AgentDirectoryWindow(SDL_Renderer &renderer, const IcuData
         overlay->on(action, {});
 
     const auto message = [&](std::string_view key) {
-        return catalogs.lookup(locale, "org.hackerelite.base:agent-directory.ui." + std::string(key));
+        return catalogs.lookup(locale, "hacker-elite:agent-directory.ui." + std::string(key));
     };
     const auto prepare = [&](const CatalogSelection &value, RemoteTextStyle style, SDL_Rect bounds) {
         return prepareRemoteText(data, fonts, value, style, bounds, !localized && locale == "en");

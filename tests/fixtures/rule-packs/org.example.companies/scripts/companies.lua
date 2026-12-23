@@ -4,7 +4,7 @@ return {initialize=function()
     local names = {"Scripted Research", "Lua Systems"}
     for i, name in ipairs(names) do
         local public, internal = "192.1.1." .. i, "192.2.1." .. i
-        local prefix = "org.hackerelite.base:world."
+        local prefix = "hacker-elite:world."
         host.company(name, "mail@" .. name, public, 2, 3, -4, 5, false)
         host.computer(public, name .. " Public", name, prefix .. "computer.public", prefix .. "company.name",
             10 + i * 10, 10, true, 1, false, 1, -1, 0, 0, true, true)

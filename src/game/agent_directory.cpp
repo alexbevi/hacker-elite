@@ -103,7 +103,7 @@ AgentRankings prepareAgentRankings(const ContentSet &content, const SessionState
     }
     require(playerRank.has_value() && cohort.size() <= 257);
 
-    constexpr auto target = "org.hackerelite.base:world.agent-rankings";
+    constexpr auto target = "hacker-elite:world.agent-rankings";
     const auto selected = content.behavior(target);
     using enum ScriptKind;
     const auto &exports = selected.declaration.exports;
@@ -186,7 +186,7 @@ void GameSession::openAgentDirectory(TaskHandle handle, const ContentSet &conten
     const auto entry = _tasks && _tasks->active() ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<AgentDirectoryTask *>(entry->task.get()) : nullptr;
     if (!task || task->opened) throw std::logic_error("Directory opening requires a new task");
-    constexpr std::string_view target = "org.hackerelite.base:world.agent-directory-launch";
+    constexpr std::string_view target = "hacker-elite:world.agent-directory-launch";
     if (_state->campaignPrograms && _state->worldSchedule && content.providers().contains(target)) {
         const auto selected = content.behavior(target);
         const auto &exports = selected.declaration.exports;

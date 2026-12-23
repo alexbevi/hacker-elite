@@ -252,7 +252,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     SDL_Event down{}; down.type = SDL_EVENT_MOUSE_BUTTON_DOWN; down.button.windowID = id; down.button.button = SDL_BUTTON_LEFT;
     down.button.x = 470; down.button.y = 510; input->event(down);
     text(*input, id, "V"); require(buttons.get("userid_name")->caption == saved + "V" && buttons.get("userid_code")->caption == "A", "Press changed hover-based focus");
-    const auto title = catalogs.lookup("en", "org.hackerelite.base:ui.messagebox.close"); controls.messages.show(title, title, 0);
+    const auto title = catalogs.lookup("en", "hacker-elite:ui.messagebox.close"); controls.messages.show(title, title, 0);
     hover(*input, *renderer, id, 10, 10); key(*input, id, SDLK_ESCAPE);
     require(controls.messages.visible() && buttons.get("userid_name")->caption.empty(), "Message box filtered Escape or dismissed");
     int proceeds = 0; buttons.get("userid_proceed")->on(PointerAction::Up, [&](Button &) { ++proceeds; });
@@ -320,9 +320,9 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     require(proceeds == 3 && buttons.get("userid_code")->caption == storedCode, "Focus loss retained preedit/actions shield");
     editing(*input, id, "A", 99, 0);
     require(controls.messages.visible() && !input->lastError().empty() && buttons.get("userid_code")->caption == storedCode, "Bad IME offsets did not preserve input/show feedback");
-    require(buttons.get("msgbox_title")->caption == catalogs.lookup("en", "org.hackerelite.base:ui.input.rejected.title").message.text, "Rejection title bypassed the catalog");
+    require(buttons.get("msgbox_title")->caption == catalogs.lookup("en", "hacker-elite:ui.input.rejected.title").message.text, "Rejection title bypassed the catalog");
     controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
-    require(controls.messages.text() == catalogs.lookup("en", "org.hackerelite.base:ui.input.rejected.body").message.text, "Rejection body included diagnostics/entered text");
+    require(controls.messages.text() == catalogs.lookup("en", "hacker-elite:ui.input.rejected.body").message.text, "Rejection body included diagnostics/entered text");
     editing(*input, id, ""); controls.messages.close();
     auto expiredPublication = input->prepareReplacements(edits);
     const auto beforeExpiredName = buttons.get("userid_name")->caption;
@@ -344,9 +344,9 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     localizedView.draw(&localized.buttons); localizedInput.draw(100); frame(*renderer);
     key(localizedInput, id, SDLK_TAB);
     require(!localizedInput.replace("userid_name", "\xf0\x9f\x91\xa9"), "Missing input glyph was accepted");
-    require(localized.messages.visible() && localized.buttons.get("msgbox_title")->caption == catalogs.lookup("fr", "org.hackerelite.base:ui.input.rejected.title").message.text, "Localized rejection did not use selected catalog text");
+    require(localized.messages.visible() && localized.buttons.get("msgbox_title")->caption == catalogs.lookup("fr", "hacker-elite:ui.input.rejected.title").message.text, "Localized rejection did not use selected catalog text");
     localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
-    require(localized.messages.text() == catalogs.lookup("fr", "org.hackerelite.base:ui.input.rejected.body").message.text, "Fallback rejection body was not selected");
+    require(localized.messages.text() == catalogs.lookup("fr", "hacker-elite:ui.input.rejected.body").message.text, "Fallback rejection body was not selected");
     MessageBoxView messageView(*renderer, assets.fonts, assets.theme); messageView.draw(localized.messages); frame(*renderer);
     localized.messages.close();
     editing(localizedInput, id, "V", 0, 1); localizedInput.draw(100); frame(*renderer);

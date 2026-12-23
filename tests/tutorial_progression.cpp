@@ -61,7 +61,7 @@ std::string lesson(const TutorialProgression &rule) {
     return rule.snapshot().lesson ? rule.snapshot().lesson->id : std::string{};
 }
 bool at(const TutorialProgression &rule, std::string_view id) {
-    return lesson(rule) == "org.hackerelite.base:tutorial." + std::string(id);
+    return lesson(rule) == "hacker-elite:tutorial." + std::string(id);
 }
 void next(TutorialProgression &rule, TutorialObservation observation = {}) {
     const auto before = rule.snapshot().revision;
@@ -322,7 +322,7 @@ void chapterThree(const ContentSet &content, const fs::path &home, std::string l
     for (unsigned guard = 0; rule.snapshot().lesson && guard < 32; ++guard) {
         ++narrated;
         const auto id = lesson(rule);
-        require(id.starts_with("org.hackerelite.base:tutorial.future."), "Chapter three crossed chapters");
+        require(id.starts_with("hacker-elite:tutorial.future."), "Chapter three crossed chapters");
         require(rule.snapshot().lesson->narrative.message.locale == "en" &&
                     rule.snapshot().lesson->narrative.message.usedFallback == (locale != "en"),
                 "Future narrative lost English selection or missing-locale fallback");
@@ -410,7 +410,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto disk = files(fixture.home);
     const auto world = encodeSessionRecord(*session.state(), content);
     TutorialProgression rule(content, session, "en");
-    require(rule.provider() == "org.hackerelite.base:tutorial.progression" && at(rule, "desktop.welcome"), "Wrong initial selected lesson");
+    require(rule.provider() == "hacker-elite:tutorial.progression" && at(rule, "desktop.welcome"), "Wrong initial selected lesson");
     require(rule.snapshot().lesson->hints == std::vector{TutorialHint::Body}, "Welcome omitted its body hint");
     rule.update(TutorialEvent::Tick);
     require(rule.snapshot().revision == 1, "Unlatched Tick advanced");
@@ -480,15 +480,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         TutorialProgression rule(selected, input.session, "en");
         require(rule.snapshot().lesson->narrativeId == input.session.state()->messages.front().from.key,
                 "Custom provider did not receive the actual first sender reference");
-        input.session.state()->messages.front().from.key = "org.hackerelite.base:session.owner.uplink";
+        input.session.state()->messages.front().from.key = "hacker-elite:session.owner.uplink";
         rule.update(TutorialEvent::Tick);
-        require(rule.snapshot().lesson->narrativeId == "org.hackerelite.base:session.owner.uplink",
+        require(rule.snapshot().lesson->narrativeId == "hacker-elite:session.owner.uplink",
                 "Sender input was cached or classified by C++ instead of passed to the provider");
     }
     for (const bool missing : {false, true}) {
         session.state()->messages = mail;
         if (missing) session.state()->messages.clear();
-        else session.state()->messages.front().from.key = "org.hackerelite.base:session.mail.welcome.subject";
+        else session.state()->messages.front().from.key = "hacker-elite:session.mail.welcome.subject";
         rule.update(TutorialEvent::Recreate);
         reach(rule, "desktop.mail.open");
         require(rule.snapshot().lesson->canContinue && rule.snapshot().lesson->narrativeId.ends_with("mail.none.prompt"), "Missing/other mail branch changed");
@@ -497,7 +497,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(at(rule, missing ? "desktop.missions.queue" : "desktop.mail.welcome"), "Mail entry redirect changed");
     }
     session.state()->messages = mail;
-    session.state()->messages.front().subject.key = "org.hackerelite.base:session.mail.welcome.from";
+    session.state()->messages.front().subject.key = "hacker-elite:session.mail.welcome.from";
     rule.update(TutorialEvent::Recreate);
     reach(rule, "desktop.mail.open");
     require(!rule.snapshot().lesson->canContinue &&
@@ -513,7 +513,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     for (const bool missing : {false, true}) {
         session.state()->missions = missions;
         if (missing) session.state()->missions.clear();
-        else session.state()->missions.front().employer.key = "org.hackerelite.base:session.mail.welcome.from";
+        else session.state()->missions.front().employer.key = "hacker-elite:session.mail.welcome.from";
         rule.update(TutorialEvent::Recreate);
         reach(rule, "desktop.missions.queue");
         next(rule);

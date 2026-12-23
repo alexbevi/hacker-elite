@@ -35,15 +35,15 @@ def fixtures(root, base):
         for key, value in entries.items():
             messages[key] = replace_text(messages[key], value)
         directory = root / ("hardware-" + name)
-        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+        pack, _ = translation_fixture(directory, namespace="hacker-elite", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        pack["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-hardware-v1"), ("target", None)]:
         directory = root / ("hardware-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             pack["requires"].append(feature)
         pack["behaviors"] = {"old.hardware": {
@@ -53,7 +53,7 @@ def fixtures(root, base):
                 "activate": {"function": "activate", "arguments": ["string"], "result": "nil"},
             },
         }}
-        pack["replacements"] = {"org.hackerelite.base:desktop.hardware": "old.hardware"}
+        pack["replacements"] = {"hacker-elite:desktop.hardware": "old.hardware"}
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/hardware.lua").write_text(
             "return {start=function() return nil end, activate=function() return nil end}", encoding="utf-8")

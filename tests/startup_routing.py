@@ -24,13 +24,13 @@ def fixtures(root, base):
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.startup"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             manifest["requires"].append("onboarding-startup-v1")
         manifest["behaviors"] = {"old.startup": {"script": "scripts/flow.lua", "state_schema": None,
             "exports": {"choose": {"function": "choose", "arguments": ["integer", "integer"], "result": "boolean"},
                         "after": {"function": "after", "arguments": ["string"], "result": "boolean"}}}}
-        manifest["replacements"] = {"org.hackerelite.base:onboarding.startup": "old.startup"}
+        manifest["replacements"] = {"hacker-elite:onboarding.startup": "old.startup"}
         (pack / "scripts/flow.lua").write_text("return {choose=function() return true end,after=function() return false end}", encoding="utf-8")
         write_json(pack / "manifest.json", manifest)
 

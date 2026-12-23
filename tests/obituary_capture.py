@@ -30,7 +30,7 @@ return nil end}'''
         }.items():
             folder = root/name
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'] += ['player-financial-v1','obituary-v1']
             manifest['behaviors'] = {}
             manifest['replacements'] = {}
@@ -39,7 +39,7 @@ return nil end}'''
                 declaration = copy.deepcopy(model['behaviors'][target])
                 declaration['script'] = 'scripts/'+entry+'.lua'
                 manifest['behaviors'][entry] = declaration
-                manifest['replacements']['org.hackerelite.base:'+target] = entry
+                manifest['replacements']['hacker-elite:'+target] = entry
                 (folder/declaration['script']).write_text(source)
             write_json(folder/'manifest.json',manifest)
         result = subprocess.run([str(binary),str(data),str(base),str(root)],capture_output=True,text=True,timeout=90)

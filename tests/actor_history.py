@@ -38,7 +38,7 @@ return nil'''),
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['id'] = 'org.example.actor-history'
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['behaviors'] = {}
         manifest['replacements'] = {}
         if name not in ('legacy', 'policy-feature'):
@@ -56,7 +56,7 @@ return nil'''),
             if name == 'policy-signature' and key == 'ratings':
                 declaration['exports']['preserve_history']['arguments'] = ['string']
             manifest['behaviors'][key] = declaration
-            manifest['replacements'][f'org.hackerelite.base:{target}'] = key
+            manifest['replacements'][f'hacker-elite:{target}'] = key
             policy = 'return true' if name == 'keep' else 'return false'
             if name in failures and key == 'ratings':
                 policy = failures[name]
@@ -91,5 +91,5 @@ if __name__ == '__main__':
         ready = [line for line in trace.splitlines() if 'VM ready ' in line]
         assert len(ready) == 3, ready
         for target in ('world.actor-ratings', 'world.actor-connections', 'world.incoming-mail'):
-            assert sum(f'behavior=org.hackerelite.base:{target} ' in line for line in ready) == 1, ready
+            assert sum(f'behavior=hacker-elite:{target} ' in line for line in ready) == 1, ready
         print(result.stdout, end='')

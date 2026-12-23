@@ -198,7 +198,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
         const AccessLog receipt{s.state()->date-120,Test::companyInternal,"evidence-private-marker",7,1,
             {std::string(Test::companyInternal)+" 50","500",std::nullopt}};
         const SessionAccountLog catalog{s.state()->date-60,"unknown","Agent",1,0,
-            {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}};
+            {"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.subject",{}}};
         s.state()->account.logs={}; s.state()->account.logs.appendRaw(receipt); s.state()->account.logs.append(catalog);
         s.state()->account.logs.appendRaw({s.state()->date-30,"192.0.2.8","Agent",1,0,{"payload-private-marker",{}, {}}});
         const auto task=f.launch(float(version)); auto view=std::make_shared<View>(); s.attachLogDeleter(task,view);
@@ -234,7 +234,7 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool log
     {
         scenario="current-custom"; const auto selected=ContentSet::load({base,root/"no-offers",root/scenario},&icu);
         const SessionAccountLog catalog{123,"unknown","Agent",1,0,
-            {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}};
+            {"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.subject",{}}};
         SessionAccountLogBank logs; logs.appendRaw({234,"192.0.2.1","Agent",7,1,{"raw",{}, {}}});
         logs.append(catalog); logs.appendRaw({345,"192.0.2.2","Agent",6,0,{"other",{}, {}}}); logs.append(catalog);
         const auto before=logs;

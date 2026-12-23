@@ -9,7 +9,7 @@ Jump to the [ordinary host API](#ordinary-generation-context), [starter jobs](#o
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v25,
+Selected `hacker-elite:missions.generate` uses mission-generation-v25,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
@@ -402,7 +402,7 @@ Type-20 fines use separate rules. See [fine assignment, payment and expiry](fine
 
 ## Opening starter missions
 
-`org.hackerelite.base:missions.starter` declares `starter-missions-v1`,
+`hacker-elite:missions.starter` declares `starter-missions-v1`,
 stateless `starter(date: integer, deletion: boolean) -> nil`, and uses the
 same checked generation hosts and single-file builders as ordinary offers.
 The default draws an [employer](#employer-and-fallback-owner-draws), then a running, targetable low-security
@@ -466,7 +466,7 @@ available computer order. [Native evidence](../evidence/ordinary-missions.md#sin
 
 ### ALL theft generation candidates
 
-`org.hackerelite.base:missions.all-theft-generation` requires
+`hacker-elite:missions.all-theft-generation` requires
 all-theft-generation-v1, behaviors-v1, API 1/Lua 5.5 and null state_schema. Its
 sole export is `create(date: integer, initial: boolean, connected: string) -> nil`.
 It shares mission_generation.lua's numeric and password helpers with the other
@@ -637,7 +637,7 @@ synthetic macOS fixtures. [Native mapping](../evidence/all-file-theft.md#live-ge
 
 ### ALL deletion generation candidates
 
-`org.hackerelite.base:missions.all-deletion-generation` requires
+`hacker-elite:missions.all-deletion-generation` requires
 all-deletion-generation-v1, behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its sole export is `create(date: integer, initial: boolean, connected: string) -> nil`.
 The default uses the same limits and numeric helpers as ALL theft. C++

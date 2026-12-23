@@ -5,7 +5,7 @@
 #include <utility>
 
 namespace HackerElite {
-inline constexpr std::string_view computerDestructionNewsTarget = "org.hackerelite.base:world.computer-destruction-news";
+inline constexpr std::string_view computerDestructionNewsTarget = "hacker-elite:world.computer-destruction-news";
 class ComputerDestructionNewsError : public ScriptError {
   public:
     ComputerDestructionNewsError(ScriptFailure reason, std::string phase, std::string provider)

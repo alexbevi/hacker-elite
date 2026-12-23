@@ -17,7 +17,7 @@ def fixtures(root, base):
     folder = root / 'opening-policy'
     manifest = gameplay_pack(folder)
     manifest['id'] = 'org.example.initialized-opening'
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].extend(['company-administrators-v2', 'company-admin-replacement-v1', 'mission-generation-v15'])
     manifest['behaviors'], manifest['replacements'] = {}, {}
     # The initialized-computer fixture supplies credentials without an ordinary mission world.
@@ -39,7 +39,7 @@ return nil end}"""),
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/' + name + '.lua'
         manifest['behaviors'][name] = declaration
-        manifest['replacements']['org.hackerelite.base:' + target] = name
+        manifest['replacements']['hacker-elite:' + target] = name
         (folder / declaration['script']).write_text(source)
     write_json(folder / 'manifest.json', manifest)
     default = behavior_script(base, "world.initialized-computers").read_text()
@@ -107,7 +107,7 @@ return {initialize=f}"""
             source = source.replace("return {", "return {password_challenges=function(n)return nil end,", 1)
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         if name != "feature": manifest["requires"].append("initialized-computers-v3")
         if name != "revelation-no-feature": manifest["requires"].append("computer-revelation-v1")
         declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
@@ -116,7 +116,7 @@ return {initialize=f}"""
         if name == "cypher-signature": declaration["exports"]["administration_cypher"]["arguments"] = ["boolean"]
         if name == "schema": declaration["state_schema"] = 1
         manifest["behaviors"] = {"initialized": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers": "initialized"}
+        manifest["replacements"] = {"hacker-elite:world.initialized-computers": "initialized"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
     vectors = []

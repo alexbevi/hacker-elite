@@ -37,19 +37,19 @@ def variants(root, base):
     for name, entries in values.items():
         manifest, _ = translation_fixture(
             root / name,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         if name == "bad-fine-row":
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "rule-error"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("software-market-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
     )
@@ -57,7 +57,7 @@ def variants(root, base):
     del behavior["exports"]["purchase"]["optional"]
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"market": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+    manifest["replacements"] = {"hacker-elite:software.market": "market"}
     write_json(folder / "manifest.json", manifest)
     source = behavior_script(base, "software.market").read_text()
     source = (
@@ -73,13 +73,13 @@ def variants(root, base):
         manifest["requires"].extend(["behaviors-v1", "software-market-v1"])
         manifest["requires"] = list(dict.fromkeys(manifest["requires"]))
         manifest["script_api"], manifest["lua"] = 1, "5.5"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"])
         del behavior["exports"]["quote"]
         del behavior["exports"]["purchase"]["optional"]
         behavior["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"market": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+        manifest["replacements"] = {"hacker-elite:software.market": "market"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts").mkdir(exist_ok=True)
         (folder / "scripts/flow.lua").write_text(behavior_script(base, "software.market").read_text()
@@ -88,11 +88,11 @@ def variants(root, base):
     folder = root / "bypass-custom"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("security-bypass-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = json.loads((base / "manifest.json").read_text())["behaviors"]["tasks.security-bypass"]
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"bypass": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:tasks.security-bypass": "bypass"}
+    manifest["replacements"] = {"hacker-elite:tasks.security-bypass": "bypass"}
     write_json(folder / "manifest.json", manifest)
     (folder / behavior["script"]).write_text(
         "return {target=function(kind, device) if kind == device then return 1 end return 0 end}"
@@ -101,11 +101,11 @@ def variants(root, base):
     folder = root / "discount"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("software-market-price-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = json.loads((base / "manifest.json").read_text())["behaviors"]["software.market-price"]
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"price": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:software.market-price": "price"}
+    manifest["replacements"] = {"hacker-elite:software.market-price": "price"}
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text("""
 return {price = function(id, version, listed)

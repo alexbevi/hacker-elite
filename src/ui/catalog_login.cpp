@@ -25,8 +25,8 @@ CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std:
     _referenceEnglish = !forceLocalized && locale == "en";
     for (const auto key : keys) {
         auto selected = key == std::string_view("login.help.body") && help ? *help
-            : catalogs.lookup(locale, std::string("org.hackerelite.base:") + std::string(key));
-        _referenceEnglish = _referenceEnglish && selected.provider == "org.hackerelite.base" && selected.message.locale == "en"
+            : catalogs.lookup(locale, std::string("hacker-elite:") + std::string(key));
+        _referenceEnglish = _referenceEnglish && selected.provider == "hacker-elite" && selected.message.locale == "en"
             && std::all_of(selected.message.text.begin(), selected.message.text.end(), [](unsigned char c) { return c < 128; });
         messages.push_back(std::move(selected));
     }

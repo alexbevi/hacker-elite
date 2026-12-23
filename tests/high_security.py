@@ -125,7 +125,7 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
             manifest["requires"].append("high-security-v2" if name=='legacy-feature' else "high-security-v3")
         if name == "no-gameplay":
             manifest["requires"].remove("behaviors-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["world.high-security"])
         declaration["script"] = "scripts/flow.lua"
         if name == "schema":
@@ -139,7 +139,7 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
         if name == "host-budget":
             declaration["limits"]["host_calls"] = 8
         manifest["behaviors"] = {"high-security": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.high-security": "high-security"}
+        manifest["replacements"] = {"hacker-elite:world.high-security": "high-security"}
         write_json(folder / "manifest.json", manifest)
         if name == "fresh":
             source=source.replace('return {','return {satisfied=function(k,s)calls=calls+1;return calls==1 end,',1)

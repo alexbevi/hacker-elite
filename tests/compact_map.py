@@ -34,8 +34,8 @@ def fixtures(root, base):
         manifest.update({
             "id": "org.example.map-text", "requires": ["catalogs-v1", "translations-v1"],
             "default_locale": None, "catalogs": {},
-            "dependencies": {"org.hackerelite.base": "0.1.0"},
-            "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
+            "dependencies": {"hacker-elite": "0.1.0"},
+            "translations": [{"namespace": "hacker-elite", "locale": locale,
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
         })
@@ -47,7 +47,7 @@ def fixtures(root, base):
     for name, feature in [("feature", True), ("target", False)]:
         target = root / ("map-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             manifest["requires"].append("desktop-compact-map-v1")
         manifest["behaviors"] = {"old.map": {
@@ -57,7 +57,7 @@ def fixtures(root, base):
                 "activate": {"function": "activate", "arguments": ["string", "boolean"], "result": "nil"},
             },
         }}
-        manifest["replacements"] = {"org.hackerelite.base:desktop.compact-map": "old.map"}
+        manifest["replacements"] = {"hacker-elite:desktop.compact-map": "old.map"}
         write_json(target / "manifest.json", manifest)
         (target / "scripts/flow.lua").write_text(
             "return {advance=function(elapsed) return elapsed>100 end, activate=function() return nil end}",

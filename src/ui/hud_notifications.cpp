@@ -90,8 +90,8 @@ struct HudNotifications::State {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
     std::string tooltip(const HudNotificationState &model, NotificationIdentity entry) const {
@@ -99,7 +99,7 @@ struct HudNotifications::State {
         if (entry.kind == NotificationKind::Message) {
             const auto &message = model.messages.at(entry.index);
             result = content->catalogs()
-                         .format(locale, "org.hackerelite.base:hud.notification.message.hover",
+                         .format(locale, "hacker-elite:hud.notification.message.hover",
                                  {{"subject", formatSessionText(*content, locale, message.subject)},
                                   {"sender", formatSessionText(*content, locale, message.from)}})
                          .message.text;
@@ -190,8 +190,8 @@ struct HudNotifications::State {
                     (void)tooltip(model, entry);
                     tip = content->catalogs()
                               .lookup(locale, kind == NotificationKind::Message
-                                                  ? "org.hackerelite.base:hud.notification.message.tooltip"
-                                                  : "org.hackerelite.base:hud.notification.mission.tooltip")
+                                                  ? "hacker-elite:hud.notification.message.tooltip"
+                                                  : "hacker-elite:hud.notification.mission.tooltip")
                               .message.text;
                     buttons->validateTooltip(tip);
                     row.motion = movement(222, target, 1000, time);

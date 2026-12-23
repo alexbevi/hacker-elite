@@ -67,7 +67,7 @@ def run(probe, data, pack, evidence, native_binary=None):
                 str(data),
                 str(arguments),
                 locale,
-                "org.hackerelite.base:" + key,
+                "hacker-elite:" + key,
                 str(relocated),
             ]
             result = subprocess.run(

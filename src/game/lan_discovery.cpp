@@ -22,9 +22,9 @@ class GameSession::LanDiscoveryTask final : public Task {
 public:
     LanDiscoveryTask(GameSession &session, const ContentSet &content, float version, LanDiscoveryKind kind)
         : _session(session), _content(content), _registry(session._tasks), _revision(session._revision), _version(version),
-          _behavior(kind == LanDiscoveryKind::Force ? "org.hackerelite.base:tasks.lan-force" :
-                    kind == LanDiscoveryKind::Spoof ? "org.hackerelite.base:tasks.lan-spoof" :
-                    kind == LanDiscoveryKind::Probe ? "org.hackerelite.base:tasks.lan-probe" : "org.hackerelite.base:tasks.lan-scan"),
+          _behavior(kind == LanDiscoveryKind::Force ? "hacker-elite:tasks.lan-force" :
+                    kind == LanDiscoveryKind::Spoof ? "hacker-elite:tasks.lan-spoof" :
+                    kind == LanDiscoveryKind::Probe ? "hacker-elite:tasks.lan-probe" : "hacker-elite:tasks.lan-scan"),
           _probe(kind == LanDiscoveryKind::Probe), _spoof(kind == LanDiscoveryKind::Spoof), _force(kind == LanDiscoveryKind::Force) {
         const auto selected = content.behavior(_behavior);
         const auto &exports = selected.declaration.exports;

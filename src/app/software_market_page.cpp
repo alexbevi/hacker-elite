@@ -15,7 +15,7 @@ namespace HackerElite {
 namespace {
 constexpr int rowCount = (768 - 245) / 20;
 constexpr SDL_Rect detailsBounds{20, 570, 565, 110};
-constexpr std::string_view prefix = "org.hackerelite.base:software.market.ui.";
+constexpr std::string_view prefix = "hacker-elite:software.market.ui.";
 constexpr std::array actionIds{"swsales_accept", "swsales_nextver", "swsales_prevver", "swsales_exit"};
 void check(bool value) {
     if (!value) throw std::runtime_error(SDL_GetError());
@@ -98,7 +98,7 @@ struct SoftwareMarketPage::State {
     Cell text(CatalogSelection value, SDL_Rect bounds, bool paragraph = false, bool centered = false) const {
         Cell cell{std::move(value), bounds, {}, {}, centered, paragraph};
         const bool legacy = !shared->localized && shared->locale == "en" &&
-                            cell.caption.provider == "org.hackerelite.base" && cell.caption.message.locale == "en" &&
+                            cell.caption.provider == "hacker-elite" && cell.caption.message.locale == "en" &&
                             std::ranges::all_of(cell.caption.message.text, [](unsigned char c) { return c < 128; });
         const auto &fonts = shared->assets->fonts;
         if (legacy) {
@@ -363,7 +363,7 @@ SoftwareMarketPage::SoftwareMarketPage(SDL_Renderer &renderer, const CatalogLogi
     constexpr std::array ys{570, 590, 610, 665};
     for (unsigned i = 0; i < keys.size(); ++i) {
         const auto label = s.catalog(std::string(keys[i]) + ".label");
-        const bool reference = !shared.localized && shared.locale == "en" && label.provider == "org.hackerelite.base" &&
+        const bool reference = !shared.localized && shared.locale == "en" && label.provider == "hacker-elite" &&
                                label.message.locale == "en" &&
                                std::ranges::all_of(label.message.text, [](unsigned char c) { return c < 128; });
         const SDL_Rect bounds{588, ys[i], reference ? 72 : 124, 15};

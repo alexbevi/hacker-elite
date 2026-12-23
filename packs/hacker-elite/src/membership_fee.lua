@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local month = 30 * 24 * 60 * 60
-local text = "org.hackerelite.base:membership-fee."
+local text = "hacker-elite:membership-fee."
 
 local function next_deadline(date, initial)
     if initial then return date - date % month + month + 3661 end

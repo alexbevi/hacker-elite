@@ -140,7 +140,7 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.messages[settled.messages.size() + 2].body.arguments == MessageArguments{
                     {"coverage_kind", std::string("partial")}, {"coverage", std::int64_t(61)},
                     {"reader", std::string("alternate")}, {"payment", std::int64_t(71)}} &&
-                resumed.messages[settled.messages.size() + 3].subject.key == "org.hackerelite.base:mail.uplink.subject",
+                resumed.messages[settled.messages.size() + 3].subject.key == "hacker-elite:mail.uplink.subject",
             "The selected campaign credit, scores or objective were discarded on ordinary mail fallthrough");
     const auto completed = resumed;
     send("Hold this request");
@@ -378,7 +378,7 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
         require(after.messages.size() > before.messages.size() &&
                     std::ranges::count_if(std::span(after.messages).subspan(before.messages.size()), [&](const auto &message) {
                         return message.sender == "Arunmor" &&
-                            message.subject.key == "org.hackerelite.base:plot.revelation-submission.subject" &&
+                            message.subject.key == "hacker-elite:plot.revelation-submission.subject" &&
                             message.body.key == body;
                     }) == 1, "Arunmor did not send the expected submission notice");
     };
@@ -388,7 +388,7 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
                     after.mail->uplinkScore == before.mail->uplinkScore + 10 &&
                     after.mail->neuromancerScore == before.mail->neuromancerScore + 10,
                 "Arunmor did not buy a newer program at its exact binary32 version");
-        checkNotice(before, after, "org.hackerelite.base:plot.revelation-submission.purchased");
+        checkNotice(before, after, "hacker-elite:plot.revelation-submission.purchased");
     };
     const auto paid = deliver(input, newer);
     checkPurchase(input, paid);
@@ -419,7 +419,7 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
 
     const auto secondDispatch = mail.prepare(reopen(firstDispatch.state));
     noPurchase(firstDispatch.state, secondDispatch.state);
-    checkNotice(firstDispatch.state, secondDispatch.state, "org.hackerelite.base:plot.revelation-submission.already-known");
+    checkNotice(firstDispatch.state, secondDispatch.state, "hacker-elite:plot.revelation-submission.already-known");
     require(secondDispatch.state.mail->pending.empty() && secondDispatch.state.worldSchedule == input.worldSchedule,
             "The refusal left a queued submission or changed the campaign schedule");
 
@@ -428,13 +428,13 @@ void arunmorRevelationSubmissions(const ContentSet &content, SessionState input)
     for (const auto &program : {newer, older}) {
         const auto declined = deliver(paid, program);
         noPurchase(paid, declined);
-        checkNotice(paid, declined, "org.hackerelite.base:plot.revelation-submission.already-known");
+        checkNotice(paid, declined, "hacker-elite:plot.revelation-submission.already-known");
     }
     auto allied = input;
     allied.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
     const auto declined = deliver(allied, newer);
     noPurchase(allied, declined);
-    checkNotice(allied, declined, "org.hackerelite.base:plot.revelation-submission.already-known");
+    checkNotice(allied, declined, "hacker-elite:plot.revelation-submission.already-known");
 
     auto wrongType = newer;
     wrongType.type = 1;
@@ -508,13 +508,13 @@ void arunmorPurchaseWithOrdinaryClaim(const ContentSet &content, SessionState in
             require(after.account.balance == before.account.balance + 15000 + mission.payment,
                     "The Act 2 purchase or ordinary claim paid the wrong amount");
             const auto subject = [](const SessionMessage &message) -> const std::string & { return message.subject.key; };
-            const auto purchase = std::ranges::find(replies, "org.hackerelite.base:plot.maiden-flight.arunmor-accepted", subject);
-            const auto ordinary = std::ranges::find(replies, "org.hackerelite.base:mail.completed.subject", subject);
+            const auto purchase = std::ranges::find(replies, "hacker-elite:plot.maiden-flight.arunmor-accepted", subject);
+            const auto ordinary = std::ranges::find(replies, "hacker-elite:mail.completed.subject", subject);
             require(ordinary != replies.end() && purchase < ordinary,
                     "The Act 2 acknowledgement must precede the ordinary reply");
         } else {
-            const auto notice = purchased ? "org.hackerelite.base:plot.revelation-submission.purchased"
-                                          : "org.hackerelite.base:plot.revelation-submission.already-known";
+            const auto notice = purchased ? "hacker-elite:plot.revelation-submission.purchased"
+                                          : "hacker-elite:plot.revelation-submission.already-known";
             require(result.completed == 0 && after.missions == before.missions &&
                         after.account.balance == before.account.balance + (purchased ? 25000 : 0) &&
                         after.mail->uplinkScore == before.mail->uplinkScore + (purchased ? 10 : 0) &&
@@ -604,7 +604,7 @@ void unassignedArcReplyAfterReload(const ContentSet &content, SessionState world
                 after.worldSchedule == schedule && after.randomSeed == random.state(),
             "Valid proof failed to advance the campaign without an assignment");
     require(after.messages.size() == world.messages.size() + 1 && after.messages.back().sender == contact &&
-                after.messages.back().subject.key == "org.hackerelite.base:plot.maiden-flight.arc-accepted" &&
+                after.messages.back().subject.key == "hacker-elite:plot.maiden-flight.arc-accepted" &&
                 after.mail->pending == std::vector{world.mail->pending.back()},
             "The accepted ARC reply lost its acknowledgement or the later queued report");
     (void)reopen(verifySilentHead(reopen(after)));
@@ -634,7 +634,7 @@ void actFourClaimOrder(const ContentSet &content, SessionState input, const fs::
         for (const auto *key : resolved)
             world.campaignState.set(baseCampaignOwner, key, 1);
         const auto description = [&](std::size_t index) {
-            return content.catalogs().lookup("en", std::string("org.hackerelite.base:plot.") +
+            return content.catalogs().lookup("en", std::string("hacker-elite:plot.") +
                 assignments[index] + ".assignment").message.text;
         };
         auto last = description(2);
@@ -712,7 +712,7 @@ void actFourClaimOrder(const ContentSet &content, SessionState input, const fs::
         }
         const auto delivered = mail.prepare(saved);
         require(delivered.state.mail->pending.empty() && delivered.state.messages.size() == saved.messages.size() + 1 &&
-                    delivered.state.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                    delivered.state.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable",
                 "The lower-priority claim alone did not reach its missing-site outcome");
         auto expected = saved;
         expected.mail->pending.clear();
@@ -762,7 +762,7 @@ void namedCampaignDelivery(const ContentSet &content, SessionState input) {
     for (const auto &test : cases) {
         auto world = input;
         const auto contact = std::string("internal@") + test.company + ".net";
-        const auto key = std::string("org.hackerelite.base:plot.") + test.key;
+        const auto key = std::string("hacker-elite:plot.") + test.key;
         world.companyWorld->companies.front().mailbox = contact;
         world.campaignState.set(baseCampaignOwner, campaignFactionKey, test.faction);
 
@@ -789,7 +789,7 @@ void namedCampaignDelivery(const ContentSet &content, SessionState input) {
         mission.difficulty = 10;
         mission.payment = test.payment;
         mission.employer = world.missions.front().employer;
-        mission.description = {"org.hackerelite.base:world.plot-reply", key + ".assignment", {}};
+        mission.description = {"hacker-elite:world.plot-reply", key + ".assignment", {}};
         mission.details = world.missions.front().details;
         mission.contact = contact;
         mission.details.arguments["contact"] = contact;
@@ -856,7 +856,7 @@ void leaderReplyAfterReload(const ContentSet &content, SessionState input) {
     mission.difficulty = 10;
     mission.payment = 30000;
     mission.employer = retained.front().employer;
-    mission.description = {"org.hackerelite.base:world.plot-reply", "org.hackerelite.base:plot.leader.assignment", {}};
+    mission.description = {"hacker-elite:world.plot-reply", "hacker-elite:plot.leader.assignment", {}};
     mission.details = retained.front().details;
     mission.contact = contact;
     mission.details.arguments["contact"] = mission.contact;
@@ -901,8 +901,8 @@ void leaderReplyAfterReload(const ContentSet &content, SessionState input) {
     require(state.findComputer(address) && *state.findComputer(address) == site(input),
             "Leader settlement changed the offline target");
     require(state.messages.size() == input.messages.size() + 2 &&
-                state.messages[input.messages.size()].subject.key == "org.hackerelite.base:mail.uplink.subject" &&
-                state.messages.back().subject.key == "org.hackerelite.base:plot.leader.confirmed" &&
+                state.messages[input.messages.size()].subject.key == "hacker-elite:mail.uplink.subject" &&
+                state.messages.back().subject.key == "hacker-elite:plot.leader.confirmed" &&
                 state.mail->pending.size() == 1 && state.mail->pending.front() == input.mail->pending.back(),
             "Leader settlement lost the notice order or the next queued claim");
     auto expected = reopen(state);
@@ -1669,7 +1669,7 @@ void recipientPreorder(const ContentSet &content, SessionState state) {
     const auto ordered = mail.prepare(state);
     std::vector<std::string> senders;
     for (const auto &message : ordered.state.messages)
-        if (message.subject.key == "org.hackerelite.base:mail.completed.subject") senders.push_back(message.sender);
+        if (message.subject.key == "hacker-elite:mail.completed.subject") senders.push_back(message.sender);
     require(ordered.completed == expected.size() && ordered.state.mail->pending.empty() && ordered.state.missions.empty() &&
                 std::ranges::equal(senders, expected),
             "Recipient updates did not settle in person-name tree order");

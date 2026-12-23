@@ -9,7 +9,7 @@ Fines and investigation offers are issued through captured game events. See
 
 ### Selected fine generation
 
-org.hackerelite.base:missions.fine requires fine-mission-v2 and behaviors-v1,
+hacker-elite:missions.fine requires fine-mission-v2 and behaviors-v1,
 API 1/Lua 5.5 and null state_schema. It exports exactly
 generate(amount: integer, due: integer, raw_payer: string) -> nil.
 [generateFine](../../src/game/fine_generation.h) takes a validated session and a
@@ -67,15 +67,15 @@ Amount/deadline/offence decisions remain with the caller. Custom providers may
 choose different captured destinations, payer, financial values, text and RNG
 ordering within host bounds; these are authored differences from the default.
 
-English keys are org.hackerelite.base:missions.fine.description and
-org.hackerelite.base:missions.fine.details. Existing
-org.hackerelite.base:world.company.name owns employer display. No successful tracing record is emitted
+English keys are hacker-elite:missions.fine.description and
+hacker-elite:missions.fine.details. Existing
+hacker-elite:world.company.name owns employer display. No successful tracing record is emitted
 for this private work. [Native mapping](../evidence/fines.md#selected-fine-generation),
 [default/custom and saved-value checks](../../tests/fine_generation.py).
 
 ### Selected Player fine assignment
 
-org.hackerelite.base:missions.fine-assignment requires fine-assignment-v1 and
+hacker-elite:missions.fine-assignment requires fine-assignment-v1 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its sole export is
 assign(payment, status: integer) -> nil. The independently selected missions.fine
 factory retains its fine-mission-v2 contract.
@@ -141,7 +141,7 @@ do not prove native parity.
 
 ### Selected fine payment query
 
-`org.hackerelite.base:missions.fine-payment` requires `fine-payment-v1` and
+`hacker-elite:missions.fine-payment` requires `fine-payment-v1` and
 `behaviors-v1`, API 1/Lua 5.5 and null `state_schema`. Its sole export is
 `evaluate(payer: string, amount: integer) -> string`, returning exactly `paid`,
 `unpaid` or `unsupported`. Each call uses a fresh selected activation, without
@@ -194,7 +194,7 @@ processes due checks. The payment query does not admit an assignment.
 
 ### Unpaid-fine legal requests
 
-`org.hackerelite.base:missions.fine-failure` requires `fine-failure-v1` and
+`hacker-elite:missions.fine-failure` requires `fine-failure-v1` and
 `behaviors-v1`, API 1/Lua 5.5 and null `state_schema`. Its sole export is
 `schedule(now: integer, amount: integer, player: boolean) -> nil`.
 [`prepareUnpaidFine`](../../src/game/fine_failure.h) captures the current session
@@ -224,7 +224,7 @@ The default requests a warning at processing time +178 minutes, then a terminal
 at +180 minutes. Player uses seizure and `missions.fine-failure.player.reason`.
 Other actors use arrest and `missions.fine-failure.person.reason`, with jail years
 equal to amount / 1000 truncated toward zero. These catalog IDs have prefix
-`org.hackerelite.base:`. The fine's old deadline does not supply these request dates.
+`hacker-elite:`. The fine's old deadline does not supply these request dates.
 NPC arrest retains a null computer address. This path queries no receipts and
 sends no generic failure mail or rating change.
 
@@ -245,7 +245,7 @@ the same child with distinct rating/mail effects. Live fine admission remains un
 
 ### Selected fine expiry
 
-`org.hackerelite.base:missions.fine-expiry` requires `fine-expiry-v2` and
+`hacker-elite:missions.fine-expiry` requires `fine-expiry-v2` and
 `behaviors-v1`, API 1/Lua 5.5 and null `state_schema`. It exports
 `check(now: integer) -> nil`,
 `next_deadline(previous: integer, initial: boolean) -> integer` and
@@ -538,7 +538,7 @@ publication, stale/error rollback and fresh-process continuation.
 On a caught LAN pursuit the world first selects an eligible investigator using
 the shared [NPC selection rule](npc.md#checked-npc-uptake). It can create an
 agent when the eligible cohort is empty. The selected
-`org.hackerelite.base:missions.lan-investigation` behavior requires
+`hacker-elite:missions.lan-investigation` behavior requires
 `lan-pursuit-v1` and exports
 `lan_caught(date: integer, target: integer, hacker: string) -> string`.
 The target is the one-based canonical computer index and the hacker is PLAYER.

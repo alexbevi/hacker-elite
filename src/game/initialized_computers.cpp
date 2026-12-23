@@ -274,7 +274,7 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             hosts.push_back({"service_location", {Integer, Integer, String, String, String}, Nil,
                 [&, coordinate, addLocation](auto args) -> ScriptValue {
                     active();
-                    constexpr auto session = "org.hackerelite.base:session.initialize";
+                    constexpr auto session = "hacker-elite:session.initialize";
                     addLocation(coordinate(args), string(args[2]), {session, string(args[3]), {}},
                                 {session, string(args[4]), {}}, true);
                     return {};
@@ -389,7 +389,7 @@ SessionState prepareOpeningRegistration(const ContentSet &content, const Session
     require(state.initializedWorld && state.companyWorld && state.financial && state.population &&
             state.socialSecurity && state.criminal && state.pendingPlayerBank->seed,
             "Opening registration requires prepared services, records and banks");
-    constexpr std::string_view target = "org.hackerelite.base:session.registration";
+    constexpr std::string_view target = "hacker-elite:session.registration";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto entry = exports.find("register");
@@ -616,7 +616,7 @@ void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, 
     if (!candidate.initializedWorld || !candidate.companyWorld ||
         candidate.initializedWorld->roles.contains(InitializedComputerRole::StockMarket)) return;
     using enum ScriptKind;
-    constexpr auto target = "org.hackerelite.base:world.stock-market";
+    constexpr auto target = "hacker-elite:world.stock-market";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto recover = exports.find("recover");
@@ -638,7 +638,7 @@ void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate,
         std::ranges::all_of(fixedNoticeRoles, [&](auto role) { return candidate.initializedWorld->roles.contains(role); }))
         return;
     using enum ScriptKind;
-    constexpr auto target = "org.hackerelite.base:world.fixed-notices";
+    constexpr auto target = "hacker-elite:world.fixed-notices";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto recover = exports.find("recover");
@@ -685,7 +685,7 @@ void recoverIntroversionRole(const ContentSet &content, SessionState &candidate,
             ? computer : nullptr;
     };
     using enum ScriptKind;
-    constexpr auto target = "org.hackerelite.base:world.introversion";
+    constexpr auto target = "hacker-elite:world.introversion";
     const auto selected = content.behavior(target);
     const auto recover = selected.declaration.exports.find("recover");
     require(!selected.declaration.stateSchema && recover != selected.declaration.exports.end() &&
@@ -710,7 +710,7 @@ void recoverProtovisionRole(const ContentSet &content, SessionState &candidate, 
     constexpr auto role = InitializedComputerRole::Protovision;
     if (!candidate.initializedWorld || !candidate.companyWorld || candidate.initializedWorld->roles.contains(role)) return;
     using enum ScriptKind;
-    constexpr auto target = "org.hackerelite.base:world.protovision";
+    constexpr auto target = "hacker-elite:world.protovision";
     const auto selected = content.behavior(target);
     const auto recover = selected.declaration.exports.find("recover");
     require(!selected.declaration.stateSchema && recover != selected.declaration.exports.end() &&

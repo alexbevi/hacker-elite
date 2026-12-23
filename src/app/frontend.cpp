@@ -172,8 +172,8 @@ void Frontend::enterOptions(std::uint32_t now) {
     } catch (const std::exception &error) {
         HE_DEBUG(1, Debug::Component::Ui, "Options could not open: %s", error.what());
         _login->controls.messages.showError(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:options.open-failed"), now);
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:options.open-failed"), now);
     }
 }
 Frontend::LoginFontChange Frontend::prepareLoginFonts(unsigned preset, std::uint32_t now) {
@@ -231,9 +231,9 @@ void Frontend::consumeOptions(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Options could not apply: %s", error.what());
         auto &messages = saved ? _login->controls.messages : _options->messages;
         messages.showError(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, saved ? "org.hackerelite.base:options.audio-failed" :
-                "org.hackerelite.base:options.apply-failed"), now);
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, saved ? "hacker-elite:options.audio-failed" :
+                "hacker-elite:options.apply-failed"), now);
     }
 }
 void Frontend::persistPreference(StartupTransition transition) {
@@ -270,8 +270,8 @@ void Frontend::servicePreferences(std::uint32_t now) {
             return;
         if (_startupNotice) {
             activeMessages().showYesNo(
-                _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-                _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:preferences.startup.failed"),
+                _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:preferences.startup.failed"),
                 now,
                 [this] {
                     activeMessages().close();
@@ -284,8 +284,8 @@ void Frontend::servicePreferences(std::uint32_t now) {
         if (!_preferenceNotice)
             return;
         activeMessages().showYesNo(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:preferences.update.failed"), now,
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:preferences.update.failed"), now,
             [this] {
                 activeMessages().close();
                 _retryPreference = true;
@@ -327,8 +327,8 @@ void Frontend::enterLoading(std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Initial loading could not initialize\n");
-        _login->controls.messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+        _login->controls.messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
     }
 }
 void Frontend::enterLogin(std::uint32_t now) {
@@ -360,8 +360,8 @@ void Frontend::enterLogin(std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Return to login could not initialize its selected providers\n", stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
     }
 }
 void Frontend::prepareOpeningMenus(std::uint32_t now) {
@@ -402,8 +402,8 @@ void Frontend::enterAbout(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=about");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: About page could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeAbout(std::uint32_t now){
@@ -423,8 +423,8 @@ void Frontend::enterMenu(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=menu");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Menu page could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeMenu(std::uint32_t now) {
@@ -480,8 +480,8 @@ void Frontend::enterMembership(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=membership");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: Membership page could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeMembership(std::uint32_t now) {
@@ -511,8 +511,8 @@ void Frontend::enterRegistration(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=registration");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Registration form could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeRegistration(std::uint32_t now) {
@@ -537,8 +537,8 @@ void Frontend::enterGateway(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway map could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.map.failed"),now);
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:gateway.map.failed"),now);
     }
 }
 void Frontend::consumeGateway(std::uint32_t now) {
@@ -573,8 +573,8 @@ void Frontend::consumeGateway(std::uint32_t now) {
         : result.error == OnboardingWriteError::Duplicate ? "gateway.save.duplicate" : "gateway.save.failed";
     try {
         _gateway->messages.showError(_shared->content->catalogs().lookup(_shared->locale,
-            "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, std::string("org.hackerelite.base:") + id), now);
+            "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, std::string("hacker-elite:") + id), now);
     } catch (const std::exception &) {
         _failed=true;
         std::fputs("Hacker Elite: Could not display gateway storage feedback\n", stderr);
@@ -613,8 +613,8 @@ void Frontend::enterConnection(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: Gateway connection could not initialize\n",stderr);
-        _explanation->messages.showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.failed"),now);
+        _explanation->messages.showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:gateway.connection.failed"),now);
         return;
     }
     consumeConnection(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
@@ -638,21 +638,21 @@ void Frontend::completeConnection(std::uint32_t now) {
     if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n",stderr);
     if (result.succeeded()) { _connection->commitCompletion(); enterSession(*_onboardingProfile,now+static_cast<std::uint32_t>(SDL_GetTicks()-started)); return; }
     const auto id=result.error==OnboardingWriteError::Mismatch || result.error==OnboardingWriteError::InvalidIdentity
-        ? "org.hackerelite.base:gateway.completion.mismatch" : result.cleanup
-        ? "org.hackerelite.base:gateway.save.cleanup" : "org.hackerelite.base:gateway.completion.failed";
+        ? "hacker-elite:gateway.completion.mismatch" : result.cleanup
+        ? "hacker-elite:gateway.save.cleanup" : "hacker-elite:gateway.completion.failed";
     _connection->reportCompletionFailure(id,now);
 }
 
 void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
-    const char *failure = "org.hackerelite.base:session.open.failed";
+    const char *failure = "hacker-elite:session.open.failed";
     const char *stage = "collect pending save";
     std::exception_ptr cause;
     try {
         finishAutosave();
         stage = "select session storage";
         if (!_shared->sessions) {
-            failure = "org.hackerelite.base:session.open.unavailable";
+            failure = "hacker-elite:session.open.unavailable";
             throw std::runtime_error("Session storage is not selected");
         }
         std::optional<StoredSession> stored;
@@ -700,21 +700,21 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             stage = "prepare session state";
             const CompanyWorldSource worldSource{
                 [&] {
-                    failure = "org.hackerelite.base:session.open.resources";
+                    failure = "hacker-elite:session.open.resources";
                     if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
-                    failure = "org.hackerelite.base:session.open.content";
+                    failure = "hacker-elite:session.open.content";
                     return *mask;
                 },
                 [&](std::string_view key) {
-                    failure = "org.hackerelite.base:session.open.resources";
+                    failure = "hacker-elite:session.open.resources";
                     auto bytes = frontendResources(*_shared).read(key);
-                    failure = "org.hackerelite.base:session.open.content";
+                    failure = "hacker-elite:session.open.content";
                     return bytes;
                 }};
             const auto makeNew = [&](ScriptCancellation cancellation) {
-                failure = "org.hackerelite.base:session.open.resources";
+                failure = "hacker-elite:session.open.resources";
                 const auto map = worldSource.mask();
-                failure = "org.hackerelite.base:session.open.content";
+                failure = "hacker-elite:session.open.content";
                 return createOpeningSession(*_shared->content, profile, map, _openingRandom(),
                                             std::move(cancellation));
             };
@@ -729,10 +729,10 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         const auto destinationStarted = SDL_GetTicks();
         stage = "prepare restored view";
         if (_opening->state()->bootComplete) {
-            failure = "org.hackerelite.base:session.open.desktop-failed";
+            failure = "hacker-elite:session.open.desktop-failed";
             desktop = prepareRestoredDesktop(*_opening, now);
         } else {
-            failure = "org.hackerelite.base:session.open.boot-failed";
+            failure = "hacker-elite:session.open.boot-failed";
             boot = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
                                                 _shared->assets->fonts, _shared->localized, now);
             if (boot->takeError())
@@ -744,7 +744,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                  static_cast<unsigned long long>(SDL_GetTicks() - destinationStarted));
         // Preflight the destination before publication; the active screen still
         // owns presentation if preparation or the freshness recheck fails.
-        failure = "org.hackerelite.base:session.open.failed";
+        failure = "hacker-elite:session.open.failed";
         stage = "publish session";
         const auto publicationStarted = SDL_GetTicks();
         const auto result = _session.publishLogin(*_opening, *_shared->content);
@@ -780,17 +780,17 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
     } catch (const SessionStorageError &error) {
         cause = std::current_exception();
         if (error.cleanup) {
-            failure = "org.hackerelite.base:gateway.save.cleanup";
+            failure = "hacker-elite:gateway.save.cleanup";
         } else if (error.record == SessionRecordCode::UnsupportedState)
-            failure = "org.hackerelite.base:session.open.state-unavailable";
+            failure = "hacker-elite:session.open.state-unavailable";
         else if (error.code() == SessionStorageCode::Record || error.code() == SessionStorageCode::Checkpoint ||
                  error.code() == SessionStorageCode::Conflict || error.code() == SessionStorageCode::Stale ||
                  error.code() == SessionStorageCode::Aliased || error.code() == SessionStorageCode::NotRegular)
-            failure = "org.hackerelite.base:session.open.changed";
+            failure = "hacker-elite:session.open.changed";
     } catch (const ScriptError &error) {
         cause = std::current_exception();
         if (error.reason == ScriptFailure::Instructions || error.reason == ScriptFailure::Heap || error.reason == ScriptFailure::HostCalls)
-            failure = "org.hackerelite.base:session.open.content-limit";
+            failure = "hacker-elite:session.open.content-limit";
     } catch (...) {
         cause = std::current_exception();
     }
@@ -825,7 +825,7 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         const auto reference = reportSessionFailure("Restore profile", "prepare restored view", std::current_exception());
-        _login->loading.reportRestoreFailure("org.hackerelite.base:ui.load.destination-failed.body",
+        _login->loading.reportRestoreFailure("hacker-elite:ui.load.destination-failed.body",
             now + static_cast<std::uint32_t>(SDL_GetTicks() - started), Debug::errorReferenceText(reference));
     }
 }
@@ -865,7 +865,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
         _pendingDesktop->draw();
         finishAutosave();
         const auto result = _session.complete(*_completion, *_shared->sessions, *_shared->content);
-        if (_autosaveNotice && _autosaveNotice->key == "org.hackerelite.base:session.autosave.failed")
+        if (_autosaveNotice && _autosaveNotice->key == "hacker-elite:session.autosave.failed")
             _autosaveNotice.reset();
         const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
         _pendingDesktop->start(entered);
@@ -884,8 +884,8 @@ void Frontend::enterDesktop(std::uint32_t now) {
         std::fprintf(stderr, "Hacker Elite: Desktop preparation/publication failed: %s\n", why.what());
         const auto failedAt = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
         _boot->messages.showYesNo(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:session.boot.desktop-failed"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:session.boot.desktop-failed"),
             failedAt,
             [this] {
                 _boot->messages.close();
@@ -917,8 +917,8 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
         std::optional<CatalogSelection> campaignNarrative;
         const auto &reason = after.obituary->reason;
         if (reason.behavior == plotSceneTarget) {
-            constexpr auto victoryKey = "org.hackerelite.base:plot.revelation-victory.ending";
-            constexpr auto defeatKey = "org.hackerelite.base:plot.revelation-deadline.arc-defeat";
+            constexpr auto victoryKey = "hacker-elite:plot.revelation-victory.ending";
+            constexpr auto defeatKey = "hacker-elite:plot.revelation-deadline.arc-defeat";
             const auto &content = *_shared->content;
             kind = Kind::AuthoredCampaign;
             if (reason.key == victoryKey) {
@@ -1032,8 +1032,8 @@ void Frontend::consumeTerminal(std::uint32_t now) {
             reportSessionFailure("Makers", "prepare credits screen", std::current_exception());
             const auto &catalogs = _shared->content->catalogs();
             _obituary->messages.showError(
-                catalogs.lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-                catalogs.lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+                catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
         }
         return;
     }
@@ -1054,8 +1054,8 @@ void Frontend::consumeTerminal(std::uint32_t now) {
         const auto reference = reportSessionFailure("Recover quicksave slot " + std::to_string(request->slot + 1), stage,
                                                      std::current_exception());
         const auto &catalogs = _shared->content->catalogs();
-        activeMessages().showDiagnostic(catalogs.lookup(_shared->locale, "org.hackerelite.base:quicksave.failed-title"),
-            catalogs.lookup(_shared->locale, "org.hackerelite.base:quicksave.failed"), Debug::errorReferenceText(reference), now);
+        activeMessages().showDiagnostic(catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed-title"),
+            catalogs.lookup(_shared->locale, "hacker-elite:quicksave.failed"), Debug::errorReferenceText(reference), now);
     }
 }
 
@@ -1071,12 +1071,12 @@ void Frontend::consumeQuicksaves(std::uint32_t now) {
     const auto &catalogs = content.catalogs();
     const auto &locale = _shared->locale;
     const auto label = [&](std::string_view key) {
-        return catalogs.lookup(locale, "org.hackerelite.base:quicksave." + std::string(key));
+        return catalogs.lookup(locale, "hacker-elite:quicksave." + std::string(key));
     };
     const auto title = [&](std::uint32_t date) {
         if (!date) return label("damaged-title");
         const auto timestamp = formatGameDate(catalogs, locale, GameDate(date)).longText.message.text;
-        return catalogs.format(locale, "org.hackerelite.base:quicksave.title", {{"timestamp", timestamp}});
+        return catalogs.format(locale, "hacker-elite:quicksave.title", {{"timestamp", timestamp}});
     };
     const char *stage = "inspect slot";
     try {
@@ -1104,7 +1104,7 @@ void Frontend::consumeQuicksaves(std::uint32_t now) {
             stage = "capture current agent state";
             const auto snapshot = _desktop->quicksaveSnapshot();
             const auto confirmation = title(snapshot.date);
-            const auto body = catalogs.format(locale, "org.hackerelite.base:quicksave.saved",
+            const auto body = catalogs.format(locale, "hacker-elite:quicksave.saved",
                                               {{"slot", std::int64_t(slot + 1)}});
             stage = "write quicksave";
             const auto result = storage.saveQuicksave(slot, request->expected, snapshot, content);
@@ -1197,7 +1197,7 @@ void Frontend::serviceAutosave(std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         const auto reference = reportSessionFailure("Autosave", "schedule next write", std::current_exception());
-        _autosaveNotice = SaveNotice{"org.hackerelite.base:session.autosave.stopped", reference};
+        _autosaveNotice = SaveNotice{"hacker-elite:session.autosave.stopped", reference};
     }
     if (due) {
         const auto reference = Debug::nextErrorReference();
@@ -1248,17 +1248,17 @@ void Frontend::finishAutosave() {
 void Frontend::reportAutosaveFailure(std::uint32_t completed, Debug::ErrorReference reference) {
     _session.autosaveAttempted(completed);
     _failed = true;
-    _autosaveNotice = SaveNotice{"org.hackerelite.base:session.autosave.failed", reference};
+    _autosaveNotice = SaveNotice{"hacker-elite:session.autosave.failed", reference};
 }
 void Frontend::serviceSaveNotices(std::uint32_t now) {
     if (_close || (!_desktop && !_boot) || activeMessages().visible())
         return;
-    const auto notice = _exitSaveFailed ? std::optional{SaveNotice{"org.hackerelite.base:session.exit.failed", *_exitSaveFailed}}
+    const auto notice = _exitSaveFailed ? std::optional{SaveNotice{"hacker-elite:session.exit.failed", *_exitSaveFailed}}
                                        : _autosaveNotice;
     if (!notice)
         return;
     activeMessages().showDiagnostic(
-        _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+        _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
         _shared->content->catalogs().lookup(_shared->locale, notice->key), Debug::errorReferenceText(notice->reference), now);
     if (_exitSaveFailed)
         _exitSaveFailed.reset();

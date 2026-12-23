@@ -949,8 +949,8 @@ class SessionRecord(unittest.TestCase):
         target = body["state"]["company_world"]["computers"][-1]
         target["security"]["type"] = 0x40
         target["layout"] = "lan-router"
-        note = {"behavior": "org.hackerelite.base:world.lan",
-                "key": "org.hackerelite.base:public-service.lan-router.fax-printer.body",
+        note = {"behavior": "hacker-elite:world.lan",
+                "key": "hacker-elite:public-service.lan-router.fax-printer.body",
                 "arguments": {}, "references": {}}
         fax = {"id": 5, "kind": "fax-printer", "x": 80, "y": 20, "visibility": 2, "fax_note": note}
         server = {"id": 6, "kind": "session-key-server", "x": 140, "y": 20, "visibility": 2}
@@ -964,7 +964,7 @@ class SessionRecord(unittest.TestCase):
         server["fax_note"] = fax.pop("fax_note")
         self.restore(body=body, error="invalid-fields")
         fax["fax_note"] = server.pop("fax_note")
-        note["behavior"] = "org.hackerelite.base:world.authentication"
+        note["behavior"] = "hacker-elite:world.authentication"
         self.restore(body=body, error="invalid-fields")
 
     def test_lan_topology_requires_body_65_and_valid_captured_references(self):
@@ -1777,8 +1777,8 @@ class SessionRecord(unittest.TestCase):
         state["hosts"][0]["targetable"] = False
         state["messages"][0]["sender"] = "internal@Uplink.net"
         state["messages"][0]["body"] = {
-            "behavior": "org.hackerelite.base:world.mail",
-            "key": "org.hackerelite.base:mail.completed.full",
+            "behavior": "hacker-elite:world.mail",
+            "key": "hacker-elite:mail.completed.full",
             "arguments": {"payment": {"type": "integer", "value": 0}},
             "references": {"employer": copy.deepcopy(state["missions"][0]["employer"])},
         }

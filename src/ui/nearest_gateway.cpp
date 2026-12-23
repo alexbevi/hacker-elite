@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto prefix = "org.hackerelite.base:gateway.";
+constexpr auto prefix = "hacker-elite:gateway.";
 constexpr std::array cities{"london","tokyo","los-angeles","new-york","chicago","moscow","hong-kong","sydney"};
 constexpr SDL_Rect mapBounds{23,50,978,519}, helpBounds{50,589,400,70}, returnBounds{864,10,150,20};
 struct Location { SDL_Rect marker; RemoteText label; std::string tooltip; };
@@ -48,8 +48,8 @@ struct NearestGateway::State {
         caption.cancel();
         if (stopped()) return;
         failed=true; error=failure.what();
-        messages->showError(content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.title"),
-            content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.body"),now);
+        messages->showError(content->catalogs().lookup(locale,"hacker-elite:ui.action.failed.title"),
+            content->catalogs().lookup(locale,"hacker-elite:ui.action.failed.body"),now);
     }
     void publish(GatewayPage next,std::array<std::optional<Location>,8> nextLocations,RemoteText initial) {
         page=std::move(next); locations=std::move(nextLocations); shown=std::move(initial);
@@ -100,10 +100,10 @@ NearestGateway::NearestGateway(const IcuData &data, const ContentSet &content, s
     if (variant!=GatewayMapVariant::Defcon && variant!=GatewayMapVariant::Original) throw std::invalid_argument("Unknown gateway map variant");
     _state=std::make_shared<State>(data,content,fonts,resources,std::move(locale),force,variant,buttons,messages);
     _state->self=_state; _state->now=now;
-    _state->back=prepareRemoteText(data,fonts,content.catalogs().lookup(_state->locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
+    _state->back=prepareRemoteText(data,fonts,content.catalogs().lookup(_state->locale,"hacker-elite:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
     buttons.enableTooltips(data,fonts,_state->locale,768,_state->reference);
     auto back=buttons.add("onboarding_return",returnBounds); back->caption=_state->back.text;
-    back->tooltip=content.catalogs().lookup(_state->locale,"org.hackerelite.base:onboarding.return.tooltip").message.text; buttons.validateTooltip(back->tooltip);
+    back->tooltip=content.catalogs().lookup(_state->locale,"hacker-elite:onboarding.return.tooltip").message.text; buttons.validateTooltip(back->tooltip);
     const std::weak_ptr<State> weak=_state;
     back->on(PointerAction::Up,[weak](Button &) { if (auto state=weak.lock();state && !state->stopped()) state->returning=true; });
     try { _state->start(); }
@@ -149,8 +149,8 @@ bool NearestGateway::takeExplanationRetry() { return std::exchange(_state->retry
 void NearestGateway::reportExplanationFailure(std::uint32_t now) {
     if (_state->stopped()) return;
     const std::weak_ptr<State> weak=_state;
-    messages.showYesNo(_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:ui.action.failed.title"),
-        _state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:gateway.explanation.failed"),now,
+    messages.showYesNo(_state->content->catalogs().lookup(_state->locale,"hacker-elite:ui.action.failed.title"),
+        _state->content->catalogs().lookup(_state->locale,"hacker-elite:gateway.explanation.failed"),now,
         [weak] { if (auto state=weak.lock();state && !state->stopped()) { state->messages->close(); state->retryExplanation=true; } },
         [weak] { if (auto state=weak.lock();state && !state->stopped()) { state->messages->close(); state->returning=true; } });
 }

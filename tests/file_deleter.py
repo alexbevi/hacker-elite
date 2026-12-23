@@ -45,14 +45,14 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         if name != 'feature': manifest['requires'].append('file-deleter-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['tasks.file-deleter'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['advance']['arguments'] = ['integer']
         if name == 'extra-export': declaration['exports']['extra'] = declaration['exports']['required']
         manifest['behaviors'] = {'deleter': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:tasks.file-deleter': 'deleter'}
+        manifest['replacements'] = {'hacker-elite:tasks.file-deleter': 'deleter'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

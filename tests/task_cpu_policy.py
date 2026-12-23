@@ -137,7 +137,7 @@ def fixtures(root, base):
     for name, (allocate, work) in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("task-cpu-policy-v1")
         if name == "requires":
@@ -153,7 +153,7 @@ def fixtures(root, base):
         if name == "stale":
             allocate = "saved=host.ext_integer(17);" + allocate
         manifest["behaviors"] = {"cpu": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:tasks.cpu-policy": "cpu"}
+        manifest["replacements"] = {"hacker-elite:tasks.cpu-policy": "cpu"}
         if name not in ["wrong-result", "no-return"]:
             allocate += "; return nil"
         cycle = cycle_bodies.get(name, "host.publish_cycle(false,0)")
@@ -170,8 +170,8 @@ def fixtures(root, base):
         (folder / "scripts/flow.lua").write_text(script, encoding="utf-8")
     folder = root / "translation"
     entries = {"hud.cpu.title": message("Localized CPU")}
-    manifest, _ = translation_fixture(folder, "org.example.cpu-translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest, _ = translation_fixture(folder, "org.example.cpu-translation", "hacker-elite", "en", entries, list(entries))
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(folder / "manifest.json", manifest)
     write_json(root / "reference.json", reference())
 

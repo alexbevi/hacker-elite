@@ -226,8 +226,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.speed = 0;
         move(desktop, desktop.buttons().get("scrollbar memory_scroll"), PointerAction::Down, 1005);
         require(desktop.messages().show(
-                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 1006),
+                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 1006),
                 "Cannot prepare modal drag interruption");
         click(desktop, "msgbox_close", 1007);
         pageDown(desktop, 1100);
@@ -489,8 +489,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         buttons.activate("memory_title");
         buttons.activate("memory_title");
         require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Memory Close was not one-shot");
-        require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                              shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+        require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                              shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                 "Cannot show memory modal");
         buttons.activate("memory_title");
         require(!pane.takeCloseRequest(), "Shared modal leaked a memory intent");

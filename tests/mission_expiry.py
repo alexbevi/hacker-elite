@@ -45,7 +45,7 @@ generate=function(date,rank,connected)
   host.random(0,99)
   host.bank_resize(2,64)
   local id=host.file_offer(1,1,2,"New live file",1,0,0,2,777+rank,0,0,date,
-    "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
+    "hacker-elite:world.company.name", "hacker-elite:missions.theft.description.rival",
     "org.example.expiry:public", "org.example.expiry:details")
   host.offer_text(id,"employer","company",host.company_name(1))
   host.offer_move(id,1)
@@ -81,7 +81,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         declaration = copy.deepcopy(model['behaviors']['missions.expire'])
         declaration['script'] = 'scripts/expiry.lua'
         behaviors = {'expiry': declaration}
-        replacements = {'org.hackerelite.base:missions.expire': 'expiry'}
+        replacements = {'hacker-elite:missions.expire': 'expiry'}
         requires = ['catalogs-v1', 'messageformat-v1', 'behaviors-v1', 'mission-expiry-v1']
         if name == 'custom' or name.startswith(('joint', 'duplicate-')):
             requires.append('world-housekeeping-v1')
@@ -90,7 +90,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             generate['script'] = 'scripts/generate.lua'
             (folder / generate['script']).write_text(live)
             behaviors['generate'] = generate
-            replacements['org.hackerelite.base:missions.generate'] = 'generate'
+            replacements['hacker-elite:missions.generate'] = 'generate'
             requires.append('mission-generation-v15')
         if name == 'feature':
             requires.remove('mission-expiry-v1')
@@ -101,7 +101,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         manifest = {'format_version': 1, 'id': 'org.example.expiry', 'version': '1.0.0',
                     'title': 'Synthetic mission expiry replacement', 'requires': requires,
                     'default_locale': 'en', 'catalogs': {'en': 'locales/en.json'},
-                    'dependencies': {'org.hackerelite.base': model['version']}, 'script_api': 1, 'lua': '5.5',
+                    'dependencies': {'hacker-elite': model['version']}, 'script_api': 1, 'lua': '5.5',
                     'behaviors': behaviors, 'replacements': replacements,
                     'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                                    'source': 'Synthetic expiry and interleaved-event checks.'}}

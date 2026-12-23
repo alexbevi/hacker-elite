@@ -14,7 +14,7 @@ from login_fixture import login_dataset
 def retired_navigation(root, behavior, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.navigation"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     if feature:
         manifest["requires"].append("login-navigation-v1")
     manifest["behaviors"] = {"old.action": {
@@ -24,7 +24,7 @@ def retired_navigation(root, behavior, feature=False):
             "result": "nil",
         }},
     }}
-    manifest["replacements"] = {"org.hackerelite.base:login." + behavior: "old.action"}
+    manifest["replacements"] = {"hacker-elite:login." + behavior: "old.action"}
     (root / "scripts/flow.lua").write_text("return {activate=function() return nil end}", encoding="utf-8")
     write_json(root / "manifest.json", manifest)
 

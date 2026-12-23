@@ -20,7 +20,7 @@ using Json = nlohmann::json;
 namespace fs = std::filesystem;
 void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
 constexpr auto offence = "Captured offence é {bank} 'quoted' %s";
-SessionText offenceText() { return {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", std::string(offence)}}}; }
+SessionText offenceText() { return {std::string(mailRuleTarget), "hacker-elite:mail.authored", {{"value", std::string(offence)}}}; }
 std::optional<std::string> field(const Json &value, const char *key) {
     return value.contains(key) && !value[key].is_null() ? std::optional(value[key].get<std::string>()) : std::nullopt;
 }
@@ -65,7 +65,7 @@ void sessionChecks(const ContentSet &content, const fs::path &root) {
             auto &mission=state.missions.front();mission.target=state.account.bank;
             mission.fine->destination={state.account.bank,std::int32_t(state.account.number)};
             state.account.logs.append({state.date,"unknown","Agent",1,0,
-                {std::string(mailRuleTarget),"org.hackerelite.base:mail.authored",{{"value",std::string("500 Agent incoming transfer")}}}});
+                {std::string(mailRuleTarget),"hacker-elite:mail.authored",{{"value",std::string("500 Agent incoming transfer")}}}});
         }
         if(kind>=6) {
             auto &mission=state.missions.front();mission.target=state.account.bank;
@@ -210,7 +210,7 @@ Json run(const ContentSet &content,const fs::path &root) {
                 const int total=test.value("late_unsupported",false)?3:test.value("duplicate",false)?2:1;
                 for(int i=1;i<=total;++i) {
                     SessionMission mission;mission.id=i;mission.type=20;mission.difficulty=999;mission.payment=2000;mission.paymentStatus=1;
-                    mission.contact=contact;mission.employer={std::string(fineGenerationTarget),"org.hackerelite.base:world.company.name",{{"company",std::string("Fixture Company")}}};
+                    mission.contact=contact;mission.employer={std::string(fineGenerationTarget),"hacker-elite:world.company.name",{{"company",std::string("Fixture Company")}}};
                     mission.fine=objective;mission.links={"10.20.30.40"};
                     MailMission facts;facts.mission=mission;facts.targetableLinks=mission.links;
                     facts.fineSource=[&,i] {sourceCalls.push_back(i);auto result=source;

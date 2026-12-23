@@ -44,14 +44,14 @@ struct PublicServerMembership::State {
         if (!stopped() && !failed) request=destination;
     }
     void present() {
-        const auto cancelTip=lookup("org.hackerelite.base:public-server.membership.cancel-tooltip").message.text;
-        const auto continueTip=lookup("org.hackerelite.base:public-server.membership.continue-tooltip").message.text;
+        const auto cancelTip=lookup("hacker-elite:public-server.membership.cancel-tooltip").message.text;
+        const auto continueTip=lookup("hacker-elite:public-server.membership.continue-tooltip").message.text;
         buttons->validateTooltip(cancelTip); buttons->validateTooltip(continueTip);
-        Page next{prepare("org.hackerelite.base:public-server.title",RemoteTextStyle::Title,titleBounds),
-            prepare("org.hackerelite.base:public-server.membership.subtitle",RemoteTextStyle::Subtitle,subtitleBounds),
-            prepare("org.hackerelite.base:public-server.membership.body",RemoteTextStyle::Body,bodyBounds),
-            prepare("org.hackerelite.base:public-server.membership.cancel",RemoteTextStyle::Button,cancelBounds),
-            prepare("org.hackerelite.base:public-server.membership.continue",RemoteTextStyle::Button,continueBounds),cancelTip,continueTip};
+        Page next{prepare("hacker-elite:public-server.title",RemoteTextStyle::Title,titleBounds),
+            prepare("hacker-elite:public-server.membership.subtitle",RemoteTextStyle::Subtitle,subtitleBounds),
+            prepare("hacker-elite:public-server.membership.body",RemoteTextStyle::Body,bodyBounds),
+            prepare("hacker-elite:public-server.membership.cancel",RemoteTextStyle::Button,cancelBounds),
+            prepare("hacker-elite:public-server.membership.continue",RemoteTextStyle::Button,continueBounds),cancelTip,continueTip};
         page=std::move(next);
         const auto passive = [&](const char *id,const RemoteText &part) {
             auto button = controls->add(id,part.bounds); button->caption = part.text;
@@ -72,8 +72,8 @@ struct PublicServerMembership::State {
     void reject(const std::exception &failure,std::uint32_t now) {
         if (stopped()) return;
         failed = true; error = failure.what();
-        controls->showError(lookup("org.hackerelite.base:ui.action.failed.title"),
-                       lookup("org.hackerelite.base:ui.action.failed.body"),now);
+        controls->showError(lookup("hacker-elite:ui.action.failed.title"),
+                       lookup("hacker-elite:ui.action.failed.body"),now);
     }
 };
 
@@ -91,9 +91,9 @@ PublicServerMembership::PublicServerMembership(const IcuData &data,const Catalog
     _state->self = _state; _state->controls = _controls.get();
     const std::weak_ptr<State> weak=_state;
     if (!_controls->embedded()) {
-        _state->back = prepareRemoteText(data,fonts,catalogs.lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
+        _state->back = prepareRemoteText(data,fonts,catalogs.lookup(locale,"hacker-elite:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
         auto back = _controls->add("onboarding_return",returnBounds); back->caption = _state->back.text;
-        back->tooltip = catalogs.lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
+        back->tooltip = catalogs.lookup(locale,"hacker-elite:onboarding.return.tooltip").message.text;
         buttons.enableTooltips(data,fonts,locale,768,_state->reference); buttons.validateTooltip(back->tooltip);
         back->on(PointerAction::Up,[weak](Button &) { if (auto state=weak.lock();state && !state->stopped()) state->returning=true; });
     }

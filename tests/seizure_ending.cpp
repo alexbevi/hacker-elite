@@ -68,7 +68,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,payload("PLAYER",id));
         state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,state.date-1,warning);
         auto last=payload("PLAYER",id);
-        last.reason={"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.from",{}};
+        last.reason={"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.from",{}};
         state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,last);
         state.worldNextUpdate=0;
         auto before=encodeSessionRecord(state,rules);
@@ -100,7 +100,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         require(change.state().obituary && change.state().speed==0 && change.state().obituary->highSecurityHacks==0,
                 "Due same-ID seizure omitted canonical ending or stopped before later due warning");
         const auto captured=*change.state().obituary;
-        require(captured.reason.key=="org.hackerelite.base:seizure.disavowed.reason" && captured.date==state.date &&
+        require(captured.reason.key=="hacker-elite:seizure.disavowed.reason" && captured.date==state.date &&
                     std::get<std::string>(captured.reason.arguments.at("reason"))=="Uplink public access system",
                 "Repeated seizure reason or processing date differs");
         rejects([&]{game.commitSecurity(change);});
@@ -168,7 +168,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         if(terminal) {
             require(after.obituary && after.obituary->uplink==5 && after.obituary->neuromancer==5,
                 "Escape reevaluated an already frozen obituary");
-            auto repeated=fatal;repeated.reason={"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.from",{}};
+            auto repeated=fatal;repeated.reason={"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.from",{}};
             state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,repeated);
             auto final=game.prepareWorldUpdate();
             require(final.state().obituary && final.state().obituary->uplink==2 && final.state().obituary->neuromancer==7,
@@ -209,7 +209,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(screen.buttons.get("disavowed")->caption!=" " && !screen.buttons.get("disavowed_mainmenu"),"Narrative or delayed Return differs");
         screen.update(10000); require(!screen.buttons.get("disavowed_mainmenu"),"Return appeared at exact four-second boundary");
         screen.update(11000); require(bool(screen.buttons.get("disavowed_mainmenu")),"Return did not appear after second delay");
-        require(screen.buttons.get("disavowed")->caption.size()<shared->content->catalogs().lookup(shared->locale,"org.hackerelite.base:disavowed.body").message.text.size(),"Return waited for the complete caption");
+        require(screen.buttons.get("disavowed")->caption.size()<shared->content->catalogs().lookup(shared->locale,"hacker-elite:disavowed.body").message.text.size(),"Return waited for the complete caption");
         screen.update(40000); screen.draw();
         std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> picture(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
         require(picture && SDL_SaveBMP(picture.get(),(root/"disavowed-ready.bmp").string().c_str()),"Interstitial capture failed");
@@ -237,8 +237,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     button->bounds.w == 32 && button->bounds.h == 32,
                 "Campaign Return missed the fifth-second gate or bottom-right position");
     };
-    verifyCampaignTiming(Kind::GrandTourVictory, "org.hackerelite.base:plot.revelation-victory.ending");
-    verifyCampaignTiming(Kind::ArcDefeat, "org.hackerelite.base:plot.revelation-deadline.arc-defeat");
+    verifyCampaignTiming(Kind::GrandTourVictory, "hacker-elite:plot.revelation-victory.ending");
+    verifyCampaignTiming(Kind::ArcDefeat, "hacker-elite:plot.revelation-deadline.arc-defeat");
     enum class LiveEnding {
         Seizure, Robbery, CustomCampaign, ArcDefeat, GrandTour, ReleaseBeforeDeadline,
         DefeatThenVictory, VictoryThenDefeat, PairedVictory
@@ -409,7 +409,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             require(stored->state.actorFacts(PersonActor{legalPerson})->status==2,
                     "Terminal publication omitted the earlier legal status");
             captured=*stored->state.obituary;
-            if(robbery) require(captured.reason.key=="org.hackerelite.base:bank.robbery.disavowed.reason",
+            if(robbery) require(captured.reason.key=="hacker-elite:bank.robbery.disavowed.reason",
                     "Live robbery used another terminal reason");
             const auto saved=files(root/"active");
             front.update(100000); front.update(104000);
@@ -425,8 +425,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                             SDL_RectsEqual(&body->bounds, &endingBounds),
                         "Campaign outcome selected the wrong presentation or narrative bounds");
                 const auto reason = custom ? "org.example.flow:ending"
-                    : victoryLast ? "org.hackerelite.base:plot.revelation-victory.ending"
-                                : "org.hackerelite.base:plot.revelation-deadline.arc-defeat";
+                    : victoryLast ? "hacker-elite:plot.revelation-victory.ending"
+                                : "hacker-elite:plot.revelation-deadline.arc-defeat";
                 const auto finalAwards = initialAwards | (custom ? 1 << 10 : settlesGrandTour ? 1 << 9 : 0);
                 const auto finalBalance = initialBalance + (custom ? 250 : settlesGrandTour ? grandTourAward : 0);
                 require(captured.reason.key == reason && captured.specialMissions == finalAwards &&
@@ -441,7 +441,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                     const auto expected = ending == LiveEnding::GrandTour
                         ? "ARCBOLIAABLANFEBHBH" : "ARCEHGEBKDBFEDKAHAC";
                     require(victory && victory->code == expected &&
-                                victory->description.key == "org.hackerelite.base:plot.revelation-victory.description",
+                                victory->description.key == "hacker-elite:plot.revelation-victory.description",
                             "GrandTour presentation lost its saved victory");
                 }
                 if (arcDefeat)
@@ -476,7 +476,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                             "Paired victories lost an award, assigned contact or due event");
                 }
                 const auto narrativeKey = (releaseBeforeDeadline || tied)
-                    ? "org.hackerelite.base:plot.revelation-victory.ending" : reason;
+                    ? "hacker-elite:plot.revelation-victory.ending" : reason;
                 const auto narrative = shared->content->catalogs().lookup(shared->locale, narrativeKey).message.text;
                 require(front.disavowed()->buttons.get("disavowed")->caption == narrative &&
                             !front.disavowed()->buttons.get("disavowed_mainmenu"),

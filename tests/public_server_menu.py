@@ -34,8 +34,8 @@ def translation(root, label="Retour", tooltip="Informations"):
         "requires": ["catalogs-v1", "translations-v1"],
         "default_locale": None,
         "catalogs": {},
-        "dependencies": {"org.hackerelite.base": "0.1.0"},
-        "translations": [{"namespace": "org.hackerelite.base", "locale": "fr",
+        "dependencies": {"hacker-elite": "0.1.0"},
+        "translations": [{"namespace": "hacker-elite", "locale": "fr",
                           "path": "locales/fr.json", "replaces": []}],
     })
     write_json(root / "manifest.json", manifest)
@@ -45,7 +45,7 @@ def translation(root, label="Retour", tooltip="Informations"):
 def retired_menu(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.menu"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     if feature:
         manifest["requires"].append("public-server-menu-v1")
     manifest["behaviors"] = {"old.menu": {
@@ -55,7 +55,7 @@ def retired_menu(root, feature=False):
             "activate": {"function": "activate", "arguments": ["string"], "result": "nil"},
         },
     }}
-    manifest["replacements"] = {"org.hackerelite.base:onboarding.public-server-menu": "old.menu"}
+    manifest["replacements"] = {"hacker-elite:onboarding.public-server-menu": "old.menu"}
     (root / "scripts/flow.lua").write_text("return {start=function() return nil end,activate=function(action) return nil end}", encoding="utf-8")
     write_json(root / "manifest.json", manifest)
 

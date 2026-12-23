@@ -38,13 +38,13 @@ struct PublicServerAbout::State {
     CatalogSelection lookup(std::string_view id) const { return catalogs->lookup(locale,id); }
     void activate() { if (!stopped() && !failed) menu = true; }
     void present(std::uint32_t now) {
-        const auto body = lookup("org.hackerelite.base:public-server.about.body");
-        const auto tooltip = lookup("org.hackerelite.base:public-server.about.ok-tooltip").message.text;
+        const auto body = lookup("hacker-elite:public-server.about.body");
+        const auto tooltip = lookup("hacker-elite:public-server.about.ok-tooltip").message.text;
         buttons->validateTooltip(tooltip);
-        Page next{prepare(lookup("org.hackerelite.base:public-server.title"),Style::Title,titleBounds),
-                  prepare(lookup("org.hackerelite.base:public-server.about.subtitle"),Style::Subtitle,subtitleBounds),
+        Page next{prepare(lookup("hacker-elite:public-server.title"),Style::Title,titleBounds),
+                  prepare(lookup("hacker-elite:public-server.about.subtitle"),Style::Subtitle,subtitleBounds),
                   prepare(body,Style::Body,bodyBounds),
-                  prepare(lookup("org.hackerelite.base:public-server.about.ok"),Style::Button,okBounds),body,tooltip};
+                  prepare(lookup("hacker-elite:public-server.about.ok"),Style::Button,okBounds),body,tooltip};
         caption.start(next.body.text,now,2000); page=std::move(next);
         const auto passive=[&](const char *id,const Part &text) {
             auto button=controls->add(id,text.bounds); button->caption=text.text;
@@ -60,8 +60,8 @@ struct PublicServerAbout::State {
         caption.cancel();
         if (stopped()) return;
         failed=true;error=failure.what();
-        controls->showError(lookup("org.hackerelite.base:ui.action.failed.title"),
-                       lookup("org.hackerelite.base:ui.action.failed.body"),now);
+        controls->showError(lookup("hacker-elite:ui.action.failed.title"),
+                       lookup("hacker-elite:ui.action.failed.body"),now);
     }
 };
 PublicServerAbout::PublicServerAbout(const IcuData &data,const CatalogSet &catalogs,std::string locale,const FontSet &fonts,
@@ -78,10 +78,10 @@ PublicServerAbout::PublicServerAbout(const IcuData &data,const CatalogSet &catal
     _state->self=_state; _state->controls = _controls.get();
     const std::weak_ptr<State> weak=_state;
     if (!_controls->embedded()) {
-        const auto back=catalogs.lookup(locale,"org.hackerelite.base:onboarding.return.label");
+        const auto back=catalogs.lookup(locale,"hacker-elite:onboarding.return.label");
         _state->back=_state->prepare(back,Style::Button,returnBounds);
         auto button=_controls->add("onboarding_return",returnBounds);button->caption=back.message.text;
-        button->tooltip=catalogs.lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
+        button->tooltip=catalogs.lookup(locale,"hacker-elite:onboarding.return.tooltip").message.text;
         buttons.enableTooltips(data,fonts,locale,768,_state->reference);
         buttons.validateTooltip(button->tooltip);
         button->on(PointerAction::Up,[weak](Button &){if(auto state=weak.lock();state && !state->stopped())state->returning=true;});

@@ -51,15 +51,15 @@ def fixtures(root, base):
         for key, value in entries.items():
             messages[key] = replace_text(messages[key], value)
         directory = root / ("software-" + name)
-        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+        pack, _ = translation_fixture(directory, namespace="hacker-elite", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        pack["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-software-v1"), ("target", None)]:
         directory = root / ("software-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         signatures = {"start": [], "browse": ["string", "integer", "string"],
@@ -70,7 +70,7 @@ def fixtures(root, base):
             "exports": {name: {"function": name, "arguments": arguments, "result": "nil"}
                         for name, arguments in signatures.items()},
         }}
-        pack["replacements"] = {"org.hackerelite.base:desktop.software": "old.software"}
+        pack["replacements"] = {"hacker-elite:desktop.software": "old.software"}
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/software.lua").write_text(
             "return {start=function() end, browse=function() end, advance=function() end, activate=function() end, dismiss=function() end}", encoding="utf-8")

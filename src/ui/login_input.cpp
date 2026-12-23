@@ -41,8 +41,8 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
                        const Theme &theme, std::string locale, bool referenceEnglish, InputConfiguration configuration)
     : _window(&window), _textInput(window), _renderer(&renderer), _data(data), _fonts(&fonts), _buttons(&buttons),
       _messages(&messages),
-      _rejectionTitle(catalogs.lookup(locale, "org.hackerelite.base:ui.input.rejected.title")),
-      _rejectionBody(catalogs.lookup(locale, "org.hackerelite.base:ui.input.rejected.body")),
+      _rejectionTitle(catalogs.lookup(locale, "hacker-elite:ui.input.rejected.title")),
+      _rejectionBody(catalogs.lookup(locale, "hacker-elite:ui.input.rejected.body")),
       _locale(std::move(locale)), _reference(referenceEnglish), _background(theme.color("PasswordBoxBackground").rgb()),
       _foreground(theme.color("DefaultText").rgb()), _pageBackground(theme.color("Background").rgb()),
       _textBorder(theme.color("TextBorder").rgb()), _text(renderer, fonts.cascade(FontRole::Small)), _submit(std::move(configuration.submit)),

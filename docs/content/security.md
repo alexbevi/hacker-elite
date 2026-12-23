@@ -7,7 +7,7 @@ Jump to the [security rule](#security-rule), [legal requests](#caught-legal-requ
 
 ## Immediate caught-effect candidates
 
-`org.hackerelite.base:world.caught-immediate` requires caught-immediate-v2 and
+`hacker-elite:world.caught-immediate` requires caught-immediate-v2 and
 behaviors-v1, with null state_schema and exactly these exports:
 
 ```text
@@ -78,7 +78,7 @@ composes admission with the prefix, connection, response and legal stages.
 
 [prepareCaughtResponse](../../src/game/caught_response.h) composes warnings, fine
 assignments and credential changes after disconnect and before legal requests. Selected
-org.hackerelite.base:world.caught-response requires caught-response-v3,
+hacker-elite:world.caught-response requires caught-response-v3,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its exports are:
 
 ```text
@@ -125,7 +125,7 @@ requirements reject at load.
 C++ captures the canonical actor and computer; scripts cannot substitute another
 recipient or target. warning validates catalog recipes and stages canonical notice
 delivery with the computer's raw company as sender. The from recipe is
-org.hackerelite.base:caught.warning.from with captured company. Subject/body keys
+hacker-elite:caught.warning.from with captured company. Subject/body keys
 can be qualified replacement catalogs. Player receives the notice in messages;
 Person, Agent and mailbox owners receive it in their known incoming queue.
 Delivery stamps the game date and next local ID, preserves older notices and
@@ -159,7 +159,7 @@ both rotations with fine-generation draws between them. Lua computes the amount
 as signed-32 wrapping (company_size / 10 + 1) * 1000 and the due date as now plus
 10,080 minutes rounded down to the resulting day's midnight. Dates outside the
 standalone uint32 range reject at the host boundary. The offence key is
-org.hackerelite.base:caught.fine.offence. NPC bit 4 creates no fine. Other action
+hacker-elite:caught.fine.offence. NPC bit 4 creates no fine. Other action
 bits belong to surrounding caught phases. Fine storage remains
 [body 47](sessions.md#saved-fine-objectives); no recurring phase is created here.
 
@@ -192,7 +192,7 @@ queries still require an explicit live operation.
 
 ## Person legal candidates
 
-`org.hackerelite.base:world.person-legal` requires person-legal-v1 and behaviors-v1,
+`hacker-elite:world.person-legal` requires person-legal-v1 and behaviors-v1,
 with null state_schema and exactly three exports:
 
 ```text
@@ -332,7 +332,7 @@ remain unfinished.
 ## Caught legal request candidates
 
 [prepareCaughtLegal](../../src/game/caught_legal.h) prepares requests through
-org.hackerelite.base:world.caught-legal. Its event-dispatch overload takes a
+hacker-elite:world.caught-legal. Its event-dispatch overload takes a
 validated world without an attached schedule and returns the separately owned
 WorldSchedule. The dispatcher keeps detached due events outside that schedule
 and recombines the complete world after the batch. The standalone overload
@@ -396,7 +396,7 @@ rerun scheduling.
 
 ## Gateway seizure candidates
 
-`org.hackerelite.base:world.gateway-seizure` requires gateway-seizure-v2 and
+`hacker-elite:world.gateway-seizure` requires gateway-seizure-v2 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
 
 ```text
@@ -517,7 +517,7 @@ are unchanged; current save and execution identities are in the
 
 ## Obituary calculation candidates
 
-The stateless org.hackerelite.base:world.obituary behavior requires obituary-v1
+The stateless hacker-elite:world.obituary behavior requires obituary-v1
 and exports evaluate() -> nil. [prepareObituary](../../src/game/obituary.h)
 activates the selected provider through ContentSet::activate for each query.
 It accepts captured handle/date/reason, normal/demo/warez flags and nine explicit
@@ -608,7 +608,7 @@ executor above publishes supported ordinary terminal requests.
 
 ## Security rule
 
-The selected `org.hackerelite.base:world.security` rule requires
+The selected `hacker-elite:world.security` rule requires
 `behaviors-v1`, `world-security-v11` and a null state schema. It evaluates
 traces and monitors, describes systems and checks target permissions.
 The independently selected rules above handle caught consequences.
@@ -808,7 +808,7 @@ on publication. It persists the enabled flag in the existing record and
 preserves the live bypass flag. A stale or denied request changes neither
 device nor trace state.
 
-The host-free `org.hackerelite.base:security.device-toggle` behavior requires
+The host-free `hacker-elite:security.device-toggle` behavior requires
 `security-device-toggle-v1` and a null state schema. Its `decide(type: integer,
 enabled: boolean, bypassed: boolean, proxy_running: boolean,
 other_monitor_running: boolean) -> string` export returns `denied`, `toggle`
@@ -823,7 +823,7 @@ records the original callback and save fields.
 
 ### Selected security reset candidates
 
-`org.hackerelite.base:world.security-reset` requires security-reset-v3 and
+`hacker-elite:world.security-reset` requires security-reset-v3 and
 behaviors-v1, with API 1/Lua 5.5 and null state_schema. Its five exports are:
 
 ```text
@@ -1007,7 +1007,7 @@ separate this policy from live publication and recurring-save acceptance.
 
 ### ALL deletion news candidates
 
-`org.hackerelite.base:world.all-deletion-news` requires all-deletion-news-v1,
+`hacker-elite:world.all-deletion-news` requires all-deletion-news-v1,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its sole export is
 `create(recent: integer, category: string, company: string) -> nil`. Its limits
 are 1 MiB heap, 100000 instructions and 1024 host calls. The synchronous C++
@@ -1120,7 +1120,7 @@ The v1 `recover_clean(computer, report)` adapter restores running state, writes
 positive binary32 zero and acknowledges deletion, with a report if requested.
 The v2 `recover_infected(computer)` adapter stages the default infected effects.
 The campaign notification invokes the selected
-`org.hackerelite.base:world.plot-recovery` provider with
+`hacker-elite:world.plot-recovery` provider with
 `plot-recovery-v1` through `plot-recovery-v6` and the stateless export
 `recover(date, address, version, remaining) -> nil`. The callback receives
 the prior infection version and the remaining list count. It can use
@@ -1151,7 +1151,7 @@ Version 6 can make a notice visible on the private candidate before an award
 adds rating mail. The base CounterAttack rule uses this ordering.
 [Console programs](#selected-console-programs)
 
-For a report, the host invokes `org.hackerelite.base:world.computer-destruction-news`
+For a report, the host invokes `hacker-elite:world.computer-destruction-news`
 in a fresh VM. It requires computer-destruction-news-v1, a null state_schema and:
 
 ```text
@@ -1376,7 +1376,7 @@ title/border/progress/close and task instance, independently of text. Each tool
 uses its proxy-disable.ui or firewall-disable.ui catalog prefix for title,
 go.tooltip, progress.tooltip, close.tooltip, status.success and status.failed,
 plus desktop.software.program.proxy_disable or program.firewall_disable under
-org.hackerelite.base. Work bars use
+hacker-elite. Work bars use
 the recovered extended division and truncation. Zero required work retains native
 integer-indefinite conversion; rendering bounds the resulting rectangle to the
 viewport. English terminal captions use the existing 50-ms reveal contract;
@@ -1577,7 +1577,7 @@ effects remain unsupported; live tracing alone does not complete chapter 2.
 
 ### Scheduled recent-hack updates
 
-`org.hackerelite.base:world.recent-hacks` requires `recent-hacks-v1` and has no
+`hacker-elite:world.recent-hacks` requires `recent-hacks-v1` and has no
 provider state. `next_deadline(date, year, month, day, initial) -> integer`
 receives the current game date when seeding a missing event and the event's
 scheduled date when recurring. Only this invocation can call
@@ -1647,7 +1647,7 @@ physical/listening and full-chapter limits. It adds no API or persistence change
 
 ## Selected console operations
 
-The stateless target `org.hackerelite.base:world.console` requires
+The stateless target `hacker-elite:world.console` requires
 `console-operations-v1`. Its exports are `delete(directory: string) -> string`,
 `erase(directory: string) -> boolean` and
 `shutdown(system_files_deleted: boolean) -> string`. Each invocation activates
@@ -1730,7 +1730,7 @@ order and inaccessible PUB/REC text follow the recovered controller. Enter and
 Post share submission. EXIT returns to the captured host's menu. DISCONNECT uses
 the normal checked Player disconnect and lost-login presentation.
 
-Console captions use `org.hackerelite.base:remote.console.*`; output uses native text wrapping inside
+Console captions use `hacker-elite:remote.console.*`; output uses native text wrapping inside
 one clipped row, the ten-pixel inset and the theme DefaultText color. Native
 ASCII console rows retain byte-glyph rendering, including HELP tabs, even when
 shaped presentation is otherwise requested. UTF-8 rows use the fallback pipeline.
@@ -1749,7 +1749,7 @@ permits program effects on a stopped computer while that Console authority
 is still current. The connection rules still govern a new dial.
 [Native NPC shutdown and Console dispatch](../evidence/ordinary-missions.md#console-programs-after-an-npc-shutdown)
 
-A pack can replace `org.hackerelite.base:world.plot-program` with a stateless
+A pack can replace `hacker-elite:world.plot-program` with a stateless
 `plot-program-v1` through `plot-program-v4` rule. Each exports
 `execute(date: integer, address: string, title: string, version: number, trace: integer) -> nil`.
 It receives the stored title and version of the current file. Trace values

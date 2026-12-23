@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:tasks.file-deleter";
+constexpr std::string_view target = "hacker-elite:tasks.file-deleter";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid File Deleter contract or work");
 }

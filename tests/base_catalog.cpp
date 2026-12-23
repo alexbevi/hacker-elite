@@ -19,7 +19,7 @@ void run(const IcuData &data, const std::filesystem::path &pack, const std::file
     std::ifstream input(evidence);
     const auto inventory = nlohmann::json::parse(input);
     const auto catalogs = CatalogSet::load({pack}, &data);
-    const std::string owner = "org.hackerelite.base";
+    const std::string owner = "hacker-elite";
     std::size_t checked = 0;
     auto entries = inventory.at("messages");
     for (const auto &entry : inventory.at("raster_messages")) entries.push_back(entry);

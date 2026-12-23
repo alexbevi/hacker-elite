@@ -20,7 +20,7 @@ def custom(root, source):
     manifest = gameplay_pack(root)
     manifest["requires"].append("session-start-date-v1")
     manifest["dependencies"] = {
-        "org.hackerelite.base": json.loads((BASE / "manifest.json").read_text())[
+        "hacker-elite": json.loads((BASE / "manifest.json").read_text())[
             "version"
         ]
     }
@@ -34,7 +34,7 @@ def custom(root, source):
         }
     }
     manifest["replacements"] = {
-        "org.hackerelite.base:session.start-date": "custom.date"
+        "hacker-elite:session.start-date": "custom.date"
     }
     write_json(root / "manifest.json", manifest)
     (root / "scripts/flow.lua").write_text(source, encoding="utf-8")
@@ -92,7 +92,7 @@ class SessionStartDateProbe(unittest.TestCase):
                 date, state, steps = starting_date(seed)
                 result = self.invoke(seed)
                 self.assertEqual(
-                    result["provider"], "org.hackerelite.base:session.start-date"
+                    result["provider"], "hacker-elite:session.start-date"
                 )
                 self.assertEqual(
                     (result["date"], result["random_state"]), (date, state)

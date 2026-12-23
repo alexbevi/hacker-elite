@@ -164,15 +164,15 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     bool active() const noexcept override { return started && registered() && current(); }
     unsigned unlocked() const noexcept override { return grid ? grid->unlocked() : CypherGrid::cellCount; }
     CatalogSelection lookup(std::string_view key) const {
-        const auto prefix = kind == Kind::AdministrationCypher ? "org.hackerelite.base:remote.internal." :
-            family == Family::Mainframe ? "org.hackerelite.base:remote.mainframe." :
-            family == Family::Bank ? "org.hackerelite.base:remote.bank.":"org.hackerelite.base:remote.criminal.";
+        const auto prefix = kind == Kind::AdministrationCypher ? "hacker-elite:remote.internal." :
+            family == Family::Mainframe ? "hacker-elite:remote.mainframe." :
+            family == Family::Bank ? "hacker-elite:remote.bank.":"hacker-elite:remote.criminal.";
         if (family == Family::LanAuthentication && (key == "high-security.title" || key == "title"))
-            return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-authentication.title");
+            return shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-authentication.title");
         if (family == Family::LanMainServer) {
             if (key == "high-security.title" || key == "high-security.voice")
-                return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server." + std::string(key));
-            return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.mainframe." + std::string(key));
+                return shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-main-server." + std::string(key));
+            return shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.mainframe." + std::string(key));
         }
         return shared.content->catalogs().lookup(shared.locale, std::string(prefix) + std::string(key));
     }
@@ -229,10 +229,10 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         const std::string stem = kind == Kind::Parent ? "highsecurity" : "cypherscreen";
         const auto title = (family == Family::LanMainServer || family == Family::LanAuthentication)
             ? lookup("high-security.title") :
-            family == Family::Mainframe ? shared.content->catalogs().format(shared.locale,"org.hackerelite.base:remote.company.title",{{"company",company}}) :
-            family == Family::Bank?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",company}}):
+            family == Family::Mainframe ? shared.content->catalogs().format(shared.locale,"hacker-elite:remote.company.title",{{"company",company}}) :
+            family == Family::Bank?shared.content->catalogs().format(shared.locale,"hacker-elite:public-service.bank.title",{{"company",company}}):
             kind == Kind::AdministrationCypher ? lookup("title") :
-            shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.criminal.title", {{"computer", computer}});
+            shared.content->catalogs().format(shared.locale, "hacker-elite:remote.criminal.title", {{"computer", computer}});
         label(stem + "_maintitle", prepareRemoteText(shared.data, shared.assets->fonts, title,
                                                      RemoteTextStyle::Title, {80, 60, 350, 25}, reference));
         label(stem + "_subtitle", prepare(kind == Kind::Parent ? "high-security.subtitle" : "cypher.subtitle",

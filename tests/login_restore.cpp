@@ -672,8 +672,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         consumer.cancel();
         require(!consumer.takeRestoreRequest(), "Cancellation delivered a pending restore");
         login.controls.messages.show(
-            shared->content->catalogs().lookup("en", "org.hackerelite.base:login.retire.title"),
-            shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body"), 300);
+            shared->content->catalogs().lookup("en", "hacker-elite:login.retire.title"),
+            shared->content->catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body"), 300);
         const auto prior = login.controls.buttons.get("msgbox_title");
         LoginLoading other(shared->content->catalogs(), "en", login.controls.buttons, login.controls.messages,
                            &*shared->onboarding);

@@ -247,7 +247,7 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
         require(std::ranges::count_if(*world.news, [&](const auto &story) {
             const auto *title = std::get_if<SessionText>(&story.headline);
             return story.type == 0 && story.date == world.date && title &&
-                   title->key == "org.hackerelite.base:plot.revelation-launch.contained-headline";
+                   title->key == "hacker-elite:plot.revelation-launch.contained-headline";
         }) == 1, "Containment did not publish one report");
         for (auto kind : ordinaryNotificationKinds) {
             const auto ordinary = std::ranges::find(events, kind, &WorldEvent::kind);
@@ -328,8 +328,8 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
 void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                              SessionState checkpoint) {
     constexpr PlotScene close{5, 6}, recurrence{5, 5};
-    constexpr std::string_view feeSubject = "org.hackerelite.base:membership-fee.subject";
-    constexpr std::string_view raidSubject = "org.hackerelite.base:plot.revelation-deadline.raid";
+    constexpr std::string_view feeSubject = "hacker-elite:membership-fee.subject";
+    constexpr std::string_view raidSubject = "hacker-elite:plot.revelation-deadline.raid";
     const auto deadline = campaignEvent(checkpoint, close).date;
     auto outbreak = campaignEvent(checkpoint, recurrence);
     // Isolate the closure batch from the next outbreak while retaining its saved event.
@@ -406,7 +406,7 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
                 "The closure fixture needs an observable ordinary membership fee");
         if (arc) {
             const auto balanceAtClosure = closeFirst ? before.account.balance : ordinaryResult.account.balance;
-            require(candidate.obituary && candidate.obituary->reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" &&
+            require(candidate.obituary && candidate.obituary->reason.key == "hacker-elite:plot.revelation-deadline.arc-defeat" &&
                         candidate.obituary->money == balanceAtClosure && candidate.speed == 0 &&
                         notice(raidSubject) == candidate.messages.end(),
                     "The ARC defeat report did not capture the balance at its callback");
@@ -506,7 +506,7 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
         awards.insert(*objective);
         const auto snapshotBalance = (victoryFirst ? before.account.balance : ordinaryResult.account.balance) + mission.payment;
         require(candidate.plotPhase == victory && candidate.obituary && candidate.speed == 0 &&
-                    candidate.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+                    candidate.obituary->reason.key == "hacker-elite:plot.revelation-victory.ending" &&
                     candidate.obituary->date == candidate.date && candidate.obituary->money == snapshotBalance &&
                     candidate.plotVictory && candidate.plotVictory->code && candidate.plotVictory->code->starts_with("ARC") &&
                     candidate.missions == remaining && candidate.progress->completedObjectives == awards &&
@@ -519,7 +519,7 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
                     std::ranges::count_if(receipts, [&](const auto &entry) {
                         const auto *log = entry.original ? std::get_if<SessionAccountLog>(&*entry.original) : nullptr;
                         return log && log->date == candidate.date &&
-                            log->description.key == "org.hackerelite.base:plot.revelation-victory.receipt";
+                            log->description.key == "hacker-elite:plot.revelation-victory.receipt";
                     }) == 1,
                 "The tied GrandTour victory did not retain exactly one dated award receipt");
         const auto &events = candidate.worldSchedule->events;
@@ -657,7 +657,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
     expectedQueue.insert(WorldEventKind::MembershipFee, defeat.date + 30 * 86400);
-    require(world.obituary && world.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+    require(world.obituary && world.obituary->reason.key == "hacker-elite:plot.revelation-victory.ending" &&
                 world.plotPhase == PlotScene{5, 7} && world.speed == 0 && world.plotRecoveryGate == true &&
                 world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&
                 world.obituary->specialMissions == (awards | 1 << 9) && world.account.balance == balance + 50000 - 300 &&
@@ -668,7 +668,7 @@ void verifyGeneratedArcEndingTie(const ContentSet &content, const Resources::Rea
             "The tied endings changed the GrandTour score award");
     require(std::ranges::count_if(world.messages, [&](const auto &message) {
                 return message.id >= firstEndingMessage && message.date == world.date &&
-                       message.subject.key == "org.hackerelite.base:membership-fee.subject";
+                       message.subject.key == "hacker-elite:membership-fee.subject";
             }) == 1, "The tied membership fee did not retain its receipt");
     require(world.obituary->money == balance + 50000 &&
                 world.obituary->uplink == static_cast<std::int32_t>(world.uplinkRating) &&
@@ -778,7 +778,7 @@ void verifyCounterAttackLaunchRelease(const ContentSet &content, const Resources
     (void)game.completeTerminal(ending, storage, content);
     (void)expectedQueue.detachDue(world.date);
     require(world.plotPhase == PlotScene{5, 7} && world.obituary &&
-                world.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+                world.obituary->reason.key == "hacker-elite:plot.revelation-victory.ending" &&
                 world.plotVictory && world.plotVictory->code && world.plotVictory->code->starts_with("ARC") &&
                 world.missions == pending.missions && world.account == pending.account &&
                 world.progress == pending.progress && world.mail->uplinkScore == pending.mail->uplinkScore &&

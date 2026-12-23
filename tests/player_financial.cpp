@@ -34,7 +34,7 @@ void selection(const SessionState &state, const ContentSet &content, const Conte
         require(restored.sameWorld(after) && preparePlayerAccountSelection(content,restored,current).sameWorld(state),
             "Saved selection changed histories, unrelated state or reverse selection");
         const auto beforePay=after;
-        const SessionText description{"org.hackerelite.base:world.mail","org.hackerelite.base:mail.payment.description",{}};
+        const SessionText description{"hacker-elite:world.mail","hacker-elite:mail.payment.description",{}};
         const auto paid=preparePlayerBalanceChange(content,after,1,description);
         require(paid.account.balance==std::bit_cast<std::int32_t>(std::uint32_t(after.account.balance)+1u) &&
             paid.account.logs.size()==after.account.logs.size()+1,
@@ -96,7 +96,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     Test::addPlayerFinancialAccounts(state);
     state.account.balance=INT32_MIN;
     state.account.logs.append({state.date,"unknown","Agent",1,0,
-        {"org.hackerelite.base:world.mail","org.hackerelite.base:mail.payment.description",{}}});
+        {"hacker-elite:world.mail","hacker-elite:mail.payment.description",{}}});
     selection(state,content,selected("loop"));
     const auto multi=encodeSessionRecord(state,content);
     const auto expected=std::bit_cast<std::int32_t>(std::uint32_t(state.account.balance)-1u);

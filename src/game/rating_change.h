@@ -4,7 +4,7 @@
 #include "content/content_set.h"
 
 namespace HackerElite {
-inline constexpr std::string_view ratingChangeTarget = "org.hackerelite.base:world.rating-change";
+inline constexpr std::string_view ratingChangeTarget = "hacker-elite:world.rating-change";
 enum class RatingScore { Uplink, Neuromancer };
 // Requires complete canonical rating history. Returns a private, complete world
 // with the selected values/notices; changes no RNG, money, grants or missions.

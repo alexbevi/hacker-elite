@@ -322,7 +322,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load();
         ButtonManager buttons;
         const auto value = shared->content->catalogs().format("en",
-                                                   "org.hackerelite.base:desktop.compose.address.contact",
+                                                   "hacker-elite:desktop.compose.address.contact",
                                                    {{"value", std::string("contact")}});
         auto label = prepareRemoteText(shared->data, shared->assets->fonts, value, RemoteTextStyle::Button,
                                        {578, 210, 140, 15}, true);

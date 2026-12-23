@@ -33,7 +33,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     mission.contact = "internal@Uplink.net";
     mission.data = "Uplink test data";
     mission.description = {
-        "org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mission.test.description", {}};
+        "hacker-elite:session.initialize", "hacker-elite:session.mission.test.description", {}};
     const MissionClaim english{mission.id, formatSessionText(content, "en", mission.description)};
     SessionDraft mail{mission.contact, "An arbitrary subject", "Before\n" + english.description + "\nAfter", {}};
     using Outcome = FileMissionOutcome;

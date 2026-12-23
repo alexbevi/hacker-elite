@@ -6,13 +6,13 @@
 #include <functional>
 
 namespace HackerElite {
-inline constexpr std::string_view companyWorldTarget = "org.hackerelite.base:world.companies";
+inline constexpr std::string_view companyWorldTarget = "hacker-elite:world.companies";
 inline constexpr auto companyFactoryFeature = "company-factory-v1";
-inline constexpr std::string_view fileServerFactoryTarget = "org.hackerelite.base:world.file-server";
-inline constexpr std::string_view centralMainframeFactoryTarget = "org.hackerelite.base:world.central-mainframe";
-inline constexpr std::string_view internalServicesFactoryTarget = "org.hackerelite.base:world.internal-services";
-inline constexpr std::string_view lanFactoryTarget = "org.hackerelite.base:world.lan";
-inline constexpr std::string_view publicBankFactoryTarget = "org.hackerelite.base:world.public-bank";
+inline constexpr std::string_view fileServerFactoryTarget = "hacker-elite:world.file-server";
+inline constexpr std::string_view centralMainframeFactoryTarget = "hacker-elite:world.central-mainframe";
+inline constexpr std::string_view internalServicesFactoryTarget = "hacker-elite:world.internal-services";
+inline constexpr std::string_view lanFactoryTarget = "hacker-elite:world.lan";
+inline constexpr std::string_view publicBankFactoryTarget = "hacker-elite:world.public-bank";
 // Borrowed callbacks run synchronously during world/computer creation. The caller
 // chooses the mounted dataset; Lua chooses keys within its data/ resources.
 struct CompanyWorldSource {

@@ -76,7 +76,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                 && controls.messages.visible(), "Invalid Name lost its validation feedback");
         require(take(actions).destination == LoginDestination::Options && !actions.takeError(), "Invalid Name replaced an accepted request or repeated its error");
         controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
-        require(controls.messages.text() == defaults.catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body").message.text,
+        require(controls.messages.text() == defaults.catalogs().lookup("en", "hacker-elite:ui.action.failed.body").message.text,
                 "Validation diagnostic reached visible text");
         controls.messages.close(); name->caption = "Agent";
         buttons.activate("userid_proceed");
@@ -87,7 +87,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     }
     for (const auto directory : {"retired-feature", "retired-proceed", "retired-new-user", "retired-options"})
         rejects([&] { ContentSet::load({base, root / directory}, &data); },
-                directory == std::string_view("retired-feature") ? "login-navigation-v1" : "org.hackerelite.base:login.");
+                directory == std::string_view("retired-feature") ? "login-navigation-v1" : "hacker-elite:login.");
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     name->caption.clear(); code->caption.clear();
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite login actions", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
@@ -109,8 +109,8 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         while (SDL_PollEvent(&queued)) if (queued.type == SDL_EVENT_KEY_DOWN) { input.event(queued); delivered = true; }
         require(delivered, "Queued Return did not reach the input owner");
     };
-    controls.messages.show(defaults.catalogs().lookup("en", "org.hackerelite.base:hud.pause.title"),
-                           defaults.catalogs().lookup("en", "org.hackerelite.base:hud.pause.body"), 0);
+    controls.messages.show(defaults.catalogs().lookup("en", "hacker-elite:hud.pause.title"),
+                           defaults.catalogs().lookup("en", "hacker-elite:hud.pause.body"), 0);
     enter(); auto empty = actions.takeRequest();
     require(empty && empty->destination == LoginDestination::Load && empty->username.empty() && controls.messages.visible(),
             "Return was blocked by a message box or rejected empty Name");

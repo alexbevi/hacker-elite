@@ -38,16 +38,16 @@ public:
         const auto text = [&](std::string_view id, RemoteTextStyle style, SDL_Rect bounds) {
             return prepareRemoteText(shared.data, fonts, catalogs.lookup(shared.locale, id), style, bounds, reference);
         };
-        _captions.push_back(text("org.hackerelite.base:registration.title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        _captions.push_back(text("org.hackerelite.base:registration.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
-        _captions.push_back(text("org.hackerelite.base:desktop.public.registration.privacy", RemoteTextStyle::Body, {80, 270, 360, 100}));
+        _captions.push_back(text("hacker-elite:registration.title", RemoteTextStyle::Title, {80, 60, 350, 25}));
+        _captions.push_back(text("hacker-elite:registration.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
+        _captions.push_back(text("hacker-elite:desktop.public.registration.privacy", RemoteTextStyle::Body, {80, 270, 360, 100}));
 
         constexpr auto submit = "publicserver_registration_done";
         constexpr std::array ids{"publicserver_registration_name", "publicserver_registration_password",
                                  "publicserver_registration_confirmation"};
-        constexpr std::array labels{"org.hackerelite.base:registration.name.label",
-                                    "org.hackerelite.base:registration.password.label",
-                                    "org.hackerelite.base:registration.confirmation.label"};
+        constexpr std::array labels{"hacker-elite:registration.name.label",
+                                    "hacker-elite:registration.password.label",
+                                    "hacker-elite:registration.confirmation.label"};
         InputConfiguration layout{{}, submit};
         for (std::size_t i = 0; i < ids.size(); ++i) {
             const auto y = 140 + static_cast<int>(i) * 30;
@@ -56,7 +56,7 @@ public:
             buttons.makeEditable(ids[i]);
             layout.fields.push_back({ids[i], i == 0 ? InputFieldStyle::BoxedText : InputFieldStyle::Password});
         }
-        _doneText = text("org.hackerelite.base:registration.done", RemoteTextStyle::Button, {270, 400, 100, 20});
+        _doneText = text("hacker-elite:registration.done", RemoteTextStyle::Button, {270, 400, 100, 20});
         _done = controls.add(submit, _doneText->bounds);
         _done->caption = _doneText->text;
         _done->on(PointerAction::Up, [weak = std::weak_ptr<bool>(_submitted)](Button &) {
@@ -344,8 +344,8 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
         if (failure != FailureRoute::Navigation && (failure != FailureRoute::Bank || _bankCustomer)) {
             // Failed view preparation keeps the current page and connection.
             record(owner, failure == FailureRoute::Password ? "Password destination preparation failed" : why.what());
-            const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
-            const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
+            const auto title=_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title");
+            const auto body=_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body");
             if (auto *contacts = _remotePage.get<CompanyContactPage>(); failure == FailureRoute::CompanyContact && contacts)
                 contacts->showError(now);
             else if (auto *service = publicService(); failure == FailureRoute::PublicService && service)
@@ -459,12 +459,12 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
             gateway->lost->reveal->cancel();
     }
     record(owner, why.what());
-    _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-                   _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"),
+    _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                   _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"),
                    now);
 }
 Desktop::DialogText Desktop::prepareDialogText(std::string_view key) const {
-    const auto prefix = "org.hackerelite.base:" + std::string(key);
+    const auto prefix = "hacker-elite:" + std::string(key);
     const auto &catalogs = _shared->content->catalogs();
     return {catalogs.lookup(_shared->locale, prefix + ".title"), catalogs.lookup(_shared->locale, prefix + ".body")};
 }
@@ -1343,7 +1343,7 @@ std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind, cons
                                                             : "login.body",
                                                setup ? "yes" : "ok", "no"};
     const auto lookup = [&](std::string_view suffix) {
-        return _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:desktop.gateway." +
+        return _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:desktop.gateway." +
                                                                         std::string(suffix));
     };
     for (unsigned i = 0; i < (setup ? 5U : 4U); ++i)
@@ -1377,10 +1377,10 @@ std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind, cons
             if (!host) continue;
             const auto name = computer ? computer->name : formatSessionText(*_shared->content, _shared->locale, host->name);
             systems += _shared->content->catalogs().format(_shared->locale,
-                "org.hackerelite.base:desktop.gateway.disconnected.lost-system", {{"system", name}}).message.text;
+                "hacker-elite:desktop.gateway.disconnected.lost-system", {{"system", name}}).message.text;
         }
         auto message = _shared->content->catalogs().format(_shared->locale,
-            "org.hackerelite.base:desktop.gateway.disconnected.lost-logins", {{"systems", systems}});
+            "hacker-elite:desktop.gateway.disconnected.lost-logins", {{"systems", systems}});
         auto text = prepareRemoteText(_shared->data, _shared->assets->fonts, message, RemoteTextStyle::Body,
                                       {50, 180, 400, 200}, !_shared->localized && _shared->locale == "en");
         auto reveal = std::make_unique<CaptionReveal>(_shared->data);
@@ -2315,7 +2315,7 @@ HighSecurityPage *Desktop::currentCypher() {
 RemoteText Desktop::prepareLanViewToggle() {
     constexpr SDL_Rect bounds{222, 726, 32, 24};
     const auto caption = _shared->content->catalogs().lookup(_shared->locale,
-        "org.hackerelite.base:public-service.lan-router.view.toggle");
+        "hacker-elite:public-service.lan-router.view.toggle");
     auto text = prepareRemoteText(_shared->data, _shared->assets->fonts, caption, RemoteTextStyle::Button,
         bounds, !_shared->localized && _shared->locale == "en");
     auto toggle = _buttons.add("hud_lanview", bounds);
@@ -2805,8 +2805,8 @@ void Desktop::updateDialler(std::uint32_t now) {
         _dialAccount.reset();
         _dialMode = DialMode::Map;
         _messages.showError(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
         return;
     }
     if (!complete)
@@ -3766,7 +3766,7 @@ void Desktop::update(std::uint32_t now) {
         if (!_taskDiagnostic) {
             const bool deletion = error.report.code.starts_with("log-deleter.");
             _taskDiagnostic = DiagnosticNotice{error.report.reference,
-                deletion ? "org.hackerelite.base:log-deleter.error.title" : "org.hackerelite.base:ui.action.failed.title",
+                deletion ? "hacker-elite:log-deleter.error.title" : "hacker-elite:ui.action.failed.title",
                 deletion ? "log-deleter.error.body" : "ui.action.failed.body"};
         }
         _diagnosticFailure = true;
@@ -3819,8 +3819,8 @@ void Desktop::serviceCampaignTask(const TaskRecord &task) {
             if (*result != FaithOutcome::Waiting) {
                 const auto &catalogs = _shared->content->catalogs();
                 const auto body = *result == FaithOutcome::Purged ? "faith.ui.purged" : "faith.ui.no-revelation";
-                _messages.show(catalogs.lookup(_shared->locale, "org.hackerelite.base:faith.ui.title"),
-                               catalogs.lookup(_shared->locale, std::string("org.hackerelite.base:") + body), _now);
+                _messages.show(catalogs.lookup(_shared->locale, "hacker-elite:faith.ui.title"),
+                               catalogs.lookup(_shared->locale, std::string("hacker-elite:") + body), _now);
             }
         }
     } catch (const std::exception &error) {
@@ -4067,8 +4067,8 @@ void Desktop::serviceErrors(std::uint32_t now) {
         return;
     const auto &catalogs = _shared->content->catalogs();
     const auto title = catalogs.lookup(_shared->locale, diagnostic ? _taskDiagnostic->title :
-                                                                     "org.hackerelite.base:ui.action.failed.title");
-    const auto body = catalogs.lookup(_shared->locale, std::string("org.hackerelite.base:") + key);
+                                                                     "hacker-elite:ui.action.failed.title");
+    const auto body = catalogs.lookup(_shared->locale, std::string("hacker-elite:") + key);
     const auto reference = _saveFailure ? *_saveFailure : diagnostic ? _taskDiagnostic->reference : 0;
     if (reference) _messages.showDiagnostic(title, body, Debug::errorReferenceText(reference), now);
     else _messages.showError(title, body, now);

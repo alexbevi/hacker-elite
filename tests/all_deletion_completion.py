@@ -38,17 +38,17 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.all-deletion"
         manifest["requires"] += [generation, "messageformat-v1"]
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"generation": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:missions.generate": "generation"}
+        manifest["replacements"] = {"hacker-elite:missions.generate": "generation"}
         if name == "all-custom":
             manifest["requires"].append("file-delete-mission-v2")
             deletion = copy.deepcopy(model["behaviors"]["missions.file-delete"])
             deletion["script"] = "scripts/deletion.lua"
             manifest["behaviors"]["deletion"] = deletion
-            manifest["replacements"]["org.hackerelite.base:missions.file-delete"] = "deletion"
+            manifest["replacements"]["hacker-elite:missions.file-delete"] = "deletion"
             (folder / "scripts/deletion.lua").write_text(behavior_script(base, "missions.file-delete").read_text()
                 .replace('(kind == 3 or kind == 6)', 'kind == 42'))
         write_json(folder / "manifest.json", manifest)

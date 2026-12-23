@@ -18,14 +18,14 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def retired_roster(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.roster"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     if feature:
         manifest["requires"].append("login-roster-v1")
     manifest["behaviors"] = {"old.selection": {
         "script": "scripts/flow.lua", "state_schema": None,
         "exports": {"select": {"function": "select", "arguments": ["string"], "result": "nil"}},
     }}
-    manifest["replacements"] = {"org.hackerelite.base:login.select-agent": "old.selection"}
+    manifest["replacements"] = {"hacker-elite:login.select-agent": "old.selection"}
     (root / "scripts/flow.lua").write_text("return {select=function() return nil end}", encoding="utf-8")
     write_json(root / "manifest.json", manifest)
 

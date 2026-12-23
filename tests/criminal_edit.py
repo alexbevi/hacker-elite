@@ -41,7 +41,7 @@ def fixtures(root, base):
     for name, code in sources.items():
         folder = root/name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': manifest['requires'].append('criminal-edit-v1')
         if name == 'no-gameplay': manifest['requires'].remove('behaviors-v1')
         declaration = copy.deepcopy(model['behaviors']['records.criminal-edit'])
@@ -50,7 +50,7 @@ def fixtures(root, base):
         if name == 'signature': declaration['exports']['change']['arguments'] = ['string']
         if name == 'extra': declaration['exports']['extra'] = copy.deepcopy(declaration['exports']['can_edit'])
         manifest['behaviors'] = {'edit': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:records.criminal-edit': 'edit'}
+        manifest['replacements'] = {'hacker-elite:records.criminal-edit': 'edit'}
         write_json(folder/'manifest.json', manifest)
         (folder/'scripts/flow.lua').write_text(code)
 

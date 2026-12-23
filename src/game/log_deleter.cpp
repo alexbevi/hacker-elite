@@ -9,7 +9,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view targetId = "org.hackerelite.base:tasks.log-deleter";
+constexpr std::string_view targetId = "hacker-elite:tasks.log-deleter";
 constexpr std::array outcomes{"unchanged", "admitted", "busy", "empty", "unsupported", "removing", "shifting",
                              "modified", "compacted", "finished", "disconnected", "lost-slot"};
 void require(bool value) { if (!value) throw std::runtime_error("Invalid Log Deleter operation or work"); }
@@ -174,7 +174,7 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
                 editing(); const auto value = random.draw(integer(a[0]),integer(a[1])); drewRandom = true; return std::int64_t(value);
             }},
             {"file_access_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
-                active(); return _content->lookup(targetId,"en","org.hackerelite.base:access-log.file-access").message.text;
+                active(); return _content->lookup(targetId,"en","hacker-elite:access-log.file-access").message.text;
             }},
             {"sample", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String},
                 ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {

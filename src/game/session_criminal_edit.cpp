@@ -22,7 +22,7 @@ bool proxyRunning(const SecurityComputer &computer) {
     return std::ranges::any_of(computer.systems,
                                [](const auto &s) { return s.type == 1 && s.enabled && !s.bypassed; });
 }
-constexpr auto arrestRule = "org.hackerelite.base:records.criminal-arrest";
+constexpr auto arrestRule = "hacker-elite:records.criminal-arrest";
 std::unique_ptr<BehaviorInstance> activateArrestRule(const ContentSet &content,
     std::vector<ScriptHostFunction> hosts = {}, ScriptCancellation cancellation = {}) {
     const auto selected = content.behavior(arrestRule);
@@ -124,7 +124,7 @@ SessionCriminalEdit GameSession::prepareCriminalArrest(RecordId id, const Conten
         LegalEventRequests events(*data->after->worldSchedule);
         WorldEvent event{WorldEventKind::Arrest, dates->first, 0};
         event.legal = PersonLegalEventData{*record->field("Name"),
-            {arrestRule, "org.hackerelite.base:remote.criminal.arrest.reason", {}}};
+            {arrestRule, "hacker-elite:remote.criminal.arrest.reason", {}}};
         const auto handle = events.create(std::move(event));
         events.schedule(handle);
         events.warning(handle, dates->second);

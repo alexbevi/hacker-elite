@@ -15,7 +15,7 @@ namespace HackerElite {
 namespace {
 constexpr int rowCount = (768 - 245) / 20;
 constexpr SDL_Rect detailsBounds{20, 570, 565, 110};
-constexpr std::string_view prefix = "org.hackerelite.base:mission.board.ui.";
+constexpr std::string_view prefix = "hacker-elite:mission.board.ui.";
 void check(bool value) {
     if (!value) throw std::runtime_error(SDL_GetError());
 }
@@ -99,7 +99,7 @@ struct MissionBoardPage::State {
     Cell text(CatalogSelection value, SDL_Rect bounds, bool paragraph = false, bool centered = false) const {
         Cell cell{std::move(value), bounds, {}, {}, centered, paragraph};
         const bool legacy = !shared->localized && shared->locale == "en" &&
-                            cell.caption.provider == "org.hackerelite.base" && cell.caption.message.locale == "en" &&
+                            cell.caption.provider == "hacker-elite" && cell.caption.message.locale == "en" &&
                             std::ranges::all_of(cell.caption.message.text, [](unsigned char c) { return c < 128; });
         const auto &fonts = shared->assets->fonts;
         if (legacy) {
@@ -182,7 +182,7 @@ struct MissionBoardPage::State {
             auto date = catalog("unknown"), subject = catalog("encrypted");
             if (visible) {
                 const auto fields = GameDate(offer.date).fields();
-                date = shared->content->catalogs().format(shared->locale, "org.hackerelite.base:calendar.short",
+                date = shared->content->catalogs().format(shared->locale, "hacker-elite:calendar.short",
                                                           {{"hour", std::int64_t(fields.hour)},
                                                            {"minute", std::int64_t(fields.minute)},
                                                            {"day", std::int64_t(fields.day)},
@@ -410,7 +410,7 @@ MissionBoardPage::MissionBoardPage(SDL_Renderer &renderer, const CatalogLoginDat
     for (unsigned i = 0; i < ids.size(); ++i) {
         auto bounds = boxes[i];
         const auto caption = s.catalog(std::string(keys[i]) + ".label");
-        if (i >= 2 && (shared.localized || shared.locale != "en" || caption.provider != "org.hackerelite.base"))
+        if (i >= 2 && (shared.localized || shared.locale != "en" || caption.provider != "hacker-elite"))
             bounds.w = 124;
         auto control = s.add(ids[i], bounds);
         control->caption = caption.message.text;

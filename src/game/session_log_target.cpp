@@ -128,7 +128,7 @@ SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &ref
     auto d=std::make_unique<SessionLogTarget::Data>(SessionLogTarget::Data{this,_tasks,_security,_revision,_accessEpoch,
         _security->_epoch,*_state,reference,selection,principal ? std::optional(*principal) : std::nullopt,
         retainedLanOwner,_tasks->selected(),LogTargetOutcome::NoTarget,{},{},{}});
-    d->provider=_security->_content->behavior("org.hackerelite.base:world.security").provider;
+    d->provider=_security->_content->behavior("hacker-elite:world.security").provider;
     const auto *computer=securityComputer();
     if (!computer) throw std::logic_error("Selected security rule does not describe the log target");
     if (!_security->_rule.logTargetAllowed(*computer)) d->outcome=LogTargetOutcome::ProxyDenied;

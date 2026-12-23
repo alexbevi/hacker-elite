@@ -23,7 +23,7 @@ void check(bool value) {
     if (!value) throw std::runtime_error(std::string("Message box: ") + SDL_GetError());
 }
 bool reference(const CatalogSelection &text) {
-    return text.provider == "org.hackerelite.base" && text.message.locale == "en"
+    return text.provider == "hacker-elite" && text.message.locale == "en"
         && std::all_of(text.message.text.begin(), text.message.text.end(), [](unsigned char c) { return c < 128; });
 }
 
@@ -65,7 +65,7 @@ MessageBox::MessageBox(const IcuData &data, ButtonManager &buttons, const FontSe
         throw std::invalid_argument("Message-box screen must fit a 300x140 panel at height/3");
     constexpr std::string_view ids[]{"ui.messagebox.close", "ui.messagebox.close-tooltip", "ui.messagebox.yes", "ui.messagebox.no"};
     for (std::size_t i = 0; i < _labels.size(); ++i)
-        _labels[i] = catalogs.lookup(locale, std::string("org.hackerelite.base:") + std::string(ids[i]));
+        _labels[i] = catalogs.lookup(locale, std::string("hacker-elite:") + std::string(ids[i]));
 }
 MessageBox::~MessageBox() = default;
 

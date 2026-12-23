@@ -18,12 +18,12 @@ def fixtures(root, base):
     folder = root / "opening"
     pack = gameplay_pack(folder)
     pack["id"] = "org.example.financial-opening"
-    pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+    pack["dependencies"] = {"hacker-elite": model["version"]}
     pack["requires"].append("mission-generation-v18")
     declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
     declaration["script"] = "scripts/flow.lua"
     pack["behaviors"] = {"generation": declaration}
-    pack["replacements"] = {"org.hackerelite.base:missions.generate": "generation"}
+    pack["replacements"] = {"hacker-elite:missions.generate": "generation"}
     generation = behavior_script(base, "missions.generate").read_text()
     initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,'
     assert generation.count(initial) == 1
@@ -58,7 +58,7 @@ def fixtures(root, base):
     for name, source in sources.items():
         folder = root / name
         pack = gameplay_pack(folder)
-        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["dependencies"] = {"hacker-elite": model["version"]}
         if name != "feature":
             pack["requires"].append("financial-mission-v1" if name == "old-feature" else "financial-mission-v2")
         if name == "no-gameplay":
@@ -69,19 +69,19 @@ def fixtures(root, base):
         if name == "signature": declaration["exports"]["evaluate"]["arguments"] = ["string"]
         if name == "extra-export": declaration["exports"]["extra"] = copy.deepcopy(declaration["exports"]["evaluate"])
         pack["behaviors"] = {"query": declaration}
-        pack["replacements"] = {"org.hackerelite.base:missions.financial-query": "query"}
+        pack["replacements"] = {"hacker-elite:missions.financial-query": "query"}
         write_json(folder / "manifest.json", pack)
         (folder / "scripts/flow.lua").write_text(source)
 
     folder = root / "reward"
     pack = gameplay_pack(folder)
     pack["id"] = "org.example.financial-reward"
-    pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+    pack["dependencies"] = {"hacker-elite": model["version"]}
     pack["requires"].append("world-mail-v8")
     declaration = copy.deepcopy(model["behaviors"]["world.mail"])
     declaration["script"] = "scripts/flow.lua"
     pack["behaviors"] = {"mail": declaration}
-    pack["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
+    pack["replacements"] = {"hacker-elite:world.mail": "mail"}
     write_json(folder / "manifest.json", pack)
     source = behavior_script(base, "world.mail").read_text()
     assert source.count('local amount, body = payment, "completed.full"') == 1
@@ -93,13 +93,13 @@ def fixtures(root, base):
                  "board-trace-duplicate", "board-trace-number", "board-trace-phase", "board-trace-wrong-type"]:
         folder = root / name
         pack = gameplay_pack(folder)
-        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["dependencies"] = {"hacker-elite": model["version"]}
         pack["requires"].append("mission-board-v6")
         pack["requires"].append("messageformat-v1")
         declaration = copy.deepcopy(model["behaviors"]["missions.board"])
         declaration["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"board": declaration}
-        pack["replacements"] = {"org.hackerelite.base:missions.board": "board"}
+        pack["replacements"] = {"hacker-elite:missions.board": "board"}
         write_json(folder / "manifest.json", pack)
         write_json(folder / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
             "employer": message("Fixture Company"), "description": message("Financial claim"),

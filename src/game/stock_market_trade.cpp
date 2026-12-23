@@ -9,7 +9,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto tradeRule = "org.hackerelite.base:world.stock-market-trade";
+constexpr auto tradeRule = "hacker-elite:world.stock-market-trade";
 constexpr auto marketRole = InitializedComputerRole::StockMarket;
 
 struct Settlement {
@@ -106,7 +106,7 @@ std::optional<SessionStockTrade> GameSession::prepareStockTrade(std::string_view
 
     auto before = std::make_unique<SessionState>(*_state);
     auto after = std::make_unique<SessionState>(preparePlayerBalanceChange(content, *before, settlement->amount,
-        {tradeRule, "org.hackerelite.base:stock-market.trade.receipt", {}}, cancellation));
+        {tradeRule, "hacker-elite:stock-market.trade.receipt", {}}, cancellation));
     after->stockHoldings.insert_or_assign(issuer->name, settlement->holding);
     (void)encodeSessionRecord(*after, content);
     return SessionStockTrade(this, _revision, _accessEpoch, std::move(before), std::move(after), std::move(cancellation));

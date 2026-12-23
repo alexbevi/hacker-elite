@@ -24,7 +24,7 @@ def fixtures(root, base, case):
             continue
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': manifest['requires'].append('incoming-mail-v1')
         rule = copy.deepcopy(model['behaviors']['world.incoming-mail'])
         rule['exports'].pop('preserve_history', None)
@@ -32,7 +32,7 @@ def fixtures(root, base, case):
         if name == 'signature': rule['exports']['consume']['arguments'] = []
         if name == 'schema': rule['state_schema'] = 1
         manifest['behaviors'] = {'incoming': rule}
-        manifest['replacements'] = {'org.hackerelite.base:world.incoming-mail': 'incoming'}
+        manifest['replacements'] = {'hacker-elite:world.incoming-mail': 'incoming'}
         write_json(folder / 'manifest.json', manifest)
         source = 'return {prepare=function(kind)return true end,consume=function(kind) ' + consume + ' end}'
         if name == 'module': source = 'error("incoming-private-marker");' + source
@@ -75,12 +75,12 @@ def contribution_fixtures(root):
 def survey_fixture(root, model):
     folder = root / 'campaign-contact'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].extend(('plot-reply-v22', 'messageformat-v1', 'campaign-state-v1', 'repeatable-special-v1'))
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/contact.lua'
     manifest['behaviors'] = {'reply': reply}
-    manifest['replacements'] = {'org.hackerelite.base:world.plot-reply': 'reply'}
+    manifest['replacements'] = {'hacker-elite:world.plot-reply': 'reply'}
     write_json(folder / 'manifest.json', manifest)
     write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
         'employer': 'Survey Office', 'objective': 'Survey the relay', 'receipt': 'Relay survey verified',
@@ -152,13 +152,13 @@ def survey_fixture(root, model):
 def other_fixtures(root, base, model):
     folder = root / 'ignore-player'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('world-mail-v18')
     rule = copy.deepcopy(model['behaviors']['world.mail'])
     source = (base / rule['script']).read_text()
     rule['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'mail': rule}
-    manifest['replacements'] = {'org.hackerelite.base:world.mail': 'mail'}
+    manifest['replacements'] = {'hacker-elite:world.mail': 'mail'}
     write_json(folder / 'manifest.json', manifest)
     anchor = '    if host.sender() ~= "PLAYER" then return "processed" end'
     assert source.count(anchor) == 1
@@ -170,12 +170,12 @@ def other_fixtures(root, base, model):
 
     folder = root / 'infection-effects'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].extend(('plot-scene-v34', 'campaign-infection-effects-v1'))
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/effects.lua'
     manifest['behaviors'] = {'scene': scene}
-    manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+    manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene'}
     write_json(folder / 'manifest.json', manifest)
     (folder / scene['script']).write_text("""return {run=function(date, act, scene)
         assert(host.infect_computer_effects("10.20.30.41", 1.0, scene - 1))
@@ -185,12 +185,12 @@ def other_fixtures(root, base, model):
     for name in ('trace-mail-order', 'trace-mail-error'):
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('plot-reply-v1')
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
         reply['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'reply': reply}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-reply': 'reply'}
+        manifest['replacements'] = {'hacker-elite:world.plot-reply': 'reply'}
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'report': 'Station report',
@@ -215,7 +215,7 @@ def other_fixtures(root, base, model):
     ]:
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         attachment = name.startswith('attachment-')
         manifest['requires'].append('plot-reply-v9' if attachment else 'plot-reply-v3' if query else 'plot-reply-v1')
         if attachment:
@@ -223,12 +223,12 @@ def other_fixtures(root, base, model):
         rule = copy.deepcopy(model['behaviors']['world.plot-reply'])
         rule['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'reply': rule}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-reply': 'reply'}
+        manifest['replacements'] = {'hacker-elite:world.plot-reply': 'reply'}
         if attachment:
             scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
             scene['script'] = 'scripts/scene.lua'
             manifest['behaviors']['scene'] = scene
-            manifest['replacements']['org.hackerelite.base:world.plot-scene'] = 'scene'
+            manifest['replacements']['hacker-elite:world.plot-scene'] = 'scene'
             (folder / scene['script']).write_text("""return {run=function(date, act, scene)
                 assert(act == 2 and scene == 1 and host.campaign_faction() == "arunmor")
                 assert(host.campaign_act() == act and host.campaign_scene() == scene)
@@ -295,7 +295,7 @@ def other_fixtures(root, base, model):
         board = name == 'special-board'
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['messageformat-v1', 'plot-scene-v15' if board else 'plot-scene-v25',
                                  'plot-reply-v4' if board else 'plot-reply-v12']
         if board:
@@ -305,8 +305,8 @@ def other_fixtures(root, base, model):
         scene['script'] = 'scripts/scene.lua'
         reply['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'scene': scene, 'reply': reply}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene',
-                                    'org.hackerelite.base:world.plot-reply': 'reply'}
+        manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene',
+                                    'hacker-elite:world.plot-reply': 'reply'}
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'employer': 'Field Office', 'objective': 'Report a station survey', 'receipt': 'Station survey payment',
@@ -406,12 +406,12 @@ def other_fixtures(root, base, model):
 
     folder = root / 'campaign-notice'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'] += ['messageformat-v1', 'plot-scene-v16']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/scene.lua'
     manifest['behaviors'] = {'scene': scene}
-    manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+    manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene'}
     write_json(folder / 'manifest.json', manifest)
     write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
         'sender': 'Field Office', 'subject': 'Survey tools', 'body': 'Use these tools for the next survey.'}})
@@ -433,15 +433,15 @@ def other_fixtures(root, base, model):
     for name in ('infection-objective', 'infection-objective-error'):
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['messageformat-v1', 'plot-scene-v18', 'plot-reply-v11']
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         scene['script'] = 'scripts/scene.lua'
         reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
         reply['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'scene': scene, 'reply': reply}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene',
-                                    'org.hackerelite.base:world.plot-reply': 'reply'}
+        manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene',
+                                    'hacker-elite:world.plot-reply': 'reply'}
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'office': 'Survey Office', 'objective': 'Test the relay fault detector', 'receipt': 'Relay test completed',

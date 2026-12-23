@@ -36,8 +36,8 @@ def fixtures(root, base):
         manifest.update({
             "id": "org.example.expanded-text", "requires": ["catalogs-v1", "translations-v1"],
             "default_locale": None, "catalogs": {},
-            "dependencies": {"org.hackerelite.base": "0.1.0"},
-            "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
+            "dependencies": {"hacker-elite": "0.1.0"},
+            "translations": [{"namespace": "hacker-elite", "locale": locale,
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
         })
@@ -50,7 +50,7 @@ def fixtures(root, base):
                           ("edit", "desktop-route-edit-v1"), ("target", None)]:
         target = root / ("expanded-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             manifest["requires"].append(feature)
         manifest["behaviors"] = {"old.map": {
@@ -61,7 +61,7 @@ def fixtures(root, base):
                 "activate": {"function": "activate", "arguments": ["string", "string", "boolean", "integer", "number"], "result": "nil"},
             },
         }}
-        manifest["replacements"] = {"org.hackerelite.base:desktop.expanded-map": "old.map"}
+        manifest["replacements"] = {"hacker-elite:desktop.expanded-map": "old.map"}
         write_json(target / "manifest.json", manifest)
         (target / "scripts/map.lua").write_text(
             'return {present=function() return "white" end, advance=function() return false end, activate=function() return nil end}',

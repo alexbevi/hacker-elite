@@ -200,7 +200,7 @@
     "repeatable-special-v1",
     "repeatable-program-delivery-v1"
   ],
-  "id": "org.hackerelite.base",
+  "id": "hacker-elite",
   "version": "0.1.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",

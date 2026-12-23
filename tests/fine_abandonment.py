@@ -20,11 +20,11 @@ def invoke(root,name,cases,replacements=None,feature='world-mail-v11',**limits):
     command=[str(binary),str(data),str(base),str(home)]
     if replacements:
         pack=home/'pack';manifest=gameplay_pack(pack);manifest['id']='org.example.'+name
-        manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires']+=[feature,'fine-failure-v1']
+        manifest['dependencies']={'hacker-elite':model['version']};manifest['requires']+=[feature,'fine-failure-v1']
         manifest['behaviors']={};manifest['replacements']={}
         for key,source in replacements.items():
             declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/'+key+'.lua';declaration['limits'].update(limits)
-            manifest['behaviors'][key]=declaration;manifest['replacements']['org.hackerelite.base:'+key]=key
+            manifest['behaviors'][key]=declaration;manifest['replacements']['hacker-elite:'+key]=key
             (pack/declaration['script']).write_text(source)
         write_json(pack/'manifest.json',manifest);command.append(str(pack))
     result=subprocess.run(command,text=True,capture_output=True,timeout=180)

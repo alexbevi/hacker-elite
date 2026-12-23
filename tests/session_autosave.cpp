@@ -240,8 +240,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Frontend frontend(*window, *renderer, *shared, 0);
         const auto entered = open(frontend);
         auto &messages = frontend.desktop()->messages();
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:login.retire.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body"),
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:login.retire.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body"),
                       entered);
         const auto title = frontend.desktop()->buttons().get("msgbox_title");
         const auto before = snapshot(profiles);
@@ -276,8 +276,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Frontend frontend(*window, *renderer, *shared, 0);
         const auto entered = open(frontend);
         auto &messages = frontend.desktop()->messages();
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:login.retire.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body"),
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:login.retire.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body"),
                       entered);
         fs::create_directory(profiles / "Agent.state1");
         frontend.update(entered + 62000);

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local prefix = "org.hackerelite.base:news.computer-destruction."
+local prefix = "hacker-elite:news.computer-destruction."
 local function variant()
     return tostring((host.random(0, 0x7fffffff) * 3) >> 31)
 end

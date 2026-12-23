@@ -22,7 +22,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -78,7 +78,7 @@ def fixtures(root, base):
     retired_packs(root, base)
     manifest = behavior_pack(
         root / "desktop-clock-failure",
-        "org.hackerelite.base:session.clock",
+        "hacker-elite:session.clock",
         "session-clock-v2",
         {"advance": ["integer"] * 4},
         'return {advance=function(speed) if speed == 2 then error("clock stopped") end; return nil end}',
@@ -88,7 +88,7 @@ def fixtures(root, base):
     write_json(root / "desktop-clock-failure/manifest.json", manifest)
     manifest = behavior_pack(
         root / "desktop-clock-count",
-        "org.hackerelite.base:session.clock",
+        "hacker-elite:session.clock",
         "session-clock-v2",
         {"advance": ["integer"] * 4},
         "return {advance=function() host.step(1,false,false); return nil end}",

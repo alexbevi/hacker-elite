@@ -57,7 +57,7 @@ if __name__ == '__main__':
 
         def replacement(name, sources, limits=None):
             path = root / name; manifest = gameplay_pack(path); manifest['id'] = 'org.example.' + name
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'] = copy.deepcopy(model['requires'])
             manifest['behaviors'] = {}; manifest['replacements'] = {}
             for i, (target, script) in enumerate(sources.items()):
@@ -67,7 +67,7 @@ if __name__ == '__main__':
                 if limits and target == OUTCOME: declaration['limits'] = limits
                 (path / declaration['script']).write_text(script)
                 manifest['behaviors'][entry] = declaration
-                manifest['replacements']['org.hackerelite.base:'+target] = entry
+                manifest['replacements']['hacker-elite:'+target] = entry
             write_json(path / 'manifest.json', manifest); return path
 
         def rule(body): return 'return {resolve=function() '+body+';return nil end}'
@@ -97,7 +97,7 @@ if __name__ == '__main__':
                 result = subprocess.run([str(binary),str(data),str(base),str(root),str(custom)],
                                         capture_output=True, text=True, timeout=120)
                 expected_error = ('unsupported-provider-state\n' if name == 'schema' else
-                    "Gameplay selection: provider 'org.example.signature:replacement0' has an incompatible public contract for 'org.hackerelite.base:bank.robbery-outcome'\n")
+                    "Gameplay selection: provider 'org.example.signature:replacement0' has an incompatible public contract for 'hacker-elite:bank.robbery-outcome'\n")
                 assert result.returncode == 1 and not result.stdout and result.stderr == expected_error, result
             else: check([{}], ['error'], custom)
         # The selected child changes receipt policy; the parent must compose it without reapplying default matching.
@@ -123,7 +123,7 @@ if __name__ == '__main__':
             'side': 'host.bank(2);host.unsupported()', 'account-side': 'host.account(-1);host.unsupported()',
             'range': 'host.clear(2147483648,0)',
             'bad-reason': 'host.caught("org.missing:reason")',
-            'wrong-signature': 'host.caught("org.hackerelite.base:session.mail.welcome.subject")',
+            'wrong-signature': 'host.caught("hacker-elite:session.mail.welcome.subject")',
             'budget': 'while true do end',
         }.items():
             custom = replacement(name, {OUTCOME: rule(body)})

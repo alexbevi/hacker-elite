@@ -78,9 +78,9 @@ if __name__=="__main__":
             "budget":source.replace('host.disconnect() end','host.disconnect();while true do end end'),
         }.items():
             path=root/name;m=gameplay_pack(path);m['id']='org.example.caught-connection'
-            m['requires'].append('caught-response-v3');m['dependencies']={'org.hackerelite.base':model['version']}
+            m['requires'].append('caught-response-v3');m['dependencies']={'hacker-elite':model['version']}
             d=copy.deepcopy(model['behaviors']['world.caught-response']);d['script']='scripts/flow.lua'
-            m['behaviors']={'connection':d};m['replacements']={'org.hackerelite.base:world.caught-response':'connection'}
+            m['behaviors']={'connection':d};m['replacements']={'hacker-elite:world.caught-response':'connection'}
             write_json(path/'manifest.json',m);(path/'scripts/flow.lua').write_text(script)
             selected=[dict(action=action,actor=actor) for action in [0,1] for actor in ['person','mailbox']]
             for test,result in zip(selected,invoke(binary,data,base,root,selected,name),strict=True):
@@ -88,9 +88,9 @@ if __name__=="__main__":
                 fails=name=='module' or test['action']==1
                 assert (result.get('after')==want if name=='custom' else result.get('error') if fails else result.get('after')==result['before']),(name,test,result)
         forced=root/'forced';m=gameplay_pack(forced);m['id']='org.example.forced-caught'
-        m['requires'].append('caught-response-v3');m['dependencies']={'org.hackerelite.base':model['version']}
+        m['requires'].append('caught-response-v3');m['dependencies']={'hacker-elite':model['version']}
         d=copy.deepcopy(model['behaviors']['world.caught-response']);d['script']='scripts/flow.lua'
-        m['behaviors']={'connection':d};m['replacements']={'org.hackerelite.base:world.caught-response':'connection'}
+        m['behaviors']={'connection':d};m['replacements']={'hacker-elite:world.caught-response':'connection'}
         write_json(forced/'manifest.json',m)
         (forced/'scripts/flow.lua').write_text(source.replace('if action & 1 ~= 0 and host.target_matches() then host.disconnect() end','host.disconnect()'))
         selected=[dict(action=0,actor='person'),dict(action=0,actor='person',route=[PUBLIC,'10.20.30.41'])]
@@ -103,11 +103,11 @@ if __name__=="__main__":
             ("log-unavailable",'old(tracing,traced);return false',0),
         ]:
             path=root/name;m=gameplay_pack(path);m['id']='org.example.caught-log'
-            m['requires'].append('access-logs-v5');m['dependencies']={'org.hackerelite.base':model['version']}
+            m['requires'].append('access-logs-v5');m['dependencies']={'hacker-elite':model['version']}
             d=copy.deepcopy(model['behaviors']['world.access-logs']);d['script']='scripts/flow.lua'
             d['exports'].pop('console')
             d['exports'].pop('file_row')
-            m['behaviors']={'logs':d};m['replacements']={'org.hackerelite.base:world.access-logs':'logs'}
+            m['behaviors']={'logs':d};m['replacements']={'hacker-elite:world.access-logs':'logs'}
             write_json(path/'manifest.json',m)
             script='local m=(function() '+logs+' end)();local old=m.disconnect;m.disconnect=function(tracing,traced) '+body+' end;return m'
             (path/'scripts/flow.lua').write_text(script)

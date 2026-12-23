@@ -68,14 +68,14 @@ end
 
 local function fixed_location(address, name, owner, listed)
     local x, y = fixed_position()
-    host.fixed_location(x, y, address, "org.hackerelite.base:world.population.identity", name, owner, listed)
+    host.fixed_location(x, y, address, "hacker-elite:world.population.identity", name, owner, listed)
 end
 
 local function service_location(address, name, owner)
     if not host.service_location then return end
     local x, y = fixed_position()
-    host.service_location(x, y, address, "org.hackerelite.base:session.host." .. name,
-        "org.hackerelite.base:session.owner." .. owner)
+    host.service_location(x, y, address, "hacker-elite:session.host." .. name,
+        "hacker-elite:session.owner." .. owner)
 end
 
 local function bank_location()
@@ -86,7 +86,7 @@ local function bank_location()
         d, c, b, a = scaled_draw(1000), scaled_draw(1000), scaled_draw(1000), scaled_draw(1000)
         address = string.format("%d.%d.%d.%d", a, b, c, d)
     until not host.host_exists(address)
-    host.service_location(x, y, address, "org.hackerelite.base:session.host.bank", "org.hackerelite.base:session.owner.uplink")
+    host.service_location(x, y, address, "hacker-elite:session.host.bank", "hacker-elite:session.owner.uplink")
     return address
 end
 

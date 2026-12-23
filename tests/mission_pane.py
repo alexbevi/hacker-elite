@@ -36,11 +36,11 @@ def mission_fixtures(root, base):
             selected[key] = replace_text(selected[key], text)
         path = root / ("mission-" + name)
         manifest, _ = translation_fixture(
-            path, namespace="org.hackerelite.base", locale="en",
+            path, namespace="hacker-elite", locale="en",
             messages=selected, replaces=list(selected),
         )
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(path / "manifest.json", manifest)
 
 

@@ -9,7 +9,7 @@ local function admits(act, scene)
         (act == 6 and scene >= 1 and scene <= 3) or (scene == 1 and (act == 12 or act == 13))
 end
 
-local inquiry = "org.hackerelite.base:plot.inquiry."
+local inquiry = "hacker-elite:plot.inquiry."
 local inquiry_password = "relayarchive"
 local warning_row = 2
 local warning_recipient = "all-agents@Uplink.net"
@@ -195,7 +195,7 @@ end
 local function infect_and_report(address, version)
     local attempts = host.infection_attempts()
     local headline = attempts >= 0 and attempts < 2 and "company.first" or attempts == 2 and "company.second" or "later"
-    local report = "org.hackerelite.base:plot.launch."
+    local report = "hacker-elite:plot.launch."
     local stop_computer, format_files, clear_logs = 1, 2, 4
     host.infect_computer_effects_with_news(address, version, stop_computer | format_files | clear_logs,
         report .. "headline." .. headline, report .. "details.partial", headline ~= "later")
@@ -218,7 +218,7 @@ end
 local function report_arunmor_incident(date)
     host.set_campaign_phase(3, 1)
     host.expire_special(5)
-    local incident = "org.hackerelite.base:plot.arunmor-incident."
+    local incident = "hacker-elite:plot.arunmor-incident."
     if faction() == arunmor then
         host.notice(0, "internal@ARC.net", inquiry .. "arc-sender", incident .. "warning-subject", incident .. "warning-body")
         host.news(0, incident .. "response-headline", incident .. "response-details")
@@ -230,12 +230,12 @@ end
 
 local function publish_program_versions(date)
     host.set_campaign_phase(3, 2)
-    local report = "org.hackerelite.base:plot.version-report."
+    local report = "hacker-elite:plot.version-report."
     host.news(0, report .. "research-headline", report .. "research-details")
     host.news(0, report .. "service-headline", report .. "service-details")
     local uplink = host.campaign_computer_address("Uplink Internal Services System")
-    host.version_report_row("faith", "org.hackerelite.base:remote.internal.versions.faith")
-    host.version_report_row("revelation", "org.hackerelite.base:remote.internal.versions.revelation")
+    host.version_report_row("faith", "hacker-elite:remote.internal.versions.faith")
+    host.version_report_row("revelation", "hacker-elite:remote.internal.versions.revelation")
     if uplink == "" or not host.publish_version_report(uplink) then
         inquiry_unavailable()
         return
@@ -245,7 +245,7 @@ end
 
 local function report_arunmor_findings(date)
     host.set_campaign_phase(3, 3)
-    local findings = "org.hackerelite.base:plot.arunmor-findings."
+    local findings = "hacker-elite:plot.arunmor-findings."
     local details = faction() == arunmor and "aligned-details" or "open-details"
     host.news(0, findings .. "headline", findings .. details)
     host.schedule_scene(date + 2 * 86400 + 3600 * scaled_draw(12), 3, 4)
@@ -253,7 +253,7 @@ end
 
 local function report_arc_investigation(date)
     host.set_campaign_phase(3, 4)
-    local investigation = "org.hackerelite.base:plot.arc-investigation."
+    local investigation = "hacker-elite:plot.arc-investigation."
     if not host.agent_name_news(0, investigation .. "headline", investigation .. "named-details", "opening-lead") then
         host.news(0, investigation .. "headline", investigation .. "generic-details")
     end
@@ -279,7 +279,7 @@ local function issue_tracer(date)
         inquiry_unavailable()
         return
     end
-    local tracer = "org.hackerelite.base:plot.tracer."
+    local tracer = "hacker-elite:plot.tracer."
     local direct = faction() == arunmor
     local mission = host.issue_repeatable_program_delivery(1, 10, 10000, "internal@Arunmor.net", tracer .. "employer",
         tracer .. "assignment", tracer .. "briefing", target, source, login, password,
@@ -302,7 +302,7 @@ local function issue_leader(date)
     host.try_delivery_program(source, "Revelation", 3, 1.0, 0)
     local login, password = delivery_login(), "takemetoyourleader"
     host.append_delivery_account(source, login, password, 3)
-    local leader = "org.hackerelite.base:plot.leader."
+    local leader = "hacker-elite:plot.leader."
     local direct = faction() == arunmor
     local mission = host.issue_repeatable_credentialed_delivery(2, 10, 30000, "internal@Arunmor.net", leader .. "employer",
         leader .. "assignment", leader .. "briefing", target, source, login, password,
@@ -326,7 +326,7 @@ local function issue_infiltration(date)
     for index = 0, 8 do
         host.deposit_mission_data(target, "ARC-REVELATION " .. index .. ".dat", 10, 5)
     end
-    local infiltration = "org.hackerelite.base:plot.infiltration."
+    local infiltration = "hacker-elite:plot.infiltration."
     local direct = faction() == arunmor
     local mission = host.issue_repeatable_credentialed_delivery(3, 10, 30000, "internal@Arunmor.net", infiltration .. "employer",
         infiltration .. "assignment", infiltration .. "briefing", target, source, login, password,
@@ -352,7 +352,7 @@ local function issue_darwin(date)
         for index = 0, 8 do
             host.deposit_mission_data(target, company:sub(1, 4) .. "-DARWIN " .. index .. ".dat", 10, 5)
         end
-        local darwin = "org.hackerelite.base:plot.darwin."
+        local darwin = "hacker-elite:plot.darwin."
         host.issue_repeatable_credentialed_delivery(6, 10, 15000, "internal@ARC.net", darwin .. "employer",
             darwin .. "assignment", darwin .. "briefing", target, source, login, password, "", 0, 0)
     else
@@ -423,7 +423,7 @@ local function issue_jury(date)
             return
         end
         host.campaign_state_set_text("jury-bank", bank)
-        local jury = "org.hackerelite.base:plot.jury."
+        local jury = "hacker-elite:plot.jury."
         host.assign_repeatable_special_person_at(7, 10, 20000, "internal@ARC.net", jury .. "employer",
             jury .. "assignment", jury .. "briefing", person, bank)
     else
@@ -449,7 +449,7 @@ local function issue_shiny_hammer(date)
             local encryption = scaled_draw(5)
             host.deposit_mission_data(target, title, size, encryption)
         end
-        local hammer = "org.hackerelite.base:plot.shiny-hammer."
+        local hammer = "hacker-elite:plot.shiny-hammer."
         host.assign_repeatable_special(8, 15, 30000, "internal@ARC.net", hammer .. "employer",
             hammer .. "assignment", hammer .. "briefing")
     else
@@ -459,7 +459,7 @@ local function issue_shiny_hammer(date)
     host.schedule_scene(date + 10 * 86400 + 3600 * scaled_draw(12), 5, 1)
 end
 
-local launch = "org.hackerelite.base:plot.revelation-launch."
+local launch = "hacker-elite:plot.revelation-launch."
 local investigation = {
     {article="statement", days=7},
     {article="verdict", days=4},
@@ -487,7 +487,7 @@ local function assign_counterattack(faith)
     host.try_delivery_program(source, "Faith", 3, faith, 10)
     local login, password = delivery_login(), "faithinchaos"
     host.append_delivery_account(source, login, password, 3)
-    host.assign_repeatable_special_delivery_with_credentials(4, 20, 50000, "internal@Arunmor.net", "org.hackerelite.base:world.company.name",
+    host.assign_repeatable_special_delivery_with_credentials(4, 20, 50000, "internal@Arunmor.net", "hacker-elite:world.company.name",
         launch .. "counterattack", launch .. "counterattack-brief", source, login, password)
     return true
 end
@@ -571,7 +571,7 @@ local function close_outbreak_window()
     host.campaign_state_set("skip-outbreak-tick", 1)
     host.arm_campaign_recovery()
     local alignment = faction()
-    local deadline = "org.hackerelite.base:plot.revelation-deadline."
+    local deadline = "hacker-elite:plot.revelation-deadline."
     if alignment == arc then
         host.end_campaign(deadline .. "arc-defeat")
     elseif alignment == arunmor then
@@ -582,7 +582,7 @@ end
 local function finish_grand_tour()
     host.set_campaign_phase(5, 7)
     host.campaign_state_set("revelation-released", 1)
-    local victory = "org.hackerelite.base:plot.revelation-victory."
+    local victory = "hacker-elite:plot.revelation-victory."
     local arc_contact = host.repeatable_special_assignment_contact(9) == "internal@ARC.net"
     host.complete_repeatable_special(9, arc_contact, victory .. "receipt")
     host.record_campaign_win_code(victory .. "description", "ARC")
@@ -675,7 +675,7 @@ local function run(date, act, scene)
     end
     if act == 2 and scene == 3 then
         host.set_campaign_phase(2, 3)
-        local counteroffer = "org.hackerelite.base:plot.maiden-flight."
+        local counteroffer = "hacker-elite:plot.maiden-flight."
         host.campaign_player_notice("internal@Arunmor.net", counteroffer .. "arunmor-sender",
             counteroffer .. "counteroffer-subject", counteroffer .. "counteroffer-body", 0)
         return nil
@@ -710,19 +710,19 @@ local function run(date, act, scene)
     end
     if act == 4 and scene == 4 then
         host.set_campaign_phase(4, 4)
-        local tracer = "org.hackerelite.base:plot.tracer."
+        local tracer = "hacker-elite:plot.tracer."
         host.news(0, tracer .. "news-headline", tracer .. "news-details")
         return nil
     end
     if act == 4 and scene == 5 then
         host.set_campaign_phase(4, 5)
-        local leader = "org.hackerelite.base:plot.leader."
+        local leader = "hacker-elite:plot.leader."
         host.news(0, leader .. "news-headline", leader .. "news-details")
         return nil
     end
     if act == 4 and scene == 6 then
         host.set_campaign_phase(4, 6)
-        local infiltration = "org.hackerelite.base:plot.infiltration."
+        local infiltration = "hacker-elite:plot.infiltration."
         host.news(0, infiltration .. "news-headline", infiltration .. "news-details")
         return nil
     end
@@ -740,19 +740,19 @@ local function run(date, act, scene)
     end
     if act == 4 and scene == 10 then
         host.set_campaign_phase(4, 10)
-        local darwin = "org.hackerelite.base:plot.darwin."
+        local darwin = "hacker-elite:plot.darwin."
         host.news(0, darwin .. "news-headline", darwin .. "news-details")
         return nil
     end
     if act == 4 and scene == 11 then
         host.set_campaign_phase(4, 11)
-        local jury = "org.hackerelite.base:plot.jury."
+        local jury = "hacker-elite:plot.jury."
         host.news(0, jury .. "news-headline", jury .. "news-details")
         return nil
     end
     if act == 4 and scene == 12 then
         host.set_campaign_phase(4, 12)
-        local hammer = "org.hackerelite.base:plot.shiny-hammer."
+        local hammer = "hacker-elite:plot.shiny-hammer."
         host.news(0, hammer .. "news-headline", hammer .. "news-details")
         return nil
     end
@@ -800,7 +800,7 @@ local function run(date, act, scene)
     if act == 6 then
         host.set_campaign_phase(6, scene)
         local report = investigation[scene]
-        local article = "org.hackerelite.base:plot.revelation-investigation." .. report.article
+        local article = "hacker-elite:plot.revelation-investigation." .. report.article
         host.news(0, article .. "-headline", article .. "-details")
         if report.days then
             host.schedule_scene(date + report.days * 86400 + 3600 * scaled_draw(12), 6, scene + 1)
@@ -809,8 +809,8 @@ local function run(date, act, scene)
     end
     if act == 13 then
         for _ = 1, 5 do host.set_random_person_status(2) end
-        host.news(0, "org.hackerelite.base:plot.directory.losses-headline",
-            "org.hackerelite.base:plot.directory.losses-details")
+        host.news(0, "hacker-elite:plot.directory.losses-headline",
+            "hacker-elite:plot.directory.losses-details")
         return nil
     end
     if host.special_completed(10) ~= 0 or host.special_assigned(10) then return nil end
@@ -821,8 +821,8 @@ local function run(date, act, scene)
     local login = delivery_login()
     host.append_delivery_account(address, login, password, 3)
     host.assign_special_delivery_with_credentials(10, 0, 10, "internal@" .. company .. ".net",
-        "org.hackerelite.base:world.company.name", "org.hackerelite.base:plot.directory.assignment",
-        "org.hackerelite.base:plot.directory.credentialed-briefing", address, login, password)
+        "hacker-elite:world.company.name", "hacker-elite:plot.directory.assignment",
+        "hacker-elite:plot.directory.credentialed-briefing", address, login, password)
     return nil
 end
 

@@ -123,7 +123,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     click("retireagent"); auto replacementOwner = make(content.catalogs()); flow.reset(); flow = std::move(replacementOwner);
     require(!controls.messages.visible(), "Old owner retained its box after handover");
     click("retireagent"); require(bool(buttons.get("msgbox_yes")), "Old owner cancelled replacement bindings"); click("msgbox_no");
-    controls.messages.show(content.catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"), content.catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 100);
+    controls.messages.show(content.catalogs().lookup("en", "hacker-elite:ui.action.failed.title"), content.catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 100);
     flow.reset(); require(controls.messages.visible(), "Retirement teardown closed another owner's box"); controls.messages.close();
     seed(); click("retireagent"); flow->cancel();
     require(!controls.messages.visible(), "Cancellation retained its confirmation");

@@ -108,7 +108,7 @@ struct VoiceAnalysisPage::State {
     }
     CatalogSelection lookup(std::string_view key) const {
         return shared.content->catalogs().lookup(shared.locale,
-                                                 "org.hackerelite.base:remote.voice." + std::string(key));
+                                                 "hacker-elite:remote.voice." + std::string(key));
     }
     RemoteText text(const CatalogSelection &value, RemoteTextStyle style, SDL_Rect box) {
         RenderState restore(renderer);
@@ -128,12 +128,12 @@ struct VoiceAnalysisPage::State {
         RenderState restore(renderer);
         const auto *computer = snapshot.computerAt(route.back());
         auto heading = session.lanMainServerPage()
-            ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.title")
+            ? shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-main-server.title")
             : computer->security.type == 4
-            ?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:remote.company.title",{{"company",computer->company}})
+            ?shared.content->catalogs().format(shared.locale,"hacker-elite:remote.company.title",{{"company",computer->company}})
             :hasBankAdministration(snapshot,computer->address)
-            ?shared.content->catalogs().format(shared.locale,"org.hackerelite.base:public-service.bank.title",{{"company",computer->company}})
-            :shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.voice.title",{{"computer", computer->name}});
+            ?shared.content->catalogs().format(shared.locale,"hacker-elite:public-service.bank.title",{{"company",computer->company}})
+            :shared.content->catalogs().format(shared.locale, "hacker-elite:remote.voice.title",{{"computer", computer->name}});
         label("voicescreen_maintitle", heading, RemoteTextStyle::Title, {80, 60, 350, 25});
         label("voicescreen_subtitle", lookup("subtitle"), RemoteTextStyle::Subtitle, {80, 80, 350, 20});
         label("voicescreen_instructions", lookup("instructions"), RemoteTextStyle::ClippedText, {50, 130, 400, 15});

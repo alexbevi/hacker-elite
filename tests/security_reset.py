@@ -232,7 +232,7 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
         manifest = gameplay_pack(folder)
         if name != 'feature': manifest['requires'].append('security-reset-v2' if name == 'old-feature' else 'security-reset-v3')
         if name == 'no-gameplay': manifest['requires'].remove('behaviors-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         d = copy.deepcopy(model['behaviors']['world.security-reset']); d['script'] = 'scripts/flow.lua'
         if name == 'schema': d['state_schema'] = 1
         if name == 'signature': d['exports']['disconnect']['arguments'] = []
@@ -240,7 +240,7 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
         if name == 'codes-signature': d['exports']['change_codes']['result'] = 'boolean'
         if name == 'extra-export': d['exports']['extra'] = d['exports']['sweep']
         manifest['behaviors'] = {'reset': d}
-        manifest['replacements'] = {'org.hackerelite.base:world.security-reset': 'reset'}
+        manifest['replacements'] = {'hacker-elite:world.security-reset': 'reset'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

@@ -4,7 +4,7 @@
 #include "content/content_set.h"
 
 namespace HackerElite {
-inline constexpr std::string_view missionExpiryTarget = "org.hackerelite.base:missions.expire";
+inline constexpr std::string_view missionExpiryTarget = "hacker-elite:missions.expire";
 struct MissionExpiryResult {
     SessionState state;
     bool logsChanged = false;

@@ -177,8 +177,8 @@ if __name__ == '__main__':
         fixtures(root, base)
         custom_bank = '''return {public_bank=function(company)
             local address = "10.20.30.98"
-            host.computer(address, "Fixture custom bank", company, "org.hackerelite.base:world.computer.bank",
-                "org.hackerelite.base:world.company.name", 555, 44, true, 1, true, 8, 5, 9, 100, true, true)
+            host.computer(address, "Fixture custom bank", company, "hacker-elite:world.computer.bank",
+                "hacker-elite:world.company.name", 555, 44, true, 1, true, 8, 5, 9, 100, true, true)
             host.financial_bank(address, 4321)
             host.password_challenge(address, "custom-key", 300)
             host.challenges(address)

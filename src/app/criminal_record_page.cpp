@@ -127,7 +127,7 @@ struct CriminalRecordPage::State {
     bool interactive() const { return live() && !messages.visible(); }
     const RecordBank &bank() const { return session.state()->findComputer(route.back())->records; }
     CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
-        const auto id = "org.hackerelite.base:remote.criminal." + std::string(key);
+        const auto id = "hacker-elite:remote.criminal." + std::string(key);
         return args.empty() ? shared.content->catalogs().lookup(shared.locale, id)
                             : shared.content->catalogs().format(shared.locale, id, args);
     }

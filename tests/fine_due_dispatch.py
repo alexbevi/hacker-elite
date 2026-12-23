@@ -20,13 +20,13 @@ def invoke(root, name, cases, replacements=None):
     command = [str(binary), str(data), str(base), str(home)]
     if replacements:
         pack = home / 'pack'; manifest = gameplay_pack(pack)
-        manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
         manifest['behaviors'] = {}; manifest['replacements'] = {}
         for behavior, script in replacements.items():
             declaration = copy.deepcopy(model['behaviors'][behavior]); declaration['script'] = 'scripts/' + behavior + '.lua'
             manifest['behaviors'][behavior] = declaration
-            manifest['replacements']['org.hackerelite.base:' + behavior] = behavior
+            manifest['replacements']['hacker-elite:' + behavior] = behavior
             (pack / declaration['script']).write_text(script)
         write_json(pack / 'manifest.json', manifest); command.append(str(pack))
     result = subprocess.run(command, text=True, capture_output=True, timeout=180)

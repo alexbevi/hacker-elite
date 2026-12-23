@@ -20,7 +20,7 @@ def fixtures(root, base):
     manifest['requires'].remove('all-theft-generation-v1')
     manifest['requires'].append('all-deletion-generation-v1')
     manifest['behaviors'] = {'rule': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:missions.all-deletion-generation': 'rule'}
+    manifest['replacements'] = {'hacker-elite:missions.all-deletion-generation': 'rule'}
     source = behavior_script(base, 'missions.all-deletion-generation').read_text()
     start = source.index('local function all_deletion(')
     end = source.index('\nreturn {', start)

@@ -77,7 +77,7 @@ HudToolbar::HudToolbar(const ContentSet &content, std::string locale, ButtonMana
     };
     std::array<std::string, items.size()> captions, tips;
     for (unsigned i = 0; i < items.size(); ++i) {
-        const std::string key = std::string("org.hackerelite.base:hud.toolbar.") + items[i].key;
+        const std::string key = std::string("hacker-elite:hud.toolbar.") + items[i].key;
         if (i)
             captions[i] = content.catalogs().lookup(locale, key + ".label").message.text;
         tips[i] = content.catalogs().lookup(locale, key + ".tooltip").message.text;
@@ -161,7 +161,7 @@ void HudToolbar::installConnectionAnalysis(const ContentSet &content, std::strin
         return;
     if (state.buttons->get("hud_analyser"))
         throw std::runtime_error("Connection Analysis toolbar control is already registered");
-    auto tooltip = content.catalogs().lookup(locale, "org.hackerelite.base:hud.toolbar.connection-analysis.tooltip").message.text;
+    auto tooltip = content.catalogs().lookup(locale, "hacker-elite:hud.toolbar.connection-analysis.tooltip").message.text;
     state.buttons->validateTooltip(tooltip);
     auto control = state.buttons->add("hud_analyser", {60, state.height - 42, analysisSize, analysisSize});
     control->tooltip = std::move(tooltip);

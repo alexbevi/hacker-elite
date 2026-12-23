@@ -22,7 +22,7 @@ def fixtures(root, base):
                  'legacy', 'admit-custom', 'contact-custom']:
         folder = root / ('claim-' + name)
         pack = gameplay_pack(folder)
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['behaviors'], pack['replacements'] = {}, {}
 
         def replace(target, feature, source):
@@ -31,7 +31,7 @@ def fixtures(root, base):
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/' + key + '.lua'
             pack['behaviors'][key] = declaration
-            pack['replacements']['org.hackerelite.base:' + target] = key
+            pack['replacements']['hacker-elite:' + target] = key
             (folder / declaration['script']).write_text(source)
 
         if name in ['custom', 'query-error', 'caught-error']:

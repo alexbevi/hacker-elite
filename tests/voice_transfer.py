@@ -59,7 +59,7 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         if name != 'feature':
             manifest['requires'].append('voice-transfer-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': '0.1.0'}
+        manifest['dependencies'] = {'hacker-elite': '0.1.0'}
         selected = copy.deepcopy(declaration)
         selected['script'] = 'scripts/transfer.lua'
         if name == 'signature':
@@ -69,7 +69,7 @@ def fixtures(root, base):
         if name == 'extra':
             selected['exports']['other'] = dict(function='other', arguments=[], result='integer')
         manifest['behaviors'] = {'transfer': selected}
-        manifest['replacements'] = {'org.hackerelite.base:tasks.voice-transfer': 'transfer'}
+        manifest['replacements'] = {'hacker-elite:tasks.voice-transfer': 'transfer'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/transfer.lua').write_text(source)
 

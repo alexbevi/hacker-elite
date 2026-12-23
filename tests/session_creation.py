@@ -46,7 +46,7 @@ def pack(root, source=None, custom_values=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.session"
     manifest["dependencies"] = {
-        "org.hackerelite.base": json.loads((BASE / "manifest.json").read_text())[
+        "hacker-elite": json.loads((BASE / "manifest.json").read_text())[
             "version"
         ]
     }
@@ -111,9 +111,9 @@ def pack(root, source=None, custom_values=False):
         "function": "computer_name", "arguments": ["string"], "result": "string"
     }
     manifest["replacements"] = {
-        "org.hackerelite.base:session.initialize": "initialize",
-        "org.hackerelite.base:world.gateway-locations": "locations",
-        "org.hackerelite.base:session.start-date": "date",
+        "hacker-elite:session.initialize": "initialize",
+        "hacker-elite:world.gateway-locations": "locations",
+        "hacker-elite:session.start-date": "date",
     }
     manifest["catalogs"]["fr"] = "locales/fr.json"
     write_json(root / "manifest.json", manifest)
@@ -148,7 +148,7 @@ def checkpoint(root, packs, *, index=3, defcon=True, stage=2, gameplay=None):
             gameplay=gameplay,
             gameplay_sha256=hashlib.sha256(canonical(gameplay).encode()).hexdigest(),
             state_schemas={},
-            releases={"org.hackerelite.base": "fixture"},
+            releases={"hacker-elite": "fixture"},
         )
         (root / f"Agent.{suffix}").write_bytes(payload)
     if stage == 1:
@@ -548,7 +548,7 @@ return {
     error("after draw")
   end,
   deliver = function()
-    local prefix = "org.hackerelite.base:session.mail.welcome."
+    local prefix = "hacker-elite:session.mail.welcome."
     host.message(1, "PLAYER", prefix .. "from", prefix .. "subject", prefix .. "body")
     host.random(0, 59)
     error("after deferred delivery")

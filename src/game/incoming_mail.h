@@ -5,7 +5,7 @@
 #include "game/mail_response.h"
 
 namespace HackerElite {
-inline constexpr std::string_view incomingMailTarget = "org.hackerelite.base:world.incoming-mail";
+inline constexpr std::string_view incomingMailTarget = "hacker-elite:world.incoming-mail";
 // The content outlives this query owner. Queries use fresh selected VMs.
 class IncomingMailRule {
 public:

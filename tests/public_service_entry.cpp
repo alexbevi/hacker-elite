@@ -2344,7 +2344,7 @@ void protovisionJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
             const auto &article = state->news->front();
             require(state->news->size() == 2 && state->news->back() == previousNews.front() &&
                         article.date == state->date && article.type == 0 && article.data1 == " " && article.data2 == " " &&
-                        std::get<SessionText>(article.headline).key == "org.hackerelite.base:news.protovision.headline",
+                        std::get<SessionText>(article.headline).key == "hacker-elite:news.protovision.headline",
                     "First close did not prepend exactly one dated news item");
         }
         if (checkpoint == SimulationTest::Save)

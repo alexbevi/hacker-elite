@@ -27,7 +27,7 @@ template <class F> void rejects(F operation) {
 LoanInterestInput input(std::int32_t loan = 3000) {
     return {1256947200,
             {{loan, "1.2.3.4", 12345,
-              {"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.host.bank", {}}}}};
+              {"hacker-elite:session.initialize", "hacker-elite:session.host.bank", {}}}}};
 }
 void run(const std::filesystem::path &root, const IcuData &data, const std::filesystem::path &base,
          const std::filesystem::path &evidence, const std::filesystem::path &examples) {

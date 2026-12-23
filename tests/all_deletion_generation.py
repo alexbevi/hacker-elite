@@ -35,7 +35,7 @@ host.offer_position(host.offer_count())'''
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['id'] = 'org.example.deletion'
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature':
             manifest['requires'].append('all-deletion-generation-v1')
         declaration = copy.deepcopy(model['behaviors']['missions.all-deletion-generation'])
@@ -43,7 +43,7 @@ host.offer_position(host.offer_count())'''
         if name == 'signature':
             declaration['exports']['create']['arguments'] = ['boolean']
         manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:missions.all-deletion-generation': 'rule'}
+        manifest['replacements'] = {'hacker-elite:missions.all-deletion-generation': 'rule'}
         script = 'return {all_deletion=function(date,initial,connected) do ' + bodies.get(name, source) + ' end; return nil end}'
         if name == 'module':
             script = 'host.contact();' + script

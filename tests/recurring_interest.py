@@ -26,13 +26,13 @@ def fixtures(root, base, example):
         messages[key] = replace_text(entry, "Localized " + (entry if isinstance(entry, str) else entry["text"]))
     pack, _ = translation_fixture(
         root / "translation-default",
-        namespace="org.hackerelite.base",
+        namespace="hacker-elite",
         locale="en",
         messages=messages,
         replaces=keys,
     )
     pack["requires"].append("messageformat-v1")
-    pack["dependencies"]["org.hackerelite.base"] = manifest["version"]
+    pack["dependencies"]["hacker-elite"] = manifest["version"]
     write_json(root / "translation-default/manifest.json", pack)
     custom = json.loads((example / "locales/en.json").read_text())["messages"]
     for key, entry in custom.items():

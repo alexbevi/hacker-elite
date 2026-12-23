@@ -67,7 +67,7 @@ wrong versions, duplicate pack IDs and cycles fail before publication. A pack
 may declare dependencies without contributing translations; it still needs
 `translations-v1` and an empty `translations` array. It can retain its own
 catalogs at the same time. Duplicate identity is an error even for two copies
-of `org.hackerelite.base`; paths and input order do not select a winner.
+of `hacker-elite`; paths and input order do not select a winner.
 
 An owned namespace follows the [manifest catalog rules](manifest.md). A translation-only
 pack uses `default_locale: null`, empty `catalogs`, and at least one contribution.

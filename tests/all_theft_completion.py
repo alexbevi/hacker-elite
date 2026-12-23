@@ -21,7 +21,7 @@ def fixtures(root, base):
     for name in ["theft-custom", "theft-declined", "theft-error", "theft-late", "theft-caught-error", "theft-cache", "theft-admission"]:
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["behaviors"], manifest["replacements"] = {}, {}
         def replace(target, feature, script):
             key = "rule" + str(len(manifest["behaviors"]))
@@ -29,7 +29,7 @@ def fixtures(root, base):
             declaration = copy.deepcopy(model["behaviors"][target])
             declaration["script"] = "scripts/" + key + ".lua"
             manifest["behaviors"][key] = declaration
-            manifest["replacements"]["org.hackerelite.base:" + target] = key
+            manifest["replacements"]["hacker-elite:" + target] = key
             (folder / declaration["script"]).write_text(script)
         if name == "theft-admission":
             source = behavior_script(base, "missions.board").read_text()

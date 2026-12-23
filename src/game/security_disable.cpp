@@ -10,8 +10,8 @@ namespace HackerElite {
 namespace {
 std::pair<std::string_view, std::string_view> behavior(SecurityDisableKind kind) {
     switch (kind) {
-    case SecurityDisableKind::Proxy: return {"org.hackerelite.base:tasks.proxy-disable", "proxy-disable-v1"};
-    case SecurityDisableKind::Firewall: return {"org.hackerelite.base:tasks.firewall-disable", "firewall-disable-v1"};
+    case SecurityDisableKind::Proxy: return {"hacker-elite:tasks.proxy-disable", "proxy-disable-v1"};
+    case SecurityDisableKind::Firewall: return {"hacker-elite:tasks.firewall-disable", "firewall-disable-v1"};
     }
     throw std::invalid_argument("Unknown security-disable kind");
 }

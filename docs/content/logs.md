@@ -46,7 +46,7 @@ using the same append and original-copy mechanism.
 
 ### Selected access-log writes
 
-The stateless target org.hackerelite.base:world.access-logs requires access-logs-v5.
+The stateless target hacker-elite:world.access-logs requires access-logs-v5.
 Its eight required exports are prepare() -> nil, connect() -> boolean, login(name: string,
 security: integer) -> boolean, password() -> boolean, file_server() -> boolean,
 records() -> boolean, record_commit(ordinal: integer) -> boolean and
@@ -84,12 +84,12 @@ The per-invocation host API uses zero-based computer, route, slot and data indic
 | append(computer, date, source, owner, type, suspicious) | Appends independent copies with three null data fields and returns the new slot. Existing raw value bounds apply. |
 | set_data(computer, slot, field, value) | nil; fills a string in both copies of a slot appended during this invocation. Existing evidence cannot be rewritten through this operation. |
 | mark_suspicious(computer, slot, value) | nil; disconnect only, sets both copies' signed-32 flag on a visible slot. |
-| password_text() | Password only; formats org.hackerelite.base:access-log.password through the selected target's catalog authority. It receives no entered caption or credential. |
-| login_text(name, security) | Login only; formats org.hackerelite.base:access-log.login through the selected target's catalog authority. Level uses ungrouped signed decimal text. |
-| file_server_text() | File-server entry only; formats org.hackerelite.base:access-log.file-server without receiving input fields, filenames or credentials. |
-| console_text() | Console entry only; formats org.hackerelite.base:access-log.console without receiving command input. |
-| records_text() | Record entry only; formats org.hackerelite.base:access-log.records without receiving record values. |
-| record_commit_text(ordinal) | Record Commit only; the argument must match the captured nonnegative signed-32 context ordinal. Formats org.hackerelite.base:access-log.record-commit using ungrouped decimal text. |
+| password_text() | Password only; formats hacker-elite:access-log.password through the selected target's catalog authority. It receives no entered caption or credential. |
+| login_text(name, security) | Login only; formats hacker-elite:access-log.login through the selected target's catalog authority. Level uses ungrouped signed decimal text. |
+| file_server_text() | File-server entry only; formats hacker-elite:access-log.file-server without receiving input fields, filenames or credentials. |
+| console_text() | Console entry only; formats hacker-elite:access-log.console without receiving command input. |
+| records_text() | Record entry only; formats hacker-elite:access-log.records without receiving record values. |
+| record_commit_text(ordinal) | Record Commit only; the argument must match the captured nonnegative signed-32 context ordinal. Formats hacker-elite:access-log.record-commit using ungrouped decimal text. |
 
 Mutation is limited to route computers for connect and the target for login, password, file-server/record/console entry, record Commit or
 disconnect. Preparation cannot use append/set_data/mark_suspicious. Boolean
@@ -260,7 +260,7 @@ remote.internal.admin, remote.internal.cypher and remote.internal.proceed.
 
 ### Log Deleter rule
 
-The log-deleter-v1 feature provides org.hackerelite.base:tasks.log-deleter,
+The log-deleter-v1 feature provides hacker-elite:tasks.log-deleter,
 implemented in log_deleter.lua. Its
 state_schema is null. C++ creates a fresh VM per call and retains no hidden
 provider state. The exports
@@ -322,7 +322,7 @@ remain diagnostic under the save contract.
 
 ### Selected Log Undeleter
 
-The stateless target org.hackerelite.base:tasks.log-undeleter requires
+The stateless target hacker-elite:tasks.log-undeleter requires
 log-undeleter-v1. Its exports are target(number version, integer slot) -> nil
 and advance(number version, integer units, boolean connected) -> nil.
 [LogUndeleterRule](../../src/game/log_undeleter.h) activates a fresh selected VM
@@ -367,7 +367,7 @@ samples are transient; the candidate introduces no saved schema.
 
 ### Selected Log Modifier
 
-The stateless `org.hackerelite.base:tasks.log-modifier` target requires
+The stateless `hacker-elite:tasks.log-modifier` target requires
 `log-modifier-v1` and declares these exports. It receives no host operations,
 record text, clock or RNG. Each call activates the selected provider in a
 fresh VM. Provider failure or cancellation discards the candidate and retires
@@ -474,7 +474,7 @@ counts retained originals; it never claims that an investigation chain broke.
 ### Passive log lookup
 
 The current runtime uses log-trace-v2, introduced under runtime v179/base 0.185.0, and
-org.hackerelite.base:world.log-trace, implemented in log_trace.lua, with null
+hacker-elite:world.log-trace, implemented in log_trace.lua, with null
 state_schema. It exports step(string destination, integer incident_date,
 integer skill, integer computer_type, integer company_type) -> nil;
 attempt(string hacker, integer skill, integer suspect_index) -> nil; and

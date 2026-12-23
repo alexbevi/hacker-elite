@@ -102,8 +102,8 @@ def fixtures(root, base):
         text = p.read_text().replace('org.example.academic-generation','org.example.social-generation')
         text = text.replace('host.academic_computer()','host.social_security_computer()')
         text = text.replace('"Other",','"Personal Status",').replace('Lua qualification','Lua status')
-        text = text.replace('"org.hackerelite.base:missions.academic.target.friend","")',
-                            '"org.hackerelite.base:missions.social-security.target","org.hackerelite.base:missions.social-security.security")')
+        text = text.replace('"hacker-elite:missions.academic.target.friend","")',
+                            '"hacker-elite:missions.social-security.target","hacker-elite:missions.social-security.security")')
         text = text.replace('host.record_count(2); return','host.social_security_computer(); return')
         p.write_text(text)
 

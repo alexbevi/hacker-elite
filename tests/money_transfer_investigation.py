@@ -13,7 +13,7 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 from mission_generation import binary32
 from trace_admission import recipe, RANKS
 
-PREFIX = "org.hackerelite.base:missions.trace.transfer."
+PREFIX = "hacker-elite:missions.trace.transfer."
 
 
 def expected(case, before, coverage, custom=False):
@@ -62,17 +62,17 @@ def expected(case, before, coverage, custom=False):
     contact = "internal@Fixture Company.net"
     fields = {"year": before["date"] // 31104000 + 1970, "month": before["date"] // 2592000 % 12 + 1,
               "day": before["date"] // 86400 % 30 + 1, "hour": before["date"] // 3600 % 24, "minute": before["date"] // 60 % 60}
-    public = recipe("org.hackerelite.base:missions.trace.public", {"payment": payment, "difficulty": difficulty}, {
-        "rank": recipe("org.hackerelite.base:desktop.status.rating.uplink." + RANKS[acceptance].lower().replace("-", "_"))})
+    public = recipe("hacker-elite:missions.trace.public", {"payment": payment, "difficulty": difficulty}, {
+        "rank": recipe("hacker-elite:desktop.status.rating.uplink." + RANKS[acceptance].lower().replace("-", "_"))})
     details = {"contact": contact, "location": location, "address": address, "account": account,
                "amount": case.get("amount", 500), "password": password}
     mission = {"id": before["mission_board"]["next_mission_id"], "type": 6, "difficulty": difficulty,
         "payment": payment, "payment_status": 0, "target": address, "data": "", "display_file": "", "links": [address],
         "trace_hacker": hacker, "trace_receiver": receiver,
         "codes": [{"address": address, "value": f"NAME:'{account}', CODE:'{password}'"}],
-        "employer": recipe("org.hackerelite.base:world.company.name", {"company": "Fixture Company"}),
+        "employer": recipe("hacker-elite:world.company.name", {"company": "Fixture Company"}),
         "contact": contact, "description": recipe(PREFIX + "description"),
-        "details": recipe(PREFIX + "details", details, {"incident_date": recipe("org.hackerelite.base:calendar.short", fields)}),
+        "details": recipe(PREFIX + "details", details, {"incident_date": recipe("hacker-elite:calendar.short", fields)}),
         "contact_terms": {"maximum_payment": int(F(payment) * F(1.1)), "money_reason": recipe(PREFIX + "money_reason"),
             "target_information": recipe(PREFIX + "target"), "security_information": recipe(PREFIX + "security")}}
     if player and not custom:
@@ -132,7 +132,7 @@ if __name__ == "__main__":
         source = behavior_script(base, "missions.generate").read_text()
         begin = source.index("local function money_transferred")
         mutations = {
-            "custom": source[:begin] + source[begin:].replace('local prefix = "org.hackerelite.base:missions.trace.transfer."', 'payment = payment + 123\n    local prefix = "org.hackerelite.base:missions.trace.transfer."').replace('host.offer_priority(id, hacker == "PLAYER")', 'host.offer_priority(id, false)'),
+            "custom": source[:begin] + source[begin:].replace('local prefix = "hacker-elite:missions.trace.transfer."', 'payment = payment + 123\n    local prefix = "hacker-elite:missions.trace.transfer."').replace('host.offer_priority(id, hacker == "PLAYER")', 'host.offer_priority(id, false)'),
             "decline": source.replace('money_transferred=money_transferred', 'money_transferred=function()return "declined" end'),
             "late": source[:begin] + source[begin:].replace('return "created"', 'error("private-factory-error")'),
             "catalog": source[:begin] + source[begin:].replace('missions.trace.transfer.', 'missions.trace.transfer.missing.'),
@@ -146,12 +146,12 @@ if __name__ == "__main__":
         for name, script in mutations.items():
             replacement = root / name
             manifest = gameplay_pack(replacement)
-            manifest.update(id="org.example.money-investigation", dependencies={"org.hackerelite.base": model["version"]})
+            manifest.update(id="org.example.money-investigation", dependencies={"hacker-elite": model["version"]})
             manifest["requires"] += ["mission-generation-v15", "messageformat-v1"]
             declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
             declaration["script"] = "scripts/flow.lua"
             manifest["behaviors"] = {"factory": declaration}
-            manifest["replacements"] = {"org.hackerelite.base:missions.generate": "factory"}
+            manifest["replacements"] = {"hacker-elite:missions.generate": "factory"}
             write_json(replacement / "manifest.json", manifest)
             (replacement / "scripts/flow.lua").write_text(script)
             output = run(binary, data, base, root, custom_cases, replacement)

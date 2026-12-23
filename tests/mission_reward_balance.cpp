@@ -63,7 +63,7 @@ void run(const ContentSet &content,const fs::path &root) {
             extra.contact="unrelated";extra.details.arguments["contact"]=extra.contact;state.missions.push_back(std::move(extra));
         }
         for(unsigned i=0;i<test.value("logs",0u);++i)state.account.logs.append({state.date,"unknown","Agent",1,0,
-            {std::string(mailRuleTarget),"org.hackerelite.base:mail.payment.description",{}}});
+            {std::string(mailRuleTarget),"hacker-elite:mail.payment.description",{}}});
         const auto &claim=state.missions.front();const auto description=formatSessionText(content,"en",claim.description);
         SessionDraft draft{claim.contact,"Ignored",description,FileData{claim.data,1,2,0,0,1,0},{{claim.id,description}}};
         state.mail->pending.push_back({state.mail->nextQueueId++,state.date,"PLAYER",claim.contact,std::move(draft),{}});

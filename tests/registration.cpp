@@ -35,7 +35,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     };
     const auto message=[&](RegistrationScreen &screen,const char *id){
         screen.update(100000);
-        if (!screen.messages.visible() || screen.messages.text()!=shared->content->catalogs().lookup(shared->locale,std::string("org.hackerelite.base:registration.error.")+id).message.text)
+        if (!screen.messages.visible() || screen.messages.text()!=shared->content->catalogs().lookup(shared->locale,std::string("hacker-elite:registration.error.")+id).message.text)
             throw std::runtime_error(std::string("Wrong validation message: ")+id+"; received: "+std::string(screen.messages.text()));
         require(!screen.takeRegistration() && !screen.takeError(),"Rejected input committed a draft or failed the form");screen.messages.close();
     };

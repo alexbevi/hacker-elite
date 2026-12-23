@@ -34,10 +34,10 @@ def fixtures(root, base):
         directory = root / name
         pack = gameplay_pack(directory)
         pack["requires"].append("session-initialize-v6")
-        pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
         pack["behaviors"] = {"initialize": copy.deepcopy(manifest["behaviors"]["session.initialize"])}
         pack["behaviors"]["initialize"]["script"] = "scripts/flow.lua"
-        pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}
+        pack["replacements"] = {"hacker-elite:session.initialize": "initialize"}
         text = source[:first] + body + source[last:]
         if name == "world":
             text = text.replace("initialize = function()", 'initialize = function() error("must not initialize world")')

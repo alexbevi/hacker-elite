@@ -277,8 +277,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         desktop.update(1101);
         require(desktop.messages().show(
-                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 1102),
+                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 1102),
                 "Cannot open modal fixture");
         session.state()->messages[0].id = session.state()->mail->nextMessageId++;
         desktop.update(3000);

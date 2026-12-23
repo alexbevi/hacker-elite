@@ -26,7 +26,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:session.initialize";
+constexpr auto behavior = "hacker-elite:session.initialize";
 enum class Phase { None, Initialize, Deliver };
 std::int64_t number(const ScriptValue &value) { return std::get<std::int64_t>(value); }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }

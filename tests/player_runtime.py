@@ -104,7 +104,7 @@ if __name__ == "__main__":
         for name, script in scripts.items():
             pack = root/name
             manifest = gameplay_pack(pack)
-            manifest.update(id="org.example.player-runtime", dependencies={"org.hackerelite.base": model["version"]})
+            manifest.update(id="org.example.player-runtime", dependencies={"hacker-elite": model["version"]})
             manifest["requires"].append("player-runtime-v1")
             declaration = copy.deepcopy(model["behaviors"]["world.player-runtime"])
             declaration["script"] = "scripts/flow.lua"
@@ -113,7 +113,7 @@ if __name__ == "__main__":
             elif name == "extra-export": declaration["exports"]["other"] = dict(function="other", arguments=[], result="nil")
             elif name == "missing-feature": manifest["requires"].remove("player-runtime-v1")
             manifest["behaviors"] = {"runtime": declaration}
-            manifest["replacements"] = {"org.hackerelite.base:world.player-runtime": "runtime"}
+            manifest["replacements"] = {"hacker-elite:world.player-runtime": "runtime"}
             write_json(pack/"manifest.json", manifest)
             (pack/"scripts/flow.lua").write_text(script)
             if name in ("signature", "extra-export"):

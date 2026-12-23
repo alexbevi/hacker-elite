@@ -46,8 +46,8 @@ struct AccountRegistrationPage::State {
     }
     bool interactive() { return current() && !controls.messages().visible(); }
     CatalogSelection lookup(std::string_view key) const {
-        const auto prefix = service == Service::Bank ? "org.hackerelite.base:bank.registration."
-                                                     : "org.hackerelite.base:stock-market.registration.";
+        const auto prefix = service == Service::Bank ? "hacker-elite:bank.registration."
+                                                     : "hacker-elite:stock-market.registration.";
         return shared.content->catalogs().lookup(shared.locale, prefix + std::string(key));
     }
     RemoteText text(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {

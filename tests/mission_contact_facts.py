@@ -59,8 +59,8 @@ end}''',
         if name == 'schema': declaration['state_schema'] = 1
         manifest = {'format_version':1,'id':'org.example.contact','version':'1.0.0','title':'Synthetic Contact facts',
             'requires':requires,'default_locale':'en','catalogs':{'en':'locales/en.json'},
-            'dependencies':{'org.hackerelite.base':model['version']},'script_api':1,'lua':'5.5',
-            'behaviors':{'facts':declaration},'replacements':{'org.hackerelite.base:missions.contact-facts':'facts'},
+            'dependencies':{'hacker-elite':model['version']},'script_api':1,'lua':'5.5',
+            'behaviors':{'facts':declaration},'replacements':{'hacker-elite:missions.contact-facts':'facts'},
             'provenance':{'author':'Hacker Elite contributors','license':'GPL-3.0-or-later','source':'Synthetic rule checks'}}
         (folder / 'manifest.json').write_text(json.dumps(manifest))
         (folder / 'scripts/facts.lua').write_text(script)

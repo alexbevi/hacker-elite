@@ -268,7 +268,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto &relayBank = *state.findComputer(relay)->logs;
     require((!compact && relayBank.entries().front().visible->type == 5) == caught, "Published recovery did not follow the selected policy");
     const auto notice = std::ranges::find_if(state.messages, [](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:caught.warning.subject";
+        return message.subject.key == "hacker-elite:caught.warning.subject";
     });
     require((notice != state.messages.end()) == caught, "Passive attribution did not produce the selected warning outcome");
     checkpoint("attempt");
@@ -281,9 +281,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     checkpoint("settled");
     std::string subject;
     if (caught) {
-        const auto index = std::ranges::find_if(state.messages, [](const auto &message) { return message.subject.key == "org.hackerelite.base:caught.warning.subject"; }) - state.messages.begin();
+        const auto index = std::ranges::find_if(state.messages, [](const auto &message) { return message.subject.key == "hacker-elite:caught.warning.subject"; }) - state.messages.begin();
         t.wait(15); t.click("hud_message " + std::to_string(index));
-        const auto header = shared->content->catalogs().format("en", "org.hackerelite.base:desktop.mail.subject",
+        const auto header = shared->content->catalogs().format("en", "hacker-elite:desktop.mail.subject",
             {{"value", formatSessionText(*shared->content, "en", state.messages[index].subject)}}).message.text;
         const auto body = formatSessionText(*shared->content, "en", state.messages[index].body);
         t.until([&] { return t.button("email_subject")->caption == header && t.button("email_body box")->caption == body; },

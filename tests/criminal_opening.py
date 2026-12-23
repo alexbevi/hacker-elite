@@ -20,12 +20,12 @@ with tempfile.TemporaryDirectory(prefix='hacker élite criminal opening ') as di
     folder = root/'no-legacy'
     manifest = gameplay_pack(folder)
     manifest['id'] = 'org.example.no-legacy'
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('mission-contact-facts-v1')
     declaration = copy.deepcopy(model['behaviors']['missions.contact-facts'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'facts': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:missions.contact-facts': 'facts'}
+    manifest['replacements'] = {'hacker-elite:missions.contact-facts': 'facts'}
     source = behavior_script(base, 'missions.contact-facts').read_text()
     original = 'convictions = function() return "None" end'
     assert original in source

@@ -93,8 +93,8 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         missing.load("Agent", 0); reveal();
         require(!missing.takeResult() && messages.text() == "Choose a profile directory before loading an agent.", "Missing selection inferred a directory");
         messages.close();
-        const auto title = defaults.catalogs().lookup("en", "org.hackerelite.base:login.retire.title");
-        const auto body = defaults.catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body");
+        const auto title = defaults.catalogs().lookup("en", "hacker-elite:login.retire.title");
+        const auto body = defaults.catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body");
         require(messages.show(title, body, 0), "Could not open unrelated box"); const auto prior = buttons.get("msgbox_title");
         missing.load("Agent", 0); require(!missing.takeError() && buttons.get("msgbox_title") == prior, "Load feedback replaced an unrelated dialog");
         missing.cancel(); require(messages.visible(), "Cancellation closed another owner's dialog"); messages.close();

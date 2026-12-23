@@ -27,9 +27,9 @@ void QuicksaveBar::setSlots(const QuicksaveSlots &slots) {
     for (unsigned i = 0; i < slots.size(); ++i) {
         const auto &slot = slots[i];
         MessageArguments arguments{{"slot", std::int64_t(i + 1)}};
-        const char *id = "org.hackerelite.base:quicksave.empty";
+        const char *id = "hacker-elite:quicksave.empty";
         if (readable(slot)) {
-            id = recovery ? "org.hackerelite.base:quicksave.recover" : "org.hackerelite.base:quicksave.filled";
+            id = recovery ? "hacker-elite:quicksave.recover" : "hacker-elite:quicksave.filled";
             using namespace std::chrono;
             const auto day = year_month_day(floor<days>(sys_seconds(seconds(slot->savedAt))));
             std::array<char, 16> date{};
@@ -37,7 +37,7 @@ void QuicksaveBar::setSlots(const QuicksaveSlots &slots) {
                           unsigned(day.month()), unsigned(day.day()));
             arguments.emplace("game_date", formatGameDate(catalogs, _shared.locale, GameDate(slot->date)).longText.message.text);
             arguments.emplace("saved_date", date.data());
-        } else if (slot) id = "org.hackerelite.base:quicksave.damaged";
+        } else if (slot) id = "hacker-elite:quicksave.damaged";
         tips[i] = catalogs.format(_shared.locale, id, arguments).message.text;
         _buttons.validateTooltip(tips[i]);
     }

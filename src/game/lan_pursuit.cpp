@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.lan-pursuit";
+constexpr std::string_view target = "hacker-elite:world.lan-pursuit";
 void require(bool valid) {
     if (!valid) throw std::runtime_error("Invalid LAN pursuit rule");
 }

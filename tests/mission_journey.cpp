@@ -840,7 +840,7 @@ void expectMembershipFees(const SessionState &state, Json &expected) {
     auto expectedBalance = expected.at("balance").get<int>();
     for (; expectedLogCount < state.account.logs.size(); ++expectedLogCount) {
         const auto &receipt = Test::catalogAccountLog(state.account.logs, expectedLogCount);
-        require(receipt.description.key == "org.hackerelite.base:membership-fee.receipt",
+        require(receipt.description.key == "hacker-elite:membership-fee.receipt",
                 "Record offer recurrence wrote an unexpected bank receipt");
         expectedBalance -= 300;
     }
@@ -961,7 +961,7 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     t.submit(job.mission.id,{},Tour::Submission::Retry);
     require(state.findComputer(job.mission.target)->records==bankBefore,"Unchanged academic claim edited records");
     const auto incomplete=std::ranges::find_if(state.messages,[&](const auto &message) {
-        return message.id>=firstReply && message.sender==job.mission.contact && message.body.key=="org.hackerelite.base:mail.incomplete.not-changed";
+        return message.id>=firstReply && message.sender==job.mission.contact && message.body.key=="hacker-elite:mail.incomplete.not-changed";
     });
     require(incomplete!=state.messages.end(),"Unchanged academic claim omitted its native reply");
     t.click("hud_message "+std::to_string(incomplete-state.messages.begin()));
@@ -1105,7 +1105,7 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
     require(person,"Social target person is missing");
     const auto firstReply=state.mail->nextMessageId;t.submit(job.mission.id,{},Tour::Submission::Retry);
     require(state.findComputer(target)->records==bankBefore,"Incomplete social claim mutated its bank");
-    const auto incomplete=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=firstReply && m.sender==job.mission.contact && m.body.key=="org.hackerelite.base:mail.incomplete.not-changed";});
+    const auto incomplete=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=firstReply && m.sender==job.mission.contact && m.body.key=="hacker-elite:mail.incomplete.not-changed";});
     require(incomplete!=state.messages.end(),"Social retry lost its native reply");
     t.click("hud_message "+std::to_string(incomplete-state.messages.begin()));
     t.until([&]{return t.button("email_body box")->caption.find("You haven't changed the data yet")!=std::string::npos;},"Social retry did not reach mail UI");
@@ -1485,8 +1485,8 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         const auto incomplete = std::ranges::find_if(state.messages, [&](const auto &m) {
             return m.id >= firstReply && m.sender == job.mission.contact &&
                    m.body.key == (mode == FinancialQueryMode::TraceTransfer ?
-                       "org.hackerelite.base:mail.incomplete.not-responsible" :
-                       "org.hackerelite.base:mail.incomplete.inaccurate");
+                       "hacker-elite:mail.incomplete.not-responsible" :
+                       "hacker-elite:mail.incomplete.inaccurate");
         });
         require(incomplete != state.messages.end() && state.financial == financial &&
                     state.mail->uplinkScore == score && state.mail->neuromancerScore == neuro &&
@@ -1643,7 +1643,7 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     require(person,"Criminal target person is missing");
     const auto firstReply=state.mail->nextMessageId;t.submit(job.mission.id,{},Tour::Submission::Retry);
     require(state.findComputer(target)->records==bankBefore,"Incomplete criminal claim mutated its bank");
-    const auto incomplete=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=firstReply && m.sender==job.mission.contact && m.body.key=="org.hackerelite.base:mail.incomplete.not-changed";});
+    const auto incomplete=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=firstReply && m.sender==job.mission.contact && m.body.key=="hacker-elite:mail.incomplete.not-changed";});
     require(incomplete!=state.messages.end(),"Criminal retry lost its native reply");
     t.click("hud_message "+std::to_string(incomplete-state.messages.begin()));
     t.until([&]{return t.button("email_body box")->caption.find("You haven't changed the data yet")!=std::string::npos;},"Criminal retry did not reach mail UI");
@@ -2391,8 +2391,8 @@ SessionState traceJourneyWorld(const ContentSet &content, const OnboardingProfil
         computer.name = address == origin ? culprit + " Personal Computer" : "Trace relay " + std::string(address);
         if (address == origin) computer.company = culprit;
         auto host = *state.findHost(target); host.address = address;
-        host.name = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.name}}};
-        host.owner = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer.company}}};
+        host.name = {std::string(mailRuleTarget), "hacker-elite:mail.authored", {{"value", computer.name}}};
+        host.owner = {std::string(mailRuleTarget), "hacker-elite:mail.authored", {{"value", computer.company}}};
         host.files.reset(); state.hosts.push_back(std::move(host));
         state.companyWorld->computers.push_back(std::move(computer));
     }
@@ -2670,7 +2670,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         require(state.missions.size() == 1 && state.account.balance == expected.at("initial_balance").get<int>(),
                 "Trace retry paid or removed its assignment");
         const auto &retry = state.messages.back();
-        require(retry.body.key == "org.hackerelite.base:mail.incomplete.trace-user.receiver-only" && state.progress->livesRuined == 0,
+        require(retry.body.key == "hacker-elite:mail.incomplete.trace-user.receiver-only" && state.progress->livesRuined == 0,
                 "Generated empty receiver retry changed tracking or lost its native reason");
         t.submit(mission.id, {}, Tour::Submission::Queued, culprit); checkpoint("queued");
     }
@@ -2686,7 +2686,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         checkpoint("paid");
     }
     const auto reply = std::ranges::find_if(state.messages, [&](const auto &message) {
-        return message.sender == expected.at("contact").get<std::string>() && message.subject.key == "org.hackerelite.base:mail.completed.subject";
+        return message.sender == expected.at("contact").get<std::string>() && message.subject.key == "hacker-elite:mail.completed.subject";
     });
     require(reply != state.messages.end(), "Generated trace job has no success reply");
     const int payment = expected.at("payment").get<int>(); const int reward = custom ? payment / 2 : payment;
@@ -2820,7 +2820,7 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
         t.submit(removal.id, {}, Tour::Submission::Queued);
         dispatch();
         require(assigned() && state.mail->pending.empty() && state.progress->livesRuined == 0 &&
-                    state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.remove-user",
+                    state.messages.back().body.key == "hacker-elite:mail.incomplete.remove-user",
                 "The early Remove User claim did not return the insufficient-evidence retry");
         due(WorldEventKind::NpcMissionAttempt);
         require(state.findHost(Test::npcTraceTarget)->files->entries().empty() && state.missionBoard->offers.size() == 1,
@@ -2868,7 +2868,7 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     }
     const auto newestFirst = state.messages | std::views::reverse;
     const auto reply = std::ranges::find_if(newestFirst, [&](const auto &mail) {
-        return mail.subject.key == "org.hackerelite.base:mail.completed.subject" &&
+        return mail.subject.key == "hacker-elite:mail.completed.subject" &&
             formatSessionText(content, "en", mail.body).find(std::to_string(payment)) != std::string::npos;
     });
     require(reply != newestFirst.end(), "Remove User completion reply was not retained");
@@ -2915,7 +2915,7 @@ void prepareFramingBank(SessionState &state, PersonId recipient) {
         {SecurityChallengeKind::Voice, 1}, {SecurityChallengeKind::Cypher, 1}};
     auto host = std::ranges::find(state.hosts, target, &SessionHost::address);
     host->files.reset();
-    host->name = {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", computer->name}}};
+    host->name = {std::string(mailRuleTarget), "hacker-elite:mail.authored", {{"value", computer->name}}};
     FinancialBank bank(203);
     for (const auto &[reference, person, balance] : {
             std::tuple{framingTransfer.source, traceCulpritId, framingTransfer.sourceBalance},
@@ -3099,7 +3099,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         t.submit(offer.mission.id, {}, Tour::Submission::Queued);
         dispatch();
         require(pendingFrame() && arrestCount() == 0 &&
-                    state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.frame-user",
+                    state.messages.back().body.key == "hacker-elite:mail.incomplete.frame-user",
                 "Framing claim succeeded before the investigation");
         // Select an incident whose route leaves an admitted investigation draw.
         auto probe = state;
@@ -3202,7 +3202,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
                 return news.type == 1 && news.data1 == site && news.data2 == " " && news.date == sweep.date + 1;
             });
             require(bankIncident().suspicious == 3 && story != state.news->end() && story->details &&
-                        std::get<SessionText>(story->headline).key.starts_with("org.hackerelite.base:missions.hacked.bank.") &&
+                        std::get<SessionText>(story->headline).key.starts_with("hacker-elite:missions.hacked.bank.") &&
                         std::get<std::string>(std::get<SessionText>(*story->details).arguments.at("occurred")) ==
                             formatGameDate(content.catalogs(), "en", GameDate(incident.date)).longText.message.text,
                     "Second sweep did not publish the same-bank breach at the log's occurrence time");
@@ -3211,7 +3211,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
             dispatch();
             require(pendingFrame() && arrestCount() == 0 && state.account.balance == balance &&
                         state.mail->uplinkScore == score &&
-                        state.messages.back().body.key == "org.hackerelite.base:mail.incomplete.frame-user",
+                        state.messages.back().body.key == "hacker-elite:mail.incomplete.frame-user",
                     "A bank breach without the arrest did not remain a retry");
             checkpoint("corroborated");
         }
@@ -3255,7 +3255,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
             t.submit(mission.id, {}, Tour::Submission::Queued);
             dispatch();
             const auto reply = std::ranges::find_if(state.messages, [&](const auto &message) {
-                return message.id >= nextMail && message.body.key == "org.hackerelite.base:mail.failed.frame-user";
+                return message.id >= nextMail && message.body.key == "hacker-elite:mail.failed.frame-user";
             });
             require(pendingFrame() && state.missions.front() == mission && state.mail->pending.empty() &&
                         state.mail->uplinkScore == score - 2 * static_cast<int>(mission.difficulty) &&
@@ -3300,7 +3300,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
                 "Framing claim paid the wrong reward or counters");
         checkpoint("paid");
     }
-    const auto reply = std::ranges::find(state.messages, "org.hackerelite.base:mail.completed.subject",
+    const auto reply = std::ranges::find(state.messages, "hacker-elite:mail.completed.subject",
         [](const auto &message) { return std::string_view(message.subject.key); });
     require(reply != state.messages.end(), "Framing completion reply is missing");
     t.views({{"balance", state.account.balance}, {"reward", reward}, {"reply_id", reply->id}, {"contact", reply->sender},
@@ -3578,7 +3578,7 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
             "Paid account-change job lost its bank investigation, captured receiver or grant");
         checkpoint("paid");
     }
-    const auto paidReply=std::ranges::find_if(state.messages,[&](const auto &m){return m.subject.key=="org.hackerelite.base:mail.completed.subject";});
+    const auto paidReply=std::ranges::find_if(state.messages,[&](const auto &m){return m.subject.key=="hacker-elite:mail.completed.subject";});
     require(paidReply!=state.messages.end(),"Paid checkpoint lost its completion mail");
     Json views{{"balance",state.account.balance},{"reward",expected.at("payment")},{"reply_id",paidReply->id},
         {"contact",paidReply->sender},{"rank_name","Professional"},{"neuro_name","Untrustworthy"}};
@@ -3750,7 +3750,7 @@ std::uint32_t completedCareerReply(Tour &t, const SessionMission &mission, std::
     const auto &messages = t.session.state()->messages;
     const auto receipt = std::ranges::find_if(messages, [&](const auto &message) {
         return message.id >= firstReply && message.sender == mission.contact &&
-               message.subject.key == "org.hackerelite.base:mail.completed.subject";
+               message.subject.key == "hacker-elite:mail.completed.subject";
     });
     require(receipt != messages.end(), "The career payment has no employer receipt");
     return receipt->id;
@@ -4073,7 +4073,7 @@ void reopenExperiencedCareer(Tour &t, const fs::path &home, const std::string &r
     require(std::ranges::find(bankLogs(), cleared) != bankLogs().end(),
             "The NPC did not clear both copies of the suspicious bank connection");
     require(state.missions.empty() && std::ranges::none_of(state.messages, [&](const auto &message) {
-        return message.id >= firstNotice && message.subject.key == "org.hackerelite.base:caught.warning.subject";
+        return message.id >= firstNotice && message.subject.key == "hacker-elite:caught.warning.subject";
     }) && std::ranges::none_of(state.worldSchedule->events, [&](const auto &event) {
         return event.sequence >= firstEvent && ((event.legal && event.legal->name == "PLAYER") ||
                                                 (event.seizure && event.seizure->name == "PLAYER"));
@@ -4479,7 +4479,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
         t.submit(mission.id,{},Tour::Submission::Queued);dispatch();
         require(state.missions.size()==1 && state.account.balance==before && state.mail->pending.empty() &&
             state.mail->uplinkScore==expected.at("score") && state.mail->neuromancerScore==expected.at("neuro"),"No-news claim changed reward or assignment");
-        const auto response=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=next && m.subject.key=="org.hackerelite.base:mail.incomplete.subject";});
+        const auto response=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=next && m.subject.key=="hacker-elite:mail.incomplete.subject";});
         require(response!=state.messages.end(),"No-news claim omitted its retry mail");
         t.click("hud_message "+std::to_string(response-state.messages.begin()));
         const auto body=formatSessionText(content,"en",response->body);t.until([&]{return t.button("email_body box")->caption==body;},"No-news retry did not reach the UI");
@@ -4514,7 +4514,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
             "Remove-computer settlement lost partial/upfront arithmetic, rewards or destruction tracking");
         checkpoint("paid");
     }
-    const auto reply=std::ranges::find_if(state.messages,[](const auto &m){return m.subject.key=="org.hackerelite.base:mail.completed.subject";});
+    const auto reply=std::ranges::find_if(state.messages,[](const auto &m){return m.subject.key=="hacker-elite:mail.completed.subject";});
     require(reply!=state.messages.end(),"Paid remove-computer mail missing");
     t.views({{"balance",state.account.balance},{"reward",custom?expected.at("payment").get<int>()/2/2:reward},
         {"reply_id",reply->id},{"contact",reply->sender},{"rank_name","Professional"},{"neuro_name","Neutral"}},"remove-paid-");

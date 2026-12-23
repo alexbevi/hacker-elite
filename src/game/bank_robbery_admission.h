@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view bankRobberyAdmissionTarget = "org.hackerelite.base:bank.robbery-admission";
+inline constexpr std::string_view bankRobberyAdmissionTarget = "hacker-elite:bank.robbery-admission";
 // An optional private queue candidate. Its caller owns transfer composition and
 // checked publication; this grants no live access or settlement authority.
 std::optional<WorldSchedule> prepareBankRobberyAdmission(const ContentSet &content, const SessionState &state,

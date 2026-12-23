@@ -718,8 +718,8 @@ void GameSession::commitMailSend(SessionMailSend &change) {
                     fine->id, _state->messages.size() - after.messages.size(),
                     (_state->worldSchedule ? _state->worldSchedule->events.size() : 0) -
                         (after.worldSchedule ? after.worldSchedule->events.size() : 0), _state->date,
-                    _security->_content->behavior("org.hackerelite.base:world.mail").provider.c_str(),
-                    _security->_content->behavior("org.hackerelite.base:missions.fine-failure").provider.c_str());
+                    _security->_content->behavior("hacker-elite:world.mail").provider.c_str(),
+                    _security->_content->behavior("hacker-elite:missions.fine-failure").provider.c_str());
         }
     }
     HE_DEBUG(1, Debug::Component::World, "Mail submission published outcome=%u inbox=%zu pending=%zu",

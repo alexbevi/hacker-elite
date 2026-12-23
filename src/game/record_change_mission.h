@@ -5,7 +5,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view recordChangeMissionTarget = "org.hackerelite.base:missions.record-change";
+inline constexpr std::string_view recordChangeMissionTarget = "hacker-elite:missions.record-change";
 enum class RecordChangeOutcome { Unmatched, Unchanged, Completed, Rejected, Unsupported };
 
 // A fresh, read-only query over the captured computer bank. No result publishes

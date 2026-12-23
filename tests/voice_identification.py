@@ -33,7 +33,7 @@ else host.deny() end;return nil end}'''
     for name in ['feature', 'schema', 'arguments', 'result', 'extra', 'no-gameplay']: variants[name] = custom
     for name, source in variants.items():
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': manifest['requires'].append('voice-identification-v1')
         if name == 'no-gameplay': manifest['requires'].remove('behaviors-v1')
         declaration = copy.deepcopy(model['behaviors']['world.voice-identification'])
@@ -43,7 +43,7 @@ else host.deny() end;return nil end}'''
         if name == 'result': declaration['exports']['authenticate']['result'] = 'boolean'
         if name == 'extra': declaration['exports']['extra'] = declaration['exports']['authenticate']
         manifest['behaviors'] = {'voice': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.voice-identification': 'voice'}
+        manifest['replacements'] = {'hacker-elite:world.voice-identification': 'voice'}
         write_json(folder / 'manifest.json', manifest); (folder / 'scripts/flow.lua').write_text(source)
 
 

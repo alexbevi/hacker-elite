@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view missionContactTarget = "org.hackerelite.base:missions.contact";
+inline constexpr std::string_view missionContactTarget = "hacker-elite:missions.contact";
 enum class MissionContactQuestion { MoneyReason, Target, Security, MoreMoney, HalfUpfront, AllUpfront, Agree, Refuse };
 enum class MissionContactOutcome { Eligible, CriminalRefusal, InsufficientRating, Answered, Agreed, Refused,
                                    Unavailable, Unsupported, Denied };

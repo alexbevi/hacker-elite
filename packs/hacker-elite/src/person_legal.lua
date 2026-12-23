@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local prefix = "org.hackerelite.base:news.arrest."
+local prefix = "hacker-elite:news.arrest."
 local function prepare(new_world)
     if new_world then host.capture_news() end
     return nil

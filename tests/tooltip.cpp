@@ -101,7 +101,7 @@ void localized(const IcuData &data, const CatalogSet &catalogs, const LoginAsset
     const CatalogLogin scene(data, catalogs, "fr", assets.fonts);
     LoginControls controls(data, assets.fonts, catalogs, "fr", scene); auto &buttons = controls.buttons;
     TooltipView tooltip(renderer, assets.fonts, assets.theme); CatalogLoginPreview view(renderer, assets, scene);
-    const auto selected = catalogs.lookup("fr", "org.hackerelite.base:login.new-user.tooltip").message.text;
+    const auto selected = catalogs.lookup("fr", "hacker-elite:login.new-user.tooltip").message.text;
     SDL_Event motion{}; motion.type = SDL_EVENT_MOUSE_MOTION; motion.motion.which = 0x4854;
     motion.motion.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
     check(SDL_RenderCoordinatesToWindow(&renderer, 975, 450, &motion.motion.x, &motion.motion.y));
@@ -135,8 +135,8 @@ void localized(const IcuData &data, const CatalogSet &catalogs, const LoginAsset
     view.draw(&buttons, &tooltip); auto layered = frame(renderer);
     require(equal(pixel(*withoutBar, 400, 100), pixel(*layered, 400, 100)), "Back tooltip covered the foreground logo");
     buttons.requestTooltip(" ", 200000); require(bar->bounds.h == 15 && bar->caption == " " && buttons.tooltip().empty(), "Clear did not restore the small blank bar/request state");
-    const auto close = catalogs.lookup("fr", "org.hackerelite.base:ui.messagebox.close");
-    const auto closeTip = catalogs.lookup("fr", "org.hackerelite.base:ui.messagebox.close-tooltip").message.text;
+    const auto close = catalogs.lookup("fr", "hacker-elite:ui.messagebox.close");
+    const auto closeTip = catalogs.lookup("fr", "hacker-elite:ui.messagebox.close-tooltip").message.text;
     controls.messages.show(close, close, 0); buttons.pointer(PointerAction::Move, 512, 370);
     require(controls.messages.visible() && bar->tooltip == closeTip, "Message-box hover bypassed the shared tooltip");
     controls.messages.close(); buttons.updateTooltip(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);

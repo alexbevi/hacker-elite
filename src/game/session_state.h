@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "content/pack_compatibility.h"
 #include "game/session_random.h"
 #include "game/world_schedule.h"
 #include "game/world_point.h"
@@ -566,7 +567,7 @@ private:
     std::map<std::string, Values, std::less<>> _owners;
 };
 
-inline constexpr std::string_view baseCampaignOwner = "org.hackerelite.base";
+inline constexpr std::string_view baseCampaignOwner = basePackId;
 inline constexpr std::string_view campaignSiteVisitedKey = "site-visited";
 inline constexpr std::string_view campaignFactionKey = "faction";
 

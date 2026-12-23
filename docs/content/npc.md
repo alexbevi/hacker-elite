@@ -122,7 +122,7 @@ between unknown and known without activating rules. [Native evidence](../evidenc
 
 ### Selected rating changes
 
-`org.hackerelite.base:world.rating-change` requires rating-change-v1 and
+`hacker-elite:world.rating-change` requires rating-change-v1 and
 behaviors-v1, null state_schema and exactly `change(field: string, delta: integer,
 player: boolean) -> nil`. [prepareRatingChange](../../src/game/rating_change.h)
 resolves a canonical actor and requires all five captured rating observations.
@@ -164,7 +164,7 @@ operation; saved type-6 attempts compose it after selected status admission.
 
 Opening also supports [uniform history preservation](#opening-actor-history-ownership).
 
-`org.hackerelite.base:world.actor-connections` requires actor-connections-v1 and
+`hacker-elite:world.actor-connections` requires actor-connections-v1 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its required exports are:
 
 ```text
@@ -320,7 +320,7 @@ Older missing queues remain unknown until selected preparation described below.
 
 Opening also supports [uniform history preservation](#opening-actor-history-ownership).
 
-`org.hackerelite.base:world.incoming-mail` requires incoming-mail-v1 and behaviors-v1,
+`hacker-elite:world.incoming-mail` requires incoming-mail-v1 and behaviors-v1,
 with null state_schema and these required exports:
 
 ```text
@@ -453,7 +453,7 @@ per-actor isolation, known-history skips and failed-policy rollback.
 
 Opening also supports [uniform history preservation](#opening-actor-history-ownership).
 
-`org.hackerelite.base:world.actor-ratings` requires actor-ratings-v1 and
+`hacker-elite:world.actor-ratings` requires actor-ratings-v1 and
 behaviors-v1, with null state_schema. Its required exports are:
 
 ```text
@@ -528,7 +528,7 @@ remains unfinished.
 
 ### Selected actor preparation
 
-`org.hackerelite.base:world.actors` requires actor-world-v1 and behaviors-v1,
+`hacker-elite:world.actors` requires actor-world-v1 and behaviors-v1,
 API 1/Lua 5.5 and null state_schema. It exports `prepare() -> nil`.
 [prepareActorWorld](../../src/game/actor_world.cpp) captures a private candidate
 only when company and population domains are known and actor order or mailbox
@@ -800,7 +800,7 @@ this caller's selected status admission.
 
 ### NPC attempt commands and bounce evidence
 
-org.hackerelite.base:missions.npc-attempt requires npc-mission-attempt-v1 and
+hacker-elite:missions.npc-attempt requires npc-mission-attempt-v1 and
 behaviors-v1, null state_schema and exactly
 `attempt(kind: integer, data: string) -> boolean`. Inputs are the captured head's
 raw kind/data, independent of display text. Invocation-only hosts are trace(),
@@ -871,7 +871,7 @@ Body 56 stores this mission kind across owners; older bodies still reject it.
 [native mapping](../evidence/npc-trace-publication.md#npc-shutdown-attempts),
 [default/custom saved UI checks](../../tests/npc_shutdown_attempt.py).
 
-`org.hackerelite.base:world.npc-connection` accepts `npc-connection-v1` or
+`hacker-elite:world.npc-connection` accepts `npc-connection-v1` or
 `npc-connection-v2`. Both require `behaviors-v1`, a null state schema and exactly
 `establish(rank: integer, target: string) -> nil`. The caller captures a real
 population person, its known rank and a target computer. NPC mission attempts
@@ -900,7 +900,7 @@ All indices below are zero-based. Raw strings remain private gameplay inputs.
 | count(); present(slot); date(slot); source(slot); owner(slot) | Selected bank extent and visible metadata. Null slots remain distinct from entries. |
 | investigator(); matches(slot, source); different_source(slot, source) | Raw captured owner, a present owner/source match, or a present different-source entry. These queries do not recover or mutate evidence. |
 | replace(slot, date, source, owner, type, suspicious); copy(slot, from, date, suspicious); clear(slot); set_data(slot, field, value) | Edit visible records within the selected extent. Original copies remain unchanged; no insertion, resize or second bank is permitted. Metadata obeys the shared log bounds. |
-| file_access_text() | Existing English org.hackerelite.base:access-log.file-access recipe through selected catalog authority. |
+| file_access_text() | Existing English hacker-elite:access-log.file-access recipe through selected catalog authority. |
 
 The default reconstructs native name-tree preorder from captured computer order.
 Equal names go to the left. Each occurrence resolves to the first computer
@@ -960,7 +960,7 @@ separately adds captured ALL-deletion categories.
 
 ### NPC mission dispatch candidates
 
-`org.hackerelite.base:missions.npc-dispatch` requires npc-mission-dispatch-v3 and
+`hacker-elite:missions.npc-dispatch` requires npc-mission-dispatch-v3 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
 
 ```text
@@ -1120,7 +1120,7 @@ The selected mission moves from the board to the investigator's queue tail under
 its existing ID. It retains captured objective facts, including a known empty or
 omitted unknown trace receiver, without consulting the current generation provider.
 This occurs before the selected
-org.hackerelite.base:missions.npc-assignment operation. That stateless behavior
+hacker-elite:missions.npc-assignment operation. That stateless behavior
 requires npc-mission-assignment-v1 and behaviors-v1, and exports exactly
 `assign(payment, status: integer) -> nil`. Its invocation-only hosts are:
 
@@ -1146,7 +1146,7 @@ and NPC storage bounds. Scripts cannot substitute a different recipient or missi
 
 The default pays half with division toward zero for status 1, or the full signed
 payment for status 2, only when an account exists. It uses the existing
-org.hackerelite.base:mail.payment.description recipe, then grants links and codes
+hacker-elite:mail.payment.description recipe, then grants links and codes
 in that order. Custom rules may change/omit the advance or grants and draw RNG.
 Those draws precede the dispatch provider's later attempt-delay draw. Module
 calls, duplicate operations, foreign/unknown accounts, full logs/queues, malformed

@@ -27,7 +27,7 @@ C++ supplies the matching name in the captured failure observation. The default
 Lua initialized-world adapter maps internal@Uplink.net to Uplink. Ordinary
 failure requires one of these mappings. Failure From/subject/body use qualified
 mail.failed.from, mail.failed.subject and mail.failed.abandoned catalog IDs under
-org.hackerelite.base. Employer/description remain producer-authorized references.
+hacker-elite. Employer/description remain producer-authorized references.
 Nested description/employer references are unsupported by the existing reply
 format; errors discard the complete candidate.
 
@@ -138,7 +138,7 @@ Current execution identities are in the [runtime inventory](../runtime-inventory
 
 ## Contact eligibility and negotiation
 
-Selected `org.hackerelite.base:missions.contact` uses mission-contact-v2,
+Selected `hacker-elite:missions.contact` uses mission-contact-v2,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its stateless commands are:
 
 ```text
@@ -317,7 +317,7 @@ unsupported/denied outcomes without authored replies use explicit standalone
 feedback. No UI action implicitly saves. Negotiated state survives normal
 save/reload, while transcript, queue and conversation remain transient.
 
-UI catalogs under org.hackerelite.base are remote.contact.* and
+UI catalogs under hacker-elite are remote.contact.* and
 mission.board.ui.contact.*. They own introductions, choices, speaker/entry
 formatting and rejected-start feedback. Game replies retain the selected rule's
 SessionText authority and existing missions.contact.* references. Catalog-only
@@ -327,7 +327,7 @@ separate default behavior, custom outcomes and rendering limits.
 
 ## Contact fact preparation
 
-`org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
+`hacker-elite:missions.contact-facts` uses mission-contact-facts-v1,
 `behaviors-v1` and a null state schema. It supplies game facts separately from
 eligibility, negotiation and presentation. It exports:
 
@@ -385,9 +385,9 @@ save import is unsupported. A replacement may supply different raw data.
 For supported type-1 missions the default uses the starter mission's producer/key
 to retain SetPayment(payment,-1)'s ceiling, otherwise truncates the extended
 product of payment and the binary64 constant 1.1. It supplies
-`org.hackerelite.base:missions.theft.money_reason` above difficulty 3 and leaves
+`hacker-elite:missions.theft.money_reason` above difficulty 3 and leaves
 the other answers absent. Type 2 uses the same extended payment ceiling and
-`org.hackerelite.base:missions.deletion.money_reason` above difficulty 4. Other
+`hacker-elite:missions.deletion.money_reason` above difficulty 4. Other
 types return false. This derivation also fills
 missing older standalone terms. Known negotiated/saved terms remain authoritative.
 Extended arithmetic outside signed-32 representability rejects; enabling native

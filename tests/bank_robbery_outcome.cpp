@@ -55,7 +55,7 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
             if (mode == "catalog") {
                 require(key == current, "Catalog fixture requires the current account");
                 state.account.logs.append({state.date-120, "unknown", "Captured owner", 1, 0,
-                    {"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mail.welcome.subject", {}}});
+                    {"hacker-elite:session.initialize", "hacker-elite:session.mail.welcome.subject", {}}});
                 return;
             }
             const std::optional<AccessLog> visible = mode == "original" ? std::nullopt : std::optional(match);
@@ -78,7 +78,7 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
         if (test.value("unknown_progress", false)) state.progress.reset();
         if (test.value("unknown_mail", false)) state.mail.reset();
         if (test.value("old_obituary", false)) {
-            const SessionText reason{"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mail.welcome.subject", {}};
+            const SessionText reason{"hacker-elite:session.initialize", "hacker-elite:session.mail.welcome.subject", {}};
             state.obituary = captureObituary(defaults, state, reason);
             state.obituary->date -= 61; state.obituary->money = 17;
             state.obituary->demo = test.value("demo", false); state.obituary->warez = test.value("warez", false);
@@ -98,7 +98,7 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
                 const auto *source = state.findComputer(event.transfer.source.bank);
                 require(source != nullptr, "Caught outcome lost its source computer");
                 const auto date = formatGameDate(content.catalogs(), "en", GameDate(state.date)).longText.message.text;
-                const SessionText reason{std::string(bankRobberyOutcomeTarget), test.value("reason", std::string("org.hackerelite.base:bank.robbery.disavowed.reason")),
+                const SessionText reason{std::string(bankRobberyOutcomeTarget), test.value("reason", std::string("hacker-elite:bank.robbery.disavowed.reason")),
                     {{"date", date}, {"computer", source->name}}};
                 expected.obituary = captureObituary(content, state, reason); expected.speed = 0;
                 const auto text = formatSessionText(content, "en", value.state.obituary->reason);

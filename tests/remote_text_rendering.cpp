@@ -33,7 +33,7 @@ void run(const IcuData &data, const FontSet &fonts) {
                "ButtonHighlightedA 1 0 0\nButtonHighlightedB 1 0 0\n");
     RemoteTextPainter painter(*renderer, fonts, theme);
     ButtonBackgrounds backgrounds(*renderer, theme);
-    const CatalogSelection caption{{"A", "en", false}, "org.hackerelite.base", "org.hackerelite.base"};
+    const CatalogSelection caption{{"A", "en", false}, "hacker-elite", "hacker-elite"};
     constexpr SDL_Rect label{8, 7, 70, 30}, button{160, 75, 60, 18}, parent{170, 78, 42, 12};
     const auto legacy = prepareRemoteText(data, fonts, caption, RemoteTextStyle::Button, label, true);
     const auto shaped = prepareRemoteText(data, fonts, caption, RemoteTextStyle::Body, label, false);

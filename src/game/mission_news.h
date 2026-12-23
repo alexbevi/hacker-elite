@@ -17,8 +17,8 @@ struct MissionNews {
 enum class MissionNewsOutcome { Completed, Partial, AwaitingNews, Unsupported, WrongCrime, CompletedDestruction };
 inline constexpr std::array missionNewsOutcomeNames{"completed", "partial", "awaiting-news", "unsupported", "wrong-crime",
                                                     "completed-destruction"};
-inline constexpr std::string_view removeUserMissionTarget = "org.hackerelite.base:missions.remove-user";
-inline constexpr std::string_view frameUserMissionTarget = "org.hackerelite.base:missions.frame-user";
+inline constexpr std::string_view removeUserMissionTarget = "hacker-elite:missions.remove-user";
+inline constexpr std::string_view frameUserMissionTarget = "hacker-elite:missions.frame-user";
 enum class FrameUserCrime;
 
 MissionNewsOutcome evaluateRemoveUserMission(const ContentSet &content, std::string_view person,

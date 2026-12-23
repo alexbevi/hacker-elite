@@ -39,7 +39,7 @@ void pixel(SDL_Surface &image, int x, int y, Rgb expected, int tolerance = 0) {
             + "; got " + std::to_string(r) + "," + std::to_string(g) + "," + std::to_string(b) + "," + std::to_string(a));
 }
 CatalogSelection synthetic(std::string text, bool legacy = true) {
-    const auto provider = legacy ? "org.hackerelite.base" : "org.example.message";
+    const auto provider = legacy ? "hacker-elite" : "org.example.message";
     return {{std::move(text), "en", false}, provider, provider};
 }
 void background(SDL_Renderer &renderer) {
@@ -61,7 +61,7 @@ void diagnostics(const IcuData &data, const FontSet &fonts, const CatalogSet &ca
 void responses(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs) {
     ButtonManager buttons;
     MessageBox box(data, buttons, fonts, catalogs, "en", 1024, 768);
-    const auto title = catalogs.lookup("en", "org.hackerelite.base:ui.messagebox.close");
+    const auto title = catalogs.lookup("en", "hacker-elite:ui.messagebox.close");
     const auto body = synthetic("abcd");
     int yes = 0, no = 0;
     require(box.showYesNo(title, body, 0, [&] { ++yes; }, [&] { ++no; }), "First box was rejected");

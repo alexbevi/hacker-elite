@@ -44,21 +44,21 @@ advance=function(s,r,c,u,v)
             folder = root/name
             manifest = gameplay_pack(folder)
             manifest['requires'].append(tool+'-disable-v1')
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors']['tasks.'+tool+'-disable'])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'rule': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:tasks.'+tool+'-disable': 'rule'}
+            manifest['replacements'] = {'hacker-elite:tasks.'+tool+'-disable': 'rule'}
             write_json(folder/'manifest.json', manifest)
             (folder/'scripts/flow.lua').write_text(source)
         folder = root/'initialized-local-trace'
         manifest = gameplay_pack(folder)
         manifest['requires'].append('world-security-v10')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.security'])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.security': 'rule'}
+        manifest['replacements'] = {'hacker-elite:world.security': 'rule'}
         source = behavior_script(base, 'world.security').read_text()
         marker = 'local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)\n'
         assert source.count(marker) == 1
@@ -67,9 +67,9 @@ advance=function(s,r,c,u,v)
 ''')
         write_json(folder/'manifest.json', manifest)
         (folder/'scripts/flow.lua').write_text(source)
-        manifest, _ = translation_fixture(root/'bad-caption', namespace='org.hackerelite.base', locale='en',
+        manifest, _ = translation_fixture(root/'bad-caption', namespace='hacker-elite', locale='en',
             messages={tool+'-disable.ui.status.failed': message('\U0010ffff')}, replaces=[tool+'-disable.ui.status.failed'])
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         write_json(root/'bad-caption/manifest.json', manifest)
         command = [str(binary), str(root), str(data), str(base), str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         if firewall: command.append('--firewall')

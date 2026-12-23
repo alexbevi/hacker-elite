@@ -25,11 +25,11 @@ def fixtures(root, base):
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"
     pack["requires"].append("world-mail-v8")
-    pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
     declaration = copy.deepcopy(manifest["behaviors"]["world.mail"])
     declaration["script"] = "scripts/send.lua"
     pack["behaviors"] = {"mail": declaration}
-    pack["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
+    pack["replacements"] = {"hacker-elite:world.mail": "mail"}
     write_json(directory / "manifest.json", pack)
     source = (base / manifest["behaviors"]["world.mail"]["script"]).read_text()
     source = source.replace(
@@ -40,12 +40,12 @@ def fixtures(root, base):
     directory = root / "program-disconnect"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.program-disconnect"
-    pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    pack["dependencies"] = {"hacker-elite": manifest["version"]}
     pack["requires"].append("plot-scene-v16")
     scene = copy.deepcopy(manifest["behaviors"]["world.plot-scene"])
     scene["script"] = "scripts/scene.lua"
     pack["behaviors"] = {"scene": scene}
-    pack["replacements"] = {"org.hackerelite.base:world.plot-scene": "scene"}
+    pack["replacements"] = {"hacker-elite:world.plot-scene": "scene"}
     write_json(directory / "manifest.json", pack)
     write_json(directory / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
         "from": "Survey Office", "subject": "Survey equipment", "body": "The survey tool is attached."}})
@@ -62,9 +62,9 @@ def fixtures(root, base):
     ]
     folder=root/'reward-silent'
     pack=gameplay_pack(folder);pack['id']='org.example.reward-silent'
-    pack['requires'].append('world-mail-v12');pack['dependencies']={'org.hackerelite.base':manifest['version']}
+    pack['requires'].append('world-mail-v12');pack['dependencies']={'hacker-elite':manifest['version']}
     declaration=copy.deepcopy(manifest['behaviors']['world.mail']);declaration['script']='scripts/reward.lua'
-    pack['behaviors']={'mail':declaration};pack['replacements']={'org.hackerelite.base:world.mail':'mail'}
+    pack['behaviors']={'mail':declaration};pack['replacements']={'hacker-elite:world.mail':'mail'}
     write_json(folder/'manifest.json',pack)
     source=behavior_script(base, 'world.mail').read_text();start=source.index('  process = function(event)')
     (folder/'scripts/reward.lua').write_text(source[:start]+'''  process=function(event)
@@ -93,13 +93,13 @@ def fixtures(root, base):
         directory = root / name
         pack, _ = translation_fixture(
             directory,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages=messages,
             replaces=list(entries),
         )
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        pack["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(directory / "manifest.json", pack)
 
 

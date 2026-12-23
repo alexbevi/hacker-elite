@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view playerBalanceChangeTarget = "org.hackerelite.base:player.balance-change";
+inline constexpr std::string_view playerBalanceChangeTarget = "hacker-elite:player.balance-change";
 // Apply a caller-selected change to the current account, then selected overdraft
 // consequences. The returned world owns the receipt, fine/ID and RNG together;
 // the caller must preflight and publish it under its authority/world guard.

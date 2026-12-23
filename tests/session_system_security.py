@@ -35,10 +35,10 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['requires'].append('world-security-v10')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.security']); declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'security': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.security': 'security'}
+        manifest['replacements'] = {'hacker-elite:world.security': 'security'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     for name, source in {
@@ -49,10 +49,10 @@ advance=function(s,r,c,u,v) host.disable(3);host.publish(17,"failed",true);retur
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['requires'].append('proxy-disable-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['tasks.proxy-disable']); declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'proxy': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:tasks.proxy-disable': 'proxy'}
+        manifest['replacements'] = {'hacker-elite:tasks.proxy-disable': 'proxy'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

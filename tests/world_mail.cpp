@@ -38,9 +38,9 @@ MailInput input(const ContentSet &content, MailRatings ratings) {
     mission.difficulty = 1;
     mission.contact = "internal@Uplink.net";
     mission.data = "Uplink test data";
-    mission.employer = {"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.owner.uplink", {}};
+    mission.employer = {"hacker-elite:session.initialize", "hacker-elite:session.owner.uplink", {}};
     mission.description = {
-        "org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mission.test.description", {}};
+        "hacker-elite:session.initialize", "hacker-elite:session.mission.test.description", {}};
     mission.links = {"128.185.0.4"};
     const auto description = formatSessionText(content, "en", mission.description);
     in.missions.push_back({mission, {}, {}, {}});
@@ -522,7 +522,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     in.submission.draft.claims.push_back(in.submission.draft.claims.front());
     rejects([&] { rule.process(MailEvent::Recipient, in); });
     in = before;
-    in.missions[0].mission.employer.key = "org.hackerelite.base:missing.employer";
+    in.missions[0].mission.employer.key = "hacker-elite:missing.employer";
     rejects([&] { rule.process(MailEvent::Recipient, in); });
     require(rule.checkActive(), "Bad caller input retired healthy mail policy");
     for (const auto variant : {"signature", "feature", "schema", "module", "retired-v2", "retired-v3", "retired-v4", "retired-v6"})

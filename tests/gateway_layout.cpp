@@ -306,7 +306,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto plain = ContentSet::load({base}, &shared->data);
             require(plain.sha256() == shared->content->sha256(), "Layout translation changed gameplay identity");
             require(desktop.buttons().get("gateway_title")->caption ==
-                        shared->content->catalogs().lookup(shared->locale, "org.hackerelite.base:gateway.layout.title").message.text,
+                        shared->content->catalogs().lookup(shared->locale, "hacker-elite:gateway.layout.title").message.text,
                     "Translated layout title missing");
             if (variant == "translation")
                 require(desktop.buttons().get("gateway_cpu 0")->tooltip == "Processeur (60)" &&
@@ -443,8 +443,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                              shared->assets->theme, buttons, messages, session,
                              *definitions.find(session.state()->gateway.definition), *shared->resources, 0);
         const auto close = buttons.get("gateway_close");
-        require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                              shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+        require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                              shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                 "Cannot prepare shared modal");
         buttons.activate("gateway_close");
         require(!layout.takeCloseRequest(), "Shared modal allowed close");

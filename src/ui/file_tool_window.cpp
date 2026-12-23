@@ -188,7 +188,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         input->draw(now / 1000);
     }
     CatalogSelection selected(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id="org.hackerelite.base:"+std::string(profile(values.kind).catalogs)+".ui."+std::string(key);
+        const auto id="hacker-elite:"+std::string(profile(values.kind).catalogs)+".ui."+std::string(key);
         return arguments.empty() ? content.catalogs().lookup(locale,id) : content.catalogs().format(locale,id,arguments);
     }
     void frame(Caption &value) {
@@ -218,7 +218,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         const auto value = selected(key,arguments);
         if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
             throw std::runtime_error("File tool captions must be single lines");
-        const bool english = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+        const bool english = reference && value.provider == "hacker-elite" && value.message.locale == "en" &&
                              std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
         auto next = std::make_unique<Caption>();
         next->language = value.message.locale;

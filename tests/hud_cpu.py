@@ -20,20 +20,20 @@ def fixtures(root, base):
         values = {"hud.cpu.title": message(title), "hud.cpu.scale": message(scale)}
         manifest, _ = translation_fixture(
             target,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages=values,
             replaces=list(values),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(target / "manifest.json", manifest)
     for variant, caption in [("localized", "école"), ("multiline", "Bad\ncaption")]:
         target = root / ("cpu-task-" + variant)
         values = {"tutorial.ui.task.title": message(caption)}
         manifest, _ = translation_fixture(
-            target, namespace="org.hackerelite.base", locale="en", messages=values, replaces=list(values)
+            target, namespace="hacker-elite", locale="en", messages=values, replaces=list(values)
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(target / "manifest.json", manifest)
 
 

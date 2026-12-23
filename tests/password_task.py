@@ -49,15 +49,15 @@ def fixtures(root, base, examples):
         declaration = copy.deepcopy(declarations[behavior])
         declaration["script"] = "scripts/flow.lua"
         manifest["requires"].append(feature)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["behaviors"] = {"rule": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:" + behavior: "rule"}
+        manifest["replacements"] = {"hacker-elite:" + behavior: "rule"}
         if name == "work-cleanup-errors":
             manifest["requires"].append("task-cpu-policy-v1")
             policy = copy.deepcopy(declarations["tasks.cpu-policy"])
             policy["script"] = "scripts/cpu.lua"
             manifest["behaviors"]["cpu"] = policy
-            manifest["replacements"]["org.hackerelite.base:tasks.cpu-policy"] = "cpu"
+            manifest["replacements"]["hacker-elite:tasks.cpu-policy"] = "cpu"
             (folder / "scripts/cpu.lua").write_text(sources["remove-error"].replace(
                 'elseif event == "remove" then',
                 'elseif event == "remove" then\n        error("cleanup must not hide work failure")'))

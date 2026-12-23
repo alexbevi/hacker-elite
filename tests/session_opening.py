@@ -178,12 +178,12 @@ class SessionOpening(unittest.TestCase):
         custom = self.root / "player-runtime"
         model = json.loads((BASE / "manifest.json").read_text())
         manifest = gameplay_pack(custom)
-        manifest.update(id="org.example.player-opening", dependencies={"org.hackerelite.base": model["version"]})
+        manifest.update(id="org.example.player-opening", dependencies={"hacker-elite": model["version"]})
         manifest["requires"].append("player-runtime-v1")
         declaration = copy.deepcopy(model["behaviors"]["world.player-runtime"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"runtime": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.player-runtime": "runtime"}
+        manifest["replacements"] = {"hacker-elite:world.player-runtime": "runtime"}
         write_json(custom / "manifest.json", manifest)
         script = custom / "scripts/flow.lua"
         script.write_text('''return {prepare=function(new)

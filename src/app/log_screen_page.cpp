@@ -14,7 +14,7 @@
 namespace HackerElite {
 namespace {
 constexpr int visibleRows = 15;
-constexpr std::string_view prefix = "org.hackerelite.base:remote.logs.";
+constexpr std::string_view prefix = "hacker-elite:remote.logs.";
 using LogData = std::variant<AccessLogBank, SessionAccountLogBank>;
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 struct LogPage {
@@ -87,7 +87,7 @@ struct LogScreenPage::State {
             if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Mainframe)
                 title = game.state()->findComputer(address)->company;
             else if (kind == RemoteComputerKind::Uplink)
-                title = s.content->catalogs().lookup(s.locale, "org.hackerelite.base:remote.internal.title").message.text;
+                title = s.content->catalogs().lookup(s.locale, "hacker-elite:remote.internal.title").message.text;
             initialLogs = std::move(snapshot->logs);
         }
         const auto *active = pending ? &pending->principal() : game.remotePrincipal();
@@ -321,11 +321,11 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
     for (unsigned i=0; i<2; ++i) {
         auto control=s.controls.add(ids[i],boxes[i]);
         const auto label = !i && s.lanLogServer
-            ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-log-server.title")
+            ? shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-log-server.title")
             : !i && !s.account && session.lanMainServerPage()
-            ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.lan-main-server.logs.title")
+            ? shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-main-server.logs.title")
             : i?(interNic?shared.content->catalogs().lookup(shared.locale,
-            "org.hackerelite.base:public-service.internic.logs.subtitle"):s.catalog(s.account?"statement.subtitle":"subtitle")):
+            "hacker-elite:public-service.internic.logs.subtitle"):s.catalog(s.account?"statement.subtitle":"subtitle")):
             s.catalog("title",{{"name",s.title}});
         control->caption=label.message.text;
         s.titles[i]=s.text(label,i?RemoteTextStyle::Subtitle:RemoteTextStyle::Title,boxes[i]);

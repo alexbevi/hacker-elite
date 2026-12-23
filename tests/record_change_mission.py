@@ -47,7 +47,7 @@ def fixtures(root, base):
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         if name != "feature":
             manifest["requires"].append("record-change-mission-v1")
         if name == "no-gameplay":
@@ -58,7 +58,7 @@ def fixtures(root, base):
         if name == "signature": declaration["exports"]["evaluate"]["arguments"] = ["string"]
         if name == "extra-export": declaration["exports"]["extra"] = copy.deepcopy(declaration["exports"]["evaluate"])
         manifest["behaviors"] = {"query": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:missions.record-change": "query"}
+        manifest["replacements"] = {"hacker-elite:missions.record-change": "query"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
 

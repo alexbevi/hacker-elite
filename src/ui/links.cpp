@@ -140,8 +140,8 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
     std::vector<Row> prepareRows(const SessionState &model, const std::vector<std::string> &addresses, int start,
@@ -158,11 +158,11 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             if (!seen.insert(address).second || (host ? host->display > 2 : remote()))
                 throw std::runtime_error("Links requires unique addresses and supported host display states");
             const auto selected = host ? content->format(host->name.behavior, locale, host->name.key, host->name.arguments)
-                                       : content->catalogs().lookup(locale, "org.hackerelite.base:links.expired");
+                                       : content->catalogs().lookup(locale, "hacker-elite:links.expired");
             auto name = selected.message.text;
             if (name.size() > 65536 || name.find_first_of("\r\n\v\f") != name.npos)
                 throw std::runtime_error("Link names must be bounded single lines");
-            const bool legacy = reference && selected.provider == "org.hackerelite.base" &&
+            const bool legacy = reference && selected.provider == "hacker-elite" &&
                                 selected.message.locale == "en" &&
                                 std::all_of(name.begin(), name.end(), [](unsigned char c) { return c < 128; });
             if (legacy)
@@ -240,7 +240,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             const std::array keys{"links.header.address","links.header.name"};
             ButtonManager::Replacement transaction(*buttons,{});
             for (unsigned i=0;i<2;++i) {
-                const auto prefix=std::string("org.hackerelite.base:")+keys[i];
+                const auto prefix=std::string("hacker-elite:")+keys[i];
                 extraText[i]=prepareRemoteText(data,*fonts,content->catalogs().lookup(locale,prefix+".label"),RemoteTextStyle::Button,bounds[i],reference);
                 auto b=buttons->add(extraIds[i+1],bounds[i]);b->caption=extraText[i].text;
                 b->tooltip=content->catalogs().lookup(locale,prefix+".tooltip").message.text;buttons->validateTooltip(b->tooltip);
@@ -262,13 +262,13 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         std::array<RemoteText, 3> text;
         std::array<std::string, 4> tips;
         for (unsigned i = 0; i < text.size(); ++i) {
-            const auto key = std::string("org.hackerelite.base:") + keys[i];
+            const auto key = std::string("hacker-elite:") + keys[i];
             text[i] = prepareRemoteText(data, *fonts, content->catalogs().lookup(locale, key + ".label"),
                                         RemoteTextStyle::Button, bounds[i + 1], reference);
             tips[i] = content->catalogs().lookup(locale, key + ".tooltip").message.text;
             buttons->validateTooltip(tips[i]);
         }
-        tips[3] = content->catalogs().lookup(locale, "org.hackerelite.base:links.filter.input.tooltip").message.text;
+        tips[3] = content->catalogs().lookup(locale, "hacker-elite:links.filter.input.tooltip").message.text;
         buttons->validateTooltip(tips[3]);
         auto images = std::make_shared<ScrollBarImages>();
         const std::array suffixes{"", "_h", "_c"};
@@ -511,18 +511,18 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
         company ? "remote.company.links.subtitle" : directory ? "links.directory.subtitle" : "links.subtitle"};
     for (unsigned i = company ? 1 : 0; i < 2; ++i)
         state.headings[i] = prepareRemoteText(
-            data, fonts, content.catalogs().lookup(state.locale, std::string("org.hackerelite.base:") + headingKeys[i]),
+            data, fonts, content.catalogs().lookup(state.locale, std::string("hacker-elite:") + headingKeys[i]),
             i ? RemoteTextStyle::Subtitle : RemoteTextStyle::Title, headingBounds[i], state.reference);
     if (company) {
         state.full = session.remoteCompanyLinks();
         state.headings[0] = prepareRemoteText(data, fonts,
-            content.catalogs().format(state.locale, "org.hackerelite.base:remote.company.title",
+            content.catalogs().format(state.locale, "hacker-elite:remote.company.title",
                                       {{"company", initial.findComputer(initial.route.back())->company}}),
             RemoteTextStyle::Title, headingBounds[0], state.reference);
     }
     const auto text = [&](std::string_view key) {
         return content.catalogs()
-            .lookup(state.locale, std::string("org.hackerelite.base:") + std::string(key))
+            .lookup(state.locale, std::string("hacker-elite:") + std::string(key))
             .message.text;
     };
     state.connectTip = text("links.connect.tooltip");
@@ -575,7 +575,7 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
     }
     state.ensureScroll(state.full.size());
     if (remote) {
-        state.closeText = prepareRemoteText(data,fonts,content.catalogs().lookup(state.locale,"org.hackerelite.base:links.close.label"),
+        state.closeText = prepareRemoteText(data,fonts,content.catalogs().lookup(state.locale,"hacker-elite:links.close.label"),
             RemoteTextStyle::Button,{state.width+20,state.capacity*15+150,45,15},state.reference);
         state.close = buttons.add("linksscreen_close",state.closeText.bounds);
         state.close->caption=state.closeText.text;state.close->tooltip=text("links.close.tooltip");buttons.validateTooltip(state.close->tooltip);

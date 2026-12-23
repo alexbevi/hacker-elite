@@ -29,10 +29,10 @@ def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     target = root / 'failed-rules'
     manifest = gameplay_pack(target)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'] = model['requires']
     manifest['behaviors'] = copy.deepcopy(model['behaviors'])
-    manifest['replacements'] = {'org.hackerelite.base:' + key: key for key in manifest['behaviors']}
+    manifest['replacements'] = {'hacker-elite:' + key: key for key in manifest['behaviors']}
     for behavior in manifest['behaviors'].values():
         behavior['script'] = 'scripts/flow.lua'
     (target / 'scripts/flow.lua').write_text('error("private-terminal-rule-must-not-run")')

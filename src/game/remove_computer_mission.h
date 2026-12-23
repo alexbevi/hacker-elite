@@ -5,7 +5,7 @@
 #include <span>
 
 namespace HackerElite {
-inline constexpr std::string_view removeComputerMissionTarget = "org.hackerelite.base:missions.remove-computer";
+inline constexpr std::string_view removeComputerMissionTarget = "hacker-elite:missions.remove-computer";
 using RemoveComputerMissionOutcome = MissionNewsOutcome;
 
 // The caller resolves the captured completion address to a canonical computer.

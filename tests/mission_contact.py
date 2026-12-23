@@ -23,16 +23,16 @@ host.reply("org.example.contact:changed");host.reply_integer("payment",322)
 return "answered"
 end}'''
     variants = {'custom':custom,'counter':custom.replace('return {','local count=321\nreturn {').replace('host.terms(322,','count=count+1\nhost.terms(count,'),
-        'custom-agreement':custom.replace('question=function(question)', 'question=function(question) if question=="agree" then host.pay(17,"org.hackerelite.base:mail.payment.description");return "agreed" end'),
+        'custom-agreement':custom.replace('question=function(question)', 'question=function(question) if question=="agree" then host.pay(17,"hacker-elite:mail.payment.description");return "agreed" end'),
         'late-error':custom.replace('return "answered"','error("negotiation-private-key")'),
         'module-host':'host.mission_integer("rank")\n'+native,
         'bad-outcome':custom.replace('"answered"','"invented"'),
         'bad-status':custom.replace('host.terms(322,1,','host.terms(322,3,'),
         'double-terms':custom.replace('return "answered"','host.terms(1,0,false,false);return "answered"'),
-        'wrong-pay':custom.replace('return "answered"','host.pay(1,"org.hackerelite.base:mail.payment.description");return "answered"'),
-        'double-pay':custom.replace('return "answered"','host.pay(1,"org.hackerelite.base:mail.payment.description");host.pay(1,"org.hackerelite.base:mail.payment.description");return "agreed"'),
+        'wrong-pay':custom.replace('return "answered"','host.pay(1,"hacker-elite:mail.payment.description");return "answered"'),
+        'double-pay':custom.replace('return "answered"','host.pay(1,"hacker-elite:mail.payment.description");host.pay(1,"hacker-elite:mail.payment.description");return "agreed"'),
         'foreign-text':custom.replace('org.example.contact:changed','org.missing:changed'),
-        'reply-limit':custom.replace('return "answered"','host.reply("org.hackerelite.base:mail.payment.description");host.reply("org.hackerelite.base:mail.payment.description");return "answered"'),
+        'reply-limit':custom.replace('return "answered"','host.reply("hacker-elite:mail.payment.description");host.reply("hacker-elite:mail.payment.description");return "answered"'),
         'wrong-flow':custom.replace('"answered"','"agreed"'),
         'budget':custom.replace('return "answered"','while true do end'),
         'feature':native,'signature':native,'schema':native}
@@ -46,8 +46,8 @@ end}'''
         if name=='schema':declaration['state_schema']=1
         manifest={'format_version':1,'id':'org.example.contact','version':'1.0.0','title':'Synthetic Contact rule',
             'requires':requires,'default_locale':'en','catalogs':{'en':'locales/en.json'},
-            'dependencies':{'org.hackerelite.base':model['version']},'script_api':1,'lua':'5.5',
-            'behaviors':{'contact':declaration},'replacements':{'org.hackerelite.base:missions.contact':'contact'},
+            'dependencies':{'hacker-elite':model['version']},'script_api':1,'lua':'5.5',
+            'behaviors':{'contact':declaration},'replacements':{'hacker-elite:missions.contact':'contact'},
             'provenance':{'author':'Hacker Elite contributors','license':'GPL-3.0-or-later','source':'Synthetic negotiation checks'}}
         (folder/'manifest.json').write_text(json.dumps(manifest));(folder/'scripts/contact.lua').write_text(script)
         (folder/'locales/en.json').write_text(json.dumps({'format_version':1,'locale':'en','messages':{'changed':{

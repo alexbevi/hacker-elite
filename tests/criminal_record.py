@@ -111,7 +111,7 @@ return {generate=f,registered=function(n)return f(n,99,7)end}''',
         folder = root/name;manifest = gameplay_pack(folder)
         if name != 'feature':manifest['requires'].append('criminal-record-v1')
         if name == 'no-gameplay':manifest['requires'].remove('behaviors-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['records.criminal'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema':declaration['state_schema'] = 1
@@ -119,7 +119,7 @@ return {generate=f,registered=function(n)return f(n,99,7)end}''',
         if name == 'registered-signature':declaration['exports']['registered']['arguments'].append('integer')
         if name == 'extra-export':declaration['exports']['extra'] = declaration['exports']['registered']
         manifest['behaviors'] = {'criminal': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:records.criminal': 'criminal'}
+        manifest['replacements'] = {'hacker-elite:records.criminal': 'criminal'}
         write_json(folder/'manifest.json', manifest)
         (folder/'scripts/flow.lua').write_text(source)
 

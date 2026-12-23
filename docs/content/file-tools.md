@@ -4,7 +4,7 @@
 
 ## Decrypter work rule
 
-The selected `org.hackerelite.base:tasks.decrypter` provider requires
+The selected `hacker-elite:tasks.decrypter` provider requires
 `decrypter-v1`, `behaviors-v1` and a null state schema. It exports:
 
 ```text
@@ -72,7 +72,7 @@ See [native mapping](../evidence/decrypter.md).
 
 ## Security Disable work candidates
 
-Selected org.hackerelite.base:tasks.proxy-disable and tasks.firewall-disable
+Selected hacker-elite:tasks.proxy-disable and tasks.firewall-disable
 require proxy-disable-v1 and firewall-disable-v1 respectively, plus behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Both use SecurityDisableRule with an explicit
 kind and the same two fresh-VM exports:
@@ -152,7 +152,7 @@ local gateway's Memory bank. It keeps files in memory order and consolidates
 free slots after them. The existing file IDs, contents, capacity and format
 history carry through the operation.
 
-The selected host-free `org.hackerelite.base:files.defrag` behavior requires
+The selected host-free `hacker-elite:files.defrag` behavior requires
 `file-defrag-v1` and a null state schema. Its exports are:
 
 - `required(capacity: integer) -> integer`
@@ -174,7 +174,7 @@ documents the original live transit behavior.
 
 ## File Deleter work rule
 
-The selected `org.hackerelite.base:tasks.file-deleter` provider requires
+The selected `hacker-elite:tasks.file-deleter` provider requires
 `file-deleter-v1`, `behaviors-v1` and a null state schema. It exports:
 
 ```text
@@ -264,7 +264,7 @@ graphemes, immediate Deleting... and existing fifty-ms reveal for other changes.
 Task phases, handles, source snapshots and views remain transient across restore;
 normal body-14 saves retain the resulting bank.
 
-Six org.hackerelite.base:file-deleter.ui.* keys own title/progress/close tooltips
+Six hacker-elite:file-deleter.ui.* keys own title/progress/close tooltips
 and Target/Deleting/Finished captions. Base 0.140.0 versions these catalogs.
 This UI-only slice left runtime/state unchanged. MS8a3a adds the
 [named-file mission lifecycle](#named-file-deletion-missions), and MS8a3b adds generation. See
@@ -273,7 +273,7 @@ This UI-only slice left runtime/state unchanged. MS8a3a adds the
 <a id="named-file-deletion-missions"></a>
 ## File-deletion mission claims
 
-Selected `org.hackerelite.base:missions.file-delete` requires
+Selected `hacker-elite:missions.file-delete` requires
 `file-delete-mission-v2`, `behaviors-v1`, API 1/Lua 5.5 and null state_schema.
 Its one export is:
 
@@ -362,7 +362,7 @@ See [native evidence and checks](../evidence/file-deleter.md#ms8a3a-named-file-c
 
 ## ALL file-theft delivery query
 
-`org.hackerelite.base:missions.all-file-theft` requires `all-file-theft-v1`,
+`hacker-elite:missions.all-file-theft` requires `all-file-theft-v1`,
 `behaviors-v1` and null `state_schema`. Its sole export is
 `evaluate(integer count, integer total, integer payment, string category) -> string`.
 [AllFileTheftInput](../../src/game/all_file_theft.h) captures optional raw source
@@ -421,7 +421,7 @@ for default vectors and custom failure/replacement cases.
 
 ## Voice Analyser download work
 
-`org.hackerelite.base:tasks.voice-transfer` requires `voice-transfer-v1`,
+`hacker-elite:tasks.voice-transfer` requires `voice-transfer-v1`,
 `behaviors-v1` and a null state schema.
 [VoiceTransferRule](../../src/game/voice_transfer.h) activates the provider.
 [Native recovery](../evidence/voice-analyser.md#version-2-file-loading-and-storage)
@@ -535,7 +535,7 @@ and bank administration parent are covered by the separate
 
 ## File Copier rule
 
-The selected `org.hackerelite.base:tasks.file-copier` provider requires
+The selected `hacker-elite:tasks.file-copier` provider requires
 `file-copier-v1`, `behaviors-v1` and a null state schema.
 [Native evidence](../evidence/file-copier.md) records the phases and work rules.
 See [file banks](files.md) for placement and [mail](mail.md#composer-send)
@@ -652,7 +652,7 @@ See the [mail contract](mail.md) for attachments.
 
 ## File-mission acceptance
 
-The selected `org.hackerelite.base:missions.file-copy` provider evaluates
+The selected `hacker-elite:missions.file-copy` provider evaluates
 claims under `file-mission-v1` and uses a null state schema.
 
 [FileMissionRule](../../src/game/file_mission.h) activates the selected provider

@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto prefix = "org.hackerelite.base:registration.";
+constexpr auto prefix = "hacker-elite:registration.";
 constexpr SDL_Rect returnBounds{864,10,150,20};
 constexpr std::array<const char *,3> fieldIds{"registration_name","registration_password","registration_password2"};
 constexpr std::array<const char *,3> fieldNames{"name","password","confirmation"};
@@ -69,8 +69,8 @@ struct RegistrationScreen::State {
     void reject(const std::exception &failure) {
         if (stopped()) return;
         failed=true; error=failure.what();
-        messages->showError(shared->content->catalogs().lookup(shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-            shared->content->catalogs().lookup(shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
+        messages->showError(shared->content->catalogs().lookup(shared->locale,"hacker-elite:ui.action.failed.title"),
+            shared->content->catalogs().lookup(shared->locale,"hacker-elite:ui.action.failed.body"),now);
     }
     void submit() {
         if (stopped() || failed) return;
@@ -130,10 +130,10 @@ RegistrationScreen::RegistrationScreen(SDL_Window &window,SDL_Renderer &renderer
       _renderer(&renderer), _background(shared.assets->theme.color("Background").rgb()), _text(renderer,shared.assets->fonts,shared.assets->theme),
       _buttons(renderer,shared.assets->theme), _tooltips(renderer,shared.assets->fonts,shared.assets->theme), _messages(renderer,shared.assets->fonts,shared.assets->theme) {
     _state=std::make_shared<State>(shared,buttons,messages,already); _state->self=_state; _state->now=now;
-    _state->back=prepareRemoteText(shared.data,shared.assets->fonts,shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference());
+    _state->back=prepareRemoteText(shared.data,shared.assets->fonts,shared.content->catalogs().lookup(shared.locale,"hacker-elite:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference());
     buttons.enableTooltips(shared.data,shared.assets->fonts,shared.locale,768,_state->reference());
     auto back=buttons.add("onboarding_return",returnBounds); back->caption=_state->back.text;
-    back->tooltip=shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
+    back->tooltip=shared.content->catalogs().lookup(shared.locale,"hacker-elite:onboarding.return.tooltip").message.text;
     buttons.validateTooltip(back->tooltip);
     const std::weak_ptr<State> weak=_state;
     back->on(PointerAction::Up,[weak](Button &){if(auto state=weak.lock();state && !state->stopped())state->returning=true;});

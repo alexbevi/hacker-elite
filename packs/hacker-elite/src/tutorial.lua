@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Native chapter policy and narrative provenance: docs/evidence/tutorial-chapter-two.md and tutorial-chapter-three.md.
-local prefix = "org.hackerelite.base:tutorial."
+local prefix = "hacker-elite:tutorial."
 local lessons = {
     {"desktop.welcome", true, false},
     {"desktop.move", true, false},
@@ -50,19 +50,19 @@ end
 local function enter(step, allowed, latch, mail, mission)
     if step == 29 then return suspend(latch) end
     if step == 23 and mail == "" then step = 24 end
-    if step == 25 and mission ~= "org.hackerelite.base:session.owner.uplink" then step = 28 end
+    if step == 25 and mission ~= "hacker-elite:session.owner.uplink" then step = 28 end
     local lesson = lessons[step]
     if lesson[2] ~= nil then allowed = lesson[2] end
     if lesson[3] ~= nil then latch = lesson[3] end
     local narrative = prefix .. lesson[1] .. ".prompt"
-    if step == 22 and mail ~= "org.hackerelite.base:session.mail.welcome.from" then
+    if step == 22 and mail ~= "hacker-elite:session.mail.welcome.from" then
         allowed = true
         narrative = prefix .. "desktop.mail.none.prompt"
     end
     host.debug("tutorial", 2, "candidate lesson=" .. prefix .. lesson[1])
     host.lesson(prefix .. lesson[1], narrative, allowed)
     for _, target in ipairs(lesson_hints[step] or {}) do host.hint(target) end
-    if step == 22 and mail == "org.hackerelite.base:session.mail.welcome.from" then
+    if step == 22 and mail == "hacker-elite:session.mail.welcome.from" then
         host.hint("first-mail")
     end
     return encode(step, allowed, latch)

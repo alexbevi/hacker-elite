@@ -167,6 +167,13 @@ class CatalogSelection(unittest.TestCase):
         self.assertEqual((result["pack"], result["provider"]), ("hacker-elite", "org.example.french"))
         self.rejected("duplicate pack id", [base, base])
 
+    def test_retired_pack_id_and_dependency_require_an_explicit_rename(self):
+        old = "org.hackerelite.base"
+        owner_fixture(self.root / "retired", identity=old)
+        self.rejected("reserved pack id 'org.hackerelite.base' was renamed to 'hacker-elite'", [self.root / "retired"])
+        translation_fixture(self.root / "stale", namespace=old)
+        self.rejected("dependency 'org.hackerelite.base' was renamed to 'hacker-elite'", [self.root / "stale"])
+
     def test_duplicate_pack_ids_and_missing_or_changed_dependency(self):
         self.rejected("duplicate pack id", [self.owner, self.owner])
         duplicate = self.root / "duplicate"

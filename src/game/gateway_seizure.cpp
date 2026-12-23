@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:world.gateway-seizure";
+constexpr std::string_view behavior = "hacker-elite:world.gateway-seizure";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid gateway-seizure contract or candidate");
 }

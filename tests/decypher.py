@@ -101,14 +101,14 @@ def fixtures(root, base):
         folder = root/name
         model = gameplay_pack(folder)
         if name != 'feature': model['requires'].append('decypher-v1')
-        model['dependencies'] = {'org.hackerelite.base':manifest['version']}
+        model['dependencies'] = {'hacker-elite':manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['tasks.decypher'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['target']['arguments'] = ['integer']
         if name == 'extra-export': declaration['exports']['extra'] = declaration['exports']['target']
         model['behaviors'] = {'rule':declaration}
-        model['replacements'] = {'org.hackerelite.base:tasks.decypher':'rule'}
+        model['replacements'] = {'hacker-elite:tasks.decypher':'rule'}
         write_json(folder/'manifest.json', model)
         (folder/'scripts/flow.lua').write_text(source)
 

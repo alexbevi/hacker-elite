@@ -331,7 +331,7 @@ def providers(root, base):
             source = source.replace('return {', 'return {attribute=function() return -1 end,', 1)
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append("log-trace-v2")
         declaration = copy.deepcopy(model["behaviors"]["world.log-trace"])
         declaration["script"] = "scripts/flow.lua"
@@ -356,7 +356,7 @@ def providers(root, base):
         elif name == "missing-feature":
             manifest["requires"].remove("log-trace-v2")
         manifest["behaviors"] = {"trace": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.log-trace": "trace"}
+        manifest["replacements"] = {"hacker-elite:world.log-trace": "trace"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
 

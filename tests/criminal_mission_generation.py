@@ -116,12 +116,12 @@ def fixtures(root, base):
   host.random(0,99)
   local target=host.criminal_computer()
   local id=host.record_offer(1,target,"Zoë Person","Convictions","Lua charge","",7,777,0,0,date,
-    "org.hackerelite.base:world.company.name","org.example.criminal-generation:description",
+    "hacker-elite:world.company.name","org.example.criminal-generation:description",
     "org.example.criminal-generation:public","org.example.criminal-generation:details")
   host.offer_text(id,"employer","company",host.company_name(1))
   host.offer_text(id,"details","person","Zoë Person")
-  host.offer_contact(id,999,"org.example.criminal-generation:money","org.hackerelite.base:missions.criminal.target.rival",
-    "org.hackerelite.base:missions.criminal.security")
+  host.offer_contact(id,999,"org.example.criminal-generation:money","hacker-elite:missions.criminal.target.rival",
+    "hacker-elite:missions.criminal.security")
   return nil
 end
 return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=generate,generate=generate,next_deadline=function(date,initial)return initial and date or date+300 end}
@@ -137,13 +137,13 @@ return {file_completed=function()return "declined" end,money_transferred=functio
         folder = root/name
         m = gameplay_pack(folder)
         m['id'] = 'org.example.criminal-generation'
-        m['dependencies'] = {'org.hackerelite.base': model['version']}
+        m['dependencies'] = {'hacker-elite': model['version']}
         m['requires'].append('mission-generation-v6' if name == 'old-feature' else 'mission-generation-v15')
         m['requires'].append('messageformat-v1')
         behavior = copy.deepcopy(model['behaviors']['missions.generate'])
         behavior['script'] = 'scripts/generate.lua'
         m['behaviors'] = {'generate': behavior}
-        m['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
+        m['replacements'] = {'hacker-elite:missions.generate': 'generate'}
         m['catalogs'] = {'en': 'locales/en.json'}
         write_json(folder/'manifest.json', m)
         (folder/'scripts/generate.lua').write_text(script)

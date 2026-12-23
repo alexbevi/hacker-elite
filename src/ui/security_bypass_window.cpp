@@ -39,13 +39,13 @@ SecurityBypassWindow::SecurityBypassWindow(SDL_Renderer &renderer, const Resourc
     for (std::size_t i = 0; i < ids.size(); ++i)
         _controls[i] = buttons.add(std::string(ids[i]) + instance, offsets[i]);
     const std::string_view kind = device->kind == 1 ? "proxy" : device->kind == 2 ? "firewall" : "monitor";
-    const auto program = catalogs.lookup(locale, "org.hackerelite.base:software.market.product." +
+    const auto program = catalogs.lookup(locale, "hacker-elite:software.market.product." +
                                                    std::string(kind) + "-bypass.name").message.text;
     constexpr std::array keys{"select", "pause", "close"};
     constexpr std::array requests{Request::Select, Request::Pause, Request::Close};
     for (std::size_t i = 0; i < keys.size(); ++i) {
         auto &button = *_controls[i];
-        button.tooltip = catalogs.format(locale, "org.hackerelite.base:desktop.security-bypass." + std::string(keys[i]),
+        button.tooltip = catalogs.format(locale, "hacker-elite:desktop.security-bypass." + std::string(keys[i]),
                                          {{"program", program}}).message.text;
         buttons.validateTooltip(button.tooltip);
         button.on(PointerAction::Up, [this, &messages, request = requests[i]](Button &) {

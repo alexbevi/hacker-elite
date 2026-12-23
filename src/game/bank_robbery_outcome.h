@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view bankRobberyOutcomeTarget = "org.hackerelite.base:bank.robbery-outcome";
+inline constexpr std::string_view bankRobberyOutcomeTarget = "hacker-elite:bank.robbery-outcome";
 struct BankRobberyResolution {
     SessionState state;
     BankRobberyOutcome outcome;

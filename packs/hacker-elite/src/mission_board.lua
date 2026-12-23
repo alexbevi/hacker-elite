@@ -10,9 +10,9 @@ return {
     if (kind < 0 or kind > 8) and kind ~= 10 then return "unsupported" end
     if status == 1 then
       local half = payment < 0 and -((-payment) // 2) or payment // 2
-      host.pay(half, "org.hackerelite.base:mail.payment.description")
+      host.pay(half, "hacker-elite:mail.payment.description")
     elseif status == 2 then
-      host.pay(payment, "org.hackerelite.base:mail.payment.description")
+      host.pay(payment, "hacker-elite:mail.payment.description")
     end
     return "accepted"
   end,

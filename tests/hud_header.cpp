@@ -167,8 +167,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click(header, buttons, "hud_mainmenu", 1000005);
         require(header.takeLogoffRequest(), "Close icon did not request logoff");
         require(snapshot(root / "active") == files, "HUD controls saved or changed storage");
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 1000006);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 1000006);
         auto title = buttons.get("msgbox_title");
         header.cancel();
         require(buttons.get("msgbox_title") == title && buttons.contains(unrelated) && !buttons.get("hud_speed 0"),

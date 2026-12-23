@@ -4,7 +4,7 @@
 #include <stdexcept>
 namespace HackerElite {
 std::array<WorldPoint, 8> resolveGatewayLocations(const ContentSet &content, bool defcon, ScriptCancellation cancellation) {
-    constexpr auto target = "org.hackerelite.base:world.gateway-locations";
+    constexpr auto target = "hacker-elite:world.gateway-locations";
     const auto selected = content.behavior(target);
     const auto found = selected.declaration.exports.find("coordinate");
     if (!selected.requirements.contains("gateway-locations-v1") || selected.declaration.exports.size() != 1

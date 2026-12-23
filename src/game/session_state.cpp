@@ -171,7 +171,7 @@ void LanTopology::validate() const {
                 (modem || terminal || logServer) == node.passwordChallenge.has_value() &&
                 (node.kind == LanNodeKind::Authentication) == node.authentication.has_value() &&
                 (node.kind == LanNodeKind::Lock) == node.lock.has_value() && bridge == node.isolationBridge.has_value() &&
-                (!node.faxNote || (faxPrinter && node.faxNote->behavior == "org.hackerelite.base:world.lan" &&
+                (!node.faxNote || (faxPrinter && node.faxNote->behavior == "hacker-elite:world.lan" &&
                     node.faxNote->arguments.empty() && node.faxNote->references.empty())) &&
                 (!node.authoredNote || (node.supportsAuthoredNote() && !node.authoredNote->empty() &&
                     text(*node.authoredNote, 4096))));
@@ -433,8 +433,8 @@ void SessionState::setCampaignProgramVersion(std::string_view name, float versio
     campaignPrograms->insert_or_assign(std::string(name), version);
 }
 const std::vector<SessionState::CampaignVersionRow> &SessionState::legacyCampaignVersionReport() {
-    static const std::vector<CampaignVersionRow> rows{{"faith", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.faith", {}}},
-            {"revelation", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.revelation", {}}}};
+    static const std::vector<CampaignVersionRow> rows{{"faith", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.faith", {}}},
+            {"revelation", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.revelation", {}}}};
     return rows;
 }
 void SessionState::validate(const ContentSet &content) const {

@@ -121,7 +121,7 @@ Decoding and slot inspection never choose a director or consume RNG.
 
 ### Selected company administrators
 
-`org.hackerelite.base:world.company-administrators` requires
+`hacker-elite:world.company-administrators` requires
 company-administrators-v2 and behaviors-v1, API 1/Lua 5.5 and null state_schema.
 It exports exactly `initialize() -> nil`. Base 0.221.0/runtime v210 uses
 company_administrators.lua and retains director names in body 44. This adds no
@@ -203,7 +203,7 @@ checked session publication. It grants no computer or voice authority.
 
 ### Selected status and administrator replacement
 
-`org.hackerelite.base:world.company-admin-replacement` requires
+`hacker-elite:world.company-admin-replacement` requires
 company-admin-replacement-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema.
 It exports exactly `replace(name: string, status: integer) -> nil` and
 `repair() -> nil`. It shares company_administrators.lua and the selection helper
@@ -303,7 +303,7 @@ state and the VM surface; the save version owns its wire schema.
 
 ### Selected initialized-computer candidates
 
-`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v3,
+`hacker-elite:world.initialized-computers` uses initialized-computers-v3,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its exports are
 `initialize(new_world: boolean) -> nil`, `administration_cypher() -> integer` and
 `password_challenges(count: integer) -> nil`.
@@ -618,7 +618,7 @@ patches and resolved gameplay identity remain unchanged. See
 
 ### Selected academic record generation
 
-`org.hackerelite.base:records.academic` uses academic-record-v1, behaviors-v1,
+`hacker-elite:records.academic` uses academic-record-v1, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. It first shipped in base 0.146.0/runtime v141
 with two nil-returning exports:
 
@@ -672,7 +672,7 @@ custom replacement checks are separate; see [the evidence](../evidence/academic-
 
 ### Selected social-security record generation
 
-`org.hackerelite.base:records.social-security` uses social-security-record-v1,
+`hacker-elite:records.social-security` uses social-security-record-v1,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.153.0/runtime v147 add
 this provider for 31 modules/behaviors and 62 exports, with unchanged numeric
 patches and English catalog. The independent social-role storage uses body 18.
@@ -727,7 +727,7 @@ record screens and generated social missions remain separate. See
 
 ### Selected criminal-record generation
 
-`org.hackerelite.base:records.criminal` uses criminal-record-v1, behaviors-v1,
+`hacker-elite:records.criminal` uses criminal-record-v1, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Base 0.164.0/runtime v157 adds this provider
 and the rating input to the shared person-record mechanism. It exposes exactly:
 
@@ -778,7 +778,7 @@ keep this candidate API separate from criminal access/editing and offer generati
 
 ### Criminal edit rules and publication
 
-org.hackerelite.base:records.criminal-edit requires criminal-edit-v1,
+hacker-elite:records.criminal-edit requires criminal-edit-v1,
 behaviors-v1 and null state_schema. Its exports are:
 
 ```text
@@ -875,7 +875,7 @@ separate purchased-Decypher check owns that tool's full entry workflow.
 ### Authorise Arrest
 
 The criminal record result shows Authorise Arrest when the selected
-`org.hackerelite.base:records.criminal-arrest` behavior permits it. The default
+`hacker-elite:records.criminal-arrest` behavior permits it. The default
 requires security below 3. Clicking acts on the current mutation cursor. A
 running Proxy blocks the request. Without a Convictions field or with fewer
 than two line breaks or no literal `parole` or `Parole` substring, the request
@@ -905,7 +905,7 @@ security <=10 on banks. C++ additionally requires the complete bank-administrati
 scope: customer logins and password/voice/cypher children cannot read or commit
 records even when their numeric level would pass the selected permission.
 
-`org.hackerelite.base:records.bank-access` requires bank-record-access-v1 and
+`hacker-elite:records.bank-access` requires bank-record-access-v1 and
 behaviors-v1, with null state_schema. Its only export is
 `permits(operation: string, security: integer, proxy_running: boolean) -> string`.
 The bank caller supplies commit, a nonnegative signed-32 security level and the
@@ -963,7 +963,7 @@ uses `remote.company.records.subtitle`, and Close returns to company menu page
 canonical record bank. Company names and values come from the stored fields.
 The bank-only financial-owner projection does not apply.
 
-`org.hackerelite.base:records.company-access` uses the stateless
+`hacker-elite:records.company-access` uses the stateless
 `bank-record-access-v1` Commit API above with its own replacement target.
 The default denies Commit when the host Proxy is running. Record fields are
 noneditable, so an allowed default company Commit preserves their values
@@ -977,7 +977,7 @@ identity, field controls and access logs.
 
 ### Academic edit permissions and publication
 
-`org.hackerelite.base:records.academic-access` uses academic-access-v1,
+`hacker-elite:records.academic-access` uses academic-access-v1,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its one export is
 `permits(operation: string, security: integer, proxy_running: boolean) -> string`.
 The operation is edit or commit. Results are allowed, access-denied or
@@ -1034,7 +1034,7 @@ See [native academic edit rules](../evidence/academic-records.md#ms8c3a-academic
 
 ### Social-security edit permissions and publication
 
-org.hackerelite.base:records.social-security-access uses social-security-access-v1,
+hacker-elite:records.social-security-access uses social-security-access-v1,
 behaviors-v1, API 1/Lua 5.5, null state_schema and exactly
 permits(operation: string, security: integer, proxy_running: boolean) -> string.
 Operations edit/commit return allowed, access-denied or proxy-denied. The edit
@@ -1148,7 +1148,7 @@ The selected factory below consumes these pools in an owned candidate.
 
 ### Selected person and agent creation
 
-`org.hackerelite.base:world.person-factory` requires person-factory-v1 and
+`hacker-elite:world.person-factory` requires person-factory-v1 and
 behaviors-v1, API 1/Lua 5.5, null state_schema and exactly
 `create(kind: string) -> integer`. Kind is the protocol value person or agent.
 This provider is selected separately from `world.population`.
@@ -1209,7 +1209,7 @@ world generation, cold-load naming behavior or live investigator/admin integrati
 
 ### Selected academic population
 
-`org.hackerelite.base:world.population` uses world-population-v3, behaviors-v1,
+`hacker-elite:world.population` uses world-population-v3, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Its exports are
 `initialize(registered_name: string) -> nil` for people/academic preparation and
 `social_security(registered_name: string) -> nil` for the independent social domain
@@ -1217,7 +1217,7 @@ below. Base 0.198.0/runtime v192 retain 50 behaviors and 110 exports. Existing
 world-population-v2 replacements remain valid with both exports and have no
 naming hosts. The retired world-population-v1 requirement rejects. Numeric
 patches and body 35 are unchanged.
-The English catalog retains `org.hackerelite.base:world.population.identity`, an
+The English catalog retains `hacker-elite:world.population.identity`, an
 ICU message with the named string argument value. It displays Lua-authored raw
 identity data without using a caption as that identity.
 

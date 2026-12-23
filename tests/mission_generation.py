@@ -174,7 +174,7 @@ if __name__ == '__main__':
   host.random(0, 99)
   host.bank_resize(4, 8)
   local id = host.file_offer(1,1, 4, "Lua-owned-brief", 3, 0, 0, 2, 777, 0, 0, date,
-    "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
+    "hacker-elite:world.company.name", "hacker-elite:missions.theft.description.rival",
     "org.example.generation:public", "org.example.generation:details")
   host.offer_text(id, "employer", "company", host.company_name(1))
   return nil
@@ -187,7 +187,7 @@ end}'''
   host.bank_resize(4, 128)
   local title = "Live-" .. host.offer_count()
   local id = host.file_offer(1,1, 4, title, 1, 0, 0, 2, 777 + rank, 0, 0, date,
-    "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
+    "hacker-elite:world.company.name", "hacker-elite:missions.theft.description.rival",
     "org.example.generation:public", "org.example.generation:details")
   host.offer_text(id, "employer", "company", host.company_name(1))
   return nil
@@ -233,12 +233,12 @@ end
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
                         'behaviors-v1', 'mission-generation-v15'], 'default_locale': 'en',
-                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': model['version']},
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'hacker-elite': model['version']},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
                         'arguments': ['integer', 'integer'], 'result': 'nil'}},
                         'limits': {'heap_bytes': 1048576, 'instructions': 100000, 'host_calls': 4096}}},
-                        'replacements': {'org.hackerelite.base:missions.generate': 'generate'},
+                        'replacements': {'hacker-elite:missions.generate': 'generate'},
                         'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                                        'source': 'Synthetic replacement for atomic generation checks.'}}
             manifest['behaviors']['generate']['exports'].update({k:v for k,v in source_exports.items() if k != 'initialize'})
@@ -247,11 +247,11 @@ end
                 manifest['behaviors']['facts'] = {'script':'scripts/facts.lua', 'state_schema':None, 'exports':{
                     'mission':{'function':'mission','arguments':[],'result':'boolean'},
                     'convictions':{'function':'convictions','arguments':[],'result':'string'}}}
-                manifest['replacements']['org.hackerelite.base:missions.contact-facts'] = 'facts'
+                manifest['replacements']['hacker-elite:missions.contact-facts'] = 'facts'
                 (folder / 'scripts/facts.lua').write_text('''return {convictions=function() return "None" end,
 mission=function()
     host.terms(host.mission_integer("payment"),"","","")
-    if host.mission_text("producer") == "org.hackerelite.base:missions.generate" then
+    if host.mission_text("producer") == "hacker-elite:missions.generate" then
         error("fact failure after generated file and offer")
     end
     return true

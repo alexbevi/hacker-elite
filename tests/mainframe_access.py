@@ -48,7 +48,7 @@ def replacement(root, base, name, sources):
     model = json.loads((base / 'manifest.json').read_text())
     folder = root / name
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['behaviors'], manifest['replacements'] = {}, {}
     for target, feature, source in sources:
         key = target.split('.')[-1]
@@ -58,7 +58,7 @@ def replacement(root, base, name, sources):
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = f'scripts/{key}.lua'
         manifest['behaviors'][key] = declaration
-        manifest['replacements']['org.hackerelite.base:' + target] = key
+        manifest['replacements']['hacker-elite:' + target] = key
         (folder / declaration['script']).write_text(source)
     write_json(folder / 'manifest.json', manifest)
 
@@ -109,7 +109,7 @@ if __name__ == '__main__':
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"
                     host.computer(address, company .. " Services LAN", company,
-                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        "hacker-elite:world.computer.lan", "hacker-elite:world.company.name",
                         45, 99, false, 1, true, 64, 5, 9, 0, true, true)
                     host.bank(address, 16)
                     host.lan(address)
@@ -154,7 +154,7 @@ if __name__ == '__main__':
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"
                     host.computer(address, company .. " Log Lab", company,
-                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        "hacker-elite:world.computer.lan", "hacker-elite:world.company.name",
                         45, 99, false, 1, true, 64, 5, 9, 0, true, true)
                     host.bank(address, 16)
                     host.lan(address)
@@ -201,7 +201,7 @@ if __name__ == '__main__':
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"
                     host.computer(address, company .. " Guard Lab", company,
-                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        "hacker-elite:world.computer.lan", "hacker-elite:world.company.name",
                         10, 20, false, 1, true, 64, 5, 9, 0, true, true)
                     host.bank(address, 10)
                     host.password_challenge(address, "server-code", 500)
@@ -254,7 +254,7 @@ if __name__ == '__main__':
                 return {lan_computer=function(company)
                     local address = "77.8.9.10"
                     host.computer(address, company .. " Radio Lab", company,
-                        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+                        "hacker-elite:world.computer.lan", "hacker-elite:world.company.name",
                         10, 20, false, 1, true, 64, 5, 9, 0, true, true)
                     host.bank(address, 10)
                     host.password_challenge(address, "lab-code", 500)
@@ -325,9 +325,9 @@ if __name__ == '__main__':
             'review = function(returned_kind, security, monitor_running) host.level(0,1);error("mainframe-private-marker")'))])
         for name, key in [('bad-entry', 'remote.mainframe.high-security.subtitle'),
                           ('bad-final', 'remote.mainframe.menu.subtitle')]:
-            manifest, _ = translation_fixture(root / name, namespace='org.hackerelite.base', locale='en',
+            manifest, _ = translation_fixture(root / name, namespace='hacker-elite', locale='en',
                 messages={key: message('invalid\ncaption')}, replaces=[key])
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             write_json(root / name / 'manifest.json', manifest)
         voice_analyser_controls(root)
         if any(flag in sys.argv for flag in ('--lan', '--lan-locks', '--lan-generated')):

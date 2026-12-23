@@ -12,7 +12,7 @@ struct MissionGenerationObservation {
     std::string_view operation;
     std::int32_t first, second, result;
 };
-inline constexpr std::string_view missionGenerationTarget = "org.hackerelite.base:missions.generate";
+inline constexpr std::string_view missionGenerationTarget = "hacker-elite:missions.generate";
 using MissionGenerationSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
 struct TraceAdmissionCandidate {
     SessionState state;

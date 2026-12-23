@@ -3,8 +3,8 @@
 #include "game/company_world.h"
 
 namespace HackerElite {
-inline constexpr std::string_view allTheftGenerationTarget = "org.hackerelite.base:missions.all-theft-generation";
-inline constexpr std::string_view allDeletionGenerationTarget = "org.hackerelite.base:missions.all-deletion-generation";
+inline constexpr std::string_view allTheftGenerationTarget = "hacker-elite:missions.all-theft-generation";
+inline constexpr std::string_view allDeletionGenerationTarget = "hacker-elite:missions.all-deletion-generation";
 enum class AllFileGenerationKind { Theft, Deletion };
 struct AllFileGenerationInput {
     std::string employer, source;

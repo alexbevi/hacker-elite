@@ -41,18 +41,18 @@ def fixtures(root, base):
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.' + name
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].append(feature)
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': declaration}
-        pack['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        pack['replacements'] = {'hacker-elite:' + target: 'rule'}
         (folder / declaration['script']).write_text(source)
         write_json(folder / 'manifest.json', pack)
     key = 'missions.trace.description'
     pack, _ = translation_fixture(root / 'trace-catalog', 'org.example.trace-catalog',
-        'org.hackerelite.base', 'en', {key: 'Saved catalog investigation'}, [key])
-    pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        'hacker-elite', 'en', {key: 'Saved catalog investigation'}, [key])
+    pack['dependencies'] = {'hacker-elite': model['version']}
     write_json(root / 'trace-catalog/manifest.json', pack)
 
 

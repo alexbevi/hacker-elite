@@ -60,7 +60,7 @@ void run(const ContentSet &content, const fs::path &root) {
         }
         for(unsigned i=0;i<test.value("logs",0u);++i)
             state.account.logs.append({state.date,"unknown","Agent",1,0,
-                {std::string(missionBoardTarget),"org.hackerelite.base:mail.payment.description",{}}});
+                {std::string(missionBoardTarget),"hacker-elite:mail.payment.description",{}}});
         state.validate(content);
         const bool contact=test.at("flow")=="contact";
         if(contact) {

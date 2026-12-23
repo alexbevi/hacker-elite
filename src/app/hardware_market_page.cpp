@@ -25,7 +25,7 @@ constexpr SDL_Rect upBounds{430, firstRowY, 18, 16};
 constexpr SDL_Rect downBounds{upBounds.x, detailsBounds.y - 21, upBounds.w, upBounds.h};
 constexpr SDL_Rect scrollTrack{upBounds.x, firstRowY + 18, upBounds.w, downBounds.y - firstRowY - 20};
 constexpr std::uint32_t detailsDuration = 2000;
-constexpr std::string_view prefix = "org.hackerelite.base:hardware.market.";
+constexpr std::string_view prefix = "hacker-elite:hardware.market.";
 
 struct Category {
     std::string_view id;
@@ -160,7 +160,7 @@ struct HardwareMarketPage::State : std::enable_shared_from_this<State> {
 
     RemoteText text(const CatalogSelection &label, RemoteTextStyle style, SDL_Rect bounds) const {
         return prepareRemoteText(shared.data, shared.assets->fonts, label, style, bounds,
-                                 !shared.localized && label.provider == "org.hackerelite.base" && shared.locale == "en");
+                                 !shared.localized && label.provider == "hacker-elite" && shared.locale == "en");
     }
 
     void onClick(Button &button, std::function<void(State &)> click) {

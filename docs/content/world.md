@@ -109,7 +109,7 @@ use [checked publication](software.md#checked-high-security-publication). The
 
 ### Selected criminal world preparation
 
-`org.hackerelite.base:world.criminal` uses criminal-world-v1, behaviors-v1,
+`hacker-elite:world.criminal` uses criminal-world-v1, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Its sole export is
 `initialize(registered_name: string) -> nil`. It is independent of the existing
 world.population exports. Numeric/RNG semantics are unchanged.
@@ -186,7 +186,7 @@ No criminal login, cypher task, editing or offer is enabled here.
 
 ### Selected company generation
 
-`org.hackerelite.base:world.companies` uses company-world-v1, behaviors-v1,
+`hacker-elite:world.companies` uses company-world-v1, behaviors-v1,
 API 1/Lua 5.5 and a null state schema. Its sole export is `initialize() -> nil`.
 Every default/replacement uses ContentSet::activate; there is no fallback after
 an invalid result, script error, budget exhaustion or cancellation.
@@ -255,7 +255,7 @@ computer adds a distinct new host plus canonical computer facts. name_id and
 owner_id are qualified, selected-provider-authorized catalog IDs with exactly
 the string argument `company`. Raw names/owners remain independent of these
 recipes. The default uses `world.computer.public`, `world.computer.internal` and
-`world.company.name` in org.hackerelite.base. display is 0..2. system/account/bank
+`world.company.name` in hacker-elite. display is 0..2. system/account/bank
 can change only computers created by this invocation; bank creates one empty
 FileBank with capacity 0..65536. Company/computer integrity limits apply, including
 the [512-host storage contract](sessions.md#saved-world-capacity).
@@ -301,7 +301,7 @@ records these differences and the independent arithmetic/name-order vectors.
 
 ### Company stock initialization
 
-`org.hackerelite.base:world.company-stock` requires `company-stock-v1`
+`hacker-elite:world.company-stock` requires `company-stock-v1`
 and has no provider state. The ordinary and financial world constructors and
 the fixed-service opening can call `initialize_stock(company)` once for a
 company born in their current invocation. The ordinary constructor calls it
@@ -337,7 +337,7 @@ The plot-company constructors still need their birth sequence.
 
 ### Monthly company growth
 
-`org.hackerelite.base:world.company-growth` requires `company-growth-v1`
+`hacker-elite:world.company-growth` requires `company-growth-v1`
 and declares no provider state. `next_deadline(date, initial) -> integer`
 receives the opening date for a missing event and the recorded deadline on
 recurrence. The default uses the opening date for new worlds. A restored
@@ -376,7 +376,7 @@ With the default v11 security rule, a connected update stages the computer
 sweep before the Player's monitor, pursuit and physical trace. When the sweep
 disconnects the Player, the tick continues with recipient mail and scheduled
 callbacks. The v10 security contract keeps its combined update before the sweep.
-The selected `org.hackerelite.base:world.computer-activity`
+The selected `hacker-elite:world.computer-activity`
 requires `computer-activity-v1` through `computer-activity-v4`, API 1 and
 `behaviors-v1`. It exports stateless
 `update(computers: integer, locations: integer) -> nil`. Computer names and
@@ -426,7 +426,7 @@ The shipped Lua rule combines all six effects for versions above 1.0 strictly
 after 180 seconds. Earlier providers keep their shutdown bindings. Runtime
 v413 adds the explicit effects API.
 
-`computer-activity-v3` invokes `org.hackerelite.base:world.plot-transmission`
+`computer-activity-v3` invokes `hacker-elite:world.plot-transmission`
 before locally shutting down an infection above 1.0. Versions
 `plot-transmission-v1` through `plot-transmission-v3` export
 `spread(trace: integer) -> nil`. Trace is
@@ -481,7 +481,7 @@ births publish with the source shutdown and later effects. Activity version 3
 also exposes `location_count()` so the ordinary log draw includes locations
 created earlier in the sweep.
 
-The selected `org.hackerelite.base:world.plot-outbreak` provider declares
+The selected `hacker-elite:world.plot-outbreak` provider declares
 `plot-outbreak-v1` or `plot-outbreak-v2` and exports a stateless
 `observe(date: integer, address: string, active: integer, attempts: integer) -> nil`.
 It runs after a successful transmission, console launch or scene that starts
@@ -612,7 +612,7 @@ use the saved company shares and current quote.
 With `company-factory-v1`, the selected initialized-computer rule can call
 `create_site_company(name: string, type, size, growth, alignment: integer)`
 during the full warm-up services phase. The host calls the selected
-`org.hackerelite.base:world.company-factory` behavior, whose stateless `create`
+`hacker-elite:world.company-factory` behavior, whose stateless `create`
 export takes the same arguments and returns nil. The factory admits one
 company with the requested name and a new public service. Its declared
 computers belong to that company. The default shares the ordinary company
@@ -658,7 +658,7 @@ uses the captured challenge directly.
 
 ### Selected empty file servers
 
-`org.hackerelite.base:world.file-server` requires file-server-v1, behaviors-v1,
+`hacker-elite:world.file-server` requires file-server-v1, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Its sole export is
 `create(company: string) -> string`. It shares company_world.lua's location
 function with company initialization, through a separate selected behavior and
@@ -724,7 +724,7 @@ and complete paid UI journeys remain separate work.
 
 ### Selected Internal Services creation
 
-`org.hackerelite.base:world.internal-services` requires internal-services-v1 and
+`hacker-elite:world.internal-services` requires internal-services-v1 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Its sole export is
 `create(company: string) -> string`. The default shares company_world.lua's
 location and extended-number helpers through a fresh selected activation.
@@ -813,7 +813,7 @@ records the index query.
 
 ### Selected public-bank creation
 
-Selected `org.hackerelite.base:world.public-bank` requires `public-bank-v1`.
+Selected `hacker-elite:world.public-bank` requires `public-bank-v1`.
 Its stateless `create(company: string) -> string` export returns the address of
 one new type-8 computer for the exact captured company. The host requires a known
 financial world. Its computer, location, resource and RNG bindings are scoped
@@ -838,7 +838,7 @@ use the same factory and publish its result with their parent candidate.
 
 ### Selected central-mainframe creation
 
-`org.hackerelite.base:world.central-mainframe` requires `central-mainframe-v1`.
+`hacker-elite:world.central-mainframe` requires `central-mainframe-v1`.
 Its stateless `create(company: string) -> string` export returns one fresh type-4
 computer for an existing exact company. The default shares the location and
 extended-number helpers in company_world.lua through ContentSet activation.
@@ -916,7 +916,7 @@ take no node slot. References count the supported nodes in file order.
 
 A new session visits those members after the initial offer attempts and
 ordinary company official assignment, before warm-up. The selected
-`org.hackerelite.base:world.authored-lan` exports
+`hacker-elite:world.authored-lan` exports
 `create(company, address, name: string, x, y: integer) -> nil` under
 `authored-lan-opening-v1`, API 1 and `behaviors-v1`. The operation reserves the
 declared address and position. The provider creates the company and its ordinary
@@ -980,7 +980,7 @@ fails, startup discards its candidate.
 ### Plot-company startup
 
 After mounted LAN startup, a new world activates
-`org.hackerelite.base:world.plot-companies` with `plot-companies-v1`, API 1 and
+`hacker-elite:world.plot-companies` with `plot-companies-v1`, API 1 and
 `behaviors-v1`. Its stateless `initialize() -> nil` appends to the opening
 candidate before warm-up. A restored world uses its saved companies, people,
 computers, mailboxes and stocks without running the initializer.
@@ -1015,7 +1015,7 @@ Campaign dispatch remains open.
 
 ### Selected LAN creation
 
-`org.hackerelite.base:world.lan` activates the selected stateless
+`hacker-elite:world.lan` activates the selected stateless
 `create(company: string) -> string` under lan-factory-v1, API 1 and behaviors-v1.
 [prepareLanComputer](../../src/game/company_world.cpp) requires a captured
 company and returns the checked world candidate and new address. The input

@@ -53,7 +53,7 @@ struct HudHeader::State {
         ownedDialog.reset();
     }
     RemoteText label(CatalogSelection selection, SDL_Rect bounds) const {
-        const bool legacy = reference && selection.provider == "org.hackerelite.base" &&
+        const bool legacy = reference && selection.provider == "hacker-elite" &&
                             selection.message.locale == "en" &&
                             std::all_of(selection.message.text.begin(), selection.message.text.end(),
                                         [](unsigned char c) { return c < 128; });
@@ -80,7 +80,7 @@ struct HudHeader::State {
             nextDate = label(formatGameDate(content->catalogs(), locale, GameDate(model.date)).longText, dateBounds);
         if (!location || lastLocation != address)
             nextLocation =
-                label({{address, locale, false}, "org.hackerelite.base", "org.hackerelite.base"}, locationBounds);
+                label({{address, locale, false}, "hacker-elite", "hacker-elite"}, locationBounds);
         date = std::move(nextDate);
         location = std::move(nextLocation);
         lastDate = model.date;
@@ -91,8 +91,8 @@ struct HudHeader::State {
             button->caption = location->text;
     }
     bool showPause(const std::weak_ptr<State> &weak, std::uint32_t at) {
-        const auto title = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.title");
-        const auto body = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.body");
+        const auto title = content->catalogs().lookup(locale, "hacker-elite:hud.pause.title");
+        const auto body = content->catalogs().lookup(locale, "hacker-elite:hud.pause.body");
         const auto resume = [weak] {
             if (auto state = weak.lock())
                 state->act(Action::Resume, weak);
@@ -142,8 +142,8 @@ struct HudHeader::State {
             failed = true;
             error = failure.what();
             closeOwned();
-            if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                               content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"),now))
+            if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                               content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"),now))
                 ownedDialog = buttons->get("msgbox_title");
         }
     }
@@ -170,7 +170,7 @@ HudHeader::HudHeader(const IcuData &data, const ContentSet &content, std::string
     _state->refresh(initial);
     const std::weak_ptr<State> weak = _state;
     const auto add = [&](std::string id, SDL_Rect bounds, std::string key) {
-        const auto tip = content.catalogs().lookup(locale, "org.hackerelite.base:hud." + key).message.text;
+        const auto tip = content.catalogs().lookup(locale, "hacker-elite:hud." + key).message.text;
         buttons.validateTooltip(tip);
         auto control = buttons.add(std::move(id), bounds);
         _state->controls.push_back(control);
@@ -234,7 +234,7 @@ HudHeader::LocationPresentation HudHeader::prepareLocation(std::string_view loca
     if (_state->stopped() || _state->failed || location.empty())
         throw std::runtime_error("HUD location is unavailable");
     std::string address(location);
-    auto label = _state->label({{address, _state->locale, false}, "org.hackerelite.base", "org.hackerelite.base"},
+    auto label = _state->label({{address, _state->locale, false}, "hacker-elite", "hacker-elite"},
                                locationBounds);
     return {std::move(label), address, address};
 }

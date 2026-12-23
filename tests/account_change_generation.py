@@ -125,11 +125,11 @@ def fixtures(root, base):
       assert(host.financial_balance(2,50)==-200 and host.financial_balance(2,6)==-2147483648)
       host.random(0,99)
       local id=host.account_change_offer(1,2,50,2,6,-17,9,777,0,0,date,
-        "org.hackerelite.base:world.company.name","org.example.account-generation:description",
+        "hacker-elite:world.company.name","org.example.account-generation:description",
         "org.example.account-generation:public","org.example.account-generation:details")
       host.offer_text(id,"employer","company",host.company_name(1))
-      host.offer_contact(id,888,"org.hackerelite.base:missions.account-change.money",
-        "org.example.account-generation:target","org.hackerelite.base:missions.account-change.security")
+      host.offer_contact(id,888,"hacker-elite:missions.account-change.money",
+        "org.example.account-generation:target","hacker-elite:missions.account-change.security")
       host.offer_text(id,"contact-target","location","Selected source")
       return nil
     end
@@ -149,12 +149,12 @@ def fixtures(root, base):
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.account-generation'
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].extend(['messageformat-v1', 'mission-generation-v17' if name == 'legacy' else 'mission-generation-v18'])
         declaration = copy.deepcopy(model['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/generate.lua'
         pack['behaviors'] = {'generate': declaration}
-        pack['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
+        pack['replacements'] = {'hacker-elite:missions.generate': 'generate'}
         write_json(folder / 'manifest.json', pack)
         (folder / declaration['script']).write_text(script)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {

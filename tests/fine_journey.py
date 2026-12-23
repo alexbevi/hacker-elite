@@ -30,12 +30,12 @@ def fixtures(root, base):
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.' + name
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].append(feature)
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': declaration}
-        pack['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        pack['replacements'] = {'hacker-elite:' + target: 'rule'}
         write_json(folder / 'manifest.json', pack)
         (folder / 'scripts/flow.lua').write_text(source)
 

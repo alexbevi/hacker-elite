@@ -52,8 +52,8 @@ def oracle(test, facts, variant='default'):
             fines.append(dict(id=next_id,bank='10.20.30.41' if bank==0 else facts['current_bank'],account=account,
                 amount=amount,due=due,payer='Agent',offence='Lua offence Caught target' if custom else
                 'Our system security agents have caught you making unauthorised access to our computer system Caught target.',
-                offence_behavior='org.hackerelite.base:world.caught-response',offence_key='org.example.caught-response:offence' if custom else
-                'org.hackerelite.base:caught.fine.offence',payment=11 if variant=='fine-advance' else 0,payment_status=2 if variant=='fine-advance' else -1,difficulty=0))
+                offence_behavior='hacker-elite:world.caught-response',offence_key='org.example.caught-response:offence' if custom else
+                'hacker-elite:caught.fine.offence',payment=11 if variant=='fine-advance' else 0,payment_status=2 if variant=='fine-advance' else -1,difficulty=0))
             next_id+=1
             continue
         if operation=='warning':
@@ -94,31 +94,31 @@ def fixtures(root, base):
     warning = 'host.warning("org.example.caught-response:subject","org.example.caught-response:body")'
     scripts = {
         'custom': 'local n=0;return {respond=function(action,player,now) n=n+1;if n~=1 then error("retained VM") end;host.change_codes();'+warning+';if player then host.fine(321,now+123,"org.example.caught-response:offence") end;host.change_codes();return "prepared" end}',
-        'module-host': 'host.warning("org.hackerelite.base:caught.warning.subject","org.hackerelite.base:caught.warning.body")\n'+native,
+        'module-host': 'host.warning("hacker-elite:caught.warning.subject","hacker-elite:caught.warning.body")\n'+native,
         'late-error': native.replace('return "prepared"', 'error("response-private-marker")'),
         'budget': native.replace('return "prepared"', 'while true do end'),
         'return': native.replace('return "prepared"', 'return "other"'),
-        'subject': native.replace('org.hackerelite.base:caught.warning.subject', 'org.example.caught-response:missing'),
+        'subject': native.replace('hacker-elite:caught.warning.subject', 'org.example.caught-response:missing'),
         'scope': 'return {respond=function()host.random(0,1);return "prepared" end}',
-        'fine-scope': 'return {respond=function()host.fine(1,1,"org.hackerelite.base:caught.fine.offence");return "prepared" end}',
+        'fine-scope': 'return {respond=function()host.fine(1,1,"hacker-elite:caught.fine.offence");return "prepared" end}',
         'fine-amount': native.replace('host.fine(amount, due,', 'host.fine(2147483648, due,'),
         'fine-date': native.replace('host.fine(amount, due,', 'host.fine(amount, 0,'),
-        'fine-key': native.replace('org.hackerelite.base:caught.fine.offence','org.example.caught-response:missing'),
-        'fine-long': native.replace('org.hackerelite.base:caught.fine.offence','org.example.caught-response:long'),
-        'fine-repeat':'return {respond=function(action,player,now)host.fine(1,now+1,"org.hackerelite.base:caught.fine.offence");host.fine(2,now+2,"org.hackerelite.base:caught.fine.offence");return "prepared" end}',
+        'fine-key': native.replace('hacker-elite:caught.fine.offence','org.example.caught-response:missing'),
+        'fine-long': native.replace('hacker-elite:caught.fine.offence','org.example.caught-response:long'),
+        'fine-repeat':'return {respond=function(action,player,now)host.fine(1,now+1,"hacker-elite:caught.fine.offence");host.fine(2,now+2,"hacker-elite:caught.fine.offence");return "prepared" end}',
         'feature': native, 'retired': native, 'schema': native, 'signature': native, 'extra': native,
     }
     for name, script in scripts.items():
         folder=root/name;manifest=gameplay_pack(folder)
         manifest['id']='org.example.caught-response'
-        manifest['dependencies']={'org.hackerelite.base': model['version']}
+        manifest['dependencies']={'hacker-elite': model['version']}
         manifest['requires'].append('messageformat-v1')
         if name!='feature':manifest['requires'].append('caught-response-v2' if name=='retired' else 'caught-response-v3')
         declaration=copy.deepcopy(model['behaviors']['world.caught-response']);declaration['script']='scripts/flow.lua'
         if name=='schema':declaration['state_schema']=1
         if name=='signature':declaration['exports']['respond']['arguments']=[]
         if name=='extra':declaration['exports']['extra']=copy.deepcopy(declaration['exports']['respond'])
-        manifest['behaviors']={'response':declaration};manifest['replacements']={'org.hackerelite.base:world.caught-response':'response'}
+        manifest['behaviors']={'response':declaration};manifest['replacements']={'hacker-elite:world.caught-response':'response'}
         write_json(folder/'manifest.json',manifest)
         write_json(folder/'locales/en.json',{'format_version':1,'locale':'en','messages':{'subject':'Lua warning','body':'Lua response',
             'offence':{'format':'icu-mf1','text':'Lua offence {computer}','arguments':{'computer':'string'}},
@@ -131,9 +131,9 @@ def fixtures(root, base):
         'reset-error': reset.replace('host.enable_all(i)', 'host.enable_all(i);error("response-private-marker")'),
     }.items():
         folder=root/name;manifest=gameplay_pack(folder);manifest['id']='org.example.caught-reset'
-        manifest['requires'].append('security-reset-v3');manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['requires'].append('security-reset-v3');manifest['dependencies']={'hacker-elite':model['version']}
         declaration=copy.deepcopy(model['behaviors']['world.security-reset']);declaration['script']='scripts/flow.lua'
-        manifest['behaviors']={'reset':declaration};manifest['replacements']={'org.hackerelite.base:world.security-reset':'reset'}
+        manifest['behaviors']={'reset':declaration};manifest['replacements']={'hacker-elite:world.security-reset':'reset'}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(script)
     fine=behavior_script(base, 'missions.fine').read_text()
     for name,script in {
@@ -144,9 +144,9 @@ def fixtures(root, base):
         'fine-advance':fine.replace('.net", 0, -1, 0,','.net", 11, 2, 0,'),
     }.items():
         folder=root/name;manifest=gameplay_pack(folder);manifest['id']='org.example.caught-fine'
-        manifest['requires'].append('fine-mission-v2');manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['requires'].append('fine-mission-v2');manifest['dependencies']={'hacker-elite':model['version']}
         declaration=copy.deepcopy(model['behaviors']['missions.fine']);declaration['script']='scripts/flow.lua'
-        manifest['behaviors']={'fine':declaration};manifest['replacements']={'org.hackerelite.base:missions.fine':'fine'}
+        manifest['behaviors']={'fine':declaration};manifest['replacements']={'hacker-elite:missions.fine':'fine'}
         if name=='fine-custom':script='local f=(function() '+fine+' end)();return {generate=function(amount,due,payer)return f.generate(amount+17,due+60,payer)end}'
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(script)
 

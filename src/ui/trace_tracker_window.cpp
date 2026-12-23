@@ -64,7 +64,7 @@ struct TraceTrackerWindow::State final : TraceTrackerPresentation {
             args.emplace("seconds", std::int64_t(value.value));
         if (value.caption == TraceTrackerCaption::Estimate) args.emplace("estimate", std::int64_t(value.estimate));
         return content.catalogs().format(locale,
-                                         "org.hackerelite.base:trace-tracker.ui." +
+                                         "hacker-elite:trace-tracker.ui." +
                                              std::string(keys.at(static_cast<std::size_t>(value.caption))),
                                          args);
     }
@@ -73,7 +73,7 @@ struct TraceTrackerWindow::State final : TraceTrackerPresentation {
         if (selected.message.text.find_first_of("\r\n\v\f") != std::string::npos)
             throw std::runtime_error("Trace Tracker captions must be single lines");
         Caption result{selected.message.text, {}, 0};
-        if (reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
+        if (reference && selected.provider == "hacker-elite" && selected.message.locale == "en" &&
             std::ranges::all_of(result.text, [](unsigned char c) { return c < 128; }))
             result.width = fonts.get(FontRole::Small).layoutLegacy(result.text).width;
         else {
@@ -149,7 +149,7 @@ TraceTrackerWindow::TraceTrackerWindow(SDL_Renderer &renderer, const IcuData &da
     for (const auto &[i, key] :
          std::array{std::pair{0, "title"}, std::pair{1, "close.tooltip"}, std::pair{2, "audio.tooltip"}}) {
         auto tip = content.catalogs()
-                       .lookup(s.locale, "org.hackerelite.base:trace-tracker.ui." + std::string(key))
+                       .lookup(s.locale, "hacker-elite:trace-tracker.ui." + std::string(key))
                        .message.text;
         buttons.validateTooltip(tip);
         s.controls[i]->tooltip = std::move(tip);

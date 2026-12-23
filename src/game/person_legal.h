@@ -3,7 +3,7 @@
 #include "game/company_world.h"
 
 namespace HackerElite {
-inline constexpr std::string_view personLegalTarget = "org.hackerelite.base:world.person-legal";
+inline constexpr std::string_view personLegalTarget = "hacker-elite:world.person-legal";
 // Known news skips the provider. Missing history is selected policy, separately
 // from pure record loading and from execution of a captured legal event.
 SessionState prepareLegalNews(const ContentSet &content, const SessionState &state,

@@ -33,7 +33,7 @@ std::uint32_t revealDuration(std::string_view id) {
         {"future.missions.close", 1000},   {"future.help.open", 1000},          {"future.help.close", 1000},
         {"future.gateway.open", 1000},
     }};
-    constexpr std::string_view prefix = "org.hackerelite.base:tutorial.";
+    constexpr std::string_view prefix = "hacker-elite:tutorial.";
     if (id.starts_with(prefix))
         for (const auto &[name, duration] : shorter)
             if (id.substr(prefix.size()) == name) return duration;
@@ -77,12 +77,12 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
                session.tutorial(handle);
     }
     CatalogSelection catalog(std::string_view key) const {
-        return content.catalogs().lookup(locale, "org.hackerelite.base:tutorial.ui." + std::string(key));
+        return content.catalogs().lookup(locale, "hacker-elite:tutorial.ui." + std::string(key));
     }
     RemoteText label(CatalogSelection value, SDL_Rect bounds, bool description = false) const {
         if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
             throw std::runtime_error("Tutorial control captions must be single lines");
-        const bool legacy = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+        const bool legacy = reference && value.provider == "hacker-elite" && value.message.locale == "en" &&
                             std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
         RemoteText text{value.message.text,
                         description ? RemoteTextStyle::LocalText : RemoteTextStyle::Button,

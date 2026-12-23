@@ -172,7 +172,7 @@ SessionState prepareAllFileGeneration(const ContentSet &content, const SessionSt
                 SessionMission mission;
                 mission.id = static_cast<std::uint32_t>(board.nextMissionId++); mission.type = theft ? 1 : 2;
                 mission.difficulty = integer(a[0], 0, 65535); mission.payment = integer(a[1]);
-                mission.employer = {std::string(target), "org.hackerelite.base:world.company.name", {{"company", input.employer}}};
+                mission.employer = {std::string(target), "hacker-elite:world.company.name", {{"company", input.employer}}};
                 mission.description = text(string(a[category + 1])); mission.details = text(string(a[category + 3]));
                 mission.contact = employer->mailbox; mission.target = input.source; mission.data = "ALL"; mission.displayFile = "ALL";
                 mission.links = {input.source};
@@ -181,7 +181,7 @@ SessionState prepareAllFileGeneration(const ContentSet &content, const SessionSt
                     mission.allFileTheft = AllFileTheftObjective{delivery, integer(a[5]), integer(a[6]), string(a[7])};
                 } else mission.allDeletionCategory = string(a[5]);
                 mission.contactTerms = SessionMissionContact{integer(a[category + 5]), text(string(a[category + 4])),
-                    text(theft ? "org.hackerelite.base:missions.theft.all.target" : "org.hackerelite.base:missions.delete.all.target"), {}};
+                    text(theft ? "hacker-elite:missions.theft.all.target" : "hacker-elite:missions.delete.all.target"), {}};
                 offer = SessionMissionOffer{std::move(mission), static_cast<std::uint32_t>(date), text(string(a[category + 2])), integer(a[2], 0, 65535), integer(a[3], -1, 65535)};
                 return {};
             }},

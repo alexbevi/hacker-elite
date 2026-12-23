@@ -434,7 +434,7 @@ void failures(const IcuData &icu,const fs::path &base,const Resources::Reader &r
             const std::string text=error.what();require(text.find("npc-files-private")==text.npos,"Private child error escaped");rejected=true;
             const std::string_view which=name;
             const auto target=which.starts_with("attempt")?npcMissionAttemptTarget:which.starts_with("connection")?npcConnectionTarget:
-                which=="logs-late"?std::string_view("org.hackerelite.base:world.access-logs"):missionGenerationTarget;
+                which=="logs-late"?std::string_view("hacker-elite:world.access-logs"):missionGenerationTarget;
             require(text.find(content.behavior(target).provider)!=text.npos,"NPC attempt lost its failing child provider");
         }
         require(rejected&&hash(state,content)==before,"Late child error published NPC files, logs, news, offers, RNG or queue removal");

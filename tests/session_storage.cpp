@@ -12,6 +12,7 @@
 #include "actor_world_fixture.h"
 #include "seizure_state_fixture.h"
 #include "legal_news_state_fixture.h"
+#include <chrono>
 #include <fstream>
 #include <iostream>
 #if defined(__unix__) || defined(__APPLE__)
@@ -66,7 +67,7 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addPlayerFinancialAccounts(state);
     auto &playerBank = *std::ranges::find(state.financial->banks,state.account.bank,&SessionFinancialBank::host);
     playerBank.accounts.playerLogs(-17)->append({state.date,"unknown","Agent",1,0,
-        {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}});
+        {"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.subject",{}}});
     Test::addNpcWorld(state);
     Test::addAccountChangeObjectives(state);
     // Retain the account-change and trace jobs alongside the fine captures.
@@ -90,7 +91,7 @@ void run(const ContentSet &content, const fs::path &root) {
         auto &bank=*std::ranges::find(selected.financial->banks,Test::companyInternal,&SessionFinancialBank::host);
         auto *logs=bank.accounts.playerLogs(-17);
         logs->append({state.date,"unknown","Agent",1,0,
-            {"org.hackerelite.base:world.mail","org.hackerelite.base:mail.payment.description",{}}});
+            {"hacker-elite:world.mail","hacker-elite:mail.payment.description",{}}});
         logs->appendRaw({state.date,"captured","Agent",7,0,{"source 17","500","Agent"}});
         selected=preparePlayerAccountSelection(content,selected,{Test::companyInternal,-17});
         SessionStorage(home).save(selected,content);
@@ -224,6 +225,35 @@ void run(const ContentSet &content, const fs::path &root) {
     for (const auto &entry : fs::directory_iterator(root))
         require(!entry.path().filename().string().starts_with(".he-session-"), "Owned staging directory leaked");
 }
+void legacyPack(const ContentSet &content, const fs::path &root) {
+    OnboardingProfile profile;
+    require(OnboardingProfiles(root).load("Agent", profile).succeeded(), "Cannot load old profile");
+    const SessionStorage storage(root);
+    auto loaded = storage.load(profile, content);
+    require(loaded && !loaded->recovered && loaded->state.generation == 3, "Old save did not select generation 3");
+
+    const auto stamp = fs::last_write_time(root / "Agent.usr").time_since_epoch();
+    const auto ticks = std::chrono::duration_cast<std::chrono::nanoseconds>(stamp).count();
+    const auto directory = root / "saves" / ("Agent." + std::to_string(ticks));
+    fs::create_directories(directory);
+    const auto path = directory / "1.quick";
+    fs::rename(root / "1.quick", path);
+    const auto before = bytes(path);
+    const auto modified = fs::last_write_time(path);
+    const auto slots = storage.quicksaves(profile);
+    require(slots[0].has_value(), "Old quicksave missing");
+    const auto quick = storage.loadQuicksave(0, *slots[0], profile, content);
+    require(quick.state.sameWorld(loaded->state) && quick.state.generation == 2 &&
+                bytes(path) == before && fs::last_write_time(path) == modified,
+            "Old quicksave changed on disk or restored a different world");
+
+#if defined(__unix__) || defined(__APPLE__)
+    FileLimit limit;
+    rejects([&] { storage.save(loaded->state, content); }, SessionStorageCode::Io);
+    require(loaded->state.generation == 3, "Failed migration advanced the live generation");
+#endif
+}
+
 void inspectLogs(const ContentSet &content, const fs::path &root) {
     OnboardingProfile profile;
     require(OnboardingProfiles(root).load("Agent", profile).succeeded(), "Cannot load saved log owner");
@@ -304,9 +334,11 @@ int main(int argc, char *argv[]) {
 #endif
     try {
         const bool inspect = argc == 5 && fs::path(argv[4]) == "--inspect-logs";
-        if (argc != 4 && !inspect) return 2;
+        const bool legacy = argc == 5 && fs::path(argv[4]) == "--legacy-pack";
+        if (argc != 4 && !inspect && !legacy) return 2;
         const IcuData data{std::filesystem::path(argv[1])};
         const auto content = ContentSet::load({std::filesystem::path(argv[2])}, &data);
+        if (legacy) { legacyPack(content, fs::path(argv[3])); return 0; }
         if (inspect) { inspectLogs(content, fs::path(argv[3])); return 0; }
         run(content, std::filesystem::path(argv[3])); return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }

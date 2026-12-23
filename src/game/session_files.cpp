@@ -10,7 +10,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:session.initialize";
+constexpr auto behavior = "hacker-elite:session.initialize";
 std::int32_t integer(const ScriptValue &value, std::int32_t minimum = 0) {
     const auto number = std::get<std::int64_t>(value);
     if (number < minimum || number > INT32_MAX)

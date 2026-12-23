@@ -50,7 +50,7 @@ def reference(seed, collide=False):
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     default = behavior_script(base, 'world.population').read_text()
-    custom = '''local text="org.hackerelite.base:world.population.identity"
+    custom = '''local text="hacker-elite:world.population.identity"
 local function social(n)
 host.world();host.company("Lua Civic Owner","","",0,0,0,0,false)
 host.computer("lua-social","Lua Civic Store","Lua Civic Owner",text,text,20,30,true,1,false,0,9,0,17,true,true)
@@ -90,7 +90,7 @@ return {initialize=function(n) host.world();return nil end,social_security=socia
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['requires'].append('computer-revelation-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature':
             feature = 'world-population-v3' if name in ['paths', 'opening-error', 'module-host'] else 'world-population-v2'
             manifest['requires'].append('world-population-v1' if name == 'retired' else feature)
@@ -99,12 +99,12 @@ return {initialize=function(n) host.world();return nil end,social_security=socia
         if name == 'schema': d['state_schema'] = 1
         if name == 'missing-export': del d['exports']['social_security']
         manifest['behaviors'] = {'population': d}
-        manifest['replacements'] = {'org.hackerelite.base:world.population': 'population'}
+        manifest['replacements'] = {'hacker-elite:world.population': 'population'}
         if name not in ['paths', 'empty', 'module-host', 'opening-error']:
             manifest['requires'].append('social-security-record-v1')
             d = copy.deepcopy(model['behaviors']['records.social-security']); d['script'] = 'scripts/records.lua'
             manifest['behaviors']['social'] = d
-            manifest['replacements']['org.hackerelite.base:records.social-security'] = 'social'
+            manifest['replacements']['hacker-elite:records.social-security'] = 'social'
             script = '''local function f(n,a)
 host.field("Name",n);host.field("Social Security","Z-number");host.field("Personal Status","Lua "..tostring(a));
 host.field("Tag","same");host.random(7,7);return nil end

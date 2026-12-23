@@ -322,13 +322,13 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     context.accounts = {5, -1};
     context.now = 1;
     rejects([&] { overflow.evaluate(SecurityEvent::Update, context, active, random); },
-            "org.hackerelite.base:world.security");
+            "hacker-elite:world.security");
     require(!overflow.checkActive(), "Unrepresentable native shift silently wrapped");
     WorldSecurity dateOverflow(content);
     context.computer = *test;
     context.now = UINT32_MAX;
     rejects([&] { dateOverflow.evaluate(SecurityEvent::Update, context, active, random); },
-            "org.hackerelite.base:world.security");
+            "hacker-elite:world.security");
     require(!dateOverflow.checkActive(), "Unrepresentable deadline silently wrapped");
     std::cout << reference.size()
               << " rational trace cases; default/custom lifecycle, monitor and failure contracts passed\n";

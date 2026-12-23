@@ -24,7 +24,7 @@ HudCpu::HudCpu(const IcuData &data, const CatalogSet &catalogs, std::string_view
     for (const auto id : ids)
         if (buttons.get(id))
             throw std::runtime_error("CPU controls are already registered");
-    const std::array keys{"org.hackerelite.base:hud.cpu.title", "org.hackerelite.base:hud.cpu.scale"};
+    const std::array keys{"hacker-elite:hud.cpu.title", "hacker-elite:hud.cpu.scale"};
     for (unsigned i = 0; i < _labels.size(); ++i) {
         const auto selection = catalogs.lookup(locale, keys[i]);
         auto &label = _labels[i];
@@ -32,7 +32,7 @@ HudCpu::HudCpu(const IcuData &data, const CatalogSet &catalogs, std::string_view
         label.text = selection.message.text;
         if (label.text.find_first_of("\r\n\v\f") != std::string::npos)
             throw std::runtime_error("CPU captions must be single lines");
-        const bool legacy = !force && locale == "en" && selection.provider == "org.hackerelite.base" &&
+        const bool legacy = !force && locale == "en" && selection.provider == "hacker-elite" &&
                             selection.message.locale == "en" &&
                             std::all_of(label.text.begin(), label.text.end(), [](unsigned char c) { return c < 128; });
         if (legacy)
@@ -99,13 +99,13 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
             std::string caption = task.title, language = _locale;
             bool shaped = _localized;
             const std::string_view taskKey =
-                task.title == "File_Copier"        ? "org.hackerelite.base:file-copier.ui.task.title"
-                : task.title == "Dictionary_Hacker" ? "org.hackerelite.base:software.market.product.dictionary-hacker.name"
-                : task.title == "Password_Breaker" ? "org.hackerelite.base:password-breaker.ui.task.title"
-                : task.title == "Trace_Tracker"    ? "org.hackerelite.base:trace-tracker.ui.task.title"
-                : task.title == "Revelation"      ? "org.hackerelite.base:revelation-release.ui.task.title"
-                : task.title == "Faith"           ? "org.hackerelite.base:faith.ui.title"
-                : task.title == "Tutorial"         ? "org.hackerelite.base:tutorial.ui.task.title"
+                task.title == "File_Copier"        ? "hacker-elite:file-copier.ui.task.title"
+                : task.title == "Dictionary_Hacker" ? "hacker-elite:software.market.product.dictionary-hacker.name"
+                : task.title == "Password_Breaker" ? "hacker-elite:password-breaker.ui.task.title"
+                : task.title == "Trace_Tracker"    ? "hacker-elite:trace-tracker.ui.task.title"
+                : task.title == "Revelation"      ? "hacker-elite:revelation-release.ui.task.title"
+                : task.title == "Faith"           ? "hacker-elite:faith.ui.title"
+                : task.title == "Tutorial"         ? "hacker-elite:tutorial.ui.task.title"
                                                    : "";
             if (!taskKey.empty()) {
                 const auto selected = _catalogs->lookup(_locale, taskKey);
@@ -113,7 +113,7 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
                 if (caption.find_first_of("\r\n\v\f") != std::string::npos)
                     throw std::runtime_error("CPU task captions must be single lines");
                 language = selected.message.locale;
-                shaped = shaped || selected.provider != "org.hackerelite.base" || language != "en" ||
+                shaped = shaped || selected.provider != "hacker-elite" || language != "en" ||
                          std::ranges::any_of(caption, [](unsigned char c) { return c >= 128; });
             }
             Row row{task.handle, {{335, y, 100, 10}, std::move(caption), {}}, {}};

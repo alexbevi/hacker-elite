@@ -5,7 +5,7 @@
 #include <functional>
 
 namespace HackerElite {
-inline constexpr std::string_view finePaymentTarget = "org.hackerelite.base:missions.fine-payment";
+inline constexpr std::string_view finePaymentTarget = "hacker-elite:missions.fine-payment";
 enum class FinePaymentOutcome { Paid, Unpaid, Unsupported };
 struct FinePaymentOwner {
     enum class State { Unavailable, Missing, Known };

@@ -39,11 +39,11 @@ def fixtures(root):
     for name in ["feature", "target"]:
         pack = root / ("retired-" + name)
         manifest = gameplay_pack(pack)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name == "feature":
             manifest["requires"].append("ui-click-v1")
         else:
-            manifest["replacements"] = {"org.hackerelite.base:ui.click": "sample.flow"}
+            manifest["replacements"] = {"hacker-elite:ui.click": "sample.flow"}
         write_json(pack / "manifest.json", manifest)
     quiet_help(root / "quiet-help")
 

@@ -77,10 +77,10 @@ if __name__=='__main__':
             ('admission-budget','bank.robbery-admission','return {admit=function()while true do end end}'),
         ]:
             pack=root/name;manifest=gameplay_pack(pack)
-            manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires']=copy.deepcopy(model['requires'])
+            manifest['dependencies']={'hacker-elite':model['version']};manifest['requires']=copy.deepcopy(model['requires'])
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/rule.lua'
             (pack/declaration['script']).write_text(source);manifest['behaviors']={'rule':declaration}
-            manifest['replacements']={'org.hackerelite.base:'+target:'rule'};write_json(pack/'manifest.json',manifest)
+            manifest['replacements']={'hacker-elite:'+target:'rule'};write_json(pack/'manifest.json',manifest)
             cases=[dict(source=s,destination=d,amount=a) for s,d,a in itertools.product(range(3),range(3),[-1,0,17])]
             if name=='decline':cases += [dict(full_queue=True),dict(unknown_links=True,extra=False)]
             if name=='force':cases += [dict(source=1,destination=0),dict(full_queue=True,amount=0),dict(unknown_world=True)]

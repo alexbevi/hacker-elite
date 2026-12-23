@@ -656,7 +656,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         advance(250);
         const auto label = shared->content
                                ->lookup(softwareMarketTarget, shared->locale,
-                                        "org.hackerelite.base:software.market.product.password-breaker.name")
+                                        "hacker-elite:software.market.product.password-breaker.name")
                                .message.text;
         require(button("hud_software 0")->caption.find(label) != std::string::npos,
                 "Launcher did not use the selected catalogue's installed-program label");
@@ -669,7 +669,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto suffix = std::to_string(task.instance);
         require(button("passwordbreaker " + suffix)->caption ==
                     shared->content->catalogs()
-                        .lookup(shared->locale, "org.hackerelite.base:password-breaker.ui.waiting")
+                        .lookup(shared->locale, "hacker-elite:password-breaker.ui.waiting")
                         .message.text,
                 "Password tool did not show its selected waiting caption");
         click("passwordbreaker_close " + suffix);

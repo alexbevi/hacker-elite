@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function schedule(action, now, player)
-    local reason = player and "org.hackerelite.base:caught.legal.player.reason"
-                          or "org.hackerelite.base:caught.legal.person.reason"
+    local reason = player and "hacker-elite:caught.legal.player.reason"
+                          or "hacker-elite:caught.legal.person.reason"
     if (action & 8) ~= 0 then
         local event = host.event(player and "gateway-seizure" or "arrest", now + 180 * 60, reason)
         host.warning(event, now + 178 * 60)

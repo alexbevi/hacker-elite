@@ -3,7 +3,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view actorRatingsTarget = "org.hackerelite.base:world.actor-ratings";
+inline constexpr std::string_view actorRatingsTarget = "hacker-elite:world.actor-ratings";
 enum class ActorRatingKind { Person, Agent, Mailbox };
 struct ActorRatingCreation {
     ActorRatingKind kind;

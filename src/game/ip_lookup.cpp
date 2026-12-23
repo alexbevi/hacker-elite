@@ -13,8 +13,8 @@ void require(bool value, const char *why) {
     if (!value)
         throw std::runtime_error(why);
 }
-constexpr auto probeTarget = "org.hackerelite.base:tools.ip-probe";
-constexpr std::string_view probeCatalog = "org.hackerelite.base:ip-probe.report.";
+constexpr auto probeTarget = "hacker-elite:tools.ip-probe";
+constexpr std::string_view probeCatalog = "hacker-elite:ip-probe.report.";
 struct ProbePolicy {
     std::int64_t delay, cooldown, detail;
 };

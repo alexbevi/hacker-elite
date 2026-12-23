@@ -23,9 +23,9 @@ return {
     if rank + 1 < acceptance then return "insufficient-rating" end
     if status == 1 then
       host.pay(payment < 0 and -((-payment) // 2) or payment // 2,
-        "org.hackerelite.base:mail.payment.description")
+        "hacker-elite:mail.payment.description")
     elseif status == 2 then
-      host.pay(payment, "org.hackerelite.base:mail.payment.description")
+      host.pay(payment, "hacker-elite:mail.payment.description")
     end
     return "accepted"
   end,

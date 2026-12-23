@@ -11,7 +11,7 @@ import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
-TARGET = "org.hackerelite.base:missions.fine"
+TARGET = "hacker-elite:missions.fine"
 
 
 def expected(case, before, variant="default"):
@@ -131,7 +131,7 @@ if __name__=="__main__":
         def pack(name,script):
             path=root/name;manifest=gameplay_pack(path)
             manifest["id"]="org.example."+name
-            manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+            manifest["dependencies"]={"hacker-elite":model["version"]}
             manifest["requires"].append("fine-mission-v2")
             declaration=copy.deepcopy(model["behaviors"]["missions.fine"])
             declaration["script"]="scripts/flow.lua"
@@ -149,7 +149,7 @@ if __name__=="__main__":
         selection = pack("fine-selection", source.replace('eligible[scaled_draw(#eligible) + 1]', 'eligible[#eligible]')
                          .replace(account_draw, 'local account = accounts'))
         verify(chosen,invoke(binary,data,base,root,chosen,selection),variant="selection")
-        text_pack=pack("fine-text",source.replace('org.hackerelite.base:missions.fine.description','org.example.fine-text:description'))
+        text_pack=pack("fine-text",source.replace('hacker-elite:missions.fine.description','org.example.fine-text:description'))
         declaration=json.loads((text_pack/"manifest.json").read_text());declaration["requires"].append("messageformat-v1")
         write_json(text_pack/"manifest.json",declaration)
         write_json(text_pack/"locales/en.json",{"format_version":1,"locale":"en","messages":{
@@ -173,7 +173,7 @@ if __name__=="__main__":
             'host.computer_count(); '+source,
             source.replace(emission,emission+'\n'+emission),
             source.replace('"internal@" .. host.company_name() .. ".net"','string.rep("x",128)'),
-            source.replace('"org.hackerelite.base:missions.fine.description"','"org.hackerelite.base:missing.fine"')]
+            source.replace('"hacker-elite:missions.fine.description"','"hacker-elite:missing.fine"')]
         bad_scripts += [
             source.replace('computer_targetable', 'computer_open'),
             source.replace('host.fine(bank, account, amount,','host.fine(bank, account, amount / 1,'),

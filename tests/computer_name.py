@@ -18,16 +18,16 @@ def fixtures(root, base):
     key = "session.host.bank"
     translated, _ = translation_fixture(
         root / "translation",
-        namespace="org.hackerelite.base",
+        namespace="hacker-elite",
         locale="en",
         messages={key: message("Translated bank label")},
         replaces=[key],
     )
-    translated["dependencies"]["org.hackerelite.base"] = manifest["version"]
+    translated["dependencies"]["hacker-elite"] = manifest["version"]
     write_json(root / "translation/manifest.json", translated)
     bodies = {
         "custom": 'calls = calls + 1; if calls ~= 1 then error("reused query VM") end; '
-        'if name ~= "org.hackerelite.base:session.host.bank" and name ~= "org.example.flow:sample.text" '
+        'if name ~= "hacker-elite:session.host.bank" and name ~= "org.example.flow:sample.text" '
         'then error("wrong selector") end; '
         'return "Banque privée"',
         "unknown": 'return ""',
@@ -50,7 +50,7 @@ def fixtures(root, base):
         directory = root / name
         pack = gameplay_pack(directory)
         pack["requires"].append("session-initialize-v6")
-        pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["session.initialize"])
         declaration["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -61,7 +61,7 @@ def fixtures(root, base):
             pack["requires"].remove("session-initialize-v6")
             pack["requires"].append("session-initialize-v4")
         pack["behaviors"] = {"initialize": declaration}
-        pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}
+        pack["replacements"] = {"hacker-elite:session.initialize": "initialize"}
         write_json(directory / "manifest.json", pack)
         source = (
             'local function forbidden() error("must not initialize or deliver") end\n'

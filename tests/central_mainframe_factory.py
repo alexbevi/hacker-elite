@@ -15,7 +15,7 @@ from fixtures.internal_services import ConstructorRandom
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     default = behavior_script(base, 'world.central-mainframe').read_text()
-    computer = 'host.computer("77.8.9.10",company .. " Central Mainframe",company,"org.hackerelite.base:world.computer.mainframe","org.hackerelite.base:world.company.name",10,20,false,1,true,4,5,9,80,true,false);'
+    computer = 'host.computer("77.8.9.10",company .. " Central Mainframe",company,"hacker-elite:world.computer.mainframe","hacker-elite:world.company.name",10,20,false,1,true,4,5,9,80,true,false);'
     complete = computer + 'host.bank("77.8.9.10",3);host.challenges("77.8.9.10");'
     custom = complete + '''host.cypher("77.8.9.10",77);host.challenge("77.8.9.10","cypher",2)
         host.challenge("77.8.9.10","password",4)
@@ -40,7 +40,7 @@ def fixtures(root, base):
         'cypher-twice': complete + 'host.cypher("77.8.9.10",0);host.cypher("77.8.9.10",1);return "77.8.9.10"',
         'double': complete + complete.replace('77.8.9.10', '77.8.9.11') + 'return "77.8.9.10"',
         'wrong-kind': complete.replace(',4,5,9,80,', ',2,5,9,80,') + 'return "77.8.9.10"',
-        'wrong-owner': complete.replace(',company,"org.hackerelite', ',"Other Company","org.hackerelite') + 'return "77.8.9.10"',
+        'wrong-owner': complete.replace(',company,"hacker-elite:', ',"Other Company","hacker-elite:') + 'return "77.8.9.10"',
         'resource': 'return host.resource("../data/wordlist.txt")',
         'world': 'host.world();return "10.20.30.41"',
         'budget': 'while true do end',
@@ -54,13 +54,13 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest['id'] = 'org.example.mainframe'
         manifest['requires'] += ['messageformat-v1', 'computer-revelation-v1'] + ([] if name == 'feature' else ['central-mainframe-v1'])
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.central-mainframe'])
         declaration['script'] = 'scripts/create.lua'
         if name == 'signature':
             declaration['exports']['create']['arguments'] = ['boolean']
         manifest['behaviors'] = {'factory': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.central-mainframe': 'factory'}
+        manifest['replacements'] = {'hacker-elite:world.central-mainframe': 'factory'}
         write_json(folder / 'manifest.json', manifest)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {'background': 'Custom mainframe log'}})
         source = default.replace('data/wordlist.txt', 'data/custom-words.txt') if name == 'words' else 'return {central_mainframe=function(company) ' + bodies[name] + ' end}'

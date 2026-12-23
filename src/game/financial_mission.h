@@ -5,7 +5,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view financialMissionTarget = "org.hackerelite.base:missions.financial-query";
+inline constexpr std::string_view financialMissionTarget = "hacker-elite:missions.financial-query";
 enum class FinancialMissionOutcome { Unmatched, Inaccurate, Completed, Rejected, Unsupported, NotResponsible };
 struct FinancialMissionValues {
     std::int32_t balance = 0, loan = 0;

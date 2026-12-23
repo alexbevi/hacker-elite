@@ -7,13 +7,13 @@
 namespace HackerElite {
 BankLoanTerms::BankLoanTerms(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior("org.hackerelite.base:bank.loan-terms");
+    const auto selected = content.behavior("hacker-elite:bank.loan-terms");
     const auto operation = selected.declaration.exports.find("annual_rate");
     if (!selected.requirements.contains("bank-loan-terms-v1") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 1 || operation == selected.declaration.exports.end() ||
         operation->second.arguments != std::vector{ScriptKind::Integer} || operation->second.result != ScriptKind::Integer)
         throw std::runtime_error("Bank loan terms require bank-loan-terms-v1 and annual_rate(integer) -> integer");
-    _instance = content.activate("org.hackerelite.base:bank.loan-terms", {}, _cancellation);
+    _instance = content.activate("hacker-elite:bank.loan-terms", {}, _cancellation);
 }
 void BankLoanTerms::cancel() noexcept {
     _failed = true;

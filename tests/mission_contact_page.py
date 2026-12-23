@@ -29,8 +29,8 @@ def packs(root, base):
         else:source=source.replace('if rank < minimum then return "insufficient-rating" end',f'if rank >= 0 then return "{name}" end')
         manifest={'format_version':1,'id':'org.example.contact-ui','version':'1.0.0','title':'Synthetic Contact UI checks',
             'requires':['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-v2'],
-            'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'org.hackerelite.base':model['version']},
-            'script_api':1,'lua':'5.5','behaviors':{'contact':declaration},'replacements':{'org.hackerelite.base:missions.contact':'contact'},
+            'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'hacker-elite':model['version']},
+            'script_api':1,'lua':'5.5','behaviors':{'contact':declaration},'replacements':{'hacker-elite:missions.contact':'contact'},
             'provenance':{'author':'Hacker Elite contributors','license':'GPL-3.0-or-later','source':'Synthetic controller and selected outcome checks'}}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/contact.lua').write_text(source)
         write_json(folder/'locales/en.json',{'format_version':1,'locale':'en','messages':{
@@ -38,9 +38,9 @@ def packs(root, base):
             'bad':{'format':'icu-mf1','text':'Bad \U0010ffff {payment}','arguments':{'payment':'integer'}}}})
     messages=json.loads((base/'locales/en.json').read_text())['messages']
     bad=copy.deepcopy(messages['remote.contact.speaker']);bad['text']+='\U0010ffff'
-    manifest,_=translation_fixture(root/'entry-error',namespace='org.hackerelite.base',locale='en',
+    manifest,_=translation_fixture(root/'entry-error',namespace='hacker-elite',locale='en',
         messages={'remote.contact.speaker':bad},replaces=['remote.contact.speaker'])
-    manifest['requires'].append('messageformat-v1');manifest['dependencies']['org.hackerelite.base']=model['version']
+    manifest['requires'].append('messageformat-v1');manifest['dependencies']['hacker-elite']=model['version']
     write_json(root/'entry-error/manifest.json',manifest)
 
 

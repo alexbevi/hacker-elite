@@ -85,7 +85,7 @@ local function single_file(kind, date, employer, target, initial, connected, vie
             swaps[#swaps + 1] = {scaled_draw(live), scaled_draw(live)}
         end
     end
-    local prefix = "org.hackerelite.base:missions." .. (kind == 2 and "deletion." or "theft.")
+    local prefix = "hacker-elite:missions." .. (kind == 2 and "deletion." or "theft.")
     local descriptions = kind == 2 and {"mainframe", "sabotage", "key-files"} or {"rival", "remote", "research"}
     local description = descriptions[scaled_draw(3) + 1]
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
@@ -96,7 +96,7 @@ local function single_file(kind, date, employer, target, initial, connected, vie
     end
     local id = host.file_offer(kind, employer, target, title, size, encrypted, insertion, difficulty, payment,
         viewing_rank or math.min(10, difficulty), acceptance, created,
-        "org.hackerelite.base:world.company.name", prefix .. "description." .. description,
+        "hacker-elite:world.company.name", prefix .. "description." .. description,
         prefix .. "public", details)
     if shuffle then host.bank_pack(target) end
     for _, swap in ipairs(swaps) do host.bank_swap(target, swap[1], swap[2]) end
@@ -106,7 +106,7 @@ local function single_file(kind, date, employer, target, initial, connected, vie
     if kind == 1 then host.offer_integer(id, "public-details", "storage", size) end
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "employer", host.company_name(employer))
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
@@ -159,12 +159,12 @@ local function academic(date, employer, initial)
     elseif subtype == 2 then first, second = "3", "3"
     else first, second = qualification, qualification end
     local variants = {"degree", "improve", "downgrade", "qualification"}
-    local prefix = "org.hackerelite.base:missions.academic."
+    local prefix = "hacker-elite:missions.academic."
     local variant = variants[subtype + 1]
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local id = host.record_offer(employer, target, person, field, first, second, difficulty, payment,
-        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        math.min(10, difficulty), acceptance, created, "hacker-elite:world.company.name",
         prefix .. "description." .. variant, prefix .. "public", prefix .. "details." .. variant)
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
         prefix .. "money." .. variant, prefix .. "target.friend", "")
@@ -172,7 +172,7 @@ local function academic(date, employer, initial)
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
     host.offer_text(id, "details", "person", person)
@@ -207,11 +207,11 @@ local function social_security(date, employer, initial)
     if not host.person_known(person) then error("Social-security mission person is unknown") end
     local status = subtype == 0 and "Deceased" or "Employed"
     local variant = subtype == 0 and "deceased" or "identity"
-    local prefix = "org.hackerelite.base:missions.social-security."
+    local prefix = "hacker-elite:missions.social-security."
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local id = host.record_offer(employer, target, person, "Personal Status", status, status, difficulty, payment,
-        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        math.min(10, difficulty), acceptance, created, "hacker-elite:world.company.name",
         prefix .. "description." .. variant, prefix .. "public", prefix .. "details." .. variant)
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
         prefix .. "money", prefix .. "target", prefix .. "security")
@@ -219,7 +219,7 @@ local function social_security(date, employer, initial)
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
     host.offer_text(id, "details", "person", person)
@@ -252,12 +252,12 @@ local function criminal(date, employer, initial)
     if not host.person_known(person) then error("Criminal mission person is unknown") end
     local conviction = ({"Robbery", "High tech fraud", "None"})[subtype + 1]
     local variant = ({"rival", "hacker", "clear"})[subtype + 1]
-    local prefix = "org.hackerelite.base:missions.criminal."
+    local prefix = "hacker-elite:missions.criminal."
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local id = host.record_offer(employer, target, person, "Convictions", conviction, conviction,
         difficulty, payment, math.min(10, difficulty), acceptance, created,
-        "org.hackerelite.base:world.company.name", prefix .. "description." .. variant,
+        "hacker-elite:world.company.name", prefix .. "description." .. variant,
         prefix .. "public", prefix .. "details." .. variant)
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
         prefix .. "money." .. (subtype == 2 and "clear" or "discredit"), prefix .. "target." .. variant,
@@ -266,7 +266,7 @@ local function criminal(date, employer, initial)
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
     host.offer_text(id, "details", "person", person)
@@ -313,12 +313,12 @@ local function financial(date, employer, target, initial, draw_bank)
     end
     local mode = subtype == 0 and "Balance" or "Loan"
     local variant = subtype == 0 and "balance" or subtype == 1 and "loan" or "trace"
-    local prefix = "org.hackerelite.base:missions.financial."
+    local prefix = "hacker-elite:missions.financial."
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
     local create = subtype == 2 and host.financial_trace_offer or host.financial_offer
     local id = create(employer, target, account, receiver or mode, difficulty, payment,
-        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        math.min(10, difficulty), acceptance, created, "hacker-elite:world.company.name",
         prefix .. "description." .. variant, prefix .. "public", prefix .. "details." .. variant)
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
         prefix .. "money_reason", prefix .. "target", "")
@@ -326,7 +326,7 @@ local function financial(date, employer, target, initial, draw_bank)
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
     host.offer_text(id, "details", "person", person)
@@ -364,10 +364,10 @@ local function account_change(date, employer, source, destination, initial)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
-    local prefix = "org.hackerelite.base:missions.account-change."
+    local prefix = "hacker-elite:missions.account-change."
     local id = host.account_change_offer(employer, source, from, destination, to, amount,
         difficulty, payment, math.min(10, difficulty), acceptance, created,
-        "org.hackerelite.base:world.company.name", prefix .. "description",
+        "hacker-elite:world.company.name", prefix .. "description",
         prefix .. "public", prefix .. "details")
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
         prefix .. "money", prefix .. "target", prefix .. "security")
@@ -375,7 +375,7 @@ local function account_change(date, employer, source, destination, initial)
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(source, "name"))
     host.offer_text(id, "details", "address", host.computer_text(source, "address"))
     host.offer_text(id, "details", "owner", owner)
@@ -404,16 +404,16 @@ local function remove_computer(date, employer, target, initial)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
-    local prefix = "org.hackerelite.base:missions.remove-computer."
+    local prefix = "hacker-elite:missions.remove-computer."
     local id = host.remove_computer_offer(employer, target, difficulty, payment,
-        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        math.min(10, difficulty), acceptance, created, "hacker-elite:world.company.name",
         prefix .. "description", prefix .. "public", prefix .. "details")
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))), prefix .. "money", prefix .. "target", "")
     host.offer_text(id, "employer", "company", host.company_name(employer))
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
     host.offer_text(id, "contact-target", "company", host.computer_text(target, "company"))
@@ -448,16 +448,16 @@ local function remove_user(date, employer, initial, count)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
-    local prefix = "org.hackerelite.base:missions.remove-user."
+    local prefix = "hacker-elite:missions.remove-user."
     local id = host.remove_user_offer(employer, person, difficulty, payment, math.min(10, difficulty),
-        acceptance, created, "org.hackerelite.base:world.company.name", prefix .. "description",
+        acceptance, created, "hacker-elite:world.company.name", prefix .. "description",
         prefix .. "public", prefix .. "details")
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))), prefix .. "money", "", prefix .. "security")
     host.offer_text(id, "employer", "company", host.company_name(employer))
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "person", person)
     for position = 1, host.offer_count() do
         if host.offer_date(position) < created then host.offer_move(id, position); break end
@@ -562,9 +562,9 @@ local function frame_user(date, employer, person, choose_site)
     scaled_draw(60)
     local residence = host.person_local_host(person)
     if residence == "" then return end
-    local prefix = "org.hackerelite.base:missions.frame-user."
+    local prefix = "hacker-elite:missions.frame-user."
     local id = host.frame_user_offer(employer, person, crime, site, difficulty, payment, difficulty, acceptance, date,
-        "org.hackerelite.base:world.company.name", prefix .. variant .. ".description", prefix .. "public",
+        "hacker-elite:world.company.name", prefix .. variant .. ".description", prefix .. "public",
         prefix .. variant .. ".details")
     local security = branch < 2 and prefix .. variant .. ".security" or ""
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))), prefix .. "money", prefix .. "target", security)
@@ -572,7 +572,7 @@ local function frame_user(date, employer, person, choose_site)
     host.offer_integer(id, "public-details", "payment", quoted)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "person", person)
     host.offer_text(id, "details", "residence", residence)
     if site ~= 0 then
@@ -716,12 +716,12 @@ local function trace_hacker(date, target, hacker)
         username = "temp" .. string.char(97 + d, 97 + c, 97 + b, 97 + a)
         code = host.trace_account(target, username, password, 3)
     end
-    local prefix = "org.hackerelite.base:missions.trace."
+    local prefix = "hacker-elite:missions.trace."
     local owner = host.computer_text(target, "company")
     local contact = "internal@" .. owner .. ".net"
     local details = prefix .. (code and "details.credentials" or "details")
     local id = host.trace_offer(target, hacker, difficulty, payment, math.min(difficulty, 10), acceptance, date,
-        contact, "org.hackerelite.base:world.company.name", prefix .. "description", prefix .. "public", details)
+        contact, "hacker-elite:world.company.name", prefix .. "description", prefix .. "public", details)
     host.offer_priority(id, hacker == "PLAYER")
     if code then host.offer_code(id, host.computer_text(target, "address"), code) end
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
@@ -730,10 +730,10 @@ local function trace_hacker(date, target, hacker)
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
-    host.offer_date_reference(id, "details", "incident_date", "org.hackerelite.base:calendar.short", date)
+    host.offer_date_reference(id, "details", "incident_date", "hacker-elite:calendar.short", date)
     if code then
         host.offer_text(id, "details", "username", username)
         host.offer_text(id, "details", "password", password)
@@ -756,7 +756,7 @@ local function hacked_news(target)
         for i = 1, 3 do choices[i] = tostring(scaled_draw(3)) end
     end
     local variant = count == "again" and count or ({"first", "second", "third"})[count]
-    local prefix = "org.hackerelite.base:missions.hacked." .. group .. "." .. variant
+    local prefix = "hacker-elite:missions.hacked." .. group .. "." .. variant
     host.hack_news(target, prefix .. ".headline", prefix .. ".details")
     host.hack_news_argument("details", "occurred", host.hack_date())
     if group == "bank" then
@@ -796,7 +796,7 @@ local function stolen_news()
     local total = host.theft_total()
     local rounded = total < 0 and -((-total) // 10) * 10 or (total // 10) * 10
     local category = host.theft_category()
-    local prefix = "org.hackerelite.base:missions.theft.news."
+    local prefix = "hacker-elite:missions.theft.news."
     host.theft_news(prefix .. "headline", prefix .. "details")
     host.theft_news_argument("headline", "category", category)
     host.theft_news_argument("details", "occurrence", occurrence)
@@ -815,12 +815,12 @@ local function money_transferred(date, hacker, initial)
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local password, code = host.transfer_password(), host.transfer_code()
     local backdate = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
-    local prefix = "org.hackerelite.base:missions.trace.transfer."
+    local prefix = "hacker-elite:missions.trace.transfer."
     local owner = host.computer_text(target, "company")
     local contact = "internal@" .. owner .. ".net"
     local id = host.trace_offer(target, hacker, difficulty, payment, math.min(difficulty, 10), acceptance,
-        initial and backdate or date, contact, "org.hackerelite.base:world.company.name", prefix .. "description",
-        "org.hackerelite.base:missions.trace.public", prefix .. "details")
+        initial and backdate or date, contact, "hacker-elite:world.company.name", prefix .. "description",
+        "hacker-elite:missions.trace.public", prefix .. "details")
     host.offer_priority(id, hacker == "PLAYER")
     host.offer_code(id, host.computer_text(target, "address"), code)
     host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
@@ -829,13 +829,13 @@ local function money_transferred(date, hacker, initial)
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
-        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+        "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.offer_text(id, "details", "location", host.computer_text(target, "name"))
     host.offer_text(id, "details", "address", host.computer_text(target, "address"))
     host.offer_integer(id, "details", "account", account)
     host.offer_integer(id, "details", "amount", amount)
     host.offer_text(id, "details", "password", password)
-    host.offer_date_reference(id, "details", "incident_date", "org.hackerelite.base:calendar.short", date)
+    host.offer_date_reference(id, "details", "incident_date", "hacker-elite:calendar.short", date)
     for position = 1, host.offer_count() do
         if host.offer_date(position) < (initial and backdate or date) then host.offer_move(id, position); break end
     end
@@ -877,7 +877,7 @@ local function all_theft(date, initial, connected)
     if host.delivery_capacity() < total then host.delivery_resize(total) end
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
-    local prefix = "org.hackerelite.base:missions.theft.all."
+    local prefix = "hacker-elite:missions.theft.all."
     local variant = ({"scientific", "corporate", "customer", "software"})[category]
     host.offer(difficulty, payment, math.min(10, difficulty), acceptance, created, count, total, categories[category],
         prefix .. "description." .. variant, prefix .. "public" .. (kind == 64 and ".lan" or ""),
@@ -885,7 +885,7 @@ local function all_theft(date, initial, connected)
     host.text_integer("public", "payment", payment)
     host.text_integer("public", "difficulty", difficulty)
     host.text_integer("public", "storage", (total // 10) * 10)
-    host.text_reference("public", "rank", "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.text_reference("public", "rank", "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.text("target", "company", host.source_text("company"))
     host.text("details", "location", host.source_text("name"))
     host.text("details", "address", host.source_text("address"))
@@ -926,14 +926,14 @@ local function all_deletion(date, initial, connected)
     end
     local created = date - scaled_draw(96) * 3600 - scaled_draw(60) * 60
     if not initial then created = date end
-    local prefix = "org.hackerelite.base:missions.delete.all."
+    local prefix = "hacker-elite:missions.delete.all."
     local variant = ({"scientific", "corporate", "customer", "software"})[category]
     host.offer(difficulty, payment, math.min(10, difficulty), acceptance, created, categories[category],
         prefix .. "description." .. variant, prefix .. "public" .. (kind == 64 and ".lan" or ""),
         prefix .. "details." .. variant, prefix .. "money", truncate(mul(integer(payment), number(1.1))))
     host.text_integer("public", "payment", payment)
     host.text_integer("public", "difficulty", difficulty)
-    host.text_reference("public", "rank", "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.text_reference("public", "rank", "hacker-elite:desktop.status.rating.uplink." .. ranks[acceptance + 1])
     host.text("target", "company", host.source_text("company"))
     host.text("details", "location", host.source_text("name"))
     host.text("details", "address", host.source_text("address"))

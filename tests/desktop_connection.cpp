@@ -664,8 +664,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         controls.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         auto sibling = controls.add("onboarding_return", {900, 10, 100, 20});
         sibling->caption = "Foreign";
-        const auto title = shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                   body = shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body");
+        const auto title = shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                   body = shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body");
         messages.show(title, body, 0);
         const auto modal = controls.get("msgbox_title");
         {

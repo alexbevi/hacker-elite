@@ -16,7 +16,7 @@ from tiff_probe import tiff
 
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    source = '''local text='org.hackerelite.base:world.population.identity'
+    source = '''local text='hacker-elite:world.population.identity'
 return {initialize=function(n)
 host.world();host.company('Government','','',1,5,10,-20,false)
 host.computer('ADDRESS','International Academic Database','Government',text,text,180,70,true,1,false,0,35,3,90,true,true)
@@ -40,11 +40,11 @@ return {generate=f,registered=f}'''
         m = gameplay_pack(folder)
         m['id'] = 'org.example.academic.' + name
         m['requires'] += ['world-population-v2', 'academic-record-v1']
-        m['dependencies'] = {'org.hackerelite.base': model['version']}
+        m['dependencies'] = {'hacker-elite': model['version']}
         m['behaviors'], m['replacements'] = {}, {}
         for key, filename in [('world.population', 'flow'), ('records.academic', 'records')]:
             d = copy.deepcopy(model['behaviors'][key]); d['script'] = f'scripts/{filename}.lua'
-            m['behaviors'][filename] = d; m['replacements']['org.hackerelite.base:' + key] = filename
+            m['behaviors'][filename] = d; m['replacements']['hacker-elite:' + key] = filename
         address = '77.8.9.10' if name == 'world-custom' else '443.65.765.2'
         value = source.replace('ADDRESS', address).replace('PROXY', "host.system('" + address + "',1,5,true)" if name in ['world-proxy','world-custom'] else '')
         value = value.replace('PHOTO', '99' if name == 'world-photo' else '1')
@@ -54,7 +54,7 @@ return {generate=f,registered=f}'''
         generation = copy.deepcopy(model['behaviors']['missions.generate'])
         generation['script'] = 'scripts/missions.lua'
         m['behaviors']['missions'] = generation
-        m['replacements']['org.hackerelite.base:missions.generate'] = 'missions'
+        m['replacements']['hacker-elite:missions.generate'] = 'missions'
         mission_source = behavior_script(base, 'missions.generate').read_text()
         for old in [
             'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end',
@@ -69,24 +69,24 @@ return {generate=f,registered=f}'''
     auth = behavior_script(base, 'world.authentication').read_text().replace('["records.read"]=3', '["records.read"]=4')
     for name in ['readonly', 'custom', 'permission-error']:
         folder = root / name; m = gameplay_pack(folder); m['id'] = 'org.example.academic.' + name
-        m['dependencies'] = {'org.hackerelite.base': model['version']}
+        m['dependencies'] = {'hacker-elite': model['version']}
         m['behaviors'], m['replacements'] = {}, {}
         if name in ['readonly','custom']:
             m['requires'].append('world-authentication-v10')
             d = copy.deepcopy(model['behaviors']['world.authentication']); d['script'] = 'scripts/flow.lua'
-            m['behaviors']['auth'] = d; m['replacements']['org.hackerelite.base:world.authentication'] = 'auth'
+            m['behaviors']['auth'] = d; m['replacements']['hacker-elite:world.authentication'] = 'auth'
             (folder / 'scripts/flow.lua').write_text(auth)
         if name in ['custom','permission-error']:
             m['requires'].append('academic-access-v1')
             d = copy.deepcopy(model['behaviors']['records.academic-access']); d['script'] = 'scripts/access.lua'
-            m['behaviors']['access'] = d; m['replacements']['org.hackerelite.base:records.academic-access'] = 'access'
+            m['behaviors']['access'] = d; m['replacements']['hacker-elite:records.academic-access'] = 'access'
             value = 'return {permits=function(op,s,p) return "allowed" end}' if name == 'custom' else 'error("academic-ui-private-marker")'
             (folder / 'scripts/access.lua').write_text(value)
         write_json(folder / 'manifest.json', m)
     for name, key in [('bad-entry','search.subtitle'),('bad-record','record.subtitle'),('bad-result','updated.body')]:
-        m,_ = translation_fixture(root / name,namespace='org.hackerelite.base',locale='en',
+        m,_ = translation_fixture(root / name,namespace='hacker-elite',locale='en',
                                  messages={'remote.academic.'+key:message('\U0010ffff')},replaces=['remote.academic.'+key])
-        m['dependencies']['org.hackerelite.base'] = model['version']; write_json(root / name / 'manifest.json',m)
+        m['dependencies']['hacker-elite'] = model['version']; write_json(root / name / 'manifest.json',m)
 
 
 if __name__ == '__main__':

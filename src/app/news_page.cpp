@@ -87,7 +87,7 @@ struct NewsPage::State {
     }
 
     CatalogSelection catalog(std::string_view key) const {
-        return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.news." + std::string(key));
+        return shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.news." + std::string(key));
     }
     CatalogSelection caption(const SessionNewsText &value) const {
         if (const auto *recipe = std::get_if<SessionText>(&value))

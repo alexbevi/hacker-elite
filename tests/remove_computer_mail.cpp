@@ -112,7 +112,7 @@ struct Fixture {
                 mission.target = Test::companyInternal;
             }
         }
-        mission.description={std::string(mailRuleTarget),"org.hackerelite.base:mail.authored",{{"value",std::string("Destruction fixture")}}};
+        mission.description={std::string(mailRuleTarget),"hacker-elite:mail.authored",{{"value",std::string("Destruction fixture")}}};
         state.missions={mission};state.missionBoard->offers.clear();
         if(test.value("second",false)) {
             auto middle=mission;middle.id=state.missionBoard->nextMissionId++;
@@ -159,7 +159,7 @@ struct Fixture {
             auto &world = *game.state();
             const auto due = world.date;
             world.worldSchedule->insertLegal(WorldEventKind::Arrest, due, {mission.data,
-                {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", std::string("Fixture arrest")}}},
+                {std::string(mailRuleTarget), "hacker-elite:mail.authored", {{"value", std::string("Fixture arrest")}}},
                 Test::companyInternal});
             world.date = due + 1;
             world.worldNextUpdate = due - 1;
@@ -237,7 +237,7 @@ void checkResult(const Json &test,const Json &texts,const SessionState &before,c
         const auto &reply = after.messages.back();
         require(after.missions == before.missions && after.account == before.account && after.progress == before.progress &&
             after.uplinkRating == 6 && after.creditRating == 7 && reply.sender == "Fixture Company" &&
-            reply.subject.key == "org.hackerelite.base:mail.failed.subject" && reply.body.key == "org.hackerelite.base:mail.failed.frame-user",
+            reply.subject.key == "hacker-elite:mail.failed.subject" && reply.body.key == "hacker-elite:mail.failed.frame-user",
             "Wrong-crime penalty lost native assignment retention, score, sender or reply");
     }
     if(test.value("partial",false)) {

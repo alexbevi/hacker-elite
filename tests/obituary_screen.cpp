@@ -69,7 +69,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const SessionObituary frozen{
         "Zoë O'Connor",
         state.date,
-        {"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mail.welcome.subject", {}},
+        {"hacker-elite:session.initialize", "hacker-elite:session.mail.welcome.subject", {}},
         -2147483647,
         16,
         10,

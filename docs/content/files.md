@@ -8,7 +8,7 @@ Each bank has one mutable inventory. The initializer fills the starting gateway
 and runs a [separate file phase](#remote-banks-and-one-time-file-initialization)
 for remote banks. See [native bank evidence](../evidence/file-banks.md).
 
-The selected `org.hackerelite.base:session.initialize` now receives:
+The selected `hacker-elite:session.initialize` now receives:
 
 ```text
 gateway_file(title: string, type, size, encrypted, compressed: integer,

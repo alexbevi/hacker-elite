@@ -11,7 +11,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 MAX=2**32-1
-TARGET='org.hackerelite.base:missions.fine-failure'
+TARGET='hacker-elite:missions.fine-failure'
 
 
 def oracle(test,variant='default'):
@@ -61,7 +61,7 @@ if __name__=='__main__':
         def pack(name,script,edit=None):
             path=root/name;manifest=gameplay_pack(path);manifest['id']='org.example.fine-failure'
             manifest['requires']+=['fine-failure-v1','messageformat-v1']
-            manifest['dependencies']={'org.hackerelite.base':model['version']}
+            manifest['dependencies']={'hacker-elite':model['version']}
             declaration=copy.deepcopy(model['behaviors']['missions.fine-failure']);declaration['script']='scripts/flow.lua'
             manifest['behaviors']={'fine':declaration};manifest['replacements']={TARGET:'fine'}
             if edit:edit(manifest)
@@ -88,7 +88,7 @@ if __name__=='__main__':
         omitted=pack('omit','return {schedule=function()return nil end}')
         assert invoke(binary,data,base,root,[dict(actor='player',unknown_gateway=True,capacity=256)],omitted)==[[]]
         scripts={
-            'load':'host.arrest(1,1,1,"org.hackerelite.base:missions.fine-failure.person.reason");'+native,
+            'load':'host.arrest(1,1,1,"hacker-elite:missions.fine-failure.person.reason");'+native,
             'late':native.replace('return nil','error("fine-private-error")'),
             'scope':'return {schedule=function()host.destination_known();return nil end}',
             'bad-handle':'return {schedule=function()host.warning(-1,1);return nil end}',

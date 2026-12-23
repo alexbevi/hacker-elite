@@ -61,10 +61,10 @@ struct CompanyContactPage::State {
     }
     bool live() const { return started && registered() && valid(); }
     CatalogSelection lookup(std::string_view key) const {
-        return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.company-contact." + std::string(key));
+        return shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.company-contact." + std::string(key));
     }
     CatalogSelection value(std::string_view key, std::string input) const {
-        return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.company-contact." + std::string(key), {{"value", std::move(input)}});
+        return shared.content->catalogs().format(shared.locale, "hacker-elite:remote.company-contact." + std::string(key), {{"value", std::move(input)}});
     }
     std::shared_ptr<Button> label(std::string id, CatalogSelection selected, RemoteTextStyle style, SDL_Rect bounds) {
         auto prepared = prepareRemoteText(shared.data, shared.assets->fonts, selected, style, bounds, reference);
@@ -139,8 +139,8 @@ CompanyContactPage::AddButtons CompanyContactPage::afterAdding(CompanyContactRol
 }
 std::vector<std::shared_ptr<Button>> CompanyContactPage::registrations() const { return _state->controls.registrations(); }
 void CompanyContactPage::showError(std::uint32_t now) {
-    _state->controls.showError(_state->shared.content->catalogs().lookup(_state->shared.locale, "org.hackerelite.base:ui.action.failed.title"),
-        _state->shared.content->catalogs().lookup(_state->shared.locale, "org.hackerelite.base:ui.action.failed.body"), now);
+    _state->controls.showError(_state->shared.content->catalogs().lookup(_state->shared.locale, "hacker-elite:ui.action.failed.title"),
+        _state->shared.content->catalogs().lookup(_state->shared.locale, "hacker-elite:ui.action.failed.body"), now);
 }
 void CompanyContactPage::draw() {
     auto &s = *_state; if (!s.registered() || (s.started && !s.valid())) return;

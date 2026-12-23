@@ -19,7 +19,7 @@ local function update(computers, locations)
             end
             if scaled_draw(1000) == 0 then
                 local source = scaled_draw(host.location_count()) + 1
-                host.add_log(index, source, "org.hackerelite.base:access-log.file-access")
+                host.add_log(index, source, "hacker-elite:access-log.file-access")
             end
         end
     end

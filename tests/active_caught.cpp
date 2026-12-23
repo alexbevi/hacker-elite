@@ -64,7 +64,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
         "Active catch lost independent legal bits");
     for(const auto &event:expected.worldSchedule->events)if(event.seizure)require(event.seizure->gatewayId==17,"Active legal request lost gateway identity");
     require(std::ranges::count(expected.missions,20,&SessionMission::type)==int(bool(scenario.action&4)),"Active catch did not assign its fine");
-    const auto warnings=std::ranges::count_if(expected.messages,[](const auto &message){return message.subject.key=="org.hackerelite.base:caught.warning.subject";});
+    const auto warnings=std::ranges::count_if(expected.messages,[](const auto &message){return message.subject.key=="hacker-elite:caught.warning.subject";});
     require(warnings==int(bool(scenario.action&2)),"Active catch lost its warning");
     require(encodeSessionRecord(before,content)==original && game.remotePrincipal() && game.security()->progress==progress,
         "Active preparation changed the accepted world or access");

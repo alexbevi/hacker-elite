@@ -14,7 +14,7 @@
 #include <set>
 
 namespace HackerElite {
-inline constexpr std::string_view mailRuleTarget = "org.hackerelite.base:world.mail";
+inline constexpr std::string_view mailRuleTarget = "hacker-elite:world.mail";
 struct MailRatings {
     std::int32_t uplinkScore = 0, neuromancerScore = 0;
     std::uint32_t uplink = 0, neuromancer = 0, credit = 0;

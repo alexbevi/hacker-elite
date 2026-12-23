@@ -27,9 +27,9 @@ if __name__=='__main__':
             ('late','world.caught-legal','caught-legal-v1',behavior_script(base, 'world.caught-legal').read_text().replace('return nil','error("active-caught-private")')),
         ]:
             path=root/name;m=gameplay_pack(path);m['id']='org.example.active-'+name
-            m['requires'].append(feature);m['dependencies']={'org.hackerelite.base':model['version']}
+            m['requires'].append(feature);m['dependencies']={'hacker-elite':model['version']}
             d=copy.deepcopy(model['behaviors'][target]);d['script']='scripts/flow.lua'
-            m['behaviors']={'rule':d};m['replacements']={'org.hackerelite.base:'+target:'rule'}
+            m['behaviors']={'rule':d};m['replacements']={'hacker-elite:'+target:'rule'}
             write_json(path/'manifest.json',m);(path/'scripts/flow.lua').write_text(source)
         outputs=[]
         for name,flags in [('on',['--logging']),('off',[])]:

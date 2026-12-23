@@ -268,8 +268,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         image = draw(view, map);
         require(same(pixel(image, 724, 2), {255, 255, 255}) && same(pixel(image, 725, 3), {81, 138, 215}),
                 "Marker was image-clipped or border did not draw last");
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 5300);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 5300);
         auto dialog = buttons.get("msgbox_title");
         buttons.activate("worldmap_smallmap");
         require(!map.takeRequest(), "Map bypassed modal");

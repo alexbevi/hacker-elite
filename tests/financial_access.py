@@ -26,12 +26,12 @@ def fixtures(root, base):
 
 def write_pack(folder, model, source):
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('world-authentication-v10')
     declaration = copy.deepcopy(model['behaviors']['world.authentication'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'authentication': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'authentication'}
+    manifest['replacements'] = {'hacker-elite:world.authentication': 'authentication'}
     write_json(folder / 'manifest.json', manifest)
     (folder / 'scripts/flow.lua').write_text(source)
 

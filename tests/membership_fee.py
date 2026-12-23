@@ -18,11 +18,11 @@ from links import scroll_images
 def replacement(root, model, source):
     manifest = gameplay_pack(root)
     manifest["requires"].append("membership-fee-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     behavior = copy.deepcopy(model["behaviors"]["world.membership-fee"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"fee": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:world.membership-fee": "fee"}
+    manifest["replacements"] = {"hacker-elite:world.membership-fee": "fee"}
     write_json(root / "manifest.json", manifest)
     (root / behavior["script"]).write_text(source, encoding="utf-8")
 
@@ -48,10 +48,10 @@ if __name__ == "__main__":
             "membership-fee.body": replace_text(catalog["membership-fee.body"],
                                                 "Localized " + catalog["membership-fee.body"]["text"]),
         }
-        manifest, _ = translation_fixture(root / "membership-translation", namespace="org.hackerelite.base",
+        manifest, _ = translation_fixture(root / "membership-translation", namespace="hacker-elite",
                                           locale="en", messages=translations, replaces=list(translations))
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = model["version"]
+        manifest["dependencies"]["hacker-elite"] = model["version"]
         write_json(root / "membership-translation/manifest.json", manifest)
         command = [str(binary), str(root), str(icu), str(base), str(font), "--membership"]
         for mode in ("live", "resume"):

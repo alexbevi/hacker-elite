@@ -35,7 +35,7 @@ class GameSession::DefragTask final : public Task {
 public:
     DefragTask(GameSession &session, const ContentSet &content)
         : session(session), revision(session.revision()) {
-        constexpr auto target = "org.hackerelite.base:files.defrag";
+        constexpr auto target = "hacker-elite:files.defrag";
         const auto selected = content.behavior(target);
         const auto &exports = selected.declaration.exports;
         const auto matches = [&](std::string_view name, std::size_t count) {

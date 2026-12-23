@@ -20,9 +20,9 @@ def fixtures(root, base):
         m = gameplay_pack(folder)
         m["id"] = "org.example.record-" + kind
         m["requires"] += [feature, "messageformat-v1"]
-        m["dependencies"] = {"org.hackerelite.base": model["version"]}
+        m["dependencies"] = {"hacker-elite": model["version"]}
         d = copy.deepcopy(model["behaviors"][target]); d["script"] = "scripts/flow.lua"
-        m["behaviors"] = {"flow": d}; m["replacements"] = {"org.hackerelite.base:" + target: "flow"}
+        m["behaviors"] = {"flow": d}; m["replacements"] = {"hacker-elite:" + target: "flow"}
         write_json(folder / "manifest.json", m)
         own = m["id"] + ":"
         messages = {"employer": "Uplink", "description": "Change the academic record", "public": "Fixture record job",
@@ -78,9 +78,9 @@ def fixtures(root, base):
                 write_json(out / "manifest.json", older)
     predicate_fixtures(root / "predicates", base)
     folder = root / "rewards"; m = gameplay_pack(folder); m["id"] = "org.example.record-rewards"
-    m["requires"].append("world-mail-v8"); m["dependencies"] = {"org.hackerelite.base": model["version"]}
+    m["requires"].append("world-mail-v8"); m["dependencies"] = {"hacker-elite": model["version"]}
     d = copy.deepcopy(model["behaviors"]["world.mail"]); d["script"] = "scripts/flow.lua"
-    m["behaviors"] = {"flow": d}; m["replacements"] = {"org.hackerelite.base:world.mail": "flow"}
+    m["behaviors"] = {"flow": d}; m["replacements"] = {"hacker-elite:world.mail": "flow"}
     write_json(folder / "manifest.json", m)
     source = (base / model["behaviors"]["world.mail"]["script"]).read_text()
     record_reward = "kind == 4 and -5"

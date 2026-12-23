@@ -155,7 +155,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     buttons.get("bank_icon4")->bounds.y == 250,
                 "Bank rows did not settle across clock wrap");
         const auto label =
-            shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title");
+            shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title");
         require(messages.show(label, label, start + 1001), "Cannot prepare foreign bank modal");
         buttons.activate("bank_option0");
         require(!menu.takeRequest(), "Shared modal allowed bank navigation");
@@ -260,7 +260,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     std::to_string(i) + "]: " + error.value_or("Missing feedback or changed page/connection"));
             }
             require(desktop.buttons().get("msgbox_title")->caption ==
-                        shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.title").message.text,
+                        shared->content->catalogs().lookup(locale, "hacker-elite:desktop.bank.unavailable.title").message.text,
                     "Bank choice showed generic failure instead of bank-scoped feedback");
             desktop.messages().close();
         }
@@ -273,7 +273,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(desktop.buttons().get("accountscreen_accountname")->caption ==
                         shared->content
                             ->catalogs().format(locale,
-                                     "org.hackerelite.base:desktop.bank.account.owner",
+                                     "hacker-elite:desktop.bank.account.owner",
                                      {{"owner", model.profile.registration.name}})
                             .message.text &&
                     desktop.buttons().get("accountscreen_accountnumber")->bounds.x == 190 &&
@@ -282,7 +282,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto expected = [&](std::string key, std::string arg, std::int64_t value) {
             return shared->content
                 ->catalogs().format(locale,
-                         "org.hackerelite.base:desktop.bank.account." + key, {{std::move(arg), value}})
+                         "hacker-elite:desktop.bank.account." + key, {{std::move(arg), value}})
                 .message.text;
         };
         require(desktop.buttons().get("accountscreen_balance")->caption ==
@@ -323,8 +323,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         blockedEscape.type = SDL_EVENT_KEY_DOWN;
         blockedEscape.key.key = SDLK_ESCAPE;
         desktop.messages().show(
-            shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.title"),
-            shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.body"),
+            shared->content->catalogs().lookup(locale, "hacker-elite:desktop.bank.unavailable.title"),
+            shared->content->catalogs().lookup(locale, "hacker-elite:desktop.bank.unavailable.body"),
             ready);
         desktop.event(blockedEscape, ready);
         require(bool(desktop.buttons().get("accountscreen_close")), "Escape routed through an active dialog");

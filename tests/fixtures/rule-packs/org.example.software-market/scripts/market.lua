@@ -136,7 +136,7 @@ return {
   catalogue = function()
     host.charge_description("org.example.software-market:charge.description")
     for _, product in ipairs(products) do
-      local key = "org.hackerelite.base:software.market.product." .. product.id
+      local key = "hacker-elite:software.market.product." .. product.id
       host.product(product.id, product.title, product.category, key .. ".name", product.upgrade)
       for _, version in ipairs(product.versions) do
         host.version(product.id, version.version, version.cost, version.size,

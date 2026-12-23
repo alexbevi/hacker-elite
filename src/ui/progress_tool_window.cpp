@@ -88,7 +88,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
     }
     void retire() noexcept { alive = false; for (const auto &control : controls) buttons.remove(control); }
     CatalogSelection selected(std::string_view key) const {
-        return content.catalogs().lookup(locale, "org.hackerelite.base:" + catalogPrefix + ".ui." + std::string(key));
+        return content.catalogs().lookup(locale, "hacker-elite:" + catalogPrefix + ".ui." + std::string(key));
     }
     void shape(Caption &value) {
         const auto &text = value.reveal.text();
@@ -111,7 +111,7 @@ struct ProgressToolWindow::State final : SecurityDisablePresentation, LanDiscove
         if (text.find_first_of("\r\n\v\f") != text.npos) throw std::runtime_error("Progress caption must be a single line");
         auto result = std::make_unique<Caption>(data, text);
         result->language = message.message.locale;
-        result->reference = reference && message.provider == "org.hackerelite.base" && message.message.locale == "en" &&
+        result->reference = reference && message.provider == "hacker-elite" && message.message.locale == "en" &&
             std::ranges::all_of(text, [](unsigned char c) {return c < 128;});
         shape(*result); paint(*result,0,0,0);
         if (animate) {

@@ -118,26 +118,26 @@ host.offer_position(host.offer_count())'''
     }
     for name in [*bodies,"module","feature","signature"]:
         folder=root/name;manifest=gameplay_pack(folder);manifest["id"]="org.example.all-theft"
-        manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+        manifest["dependencies"]={"hacker-elite":model["version"]}
         if name!="feature":manifest["requires"].append("all-theft-generation-v1")
         declaration=copy.deepcopy(model["behaviors"]["missions.all-theft-generation"]);declaration["script"]="scripts/generate.lua"
         if name=="signature":declaration["exports"]["create"]["arguments"]=["boolean"]
-        manifest["behaviors"]={"rule":declaration};manifest["replacements"]={"org.hackerelite.base:missions.all-theft-generation":"rule"}
+        manifest["behaviors"]={"rule":declaration};manifest["replacements"]={"hacker-elite:missions.all-theft-generation":"rule"}
         body=bodies.get(name,source)
         script='return {all_theft=function(date,initial,connected) do '+body+' end; return nil end}'
         if name=="module":script='host.employer();'+script
         if name=="child-budget":
             manifest["requires"].append("file-server-v1")
             child=copy.deepcopy(model["behaviors"]["world.file-server"]);child["script"]="scripts/factory.lua"
-            manifest["behaviors"]["child"]=child;manifest["replacements"]["org.hackerelite.base:world.file-server"]="child"
+            manifest["behaviors"]["child"]=child;manifest["replacements"]["hacker-elite:world.file-server"]="child"
             (folder/"scripts/factory.lua").write_text('return {file_server=function() while true do end end}')
         write_json(folder/"manifest.json",manifest)
         write_json(folder/"locales/en.json",{"format_version":1,"locale":"en","messages":{key:key for key in ["description","public","details","money"]}})
         (folder/"scripts/generate.lua").write_text(script)
     folder=root/"child-custom";manifest=gameplay_pack(folder);manifest["id"]="org.example.delivery"
-    manifest["dependencies"]={"org.hackerelite.base":model["version"]};manifest["requires"].append("file-server-v1")
+    manifest["dependencies"]={"hacker-elite":model["version"]};manifest["requires"].append("file-server-v1")
     child=copy.deepcopy(model["behaviors"]["world.file-server"]);child["script"]="scripts/factory.lua"
-    manifest["behaviors"]={"child":child};manifest["replacements"]={"org.hackerelite.base:world.file-server":"child"}
+    manifest["behaviors"]={"child":child};manifest["replacements"]={"hacker-elite:world.file-server":"child"}
     write_json(folder/"manifest.json",manifest)
     (folder/"scripts/factory.lua").write_text('return {file_server=function() return host.computer_named("Fixture Public") end}')
 

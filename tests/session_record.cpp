@@ -690,7 +690,7 @@ void playerFinancialRecords(SessionState state, const ContentSet &content) {
     auto *history = findAccountLogBank(rich,extra);
     require(history,"Missing additional Player history owner");
     const SessionAccountLog recipe{state.date,"unknown","Agent",1,0,
-        {"org.hackerelite.base:session.initialize","org.hackerelite.base:session.mail.welcome.subject",{}}};
+        {"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.subject",{}}};
     const AccessLog receipt{state.date,"captured","Agent",7,0,{"source 17","500","Agent"}};
     *history = SessionAccountLogBank::restore({{recipe,recipe},{receipt,recipe},{std::nullopt,receipt},{}});
     const auto richBytes = encodeSessionRecord(rich,content);
@@ -1824,7 +1824,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         const auto reloaded = decodeSessionRecord(bytes, state.profile, content);
         require(body["version"] == 125 && !body["state"].contains("plot_faction") &&
-                    body["state"]["campaign_state"]["org.hackerelite.base"]["faction"] == side &&
+                    body["state"]["campaign_state"]["hacker-elite"]["faction"] == side &&
                     reloaded.sameWorld(faction) && encodeSessionRecord(reloaded, content) == bytes,
                 "Pack-owned faction or schedule changed on record round trip");
 
@@ -1941,6 +1941,17 @@ void missionDefinitionRecords(SessionState state, const ContentSet &content) {
         require(wire["version"] == 141 && restored.sameWorld(state) &&
                     encodeSessionRecord(restored, content) == bytes,
                 "The two mission instances lost their definition, identities or RNG on reload");
+        for (auto *mission : {&wire["state"]["missions"][0], &wire["state"]["mission_board"]["offers"][0]["mission"]}) {
+            (*mission)["definition"] = "org.hackerelite.base:missing";
+            try {
+                decodeSessionRecord(wireFrame(wire), state.profile, content);
+                require(false, "Missing legacy mission was silently accepted");
+            } catch (const MissingMissionDefinition &error) {
+                require(std::string_view(error.what()).find("'hacker-elite:missing'") != std::string_view::npos,
+                        "Missing definition was resolved under the retired owner");
+            }
+            (*mission)["definition"] = "org.example.session:relay";
+        }
         wire["state"]["missions"][0]["definition"] = nullptr;
         rejects([&] { decodeSessionRecord(wireFrame(wire), state.profile, content); },
                 SessionRecordCode::InvalidFields);
@@ -2218,7 +2229,7 @@ void contactRecords(SessionState state, const ContentSet &content) {
             "Known empty facts, native absent answers and unknown facts were conflated");
     state.missions.front().contactTerms = SessionMissionContact{INT32_MIN, state.missions.front().description,
         state.missions.front().employer,
-        SessionText{"org.hackerelite.base:world.mail", "org.hackerelite.base:mail.authored", {{"value",std::string{}}}}};
+        SessionText{"hacker-elite:world.mail", "hacker-elite:mail.authored", {{"value",std::string{}}}}};
     auto offered = state.missions.front(); offered.id = state.missionBoard->nextMissionId++;
     offered.contactTerms->maximumPayment = INT32_MAX;
     state.missionBoard->offers.push_back({offered,state.date,offered.description,0,0});
@@ -3575,6 +3586,14 @@ void campaignStateRecords(SessionState state, const ContentSet &content) {
                 decodeSessionRecord(bytes, state.profile, content).sameWorld(migrated),
             "Campaign state did not round trip with the legacy flag retired");
 
+    auto retired = body;
+    auto &namespaces = retired["state"]["campaign_state"];
+    namespaces["org.hackerelite.base"] = namespaces.at("hacker-elite");
+    rejects([&] { decodeSessionRecord(wireFrame(retired), state.profile, content); }, SessionRecordCode::InvalidFields);
+    namespaces.erase("hacker-elite");
+    require(decodeSessionRecord(wireFrame(retired), state.profile, content).sameWorld(migrated),
+            "Legacy campaign namespace lost state or changed another owner");
+
     auto mixed = migrated;
     mixed.campaignState.set("org.example.text", "clue", std::string("128.185.0.4"));
     mixed.campaignState.set("org.example.text", "empty", std::string{});
@@ -3614,11 +3633,11 @@ void campaignStateRecords(SessionState state, const ContentSet &content) {
             "Faction migration replaced captured state from another pack");
 
     owners = Json::object();
-    auto &baseValues = owners["org.hackerelite.base"];
+    auto &baseValues = owners["hacker-elite"];
     for (unsigned index = 0; index < 64; ++index)
         baseValues["clue-" + std::to_string(index)] = index;
     reorganized = decodeSessionRecord(wireFrame(full), state.profile, content);
-    require(reorganized.campaignState.owners().at("org.hackerelite.base").size() == 65 &&
+    require(reorganized.campaignState.owners().at("hacker-elite").size() == 65 &&
                 reorganized.campaignState.get(baseCampaignOwner, campaignFactionKey) == -1 &&
                 decodeSessionRecord(encodeSessionRecord(reorganized, content), state.profile, content).sameWorld(reorganized),
             "Migrating a full base namespace lost captured values");
@@ -3919,7 +3938,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.gateway.cpus.push_back(80); state.gateway.security = {"security fixture"}; state.gateway.upgrades = {"upgrade fixture"};
     Test::editFile(state.gateway.files, 0, [](FileData &file) { file.version = 1.1f; });
     state.account.balance = INT32_MIN; state.account.loan = 123; state.speed = 4; state.age = 34;
-    state.messages[0].subject = {"org.hackerelite.base:session.initialize", "org.example.session:typed",
+    state.messages[0].subject = {"hacker-elite:session.initialize", "org.example.session:typed",
         {{"count", std::int64_t{-9007199254740991LL}}, {"ratio", -0.125}, {"label", std::string{"Résumé 👩🏽‍💻"}}}};
     auto second = state.messages[0]; second.id = 2; second.date -= 60; second.codes.clear();
     second.subject.arguments["ratio"] = 2.0;
@@ -3929,7 +3948,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.draft.claims = {{1, "Captured claim\nRésumé 👩🏽‍💻"}, {999, "A mission removed before delivery"}};
     state.missionBoard->nextMissionId = 1000;
     state.messages[0].sender = "internal@Uplink.net";
-    state.messages[1].body = {"org.hackerelite.base:world.mail", "org.hackerelite.base:mail.completed.full",
+    state.messages[1].body = {"hacker-elite:world.mail", "hacker-elite:mail.completed.full",
         {{"payment", std::int64_t{0}}}, {{"employer", state.missions[0].employer}}};
     state.missions[0].paymentStatus = 1;
     state.playerConvictions = "None\n";
@@ -3948,6 +3967,15 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     const auto bytes = encodeSessionRecord(state, content);
     auto restored = decodeSessionRecord(bytes, agent, content);
     require(encodeSessionRecord(restored, content) == bytes, "Session round trip lost fields, text types or float precision");
+    auto legacy = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    auto &employer = legacy["state"]["messages"][1]["body"]["references"]["employer"];
+    employer["behavior"] = "org.hackerelite.base:session.initialize";
+    employer["key"] = "org.hackerelite.base:session.owner.uplink";
+    legacy["state"]["draft"]["body"] = "org.hackerelite.base:session.initialize";
+    auto expected = state;
+    expected.draft.body = "org.hackerelite.base:session.initialize";
+    require(decodeSessionRecord(wireFrame(legacy), agent, content).sameWorld(expected),
+            "Nested references or literal draft text changed during migration");
     require(restored.mail == state.mail && restored.draft == state.draft &&
         restored.loanInterestNext == state.loanInterestNext &&
         restored.worldNextUpdate == state.worldNextUpdate && restored.messages[0].sender == "internal@Uplink.net" &&

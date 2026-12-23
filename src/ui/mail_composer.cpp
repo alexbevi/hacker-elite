@@ -148,7 +148,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         dialog.reset();
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id = "org.hackerelite.base:desktop.compose." + std::string(key);
+        const auto id = "hacker-elite:desktop.compose." + std::string(key);
         return arguments.empty() ? content->catalogs().lookup(locale, id)
                                  : content->catalogs().format(locale, id, arguments);
     }
@@ -327,13 +327,13 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         input.stop();
         composition.reset();
         error = why.what();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     void reject() {
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.input.rejected.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.input.rejected.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     template <typename Prepare> void invoke(Operation phase, Prepare prepare) {

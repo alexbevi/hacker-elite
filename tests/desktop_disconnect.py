@@ -38,7 +38,7 @@ def fixtures(root, base):
     declaration = copy.deepcopy(manifest["behaviors"]["world.security-reset"])
     declaration["script"] = "scripts/reset.lua"
     pack["behaviors"] = {"reset": declaration}
-    pack["replacements"] = {"org.hackerelite.base:world.security-reset": "reset"}
+    pack["replacements"] = {"hacker-elite:world.security-reset": "reset"}
     write_json(directory / "manifest.json", pack)
     (directory / "scripts").mkdir()
     source = behavior_script(base, "world.security-reset").read_text()

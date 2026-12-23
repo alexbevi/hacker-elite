@@ -384,9 +384,9 @@ struct PublicServicePage::State {
             return formatSessionTextSelection(*shared.content, shared.locale, *text);
         }
         if (kind == PublicServiceKind::PlotPersonal && key == "title")
-            return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.title", {{"owner", company}});
+            return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.plot-personal.title", {{"owner", company}});
         if (kind == PublicServiceKind::FixedNotice || !topics(kind).empty()) {
-            return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:public-service." +
+            return shared.content->catalogs().lookup(shared.locale, "hacker-elite:public-service." +
                 std::string(siteKey()) + "." + std::string(key));
         }
         const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":
@@ -394,7 +394,7 @@ struct PublicServicePage::State {
             kind==PublicServiceKind::LanRouter?"public-service.lan-router.":
             kind==PublicServiceKind::AccessTerminal?"public-service.access-terminal.":
             kind==PublicServiceKind::StockMarket?"public-service.stock-market.":"public-service.bank.";
-        const auto id=std::string("org.hackerelite.base:")+prefix+std::string(key);
+        const auto id=std::string("hacker-elite:")+prefix+std::string(key);
         if (kind != PublicServiceKind::InterNic && kind != PublicServiceKind::StockMarket && key == "title")
             return shared.content->catalogs().format(shared.locale,id,{{"company",company}});
         if (kind == PublicServiceKind::Company && key == "welcome.body")
@@ -456,7 +456,7 @@ struct PublicServicePage::State {
                 caption, RemoteTextStyle::ClippedBody, bounds, false));
         };
         const auto recipient = [&](const SessionPersonalMail &message) {
-            return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.mail.recipient",
+            return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.plot-personal.mail.recipient",
                 {{"recipient", message.recipient}});
         };
         const auto subject = [&](const SessionPersonalMail &message) {
@@ -509,7 +509,7 @@ struct PublicServicePage::State {
                 {288, 365, 134, 27}, messageAction());
     }
     CatalogSelection modemMessage(std::string_view number) const {
-        return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.lan-router.modem.body",
+        return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.lan-router.modem.body",
             {{"number", std::string(number)}});
     }
     RemoteText lanStatus(CatalogSelection value, const LanNode *node, SDL_Rect bounds) const {
@@ -530,7 +530,7 @@ struct PublicServicePage::State {
         for (std::size_t i = 0; i < Simulation::positions.size(); ++i) {
             const auto [x, y] = Simulation::positions[i];
             const SDL_Rect rect{x - 26, y - 18, 52, 36};
-            const auto key = shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.protovision.simulation.node",
+            const auto key = shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.protovision.simulation.node",
                 {{"node", std::string(1, static_cast<char>('A' + i))}});
             auto button = label("protovision_simulation_node " + std::to_string(i),
                 prepareRemoteText(shared.data, shared.assets->fonts, key, RemoteTextStyle::Button, rect, false));
@@ -1031,7 +1031,7 @@ struct PublicServicePage::State {
         if (radio.current == LanView::RadioPage::Miss) radio.signalStep = 0;
     }
     CatalogSelection radioFrequencyText(std::string_view key, int frequency) const {
-        return shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.lan-router.radio." +
+        return shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.lan-router.radio." +
             std::string(key), {{"ghz", std::int64_t(frequency / 10)}, {"tenth", std::int64_t(frequency % 10)}});
     }
     void showRadioFrequency() {
@@ -1160,7 +1160,7 @@ struct PublicServicePage::State {
             if (node.faxNote) {
                 const auto note = formatSessionTextSelection(*shared.content, shared.locale, *node.faxNote);
                 entry.message.text += "\n\n" + note.message.text;
-                if (note.provider != "org.hackerelite.base") entry.provider = note.provider;
+                if (note.provider != "hacker-elite") entry.provider = note.provider;
             }
             if (node.authoredNote) entry.message.text += "\n\n" + *node.authoredNote;
             auto subtitle = prepare(keys->subtitle, RemoteTextStyle::Subtitle, text[1].bounds);
@@ -1202,7 +1202,7 @@ struct PublicServicePage::State {
                 const auto appendNote = [&](const CatalogSelection &note, std::string_view separator) {
                     body.message.text.append(separator);
                     body.message.text += note.message.text;
-                    if (note.provider != "org.hackerelite.base") body.provider = note.provider;
+                    if (note.provider != "hacker-elite") body.provider = note.provider;
                 };
                 if (node.terminalDialUp) {
                     const auto location = std::ranges::find_if(snapshot.hosts, [&](const auto &host) {
@@ -1210,7 +1210,7 @@ struct PublicServicePage::State {
                     });
                     if (location == snapshot.hosts.end()) throw std::logic_error("Terminal note has no dial-up location");
                     appendNote(shared.content->catalogs().format(shared.locale,
-                        "org.hackerelite.base:public-service.lan-router.terminal.dial-up", {{"number", location->address}}), "\n\n");
+                        "hacker-elite:public-service.lan-router.terminal.dial-up", {{"number", location->address}}), "\n\n");
                 }
                 auto separator = "\n\n";
                 for (const auto id : node.terminalRadios) {
@@ -1343,7 +1343,7 @@ struct PublicServicePage::State {
             auto known = prepare(key, RemoteTextStyle::Button, bounds);
             const auto previewValue = node.validSubnets.empty() ? lookup(key) :
                 shared.content->catalogs().format(shared.locale,
-                    "org.hackerelite.base:public-service.lan-router.view.subnet-preview", {{"kind", known.text}});
+                    "hacker-elite:public-service.lan-router.view.subnet-preview", {{"kind", known.text}});
             auto preview = prepareRemoteText(shared.data, shared.assets->fonts, previewValue,
                                              RemoteTextStyle::Button, previewBounds, reference);
             auto unknown = prepare("view.unknown", RemoteTextStyle::Button, bounds);
@@ -1731,8 +1731,8 @@ void PublicServicePage::showMessage(const CatalogSelection &title,const CatalogS
 }
 std::optional<std::string> PublicServicePage::takeError() {
     auto &s=*_state;
-    if(s.error)s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.title"),
-        s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.body"),s.now);
+    if(s.error)s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.title"),
+        s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.body"),s.now);
     return std::exchange(s.error,{});
 }
 std::vector<std::shared_ptr<Button>> PublicServicePage::registrations() const { return _state->controls.registrations(); }

@@ -12,7 +12,7 @@
 namespace HackerElite {
 namespace {
 constexpr std::size_t rowCount = 21;
-constexpr std::string_view prefix = "org.hackerelite.base:remote.console.";
+constexpr std::string_view prefix = "hacker-elite:remote.console.";
 enum class Kind { Text, Echo, Help, Directory, ChangeDirectory, Delete, EraseUser, EraseLogs, EraseSystem,
                   Shutdown, Exit, Disconnect, Run, Execute };
 struct Command {

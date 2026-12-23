@@ -1,4 +1,4 @@
-local prefix = "org.hackerelite.base:session."
+local prefix = "hacker-elite:session."
 local public = "234.773.0.666"
 local internic = "458.615.48.651"
 local internal = "128.185.0.8"

@@ -155,8 +155,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             expected.generation++;
             auto &messages = frontend.desktop()->messages();
             messages.show(
-                shared->content->catalogs().lookup("en", "org.hackerelite.base:login.retire.title"),
-                shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body"), 1001);
+                shared->content->catalogs().lookup("en", "hacker-elite:login.retire.title"),
+                shared->content->catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body"), 1001);
             control = frontend.desktop()->buttons().get("hud_mainmenu");
             if (trigger == SDL_EVENT_KEY_DOWN)
                 key(frontend);
@@ -187,8 +187,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto before = snapshot(directory);
         const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
         auto &messages = frontend.desktop()->messages();
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:login.retire.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body"),
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:login.retire.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.retirement.unavailable.body"),
                       1001);
         const auto title = frontend.desktop()->buttons().get("msgbox_title");
         fs::create_directory(directory / "Agent.state1");

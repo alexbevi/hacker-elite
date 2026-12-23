@@ -57,7 +57,7 @@ def reference(seed, collide=False, short=False):
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     default = behavior_script(base, 'world.criminal').read_text()
-    custom = '''local text="org.hackerelite.base:world.population.identity"
+    custom = '''local text="hacker-elite:world.population.identity"
 local function f(n)
 host.world();host.company("Lua Justice Owner","","",0,0,0,0,false)
 host.computer("lua-criminal","Lua Justice Store","Lua Justice Owner",text,text,20,30,true,1,false,0,9,0,17,true,true)
@@ -102,7 +102,7 @@ return {initialize=f}'''
     for name, script in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': manifest['requires'].append('criminal-world-v1')
         manifest['requires'].append('computer-revelation-v1')
         d = copy.deepcopy(model['behaviors']['world.criminal']); d['script'] = 'scripts/flow.lua'
@@ -110,12 +110,12 @@ return {initialize=f}'''
         if name == 'schema': d['state_schema'] = 1
         if name == 'missing-export': d['exports']['other'] = d['exports'].pop('initialize')
         manifest['behaviors'] = {'criminal-world': d}
-        manifest['replacements'] = {'org.hackerelite.base:world.criminal': 'criminal-world'}
+        manifest['replacements'] = {'hacker-elite:world.criminal': 'criminal-world'}
         if name not in ['paths', 'empty', 'module-host']:
             manifest['requires'].append('criminal-record-v1')
             d = copy.deepcopy(model['behaviors']['records.criminal']); d['script'] = 'scripts/records.lua'
             manifest['behaviors']['criminal-record'] = d
-            manifest['replacements']['org.hackerelite.base:records.criminal'] = 'criminal-record'
+            manifest['replacements']['hacker-elite:records.criminal'] = 'criminal-record'
             source = '''local function f(n,a,r)
  host.field("Name",n);host.field("Convictions","Lua "..a.."/"..r);host.field("Tag","same");host.random(7,7);return nil end
  return {generate=f,registered=function(n) return f(n,99,7) end}'''

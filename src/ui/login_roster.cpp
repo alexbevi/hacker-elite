@@ -29,7 +29,7 @@ struct LoginRoster::State {
           ButtonManager &controls, MessageBox &dialogs, LoginInput &editor, bool reference)
         : data(runtime), fonts(&faces), locale(std::move(language)), buttons(&controls),
           messages(&dialogs), input(&editor), referenceEnglish(reference) {
-        const auto text = [&](const char *id) { return catalogs.lookup(locale, std::string("org.hackerelite.base:") + id); };
+        const auto text = [&](const char *id) { return catalogs.lookup(locale, std::string("hacker-elite:") + id); };
         failure = {text("ui.action.failed.title"), text("ui.action.failed.body")};
         rosterFailure = {text("ui.roster.failed.title"), text("ui.roster.failed.body")};
         tooltip = text("login.roster.agent-tooltip").message.text;

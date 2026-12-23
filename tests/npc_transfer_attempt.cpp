@@ -370,7 +370,7 @@ void showBalance(SDL_Renderer &renderer,const IcuData &icu,const fs::path &root,
     ButtonManager buttons;MessageBox messages(icu,buttons,assets.fonts,content.catalogs(),"en",1024,768);
     BankAccountPage page(icu,content,"en",assets.fonts,buttons,messages,game,1000,false,{},FinancialAccountReference{Test::companyInternal,50});
     page.update(9000);require(!page.takeError(),"Saved NPC balance page failed");
-    const auto expected=content.catalogs().format("en","org.hackerelite.base:desktop.bank.account.balance",
+    const auto expected=content.catalogs().format("en","hacker-elite:desktop.bank.account.balance",
         {{"balance",std::int64_t(game.state()->financialAccount({Test::companyInternal,50})->balance)}}).message.text;
     const auto balance=buttons.get("accountscreen_balance");require(balance&&balance->caption==expected,"Existing account page omitted the NPC settlement balance");
     require(SDL_SetRenderDrawColor(&renderer,255,255,255,255)&&SDL_RenderClear(&renderer),"Cannot clear transfer page");

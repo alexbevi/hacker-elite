@@ -109,7 +109,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         menu.update(7894); require(menu.loading()->text()=="Awaiting connection acknowledgment from UPLINK..." && menu.animating(), "Acknowledgement missed 800-ms completion or its 900-ms timer"); draw(menu,"acknowledged");
         menu.update(7994); require(menu.animating(), "Continuation timer dispatched at 900-ms equality");
         menu.update(7995); require(menu.about() && !menu.loading() && menu.animating() && !menu.failed(), "Acknowledgement did not hand off to About after update"); draw(menu,"about-empty");
-        const auto body=startup->content->catalogs().lookup("en","org.hackerelite.base:public-server.about.body").message.text;
+        const auto body=startup->content->catalogs().lookup("en","hacker-elite:public-server.about.body").message.text;
         require(menu.about()->text().empty() && !menu.about()->buttons.get("firsttimeloading_text"),"Handoff retained old status controls/text");
         menu.update(8995);require(!menu.about()->text().empty() && body.starts_with(menu.about()->text()) && menu.about()->text()!=body,"About caption did not reveal a native prefix");draw(menu,"about-partial");
         menu.update(9995);require(menu.about()->text()==body && !menu.animating(),"About caption missed its 2000-ms completion");draw(menu,"about-complete");

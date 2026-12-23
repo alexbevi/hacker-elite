@@ -42,7 +42,7 @@ struct Fixture {
             state.missionBoard->nextMissionId = std::max(
                 state.missionBoard->nextMissionId, std::uint64_t(mission.id) + 1);
         state.account.logs.append({state.date, "unknown", "Agent", 1, 0,
-            {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
+            {"hacker-elite:software.market", "hacker-elite:software.market.charge.description", {}}});
         auto &computer = state.companyWorld->computers[1];
         if (administrator) {
             computer.cypherDifficulty = 300;

@@ -774,7 +774,7 @@ void verifyRevelationAftermath(const ContentSet &content, SessionState candidate
         auto expected = saved;
         expected.worldSchedule = due;
         expected.plotPhase = report;
-        constexpr auto producer = "org.hackerelite.base:world.plot-scene";
+        constexpr auto producer = "hacker-elite:world.plot-scene";
         expected.news->insert(expected.news->begin(), SessionNews{saved.date, 0, {}, {},
             SessionText{producer, article + "-headline", {}},
             SessionNewsText{SessionText{producer, article + "-details", {}}}});
@@ -790,8 +790,8 @@ void verifyRevelationAftermath(const ContentSet &content, SessionState candidate
         require(reopened.sameWorld(saved), "The Revelation report or its deadline changed on reopen");
         saved = std::move(reopened);
     };
-    verifyReport(scene, "org.hackerelite.base:plot.revelation-launch." + std::string(outcome), 2, {6, 1});
-    const std::string prefix = "org.hackerelite.base:plot.revelation-investigation.";
+    verifyReport(scene, "hacker-elite:plot.revelation-launch." + std::string(outcome), 2, {6, 1});
+    const std::string prefix = "hacker-elite:plot.revelation-investigation.";
     verifyReport({6, 1}, prefix + "statement", 7, {6, 2});
     verifyReport({6, 2}, prefix + "verdict", 4, {6, 3});
     verifyReport({6, 3}, prefix + "retrospective", 0, {});
@@ -835,7 +835,7 @@ void verifyArcDefeatFromLaunch(GameSession &game, const ContentSet &content, con
     require(world.sameWorld(before), "The generated defeat published before the checked save");
     (void)game.completeTerminal(ending, storage, content);
     require(world.plotPhase == PlotScene{5, 6} && world.plotRecoveryGate == true && world.obituary &&
-                world.obituary->reason.key == "org.hackerelite.base:plot.revelation-deadline.arc-defeat" &&
+                world.obituary->reason.key == "hacker-elite:plot.revelation-deadline.arc-defeat" &&
                 world.speed == 0 && !world.plotVictory && world.account.balance == before.account.balance &&
                 world.missions == before.missions &&
                 (laterDeadline ? campaignEvent(world, {5, 6}) == *laterDeadline :
@@ -1139,9 +1139,9 @@ void verifyActFiveLaunch(GameSession &game, const ContentSet &content, const Ses
             const auto *site = candidate.findComputer(story.data1);
             const auto &headline = std::get<SessionText>(story.headline);
             const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
-            require(headline.key == "org.hackerelite.base:plot.launch.headline.company.first" &&
+            require(headline.key == "hacker-elite:plot.launch.headline.company.first" &&
                         headline.arguments == MessageArguments{{"company", site->company}} &&
-                        details && details->key == "org.hackerelite.base:plot.launch.details.partial" &&
+                        details && details->key == "hacker-elite:plot.launch.details.partial" &&
                         details->arguments == MessageArguments{{"company", site->company}, {"computer", site->name}},
                     "CounterAttack seed did not report damage to the named site and its neighbors");
             return true;
@@ -1358,14 +1358,14 @@ void verifyActFiveOpening(GameSession &game, const ContentSet &content, const Se
     });
     const auto isWarning = [](const SessionNews &story) {
         const auto *headline = std::get_if<SessionText>(&story.headline);
-        return headline && headline->key == "org.hackerelite.base:plot.revelation-launch.warning-headline";
+        return headline && headline->key == "hacker-elite:plot.revelation-launch.warning-headline";
     };
     const auto checkWarning = [&](const SessionState &candidate) {
         const auto story = std::ranges::find_if(*candidate.news, isWarning);
         const auto *details = story != candidate.news->end() && story->details ? std::get_if<SessionText>(&*story->details) : nullptr;
         require(candidate.plotPhase == PlotScene{5, 1} && story != candidate.news->end() && story->type == 0 &&
                     story->date == candidate.date && details &&
-                    details->key == "org.hackerelite.base:plot.revelation-launch.warning-details" &&
+                    details->key == "hacker-elite:plot.revelation-launch.warning-details" &&
                     std::ranges::count_if(*candidate.news, isWarning) == 1,
                 "The Act 5 opening did not publish exactly one dated warning");
     };
@@ -1604,8 +1604,8 @@ void verifyShinyHammerSecurityDeadline(const ContentSet &content, const Resource
             advance(due + 4);
         }
 
-        const auto report = queuedBeforeSweep ? "org.hackerelite.base:plot.shiny-hammer.deletion-details" :
-                                               "org.hackerelite.base:plot.shiny-hammer.retry-details";
+        const auto report = queuedBeforeSweep ? "hacker-elite:plot.shiny-hammer.deletion-details" :
+                                               "hacker-elite:plot.shiny-hammer.retry-details";
         const auto bulletin = std::ranges::find(world.worldSchedule->events, std::optional{PlotScene{4, 12}}, &WorldEvent::plot);
         require(world.mail->pending.empty() && world.account.balance == checkpoint.account.balance +
                     (queuedBeforeSweep ? mission.payment : 0) &&
@@ -1645,20 +1645,20 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
     };
     auto missing = world;
     site(missing).name = "Unavailable Faith site";
-    retry(missing, "org.hackerelite.base:plot.inquiry.unavailable", "org.hackerelite.base:plot.inquiry.unavailable-details");
+    retry(missing, "hacker-elite:plot.inquiry.unavailable", "hacker-elite:plot.inquiry.unavailable-details");
     auto empty = world;
     bank(empty) = FileBank(bank(empty).memory().size());
-    retry(empty, "org.hackerelite.base:plot.shiny-hammer.report", "org.hackerelite.base:plot.shiny-hammer.retry-details");
+    retry(empty, "hacker-elite:plot.shiny-hammer.report", "hacker-elite:plot.shiny-hammer.retry-details");
 
     world.setCampaignProgramVersion("faith", 2.5f);
     const auto checkReport = [&](const SessionMessage &message, std::string_view key) {
-        return message.sender == mission.contact && message.subject.key == "org.hackerelite.base:plot.shiny-hammer.report" &&
+        return message.sender == mission.contact && message.subject.key == "hacker-elite:plot.shiny-hammer.report" &&
                message.body.key == key;
     };
     for (const auto [running, deleted, expected, key] : {
-             std::tuple{false, false, 2.0f, "org.hackerelite.base:plot.shiny-hammer.shutdown-details"},
-             std::tuple{true, true, 1.5f, "org.hackerelite.base:plot.shiny-hammer.deletion-details"},
-             std::tuple{false, true, 0.5f, "org.hackerelite.base:plot.shiny-hammer.complete-details"}}) {
+             std::tuple{false, false, 2.0f, "hacker-elite:plot.shiny-hammer.shutdown-details"},
+             std::tuple{true, true, 1.5f, "hacker-elite:plot.shiny-hammer.deletion-details"},
+             std::tuple{false, true, 0.5f, "hacker-elite:plot.shiny-hammer.complete-details"}}) {
         auto candidate = world;
         site(candidate).running = running;
         if (deleted) bank(candidate).format();
@@ -1683,7 +1683,7 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
     require(runPlotReply(content, unaligned, claim.to, claim).handled && unaligned.sameWorld(unalignedBefore),
             "An unaligned player could claim ShinyHammer");
     auto both = claim;
-    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.jury.assignment").message.text;
+    both.body += "\n" + content.catalogs().lookup("en", "hacker-elite:plot.jury.assignment").message.text;
     auto competing = world;
     require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(world),
             "A ShinyHammer claim ran before the resolved jury claim");
@@ -1703,10 +1703,10 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
     game.commitSecurity(paid);
     const auto followup = campaignEvent(world, {4, 12});
     const auto confirmation = std::ranges::find_if(world.messages, [&](const auto &message) {
-        return checkReport(message, "org.hackerelite.base:plot.shiny-hammer.deletion-details");
+        return checkReport(message, "hacker-elite:plot.shiny-hammer.deletion-details");
     });
     const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+        return message.subject.key == "hacker-elite:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
     });
     const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
     require(world.account.balance == before.account.balance + mission.payment && world.progress->completedObjectives.contains(8) &&
@@ -1734,7 +1734,7 @@ void verifyShinyHammerReply(GameSession &game, const ContentSet &content, const 
     game.commitSecurity(news);
     require(report.plotPhase == PlotScene{4, 12} && std::ranges::any_of(*report.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
-                return story.type == 0 && story.date == report.date && headline && headline->key == "org.hackerelite.base:plot.shiny-hammer.news-headline";
+                return story.type == 0 && story.date == report.date && headline && headline->key == "hacker-elite:plot.shiny-hammer.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 12}; }),
             "The saved ShinyHammer bulletin did not publish once");
     verifyActFiveOpening(game, content, storage, reader);
@@ -1928,7 +1928,7 @@ void verifyShinyHammerIssue(GameSession &game, const ContentSet &content, const 
                     "Missing-site ARC ShinyHammer changed the queue or lost its notices");
             for (const auto &notice : std::span(candidate.messages).last(2)) {
                 require(notice.sender == "Problems@UplinkCorporation.net" && notice.date == candidate.date &&
-                            notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                            notice.subject.key == "hacker-elite:plot.inquiry.unavailable",
                         "Missing-site ARC ShinyHammer sent an unexpected notice");
             }
         } else {
@@ -2090,7 +2090,7 @@ void verifyInfiltrationAtExpiry(const ContentSet &content, const Resources::Read
                 std::ranges::none_of(world.missionBoard->offers, [&](const auto &item) { return item.mission.id == mission.id; }) &&
                 world.messages.size() > before.messages.size() &&
                 std::ranges::count_if(std::span(world.messages).subspan(before.messages.size()), [](const auto &message) {
-                    return message.subject.key == "org.hackerelite.base:plot.infiltration.confirmed";
+                    return message.subject.key == "hacker-elite:plot.infiltration.confirmed";
                 }) == 1,
             "The co-due claim and expiry lost the ordered awards, draws or deadlines");
     game.save(storage, content);
@@ -2108,7 +2108,7 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
         return *std::ranges::find(state.hosts, delivery, &SessionHost::address)->files;
     };
     const auto confirmed = [&](const SessionMessage &message, std::int64_t units) {
-        return message.sender == mission.contact && message.subject.key == "org.hackerelite.base:plot.infiltration.confirmed" &&
+        return message.sender == mission.contact && message.subject.key == "hacker-elite:plot.infiltration.confirmed" &&
             message.body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"units", units}};
     };
 
@@ -2150,12 +2150,12 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
                     candidate.worldSchedule == before.worldSchedule && candidate.randomSeed == before.randomSeed,
                 "An invalid Revelation delivery paid or advanced the assignment");
     };
-    retry(rejected, "org.hackerelite.base:plot.infiltration.retry");
+    retry(rejected, "hacker-elite:plot.infiltration.retry");
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, delivery, &SessionComputer::address)->name = "Unavailable delivery site";
-    retry(missing, "org.hackerelite.base:plot.inquiry.unavailable");
+    retry(missing, "hacker-elite:plot.inquiry.unavailable");
     auto both = claim;
-    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.leader.assignment").message.text;
+    both.body += "\n" + content.catalogs().lookup("en", "hacker-elite:plot.leader.assignment").message.text;
     auto competing = rejected;
     require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(rejected),
             "The Revelation claim ran before the resolved controlled test claim");
@@ -2214,7 +2214,7 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
     const auto followup = campaignEvent(world, {4, 6});
     const auto confirmation = std::ranges::find_if(world.messages, [&](const auto &message) { return confirmed(message, 60); });
     const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+        return message.subject.key == "hacker-elite:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
     });
     const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
     require(world.account.balance == before.account.balance + mission.payment && world.progress->completedObjectives.contains(3) &&
@@ -2244,7 +2244,7 @@ void verifyInfiltrationReply(GameSession &game, const ContentSet &content, const
     require(report.plotPhase == PlotScene{4, 6} && std::ranges::any_of(*report.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline &&
-                       headline->key == "org.hackerelite.base:plot.infiltration.news-headline";
+                       headline->key == "hacker-elite:plot.infiltration.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 6}; }),
             "The saved Revelation research bulletin did not publish once");
     verifyShinyHammerIssue(game, content, storage, reader);
@@ -2272,7 +2272,7 @@ void verifyMissingAct4Delivery(const ContentSet &content, const Resources::Reade
         require(candidate.messages.size() == before.messages.size() + 2, "An absent delivery site did not send both notices");
         for (const auto &notice : std::span(candidate.messages).last(2)) {
             require(notice.sender == "Problems@UplinkCorporation.net" && notice.date == candidate.date &&
-                        notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                        notice.subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                         notice.links.empty() && notice.codes.empty(), "An absent delivery site sent an unexpected notice");
         }
         const auto branch = saveCampaignBranch(content, candidate, std::string(name) + (site == source ? "-missing-source" : "-missing-target"));
@@ -2465,7 +2465,7 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     };
     auto missing = world;
     site(missing, home).name = "Unavailable home";
-    retry(missing, "org.hackerelite.base:plot.inquiry.unavailable");
+    retry(missing, "hacker-elite:plot.inquiry.unavailable");
     auto noEvidence = world;
     site(noEvidence, bank).logs.emplace();
     logs(noEvidence, bank).append(suspicious(home, 1));
@@ -2473,13 +2473,13 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     noEvidence.news->push_back({world.date, 2, person, relayAddress, "Other bank"});
     noEvidence.news->push_back({world.date, 2, "Other person", bank, "Other person"});
     noEvidence.news->push_back({world.date, 0, person, bank, "News without an arrest"});
-    retry(noEvidence, "org.hackerelite.base:plot.jury.retry");
+    retry(noEvidence, "hacker-elite:plot.jury.retry");
 
     auto wrong = world;
     site(wrong, bank).logs.emplace();
     logs(wrong, bank).append(suspicious(relayAddress));
     route(wrong, relayAddress, 4);
-    require(retry(wrong, "org.hackerelite.base:plot.jury.wrong-person") &&
+    require(retry(wrong, "hacker-elite:plot.jury.wrong-person") &&
                 logs(wrong, relayAddress).entries().front().visible->type == 4 &&
                 logs(wrong, bank).entries().front().visible->suspicious == 9,
             "A failed jury trace lost its relay recovery or cleared the bank suspicion");
@@ -2487,7 +2487,7 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     arrest.news->push_back({world.date - 86400, 2, person, bank, "Matching arrest"});
     auto unknownName = arrest;
     unknownName.plotPersonNames.at("jury-target") = "Unavailable Jury target";
-    retry(unknownName, "org.hackerelite.base:plot.inquiry.unavailable");
+    retry(unknownName, "hacker-elite:plot.inquiry.unavailable");
     const auto other = std::ranges::find_if(world.population->people, [&](const auto &candidate) {
         return candidate.name != person;
     });
@@ -2506,7 +2506,7 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     }
 
     auto both = claim;
-    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.darwin.assignment").message.text;
+    both.body += "\n" + content.catalogs().lookup("en", "hacker-elite:plot.darwin.assignment").message.text;
     auto competing = world;
     require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(world),
             "A jury claim ran before the resolved Darwin claim in the same reply");
@@ -2548,10 +2548,10 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     game.commitSecurity(paid);
     const auto followup = campaignEvent(world, {4, 11});
     const auto confirmation = std::ranges::find_if(world.messages, [](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:plot.jury.confirmed";
+        return message.subject.key == "hacker-elite:plot.jury.confirmed";
     });
     const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+        return message.subject.key == "hacker-elite:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
     });
     const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
     const auto &bankLogs = logs(world, bank).entries();
@@ -2581,7 +2581,7 @@ void verifyJuryReply(GameSession &game, const ContentSet &content, const Session
     game.commitSecurity(news);
     require(report.plotPhase == PlotScene{4, 11} && std::ranges::any_of(*report.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
-                return story.type == 0 && story.date == report.date && headline && headline->key == "org.hackerelite.base:plot.jury.news-headline";
+                return story.type == 0 && story.date == report.date && headline && headline->key == "hacker-elite:plot.jury.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 11}; }),
             "The saved jury bulletin did not publish once");
     verifyInfiltrationIssue(game, content, storage, reader);
@@ -2821,7 +2821,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     const SessionDraft claim{firstAssignment.contact, "Bank evidence", formatSessionText(content, "en", firstAssignment.description), {}};
     claimWorld.news->push_back({claimWorld.date, 2, claimWorld.findPerson(person)->name, bank, "Earlier arrest"});
     require(runPlotReply(content, claimWorld, claim.to, claim).handled &&
-                claimWorld.messages.back().subject.key == "org.hackerelite.base:plot.jury.retry" &&
+                claimWorld.messages.back().subject.key == "hacker-elite:plot.jury.retry" &&
                 claimWorld.account == paired.account && claimWorld.missions == paired.missions,
             "The first jury selection still qualified after the second assignment");
     claimWorld.news->push_back({claimWorld.date, 2, claimWorld.findPerson(repeatPerson)->name, repeatBank, "Latest arrest"});
@@ -2855,7 +2855,7 @@ void verifyJuryScene(GameSession &game, const ContentSet &content, const Session
     require(missing.campaignState.getText(baseCampaignOwner, "jury-bank") == previousBank,
             "A missing jury home changed the prior bank address");
     require(missing.messages.size() == world.messages.size() + 1 &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                 missing.messages.back().date == missing.date,
             "A missing jury home did not send one dated compatibility notice");
     const auto missingStorage = saveCampaignBranch(content, missing, "jury-missing-home");
@@ -2945,7 +2945,7 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
                 boardClaim.mail->uplinkScore == world.mail->uplinkScore &&
                 boardClaim.mail->neuromancerScore == world.mail->neuromancerScore &&
                 boardClaim.messages.size() == world.messages.size() + 1 &&
-                boardClaim.messages.back().subject.key == "org.hackerelite.base:plot.leader.confirmed" &&
+                boardClaim.messages.back().subject.key == "hacker-elite:plot.leader.confirmed" &&
                 boardClaim.campaignState.get(baseCampaignOwner, "leader-resolved") == 1 &&
                 boardClaim.campaignProgramVersion("faith") == *world.campaignProgramVersion("faith") + 1.0f &&
                 boardClaim.randomSeed == boardRandom.state() && campaignEvent(boardClaim, {4, 5}).date == boardBulletin &&
@@ -2963,11 +2963,11 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
     auto missing = world;
     site(missing).name = "Unavailable Arunmor site";
     require(runPlotReply(content, missing, claim.to, claim).handled && missing.messages.size() == world.messages.size() + 1 &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                 missing.account == world.account && missing.missions == world.missions && missing.worldSchedule == world.worldSchedule,
             "A missing controlled test site did not produce only the compatibility notice");
     auto both = claim;
-    both.body += "\n" + content.catalogs().lookup("en", "org.hackerelite.base:plot.tracer.assignment").message.text;
+    both.body += "\n" + content.catalogs().lookup("en", "hacker-elite:plot.tracer.assignment").message.text;
     auto competing = world;
     require(runPlotReply(content, competing, both.to, both).handled && competing.sameWorld(world),
             "The controlled test claim ran before the resolved Tracer claim in the same reply");
@@ -2995,10 +2995,10 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
     require(world.sameWorld(before), "The controlled test settled before the live mail commit");
     game.commitSecurity(payment);
     const auto confirmation = std::ranges::find_if(world.messages, [&](const auto &message) {
-        return message.sender == mission.contact && message.subject.key == "org.hackerelite.base:plot.leader.confirmed";
+        return message.sender == mission.contact && message.subject.key == "hacker-elite:plot.leader.confirmed";
     });
     const auto promotion = std::ranges::find_if(world.messages, [&](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+        return message.subject.key == "hacker-elite:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
     });
     const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
     const auto bulletin = campaignEvent(world, {4, 5});
@@ -3029,7 +3029,7 @@ void verifyLeaderReply(GameSession &game, const ContentSet &content, const Sessi
     require(report.plotPhase == PlotScene{4, 5} && std::ranges::any_of(*report.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline &&
-                       headline->key == "org.hackerelite.base:plot.leader.news-headline";
+                       headline->key == "hacker-elite:plot.leader.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 5}; }),
             "The saved controlled test follow-up did not publish its bulletin");
     verifyJuryScene(game, content, storage, reader);
@@ -3337,7 +3337,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
         readable.encrypted = 0;
         require(bank(input).insert(std::move(readable)).has_value(), "The test could not stage a readable Darwin fragment");
     };
-    const auto confirmed = "org.hackerelite.base:plot.darwin.confirmed";
+    const auto confirmed = "hacker-elite:plot.darwin.confirmed";
     const auto isConfirmation = [&](const SessionMessage &message, std::int64_t units) {
         return message.sender == mission.contact && message.subject.key == confirmed &&
             message.body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"units", units}};
@@ -3345,14 +3345,14 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
     auto retry = world;
     require(bank(retry).insert({"Darw-DARWIN 0.dat", 1, 10, 5}).has_value(), "Could not stage the encrypted delivery");
     require(runPlotReply(content, retry, claim.to, claim).handled && retry.messages.size() == world.messages.size() + 1 &&
-                retry.messages.back().subject.key == "org.hackerelite.base:plot.darwin.retry" &&
+                retry.messages.back().subject.key == "hacker-elite:plot.darwin.retry" &&
                 retry.missions == world.missions && retry.account == world.account && retry.worldSchedule == world.worldSchedule &&
                 retry.campaignState == world.campaignState && retry.randomSeed == world.randomSeed,
             "Unreadable Darwin data paid or consumed the assignment");
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, delivery, &SessionComputer::address)->name = "Missing ARC delivery site";
     require(runPlotReply(content, missing, claim.to, claim).handled && missing.messages.size() == world.messages.size() + 1 &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                 missing.missions == world.missions && missing.worldSchedule == world.worldSchedule,
             "A missing ARC delivery site did not produce only the compatibility notice");
 
@@ -3385,7 +3385,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
             require(paid.missions == world.missions && paid.account == world.account && paid.randomSeed == world.randomSeed &&
                         paid.campaignState == world.campaignState && paid.worldSchedule == world.worldSchedule &&
                         paid.messages.size() == world.messages.size() + 1 &&
-                        paid.messages.back().subject.key == "org.hackerelite.base:plot.darwin.retry",
+                        paid.messages.back().subject.key == "hacker-elite:plot.darwin.retry",
                     "A later duplicate overrode the first readable zero-size Darwin fragment");
             continue;
         }
@@ -3444,7 +3444,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
         return message.sender == mission.contact && message.subject.key == confirmed;
     });
     const auto promotion = std::ranges::find_if(resumed.messages, [&](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+        return message.subject.key == "hacker-elite:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
     });
     const auto difficulty = static_cast<std::int32_t>(mission.difficulty);
     const auto followup = campaignEvent(resumed, {4, 10});
@@ -3477,7 +3477,7 @@ void verifyDarwinDelivery(GameSession &game, const ContentSet &content, const Se
     require(newsWorld.plotPhase == PlotScene{4, 10} && std::ranges::any_of(*newsWorld.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == newsWorld.date && headline &&
-                    headline->key == "org.hackerelite.base:plot.darwin.news-headline";
+                    headline->key == "hacker-elite:plot.darwin.news-headline";
             }) && std::ranges::none_of(newsWorld.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 10}; }),
             "The durable Darwin deadline did not publish the intrusion bulletin");
     verifyLeaderIssue(game, content, storage, reader);
@@ -3675,7 +3675,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
     require(missing.messages.size() == world.messages.size() + 2, "The missing Darwin issue did not send both notices");
     for (const auto &notice : std::span(missing.messages).last(2)) {
         require(notice.sender == "Problems@UplinkCorporation.net" && notice.date == missing.date &&
-                    notice.subject.key == "org.hackerelite.base:plot.inquiry.unavailable" && notice.links.empty() && notice.codes.empty(),
+                    notice.subject.key == "hacker-elite:plot.inquiry.unavailable" && notice.links.empty() && notice.codes.empty(),
                 "The missing Darwin issue sent an unexpected notice");
     }
     const auto missingStorage = saveCampaignBranch(content, missing, "darwin-missing-lan");
@@ -3731,7 +3731,7 @@ void verifyDarwinIssue(GameSession &game, const ContentSet &content, const Sessi
         const auto balance = sameName.account.balance;
         require(runPlotReply(content, sameName, claim.to, claim).handled &&
                     sameName.account.balance == balance && sameName.messages.back().subject.key ==
-                    "org.hackerelite.base:plot.darwin.retry",
+                    "hacker-elite:plot.darwin.retry",
                 "Darwin used data from a same-name server without the grant");
         auto &bank = *std::ranges::find(sameName.hosts, factory.address, &SessionHost::address)->files;
         require(bank.insert({"DARWIN 1.dat", 1, 45}).has_value(), "Cannot seed the granted Darwin server");
@@ -3978,7 +3978,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     require(runPlotReply(content, wrongAddress, claim.to, unrelated).handled && wrongAddress.messages == world.messages,
             "Mentioning the executable alone matched the Tracer objective");
     require(runPlotReply(content, wrongAddress, claim.to, claim).handled && wrongAddress.messages.size() == world.messages.size() + 1 &&
-                hasNotice(wrongAddress.messages.back(), "org.hackerelite.base:plot.tracer.retry") &&
+                hasNotice(wrongAddress.messages.back(), "hacker-elite:plot.tracer.retry") &&
                 wrongAddress.account == world.account && wrongAddress.missions == world.missions &&
                 wrongAddress.campaignState == world.campaignState && wrongAddress.worldSchedule == world.worldSchedule,
             "An incorrect run location did not leave Tracer open with a retry message");
@@ -3987,7 +3987,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     auto missing = world;
     std::ranges::find(missing.companyWorld->computers, target, &SessionComputer::address)->name = "Unavailable ARC target";
     require(runPlotReply(content, missing, claim.to, claim).handled && missing.messages.size() == world.messages.size() + 1 &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                 missing.account == world.account && missing.missions == world.missions && missing.worldSchedule == world.worldSchedule,
             "A missing Tracer target did not publish only the compatibility notice");
     world.uplinkRating = 6;
@@ -4015,10 +4015,10 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     require(resumed.sameWorld(before), "Tracer settled before the live mail commit");
     game.commitSecurity(payment);
     const auto confirmed = std::ranges::find_if(resumed.messages, [&](const auto &message) {
-        return hasNotice(message, "org.hackerelite.base:plot.tracer.confirmed");
+        return hasNotice(message, "hacker-elite:plot.tracer.confirmed");
     });
     const auto promotion = std::ranges::find_if(resumed.messages, [&](const auto &message) {
-        return message.subject.key == "org.hackerelite.base:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
+        return message.subject.key == "hacker-elite:mail.uplink.subject" && message.id >= before.mail->nextMessageId;
     });
     const auto score = static_cast<std::int32_t>(mission.difficulty);
     require(resumed.account.balance == before.account.balance + mission.payment &&
@@ -4050,7 +4050,7 @@ void verifyTracerReply(GameSession &game, const ContentSet &content, const Sessi
     require(report.plotPhase == PlotScene{4, 4} && std::ranges::any_of(*report.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == report.date && headline &&
-                       headline->key == "org.hackerelite.base:plot.tracer.news-headline";
+                       headline->key == "hacker-elite:plot.tracer.news-headline";
             }) && std::ranges::none_of(report.worldSchedule->events, [](const auto &event) { return event.plot == PlotScene{4, 4}; }),
             "The saved Tracer follow-up did not publish its one bulletin");
     verifyDarwinIssue(game, content, storage, reader);
@@ -4336,8 +4336,8 @@ void verifyTracerIssue(GameSession &game, const ContentSet &content, const Sessi
     const auto *server = missing.findComputer(preparedServer.address);
     require(server && server->records.entries().size() == 1 && missing.findHost(server->address)->files->atMemory(0) &&
                 missing.messages.size() == world.messages.size() + 2 &&
-                missing.messages[world.messages.size()].subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages[world.messages.size()].subject.key == "hacker-elite:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                 missingSchedule.nextSequence == missingSequence && missing.missions == world.missions &&
                 missing.missionBoard == world.missionBoard,
             "A missing Tracer target lost the delivery setup or published a mission or deadline");
@@ -4584,7 +4584,7 @@ void verifyProgramOfferBoundary(const ContentSet &content, const Resources::Read
     const auto later = before.mail->pending.back();
     const auto purchases = [](const SessionState &world) {
         return std::ranges::count_if(world.messages, [](const SessionMessage &message) {
-            return message.body.key == "org.hackerelite.base:plot.revelation-submission.purchased";
+            return message.body.key == "hacker-elite:plot.revelation-submission.purchased";
         });
     };
     game.state()->date = game.state()->worldNextUpdate + 1;
@@ -4815,8 +4815,8 @@ void verifyFindingsOrdinaryNotifications(const ContentSet &content, const Resour
                                          SessionState checkpoint, std::uint32_t deadline) {
     checkpoint.campaignState.set(baseCampaignOwner, campaignFactionKey, 1);
     verifyBulletinOrdinaryNotifications(content, reader, std::move(checkpoint), deadline,
-        {{3, 3}, PlotScene{3, 4}, "findings", {{"org.hackerelite.base:plot.arunmor-findings.headline",
-         "org.hackerelite.base:plot.arunmor-findings.aligned-details", {}}}, 2, 12});
+        {{3, 3}, PlotScene{3, 4}, "findings", {{"hacker-elite:plot.arunmor-findings.headline",
+         "hacker-elite:plot.arunmor-findings.aligned-details", {}}}, 2, 12});
 }
 
 void verifyInvestigationOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
@@ -4825,37 +4825,37 @@ void verifyInvestigationOrdinaryNotifications(const ContentSet &content, const R
     const auto name = checkpoint.plotPersonNames.try_emplace("opening-lead", "Saved investigation lead").first->second;
     checkpoint.plotAgents.erase("opening-lead");
     verifyBulletinOrdinaryNotifications(content, reader, std::move(checkpoint), deadline,
-        {{3, 4}, PlotScene{4, 1}, "investigation", {{"org.hackerelite.base:plot.arc-investigation.headline",
-         "org.hackerelite.base:plot.arc-investigation.named-details", {{"person", name}}}}, 2, 12});
+        {{3, 4}, PlotScene{4, 1}, "investigation", {{"hacker-elite:plot.arc-investigation.headline",
+         "hacker-elite:plot.arc-investigation.named-details", {{"person", name}}}}, 2, 12});
 }
 
 void verifyLaunchWarningOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                               SessionState checkpoint, std::uint32_t deadline) {
     verifyBulletinOrdinaryNotifications(content, reader, std::move(checkpoint), deadline,
-        {{5, 1}, PlotScene{5, 2}, "launch-warning", {{"org.hackerelite.base:plot.revelation-launch.warning-headline",
-         "org.hackerelite.base:plot.revelation-launch.warning-details", {}}}, 0, 6, true});
+        {{5, 1}, PlotScene{5, 2}, "launch-warning", {{"hacker-elite:plot.revelation-launch.warning-headline",
+         "hacker-elite:plot.revelation-launch.warning-details", {}}}, 0, 6, true});
 }
 
 void verifyOutbreakReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                                const SessionState &checkpoint) {
     const auto deadline = campaignEvent(checkpoint, {5, 4}).date;
     verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
-        {{5, 4}, PlotScene{6, 1}, "outbreak-report", {{"org.hackerelite.base:plot.revelation-launch.outbreak-headline",
-         "org.hackerelite.base:plot.revelation-launch.outbreak-details", {}}}, 2, 12});
+        {{5, 4}, PlotScene{6, 1}, "outbreak-report", {{"hacker-elite:plot.revelation-launch.outbreak-headline",
+         "hacker-elite:plot.revelation-launch.outbreak-details", {}}}, 2, 12});
 }
 
 void verifyActSixReportOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                              const SessionState &checkpoint, PlotScene scene) {
     const std::array<BulletinExpectation, 3> reports{{
         {{6, 1}, PlotScene{6, 2}, "investigation-statement",
-         {{"org.hackerelite.base:plot.revelation-investigation.statement-headline",
-         "org.hackerelite.base:plot.revelation-investigation.statement-details", {}}}, 7, 12},
+         {{"hacker-elite:plot.revelation-investigation.statement-headline",
+         "hacker-elite:plot.revelation-investigation.statement-details", {}}}, 7, 12},
         {{6, 2}, PlotScene{6, 3}, "investigation-verdict",
-         {{"org.hackerelite.base:plot.revelation-investigation.verdict-headline",
-         "org.hackerelite.base:plot.revelation-investigation.verdict-details", {}}}, 4, 12},
+         {{"hacker-elite:plot.revelation-investigation.verdict-headline",
+         "hacker-elite:plot.revelation-investigation.verdict-details", {}}}, 4, 12},
         {{6, 3}, std::nullopt, "investigation-retrospective",
-         {{"org.hackerelite.base:plot.revelation-investigation.retrospective-headline",
-         "org.hackerelite.base:plot.revelation-investigation.retrospective-details", {}}}, 0, 0},
+         {{"hacker-elite:plot.revelation-investigation.retrospective-headline",
+         "hacker-elite:plot.revelation-investigation.retrospective-details", {}}}, 0, 0},
     }};
     const auto report = std::ranges::find(reports, scene, &BulletinExpectation::scene);
     require(report != reports.end(), "Unknown Act 6 investigation report");
@@ -4880,7 +4880,7 @@ void verifyAct1InquiryReportsOrdinaryNotifications(const ContentSet &content, co
     const auto alias = runnerUp->agent->handle;
     verifyBulletinOrdinaryNotifications(content, reader, std::move(doubts), checkpoint.date,
         {{1, 3}, PlotScene{1, 4}, "inquiry-doubts",
-         {{"org.hackerelite.base:plot.inquiry.doubts-headline", "org.hackerelite.base:plot.inquiry.doubts-details",
+         {{"hacker-elite:plot.inquiry.doubts-headline", "hacker-elite:plot.inquiry.doubts-details",
            {{"alias", alias}}}}, 2, 12}, verifyMailAndRoles);
 
     for (const bool cancelled : {false, true}) {
@@ -4889,8 +4889,8 @@ void verifyAct1InquiryReportsOrdinaryNotifications(const ContentSet &content, co
             warning.campaignState.set(baseCampaignOwner, "inquiry-warning-cancelled", 1);
         std::vector<BulletinText> bulletins;
         if (!cancelled)
-            bulletins.push_back({"org.hackerelite.base:plot.inquiry.warning-headline",
-                                 "org.hackerelite.base:plot.inquiry.warning-details", {}});
+            bulletins.push_back({"hacker-elite:plot.inquiry.warning-headline",
+                                 "hacker-elite:plot.inquiry.warning-details", {}});
         verifyBulletinOrdinaryNotifications(content, reader, std::move(warning), checkpoint.date,
             {{1, 8}, PlotScene{2, 1}, cancelled ? "inquiry-warning-cancelled" : "inquiry-warning-report",
              std::move(bulletins), 3, 12}, verifyMailAndRoles);
@@ -4910,7 +4910,7 @@ void verifyAct4ResultOrdinaryNotifications(const ContentSet &content, const Reso
     };
     for (const auto &result : results) {
         const auto scope = "act4-result-" + std::string(result.name);
-        const auto prefix = "org.hackerelite.base:plot." + std::string(result.name);
+        const auto prefix = "hacker-elite:plot." + std::string(result.name);
         const auto headline = prefix + ".news-headline";
         const auto details = prefix + ".news-details";
         auto branch = checkpoint;
@@ -4931,10 +4931,10 @@ void verifyVersionReportOrdinaryNotifications(const ContentSet &content, const R
     checkpoint.setCampaignProgramVersion("revelation", 1.0f);
     verifyBulletinOrdinaryNotifications(content, reader, std::move(checkpoint), deadline,
         {{3, 2}, PlotScene{3, 3}, "version-report",
-         {{"org.hackerelite.base:plot.version-report.service-headline",
-           "org.hackerelite.base:plot.version-report.service-details", {}},
-          {"org.hackerelite.base:plot.version-report.research-headline",
-           "org.hackerelite.base:plot.version-report.research-details", {}}},
+         {{"hacker-elite:plot.version-report.service-headline",
+           "hacker-elite:plot.version-report.service-details", {}},
+          {"hacker-elite:plot.version-report.research-headline",
+           "hacker-elite:plot.version-report.research-details", {}}},
          2, 12, false, SessionState::legacyCampaignVersionReport()});
 }
 
@@ -4954,10 +4954,10 @@ void verifyArcInvestigation(GameSession &game, const ContentSet &content, const 
         const auto *headline = std::get_if<SessionText>(&story.headline);
         const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
         if (story.type != 0 || story.date != before.date || !headline || !details ||
-            headline->key != "org.hackerelite.base:plot.arc-investigation.headline") return false;
-        return !savedName.empty() ? details->key == "org.hackerelite.base:plot.arc-investigation.named-details" &&
+            headline->key != "hacker-elite:plot.arc-investigation.headline") return false;
+        return !savedName.empty() ? details->key == "hacker-elite:plot.arc-investigation.named-details" &&
             details->arguments == MessageArguments{{"person", std::string(savedName)}} :
-            details->key == "org.hackerelite.base:plot.arc-investigation.generic-details" && details->arguments.empty();
+            details->key == "hacker-elite:plot.arc-investigation.generic-details" && details->arguments.empty();
     };
     SessionRandom random(before.randomSeed);
     const auto nextDate = before.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
@@ -5013,10 +5013,10 @@ void verifyArunmorFindings(GameSession &game, const ContentSet &content, const S
         const auto *headline = std::get_if<SessionText>(&story.headline);
         const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
         return story.type == 0 && story.date == before.date && headline && details &&
-            headline->key == "org.hackerelite.base:plot.arunmor-findings.headline" && details->key == detailsKey;
+            headline->key == "hacker-elite:plot.arunmor-findings.headline" && details->key == detailsKey;
     };
-    const auto aligned = "org.hackerelite.base:plot.arunmor-findings.aligned-details";
-    const auto open = "org.hackerelite.base:plot.arunmor-findings.open-details";
+    const auto aligned = "hacker-elite:plot.arunmor-findings.aligned-details";
+    const auto open = "hacker-elite:plot.arunmor-findings.open-details";
     SessionRandom random(before.randomSeed);
     const auto nextDate = before.date + 2 * 86400 + 3600 * scaledCampaignDraw(random, 12);
     for (const auto faction : {0, -1, 1}) {
@@ -5121,11 +5121,11 @@ void verifyPairedAct3Reports(const ContentSet &content, const Resources::Reader 
     require(initial.size() == 2 && initial.front().date == initial.back().date &&
                 initial.front().sequence < initial.back().sequence,
             "The staged findings deadlines did not survive reopening in insertion order");
-    dispatch(findings, investigation, "org.hackerelite.base:plot.arunmor-findings.headline",
-             "org.hackerelite.base:plot.arunmor-findings.aligned-details", {});
+    dispatch(findings, investigation, "hacker-elite:plot.arunmor-findings.headline",
+             "hacker-elite:plot.arunmor-findings.aligned-details", {});
     reopen();
-    dispatch(investigation, tracer, "org.hackerelite.base:plot.arc-investigation.headline",
-             "org.hackerelite.base:plot.arc-investigation.named-details", {{"person", lead}});
+    dispatch(investigation, tracer, "hacker-elite:plot.arc-investigation.headline",
+             "hacker-elite:plot.arc-investigation.named-details", {{"person", lead}});
     reopen();
     require(events(tracer).size() == 2, "Reopening lost an Act 4 successor from the federal reports");
 }
@@ -5151,10 +5151,10 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
             return story.type == 0 && story.date == candidate.date && headline && headline->key == key;
         };
         const auto published = std::ranges::find_if(news, [&](const auto &story) {
-            return bulletin(story, "org.hackerelite.base:plot.version-report.service-headline");
+            return bulletin(story, "hacker-elite:plot.version-report.service-headline");
         });
         require(candidate.plotPhase == PlotScene{3, 2} && published != news.end() && std::next(published) != news.end() &&
-                    bulletin(*std::next(published), "org.hackerelite.base:plot.version-report.research-headline") &&
+                    bulletin(*std::next(published), "hacker-elite:plot.version-report.research-headline") &&
                     candidate.campaignProgramVersion("faith") == before.campaignProgramVersion("faith") &&
                     candidate.campaignProgramVersion("revelation") == before.campaignProgramVersion("revelation"),
                 "The version report did not publish both stories in order with the existing versions");
@@ -5177,7 +5177,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
             require(!candidate.hasCampaignVersionReport() && candidate.randomSeed == before.randomSeed &&
                         schedule.nextSequence == sequence && schedule.pendingPlots.empty() &&
                         candidate.messages.size() == before.messages.size() + 1 &&
-                        candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                        candidate.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable",
                     "An absent Uplink service did not preserve the stories and stop before unlocking or drawing");
         } else {
             SessionRandom random(before.randomSeed);
@@ -5262,7 +5262,7 @@ void verifyVersionReport(GameSession &game, const ContentSet &content, const Ses
     require(failed.worldSchedule == remaining, "A missing service changed the pending deadlines");
     require(failed.news->size() == beforeFailure.news->size() + 2, "The missing-service tick lost a story");
     require(failed.messages.size() == beforeFailure.messages.size() + 1 &&
-                failed.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                failed.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable",
             "The missing-service tick did not send one compatibility notice");
     missingGame.save(branch, content);
     const auto afterFailure = prepareSession(branch, content, missing.profile, {}, {}, nullptr, reader);
@@ -5280,9 +5280,9 @@ SessionMission stageAct3ExpiringAssignment(SessionState &world) {
     expiring.id = static_cast<std::uint32_t>(world.missionBoard->nextMissionId++);
     expiring.specialMission = 5;
     expiring.contact = "internal@ARC.net";
-    expiring.employer = {std::string(plotSceneTarget), "org.hackerelite.base:plot.inquiry.arc-sender", {}};
-    expiring.description = {std::string(plotSceneTarget), "org.hackerelite.base:plot.directory.assignment", {}};
-    expiring.details = {std::string(plotSceneTarget), "org.hackerelite.base:plot.directory.briefing",
+    expiring.employer = {std::string(plotSceneTarget), "hacker-elite:plot.inquiry.arc-sender", {}};
+    expiring.description = {std::string(plotSceneTarget), "hacker-elite:plot.directory.assignment", {}};
+    expiring.details = {std::string(plotSceneTarget), "hacker-elite:plot.directory.briefing",
         {{"address", "127.0.0.1"}, {"contact", expiring.contact}}};
     world.missions.push_back(expiring);
     return expiring;
@@ -5298,10 +5298,10 @@ void verifyAct3IncidentOrdinaryNotifications(const ContentSet &content, const Re
         const auto objective = stageAct3ExpiringAssignment(branch);
         const bool aligned = faction == 1;
         const BulletinText bulletin{
-            aligned ? "org.hackerelite.base:plot.arunmor-incident.response-headline" :
-                      "org.hackerelite.base:plot.arunmor-incident.headline",
-            aligned ? "org.hackerelite.base:plot.arunmor-incident.response-details" :
-                      "org.hackerelite.base:plot.arunmor-incident.details", {}};
+            aligned ? "hacker-elite:plot.arunmor-incident.response-headline" :
+                      "hacker-elite:plot.arunmor-incident.headline",
+            aligned ? "hacker-elite:plot.arunmor-incident.response-details" :
+                      "hacker-elite:plot.arunmor-incident.details", {}};
         const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
             auto assignments = ordinary.missions;
             require(std::erase(assignments, objective) == 1 && published.missions == assignments &&
@@ -5311,7 +5311,7 @@ void verifyAct3IncidentOrdinaryNotifications(const ContentSet &content, const Re
                         published.mail->neuromancerScore == ordinary.mail->neuromancerScore,
                     "The tied incident lost an unrelated assignment, progress, grants or rewards");
             const auto warning = [](const SessionMessage &message) {
-                return message.subject.key == "org.hackerelite.base:plot.arunmor-incident.warning-subject";
+                return message.subject.key == "hacker-elite:plot.arunmor-incident.warning-subject";
             };
             require(std::ranges::count_if(published.messages, warning) == (aligned ? 1 : 0) &&
                         std::ranges::none_of(ordinary.messages, warning),
@@ -5320,8 +5320,8 @@ void verifyAct3IncidentOrdinaryNotifications(const ContentSet &content, const Re
             if (aligned) {
                 const auto notice = std::ranges::find_if(messages, warning);
                 require(notice->date == deadline + 1 && notice->sender == "internal@ARC.net" && notice->to == "PLAYER" &&
-                            notice->from.key == "org.hackerelite.base:plot.inquiry.arc-sender" &&
-                            notice->body.key == "org.hackerelite.base:plot.arunmor-incident.warning-body" &&
+                            notice->from.key == "hacker-elite:plot.inquiry.arc-sender" &&
+                            notice->body.key == "hacker-elite:plot.arunmor-incident.warning-body" &&
                             notice->from.arguments.empty() && notice->subject.arguments.empty() &&
                             notice->body.arguments.empty() && notice->links.empty() && notice->codes.empty() && !notice->attachment,
                         "The tied incident lost ARC's dated warning or attached unexpected grants");
@@ -5361,14 +5361,14 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
                     candidate.messages.size() == world.messages.size() + (arunmor ? 1 : 0),
                 "Act 3 changed rewards or failed to publish expiry, bulletin and conditional mail");
         const auto &story = candidate.news->front();
-        const std::string_view expected = arunmor ? "org.hackerelite.base:plot.arunmor-incident.response-headline" :
-            "org.hackerelite.base:plot.arunmor-incident.headline";
+        const std::string_view expected = arunmor ? "hacker-elite:plot.arunmor-incident.response-headline" :
+            "hacker-elite:plot.arunmor-incident.headline";
         require(story.type == 0 && story.date == candidate.date && std::get<SessionText>(story.headline).key == expected,
                 "Act 3 published the wrong faction bulletin");
         if (arunmor) {
             const auto &message = candidate.messages.back();
             require(message.sender == "internal@ARC.net" &&
-                        message.subject.key == "org.hackerelite.base:plot.arunmor-incident.warning-subject",
+                        message.subject.key == "hacker-elite:plot.arunmor-incident.warning-subject",
                     "The Arunmor-aligned Player did not receive ARC's warning");
         }
     };
@@ -5399,9 +5399,9 @@ void verifyAct3Opening(GameSession &game, const ContentSet &content, const Sessi
     require(std::ranges::any_of(*world.news, [&](const auto &story) {
                 const auto *headline = std::get_if<SessionText>(&story.headline);
                 return story.type == 0 && story.date == world.date && headline &&
-                    headline->key == "org.hackerelite.base:plot.arunmor-incident.headline";
+                    headline->key == "hacker-elite:plot.arunmor-incident.headline";
             }) && std::ranges::none_of(world.messages, [](const auto &message) {
-                    return message.subject.key == "org.hackerelite.base:plot.arunmor-incident.warning-subject";
+                    return message.subject.key == "hacker-elite:plot.arunmor-incident.warning-subject";
                 }), "The reopened first scene of Act 3 did not publish the unaligned bulletin");
     require(world.worldSchedule->pendingPlots.empty() && next.date > world.date,
             "The reopened first scene of Act 3 did not leave exactly one runnable successor");
@@ -5455,7 +5455,7 @@ void verifyAct2LaunchOrdinaryNotifications(const ContentSet &content, const Reso
     };
     verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
         {{2, 2}, PlotScene{3, 1}, "act2-arunmor-launch",
-         {{"org.hackerelite.base:plot.launch.headline.company.first", "org.hackerelite.base:plot.launch.details.partial",
+         {{"hacker-elite:plot.launch.headline.company.first", "hacker-elite:plot.launch.details.partial",
            {{"company", "Arunmor"}, {"computer", std::string(targetName)}}, 6, target, MessageArguments{{"company", "Arunmor"}}}},
          0, 12}, checkEffects);
 }
@@ -5503,9 +5503,9 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
         const auto &headline = std::get<SessionText>(story.headline);
         const auto expected = ordinal == "later" ? MessageArguments{} : MessageArguments{{"company", "Arunmor"}};
         require(story.date == candidate.date && story.type == 6 && story.data1 == target && story.data2.empty() && story.details &&
-                    headline.key == std::string("org.hackerelite.base:plot.launch.headline.") + std::string(ordinal) &&
+                    headline.key == std::string("hacker-elite:plot.launch.headline.") + std::string(ordinal) &&
                     headline.arguments == expected &&
-                    std::get<SessionText>(*story.details).key == "org.hackerelite.base:plot.launch.details.partial" &&
+                    std::get<SessionText>(*story.details).key == "hacker-elite:plot.launch.details.partial" &&
                     std::get<SessionText>(*story.details).arguments ==
                         MessageArguments{{"company", "Arunmor"}, {"computer", "Arunmor Internal Services Machine"}},
                 "The Arunmor report lost its exposure, target or attempt ordinal");
@@ -5570,7 +5570,7 @@ void verifyAct2Launch(GameSession &game, const ContentSet &content, const Sessio
                 missing.campaignProgramVersion("faith") == world.campaignProgramVersion("faith") && missing.news == world.news &&
                 missing.messages.size() == world.messages.size() + 1 &&
                 missing.messages.back().sender == "Problems@UplinkCorporation.net" &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                 missingQueue.pendingPlots.empty() && missingQueue.nextSequence == sequence,
             "A missing Arunmor target did not retain just the attempt and compatibility notice");
     missing.worldSchedule = std::move(missingQueue);
@@ -5605,7 +5605,7 @@ void verifyArunmorAcceptance(GameSession &game, const ContentSet &content, const
     const auto launch = campaignEvent(world, {2, 2});
     const std::string mailbox = "internal@Arunmor.net";
     const auto acknowledgement = [&](const SessionMessage &message) {
-        return message.sender == mailbox && message.subject.key == "org.hackerelite.base:plot.maiden-flight.arunmor-accepted";
+        return message.sender == mailbox && message.subject.key == "hacker-elite:plot.maiden-flight.arunmor-accepted";
     };
     const SessionDraft reply{mailbox, "Counteroffer reply", "Here is the program.", program};
     auto wrongType = program;
@@ -5688,7 +5688,7 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
         game.commitSecurity(update);
     };
 
-    constexpr auto producer = "org.hackerelite.base:world.plot-scene";
+    constexpr auto producer = "hacker-elite:world.plot-scene";
     struct Dispatch {
         PlotScene scene;
         std::string_view article;
@@ -5741,7 +5741,7 @@ void verifyPairedUnalignedAftermath(const ContentSet &content, const Resources::
                 "Unaligned campaign work lost a bulletin or added one at launch");
         if (!article.empty()) {
             const auto &story = state.news->front();
-            const auto key = "org.hackerelite.base:" + std::string(article);
+            const auto key = "hacker-elite:" + std::string(article);
             require(story.type == 0 && story.date == state.date &&
                         story.headline == SessionNewsText{SessionText{producer, key + "-headline", {}}} &&
                         story.details == SessionNewsText{SessionText{producer, key + "-details", {}}},
@@ -6007,13 +6007,13 @@ void verifyArunmorSubmission(GameSession &game, const ContentSet &content, const
         auto delivery = game.prepareWorldUpdate();
         require(active.sameWorld(before), "Arunmor's reply was published before the mail commit");
         game.commitSecurity(delivery);
-        const auto body = purchase ? "org.hackerelite.base:plot.revelation-submission.purchased"
-                                   : "org.hackerelite.base:plot.revelation-submission.already-known";
+        const auto body = purchase ? "hacker-elite:plot.revelation-submission.purchased"
+                                   : "hacker-elite:plot.revelation-submission.already-known";
         require(active.messages.size() > before.messages.size(), "Arunmor's submission reply was missing");
         const auto replies = std::span(active.messages).subspan(before.messages.size());
         require(std::ranges::count_if(replies, [&](const auto &message) {
                     return message.sender == "Arunmor" &&
-                        message.subject.key == "org.hackerelite.base:plot.revelation-submission.subject" &&
+                        message.subject.key == "hacker-elite:plot.revelation-submission.subject" &&
                         message.body.key == body;
                 }) == 1 &&
                     std::ranges::none_of(active.mail->pending, [&](const auto &item) { return item.id == submission.id; }),
@@ -6073,7 +6073,7 @@ void verifyCounterofferAfterArc(const ContentSet &content, const Resources::Read
                 invited.account == checkpoint.account && invited.progress == checkpoint.progress &&
                 invited.campaignProgramVersion("faith") == checkpoint.campaignProgramVersion("faith") &&
                 !pending(early) && pending(later) && campaignEvent(invited, {3, 1}) == arc &&
-                std::ranges::count(invited.messages, "org.hackerelite.base:plot.maiden-flight.counteroffer-subject",
+                std::ranges::count(invited.messages, "hacker-elite:plot.maiden-flight.counteroffer-subject",
                     [](const SessionMessage &message) -> const std::string & { return message.subject.key; }) == 1,
             "The mail sweep did not consume only the first reply before the counteroffer opened");
     game.save(storage, content);
@@ -6172,8 +6172,8 @@ void verifyCompetingAct2Replies(const ContentSet &content, const Resources::Read
         const auto score = static_cast<std::int32_t>(assignment->difficulty);
         const auto winner = arcFirst ? 5u : 0u;
         const auto loser = arcFirst ? 0u : 5u;
-        constexpr auto arcNotice = "org.hackerelite.base:plot.maiden-flight.arc-accepted";
-        constexpr auto arunmorNotice = "org.hackerelite.base:plot.maiden-flight.arunmor-accepted";
+        constexpr auto arcNotice = "hacker-elite:plot.maiden-flight.arc-accepted";
+        constexpr auto arunmorNotice = "hacker-elite:plot.maiden-flight.arunmor-accepted";
         require(world.messages.size() > before.messages.size(), "The winning reply did not publish a notice");
         const auto notices = std::span(world.messages).subspan(before.messages.size());
         const auto subjectKey = [](const SessionMessage &message) -> const std::string & { return message.subject.key; };
@@ -6215,7 +6215,7 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
     const auto counteroffer = campaignEvent(world, {2, 3});
     const auto ack = [](const SessionMessage &message) {
-        return message.sender == "internal@ARC.net" && message.subject.key == "org.hackerelite.base:plot.maiden-flight.arc-accepted";
+        return message.sender == "internal@ARC.net" && message.subject.key == "hacker-elite:plot.maiden-flight.arc-accepted";
     };
     SessionMail mail(content);
     const auto deliver = [&](const SessionState &input) {
@@ -6239,7 +6239,7 @@ void verifyArcSettlement(const ContentSet &content, const Resources::Reader &rea
     require(unavailable.plotPhase == missing.plotPhase && unavailable.missions == missing.missions &&
                 unavailable.account == missing.account && unavailable.worldSchedule == missing.worldSchedule &&
                 unavailable.messages.size() == missing.messages.size() + 1 &&
-                unavailable.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                unavailable.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable",
             "ARC did not report a missing target before settlement");
 
     const auto storage = saveCampaignBranch(content, world, "maiden-flight-arc");
@@ -6387,7 +6387,7 @@ void verifyRepeatedMaidenFlight(const ContentSet &content, SessionState world, c
                 both.front() == firstAssignments.front() && both.back() == before.missionBoard->nextMissionId &&
                 world.account.balance == before.account.balance + 10000 &&
                 world.messages.size() == before.messages.size() + 1 &&
-                world.messages.back().subject.key == "org.hackerelite.base:plot.maiden-flight.welcome-subject" &&
+                world.messages.back().subject.key == "hacker-elite:plot.maiden-flight.welcome-subject" &&
                 world.messages.back().attachment == FileData{"Revelation", 2, 3, 0, 0, 1.0f, 10} &&
                 counteroffer.date == world.date + 120 &&
                 std::ranges::find(world.worldSchedule->events, firstLaunch) != world.worldSchedule->events.end(),
@@ -6519,10 +6519,10 @@ void verifyUnalignedCampaign(const ContentSet &content, const Resources::Reader 
     verifyOutbreakReportOrdinaryNotifications(content, reader, *game.state());
 
     constexpr std::array reports{
-        std::pair{PlotScene{5, 4}, "org.hackerelite.base:plot.revelation-launch.outbreak-headline"},
-        std::pair{PlotScene{6, 1}, "org.hackerelite.base:plot.revelation-investigation.statement-headline"},
-        std::pair{PlotScene{6, 2}, "org.hackerelite.base:plot.revelation-investigation.verdict-headline"},
-        std::pair{PlotScene{6, 3}, "org.hackerelite.base:plot.revelation-investigation.retrospective-headline"},
+        std::pair{PlotScene{5, 4}, "hacker-elite:plot.revelation-launch.outbreak-headline"},
+        std::pair{PlotScene{6, 1}, "hacker-elite:plot.revelation-investigation.statement-headline"},
+        std::pair{PlotScene{6, 2}, "hacker-elite:plot.revelation-investigation.verdict-headline"},
+        std::pair{PlotScene{6, 3}, "hacker-elite:plot.revelation-investigation.retrospective-headline"},
     };
     for (const auto &[scene, headline] : reports) {
         if (scene.act == 6) verifyActSixReportOrdinaryNotifications(content, reader, *game.state(), scene);
@@ -6710,7 +6710,7 @@ void finishEarnedGrandTour(GameSession &game, const ContentSet &content, const R
     require(ending.sameWorld(before), "The earned GrandTour victory published before the checked save");
     (void)game.completeTerminal(terminal, storage, content);
     require(ending.plotPhase == PlotScene{5, 7} && ending.obituary && ending.speed == 0 &&
-                ending.obituary->reason.key == "org.hackerelite.base:plot.revelation-victory.ending" &&
+                ending.obituary->reason.key == "hacker-elite:plot.revelation-victory.ending" &&
                 ending.plotVictory && ending.plotVictory->code == "ARCAJBIMOHBBKAECBAM" &&
                 ending.progress->completedObjectives.contains(5) && ending.progress->completedObjectives.contains(9) &&
                 ending.account.balance == balance + mission.payment &&
@@ -6839,7 +6839,7 @@ bool hasShinyHammerBulletin(const SessionState &state) {
     if (!state.news || state.news->empty()) return false;
     const auto &story = state.news->front();
     const auto *headline = std::get_if<SessionText>(&story.headline);
-    return story.type == 0 && headline && headline->key == "org.hackerelite.base:plot.shiny-hammer.news-headline";
+    return story.type == 0 && headline && headline->key == "hacker-elite:plot.shiny-hammer.news-headline";
 }
 
 void verifyGrandTourResume(const fs::path &root, const ContentSet &content, const Resources::Reader &reader) {
@@ -6910,7 +6910,7 @@ void verifyEarnedShinyHammer(GameSession &game, const ContentSet &content, const
                 campaignEvent(paid, {5, 1}) == warning &&
                 std::ranges::any_of(paid.messages, [&](const auto &message) {
                     return message.id >= before.mail->nextMessageId &&
-                           message.body.key == "org.hackerelite.base:plot.shiny-hammer.deletion-details";
+                           message.body.key == "hacker-elite:plot.shiny-hammer.deletion-details";
                 }),
             "The earned ShinyHammer claim did not pay for the Console erase");
     const auto bulletin = campaignEvent(paid, {4, 12});
@@ -6995,7 +6995,7 @@ void verifyEarnedJury(GameSession &game, const ContentSet &content, const Resour
     const auto &reported = *game.state();
     const auto *headline = std::get_if<SessionText>(&reported.news->front().headline);
     require(reported.plotPhase == PlotScene{4, 11} && headline &&
-                headline->key == "org.hackerelite.base:plot.jury.news-headline" &&
+                headline->key == "hacker-elite:plot.jury.news-headline" &&
                 campaignEvent(reported, {4, 3}) == infiltration,
             "The saved Jury bulletin did not run or retain Infiltration");
     reopen();
@@ -7047,7 +7047,7 @@ void verifyEarnedDarwin(const ContentSet &content, const Resources::Reader &read
     const auto &settled = *game.state();
     const auto receipt = std::ranges::find_if(settled.messages, [&](const auto &message) {
         return message.id >= before.mail->nextMessageId && message.sender == mission.contact &&
-               message.subject.key == "org.hackerelite.base:plot.darwin.confirmed" &&
+               message.subject.key == "hacker-elite:plot.darwin.confirmed" &&
                message.body.arguments == MessageArguments{{"player", settled.profile.registration.name}, {"units", std::int64_t(50)}};
     });
     require(settled.account.balance == before.account.balance + 15000 && settled.progress->completedObjectives.contains(6) &&
@@ -7070,7 +7070,7 @@ void verifyEarnedDarwin(const ContentSet &content, const Resources::Reader &read
     const auto *headline = std::get_if<SessionText>(&reported.news->front().headline);
     require(reported.plotPhase == PlotScene{4, 10} && reported.news->front().type == 0 &&
                 reported.news->front().date == reported.date && headline &&
-                headline->key == "org.hackerelite.base:plot.darwin.news-headline" && campaignEvent(reported, {4, 2}) == leader,
+                headline->key == "hacker-elite:plot.darwin.news-headline" && campaignEvent(reported, {4, 2}) == leader,
             "Darwin did not publish its saved bulletin or retain the Leader deadline");
     reopen();
     verifyEarnedJury(game, content, reader);
@@ -7129,7 +7129,7 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
     require(raided.plotRecoveryGate == true && raided.campaignState.get(baseCampaignOwner, "skip-outbreak-tick") == 1 &&
                 raided.plotInfections && !raided.plotInfections->empty() && !raided.plotVictory &&
                 std::ranges::any_of(raided.messages, [](const auto &message) {
-                    return message.subject.key == "org.hackerelite.base:plot.revelation-deadline.raid";
+                    return message.subject.key == "hacker-elite:plot.revelation-deadline.raid";
                 }),
             "The earned raid did not preserve the outbreak and arm recovery");
     const auto assignment = std::ranges::find(raided.missions, std::optional{4u}, &SessionMission::specialMission);
@@ -7235,10 +7235,10 @@ void continueEarnedArunmorRecovery(GameSession &game, const ContentSet &content,
     for (const auto scene : {PlotScene{5, 3}, PlotScene{6, 1}, PlotScene{6, 2}, PlotScene{6, 3}})
         dispatch(scene);
     const auto &aftermath = *game.state();
-    for (const auto headline : {"org.hackerelite.base:plot.revelation-launch.contained-headline",
-                               "org.hackerelite.base:plot.revelation-investigation.statement-headline",
-                               "org.hackerelite.base:plot.revelation-investigation.verdict-headline",
-                               "org.hackerelite.base:plot.revelation-investigation.retrospective-headline"}) {
+    for (const auto headline : {"hacker-elite:plot.revelation-launch.contained-headline",
+                               "hacker-elite:plot.revelation-investigation.statement-headline",
+                               "hacker-elite:plot.revelation-investigation.verdict-headline",
+                               "hacker-elite:plot.revelation-investigation.retrospective-headline"}) {
         require(std::ranges::any_of(*aftermath.news, [headline](const auto &story) {
                     const auto *title = std::get_if<SessionText>(&story.headline);
                     return story.type == 0 && title && title->key == headline;
@@ -7434,18 +7434,18 @@ void verifyCounterofferOrdinaryNotifications(const ContentSet &content, const Re
     const auto launch = campaignEvent(checkpoint, {2, 2});
     require(launch.date > counteroffer.date + 1, "The counteroffer needs a separate launch deadline");
     const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool sceneFirst) {
-        constexpr std::string_view subject = "org.hackerelite.base:plot.maiden-flight.counteroffer-subject";
+        constexpr std::string_view subject = "hacker-elite:plot.maiden-flight.counteroffer-subject";
         const auto isCounteroffer = [&](const SessionMessage &message) { return message.subject.key == subject; };
         auto actual = published;
         auto notice = std::ranges::find_if(actual.messages, isCounteroffer);
         const auto fee = std::ranges::find_if(actual.messages, [&](const SessionMessage &message) {
             return message.id >= checkpoint.mail->nextMessageId &&
-                   message.subject.key == "org.hackerelite.base:membership-fee.subject";
+                   message.subject.key == "hacker-elite:membership-fee.subject";
         });
         require(notice != actual.messages.end() && std::ranges::count_if(actual.messages, isCounteroffer) == 1 &&
                     fee != actual.messages.end() && (notice->id < fee->id) == sceneFirst &&
                     notice->date == published.date && notice->sender == "internal@Arunmor.net" && notice->to == "PLAYER" &&
-                    notice->body.key == "org.hackerelite.base:plot.maiden-flight.counteroffer-body" &&
+                    notice->body.key == "hacker-elite:plot.maiden-flight.counteroffer-body" &&
                     notice->body.arguments == MessageArguments{{"player", checkpoint.profile.registration.name}} &&
                     notice->links.empty() && notice->codes.empty() && !notice->attachment,
                 "The Arunmor counteroffer disappeared or lost its order relative to the membership notice");
@@ -7469,8 +7469,8 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
     const auto arunmorLaunch = campaignEvent(world, {2, 2});
     const SessionDraft reply{"internal@ARC.net", "Inquiry reply", "I received your message.", {}};
     const FileData program{"Revelation", 2, 3, 0, 0, 1.0f, 10};
-    const auto welcomeKey = "org.hackerelite.base:plot.maiden-flight.welcome-subject";
-    const auto counterofferKey = "org.hackerelite.base:plot.maiden-flight.counteroffer-subject";
+    const auto welcomeKey = "hacker-elite:plot.maiden-flight.welcome-subject";
+    const auto counterofferKey = "hacker-elite:plot.maiden-flight.counteroffer-subject";
     const auto isSubject = [](const SessionMessage &message, std::string_view key) { return message.subject.key == key; };
 
     auto missing = world;
@@ -7483,8 +7483,8 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
         const auto index = world.messages.size();
         return state.messages.size() >= index + 3 && isSubject(state.messages[index], welcomeKey) &&
                state.messages[index].attachment == program &&
-               isSubject(state.messages[index + 1], "org.hackerelite.base:plot.inquiry.unavailable") &&
-               isSubject(state.messages[index + 2], "org.hackerelite.base:plot.inquiry.unavailable");
+               isSubject(state.messages[index + 1], "hacker-elite:plot.inquiry.unavailable") &&
+               isSubject(state.messages[index + 2], "hacker-elite:plot.inquiry.unavailable");
     };
     require(!result.handled && !result.retain && direct.plotPhase == world.plotPhase &&
                 direct.account.balance == world.account.balance + 10000 && direct.missions == world.missions &&
@@ -7492,15 +7492,15 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
                 welcomeAndNotices(direct),
             "Missing Arunmor service did not retain the welcome and credit without issuing Maiden Flight");
 
-    const std::string producer = "org.hackerelite.base:missions.generate";
+    const std::string producer = "hacker-elite:missions.generate";
     const std::string filename = "maiden-flight-fallback.dat";
     const auto ordinaryId = static_cast<std::uint32_t>(missing.missionBoard->nextMissionId++);
     constexpr std::int32_t ordinaryPayment = 125;
     require(missing.findHost(site->address)->files.has_value(), "The ordinary claim fixture has no known bank");
     missing.missions.push_back(SessionMission{.id = ordinaryId, .type = 2, .difficulty = 2, .payment = ordinaryPayment,
-        .employer = {producer, "org.hackerelite.base:world.company.name", {{"company", "ARC"}}},
-        .description = {producer, "org.hackerelite.base:missions.deletion.description.key-files", {}},
-        .details = {producer, "org.hackerelite.base:missions.deletion.details", {{"employer", "ARC"}, {"location", site->name},
+        .employer = {producer, "hacker-elite:world.company.name", {{"company", "ARC"}}},
+        .description = {producer, "hacker-elite:missions.deletion.description.key-files", {}},
+        .details = {producer, "hacker-elite:missions.deletion.details", {{"employer", "ARC"}, {"location", site->name},
             {"address", site->address}, {"target_file", filename}, {"storage", std::int64_t(1)}, {"contact", reply.to}}},
         .contact = reply.to, .target = site->address, .data = filename, .displayFile = filename, .links = {site->address}});
     auto claim = reply;
@@ -7516,7 +7516,7 @@ void verifyMaidenFlight(GameSession &game, const ContentSet &content, const Reso
                 welcomeAndNotices(fallback.state) && std::ranges::none_of(fallback.state.mail->pending,
                     [&](const auto &item) { return item.id == claimId; }) &&
                 std::ranges::any_of(fallback.state.messages | std::views::drop(world.messages.size() + 3),
-                    [&](const auto &message) { return isSubject(message, "org.hackerelite.base:mail.completed.subject"); }),
+                    [&](const auto &message) { return isSubject(message, "hacker-elite:mail.completed.subject"); }),
             "ARC compatibility notices did not precede and preserve ordinary claim settlement");
 
     auto queued = game.prepareMailSend(reply, "en");
@@ -7651,8 +7651,8 @@ void verifyInquiryVisit(const ContentSet &content, const Resources::Reader &read
     game.commitSecurity(update);
     require(world.plotPhase == PlotScene{2, 1} && world.messages.size() == messageCount + 1 &&
                 world.messages.back().sender == "internal@ARC.net" &&
-                world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-visit-subject" &&
-                world.messages.back().body.key == "org.hackerelite.base:plot.inquiry.arc-visit-body" &&
+                world.messages.back().subject.key == "hacker-elite:plot.inquiry.arc-visit-subject" &&
+                world.messages.back().body.key == "hacker-elite:plot.inquiry.arc-visit-body" &&
                 world.messages.back().body.arguments == MessageArguments{{"player", world.profile.registration.name}} &&
                 publicServiceKind(world, home) == PublicServiceKind::FixedNotice &&
                 campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
@@ -7670,7 +7670,7 @@ void checkClosedInquiryHome(const SessionState &candidate, const SessionState &b
     require(computer && host && previousComputer && previousHost && computer->name == previousComputer->name &&
                 computer->company == previousComputer->company && host->location == previousHost->location &&
                 computer->security == SecurityComputer{16, 0, 1, {}} && computer->siteNotice &&
-                computer->siteNotice->body.key == "org.hackerelite.base:plot.inquiry.closed-body" &&
+                computer->siteNotice->body.key == "hacker-elite:plot.inquiry.closed-body" &&
                 publicServiceKind(candidate, home) == PublicServiceKind::FixedNotice &&
                 !computer->layout && !computer->passwordChallenge && !computer->highSecurity &&
                 computer->records.entries().empty() && computer->logs && computer->logs->entries().empty() &&
@@ -7703,7 +7703,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         require(candidate.messages.size() == world.messages.size() + (branch.empty() ? 0 : 1),
                 "The inquiry transition published the wrong number of notices");
         if (branch.empty()) return;
-        const auto key = "org.hackerelite.base:plot.inquiry.arc-" + std::string(branch);
+        const auto key = "hacker-elite:plot.inquiry.arc-" + std::string(branch);
         const auto &message = candidate.messages.back();
         MessageArguments names{{"player", world.profile.registration.name}};
         if (branch == "cancelled") names.emplace("alias", alias);
@@ -7758,7 +7758,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
         if (branch == "cancelled" && binding == LeadBinding::MissingPerson) {
             require(candidate.campaignProgramVersion("revelation") == 1.0f && candidate.gateway.files == gatewayBank &&
                         candidate.messages.size() == world.messages.size() + 1 &&
-                        candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                        candidate.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                         candidate.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
                         schedule.pendingPlots.empty(),
                     "A missing named Agent did not stop the cancellation reply after home closure");
@@ -7778,7 +7778,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     const auto missingQueue = dispatch(missing);
     require(missing.campaignProgramVersion("revelation") == world.campaignProgramVersion("revelation") && missing.randomSeed == world.randomSeed &&
                 missing.messages.size() == world.messages.size() + 1 &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                 missingQueue.pendingPlots.empty(), "A missing home did not stop the Act 2 transition before drawing");
 
     const auto before = world;
@@ -7789,7 +7789,7 @@ void verifyAct2Transition(GameSession &game, const ContentSet &content, const Se
     require(&*world.findHost(home)->files == bank && world.gateway.files == before.gateway.files &&
                 world.campaignProgramVersion("revelation") == 1.0f &&
                 world.messages.size() == before.messages.size() + 1 &&
-                world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-manifest-subject" &&
+                world.messages.back().subject.key == "hacker-elite:plot.inquiry.arc-manifest-subject" &&
                 world.worldSchedule->pendingPlots.empty() && campaignEvent(world, {2, 2}).date >= world.date + 7 * 86400,
             "The live transition did not publish the closed home, ARC response and scene 2");
     game.save(storage, content);
@@ -7821,8 +7821,8 @@ void verifyInquiryBulletin(GameSession &game, const ContentSet &content, const S
             const auto *headline = std::get_if<SessionText>(&story.headline);
             const auto *details = story.details ? std::get_if<SessionText>(&*story.details) : nullptr;
             return story.type == 0 && story.date == candidate.date && headline && details &&
-                headline->key == "org.hackerelite.base:plot.inquiry.warning-headline" &&
-                details->key == "org.hackerelite.base:plot.inquiry.warning-details";
+                headline->key == "hacker-elite:plot.inquiry.warning-headline" &&
+                details->key == "hacker-elite:plot.inquiry.warning-details";
         });
         require(matches == 1, "The inquiry bulletin was missing, duplicated or changed");
     };
@@ -7906,12 +7906,12 @@ void verifyInquiryClosureOrdinaryNotifications(const ContentSet &content, const 
 
         auto messages = published.messages;
         const auto isReply = [](const SessionMessage &message) {
-            return message.subject.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-subject";
+            return message.subject.key == "hacker-elite:plot.inquiry.arc-cancelled-subject";
         };
         require(std::ranges::count_if(messages, isReply) == 1, "Closure must publish one cancellation reply");
         const auto notice = std::ranges::find_if(messages, isReply);
         require(notice->date == deadline + 1 && notice->to == "PLAYER" && notice->sender == "internal@ARC.net" &&
-                    notice->body.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-body" &&
+                    notice->body.key == "hacker-elite:plot.inquiry.arc-cancelled-body" &&
                     notice->body.arguments == MessageArguments{{"player", checkpoint.profile.registration.name},
                                                                {"alias", std::string(alias)}} &&
                     notice->links.empty() && notice->codes.empty() && !notice->attachment,
@@ -7943,7 +7943,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
     const auto warning = std::ranges::find_if(expected, [&](const auto &row) {
         return row.computer == home && row.id == 2 && row.pending();
     });
-    require(warning != expected.end() && warning->subject.key == "org.hackerelite.base:plot.inquiry.alert-subject",
+    require(warning != expected.end() && warning->subject.key == "hacker-elite:plot.inquiry.alert-subject",
             "The lead Agent's warning was unavailable for cancellation");
     warning->status = SessionPersonalMail::Status::Cancelled;
     auto cancel = game.preparePersonalMailCancel(warning->id);
@@ -8010,7 +8010,7 @@ void verifyInquiryCancellation(const ContentSet &content, const Resources::Reade
         return;
     advance({2, 1});
     require(world.messages.size() == messages.size() + 1 && world.messages.back().sender == "internal@ARC.net" &&
-                world.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.arc-cancelled-subject" &&
+                world.messages.back().subject.key == "hacker-elite:plot.inquiry.arc-cancelled-subject" &&
                 world.messages.back().body.arguments == MessageArguments{{"player", world.profile.registration.name}, {"alias", alias}} &&
                 std::ranges::none_of(world.personalMail, [&](const auto &row) { return row.computer == home; }) &&
                 publicServiceKind(world, home) == PublicServiceKind::FixedNotice &&
@@ -8127,7 +8127,7 @@ void verifyInquiryWarningOrdinaryNotifications(const ContentSet &content, const 
         return row.computer == person.localHost && row.id == 2;
     };
     const auto isWarning = [](const SessionMessage &message) {
-        return message.subject.key == "org.hackerelite.base:plot.inquiry.warning-subject";
+        return message.subject.key == "hacker-elite:plot.inquiry.warning-subject";
     };
 
     for (const bool cancelled : {false, true}) {
@@ -8149,9 +8149,9 @@ void verifyInquiryWarningOrdinaryNotifications(const ContentSet &content, const 
             if (!cancelled) {
                 const auto notice = std::ranges::find_if(messages, isWarning);
                 require(notice->date == deadline + 1 && notice->to == "PLAYER" && notice->sender == "Agent " + alias &&
-                            notice->from.key == "org.hackerelite.base:plot.inquiry.warning-sender" &&
+                            notice->from.key == "hacker-elite:plot.inquiry.warning-sender" &&
                             notice->from.arguments == MessageArguments{{"alias", alias}} &&
-                            notice->body.key == "org.hackerelite.base:plot.inquiry.warning-body" &&
+                            notice->body.key == "hacker-elite:plot.inquiry.warning-body" &&
                             notice->links == std::vector{mainframe} && notice->codes == std::vector{code} && !notice->attachment,
                         "The tied warning lost its sender, ARC link or lead-derived code");
                 const auto pending = std::ranges::find_if(expectedMail, warningAtHome);
@@ -8203,11 +8203,11 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     world.worldNextUpdate = deadline.date;
     const auto checkWarning = [&](const SessionState &candidate) {
         const auto message = std::ranges::find_if(candidate.messages, [&](const auto &entry) {
-            return entry.subject.key == "org.hackerelite.base:plot.inquiry.warning-subject" && entry.date == candidate.date;
+            return entry.subject.key == "hacker-elite:plot.inquiry.warning-subject" && entry.date == candidate.date;
         });
         require(message != candidate.messages.end() && message->to == "PLAYER" && message->sender == "Agent " + alias &&
                     message->from.arguments == MessageArguments{{"alias", alias}} &&
-                    message->body.key == "org.hackerelite.base:plot.inquiry.warning-body" &&
+                    message->body.key == "hacker-elite:plot.inquiry.warning-body" &&
                     message->links == std::vector{mainframe} && message->codes == std::vector{code} &&
                     std::ranges::find(candidate.links, mainframe) != candidate.links.end() &&
                     std::ranges::find(candidate.codes, code) != candidate.codes.end(),
@@ -8247,7 +8247,7 @@ void verifyInquiryWarning(GameSession &game, const ContentSet &content, const Se
     auto withoutMainframe = world;
     std::ranges::find(withoutMainframe.companyWorld->computers, mainframe, &SessionComputer::address)->name = "Missing ARC mainframe";
     const auto unavailable = [](const SessionState &state) {
-        return state.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable";
+        return state.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable";
     };
     const auto missingQueue = runWarning(withoutMainframe);
     require(withoutMainframe.messages.size() == world.messages.size() + 1 && unavailable(withoutMainframe) &&
@@ -8506,7 +8506,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
                 withoutHome.findHost(home)->files == bank && withoutHome.personalMail == world.personalMail &&
                 withoutHome.news == world.news && schedule.nextSequence == sequence && schedule.pendingPlots.empty() &&
                 withoutHome.messages.size() == world.messages.size() + 1 &&
-                withoutHome.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                withoutHome.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable",
             "The missing home altered the effects before or after its compatibility check");
 
     const auto before = world;
@@ -8519,7 +8519,7 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
             "The loss scene failed to publish the lead's status and bulletin or changed the Player route");
     const auto &story = world.news->front();
     require(story.type == 0 && story.date == world.date && story.details &&
-                std::get<SessionText>(story.headline).key == "org.hackerelite.base:plot.inquiry.loss-headline" &&
+                std::get<SessionText>(story.headline).key == "hacker-elite:plot.inquiry.loss-headline" &&
                 std::get<SessionText>(*story.details).arguments == MessageArguments{{"alias", alias}},
             "The loss bulletin omitted the saved alias");
     const auto &publishedBank = *world.findHost(home)->files;
@@ -8530,9 +8530,9 @@ void verifyInquiryLoss(GameSession &game, const ContentSet &content, const Sessi
     const auto &mail = world.personalMail;
     require(mail.size() == before.personalMail.size() + 2 &&
                 mail[mail.size() - 2].computer == home && mail[mail.size() - 2].id == 1 &&
-                mail[mail.size() - 2].pending() && mail[mail.size() - 2].subject.key == "org.hackerelite.base:plot.inquiry.handover-subject" &&
+                mail[mail.size() - 2].pending() && mail[mail.size() - 2].subject.key == "hacker-elite:plot.inquiry.handover-subject" &&
                 mail.back().computer == home && mail.back().id == 2 && mail.back().pending() &&
-                mail.back().subject.key == "org.hackerelite.base:plot.inquiry.alert-subject",
+                mail.back().subject.key == "hacker-elite:plot.inquiry.alert-subject",
             "The loss scene omitted either pending message from the saved personal computer");
     const auto earliest = world.date + 5 * 86400;
     const auto followUp = campaignEvent(world, {1, 7});
@@ -8744,7 +8744,7 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
         game.commitSecurity(due);
         const auto &news = *state.news;
         const auto *headline = news.empty() ? nullptr : std::get_if<SessionText>(&news.front().headline);
-        require(headline && headline->key == "org.hackerelite.base:plot.inquiry.response-headline" &&
+        require(headline && headline->key == "hacker-elite:plot.inquiry.response-headline" &&
                     news.size() == (sceneFirst ? 1 : 2) && (sceneFirst || news.back() == agedStory),
                 "Housekeeping did not apply the first-story rule to the current bulletin order");
         const auto &logs = *state.findComputer(mainframe)->logs;
@@ -8836,7 +8836,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
         if (input != SceneInput::SavedNamesOnly) {
             require(candidate.randomSeed == world.randomSeed && schedule.nextSequence == sequence &&
                         schedule.pendingPlots.empty() && candidate.messages.size() == world.messages.size() + 1 &&
-                        candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                        candidate.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                         candidate.news->size() == world.news->size() + (input == SceneInput::MissingBank ? 1 : 0),
                     "The inquiry log scene did not preserve the native compatibility-check order");
             if (input == SceneInput::MissingBank) {
@@ -8889,7 +8889,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
             "The reopened inquiry did not publish its bulletin and save scene 5");
     const auto &story = world.news->front();
     require(story.type == 0 && story.date == world.date && story.details &&
-                std::get<SessionText>(story.headline).key == "org.hackerelite.base:plot.inquiry.response-headline" &&
+                std::get<SessionText>(story.headline).key == "hacker-elite:plot.inquiry.response-headline" &&
                 std::get<SessionText>(*story.details).arguments == MessageArguments{{"lead", lead}, {"runner", runner}},
             "The inquiry bulletin lost the two saved aliases");
     const auto &published = world.findComputer(address)->logs->entries();
@@ -9164,7 +9164,7 @@ void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, c
         require(access && std::ranges::count_if(accounts, [&](const auto &account) {
                     return account.name == access->key && account.password == access->code && account.security == 3;
                 }) == 1, "The tied Directory grant does not identify one saved delivery account");
-        require(mission.details.key == "org.hackerelite.base:plot.directory.credentialed-briefing" &&
+        require(mission.details.key == "hacker-elite:plot.directory.credentialed-briefing" &&
                     mission.details.arguments == MessageArguments{{"address", mission.target}, {"contact", mission.contact},
                         {"login", std::string(access->key)}, {"password", std::string(access->code)}},
                 "The Directory briefing does not match the issued grant");
@@ -9309,7 +9309,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     const auto losses = [&](const SessionNews &story) {
         const auto *headline = std::get_if<SessionText>(&story.headline);
         return story.date == state.date && story.type == 0 && headline &&
-            headline->key == "org.hackerelite.base:plot.directory.losses-headline";
+            headline->key == "hacker-elite:plot.directory.losses-headline";
     };
     require(std::ranges::count_if(*state.news, losses) == 1 && state.plotPhase == before.plotPhase &&
                 state.progress == before.progress && state.missions == before.missions &&
@@ -9320,7 +9320,7 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
         const auto recovery = [&](const SessionNews &story) {
             const auto *headline = std::get_if<SessionText>(&story.headline);
             return story.date == state.date && story.type == 5 && story.data1 == target && headline &&
-                headline->key == "org.hackerelite.base:news.computer-destruction.headline";
+                headline->key == "hacker-elite:news.computer-destruction.headline";
         };
         require(std::ranges::count_if(*state.news, recovery) == recovered &&
                     state.account.balance == before.account.balance - 300 &&
@@ -9388,7 +9388,7 @@ void verifyOpeningInquiryOrdinaryNotifications(const ContentSet &content, const 
     };
     verifyBulletinOrdinaryNotifications(content, reader, checkpoint, deadline,
         {{1, 2}, PlotScene{1, 3}, "opening-inquiry",
-         {{"org.hackerelite.base:plot.inquiry.headline", "org.hackerelite.base:plot.inquiry.details", {}}}, 4, 12}, checkEffects);
+         {{"hacker-elite:plot.inquiry.headline", "hacker-elite:plot.inquiry.details", {}}}, 4, 12}, checkEffects);
 }
 
 void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, const SessionState &firstSave,
@@ -9467,7 +9467,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
                 missing.plotAgents.at("opening-runner-up") == rank[1] && missing.randomSeed == world.randomSeed &&
                 missing.news->size() == world.news->size() + 1 && detached.pendingPlots.empty() &&
                 missing.messages.size() == world.messages.size() + 1 &&
-                missing.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable",
+                missing.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable",
             "Unavailable personal computer lost the opening facts or incorrectly queued the successor");
 
     const auto beforeDispatch = world;
@@ -9480,7 +9480,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
                 world.findComputer(home)->passwordChallenge == SessionPasswordChallenge{"relayarchive", 50} &&
                 world.findHost(home)->files == files && world.news->size() == beforeDispatch.news->size() + 1 &&
                 world.news->front().type == 0 && world.news->front().date == world.date &&
-                std::get<SessionText>(world.news->front().headline).key == "org.hackerelite.base:plot.inquiry.headline",
+                std::get<SessionText>(world.news->front().headline).key == "hacker-elite:plot.inquiry.headline",
             "The shipped opening changed its ranking, home contents, or story");
     const auto earliest = world.date + 4 * 86400;
     const auto followUp = campaignEvent(world, {1, 3});
@@ -9532,7 +9532,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
         } else {
             require(candidate.randomSeed == resumed.randomSeed && candidate.news == resumed.news &&
                         candidate.messages.size() == resumed.messages.size() + 1 &&
-                        candidate.messages.back().subject.key == "org.hackerelite.base:plot.inquiry.unavailable" &&
+                        candidate.messages.back().subject.key == "hacker-elite:plot.inquiry.unavailable" &&
                         schedule.pendingPlots.empty() && schedule.nextSequence == previousSequence,
                     "The missing runner-up incorrectly produced news, a draw or a successor");
         }
@@ -9553,7 +9553,7 @@ void verifyShippedFirstScene(const fs::path &root, const ContentSet &content, co
             "The inquiry follow-up did not publish its news and save scene 4");
     const auto &story = resumed.news->front();
     require(story.type == 0 && story.date == resumed.date &&
-                std::get<SessionText>(story.headline).key == "org.hackerelite.base:plot.inquiry.doubts-headline" &&
+                std::get<SessionText>(story.headline).key == "hacker-elite:plot.inquiry.doubts-headline" &&
                 story.details && std::get<SessionText>(*story.details).arguments.at("alias") == MessageArgument(alias),
             "The inquiry follow-up lost the reopened Agent's alias");
     game.save(storage, content);
@@ -9806,7 +9806,7 @@ void verifyInquiryBeforeRegistration(const fs::path &home, const ContentSet &con
                 computer->passwordChallenge->difficulty == 50 &&
                 std::ranges::count_if(*leadState.news, [&](const auto &story) {
                     const auto *headline = std::get_if<SessionText>(&story.headline);
-                    return story.date == leadState.date && headline && headline->key == "org.hackerelite.base:plot.inquiry.headline";
+                    return story.date == leadState.date && headline && headline->key == "hacker-elite:plot.inquiry.headline";
                 }) == 1, "The pre-registration inquiry lost the lead's home or dated bulletin");
     const auto homeAddress = computer->address;
     const auto phaseDate = leadState.date;
@@ -9963,10 +9963,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     };
     const auto deliveredStarter = [](const SessionState &state) {
         return std::ranges::count_if(state.messages, [&](const auto &message) {
-            return message.subject.key == "org.hackerelite.base:session.mail.welcome.subject" &&
+            return message.subject.key == "hacker-elite:session.mail.welcome.subject" &&
                 message.date <= state.date && message.codes.size() == 1;
         }) == 1 && std::ranges::count_if(state.missions, [](const auto &mission) {
-            return mission.description.key == "org.hackerelite.base:session.mission.test.description" &&
+            return mission.description.key == "hacker-elite:session.mission.test.description" &&
                 mission.contactTerms.has_value();
         }) == 1;
     };
@@ -10035,7 +10035,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "New session lost its boot checkpoint or one-time initial delivery");
         const auto cutoff = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
         const auto welcome = std::ranges::find_if(state.messages, [](const auto &message) {
-            return message.subject.key == "org.hackerelite.base:session.mail.welcome.subject";
+            return message.subject.key == "hacker-elite:session.mail.welcome.subject";
         });
         const auto &roles = state.initializedWorld->roles;
         require(state.links == std::vector<std::string>{roles.at(InitializedComputerRole::UplinkTest),
@@ -10248,7 +10248,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(menuWorld.account.loan == 3050 && menuWorld.account.balance == state.account.balance &&
                         menuWorld.loanInterestNext == state.date + 30 * 86400 &&
                         std::ranges::count_if(menuWorld.messages, [](const auto &message) {
-                            return message.subject.key == "org.hackerelite.base:loan-interest.subject";
+                            return message.subject.key == "hacker-elite:loan-interest.subject";
                         }) == 1,
                     "Gateway onboarding skipped interest on the registered Player's loan");
         }
@@ -10691,7 +10691,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Budget failure installed partial session state");
         frontend.connection()->messages.update(100000, false);
         require(frontend.connection()->messages.text() == shared->content->catalogs().lookup(
-                    "en", "org.hackerelite.base:session.open.content-limit").message.text,
+                    "en", "hacker-elite:session.open.content-limit").message.text,
                 "Budget failure lost its actionable startup message");
         require(frontend.connection()->buttons.get("gateway_retry") != nullptr,
                 "Budget failure lost explicit retry");

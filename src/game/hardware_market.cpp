@@ -71,7 +71,7 @@ bool hasSecuritySlot(const SessionGateway &gateway, const Capacity &limits) {
     return gateway.security.size() < limits.security && gateway.security.size() < 256;
 }
 SessionText marketText(std::string_view key) {
-    return {std::string(hardwareMarketTarget), "org.hackerelite.base:hardware.market." + std::string(key), {}};
+    return {std::string(hardwareMarketTarget), "hacker-elite:hardware.market." + std::string(key), {}};
 }
 } // namespace
 

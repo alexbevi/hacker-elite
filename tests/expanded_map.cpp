@@ -260,7 +260,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             map->update(5000);
             require(buttons.get("worldmap_texthelp")->caption ==
                         shared->content->catalogs()
-                            .lookup("en", "org.hackerelite.base:map.expanded.cannot-modify")
+                            .lookup("en", "hacker-elite:map.expanded.cannot-modify")
                             .message.text,
                     "Connected mutation lost default rejection text");
             request(*map, buttons, "worldmap_cancel", ExpandedMapAction::Close);
@@ -650,7 +650,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         session.state()->speed = speed;
         require(buttons.get("worldmap_texthelp")->caption ==
                     shared->content->catalogs()
-                        .lookup("en", "org.hackerelite.base:map.expanded.cannot-modify")
+                        .lookup("en", "hacker-elite:map.expanded.cannot-modify")
                         .message.text,
                 "Status reveal did not complete");
         session.state()->connected = false;
@@ -775,7 +775,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         } else {
             map->update(20000);
             require(buttons.get("worldmap_texthelp")->caption ==
-                        shared->content->catalogs().lookup(locale, "org.hackerelite.base:map.expanded.connection-saved").message.text,
+                        shared->content->catalogs().lookup(locale, "hacker-elite:map.expanded.connection-saved").message.text,
                     "Fallback status ignored its catalog");
         }
         frame(*map);
@@ -819,8 +819,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         auto map = make(*shared, session, buttons, messages, token);
         map->start();
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0);
         buttons.activate("worldmap_close");
         const auto saved = session.state()->savedRoute;
         buttons.activate("worldmap_saveconnection");

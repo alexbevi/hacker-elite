@@ -106,8 +106,8 @@ struct CompactMap::State {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
     void sync(const SessionState &model) {
@@ -151,12 +151,12 @@ CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::stri
     _state->image = decodeTiff(resources.read(path), path).scaled(_state->bounds.w, _state->bounds.h);
     _state->image.setAlpha(.85f);
     _state->disconnect = prepareRemoteText(
-        data, fonts, content.catalogs().lookup(_state->locale, "org.hackerelite.base:map.disconnect.label"),
+        data, fonts, content.catalogs().lookup(_state->locale, "hacker-elite:map.disconnect.label"),
         RemoteTextStyle::Button, {_state->bounds.x, _state->bounds.y + _state->bounds.h + 1, _state->bounds.w, 15},
         !force && _state->locale == "en");
-    _state->mapTip = content.catalogs().lookup(_state->locale, "org.hackerelite.base:map.compact.tooltip").message.text;
+    _state->mapTip = content.catalogs().lookup(_state->locale, "hacker-elite:map.compact.tooltip").message.text;
     _state->disconnectTip =
-        content.catalogs().lookup(_state->locale, "org.hackerelite.base:map.disconnect.tooltip").message.text;
+        content.catalogs().lookup(_state->locale, "hacker-elite:map.disconnect.tooltip").message.text;
     buttons.validateTooltip(_state->mapTip);
     buttons.validateTooltip(_state->disconnectTip);
     if (_state->stopped())

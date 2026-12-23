@@ -17,7 +17,7 @@ std::int32_t number(std::span<const ScriptValue> values, std::size_t i, std::int
     require(value >= 0 && value <= maximum);
     return static_cast<std::int32_t>(value);
 }
-constexpr std::string_view priceTarget = "org.hackerelite.base:software.market-price";
+constexpr std::string_view priceTarget = "hacker-elite:software.market-price";
 std::int32_t marketPrice(const ContentSet &content, std::string_view offer, const SoftwareVersion &version,
                          const std::vector<std::string> &upgrades, ScriptCancellation cancellation) {
     if (!content.providers().contains(priceTarget)) return version.cost;

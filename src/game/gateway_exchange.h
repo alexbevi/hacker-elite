@@ -5,7 +5,7 @@
 #include "content/content_set.h"
 
 namespace HackerElite {
-inline constexpr std::string_view gatewayExchangeTarget = "org.hackerelite.base:gateway.exchange";
+inline constexpr std::string_view gatewayExchangeTarget = "hacker-elite:gateway.exchange";
 enum class GatewayPurchaseOutcome { Ordered, Credits, Pending, QuoteChanged, Denied };
 
 const GatewayExchange *pendingGatewayExchange(const SessionState &state);

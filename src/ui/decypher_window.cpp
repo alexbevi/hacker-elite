@@ -84,7 +84,7 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
     }
     std::shared_ptr<DecypherGrid> grid() const override { return active() ? resolveGrid() : nullptr; }
     CatalogSelection selected(std::string_view key) const {
-        return content.catalogs().lookup(locale, "org.hackerelite.base:decypher.ui." + std::string(key));
+        return content.catalogs().lookup(locale, "hacker-elite:decypher.ui." + std::string(key));
     }
     void shape(Caption &value) {
         if (value.reference)
@@ -112,7 +112,7 @@ struct DecypherWindow::State final : DecypherPresentation, std::enable_shared_fr
             throw std::runtime_error("Decypher caption must be a single line");
         auto result = std::make_unique<Caption>(data, text);
         result->language = value.message.locale;
-        result->reference = reference && value.provider == "org.hackerelite.base" &&
+        result->reference = reference && value.provider == "hacker-elite" &&
                             value.message.locale == "en" &&
                             std::ranges::all_of(text, [](unsigned char c) { return c < 128; });
         shape(*result);

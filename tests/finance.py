@@ -39,10 +39,10 @@ def fixtures(root, base):
         for key, value in entries.items():
             messages[key] = replace_text(messages[key], value)
         directory = root / ("finance-" + name)
-        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+        pack, _ = translation_fixture(directory, namespace="hacker-elite", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        pack["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(directory / "manifest.json", pack)
     (root / "data").mkdir(exist_ok=True)
     for filename, prefix in [("companya", "Company"), ("companyb", "Suffix"),
@@ -56,12 +56,12 @@ def fixtures(root, base):
         folder = root / ("finance-" + name)
         pack = gameplay_pack(folder)
         pack["id"] = "org.example.finance-" + name
-        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["dependencies"] = {"hacker-elite": "0.1.0"}
         pack["requires"].append(feature)
         declaration = copy.deepcopy(manifest["behaviors"][target])
         declaration["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"rule": declaration}
-        pack["replacements"] = {"org.hackerelite.base:" + target: "rule"}
+        pack["replacements"] = {"hacker-elite:" + target: "rule"}
         write_json(folder / "manifest.json", pack)
         (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
 
@@ -93,7 +93,7 @@ def fixtures(root, base):
     for name, feature in [("feature", "desktop-finance-v1"), ("target", None)]:
         directory = root / ("finance-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         pack["behaviors"] = {"old.finance": {
@@ -101,7 +101,7 @@ def fixtures(root, base):
             "exports": {name: {"function": name, "arguments": arguments, "result": "nil"}
                         for name, arguments in {"start": [], "advance": ["integer"], "activate": ["string"]}.items()},
         }}
-        pack["replacements"] = {"org.hackerelite.base:desktop.finance": "old.finance"}
+        pack["replacements"] = {"hacker-elite:desktop.finance": "old.finance"}
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/finance.lua").write_text(
             "return {start=function() end,advance=function(now) end,activate=function(action) end}", encoding="utf-8")

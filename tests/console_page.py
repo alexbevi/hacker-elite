@@ -26,14 +26,14 @@ if __name__ == '__main__':
         manifest = gameplay_pack(folder)
         model = json.loads((base / 'manifest.json').read_text())
         manifest['requires'] += ['console-operations-v1', 'plot-program-v1']
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.console'])
         declaration['script'] = 'scripts/flow.lua'
         program = copy.deepcopy(model['behaviors']['world.plot-program'])
         program['script'] = 'scripts/program.lua'
         manifest['behaviors'] = {'rule': declaration, 'program': program}
-        manifest['replacements'] = {'org.hackerelite.base:world.console': 'rule',
-                                    'org.hackerelite.base:world.plot-program': 'program'}
+        manifest['replacements'] = {'hacker-elite:world.console': 'rule',
+                                    'hacker-elite:world.plot-program': 'program'}
         write_json(folder / 'manifest.json', manifest)
         source = behavior_script(base, 'world.console').read_text()
         marker = 'if directory == "usr" then host.format_files()'
@@ -57,11 +57,11 @@ end}''')
             manifest["requires"] += ["plot-outbreak-v2", "campaign-state-v1"]
             if enabled:
                 manifest["requires"].append("plot-outbreak-release-v1")
-            manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+            manifest["dependencies"] = {"hacker-elite": model["version"]}
             declaration = copy.deepcopy(model["behaviors"]["world.plot-outbreak"])
             declaration["script"] = "scripts/flow.lua"
             manifest["behaviors"] = {"outbreak": declaration}
-            manifest["replacements"] = {"org.hackerelite.base:world.plot-outbreak": "outbreak"}
+            manifest["replacements"] = {"hacker-elite:world.plot-outbreak": "outbreak"}
             write_json(pack / "manifest.json", manifest)
             scene = 5 if enabled else 7
             release = "host.revelation_release()" if enabled else ""
@@ -83,14 +83,14 @@ end}}
                                      'plot-recovery-v5' if name == 'cleanup-error' else 'plot-recovery-v6']
             if name == 'cleanup-encoded':
                 recovery['requires'] += ['campaign-winning-code-v1', 'special-assignment-contact-v1']
-            recovery['dependencies'] = {'org.hackerelite.base': model['version']}
+            recovery['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.plot-recovery'])
             declaration['script'] = 'scripts/flow.lua'
             scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
             scene['script'] = 'scripts/scene.lua'
             recovery['behaviors'] = {'recovery': declaration, 'scene': scene}
-            recovery['replacements'] = {'org.hackerelite.base:world.plot-recovery': 'recovery',
-                                        'org.hackerelite.base:world.plot-scene': 'scene'}
+            recovery['replacements'] = {'hacker-elite:world.plot-recovery': 'recovery',
+                                        'hacker-elite:world.plot-scene': 'scene'}
             write_json(folder / 'manifest.json', recovery)
             write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
                 'headline': 'Field station restored', 'details': 'The cleanup crew confirmed a clean system.',
@@ -144,47 +144,47 @@ end}''')
             folder = root / name
             tracer = gameplay_pack(folder)
             tracer['requires'] += requirements
-            tracer['dependencies'] = {'org.hackerelite.base': model['version']}
+            tracer['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
             declaration['script'] = 'scripts/flow.lua'
             tracer['behaviors'] = {'tracer': declaration}
-            tracer['replacements'] = {'org.hackerelite.base:world.plot-program': 'tracer'}
+            tracer['replacements'] = {'hacker-elite:world.plot-program': 'tracer'}
             write_json(folder / 'manifest.json', tracer)
             (folder / declaration['script']).write_text(f'return {{execute=function() {script} end}}')
-        bad, _ = translation_fixture(root / 'bad-console', namespace='org.hackerelite.base', locale='en',
+        bad, _ = translation_fixture(root / 'bad-console', namespace='hacker-elite', locale='en',
                                      messages={'remote.console.title': message('bad\nheader')}, replaces=['remote.console.title'])
-        bad['dependencies'] = {'org.hackerelite.base': model['version']}
+        bad['dependencies'] = {'hacker-elite': model['version']}
         write_json(root / 'bad-console/manifest.json', bad)
         disconnect_body = 'desktop.gateway.disconnected.remote.body'
-        bad, _ = translation_fixture(root / 'bad-disconnect', namespace='org.hackerelite.base', locale='en',
+        bad, _ = translation_fixture(root / 'bad-disconnect', namespace='hacker-elite', locale='en',
                                      messages={disconnect_body: message('')}, replaces=[disconnect_body])
-        bad['dependencies'] = {'org.hackerelite.base': model['version']}
+        bad['dependencies'] = {'hacker-elite': model['version']}
         write_json(root / 'bad-disconnect/manifest.json', bad)
         for name, outcome in [
             ('launch-custom', 'host.launch_infection(false, true); return nil'),
             ('launch-legacy-news', 'host.launch_infection(false, true); '
-             'host.infection_news("org.hackerelite.base:plot.launch.headline.first", '
-             '"org.hackerelite.base:plot.launch.details.blocked"); return nil'),
+             'host.infection_news("hacker-elite:plot.launch.headline.first", '
+             '"hacker-elite:plot.launch.details.blocked"); return nil'),
             ('launch-error', 'host.launch_infection(true, true); error("late launch failure")'),
         ]:
             folder = root / name
             launch = gameplay_pack(folder)
             launch['requires'].append('plot-program-v4')
-            launch['dependencies'] = {'org.hackerelite.base': model['version']}
+            launch['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
             declaration['script'] = 'scripts/flow.lua'
             launch['behaviors'] = {'launch': declaration}
-            launch['replacements'] = {'org.hackerelite.base:world.plot-program': 'launch'}
+            launch['replacements'] = {'hacker-elite:world.plot-program': 'launch'}
             write_json(folder / 'manifest.json', launch)
             (folder / declaration['script']).write_text('return {execute=function() ' + outcome + ' end}')
         folder = root / 'scene-faith'
         faith = gameplay_pack(folder)
         faith['requires'].append('plot-program-v2')
-        faith['dependencies'] = {'org.hackerelite.base': model['version']}
+        faith['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-program'])
         declaration['script'] = 'scripts/flow.lua'
         faith['behaviors'] = {'faith': declaration}
-        faith['replacements'] = {'org.hackerelite.base:world.plot-program': 'faith'}
+        faith['replacements'] = {'hacker-elite:world.plot-program': 'faith'}
         write_json(folder / 'manifest.json', faith)
         (folder / declaration['script']).write_text('''return {execute=function(date, address, title, version, trace)
     assert(address == "10.20.30.41" and title == "Faith" and version == 4.25 and trace == 0)
@@ -196,11 +196,11 @@ end}''')
         delivery = gameplay_pack(folder)
         delivery['requires'].extend(('plot-scene-v41', 'plot-scene-offline-delivery-v1',
                                      'repeatable-program-delivery-v1', 'repeatable-special-v1', 'messageformat-v1'))
-        delivery['dependencies'] = {'org.hackerelite.base': model['version']}
+        delivery['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
         declaration['script'] = 'scripts/flow.lua'
         delivery['behaviors'] = {'delivery': declaration}
-        delivery['replacements'] = {'org.hackerelite.base:world.plot-scene': 'delivery'}
+        delivery['replacements'] = {'hacker-elite:world.plot-scene': 'delivery'}
         write_json(folder / 'manifest.json', delivery)
         write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'sender': 'Field Operations', 'subject': 'Repair tool available', 'body': 'Collect the utility from the linked file server.',
@@ -269,10 +269,10 @@ end}''')
     elseif scene == 12 then
         local field = "org.example.flow:"
         host.assign_special_delivery_with_credentials(19, 5, 600, "internal@Fixture.net",
-            "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "field-test")
+            "hacker-elite:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "field-test")
         host.append_delivery_account(server, "collector", "repair-test", 3)
         host.assign_repeatable_special_delivery_with_credentials(19, 6, 750, "internal@Fixture.net",
-            "org.hackerelite.base:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "repair-test")
+            "hacker-elite:world.company.name", field .. "subject", field .. "credential-briefing", server, "collector", "repair-test")
     elseif scene == 10 then
         local field = "org.example.flow:"
         for _, maximum in ipairs({750, 850}) do

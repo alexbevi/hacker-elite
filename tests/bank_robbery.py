@@ -10,7 +10,7 @@ import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
-TARGET = 'org.hackerelite.base:bank.robbery'
+TARGET = 'hacker-elite:bank.robbery'
 
 
 def receipt(kind=6, counterpart='destination-bank -23', amount='1000', **fields):
@@ -118,7 +118,7 @@ if __name__ == '__main__':
         def replacement(name, script, **changes):
             pack = root / name
             manifest = gameplay_pack(pack); manifest['id'] = 'org.example.' + name
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'].append('bank-robbery-v1')
             declaration = copy.deepcopy(model['behaviors']['bank.robbery']); declaration.update(changes)
             declaration['script'] = 'scripts/query.lua'; (pack / declaration['script']).write_text(script)

@@ -60,29 +60,29 @@ if __name__=='__main__':
         verify(cases,invoke(cases))
         def pack(name,source,key=TARGET,mutate=None):
             folder=root/name; manifest=gameplay_pack(folder);manifest['id']='org.example.'+name
-            manifest['dependencies']={'org.hackerelite.base':model['version']}
+            manifest['dependencies']={'hacker-elite':model['version']}
             feature={TARGET:'player-balance-change-v1','missions.fine':'fine-mission-v2','missions.fine-assignment':'fine-assignment-v1'}[key]
             manifest['requires'].append(feature)
             declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/flow.lua'
-            manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:'+key:'rule'}
+            manifest['behaviors']={'rule':declaration};manifest['replacements']={'hacker-elite:'+key:'rule'}
             if mutate:mutate(manifest)
             write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
             return folder
         focused=[{},dict(balance=-2,amount=1),dict(balance=10,amount=-1)]
         decline=pack('decline','return {changed=function(amount,balance) return nil end}')
         verify(focused,invoke(focused,decline),'decline')
-        forced=pack('forced','local calls=0; return {changed=function(amount,balance) calls=calls+1; host.fine(17*calls,host.date()+60,"org.hackerelite.base:bank.overdraft.offence"); return nil end}')
+        forced=pack('forced','local calls=0; return {changed=function(amount,balance) calls=calls+1; host.fine(17*calls,host.date()+60,"hacker-elite:bank.overdraft.offence"); return nil end}')
         verify(focused,invoke(focused,forced),'forced')
         source=behavior_script(base, 'missions.fine').read_text().replace('host.fine(bank, account, amount, due, payer,',
             'host.fine(bank, account, amount+17, due+60, payer .. " custom",')
         verify(focused,invoke(focused,pack('factory',source,'missions.fine')),'factory')
-        advance=pack('advance','return {assign=function(payment,status) host.pay(1000,"org.hackerelite.base:mail.payment.description"); return nil end}','missions.fine-assignment')
+        advance=pack('advance','return {assign=function(payment,status) host.pay(1000,"hacker-elite:mail.payment.description"); return nil end}','missions.fine-assignment')
         verify([{}],invoke([{}],advance),'advance')
-        fine='host.fine(500,host.date()+60,"org.hackerelite.base:bank.overdraft.offence");'
+        fine='host.fine(500,host.date()+60,"hacker-elite:bank.overdraft.offence");'
         errors={
             'late':fine+'error("balance-private-marker")', 'duplicate':fine+fine,
-            'date':'host.fine(1,0,"org.hackerelite.base:bank.overdraft.offence")',
-            'amount':'host.fine(2147483648,host.date(),"org.hackerelite.base:bank.overdraft.offence")',
+            'date':'host.fine(1,0,"hacker-elite:bank.overdraft.offence")',
+            'amount':'host.fine(2147483648,host.date(),"hacker-elite:bank.overdraft.offence")',
             'budget':'while true do end', 'result':'return true',
         }
         for name,body in errors.items():
@@ -108,6 +108,6 @@ if __name__=='__main__':
                 actual=invoke([{}],replacement)[0]['actual']
                 assert actual.get('error'),(key,kind,actual)
                 if kind=='budget':assert actual.get('failure')==1,actual
-        late_advance=pack('late-advance','return {assign=function(payment,status) host.pay(1000,"org.hackerelite.base:mail.payment.description"); error("balance-private-marker"); return nil end}','missions.fine-assignment')
+        late_advance=pack('late-advance','return {assign=function(payment,status) host.pay(1000,"hacker-elite:mail.payment.description"); error("balance-private-marker"); return nil end}','missions.fine-assignment')
         assert invoke([{}],late_advance)[0]['actual'].get('error')
         print(f'{len(cases)} native arithmetic/date/capacity cases; custom consequences, nested failures and saved candidates passed')

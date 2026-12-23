@@ -11,18 +11,18 @@ namespace {
 using LoadMessage = std::pair<CatalogSelection, CatalogSelection>;
 const char *failureBody(OnboardingError error) {
     switch (error) {
-    case OnboardingError::InvalidName: return "org.hackerelite.base:ui.load.invalid-name.body";
+    case OnboardingError::InvalidName: return "hacker-elite:ui.load.invalid-name.body";
     case OnboardingError::Io:
-    case OnboardingError::NotRegular: return "org.hackerelite.base:ui.load.read-failed.body";
-    case OnboardingError::UnsupportedFormat: return "org.hackerelite.base:ui.load.unsupported.body";
-    case OnboardingError::Version: return "org.hackerelite.base:ui.load.version.body";
+    case OnboardingError::NotRegular: return "hacker-elite:ui.load.read-failed.body";
+    case OnboardingError::UnsupportedFormat: return "hacker-elite:ui.load.unsupported.body";
+    case OnboardingError::Version: return "hacker-elite:ui.load.version.body";
     case OnboardingError::EncodedSizeLimit:
     case OnboardingError::InvalidCompression:
     case OnboardingError::InvalidSize:
     case OnboardingError::Checksum:
     case OnboardingError::InvalidFields:
     case OnboardingError::NameMismatch:
-    case OnboardingError::CompletionMismatch: return "org.hackerelite.base:ui.load.corrupt.body";
+    case OnboardingError::CompletionMismatch: return "hacker-elite:ui.load.corrupt.body";
     case OnboardingError::None: break;
     }
     throw std::logic_error("Unknown profile load failure");
@@ -47,7 +47,7 @@ struct LoginLoading::State {
         ownedDialog.reset();
     }
     void show(std::string_view bodyId, std::uint32_t now, std::string_view reference = {}) {
-        const auto title = catalogs->lookup(locale, "org.hackerelite.base:ui.load.title");
+        const auto title = catalogs->lookup(locale, "hacker-elite:ui.load.title");
         const auto body = catalogs->lookup(locale, bodyId);
         closeOwned();
         const bool opened = reference.empty() ? messages->showError(title, body, now)
@@ -58,8 +58,8 @@ struct LoginLoading::State {
 
 LoginLoading::LoginLoading(const CatalogSet &catalogs, std::string locale,
                            ButtonManager &buttons, MessageBox &messages, const OnboardingProfiles *profiles) {
-    LoadMessage failure{catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                        catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.body")};
+    LoadMessage failure{catalogs.lookup(locale, "hacker-elite:ui.action.failed.title"),
+                        catalogs.lookup(locale, "hacker-elite:ui.action.failed.body")};
     _state = std::make_unique<State>(State{&catalogs, std::move(locale),
                                           &buttons, &messages, profiles, std::move(failure), {}, {}, {}, {}});
 }
@@ -79,7 +79,7 @@ void LoginLoading::load(std::string_view name, std::uint32_t now) {
     try {
         OnboardingProfile loaded;
         if (state.profiles) state.result = state.profiles->load(name, loaded);
-        const char *body = "org.hackerelite.base:ui.load.unavailable.body";
+        const char *body = "hacker-elite:ui.load.unavailable.body";
         if (state.result && !state.result->succeeded()) {
             const auto &result = *state.result;
             const auto detail = result.system ? "system=" + std::to_string(result.system.value()) : std::string{};
@@ -93,9 +93,9 @@ void LoginLoading::load(std::string_view name, std::uint32_t now) {
         }
         else if (state.result) {
             if (!loaded.identity)
-                body = "org.hackerelite.base:ui.load.legacy-import.body";
+                body = "hacker-elite:ui.load.legacy-import.body";
             else if (!loaded.identity->stateSchemas.empty())
-                body = "org.hackerelite.base:ui.load.state-unavailable.body";
+                body = "hacker-elite:ui.load.state-unavailable.body";
             else {
                 if (loaded.stage != OnboardingProfile::Stage::GatewaySelected && loaded.stage != OnboardingProfile::Stage::GatewayConnected)
                     throw std::logic_error("Unknown standalone stage");

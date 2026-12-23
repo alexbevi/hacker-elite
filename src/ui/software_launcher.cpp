@@ -180,7 +180,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         dialog.reset();
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto name = "org.hackerelite.base:desktop.software." + std::string(key);
+        const auto name = "hacker-elite:desktop.software." + std::string(key);
         return arguments.empty() ? content->catalogs().lookup(locale, name)
                                  : content->catalogs().format(locale, name, arguments);
     }
@@ -189,7 +189,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         const auto product = std::ranges::find(products, title, &SoftwareProduct::title);
         if (product != products.end()) return content->lookup(softwareMarketTarget, locale, product->name);
         if (const auto *description = describe(title)) return catalog(description->label);
-        return CatalogSelection{{std::string(title), locale, false}, {}, "org.hackerelite.base"};
+        return CatalogSelection{{std::string(title), locale, false}, {}, "hacker-elite"};
     }
     RemoteText prepare(CatalogSelection value, RemoteTextStyle style, SDL_Rect rect) const {
         return prepareRemoteText(*data, *fonts, value, style, rect, reference);
@@ -201,8 +201,8 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         watching = false;
         sounds.discardStaged();
         error = why.what();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     void appendRow(Row row, std::int64_t duration, std::string_view labelId, std::string_view versionId = {}) {
@@ -231,7 +231,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         const auto suffix = versionId.empty() ? std::optional<CatalogSelection>{}
                                               : catalog(versionId, {{"version", double(row.version)}});
         const auto localizedWidth = [&](const CatalogSelection &value, int minimum) {
-            if (reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+            if (reference && value.provider == "hacker-elite" && value.message.locale == "en" &&
                 std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; }))
                 return minimum;
             const auto line = prepareTextLine(*data, value.message.text, value.message.locale, "software.label", *fonts,

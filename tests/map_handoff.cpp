@@ -219,7 +219,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 desktop.update(3000);
                 require(message->caption ==
                             shared->content->catalogs()
-                                .lookup(shared->locale, "org.hackerelite.base:desktop.gateway.disconnected.body")
+                                .lookup(shared->locale, "hacker-elite:desktop.gateway.disconnected.body")
                                 .message.text,
                         "Disconnect caption text/duration changed");
                 desktop.update(10000);

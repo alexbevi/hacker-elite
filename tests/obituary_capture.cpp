@@ -35,8 +35,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     state.uplinkRating = 5;
     state.neuromancerRating = 4;
     state.mail->uplinkScore = 12345;
-    const SessionText reason{"org.hackerelite.base:session.initialize",
-        "org.hackerelite.base:session.mail.welcome.subject", {}};
+    const SessionText reason{"hacker-elite:session.initialize",
+        "hacker-elite:session.mail.welcome.subject", {}};
     for (unsigned missing = 0; missing < 6; ++missing) {
         auto legacy = state;
         switch (missing) {
@@ -90,7 +90,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         require(encodeSessionRecord(state,content) == before,"Failed capture published partial output");
     }
     auto badReason = reason;
-    badReason.key = "org.hackerelite.base:missing.reason";
+    badReason.key = "hacker-elite:missing.reason";
     rejects([&] { captureObituary(content,state,badReason); });
     const auto stopped = std::make_shared<std::atomic_bool>(true);
     rejects([&] { captureObituary(content,state,reason,stopped); });
@@ -104,7 +104,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     restored.mail->uplinkScore += 1;
     restored.date += 61;
     auto newReason = reason;
-    newReason.key = "org.hackerelite.base:session.mail.welcome.from";
+    newReason.key = "hacker-elite:session.mail.welcome.from";
     const auto repeatedBefore = encodeSessionRecord(restored,content);
     const auto repeated = captureObituary(content,restored,newReason);
     require(repeated.money == first.money+100 && repeated.score == first.score+200 &&

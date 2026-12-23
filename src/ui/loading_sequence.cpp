@@ -63,7 +63,7 @@ struct LoadingSequence::State {
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Prepared prepare(const CatalogSelection &message, SDL_Rect bounds, bool centered) const {
         if (message.message.text.size() > 65536) throw std::runtime_error("Loading text exceeds the rendering byte limit");
-        const bool legacy = reference && message.provider == "org.hackerelite.base" && message.message.locale == "en"
+        const bool legacy = reference && message.provider == "hacker-elite" && message.message.locale == "en"
             && std::all_of(message.message.text.begin(), message.message.text.end(), [](unsigned char c) { return c < 128; });
         Prepared value{message.message.text, legacy, {}, {}};
         if (legacy) {
@@ -101,11 +101,11 @@ struct LoadingSequence::State {
         timer.reset(); caption.cancel(); scene.cancel();
         if (stopped()) return;
         failed = true; error = failure.what();
-        messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
+        messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+            content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now);
     }
     void statusCaption(std::string_view id, std::uint32_t duration) {
-        auto message = content->catalogs().lookup(locale, std::string("org.hackerelite.base:") + std::string(id));
+        auto message = content->catalogs().lookup(locale, std::string("hacker-elite:") + std::string(id));
         auto full = prepare(message, statusBounds, false);
         stagedCaption = Caption{std::move(message), duration, std::move(full)};
     }
@@ -305,14 +305,14 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
         kind, gateway ? "gatewayconnecting_text" : "firsttimeloading_text");
     auto status = buttons.add(_state->statusId, statusBounds);
     for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) status->on(action, {});
-    const auto label = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.label");
+    const auto label = content.catalogs().lookup(locale, "hacker-elite:onboarding.return.label");
     _state->returnLabel = _state->prepare(label, returnBounds, true);
     auto back = buttons.add("onboarding_return", returnBounds); back->caption = label.message.text;
-    back->tooltip = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.tooltip").message.text;
+    back->tooltip = content.catalogs().lookup(locale, "hacker-elite:onboarding.return.tooltip").message.text;
     buttons.enableTooltips(data, fonts, locale, 768, _state->reference);
     if (gateway) {
-        _state->retryLabel = _state->prepare(content.catalogs().lookup(locale,"org.hackerelite.base:gateway.completion.retry"),retryBounds,true);
-        _state->retryTooltip = content.catalogs().lookup(locale,"org.hackerelite.base:gateway.completion.retry-tooltip").message.text;
+        _state->retryLabel = _state->prepare(content.catalogs().lookup(locale,"hacker-elite:gateway.completion.retry"),retryBounds,true);
+        _state->retryTooltip = content.catalogs().lookup(locale,"hacker-elite:gateway.completion.retry-tooltip").message.text;
         buttons.validateTooltip(_state->retryTooltip);
     }
     const std::weak_ptr<State> weak = _state;
@@ -349,14 +349,14 @@ void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::u
         retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped()) owner->completionRetry=true; });
     }
     messages.close();
-    const auto title = state.content->catalogs().lookup(state.locale,"org.hackerelite.base:ui.action.failed.title");
+    const auto title = state.content->catalogs().lookup(state.locale,"hacker-elite:ui.action.failed.title");
     const auto body = state.content->catalogs().lookup(state.locale,messageId);
     if (reference.empty()) messages.showError(title, body, now);
     else messages.showDiagnostic(title, body, reference, now);
 }
 void LoadingSequence::reportStartupFailure(std::string_view messageId, std::uint32_t now, std::string_view reference) {
     if (!_state->completed) throw std::logic_error("Session startup requires a connected checkpoint");
-    const auto tooltip=_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:session.open.retry-tooltip").message.text;
+    const auto tooltip=_state->content->catalogs().lookup(_state->locale,"hacker-elite:session.open.retry-tooltip").message.text;
     buttons.validateTooltip(tooltip);
     reportCompletionFailure(messageId, now, reference);
     if (auto retry=buttons.get("gateway_retry")) retry->tooltip=tooltip;

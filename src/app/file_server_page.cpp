@@ -12,7 +12,7 @@
 namespace HackerElite {
 namespace {
 constexpr int visibleRows = 15;
-constexpr std::string_view prefix = "org.hackerelite.base:remote.files.";
+constexpr std::string_view prefix = "hacker-elite:remote.files.";
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
@@ -120,7 +120,7 @@ struct FileServerPage::State {
             throw std::runtime_error("File-server labels require one line");
         Line value{selected.message.text, bounds, {}, centered};
         const bool legacy = !shared->localized && shared->locale == "en" &&
-                            selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
+                            selected.provider == "hacker-elite" && selected.message.locale == "en" &&
                             std::ranges::all_of(value.text, [](unsigned char c) { return c < 128; });
         if (legacy) shared->assets->fonts.get(FontRole::Small).layoutLegacy(value.text);
         else {
@@ -379,18 +379,18 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
     for (unsigned i = 0; i < 2; ++i) {
         auto control = s.controls.add(titleIds[i], titleBounds[i]);
         const auto label = s.kind == RemoteComputerKind::PlotPersonal
-            ? (i ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:public-service.plot-personal.topic.files.title")
-                 : shared.content->catalogs().format(shared.locale, "org.hackerelite.base:public-service.plot-personal.title", {{"owner", s.company}}))
+            ? (i ? shared.content->catalogs().lookup(shared.locale, "hacker-elite:public-service.plot-personal.topic.files.title")
+                 : shared.content->catalogs().format(shared.locale, "hacker-elite:public-service.plot-personal.title", {{"owner", s.company}}))
             : s.kind == RemoteComputerKind::Uplink
             ? shared.content->catalogs().lookup(shared.locale,
-                i ? "org.hackerelite.base:remote.files.subtitle" : "org.hackerelite.base:remote.internal.title")
+                i ? "hacker-elite:remote.files.subtitle" : "hacker-elite:remote.internal.title")
             : s.kind == RemoteComputerKind::LanMainServer
             ? shared.content->catalogs().lookup(shared.locale,
-                i ? "org.hackerelite.base:remote.company.files.subtitle" : "org.hackerelite.base:remote.lan-main-server.title")
+                i ? "hacker-elite:remote.company.files.subtitle" : "hacker-elite:remote.lan-main-server.title")
             : s.kind == RemoteComputerKind::CompanyInternal || s.kind == RemoteComputerKind::FileServer || s.kind == RemoteComputerKind::Mainframe
             ? (i ? shared.content->catalogs().lookup(shared.locale, s.kind == RemoteComputerKind::FileServer ?
-                    "org.hackerelite.base:remote.files.subtitle" : "org.hackerelite.base:remote.company.files.subtitle")
-                 : shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.company.title", {{"company", s.company}}))
+                    "hacker-elite:remote.files.subtitle" : "hacker-elite:remote.company.files.subtitle")
+                 : shared.content->catalogs().format(shared.locale, "hacker-elite:remote.company.title", {{"company", s.company}}))
             : s.catalog(titleKeys[i]);
         control->caption = label.message.text;
         s.titles[i] = prepareRemoteText(shared.data, shared.assets->fonts, label,

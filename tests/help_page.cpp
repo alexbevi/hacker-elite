@@ -378,9 +378,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Closing the report displaced the authenticated principal");
             session.state()->setCampaignProgramVersion("survey", 0.4f);
             session.state()->campaignVersionReport = {
-                {"survey", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.revelation", {}}},
-                {"faith", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.faith", {}}},
-                {"unknown", {"org.hackerelite.base:world.plot-scene", "org.hackerelite.base:remote.internal.versions.revelation", {}}}
+                {"survey", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.revelation", {}}},
+                {"faith", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.faith", {}}},
+                {"unknown", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.revelation", {}}}
             };
             click(repeatReportRow);
             require(button("campaign-versions-row-0")->caption == "Version 0.4" &&
@@ -432,7 +432,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto expected = [&](const Json &node, const char *field) {
             return shared->content->catalogs()
                 .lookup(shared->locale,
-                        "org.hackerelite.base:remote.help." + node.at("id").get<std::string>() + "." + field)
+                        "hacker-elite:remote.help." + node.at("id").get<std::string>() + "." + field)
                 .message.text;
         };
         if (test == "mail-preflight") {
@@ -462,7 +462,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(!desktop.messages().visible() && session.state()->messages.size() == 2 &&
                         session.state()->messages.back().id == 2 &&
                         session.state()->messages.back().body.key ==
-                            "org.hackerelite.base:remote.help.getting-started.connection.body" &&
+                            "hacker-elite:remote.help.getting-started.connection.body" &&
                         session.state()->draft.subject == "Retained draft" && diskSnapshot(home) == disk,
                     "Document retry did not recover with its original next identity/draft/storage");
             continue;
@@ -584,8 +584,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                 visible->caption == caption && receipt.to == "PLAYER" &&
                                 receipt.id == original.mail->nextMessageId && receipt.date == original.date &&
                                 receipt.sender == "Uplink Internal Services System" &&
-                                receipt.subject.key == "org.hackerelite.base:remote.help." + id + ".subtitle" &&
-                                receipt.body.key == "org.hackerelite.base:remote.help." + id + ".body" &&
+                                receipt.subject.key == "hacker-elite:remote.help." + id + ".subtitle" &&
+                                receipt.body.key == "hacker-elite:remote.help." + id + ".body" &&
                                 formatSessionText(*shared->content, shared->locale, receipt.body) ==
                                     expected(node, "body"),
                             "Help did not deliver the complete localizable document while retaining its page/reveal");
@@ -654,8 +654,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     if (page == 42) deliver();
                     const auto &catalogs = shared->content->catalogs();
                     require(desktop.messages().show(
-                                catalogs.lookup(shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-                                catalogs.lookup(shared->locale, "org.hackerelite.base:ui.action.failed.body"), now),
+                                catalogs.lookup(shared->locale, "hacker-elite:ui.action.failed.title"),
+                                catalogs.lookup(shared->locale, "hacker-elite:ui.action.failed.body"), now),
                             "Cannot open modal Help fixture");
                     const auto original = snapshot();
                     key(SDLK_RETURN, SDL_GetWindowID(window.get()));

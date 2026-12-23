@@ -95,7 +95,7 @@ void verifyFailure(const ContentSet &content) {
 
 void verifyStatement(const ContentSet &content) {
     const SessionAccountLog catalog{100, "unknown", "operator", 1, 0,
-        {"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mail.welcome.subject", {}}};
+        {"hacker-elite:session.initialize", "hacker-elite:session.mail.welcome.subject", {}}};
     SessionAccountLogBank account;
     account.append(catalog);
     account.append(catalog);

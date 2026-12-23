@@ -85,7 +85,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     const auto focus = buttons.highlighted(); release(input, *renderer, first);
     require(roster->animating() && buttons.get("userid_name")->caption == "old" && buttons.highlighted() == focus, "Row click assigned Name immediately or forced focus");
     finish(input); require(buttons.get("userid_name")->caption == "Z" && buttons.get("userid_code")->caption == "PASSWORD" && !roster->animating(), "Default row did not animate recovered fields");
-    controls.messages.show(content.catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"), content.catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), static_cast<std::uint32_t>(SDL_GetTicks()));
+    controls.messages.show(content.catalogs().lookup("en", "hacker-elite:ui.action.failed.title"), content.catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), static_cast<std::uint32_t>(SDL_GetTicks()));
     input.replace("userid_name", "blocked"); release(input, *renderer, buttons.get("username 4")->bounds); finish(input);
     require(buttons.get("userid_name")->caption == "blocked", "Message-box mouse blocking was bypassed"); controls.messages.close();
     release(input, *renderer, buttons.get("username 1")->bounds); finish(input);

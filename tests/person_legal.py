@@ -114,12 +114,12 @@ arrest=function() once();host.random(7,7);host.news(9,'Lua metadata','','org.exa
     }
     for name, source in variants.items():
         folder=root/name; manifest=gameplay_pack(folder)
-        manifest.update(id='org.example.legal', dependencies={'org.hackerelite.base':model['version']})
+        manifest.update(id='org.example.legal', dependencies={'hacker-elite':model['version']})
         if name != 'missing-feature': manifest['requires'].append('person-legal-v1')
         declaration=copy.deepcopy(model['behaviors']['world.person-legal']);declaration['script']='scripts/flow.lua'
         if name=='heap': declaration['limits']['instructions']=10000000
         manifest['behaviors']={'legal':declaration}
-        manifest['replacements']={'org.hackerelite.base:world.person-legal':'legal'}
+        manifest['replacements']={'hacker-elite:world.person-legal':'legal'}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
 
         write_json(folder/'locales/en.json',{'format_version':1,'locale':'en','messages':{
@@ -129,19 +129,19 @@ arrest=function() once();host.random(7,7);host.news(9,'Lua metadata','','org.exa
         'factory-limit': 'return {create=function(kind) while true do end end}',
     }.items():
         folder=root/name;manifest=gameplay_pack(folder)
-        manifest.update(id='org.example.factory',dependencies={'org.hackerelite.base':model['version']})
+        manifest.update(id='org.example.factory',dependencies={'hacker-elite':model['version']})
         manifest['requires'].append('person-factory-v1')
         declaration=copy.deepcopy(model['behaviors']['world.person-factory']);declaration['script']='scripts/flow.lua'
-        manifest['behaviors']={'factory':declaration};manifest['replacements']={'org.hackerelite.base:world.person-factory':'factory'}
+        manifest['behaviors']={'factory':declaration};manifest['replacements']={'hacker-elite:world.person-factory':'factory'}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
 
     folder=root/'birth-late-error';manifest=gameplay_pack(folder)
-    manifest.update(id='org.example.birth-legal',dependencies={'org.hackerelite.base':model['version']})
+    manifest.update(id='org.example.birth-legal',dependencies={'hacker-elite':model['version']})
     manifest['requires'] += ['person-legal-v1','person-factory-v1']
     legal=copy.deepcopy(model['behaviors']['world.person-legal']);legal['script']='scripts/flow.lua'
     factory=copy.deepcopy(model['behaviors']['world.person-factory']);factory['script']='scripts/factory.lua'
     manifest['behaviors']={'legal':legal,'factory':factory}
-    manifest['replacements']={'org.hackerelite.base:world.person-legal':'legal','org.hackerelite.base:world.person-factory':'factory'}
+    manifest['replacements']={'hacker-elite:world.person-legal':'legal','hacker-elite:world.person-factory':'factory'}
     write_json(folder/'manifest.json',manifest)
     (folder/'scripts/flow.lua').write_text(variants['late-news'])
     (folder/'scripts/factory.lua').write_text((root/'factory/scripts/flow.lua').read_text())
@@ -151,16 +151,16 @@ arrest=function() once();host.random(7,7);host.news(9,'Lua metadata','','org.exa
         random_target = name.startswith('plot-random-')
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('plot-scene-v24' if random_target else 'plot-scene-v9')
         scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
         scene['script'] = 'scripts/scene.lua'
         manifest['behaviors'] = {'scene': scene}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+        manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene'}
         if name == 'plot-status-fallback' or random_target:
             manifest['requires'].append('person-factory-v1')
             manifest['behaviors']['factory'] = copy.deepcopy(factory)
-            manifest['replacements']['org.hackerelite.base:world.person-factory'] = 'factory'
+            manifest['replacements']['hacker-elite:world.person-factory'] = 'factory'
             source = (root / 'factory/scripts/flow.lua').read_text()
             (folder / 'scripts/factory.lua').write_text(
                 source.replace('host.person_status(id,0);', "assert(kind == 'agent');host.agent(id,'Fallback Alias',1);host.person_status(id,0);")

@@ -39,15 +39,15 @@ def fixtures(root, base):
         for key, value in entries.items():
             messages[key] = replace_text(messages[key], value)
         directory = root / ("memory-" + name)
-        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+        pack, _ = translation_fixture(directory, namespace="hacker-elite", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        pack["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-memory-v1"), ("target", None)]:
         directory = root / ("memory-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        pack["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             pack["requires"].append(feature)
         pack["behaviors"] = {"old.memory": {
@@ -58,7 +58,7 @@ def fixtures(root, base):
                 "activate": {"function": "activate", "arguments": ["string", "integer"], "result": "nil"},
             },
         }}
-        pack["replacements"] = {"org.hackerelite.base:desktop.memory": "old.memory"}
+        pack["replacements"] = {"hacker-elite:desktop.memory": "old.memory"}
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/memory.lua").write_text(
             "return {start=function() end, refresh=function() end, activate=function() end}", encoding="utf-8")

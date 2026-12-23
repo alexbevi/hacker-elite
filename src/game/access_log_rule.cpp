@@ -7,7 +7,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.access-logs";
+constexpr std::string_view target = "hacker-elite:world.access-logs";
 void require(bool value) { if (!value) throw std::runtime_error("Invalid access-log policy operation"); }
 std::int32_t integer(const ScriptValue &value) {
     const auto n = std::get<std::int64_t>(value);
@@ -174,29 +174,29 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
             {"login_text", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::String,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
                     running(); require(event == AccessLogEvent::Login);
-                    return _content->format(target, "en", "org.hackerelite.base:access-log.login",
+                    return _content->format(target, "en", "hacker-elite:access-log.login",
                         {{"name", std::get<std::string>(a[0])}, {"level", std::to_string(integer(a[1]))}}).message.text;
                 }},
             {"password_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::Password);
-                return _content->format(target, "en", "org.hackerelite.base:access-log.password", {}).message.text;
+                return _content->format(target, "en", "hacker-elite:access-log.password", {}).message.text;
             }},
             {"file_server_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::FileServer);
-                return _content->format(target, "en", "org.hackerelite.base:access-log.file-server", {}).message.text;
+                return _content->format(target, "en", "hacker-elite:access-log.file-server", {}).message.text;
             }},
             {"console_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::Console);
-                return _content->format(target, "en", "org.hackerelite.base:access-log.console", {}).message.text;
+                return _content->format(target, "en", "hacker-elite:access-log.console", {}).message.text;
             }},
             {"records_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::Records);
-                return _content->format(target, "en", "org.hackerelite.base:access-log.records", {}).message.text;
+                return _content->format(target, "en", "hacker-elite:access-log.records", {}).message.text;
             }},
             {"record_commit_text", {ScriptKind::Integer}, ScriptKind::String,
              [&](std::span<const ScriptValue> a) -> ScriptValue {
                 running(); require(event == AccessLogEvent::RecordCommit && integer(a[0]) == context.record);
-                return _content->format(target, "en", "org.hackerelite.base:access-log.record-commit",
+                return _content->format(target, "en", "hacker-elite:access-log.record-commit",
                     {{"record", std::to_string(context.record)}}).message.text;
             }}
         };
@@ -204,9 +204,9 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
             hosts.push_back({"file_row_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 running(); require(event == AccessLogEvent::FileRow);
                 if (context.fileTitle)
-                    return _content->format(target, "en", "org.hackerelite.base:access-log.file-row",
+                    return _content->format(target, "en", "hacker-elite:access-log.file-row",
                         {{"title", *context.fileTitle}}).message.text;
-                return _content->format(target, "en", "org.hackerelite.base:access-log.free-row",
+                return _content->format(target, "en", "hacker-elite:access-log.free-row",
                     {{"row", std::to_string(context.fileRow)}}).message.text;
             }});
         }

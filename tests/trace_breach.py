@@ -31,11 +31,11 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.breach"
         manifest["requires"] += ["mission-generation-v15", "messageformat-v1"]
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"rule": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:missions.generate": "rule"}
+        manifest["replacements"] = {"hacker-elite:missions.generate": "rule"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
 

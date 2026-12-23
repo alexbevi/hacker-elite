@@ -34,18 +34,18 @@ def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     budget_pack = root / "boot-fixtures/startup-budget"
     manifest = gameplay_pack(budget_pack)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("initialized-computers-v3")
     declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
     declaration["script"] = "scripts/flow.lua"
     declaration["limits"]["instructions"] = 10000
     manifest["behaviors"] = {"startup": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers": "startup"}
+    manifest["replacements"] = {"hacker-elite:world.initialized-computers": "startup"}
     write_json(budget_pack / "manifest.json", manifest)
     (budget_pack / "scripts/flow.lua").write_text('return {password_challenges=function(n)return nil end,administration_cypher=function() return 300 end,initialize=function(n) while true do end end}')
     date_pack = root / "boot-fixtures/date-only"
     manifest = gameplay_pack(date_pack)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("session-start-date-v1")
     manifest["behaviors"] = {
         "date": {
@@ -54,19 +54,19 @@ def fixtures(root, base):
             "state_schema": None,
         },
     }
-    manifest["replacements"] = {"org.hackerelite.base:session.start-date": "date"}
+    manifest["replacements"] = {"hacker-elite:session.start-date": "date"}
     write_json(date_pack / "manifest.json", manifest)
     (date_pack / "scripts/flow.lua").write_text(
         "return {choose=function() return host.date(2010,3,24,0,0,0) end}"
     )
     inquiry_pack = root / "boot-fixtures/inquiry-at-cutover"
     manifest = gameplay_pack(inquiry_pack)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("plot-opening-v1")
     declaration = copy.deepcopy(model["behaviors"]["world.plot-opening"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"inquiry": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.plot-opening": "inquiry"}
+    manifest["replacements"] = {"hacker-elite:world.plot-opening": "inquiry"}
     write_json(inquiry_pack / "manifest.json", manifest)
     (inquiry_pack / "scripts/flow.lua").write_text("""return {initialize=function()
     host.revelation_version(0.2)
@@ -78,13 +78,13 @@ end}""")
     custom_start = root / "boot-fixtures/custom-opening-deadlines"
     manifest = gameplay_pack(custom_start)
     manifest["id"] = "org.example.opening-deadlines"
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"] += ["plot-opening-v4", "campaign-program-versions-v1", "campaign-state-v1", "plot-scene-admission-v1", "plot-scene-v34", "campaign-version-report-v1"]
     for name in ("world.plot-opening", "world.plot-scene", "world.plot-scene-admission"):
         declaration = copy.deepcopy(model["behaviors"][name])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"][name] = declaration
-        manifest["replacements"]["org.hackerelite.base:" + name] = name
+        manifest["replacements"]["hacker-elite:" + name] = name
     del manifest["behaviors"]["sample.flow"]
     write_json(custom_start / "manifest.json", manifest)
     (custom_start / "scripts/flow.lua").write_text("""return {
@@ -110,7 +110,7 @@ end}""")
     scene_pack = root / "boot-fixtures/opening-scene"
     manifest = gameplay_pack(scene_pack)
     manifest["id"] = "org.example.opening-scene"
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].extend(("plot-scene-v4", "plot-site-visit-v1"))
     scene = copy.deepcopy(model["behaviors"]["world.plot-scene"])
     scene["script"] = "scripts/flow.lua"
@@ -118,8 +118,8 @@ end}""")
     visit["script"] = scene["script"]
     manifest["behaviors"] = {"scene": scene, "visit": visit}
     manifest["replacements"] = {
-        "org.hackerelite.base:world.plot-scene": "scene",
-        "org.hackerelite.base:world.plot-site-visit": "visit",
+        "hacker-elite:world.plot-scene": "scene",
+        "hacker-elite:world.plot-site-visit": "visit",
     }
     write_json(scene_pack / "manifest.json", manifest)
     write_json(scene_pack / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
@@ -154,12 +154,12 @@ end, visits=function(company) return company == "Uplink" end}''')
         pack = root / "boot-fixtures" / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example." + name
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append(f"computer-activity-v{version}")
         activity = copy.deepcopy(model["behaviors"]["world.computer-activity"])
         activity["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"activity": activity}
-        manifest["replacements"] = {"org.hackerelite.base:world.computer-activity": "activity"}
+        manifest["replacements"] = {"hacker-elite:world.computer-activity": "activity"}
         write_json(pack / "manifest.json", manifest)
         if name == "activity-infection-effects":
             (pack / activity["script"]).write_text('''return {update=function(computers)
@@ -188,7 +188,7 @@ end}''')
         if host.running(index) and host.has_files(index) then
             host.random(0, 999)
             if host.add_file(index, "custom-ambient", 3) then
-                host.add_log(index, math.min(3, locations), "org.hackerelite.base:access-log.file-access")
+                host.add_log(index, math.min(3, locations), "hacker-elite:access-log.file-access")
                 ''' + completion + '''
             end
         end
@@ -198,14 +198,14 @@ end}''')
         pack = root / 'boot-fixtures' / name
         manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.' + name
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['computer-activity-v4', 'plot-recovery-v2']
         manifest['behaviors'] = {}
         for target, script in [('world.computer-activity', 'sweep'), ('world.plot-recovery', 'recovery')]:
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = f'scripts/{script}.lua'
             manifest['behaviors'][script] = declaration
-            manifest['replacements']['org.hackerelite.base:' + target] = script
+            manifest['replacements']['hacker-elite:' + target] = script
         write_json(pack / 'manifest.json', manifest)
         write_json(pack / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'recovery-headline': 'Field station offline', 'recovery-body': 'The field station has been isolated.'}})
@@ -215,7 +215,7 @@ end}''')
         if host.running(index) and host.infection_age(index) > 180 then
             host.shutdown_infected_effects(index, 1 | 2 | 4 | 8 | 32)
             host.random(0, 999)
-            assert(host.add_log(index, 1, "org.hackerelite.base:access-log.file-access"))
+            assert(host.add_log(index, 1, "hacker-elite:access-log.file-access"))
             ''' + end_sweep + '''
         end
     end
@@ -233,13 +233,13 @@ end}}''')
         pack = root / 'boot-fixtures' / name
         manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.' + name
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('plot-transmission-v1')
         declaration = copy.deepcopy(model['behaviors']['world.plot-transmission'])
         del declaration["exports"]["choose"]
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'transmission': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-transmission': 'transmission'}
+        manifest['replacements'] = {'hacker-elite:world.plot-transmission': 'transmission'}
         write_json(pack / 'manifest.json', manifest)
         (pack / declaration['script']).write_text('return {spread=function(trace) ' + outcome + ' end}')
     for name, outcome in [('outbreak-observer', 'return nil'),
@@ -248,12 +248,12 @@ end}}''')
         manifest = gameplay_pack(pack)
         namespace = 'org.example.' + name
         manifest['id'] = namespace
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('plot-outbreak-v1')
         declaration = copy.deepcopy(model['behaviors']['world.plot-outbreak'])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'outbreak': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.plot-outbreak': 'outbreak'}
+        manifest['replacements'] = {'hacker-elite:world.plot-outbreak': 'outbreak'}
         write_json(pack / 'manifest.json', manifest)
         write_json(pack / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {
             'headline': 'A second field station is affected', 'body': 'The monitors logged a new incident.'}})
@@ -320,7 +320,7 @@ if __name__ == "__main__":
         pack = root / "boot-fixtures/authored-custom"
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.authored-lan"
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"] += ["authored-lan-opening-v1", "company-world-v1", "company-stock-v1",
                                   "company-mainframe-creation-v1", "company-lan-creation-v1",
                                   "company-access-terminal-v1", "computer-revelation-v1", "plot-companies-v1", "plot-opening-v1"]
@@ -331,9 +331,9 @@ if __name__ == "__main__":
         plot_opening = copy.deepcopy(model["behaviors"]["world.plot-opening"])
         plot_opening["script"] = "scripts/plot.lua"
         manifest["behaviors"] = {"import": declaration, "plot": plot, "plot-opening": plot_opening}
-        manifest["replacements"] = {"org.hackerelite.base:world.authored-lan": "import",
-                                    "org.hackerelite.base:world.plot-companies": "plot",
-                                    "org.hackerelite.base:world.plot-opening": "plot-opening"}
+        manifest["replacements"] = {"hacker-elite:world.authored-lan": "import",
+                                    "hacker-elite:world.plot-companies": "plot",
+                                    "hacker-elite:world.plot-opening": "plot-opening"}
         write_json(pack / "manifest.json", manifest)
         source = behavior_script(Path(base), "world.authored-lan").read_text()
         native = 'host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)'

@@ -224,7 +224,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         auto state = fixture(selected, test); const auto before = state;
         const auto name = test.value("missing_actor", false) ? "Missing actor" : std::string(state.actorFacts(actor(test.value("actor", "agent")))->name);
         const auto capturedName = test.value("raw_player", false) ? state.profile.registration.name : name;
-        PersonLegalEventData payload{capturedName, {std::string(personLegalTarget), "org.hackerelite.base:session.mail.welcome.from", {}}};
+        PersonLegalEventData payload{capturedName, {std::string(personLegalTarget), "hacker-elite:session.mail.welcome.from", {}}};
         if (test.value("newline", false)) payload.reason.key = "org.example.legal:reason";
         if (test.contains("address") && !test["address"].is_null()) payload.address = test["address"].get<std::string>();
         const auto token = std::make_shared<std::atomic_bool>(test.value("cancelled", false));

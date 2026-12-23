@@ -1,4 +1,4 @@
-local base = "org.hackerelite.base:mail."
+local base = "hacker-elite:mail."
 local own = "org.example.mail:"
 local internal = "internal@Uplink.net"
 local function reply(sender, subject, body)

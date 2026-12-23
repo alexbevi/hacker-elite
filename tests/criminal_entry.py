@@ -21,13 +21,13 @@ def packs(root, base):
         folder = root / name
         m = gameplay_pack(folder)
         m['id'] = 'org.example.entry.' + name
-        m['dependencies'] = {'org.hackerelite.base': model['version']}
+        m['dependencies'] = {'hacker-elite': model['version']}
         m['behaviors'], m['replacements'] = {}, {}
         m['requires'].append('high-security-v3')
         d = copy.deepcopy(model['behaviors']['world.high-security'])
         d['script'] = 'scripts/flow.lua'
         m['behaviors']['high'] = d
-        m['replacements']['org.hackerelite.base:world.high-security'] = 'high'
+        m['replacements']['hacker-elite:world.high-security'] = 'high'
         source = high
         if name == 'custom':
             source = source.replace('return security ~= 10',
@@ -44,7 +44,7 @@ def packs(root, base):
         if name=='custom':
             m['requires'].append('world-authentication-v10')
             d=copy.deepcopy(model['behaviors']['world.authentication']);d['script']='scripts/auth.lua'
-            m['behaviors']['auth']=d;m['replacements']['org.hackerelite.base:world.authentication']='auth'
+            m['behaviors']['auth']=d;m['replacements']['hacker-elite:world.authentication']='auth'
             (folder/'scripts/auth.lua').write_text(behavior_script(base, 'world.authentication').read_text().replace(
                 '["records.read"]=10, ["logs.read"]=1','["records.read"]=10, ["logs.read"]=4'))
         messages = {'remote.criminal.high-security.granted':message('Ready é'),
@@ -52,7 +52,7 @@ def packs(root, base):
                     'remote.criminal.menu.subtitle':message('\U0010ffff')} if name=='bad-menu' else {}
         if messages:
             m['requires'].append('translations-v1')
-            m['translations']=[{'namespace':'org.hackerelite.base','locale':'en','path':'locales/overrides.json','replaces':list(messages)}]
+            m['translations']=[{'namespace':'hacker-elite','locale':'en','path':'locales/overrides.json','replaces':list(messages)}]
             write_json(folder/'locales/overrides.json',{'format_version':1,'locale':'en','messages':messages})
         write_json(folder/'manifest.json',m)
 

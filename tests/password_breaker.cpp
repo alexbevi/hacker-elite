@@ -128,12 +128,12 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     require(rule.checkActive(), "Invalid caller input retired the rule");
     PasswordBreakerRule unsupported(content);
     rejects([&] { unsupported.target("rosebud", 30, 11, 0, initial.random); },
-            "org.hackerelite.base:tasks.password-breaker");
+            "hacker-elite:tasks.password-breaker");
     require(!unsupported.checkActive(), "Unsupported default security silently continued");
 
     PasswordBreakerRule overflow(content);
     rejects([&] { overflow.target("rosebud", INT32_MAX, 1, 0, initial.random); },
-            "org.hackerelite.base:tasks.password-breaker");
+            "hacker-elite:tasks.password-breaker");
     require(!overflow.checkActive(), "Unrepresentable native numeric result silently wrapped");
 
     const auto custom = ContentSet::load({base, example}, &data);

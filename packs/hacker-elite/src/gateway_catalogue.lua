@@ -12,7 +12,7 @@ local text = {
   ["The OMEGA Parallel Supercomputer        "] = "omega",
   ["The TRINITY-1686a gateway"] = "trinity",
 }
-local prefix = "org.hackerelite.base:gateway.catalogue.definition."
+local prefix = "hacker-elite:gateway.catalogue.definition."
 
 -- Lua's ordinary string comparison uses locale collation; native strcmp does not.
 local function bytes_before(a, b)

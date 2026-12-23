@@ -598,12 +598,12 @@ class SessionStorage(unittest.TestCase):
         root = self.root / "changed-file-server"
         model = json.loads((BASE / "manifest.json").read_text())
         manifest = gameplay_pack(root)
-        manifest["dependencies"] = {"org.hackerelite.base":model["version"]}
+        manifest["dependencies"] = {"hacker-elite":model["version"]}
         manifest["requires"].append("file-server-v1")
         rule = copy.deepcopy(model["behaviors"]["world.file-server"])
         rule["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"factory":rule}
-        manifest["replacements"] = {"org.hackerelite.base:world.file-server":"factory"}
+        manifest["replacements"] = {"hacker-elite:world.file-server":"factory"}
         write_json(root / "manifest.json",manifest)
         (root / "scripts/flow.lua").write_text('error("File server inspection must not activate the factory")')
         for captured in [False, True]:
@@ -658,12 +658,12 @@ class SessionStorage(unittest.TestCase):
         root = self.root / "changed-initializer"
         model = json.loads((BASE / "manifest.json").read_text())
         manifest = gameplay_pack(root)
-        manifest["dependencies"] = {"org.hackerelite.base":model["version"]}
+        manifest["dependencies"] = {"hacker-elite":model["version"]}
         manifest["requires"].append("initialized-computers-v3")
         rule = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
         rule["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"initializer":rule}
-        manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers":"initializer"}
+        manifest["replacements"] = {"hacker-elite:world.initialized-computers":"initializer"}
         write_json(root / "manifest.json",manifest)
         (root / "scripts/flow.lua").write_text('error("Password challenge storage must not initialize")')
         packs = [BASE,root]
@@ -1096,12 +1096,12 @@ class SessionStorage(unittest.TestCase):
         replacement = self.root / "never-run-empty-trace-storage"
         pack = gameplay_pack(replacement)
         model = json.loads((BASE / "manifest.json").read_text())
-        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["dependencies"] = {"hacker-elite": model["version"]}
         pack["requires"].append("trace-user-mission-v1")
         rule = copy.deepcopy(model["behaviors"]["missions.trace-user"])
         rule["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"query": rule}
-        pack["replacements"] = {"org.hackerelite.base:missions.trace-user": "query"}
+        pack["replacements"] = {"hacker-elite:missions.trace-user": "query"}
         (replacement / rule["script"]).write_text('error("inspection must not run trace query")')
         write_json(replacement / "manifest.json", pack)
         packs = [BASE, replacement]
@@ -1156,12 +1156,12 @@ class SessionStorage(unittest.TestCase):
         replacement = gameplay_pack(root)
         model = json.loads((BASE / "manifest.json").read_text())
         replacement["id"] = "org.example.all-theft-inspection"
-        replacement["dependencies"] = {"org.hackerelite.base":model["version"]}
+        replacement["dependencies"] = {"hacker-elite":model["version"]}
         replacement["requires"].append("all-file-theft-v1")
         declaration = copy.deepcopy(model["behaviors"]["missions.all-file-theft"])
         declaration["script"] = "scripts/flow.lua"
         replacement["behaviors"] = {"trap":declaration}
-        replacement["replacements"] = {"org.hackerelite.base:missions.all-file-theft":"trap"}
+        replacement["replacements"] = {"hacker-elite:missions.all-file-theft":"trap"}
         (root / "scripts/flow.lua").write_text('error("ALL theft inspection executed gameplay")')
         write_json(root / "manifest.json",replacement)
         packs = [BASE,root]
@@ -1195,12 +1195,12 @@ class SessionStorage(unittest.TestCase):
         replacement = gameplay_pack(root)
         model = json.loads((BASE / "manifest.json").read_text())
         replacement["id"] = "org.example.fine-inspection"
-        replacement["dependencies"] = {"org.hackerelite.base": model["version"]}
+        replacement["dependencies"] = {"hacker-elite": model["version"]}
         replacement["requires"].append("world-mail-v9")
         declaration = copy.deepcopy(model["behaviors"]["world.mail"])
         declaration["script"] = "scripts/flow.lua"
         replacement["behaviors"] = {"trap": declaration}
-        replacement["replacements"] = {"org.hackerelite.base:world.mail": "trap"}
+        replacement["replacements"] = {"hacker-elite:world.mail": "trap"}
         (root / "scripts/flow.lua").write_text('error("Fine inspection executed gameplay")')
         write_json(root / "manifest.json", replacement)
         packs = [BASE, root]
@@ -1239,12 +1239,12 @@ class SessionStorage(unittest.TestCase):
         replacement = gameplay_pack(root)
         model = json.loads((BASE / "manifest.json").read_text())
         replacement["id"] = "org.example.saved-account-change"
-        replacement["dependencies"] = {"org.hackerelite.base": model["version"]}
+        replacement["dependencies"] = {"hacker-elite": model["version"]}
         replacement["requires"].append("account-change-mission-v1")
         rule = copy.deepcopy(model["behaviors"]["missions.account-change"])
         rule["script"] = "scripts/flow.lua"
         replacement["behaviors"] = {"query": rule}
-        replacement["replacements"] = {"org.hackerelite.base:missions.account-change": "query"}
+        replacement["replacements"] = {"hacker-elite:missions.account-change": "query"}
         (root / "scripts/flow.lua").write_text('error("account-change-private-error")', encoding="utf-8")
         write_json(root / "manifest.json", replacement)
         packs = [BASE, root]
@@ -1661,7 +1661,7 @@ if __name__ == "__main__":
             declaration = copy.deepcopy(json.loads((BASE/"manifest.json").read_text())["behaviors"]["missions.all-file-theft"])
             declaration["script"] = "scripts/all_theft.lua"
             model["behaviors"]["theft"] = declaration
-            model["replacements"]["org.hackerelite.base:missions.all-file-theft"] = "theft"
+            model["replacements"]["hacker-elite:missions.all-file-theft"] = "theft"
             (replacement/"scripts/all_theft.lua").write_text('error("ALL theft inspection ran a rule")')
             write_json(replacement/"manifest.json",model)
             replaced = subprocess.run([str(STORAGE), "--load", str(root), "Agent", str(DATA), str(BASE), str(replacement)],

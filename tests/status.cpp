@@ -367,8 +367,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.activate("status_title");
             buttons.activate("status_title");
             require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Status Close was not one-shot");
-            require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                                  shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+            require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                                  shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                     "Cannot show status modal");
             buttons.activate("status_title");
             require(!pane.takeCloseRequest(), "Shared modal leaked a status intent");

@@ -23,7 +23,7 @@ MakersScreen::MakersScreen(SDL_Renderer &renderer, const CatalogLoginData &share
       _renderer(renderer), _shared(shared), _painter(renderer, shared.assets->fonts, shared.assets->theme),
       _dialogs(renderer, shared.assets->fonts, shared.assets->theme) {
     const auto catalog = [&](std::string_view key) {
-        return shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:makers." + std::string(key));
+        return shared.content->catalogs().lookup(shared.locale, "hacker-elite:makers." + std::string(key));
     };
 
     _title = prepare(catalog("title"), RemoteTextStyle::Title, {110, 100, 780, 55});

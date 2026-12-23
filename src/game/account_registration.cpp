@@ -10,8 +10,8 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto marketRegistration = "org.hackerelite.base:world.stock-market-registration";
-constexpr auto bankRegistration = "org.hackerelite.base:world.bank-account-opening";
+constexpr auto marketRegistration = "hacker-elite:world.stock-market-registration";
+constexpr auto bankRegistration = "hacker-elite:world.bank-account-opening";
 constexpr std::size_t maxInput = 65536;
 constexpr auto marketRole = InitializedComputerRole::StockMarket;
 

@@ -51,12 +51,12 @@ change_codes=function(i)return nil end,
     for name, (target, feature, source) in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append(feature)
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        manifest['replacements'] = {'hacker-elite:' + target: 'rule'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

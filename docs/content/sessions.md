@@ -24,7 +24,7 @@ xorshift stream.
 
 ## Session starting date and world warm-up
 
-`org.hackerelite.base:session.start-date` is a stateless rule requiring
+`hacker-elite:session.start-date` is a stateless rule requiring
 `session-start-date-v1`. `choose() -> integer` supplies the date-only path for
 tools and older replacements. The default adds one day, then draws hours
 in -6..5 and minutes in 0..59 until it reaches 24 March 2010. The default
@@ -128,7 +128,7 @@ runtime contract to v318 with pack version 0.1.0 and the current save schema.
 ## Opening campaign state
 
 After plot-company startup and initial notification scheduling, the new
-session calls `org.hackerelite.base:world.plot-opening.initialize() -> nil`
+session calls `hacker-elite:world.plot-opening.initialize() -> nil`
 before warm-up. The behavior is stateless and requires `plot-opening-v1`
 through `plot-opening-v4`, API 1 and `behaviors-v1`. Versions 2 through 4
 expose the scoped `campaign-state-v1` hosts. Version 4 exposes the named
@@ -218,7 +218,7 @@ dates and insertion IDs. Runnable and retained scenes share one reserved slot.
 Each additional scene counts toward ordinary event capacity.
 
 With `plot-scene-admission-v1`, the selected scene provider uses
-`org.hackerelite.base:world.plot-scene-admission` to call the stateless,
+`hacker-elite:world.plot-scene-admission` to call the stateless,
 host-free `admits(act, scene) -> boolean`. It is queried on reopening and
 when selected rules schedule scenes. False retains that deadline outside the
 runnable list, even after it becomes overdue. A provider with
@@ -1350,7 +1350,7 @@ article, phase and the article's effect on news expiry.
 
 ### Campaign faction
 
-The base Lua initializer stores `faction = 0` under `org.hackerelite.base`
+The base Lua initializer stores `faction = 0` under `hacker-elite`
 in [pack-owned campaign state](#pack-owned-campaign-state). Base scenes read
 that key and interpret -1 as ARC, 0 as unaligned and 1 as Arunmor. A
 replacement campaign can use its own state keys and faction values.
@@ -1436,7 +1436,7 @@ transient.
 
 ### Campaign site visits
 
-`plot-site-visit-v2` selects `org.hackerelite.base:world.plot-site-visit` and
+`plot-site-visit-v2` selects `hacker-elite:world.plot-site-visit` and
 requires `campaign-state-v1`. `visits(company) -> boolean` receives the
 admitted Player connection's destination company. Lua writes the facts it
 needs and returns true to publish on connection commit, before authentication.
@@ -1719,7 +1719,7 @@ For replacements, use the active
 and export declarations, and [save compatibility](#saves-and-compatibility) for
 restore policy.
 
-`org.hackerelite.base:world.gateway-locations` exports exactly
+`hacker-elite:world.gateway-locations` exports exactly
 `coordinate(index: integer, defcon: boolean, axis: string) -> integer`.
 It receives no hosts, RNG, locale or time. The engine queries x/y for indices 0..7,
 checks x 0..593/y 0..314 and caches the values for the consumer. The default two
@@ -1734,7 +1734,7 @@ its current variant and the shared resolver. Existing start/activate exports and
 location/presentation hosts are unchanged. The default map script queries this
 operation rather than duplicating coordinate tables.
 
-`org.hackerelite.base:session.initialize` owns both `initialize()` and
+`hacker-elite:session.initialize` owns both `initialize()` and
 `deliver()`. Date-only session creation calls them in the same VM with the
 selected date policy between them. The full opening can use the
 [separate delivery phase](#opening-delivery). The engine validates the candidate
@@ -1812,7 +1812,7 @@ early account declaration. `seed_player_bank(cursor: integer) -> nil` captures
 the newly created bank's signed cursor once. The population and database
 initializers see `registration_pending() -> boolean` and defer their Player records.
 
-The selected stateless `org.hackerelite.base:session.registration` calls
+The selected stateless `hacker-elite:session.registration` calls
 `register() -> nil` once after warm-up and before the registered rank and
 initial delivery. It receives these hosts.
 
@@ -2115,7 +2115,7 @@ It is independent of the definition key, hardware and purchase quotes. Bodies
 1..37 reject the key, including null. Complete-world guards and saves include it.
 No resource or rule lookup occurs in the codec.
 
-The stateless org.hackerelite.base:world.player-runtime behavior requires
+The stateless hacker-elite:world.player-runtime behavior requires
 player-runtime-v1 and exports prepare(new_session: boolean) -> nil. Normal opening
 calls [preparePlayerRuntime](../../src/game/player_runtime.h) after its terminal
 rejection and before remote-file/world preparation. The origin supplies construction
@@ -2647,6 +2647,19 @@ record and checks the format, version, checksum, agent and gateway. A different
 fingerprint in the current installation is allowed. Login leaves the records
 intact, and subsequent saves use the normal two-slot publication path.
 
+After checksum and profile validation the record reader maps the exact owner
+`org.hackerelite.base` to `hacker-elite` in behavior and catalog references
+(including nested text), campaign namespaces and mission definitions on jobs
+and offers. A record containing both campaign owners is ambiguous and fails.
+Ordinary strings, drafts, other packs and the captured profile identity stay
+unchanged. The next successful save writes current references. Quicksaves
+use the same decoder.
+
+`legacy-pack-contract` exercises [synthetic files](../../tests/fixtures/legacy-pack.zip)
+from the pre-rename writer at `53847d4c`. The editable-pack driver saved
+a quicksave and a second normal generation at the same pending interest
+boundary. Keep these inputs independent of the current writer.
+
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery.
 After publishing a restored profile, Login starts a fresh live world-update
@@ -3018,7 +3031,7 @@ session uses a fixed gameplay selection. Pack edits take effect on the next open
 
 ## Session clock
 
-Selected `org.hackerelite.base:session.clock` uses session-clock-v2, API 1/Lua 5.5
+Selected `hacker-elite:session.clock` uses session-clock-v2, API 1/Lua 5.5
 and null state_schema. Its sole export is
 `advance(speed, elapsed, date, head_date: integer) -> nil`. The head is zero when
 no event queue is available. Host `step(seconds: integer, shift_head: boolean,

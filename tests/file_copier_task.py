@@ -63,26 +63,26 @@ if __name__ == "__main__":
         write_json(root / "widths.json", widths())
         manifest, _ = translation_fixture(
             root / "bad-caption",
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages={"file-copier.ui.status.downloading": message("\U0010ffff")},
             replaces=["file-copier.ui.status.downloading"],
         )
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         write_json(root / "bad-caption/manifest.json", manifest)
         manifest, _ = translation_fixture(
             root / "source-translation",
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages={"file-copier.ui.status.source": message("Sélection e\u0301")},
             replaces=["file-copier.ui.status.source"],
         )
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         write_json(root / "source-translation/manifest.json", manifest)
         for event in ["target", "tick", "instant"]:
             folder = root / ("instant" if event == "instant" else "bad-" + event)
             manifest = gameplay_pack(folder)
-            manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+            manifest["dependencies"] = {"hacker-elite": "0.1.0"}
             manifest["requires"].append("file-copier-v1")
             declaration = copy.deepcopy(
                 json.loads((base / "manifest.json").read_text())["behaviors"][
@@ -92,7 +92,7 @@ if __name__ == "__main__":
             declaration["script"] = "scripts/flow.lua"
             manifest["behaviors"] = {"copier": declaration}
             manifest["replacements"] = {
-                "org.hackerelite.base:tasks.file-copier": "copier"
+                "hacker-elite:tasks.file-copier": "copier"
             }
             write_json(folder / "manifest.json", manifest)
             source = behavior_script(base, "tasks.file-copier").read_text()

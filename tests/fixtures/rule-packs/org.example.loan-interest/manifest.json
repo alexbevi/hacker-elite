@@ -19,7 +19,7 @@
     "en": "locales/en.json"
   },
   "dependencies": {
-    "org.hackerelite.base": "0.1.0"
+    "hacker-elite": "0.1.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -51,6 +51,6 @@
     }
   },
   "replacements": {
-    "org.hackerelite.base:bank.loan-interest": "interest"
+    "hacker-elite:bank.loan-interest": "interest"
   }
 }

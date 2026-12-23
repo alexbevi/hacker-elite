@@ -88,7 +88,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             require(!screen->takeRequest() && !screen->takeReturnRequest(),"Unbound map key triggered navigation");
         }
         screen->buttons.pointer(PointerAction::Move,-1,-1);
-        screen->update(1100);const auto help=shared->content->catalogs().lookup("en","org.hackerelite.base:gateway.help").message.text;
+        screen->update(1100);const auto help=shared->content->catalogs().lookup("en","hacker-elite:gateway.help").message.text;
         require(!screen->text().empty() && help.starts_with(screen->text()) && screen->text()!=help,"Help did not reveal a native prefix");
         screen->update(2100);require(screen->text()==help && !screen->animating(),"Help did not complete its 2000-ms reveal");
         screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Engine Return was unavailable");
@@ -167,18 +167,18 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 7")->bounds,1107);
         require(frontend.gateway()->messages.visible() && !frontend.onboardingProfile() && !fs::exists(root/"active/Draft.usr"),"Fresh reservation did not block publication");
         frontend.gateway()->messages.update(100000);
-        require(frontend.gateway()->messages.text()==shared->content->catalogs().lookup("en","org.hackerelite.base:gateway.save.duplicate").message.text,"Late duplicate used the wrong storage feedback");
+        require(frontend.gateway()->messages.text()==shared->content->catalogs().lookup("en","hacker-elite:gateway.save.duplicate").message.text,"Late duplicate used the wrong storage feedback");
         fs::remove(root/"active/DRAFT.state0");click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,1108);
         auto storage=std::move(shared->onboarding);shared->onboarding.reset();
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 7")->bounds,1108);
         frontend.gateway()->messages.update(100000);
-        require(!frontend.onboardingProfile() && frontend.gateway()->messages.text()==shared->content->catalogs().lookup("en","org.hackerelite.base:gateway.save.unavailable").message.text,"Missing storage inferred a directory or hid configuration feedback");
+        require(!frontend.onboardingProfile() && frontend.gateway()->messages.text()==shared->content->catalogs().lookup("en","hacker-elite:gateway.save.unavailable").message.text,"Missing storage inferred a directory or hid configuration feedback");
         shared->onboarding=std::move(storage);click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,1108);
         const auto active=root/"active", parkedActive=root/"parked-active";fs::rename(active,parkedActive);
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 7")->bounds,1109);
         require(!frontend.onboardingProfile() && frontend.gateway()->messages.visible() && !fs::exists(active),"Write error committed choice or created a missing directory");
         frontend.gateway()->messages.update(100000);
-        require(frontend.gateway()->messages.text()==shared->content->catalogs().lookup("en","org.hackerelite.base:gateway.save.failed").message.text,"Write error used the wrong storage feedback");
+        require(frontend.gateway()->messages.text()==shared->content->catalogs().lookup("en","hacker-elite:gateway.save.failed").message.text,"Write error used the wrong storage feedback");
         fs::rename(parkedActive,active);click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,1110);
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 7")->bounds,1111);
         require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway==GatewaySelection{7,true} && frontend.registrationDraft()==AgentRegistration{"Draft","pw"},"Successful retry did not commit the owned checkpoint");
@@ -205,7 +205,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");
-        const auto selectedProvider=shared->content->behavior("org.hackerelite.base:world.gateway-locations").provider;
+        const auto selectedProvider=shared->content->behavior("hacker-elite:world.gateway-locations").provider;
         require(marker && marker->bounds.x==286 && marker->bounds.y==330,"Custom coordinates did not reach the C++ map");
         click(frontend,marker->bounds,1106);
         require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway.index==3,"Custom coordinate selection did not publish the requested slot");

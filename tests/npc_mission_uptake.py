@@ -36,7 +36,7 @@ def fixtures(root, base):
             'missions.npc-dispatch': ('npc-mission-dispatch-v3', wrap('''m.choose_agent=function()return 1 end;
 m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end''')),
             'missions.npc-assignment': ('npc-mission-assignment-v1', '''return {assign=function()
-host.pay(host.random(-7,-7),"org.hackerelite.base:mail.payment.description");return nil end}'''),
+host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil end}'''),
         },
         'assignment-error': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'error("npc-uptake-private")'))},
         'assignment-budget': {'missions.npc-assignment': ('npc-mission-assignment-v1', assignment.replace('return nil', 'while true do end'))},
@@ -48,20 +48,20 @@ host.pay(host.random(-7,-7),"org.hackerelite.base:mail.payment.description");ret
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.uptake-' + name
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['behaviors'], pack['replacements'] = {}, {}
         for index, (target, (feature, code)) in enumerate(replacements.items()):
             pack['requires'].append(feature)
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = f'scripts/rule{index}.lua'
             pack['behaviors'][f'rule{index}'] = declaration
-            pack['replacements']['org.hackerelite.base:' + target] = f'rule{index}'
+            pack['replacements']['hacker-elite:' + target] = f'rule{index}'
             (folder / declaration['script']).write_text(code)
         write_json(folder / 'manifest.json', pack)
     key = 'desktop.bank.account.balance.label'
-    pack, _ = translation_fixture(root / 'translation', namespace='org.hackerelite.base', locale='en',
+    pack, _ = translation_fixture(root / 'translation', namespace='hacker-elite', locale='en',
                                   messages={key: 'NPC balance'}, replaces=[key])
-    pack['dependencies']['org.hackerelite.base'] = model['version']
+    pack['dependencies']['hacker-elite'] = model['version']
     write_json(root / 'translation/manifest.json', pack)
 
 

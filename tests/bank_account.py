@@ -43,7 +43,7 @@ def fixtures(root, base):
         folder = root / ("account-" + name)
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.account"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("bank-loan-terms-v1")
         if name == "requires":
@@ -55,7 +55,7 @@ def fixtures(root, base):
         if name == "signature":
             behavior["exports"]["annual_rate"]["arguments"] = ["boolean"]
         manifest["behaviors"] = {"terms": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:bank.loan-terms": "terms"}
+        manifest["replacements"] = {"hacker-elite:bank.loan-terms": "terms"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script, encoding="utf-8")
     original = json.loads((base / "locales/en.json").read_text())["messages"]
@@ -70,19 +70,19 @@ def fixtures(root, base):
         for key, value in entries.items():
             messages["desktop.bank.account." + key] = replace_text(messages["desktop.bank.account." + key], value)
         folder = root / ("account-" + name)
-        manifest, _ = translation_fixture(folder, "org.example.account", "org.hackerelite.base", "en",
+        manifest, _ = translation_fixture(folder, "org.example.account", "hacker-elite", "en",
                                            messages, list(messages))
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(folder / "manifest.json", manifest)
     for name in ["feature", "target"]:
         folder = root / ("account-retired-" + name)
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name == "feature":
             manifest["requires"].append("desktop-bank-account-v1")
         else:
-            manifest["replacements"] = {"org.hackerelite.base:desktop.bank-account": "sample.flow"}
+            manifest["replacements"] = {"hacker-elite:desktop.bank-account": "sample.flow"}
         write_json(folder / "manifest.json", manifest)
 
 

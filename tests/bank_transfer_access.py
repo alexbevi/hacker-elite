@@ -39,7 +39,7 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         target = 'bank.transfer-access'
         feature = 'bank-transfer-access-v1'
         if name == 'settlement-error':
@@ -54,7 +54,7 @@ def fixtures(root, base):
         if name == 'signature': rule['exports']['permits']['arguments'] = ['integer']
         if name == 'schema': rule['state_schema'] = 1
         manifest['behaviors'] = {'rule': rule}
-        manifest['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        manifest['replacements'] = {'hacker-elite:' + target: 'rule'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source, encoding='utf-8')
 

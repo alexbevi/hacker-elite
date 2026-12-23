@@ -33,12 +33,12 @@ def variants(root, base):
     for name, entries in replacements.items():
         manifest, _ = translation_fixture(
             root / name,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / name / "manifest.json", manifest)
     original = json.loads((base / "locales/en.json").read_text())["messages"]
     hover = copy.deepcopy(original["hud.notification.message.hover"])
@@ -49,18 +49,18 @@ def variants(root, base):
     }
     manifest, _ = translation_fixture(
         root / "mail-preflight",
-        namespace="org.hackerelite.base",
+        namespace="hacker-elite",
         locale="en",
         messages=entries,
         replaces=list(entries),
     )
     manifest["requires"].append("messageformat-v1")
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(root / "mail-preflight/manifest.json", manifest)
     folder = root / "denied"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v10")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][
             "world.authentication"
@@ -68,7 +68,7 @@ def variants(root, base):
     )
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"accounts": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:world.authentication": "accounts"}
+    manifest["replacements"] = {"hacker-elite:world.authentication": "accounts"}
     write_json(folder / "manifest.json", manifest)
     source = (
         behavior_script(base, "world.authentication")
@@ -84,15 +84,15 @@ def variants(root, base):
     folder = root / "news-custom"
     manifest = gameplay_pack(folder)
     manifest["requires"] += ["recent-hacks-v1", "mission-expiry-v1", "world-housekeeping-v1", "plot-scene-v1"]
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.recent-hacks"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"recent": behavior}
-    manifest["replacements"] = {"org.hackerelite.base:world.recent-hacks": "recent"}
+    manifest["replacements"] = {"hacker-elite:world.recent-hacks": "recent"}
     expiry = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["missions.expire"])
     expiry["script"] = "scripts/expiry.lua"
     manifest["behaviors"]["expiry"] = expiry
-    manifest["replacements"]["org.hackerelite.base:missions.expire"] = "expiry"
+    manifest["replacements"]["hacker-elite:missions.expire"] = "expiry"
     source = behavior_script(base, "missions.expire").read_text()
     (folder / "scripts/expiry.lua").write_text(source.replace(
         "host.expire_news(now - 43200 * 60, true)", "host.expire_news(now - 90 * 86400, true)"
@@ -100,7 +100,7 @@ def variants(root, base):
     scene = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.plot-scene"])
     scene["script"] = "scripts/scene.lua"
     manifest["behaviors"]["scene"] = scene
-    manifest["replacements"]["org.hackerelite.base:world.plot-scene"] = "scene"
+    manifest["replacements"]["hacker-elite:world.plot-scene"] = "scene"
     (folder / "scripts/scene.lua").write_text('''return {run=function(date, act, scene)
         assert(act == 2 and scene == 1)
         host.news(1, "org.example.flow:scene-headline", "org.example.flow:scene-details")

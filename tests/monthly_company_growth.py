@@ -76,11 +76,11 @@ def reference(custom, *, tied=False):
 def growth_pack(root, model, script):
     manifest = gameplay_pack(root)
     manifest["requires"].append("company-growth-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["behaviors"] = {
         "growth": dict(model["behaviors"]["world.company-growth"], script="scripts/flow.lua")
     }
-    manifest["replacements"] = {"org.hackerelite.base:world.company-growth": "growth"}
+    manifest["replacements"] = {"hacker-elite:world.company-growth": "growth"}
     write_json(root / "manifest.json", manifest)
     (root / "scripts/flow.lua").write_text(script, encoding="utf-8")
 

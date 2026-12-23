@@ -6,6 +6,7 @@
 #include "game/session_record_codec.h"
 #include "game/session_random_json.h"
 #include "content/content_set.h"
+#include "content/pack_compatibility.h"
 #include "debug/session_encoding.h"
 #include "i18n/utf8.h"
 #include "profiles/onboarding_detail.h"
@@ -23,6 +24,12 @@ namespace {
 using namespace SessionRecordCodec;
 thread_local std::uint64_t recordEncodes = 0;
 constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
+std::string currentReference(std::string id) {
+    const auto colon = id.find(':');
+    if (colon != id.npos && std::string_view(id).substr(0, colon) == legacyBasePackId)
+        id.replace(0, colon, basePackId);
+    return id;
+}
 Json parseWireJson(std::span<const std::uint8_t> bytes) {
     constexpr int maxDepth = 32;
     std::array<std::size_t, maxDepth + 1> memberCounts{};
@@ -348,7 +355,8 @@ SessionMission missionValue(const Json &item, unsigned version) {
             string(item.at("contact")), string(item.at("target")), string(item.at("data")), string(item.at("display_file")),
             strings(item.at("links")), version >= 7 ? signed32(item.at("payment_status")) : 0, {}};
     if (version >= 13 && !item.at("contact_terms").is_null()) result.contactTerms = contactValue(item.at("contact_terms"), version);
-    if (version >= 141 && item.contains("definition")) result.definition = boundedString(item.at("definition"), 257);
+    if (version >= 141 && item.contains("definition"))
+        result.definition = currentReference(boundedString(item.at("definition"), 257));
     if (version >= 142 && item.contains("rule_state")) result.ruleState = signed64(item.at("rule_state"));
     if (kind == 0) {
         result.specialMission = unsigned32(item.at("special_mission"));
@@ -1393,7 +1401,9 @@ void readCampaignFields(const Json &value, SessionState &result, unsigned versio
         const auto maxOwners = version == 124 ? 32u : CampaignState::maxOwners;
         const auto maxValues = version == 124 ? 64u : CampaignState::maxValuesPerOwner;
         require(owners.is_object() && !owners.empty() && owners.size() <= maxOwners);
-        for (const auto &[owner, values] : owners.items()) {
+        require(!owners.contains(legacyBasePackId) || !owners.contains(basePackId));
+        for (const auto &[savedOwner, values] : owners.items()) {
+            const std::string_view owner = savedOwner == legacyBasePackId ? basePackId : std::string_view(savedOwner);
             require(values.is_object() && !values.empty() && values.size() <= maxValues);
             for (const auto &[key, entry] : values.items()) {
                 if (version >= 144 && entry.is_string()) result.campaignState.set(owner, key, string(entry));
@@ -1994,7 +2004,7 @@ Json textJson(const SessionText &text) {
 }
 SessionText text(const Json &value, unsigned version, bool leaf) {
     fields(value, {"behavior", "key", "arguments"}, version >= 7 ? "references" : nullptr);
-    SessionText result{string(value.at("behavior")), string(value.at("key")), {}};
+    SessionText result{currentReference(string(value.at("behavior"))), currentReference(string(value.at("key"))), {}};
     const auto &arguments = value.at("arguments");
     require(arguments.is_object() && arguments.size() <= 64);
     for (const auto &[key, item] : arguments.items()) {

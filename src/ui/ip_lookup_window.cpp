@@ -55,8 +55,8 @@ struct IpLookupWindow::State final : IpLookupPresentation {
     }
     std::string caption(std::string_view key) const {
         return content.catalogs()
-            .lookup(locale, std::string(probe ? "org.hackerelite.base:ip-probe.ui." :
-                                                "org.hackerelite.base:ip-lookup.ui.") + std::string(key))
+            .lookup(locale, std::string(probe ? "hacker-elite:ip-probe.ui." :
+                                                "hacker-elite:ip-lookup.ui.") + std::string(key))
             .message.text;
     }
     std::unique_ptr<IpLookupPresentationCommit> prepare(const IpLookupChange &change) override {
@@ -112,7 +112,7 @@ IpLookupWindow::IpLookupWindow(
     if (s.probe) {
         s.probeButtons.emplace(renderer, theme);
         s.probePainter.emplace(renderer, fonts, theme);
-        const std::array keys{"org.hackerelite.base:ip-probe.ui.go", "org.hackerelite.base:ip-probe.ui.close"};
+        const std::array keys{"hacker-elite:ip-probe.ui.go", "hacker-elite:ip-probe.ui.close"};
         for (std::size_t i = 0; i < keys.size(); ++i) {
             auto &control = s.controls[2 * i];
             s.probeCaptions[i] = prepareRemoteText(data, fonts, content.catalogs().lookup(s.locale, keys[i]),

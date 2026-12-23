@@ -51,9 +51,9 @@ struct ResearchMission {
 };
 constexpr ResearchMission researchMissions[]{
     {"lan-infiltration", "ARC", "Arunmor", "ARC-REVELATION", "faith",
-        "org.hackerelite.base:plot.infiltration.confirmed", 3, 3, 1, 3},
+        "hacker-elite:plot.infiltration.confirmed", 3, 3, 1, 3},
     {"lan-darwin", "Darwin Research Associates", "ARC", "Darw-DARWIN", "revelation",
-        "org.hackerelite.base:plot.darwin.confirmed", 6, 7, -1, 5},
+        "hacker-elite:plot.darwin.confirmed", 6, 7, -1, 5},
 };
 
 struct Fixture {
@@ -2816,7 +2816,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "A message without the assignment name was handled as a directory claim");
         dispatchReport(claim);
         require(world.account.balance == balance && objectiveCount() == 1 &&
-                    world.messages.back().body.key == "org.hackerelite.base:plot.directory.no-data",
+                    world.messages.back().body.key == "hacker-elite:plot.directory.no-data",
                 "An empty delivery paid or failed to send its retry");
 
         auto &gateway = world.gateway.files;
@@ -2853,7 +2853,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         upload({agentDirectoryProgram, 2, 2, 0, 0, 1, 10});
         dispatchReport(claim);
         require(world.account.balance == balance && objectiveCount() == 1 &&
-                    world.messages.back().body.key == "org.hackerelite.base:plot.directory.reader-only",
+                    world.messages.back().body.key == "hacker-elite:plot.directory.reader-only",
                 "A reader-only delivery paid or used the wrong retry");
         upload({"Uplink_Agent_Data 0.dat", 1, 3, 7, 0, 1, 0});
         upload({"Uplink_Agent_Data invalid.dat", 1, 3, 0, 0, 1, 0});
@@ -2895,7 +2895,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(withdrawn.mail->pending.empty() && withdrawn.missions.size() + 1 == retained.missions.size() &&
                     std::ranges::none_of(withdrawn.missions, directoryAssignment) &&
                     withdrawn.messages.size() == retained.messages.size() + 1 && withdrawn.messages.back().sender == contact &&
-                    withdrawn.messages.back().body.key == "org.hackerelite.base:plot.directory.withdrawn-details" &&
+                    withdrawn.messages.back().body.key == "hacker-elite:plot.directory.withdrawn-details" &&
                     withdrawn.account == retained.account && withdrawn.progress == retained.progress &&
                     withdrawn.mail->uplinkScore == retained.mail->uplinkScore &&
                     withdrawn.mail->neuromancerScore == retained.mail->neuromancerScore &&
@@ -2905,7 +2905,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                                       const char *kind, const char *reader) {
             require(result.messages.size() > unpaid.messages.size(), "Directory claim did not send a receipt");
             const auto &receipt = result.messages[unpaid.messages.size()];
-            require(receipt.sender == contact && receipt.body.key == "org.hackerelite.base:plot.directory.delivery-summary" &&
+            require(receipt.sender == contact && receipt.body.key == "hacker-elite:plot.directory.delivery-summary" &&
                         receipt.body.arguments == MessageArguments{{"coverage_kind", std::string(kind)}, {"coverage", coverage},
                             {"reader", std::string(reader)}, {"payment", credits}},
                     "First settlement notice lost its coverage, reader or payment details");
@@ -2977,8 +2977,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         auto mixed = unpaid;
         mixed.mail->pending.clear();
         const auto directoryMission = *std::ranges::find_if(mixed.missions, directoryAssignment);
-        constexpr auto missionOwner = "org.hackerelite.base:missions.generate";
-        const auto ordinaryClaim = SessionText{missionOwner, "org.hackerelite.base:missions.deletion.description.key-files", {}};
+        constexpr auto missionOwner = "hacker-elite:missions.generate";
+        const auto ordinaryClaim = SessionText{missionOwner, "hacker-elite:missions.deletion.description.key-files", {}};
         const auto addDeletion = [&](std::int32_t credits) {
             SessionMission row;
             row.id = mixed.missionBoard->nextMissionId++;
@@ -2989,7 +2989,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
             row.data = row.displayFile = "Deleted survey notes";
             row.employer = directoryMission.employer;
             row.description = ordinaryClaim;
-            row.details = {missionOwner, "org.hackerelite.base:missions.deletion.details",
+            row.details = {missionOwner, "hacker-elite:missions.deletion.details",
                 {{"employer", "Survey Office"}, {"location", "Fixture"}, {"address", deliveryAddress},
                  {"target_file", row.displayFile}, {"storage", std::int64_t(1)}, {"contact", contact}}};
             return row;
@@ -3009,8 +3009,8 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         require(settled.mail->pending.empty() && settled.missions == std::vector{firstSkipped, secondSkipped} &&
                     settled.account.balance == mixed.account.balance + 101 + 46200 + 404 &&
                     settled.mail->neuromancerScore == mixed.mail->neuromancerScore + 5 - 200 + 5 &&
-                    outcomes == std::vector<std::string>{"org.hackerelite.base:mail.completed.full",
-                        "org.hackerelite.base:plot.directory.delivery-summary", "org.hackerelite.base:mail.completed.full"},
+                    outcomes == std::vector<std::string>{"hacker-elite:mail.completed.full",
+                        "hacker-elite:plot.directory.delivery-summary", "hacker-elite:mail.completed.full"},
                 "Mixed mail did not settle in assignment order or preserve the two shifted skips");
 
         mixed.missions = {beforeDirectory, directoryMission, afterDirectory};
@@ -3110,7 +3110,7 @@ void agentDirectoryJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
                 "Directory follow-up did not replace the affected administrator");
         const auto &news = reopenedWorld.news->front();
         require(news.date == reopenedWorld.date && news.type == 0 &&
-                    std::get<SessionText>(news.headline).key == "org.hackerelite.base:plot.directory.losses-headline" &&
+                    std::get<SessionText>(news.headline).key == "hacker-elite:plot.directory.losses-headline" &&
                     reopenedWorld.account.balance == paidBalance && reopenedWorld.plotPhase == phase &&
                     std::ranges::none_of(reopenedWorld.worldSchedule->events, matchesFollowUp) &&
                     reopenedWorld.worldSchedule->pendingPlots == before.pendingPlots,

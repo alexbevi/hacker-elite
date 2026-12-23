@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:tasks.voice-transfer";
+constexpr std::string_view behavior = "hacker-elite:tasks.voice-transfer";
 void require(bool ok) {
     if (!ok) throw std::runtime_error("Invalid voice transfer contract or outcome");
 }

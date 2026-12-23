@@ -49,14 +49,14 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         if name != 'feature':
             manifest['requires'].append('log-undeleter-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['tasks.log-undeleter'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['target']['arguments'] = ['integer']
         if name == 'extra-export': declaration['exports']['extra'] = declaration['exports']['target']
         manifest['behaviors'] = {'recovery': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:tasks.log-undeleter': 'recovery'}
+        manifest['replacements'] = {'hacker-elite:tasks.log-undeleter': 'recovery'}
         write_json(folder/'manifest.json', manifest)
         (folder/'scripts/flow.lua').write_text(source)
 

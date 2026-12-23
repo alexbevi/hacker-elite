@@ -19,11 +19,11 @@ def variants(root, base):
     folder = root / "exchange-custom"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("gateway-exchange-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.exchange"]
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"exchange": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:gateway.exchange": "exchange"}
+    manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
     write_json(folder / "manifest.json", manifest)
     (folder / declaration["script"]).write_text(
         "return {order=function() return -2 end, install=function() return nil end}"
@@ -37,25 +37,25 @@ def variants(root, base):
     }.items():
         manifest, _ = translation_fixture(
             root / name,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / name / "manifest.json", manifest)
     for name in ("single", "empty", "scroll", "rule-error", "dynamic-custom"):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.gateway-page"
         manifest["requires"].append("gateway-catalogue-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
             "gateway.catalogue"
         ]
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"gateway": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:gateway.catalogue": "gateway"}
+        manifest["replacements"] = {"hacker-elite:gateway.catalogue": "gateway"}
         write_json(folder / "manifest.json", manifest)
         script = behavior_script(base, "gateway.catalogue").read_text()
         if name == "rule-error":
@@ -93,8 +93,8 @@ return {
             )
         else:
             offer = (
-                'host.offer(1,"org.hackerelite.base:gateway.catalogue.definition.alpha.name",'
-                '"org.hackerelite.base:gateway.catalogue.definition.alpha.description")'
+                'host.offer(1,"hacker-elite:gateway.catalogue.definition.alpha.name",'
+                '"hacker-elite:gateway.catalogue.definition.alpha.description")'
                 if name == "single"
                 else ""
             )

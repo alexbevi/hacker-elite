@@ -21,11 +21,11 @@ def fixtures(root, base):
     directory = root / "custom"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.trace-recovery"
-    pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+    pack["dependencies"] = {"hacker-elite": model["version"]}
     pack["requires"].append("log-trace-v2")
     declaration = copy.deepcopy(model["behaviors"]["world.log-trace"])
     pack["behaviors"] = {"trace": declaration}
-    pack["replacements"] = {"org.hackerelite.base:world.log-trace": "trace"}
+    pack["replacements"] = {"hacker-elite:world.log-trace": "trace"}
     write_json(directory / "manifest.json", pack)
     source = (base / declaration["script"]).read_text()
     assert "if skill > 6 then" in source
@@ -43,12 +43,12 @@ return m""" % dispatch
         folder = root / name
         pack = gameplay_pack(folder)
         pack["id"] = "org.example.trace-" + name
-        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["dependencies"] = {"hacker-elite": model["version"]}
         pack["requires"].append("npc-mission-dispatch-v3")
         declaration = copy.deepcopy(model["behaviors"]["missions.npc-dispatch"])
         declaration["script"] = "scripts/dispatch.lua"
         pack["behaviors"] = {"dispatch": declaration}
-        pack["replacements"] = {"org.hackerelite.base:missions.npc-dispatch": "dispatch"}
+        pack["replacements"] = {"hacker-elite:missions.npc-dispatch": "dispatch"}
         write_json(folder / "manifest.json", pack)
         (folder / declaration["script"]).write_text(script)
 
@@ -98,7 +98,7 @@ if __name__ == "__main__":
                             ]]
                             assert order == sorted(order), "Committed diagnostics changed event order"
                         assert "Active trace caught" not in result.stderr
-                        provider = "org.example.trace-recovery:trace" if scenario.startswith("custom") else "org.hackerelite.base:world.log-trace"
+                        provider = "org.example.trace-recovery:trace" if scenario.startswith("custom") else "hacker-elite:world.log-trace"
                         assert "provider=" + provider in result.stderr
                         if scenario == "default-v1":
                             assert "op=recover" in result.stderr or "hop recovery" in result.stderr

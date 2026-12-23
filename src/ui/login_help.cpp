@@ -10,7 +10,7 @@ namespace HackerElite {
 LoginHelp::LoginHelp(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
                      const FontSet &fonts, std::uint32_t now, bool forceLocalized)
     : _scene(data, catalogs, locale, fonts, forceLocalized), _caption(data) {
-    const auto message = catalogs.lookup(locale, "org.hackerelite.base:login.help.body");
+    const auto message = catalogs.lookup(locale, "hacker-elite:login.help.body");
     const auto units = TextBuffer(data, message.message.text).graphemes();
     constexpr std::uint32_t millisecondsPerGrapheme = 50;
     if (units > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) / millisecondsPerGrapheme)

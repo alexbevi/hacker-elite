@@ -90,7 +90,7 @@ struct Tour {
         require(done(), std::string(why) + " at " + lesson());
     }
     void expect(std::string_view suffix) {
-        until([&] { return lesson() == "org.hackerelite.base:tutorial." + std::string(suffix); },
+        until([&] { return lesson() == "hacker-elite:tutorial." + std::string(suffix); },
               "Did not reach " + std::string(suffix));
         std::cout << "  " << suffix << std::endl;
     }

@@ -10,7 +10,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:tutorial.progression";
+constexpr std::string_view target = "hacker-elite:tutorial.progression";
 constexpr std::array<std::string_view, 9> panes{"none", "hardware", "memory", "status",  "finance",
                                                 "mail", "mission",  "other",  "composer"};
 constexpr std::array<std::string_view, 3> maps{"hidden", "compact", "expanded"};

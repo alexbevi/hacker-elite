@@ -178,7 +178,7 @@ host.connect(true);host.disconnect();host.reset();return nil end}''')},
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.npc-files-' + name
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['behaviors'], pack['replacements'] = {}, {}
         for index, (target, (feature, source)) in enumerate(rules.items()):
             pack['requires'].append(feature)
@@ -188,13 +188,13 @@ host.connect(true);host.disconnect();host.reset();return nil end}''')},
                 declaration['exports'].pop('file_row')
             declaration['script'] = f'scripts/rule{index}.lua'
             pack['behaviors'][f'rule{index}'] = declaration
-            pack['replacements']['org.hackerelite.base:' + target] = f'rule{index}'
+            pack['replacements']['hacker-elite:' + target] = f'rule{index}'
             (folder / declaration['script']).write_text(source)
         write_json(folder / 'manifest.json', pack)
     key = 'remote.files.header.filename'
-    pack, _ = translation_fixture(root / 'translation', namespace='org.hackerelite.base', locale='en',
+    pack, _ = translation_fixture(root / 'translation', namespace='hacker-elite', locale='en',
                                   messages={key: 'NPC files'}, replaces=[key])
-    pack['dependencies']['org.hackerelite.base'] = model['version']
+    pack['dependencies']['hacker-elite'] = model['version']
     write_json(root / 'translation/manifest.json', pack)
 
 

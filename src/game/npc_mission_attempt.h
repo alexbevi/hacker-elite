@@ -9,7 +9,7 @@
 #include "game/bank_transfer.h"
 
 namespace HackerElite {
-inline constexpr std::string_view npcMissionAttemptTarget="org.hackerelite.base:missions.npc-attempt";
+inline constexpr std::string_view npcMissionAttemptTarget="hacker-elite:missions.npc-attempt";
 enum class NpcAttemptOutcome { Empty, Exhausted, Skipped, Caught, Ignored, FilesStolen, FilesDeleted, Retained, FileConsequences, MoneyTransferred, TransferRefused, MoneyConsequences, ComputerStopped };
 struct NpcAttemptObservation {
     PersonId investigator;

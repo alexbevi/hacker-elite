@@ -125,7 +125,7 @@ struct StockMarketPage::State {
     bool interactive() { return started && !failed && current() && !controls.messages().visible(); }
     RemoteText label(std::string_view key, SDL_Rect bounds, const MessageArguments &args = {},
                      RemoteTextStyle style = RemoteTextStyle::ClippedBody) const {
-        const auto id = "org.hackerelite.base:stock-market." + std::string(key);
+        const auto id = "hacker-elite:stock-market." + std::string(key);
         const auto &catalog = shared.content->catalogs();
         const auto value = args.empty() ? catalog.lookup(shared.locale, id) : catalog.format(shared.locale, id, args);
         return prepareRemoteText(shared.data, shared.assets->fonts, value, style, bounds, false);

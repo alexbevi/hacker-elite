@@ -67,7 +67,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto maximum = rule.work(0, {0.0, double(INT32_MAX)});
     require(maximum.units == INT32_MAX && maximum.remainder == 0.0, "Signed-32 work boundary changed");
     TaskCpuPolicy overflow(content);
-    rejects([&] { overflow.work(INT32_MAX, {1.0, 1.0}); }, "org.hackerelite.base:tasks.cpu-policy");
+    rejects([&] { overflow.work(INT32_MAX, {1.0, 1.0}); }, "hacker-elite:tasks.cpu-policy");
     require(!overflow.checkActive() && rule.checkActive(), "Invalid count wrapped or poisoned another owner");
     for (unsigned speed = 0; speed <= 4; ++speed) {
         for (const std::uint32_t elapsed : {0u, 99u, 100u, 5000u, UINT32_MAX}) {
@@ -99,7 +99,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(rule.checkActive() && rule.work(1, {1.0, 0.0}).units == 0, "Bad caller input poisoned the policy");
     const auto translated = ContentSet::load({base, root / "translation"}, &data);
     require(translated.sha256() == content.sha256() &&
-            translated.catalogs().lookup("en", "org.hackerelite.base:hud.cpu.title").message.text == "Localized CPU", "Translation fixture changed gameplay identity");
+            translated.catalogs().lookup("en", "hacker-elite:hud.cpu.title").message.text == "Localized CPU", "Translation fixture changed gameplay identity");
     TaskCpuPolicy localized(translated);
     require(localized.change(pair, 0, TaskPriorityChange::Increase) == increased, "Translation changed allocation");
 

@@ -80,7 +80,7 @@ struct StatusPane::State {
             buttons->remove(control);
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id = "org.hackerelite.base:desktop.status." + std::string(key);
+        const auto id = "hacker-elite:desktop.status." + std::string(key);
         return arguments.empty() ? content->catalogs().lookup(locale, id)
                                  : content->catalogs().format(locale, id, arguments);
     }
@@ -108,8 +108,8 @@ struct StatusPane::State {
         request = false;
         stopCaptions();
         error = why.what();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     void close() {

@@ -27,10 +27,10 @@ def fixtures(root, base):
         for key, value in entries.items():
             messages[key] = replace_text(messages[key], value)
         directory = root / ('files-' + name)
-        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+        pack, _ = translation_fixture(directory, namespace="hacker-elite", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        pack["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(directory / "manifest.json", pack)
 
 

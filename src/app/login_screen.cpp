@@ -74,7 +74,7 @@ void LoginScreen::drawLoading() {
         }
     }
     check(SDL_RenderFillRect(&_renderer, &strip));
-    const auto caption = _shared.content->catalogs().lookup(_shared.locale, "org.hackerelite.base:ui.load.progress");
+    const auto caption = _shared.content->catalogs().lookup(_shared.locale, "hacker-elite:ui.load.progress");
     const auto text = prepareRemoteText(_shared.data, _assets.fonts, caption, RemoteTextStyle::Button,
                                         captionBounds, help.scene().referenceEnglish());
     RemoteTextPainter painter(_renderer, _assets.fonts, _assets.theme);

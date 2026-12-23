@@ -24,11 +24,11 @@ def fixtures(root, base):
         target = root / ("restore-" + name)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.restore-clock"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["requires"].append("session-clock-v2")
         manifest["behaviors"] = {"clock": {"script": "scripts/flow.lua", "state_schema": schema,
             "exports": {"advance": {"function": "advance", "arguments": ["integer"] * 4, "result": "nil"}}}}
-        manifest["replacements"] = {"org.hackerelite.base:session.clock": "clock"}
+        manifest["replacements"] = {"hacker-elite:session.clock": "clock"}
         (target / "scripts/flow.lua").write_text("-- Identity/state fixture\n" + behavior_script(base, "session.clock").read_text(), encoding="utf-8")
         write_json(target / "manifest.json", manifest)
     from navigation_fixture import translations

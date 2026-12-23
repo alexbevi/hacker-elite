@@ -316,6 +316,7 @@ label_test_domain(session
     session-opening-contract
     session-opening-probe
     session-storage-contract
+    legacy-pack-contract
     session-storage-probe
     session-record-contract
     all-file-theft-record-contract

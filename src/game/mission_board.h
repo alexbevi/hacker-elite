@@ -5,7 +5,7 @@
 
 namespace HackerElite {
 void grantPlayerMissionAccess(SessionState &state, const SessionMission &mission);
-inline constexpr std::string_view missionBoardTarget = "org.hackerelite.base:missions.board";
+inline constexpr std::string_view missionBoardTarget = "hacker-elite:missions.board";
 SessionState prepareMissionBoard(const ContentSet &content, const SessionState &state,
                                  ScriptCancellation cancellation = {});
 SessionState prepareMissionContributions(const ContentSet &content, const SessionState &state,

@@ -13,7 +13,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.computer-activity";
+constexpr std::string_view target = "hacker-elite:world.computer-activity";
 
 void require(bool condition, const char *reason) {
     if (!condition) throw std::runtime_error(reason);

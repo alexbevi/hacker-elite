@@ -12,7 +12,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix = "org.hackerelite.base:obituary.";
+constexpr std::string_view prefix = "hacker-elite:obituary.";
 constexpr SDL_Rect returnBounds{984, 728, 32, 32}, makersBounds{5, 5, 16, 16};
 void check(bool value) {
     if (!value)
@@ -73,11 +73,11 @@ struct ObituaryScreen::State {
         caption("obituary_nratingtext", catalog("neuromancer"), FontRole::Medium, {20, 340, 140, 15});
         small("obituary_finances", catalog("credits", {{"credits", std::int64_t(o.money)}}), {190, 300, 100, 15});
         small("obituary_urating",
-              s.content->catalogs().lookup(s.locale, "org.hackerelite.base:desktop.status." +
+              s.content->catalogs().lookup(s.locale, "hacker-elite:desktop.status." +
                                                          std::string(RatingLabels::uplinkLabels[o.uplink])),
               {190, 320, 100, 15});
         small("obituary_nrating",
-              s.content->catalogs().lookup(s.locale, "org.hackerelite.base:desktop.status." +
+              s.content->catalogs().lookup(s.locale, "hacker-elite:desktop.status." +
                                                          std::string(RatingLabels::neuromancerLabels[o.neuromancer])),
               {190, 340, 100, 15});
         caption("obituary_specialmissions", catalog("awards"), FontRole::Medium, {20, 400, 120, 15});
@@ -100,7 +100,7 @@ struct ObituaryScreen::State {
     void caption(std::string id, CatalogSelection selected, FontRole role, SDL_Rect bounds) {
         Caption value{bounds, role, {}, {}, buttons->add(std::move(id), bounds)};
         value.control->caption = selected.message.text;
-        if (reference() && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
+        if (reference() && selected.provider == "hacker-elite" && selected.message.locale == "en" &&
             std::all_of(selected.message.text.begin(), selected.message.text.end(),
                         [](unsigned char c) { return c < 128; })) {
             shared->assets->fonts.get(role).shapeRun(selected.message.text, {TextDirection::LeftToRight, "Latn", "en"});

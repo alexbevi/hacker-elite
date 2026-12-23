@@ -165,12 +165,12 @@ def fixtures(root, base):
     folder = root / 'financial-parent'
     manifest = gameplay_pack(folder)
     manifest['id'] = 'org.example.financial-parent'
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('mission-generation-v17')
     declaration = copy.deepcopy(model['behaviors']['missions.generate'])
     declaration['script'] = 'scripts/generation.lua'
     manifest['behaviors'] = {'generate': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
+    manifest['replacements'] = {'hacker-elite:missions.generate': 'generate'}
     write_json(folder / 'manifest.json', manifest)
     (folder / declaration['script']).write_text(parent)
     source = '''local function generate(date)
@@ -179,11 +179,11 @@ def fixtures(root, base):
       assert(host.financial_owner(2,6)=="Saved owner é")
       host.random(0,99)
       local id=host.financial_offer(1,2,6,"Loan",7,777,0,0,date,
-        "org.hackerelite.base:world.company.name","org.example.financial-generation:description",
+        "hacker-elite:world.company.name","org.example.financial-generation:description",
         "org.example.financial-generation:public","org.example.financial-generation:details")
       host.offer_text(id,"employer","company",host.company_name(1))
       host.offer_integer(id,"details","account",6)
-      host.offer_contact(id,999,"org.example.financial-generation:money","org.hackerelite.base:missions.financial.target","")
+      host.offer_contact(id,999,"org.example.financial-generation:money","hacker-elite:missions.financial.target","")
       return nil
     end
     return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=generate,generate=generate,next_deadline=function(date,initial)return initial and date or date+300 end}
@@ -217,12 +217,12 @@ def fixtures(root, base):
         folder = root / name
         pack = gameplay_pack(folder)
         pack["id"] = "org.example.financial-generation"
-        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["dependencies"] = {"hacker-elite": model["version"]}
         pack["requires"].extend(["messageformat-v1", "mission-generation-v8" if name == "old-feature" else "mission-generation-v15"])
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/generate.lua"
         pack["behaviors"] = {"generate": declaration}
-        pack["replacements"] = {"org.hackerelite.base:missions.generate": "generate"}
+        pack["replacements"] = {"hacker-elite:missions.generate": "generate"}
         write_json(folder / "manifest.json", pack)
         (folder / "scripts/generate.lua").write_text(script)
         write_json(folder / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
@@ -240,12 +240,12 @@ def fixtures(root, base):
         folder = root / ("trace-bank-"+name)
         pack = gameplay_pack(folder)
         pack["id"] = "org.example.trace-bank"
-        pack["dependencies"] = {"org.hackerelite.base": model["version"]}
+        pack["dependencies"] = {"hacker-elite": model["version"]}
         pack["requires"].append("bank-transfer-v1")
         declaration = copy.deepcopy(model["behaviors"]["bank.transfer"])
         declaration["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"bank": declaration}
-        pack["replacements"] = {"org.hackerelite.base:bank.transfer": "bank"}
+        pack["replacements"] = {"hacker-elite:bank.transfer": "bank"}
         write_json(folder / "manifest.json", pack)
         (folder / "scripts/flow.lua").write_text(script)
 

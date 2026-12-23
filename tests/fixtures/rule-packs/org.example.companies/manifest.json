@@ -6,7 +6,7 @@
   "title": "Company generation regression",
   "default_locale": "en",
   "catalogs": {"en": "locales/en.json"},
-  "dependencies": {"org.hackerelite.base": "0.1.0"},
+  "dependencies": {"hacker-elite": "0.1.0"},
   "script_api": 1,
   "lua": "5.5",
   "behaviors": {
@@ -17,7 +17,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 3000000, "host_calls": 65536}
     }
   },
-  "replacements": {"org.hackerelite.base:world.companies": "companies"},
+  "replacements": {"hacker-elite:world.companies": "companies"},
   "provenance": {
     "author": "Hacker Elite contributors",
     "license": "GPL-3.0-or-later",

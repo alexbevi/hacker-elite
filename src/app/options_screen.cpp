@@ -49,7 +49,7 @@ OptionsScreen::OptionsScreen(SDL_Renderer &renderer, const CatalogLoginData &sha
     std::vector<RemoteText> resolutions;
     for (const auto [width, height] : windowResolutions) {
         const auto resolution = shared.content->catalogs().format(shared.locale,
-            "org.hackerelite.base:options.resolution-value",
+            "hacker-elite:options.resolution-value",
             {{"width", std::to_string(width)}, {"height", std::to_string(height)}});
         resolutions.push_back(prepareRemoteText(shared.data, shared.assets->fonts, resolution, RemoteTextStyle::Button,
             valueBounds(firstRow), !shared.localized && shared.locale == "en"));
@@ -79,7 +79,7 @@ OptionsScreen::OptionsScreen(SDL_Renderer &renderer, const CatalogLoginData &sha
 
 RemoteText OptionsScreen::label(std::string_view key, SDL_Rect bounds, RemoteTextStyle style) const {
     const auto selected = _shared.content->catalogs().lookup(_shared.locale,
-        "org.hackerelite.base:options." + std::string(key));
+        "hacker-elite:options." + std::string(key));
     return prepareRemoteText(_shared.data, _shared.assets->fonts, selected, style, bounds,
         !_shared.localized && _shared.locale == "en");
 }

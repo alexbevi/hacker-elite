@@ -130,12 +130,12 @@ return "incorrect-amount" end}''',
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.account-change"
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append("account-change-mission-v1")
         rule = copy.deepcopy(model["behaviors"]["missions.account-change"])
         rule["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"query": rule}
-        manifest["replacements"] = {"org.hackerelite.base:missions.account-change": "query"}
+        manifest["replacements"] = {"hacker-elite:missions.account-change": "query"}
         if name == "feature": manifest["requires"].remove("account-change-mission-v1")
         if name == "schema": rule["state_schema"] = "org.example.state.v1"
         if name == "signature": rule["exports"]["evaluate"]["arguments"] = []

@@ -6,13 +6,13 @@
 namespace HackerElite {
 WorldLinkPolicy::WorldLinkPolicy(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior("org.hackerelite.base:world.link-policy");
+    const auto selected = content.behavior("hacker-elite:world.link-policy");
     const auto operation = selected.declaration.exports.find("can_remove");
     if (!selected.requirements.contains("world-link-policy-v1") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 1 || operation == selected.declaration.exports.end() ||
         operation->second.arguments != std::vector{ScriptKind::String} || operation->second.result != ScriptKind::Boolean)
         throw std::runtime_error("World link policy requires world-link-policy-v1 and can_remove(string) -> boolean");
-    _instance = content.activate("org.hackerelite.base:world.link-policy", {}, _cancellation);
+    _instance = content.activate("hacker-elite:world.link-policy", {}, _cancellation);
 }
 bool WorldLinkPolicy::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) {

@@ -17,7 +17,7 @@ struct LoginRetirement::State : std::enable_shared_from_this<State> {
           const ProfileRetirement *files)
         : data(runtime), catalogs(&selection), locale(std::move(language)), buttons(&controls), messages(&dialogs),
           roster(&rows), profiles(directory), storage(files), name(controls.get("userid_name")) {
-        const auto text = [&](const char *id) { return catalogs->lookup(locale, std::string("org.hackerelite.base:") + id); };
+        const auto text = [&](const char *id) { return catalogs->lookup(locale, std::string("hacker-elite:") + id); };
         failure = {text("ui.action.failed.title"), text("ui.action.failed.body")};
         unavailable = {text("ui.retirement.unavailable.title"), text("ui.retirement.unavailable.body")};
         title = text("login.retire.title");
@@ -70,8 +70,8 @@ struct LoginRetirement::State : std::enable_shared_from_this<State> {
             show(unavailable.first, unavailable.second);
             return;
         }
-        const auto body = catalogs->format(locale, found ? "org.hackerelite.base:login.retire.confirm"
-                                                       : "org.hackerelite.base:login.retire.impossible", {{"agent", prompt}});
+        const auto body = catalogs->format(locale, found ? "hacker-elite:login.retire.confirm"
+                                                       : "hacker-elite:login.retire.impossible", {{"agent", prompt}});
         show(title, body, found);
     }
     void invoke(bool confirmation = false) {

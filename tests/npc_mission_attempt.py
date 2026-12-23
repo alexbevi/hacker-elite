@@ -19,9 +19,9 @@ if __name__=="__main__":
             entries=[('data/wordlist.txt',b'amber birch cedar dawn ember')] if name=='data' else []
             (dataset/(name+'.dat')).write_bytes(archive(entries))
         m=gameplay_pack(root/'late');model=json.loads((base/'manifest.json').read_text())
-        m['id']='org.example.late-npc';m['requires'].append('caught-legal-v1');m['dependencies']={'org.hackerelite.base':model['version']}
+        m['id']='org.example.late-npc';m['requires'].append('caught-legal-v1');m['dependencies']={'hacker-elite':model['version']}
         d=copy.deepcopy(model['behaviors']['world.caught-legal']);d['script']='scripts/flow.lua'
-        m['behaviors']={'legal':d};m['replacements']={'org.hackerelite.base:world.caught-legal':'legal'}
+        m['behaviors']={'legal':d};m['replacements']={'hacker-elite:world.caught-legal':'legal'}
         write_json(root/'late/manifest.json',m)
         source=behavior_script(base, 'world.caught-legal').read_text().replace('return nil','error("npc-attempt-private")')
         (root/'late/scripts/flow.lua').write_text(source)
@@ -32,9 +32,9 @@ if __name__=="__main__":
             ('retained','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function()host.trace();return false end}'),
         ]:
             path=root/name;p=gameplay_pack(path);p['id']='org.example.'+name
-            p['requires'].append(feature);p['dependencies']={'org.hackerelite.base':model['version']}
+            p['requires'].append(feature);p['dependencies']={'hacker-elite':model['version']}
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/flow.lua'
-            p['behaviors']={'rule':declaration};p['replacements']={'org.hackerelite.base:'+target:'rule'}
+            p['behaviors']={'rule':declaration};p['replacements']={'hacker-elite:'+target:'rule'}
             write_json(path/'manifest.json',p)
             if name=='player':
                 source='local m=(function() '+source+' end)();m.attribute=function()return 2 end;return m'

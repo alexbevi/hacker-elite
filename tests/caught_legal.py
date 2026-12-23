@@ -82,7 +82,7 @@ if __name__ == '__main__':
             assert actual == oracle(test), (test, actual, oracle(test))
         model = json.loads((base/'manifest.json').read_text())
         native = behavior_script(base, 'world.caught-legal').read_text()
-        reason = 'org.hackerelite.base:caught.legal.person.reason'
+        reason = 'hacker-elite:caught.legal.person.reason'
         custom = '''local calls=0
 return {schedule=function(action,now,player)
 calls=calls+1;if calls~=1 then error('retained VM') end
@@ -103,8 +103,8 @@ host.schedule(event);host.warning(event,now+7);return nil end}'''
             'wrong-date-type': native.replace('now + 180 * 60', '"2010"'),
             'capture-limit': f'return {{schedule=function(a,n,p) for i=1,257 do host.event("arrest",n+1,"{reason}") end;return nil end}}',
             'invalid-warning-date': native.replace('now + 178 * 60', '4294967296'),
-            'invalid-catalog': native.replace('org.hackerelite.base:caught.legal.person.reason', 'org.example.caught:missing'),
-            'foreign-catalog': native.replace('org.hackerelite.base:caught.legal.person.reason', 'org.example.foreign:reason'),
+            'invalid-catalog': native.replace('hacker-elite:caught.legal.person.reason', 'org.example.caught:missing'),
+            'foreign-catalog': native.replace('hacker-elite:caught.legal.person.reason', 'org.example.foreign:reason'),
             'double-warning': native.replace('host.warning(event, now + 178 * 60)', 'host.warning(event, now+1);host.warning(event,now+1)'),
             'double-event': native.replace('host.schedule(event)', 'host.schedule(event);host.schedule(event)'),
             'negative-handle': native.replace('host.schedule(event)', 'host.schedule(-1)'),
@@ -119,7 +119,7 @@ host.schedule(event);host.warning(event,now+7);return nil end}'''
         for name, source in scripts.items():
             pack = root/name
             manifest = gameplay_pack(pack)
-            manifest.update(id='org.example.caught', dependencies={'org.hackerelite.base': model['version']})
+            manifest.update(id='org.example.caught', dependencies={'hacker-elite': model['version']})
             manifest['requires'] += ['caught-legal-v1', 'messageformat-v1']
             declaration = copy.deepcopy(model['behaviors']['world.caught-legal'])
             declaration['script'] = 'scripts/flow.lua'
@@ -127,7 +127,7 @@ host.schedule(event);host.warning(event,now+7);return nil end}'''
             if name == 'missing-feature': manifest['requires'].remove('caught-legal-v1')
             if name == 'host-budget': declaration['limits']['host_calls'] = 2
             manifest['behaviors'] = {'legal': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:world.caught-legal': 'legal'}
+            manifest['replacements'] = {'hacker-elite:world.caught-legal': 'legal'}
             write_json(pack/'manifest.json', manifest)
             write_json(pack/'locales/en.json', dict(format_version=1, locale='en', messages={
                 'reason': dict(format='icu-mf1', text='Lua legal response at {computer}', arguments={'computer': 'string'})}))

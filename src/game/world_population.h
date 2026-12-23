@@ -8,12 +8,12 @@ struct PersonCreation {
     SessionState state;
     PersonId person;
 };
-inline constexpr std::string_view personFactoryTarget = "org.hackerelite.base:world.person-factory";
-inline constexpr std::string_view criminalWorldTarget = "org.hackerelite.base:world.criminal";
-inline constexpr std::string_view financialRecordTarget = "org.hackerelite.base:records.financial";
+inline constexpr std::string_view personFactoryTarget = "hacker-elite:world.person-factory";
+inline constexpr std::string_view criminalWorldTarget = "hacker-elite:world.criminal";
+inline constexpr std::string_view financialRecordTarget = "hacker-elite:records.financial";
 inline constexpr auto financialRecordAgentCodeFeature = "financial-record-agent-code-v1";
-inline constexpr std::string_view financialWorldTarget = "org.hackerelite.base:world.financial";
-inline constexpr std::string_view worldPopulationTarget = "org.hackerelite.base:world.population";
+inline constexpr std::string_view financialWorldTarget = "hacker-elite:world.financial";
+inline constexpr std::string_view worldPopulationTarget = "hacker-elite:world.population";
 // Appends only to an unknown population. Existing company/computer facts are
 // read-only; new people, hosts, academic records and RNG form one candidate.
 SessionState preparePopulation(const ContentSet &content, const SessionState &state,

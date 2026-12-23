@@ -39,7 +39,7 @@ std::unique_ptr<BehaviorInstance> activate(const ContentSet &content, std::vecto
     return content.activate(gatewayExchangeTarget, std::move(hosts), cancellation);
 }
 SessionText exchangeText(std::string_view key, MessageArguments arguments = {}) {
-    return {std::string(gatewayExchangeTarget), "org.hackerelite.base:gateway.exchange." + std::string(key),
+    return {std::string(gatewayExchangeTarget), "hacker-elite:gateway.exchange." + std::string(key),
             std::move(arguments)};
 }
 void notice(const ContentSet &content, SessionState &candidate, std::string_view stage,

@@ -17,7 +17,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def custom_pack(root):
     manifest, catalog = translation_fixture(
         root,
-        namespace="org.hackerelite.base",
+        namespace="hacker-elite",
         locale="en",
         messages={
             "login.new-user.label": message("Player-defined entry"),
@@ -26,7 +26,7 @@ def custom_pack(root):
         },
         replaces=["login.new-user.label", "login.help.body", "login.panel.heading"],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(root / "manifest.json", manifest)
     return catalog
 

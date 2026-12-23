@@ -144,7 +144,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         token->store(true);screen->update(7345);require(!screen->takeGatewayCompletionRequest() && !screen->animating(),"Cancelled acknowledgement delivered completion");
     }
     {
-        auto screen=page(defaults,"fr");screen->reportCompletionFailure("org.hackerelite.base:gateway.completion.failed",100);screen->update(10000);
+        auto screen=page(defaults,"fr");screen->reportCompletionFailure("hacker-elite:gateway.completion.failed",100);screen->update(10000);
         require(!screen->buttons.get("gateway_retry")->caption.empty(),"Retry bypassed fallback-localized catalog text");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         screen->buttons.activate("gateway_retry");screen->cancel();require(!screen->takeCompletionRetry() && !screen->takeGatewayCompletionRequest(),"Cancellation delivered queued completion retry");

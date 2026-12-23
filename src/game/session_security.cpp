@@ -589,7 +589,7 @@ std::optional<DetachedWorldUpdate> DetachedWorldUpdate::capture(GameSession &ses
     const auto &content = *security->_content;
     // Replacement providers can observe retained VM locals and failure state.
     if (!std::ranges::all_of(content.providers(), [](const auto &entry) {
-            return entry.first == entry.second && entry.first.starts_with("org.hackerelite.base:");
+            return entry.first == entry.second && entry.first.starts_with("hacker-elite:");
         }) || !security->_generation.checkActive() || !security->_interest.checkActive() ||
         !security->_expiry.checkActive() || !security->_mail.active())
         return {};
@@ -1070,7 +1070,7 @@ SessionHighSecurityChange GameSession::prepareLanLocks(std::shared_ptr<HighSecur
     using LockSlots = std::span<const std::optional<std::uint32_t>>;
     const auto slots = bridge ? LockSlots(node->isolationBridge->locks) : LockSlots(node->authentication->locks);
 
-    const auto target = bridge ? "org.hackerelite.base:world.lan-isolation" : "org.hackerelite.base:world.lan-locks";
+    const auto target = bridge ? "hacker-elite:world.lan-isolation" : "hacker-elite:world.lan-locks";
     const auto feature = bridge ? "lan-isolation-v1" : "lan-locks-v1";
     const auto &content = *_security->_content;
     const auto selected = content.behavior(target);
@@ -1444,7 +1444,7 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
     return result;
 }
 SessionConnectionChange GameSession::prepareProtovisionClose(const ContentSet &content) {
-    constexpr auto target = "org.hackerelite.base:world.protovision-completion";
+    constexpr auto target = "hacker-elite:world.protovision-completion";
     constexpr std::uint32_t legacyObjective = 11;
     if (!security() || !_state->initializedWorld ||
         _state->initializedWorld->role(_state->route.back()) != InitializedComputerRole::Protovision ||
@@ -1599,7 +1599,7 @@ std::optional<SessionSecurityChange> GameSession::prepareSystemFlags(SecurityDis
         const auto otherMonitor = std::ranges::any_of(systems, [&](const auto &system) {
             return &system != &systems[index] && system.type == 4 && running(system);
         });
-        constexpr auto target = "org.hackerelite.base:security.device-toggle";
+        constexpr auto target = "hacker-elite:security.device-toggle";
         const auto &content = *_security->_content;
         const auto selectedRule = content.behavior(target);
         const auto decision = selectedRule.declaration.exports.find("decide");
@@ -1825,7 +1825,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->fineRequests = scheduled.fineRequests;
         if (!data->expiredFines.empty()) {
             data->fineExpiryProvider = owner->_content->behavior(fineExpiryTarget).provider;
-            data->fineFailureProvider = owner->_content->behavior("org.hackerelite.base:missions.fine-failure").provider;
+            data->fineFailureProvider = owner->_content->behavior("hacker-elite:missions.fine-failure").provider;
         }
     };
     const auto finish = [&] {

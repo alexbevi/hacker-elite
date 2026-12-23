@@ -5,7 +5,7 @@
 #include <utility>
 
 namespace HackerElite {
-inline constexpr std::string_view npcConnectionTarget = "org.hackerelite.base:world.npc-connection";
+inline constexpr std::string_view npcConnectionTarget = "hacker-elite:world.npc-connection";
 // Only engine-owned phase/provider identifiers cross nested rule boundaries.
 class NpcConnectionError : public ScriptError {
   public:

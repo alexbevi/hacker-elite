@@ -39,8 +39,8 @@ def fixtures(root, base):
             "requires": ["catalogs-v1", "translations-v1"],
             "default_locale": None,
             "catalogs": {},
-            "dependencies": {"org.hackerelite.base": "0.1.0"},
-            "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
+            "dependencies": {"hacker-elite": "0.1.0"},
+            "translations": [{"namespace": "hacker-elite", "locale": locale,
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
         })
@@ -52,7 +52,7 @@ def fixtures(root, base):
     for name, feature in [("feature", True), ("target", False)]:
         target = root / ("toolbar-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             manifest["requires"].append("desktop-toolbar-v1")
         manifest["behaviors"] = {"old.toolbar": {
@@ -62,7 +62,7 @@ def fixtures(root, base):
                 "activate": {"function": "activate", "arguments": ["string", "string"], "result": "nil"},
             },
         }}
-        manifest["replacements"] = {"org.hackerelite.base:desktop.toolbar": "old.toolbar"}
+        manifest["replacements"] = {"hacker-elite:desktop.toolbar": "old.toolbar"}
         write_json(target / "manifest.json", manifest)
         (target / "scripts/flow.lua").write_text(
             "return {duration=function(i) return 200+i*100 end, activate=function() return nil end}",

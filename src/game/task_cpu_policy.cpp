@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:tasks.cpu-policy";
+constexpr std::string_view target = "hacker-elite:tasks.cpu-policy";
 bool priority(double value) { return std::isfinite(value) && value >= 0 && value <= 1; }
 bool accumulator(double value) { return std::isfinite(value) && value >= 0 && value <= INT32_MAX; }
 void validate(std::span<const TaskCpuState> current) {

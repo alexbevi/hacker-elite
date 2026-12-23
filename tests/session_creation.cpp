@@ -97,7 +97,7 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
     require(altered.findHost("127.0.0.1")->location==WorldPoint{103,113},"Custom shared gateway mapping was ignored");
     require(altered.date==GameDate::fromFields({2011,2,30,1,2,3})->seconds(),"Custom starting-date rule was ignored");
     require(formatSessionText(custom,"fr",altered.messages[0].subject)=="Contrat personnalisé","Custom text provider was ignored");
-    require(state.messages[0].subject.key=="org.hackerelite.base:session.mail.welcome.subject","State materialized English text");
+    require(state.messages[0].subject.key=="hacker-elite:session.mail.welcome.subject","State materialized English text");
 
     const auto prepared = createOpeningSession(content, agent, mask, input, {});
     require(prepared.openingRank && prepared.state.messages.empty() && prepared.state.missions.empty(),

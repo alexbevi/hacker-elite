@@ -7,7 +7,7 @@ namespace HackerElite {
 BankTransferAccess bankTransferAccess(const ContentSet &content, BankTransferAccessFacts facts,
                                      ScriptCancellation cancellation) {
     if (facts.security < 0) throw std::invalid_argument("Invalid bank transfer security level");
-    constexpr std::string_view target = "org.hackerelite.base:bank.transfer-access";
+    constexpr std::string_view target = "hacker-elite:bank.transfer-access";
     const auto selected = content.behavior(target);
     try {
         const auto stopped = [&] {

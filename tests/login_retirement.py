@@ -18,7 +18,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def retired_retirement(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.retirement"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     if feature:
         manifest["requires"].append("login-retirement-v1")
     manifest["behaviors"] = {"old.retirement": {
@@ -26,7 +26,7 @@ def retired_retirement(root, feature=False):
         "exports": {operation: {"function": operation, "arguments": ["string"], "result": "nil"}
                     for operation in ["activate", "confirm"]},
     }}
-    manifest["replacements"] = {"org.hackerelite.base:login.retire-agent": "old.retirement"}
+    manifest["replacements"] = {"hacker-elite:login.retire-agent": "old.retirement"}
     (root / "scripts/flow.lua").write_text(
         "return {activate=function() return nil end, confirm=function() return nil end}", encoding="utf-8")
     write_json(root / "manifest.json", manifest)
@@ -36,8 +36,8 @@ def translation(root):
     root.mkdir()
     manifest, _, _ = catalog_fixture(root)
     manifest.update({"id": "org.example.retirement-text", "requires": ["catalogs-v1", "translations-v1", "messageformat-v1"],
-                     "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.1.0"},
-                     "translations": [{"namespace": "org.hackerelite.base", "locale": "fr", "path": "locales/fr.json", "replaces": []}]})
+                     "default_locale": None, "catalogs": {}, "dependencies": {"hacker-elite": "0.1.0"},
+                     "translations": [{"namespace": "hacker-elite", "locale": "fr", "path": "locales/fr.json", "replaces": []}]})
     write_json(root / "manifest.json", manifest)
     write_json(root / "locales/fr.json", {"format_version": 1, "locale": "fr", "messages": {
         "login.retire.title": message("Retirer"),

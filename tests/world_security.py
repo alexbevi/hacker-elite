@@ -107,7 +107,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append("world-security-v10")
-        manifest["dependencies"] = {"org.hackerelite.base":"0.1.0"}
+        manifest["dependencies"] = {"hacker-elite":"0.1.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -119,7 +119,7 @@ def fixtures(root, base):
         if name == "file-target-missing":
             del selected["exports"]["file_target_allowed"]
         manifest["behaviors"] = {"security": selected}
-        manifest["replacements"] = {"org.hackerelite.base:world.security":"security"}
+        manifest["replacements"] = {"hacker-elite:world.security":"security"}
         describe = 'host.computer(0,30,1)'
         if name == "no-description":
             describe = ''
@@ -165,10 +165,10 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append("world-security-v10")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["behaviors"] = {"rule": copy.deepcopy(declaration)}
         manifest["behaviors"]["rule"]["script"] = "scripts/flow.lua"
-        manifest["replacements"] = {"org.hackerelite.base:world.security": "rule"}
+        manifest["replacements"] = {"hacker-elite:world.security": "rule"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
 

@@ -22,7 +22,7 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
             ? FontRole::Large
         : style == Style::Subtitle ? FontRole::Medium
                                    : FontRole::Small;
-    const bool legacy = (reference || style == Style::ConsoleText) && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
+    const bool legacy = (reference || style == Style::ConsoleText) && selected.provider == "hacker-elite" && selected.message.locale == "en" &&
                         std::all_of(selected.message.text.begin(), selected.message.text.end(),
                                     [](unsigned char c) { return c < 128; });
     const bool local = style == Style::ConsoleText || style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText || style == Style::ClippedBody;

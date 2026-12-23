@@ -7,7 +7,7 @@
 namespace HackerElite {
 struct SessionGateway;
 
-inline constexpr std::string_view gatewayDeviceTarget = "org.hackerelite.base:gateway.devices";
+inline constexpr std::string_view gatewayDeviceTarget = "hacker-elite:gateway.devices";
 
 struct GatewayDeviceState {
     GatewaySecurityDevice kind;

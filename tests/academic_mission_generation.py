@@ -124,11 +124,11 @@ def fixtures(root, base):
     source = '''local function generate(date)
   host.random(0,99)
   local id = host.record_offer(1,host.academic_computer(),"Zoë Person","Other","Lua qualification","",
-    7,777,0,0,date,"org.hackerelite.base:world.company.name","org.example.academic-generation:description",
+    7,777,0,0,date,"hacker-elite:world.company.name","org.example.academic-generation:description",
     "org.example.academic-generation:public","org.example.academic-generation:details")
   host.offer_text(id,"employer","company",host.company_name(1))
   host.offer_text(id,"details","person","Zoë Person")
-  host.offer_contact(id,999,"org.example.academic-generation:money","org.hackerelite.base:missions.academic.target.friend","")
+  host.offer_contact(id,999,"org.example.academic-generation:money","hacker-elite:missions.academic.target.friend","")
   return nil
 end
 return {file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=generate,generate=generate,next_deadline=function(date,initial) return initial and date or date+300 end}
@@ -161,9 +161,9 @@ return {file_completed=function()return "declined" end,money_transferred=functio
         custom={'format_version':1,'id':'org.example.academic-generation','version':'1.0.0',
             'title':'Changed academic offers','requires':['catalogs-v1','messageformat-v1','behaviors-v1',
             'mission-generation-v6' if name=='old-feature' else 'mission-generation-v15'],
-            'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'org.hackerelite.base':manifest['version']},
+            'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'hacker-elite':manifest['version']},
             'script_api':1,'lua':'5.5','behaviors':{'generate':behavior},
-            'replacements':{'org.hackerelite.base:missions.generate':'generate'},
+            'replacements':{'hacker-elite:missions.generate':'generate'},
             'provenance':{'author':'Hacker Elite contributors','license':'GPL-3.0-or-later','source':'Synthetic academic generation contract.'}}
         (folder/'manifest.json').write_text(json.dumps(custom))
         (folder/'locales/en.json').write_text(json.dumps({'format_version':1,'locale':'en','messages':{

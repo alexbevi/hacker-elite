@@ -17,9 +17,9 @@ inline SessionCompanyWorld companyFacts() {
 inline void addCompanyWorld(SessionState &state) {
     state.companyWorld = companyFacts();
     for (const auto &computer : state.companyWorld->computers) {
-        const std::string prefix = "org.hackerelite.base:world.";
+        const std::string prefix = "hacker-elite:world.";
         const auto recipe = [&](std::string key) {
-            return SessionText{std::string("org.hackerelite.base:world.companies"), prefix + key,
+            return SessionText{std::string("hacker-elite:world.companies"), prefix + key,
                                {{"company", computer.company}}};
         };
         SessionHost host{computer.address, recipe(computer.address == companyPublic ? "computer.public" : "computer.internal"),
@@ -53,7 +53,7 @@ inline void useCompanyMission(SessionState &state) {
     auto &mission = state.missions.at(0);
     mission.payment = 101;
     mission.contact = company.mailbox;
-    mission.employer = {"org.hackerelite.base:world.companies", "org.hackerelite.base:world.company.name",
+    mission.employer = {"hacker-elite:world.companies", "hacker-elite:world.company.name",
                          {{"company", company.name}}};
     mission.target = companyInternal;
     mission.data = mission.displayFile = "Fixture data";

@@ -17,9 +17,9 @@ def replacement(directory, base, edit):
     behavior = model['behaviors']['tasks.log-modifier']
     behavior['script'] = 'scripts/flow.lua'
     manifest['requires'].append('log-modifier-v1')
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['behaviors'] = {'modifier': behavior}
-    manifest['replacements'] = {'org.hackerelite.base:tasks.log-modifier': 'modifier'}
+    manifest['replacements'] = {'hacker-elite:tasks.log-modifier': 'modifier'}
     write_json(directory / 'manifest.json', manifest)
     (directory / behavior['script']).write_text(edit(source))
 

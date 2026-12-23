@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 CriminalRecordRule::CriminalRecordRule(const ContentSet &content, ScriptCancellation cancellation)
-    : PersonRecordRule(content, {"org.hackerelite.base:records.criminal", "criminal-record-v1", true,
+    : PersonRecordRule(content, {"hacker-elite:records.criminal", "criminal-record-v1", true,
                                  GenerationInputs::NameAgeAndRating}, std::move(cancellation)) {}
 
 CriminalRecordCandidate CriminalRecordRule::generate(std::string_view name, std::int32_t age,

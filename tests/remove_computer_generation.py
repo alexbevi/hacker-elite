@@ -16,12 +16,12 @@ from fixtures.internal_services import ConstructorRandom
 
 def pack(root, base, name, rules):
     model=json.loads((base/'manifest.json').read_text());folder=root/name
-    manifest=gameplay_pack(folder);manifest['dependencies']={'org.hackerelite.base':model['version']}
+    manifest=gameplay_pack(folder);manifest['dependencies']={'hacker-elite':model['version']}
     manifest['behaviors'],manifest['replacements']={},{}
     for i,(target,feature,source) in enumerate(rules):
         key='rule'+str(i);declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']=f'scripts/{key}.lua'
         manifest['requires'].append(feature);manifest['behaviors'][key]=declaration
-        manifest['replacements']['org.hackerelite.base:'+target]=key
+        manifest['replacements']['hacker-elite:'+target]=key
         (folder/declaration['script']).write_text(source)
     write_json(folder/'manifest.json',manifest)
 
@@ -34,12 +34,12 @@ def fixtures(root, base):
     pack(root,base,'live-parent',[('missions.generate','mission-generation-v19',live)])
     pack(root,base,'poison',[('missions.generate','mission-generation-v19','error("remove-generation-private")')])
     custom='''local function generate(date)
-      local prefix="org.hackerelite.base:missions.remove-computer."
-      local id=host.remove_computer_offer(1,2,9,777,0,0,date,"org.hackerelite.base:world.company.name",prefix.."description",prefix.."public",prefix.."details")
+      local prefix="hacker-elite:missions.remove-computer."
+      local id=host.remove_computer_offer(1,2,9,777,0,0,date,"hacker-elite:world.company.name",prefix.."description",prefix.."public",prefix.."details")
       host.offer_text(id,"employer","company",host.company_name(1))
       host.offer_integer(id,"public-details","payment",777)
       host.offer_integer(id,"public-details","difficulty",9)
-      host.offer_reference(id,"public-details","rank","org.hackerelite.base:desktop.status.rating.uplink.unregistered")
+      host.offer_reference(id,"public-details","rank","hacker-elite:desktop.status.rating.uplink.unregistered")
       host.offer_text(id,"details","location",host.computer_text(2,"name"))
       host.offer_text(id,"details","address",host.computer_text(2,"address"))
       host.offer_contact(id,888,prefix.."money",prefix.."target","")

@@ -75,7 +75,7 @@ def fixtures(root, base):
         manifest = gameplay_pack(folder)
         if name != "feature":
             manifest["requires"].append("file-copier-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -83,7 +83,7 @@ def fixtures(root, base):
         if name == "schema":
             selected["state_schema"] = 1
         manifest["behaviors"] = {"copier": selected}
-        manifest["replacements"] = {"org.hackerelite.base:tasks.file-copier": "copier"}
+        manifest["replacements"] = {"hacker-elite:tasks.file-copier": "copier"}
         write_json(folder / "manifest.json", manifest)
         prefix = "host.source_bound();" if name == "module-host" else ""
         (folder / "scripts/flow.lua").write_text(

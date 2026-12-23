@@ -32,18 +32,18 @@ def fixtures(root, base):
         path = root / name
         pack = gameplay_pack(path)
         pack["requires"].append("access-logs-v5")
-        pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["world.access-logs"])
         declaration["exports"].pop("console")
         declaration["exports"].pop("file_row")
         declaration["script"] = "scripts/flow.lua"
         pack["behaviors"] = {"logs": declaration}
-        pack["replacements"] = {"org.hackerelite.base:world.access-logs": "logs"}
+        pack["replacements"] = {"hacker-elite:world.access-logs": "logs"}
         write_json(path / "manifest.json", pack)
         (path / "scripts/flow.lua").write_text(script)
     manifest = gameplay_pack(root / "retired-v4")
     manifest["requires"].append("access-logs-v4")
-    manifest["dependencies"] = {"org.hackerelite.base": json.loads((base / "manifest.json").read_text())["version"]}
+    manifest["dependencies"] = {"hacker-elite": json.loads((base / "manifest.json").read_text())["version"]}
     write_json(root / "retired-v4/manifest.json", manifest)
 
 

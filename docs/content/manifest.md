@@ -4,9 +4,13 @@
 
 ## Default and custom content
 
-The default pack currently uses `org.hackerelite.base`. The
-[planned rename](../ENGINE_PLAN.md#pack-rename-and-save-compatibility)
-covers the public ID and existing saves. The pack contains recovered native
+The default pack ID is `hacker-elite`. During development its version remains
+`0.1.0`. The former ID `org.hackerelite.base` is reserved. Update dependencies,
+translation namespaces, qualified keys and replacement targets in custom packs
+together. Only the [save reader](sessions.md#saves-and-compatibility) accepts
+the old owner.
+
+The pack contains recovered native
 policy and text. Custom packs use the same registration, lookup and
 validated host operations. The engine dispatches a behavior by ID through the
 resolved content set. It must not bypass that lookup to call the default rule.

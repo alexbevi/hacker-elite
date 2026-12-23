@@ -18,7 +18,7 @@ def packs(root, base):
     model = json.loads((base / "manifest.json").read_text())
     folder = root / "custom"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].extend(["voice-identification-v1", "high-security-v3"])
     manifest["behaviors"] = {}
     manifest["replacements"] = {}
@@ -32,7 +32,7 @@ def packs(root, base):
         declaration = copy.deepcopy(model["behaviors"][target])
         declaration["script"] = f"scripts/{key}.lua"
         manifest["behaviors"][key] = declaration
-        manifest["replacements"]["org.hackerelite.base:" + target] = key
+        manifest["replacements"]["hacker-elite:" + target] = key
         (folder / declaration["script"]).parent.mkdir(parents=True, exist_ok=True)
         (folder / declaration["script"]).write_text(source)
     write_json(folder / "manifest.json", manifest)
@@ -40,17 +40,17 @@ def packs(root, base):
     declaration["script"] = "scripts/bank-access.lua"
     manifest["requires"].append("bank-record-access-v1")
     manifest["behaviors"]["bank-access"] = declaration
-    manifest["replacements"]["org.hackerelite.base:records.bank-access"] = "bank-access"
+    manifest["replacements"]["hacker-elite:records.bank-access"] = "bank-access"
     (folder / declaration["script"]).write_text('return {permits=function() return "access-denied" end}')
     write_json(folder / "manifest.json", manifest)
     folder = root / "denied"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("world-authentication-v10")
     declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+    manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
     write_json(folder / "manifest.json", manifest)
     source = behavior_script(base, "world.authentication").read_text().replace(
         "permits = function(address, name, security, operation)",
@@ -58,12 +58,12 @@ def packs(root, base):
     (folder / "scripts/flow.lua").write_text(source)
     folder = root / "bad-parent"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("high-security-v3")
     declaration = copy.deepcopy(model["behaviors"]["world.high-security"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"parent": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:world.high-security": "parent"}
+    manifest["replacements"] = {"hacker-elite:world.high-security": "parent"}
     write_json(folder / "manifest.json", manifest)
     source = behavior_script(base, "world.high-security").read_text().replace(
         "satisfied = satisfied,",
@@ -72,9 +72,9 @@ def packs(root, base):
     for name, key in (("bad-final", "public-service.bank.admin.subtitle"),):
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append("translations-v1")
-        manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+        manifest["translations"] = [{"namespace": "hacker-elite", "locale": "en",
                                      "path": "locales/override.json", "replaces": [key]}]
         write_json(folder / "manifest.json", manifest)
         write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en", "messages": {key: message("\U0010ffff")}})
@@ -82,7 +82,7 @@ def packs(root, base):
     for name in ("records-denied", "record-log-error", "commit-log-error", "proxy-records", "allow-proxy"):
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["behaviors"] = {}
         manifest["replacements"] = {}
         if name == "records-denied":
@@ -107,13 +107,13 @@ def packs(root, base):
             declaration["exports"].pop("console")
             declaration["exports"].pop("file_row")
         manifest["behaviors"]["selected"] = declaration
-        manifest["replacements"]["org.hackerelite.base:" + target] = "selected"
+        manifest["replacements"]["hacker-elite:" + target] = "selected"
         (folder / declaration["script"]).write_text(source)
         write_json(folder / "manifest.json", manifest)
     folder = root / "bad-records"
-    manifest = gameplay_pack(folder); manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest = gameplay_pack(folder); manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("translations-v1")
-    manifest["translations"] = [{"namespace":"org.hackerelite.base","locale":"en","path":"locales/override.json","replaces":["remote.bank-records.subtitle"]}]
+    manifest["translations"] = [{"namespace":"hacker-elite","locale":"en","path":"locales/override.json","replaces":["remote.bank-records.subtitle"]}]
     write_json(folder / "manifest.json",manifest)
     write_json(folder / "locales/override.json",{"format_version":1,"locale":"en","messages":{"remote.bank-records.subtitle":message("\U0010ffff")}})
 

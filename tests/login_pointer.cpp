@@ -174,7 +174,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     pointer(*renderer, buttons, PointerAction::Move, 962, 445);
     require(buttons.state(buttons.get("newgame_text")) == ButtonState::Highlighted && buttons.state(buttons.get("newgame")) == ButtonState::Normal, "Label lost overlapping icon hit");
     pointer(*renderer, buttons, PointerAction::Move, 470, 480); view.draw(&buttons); auto field = frame(*renderer); pixel(*field, 461, 479, {0, 255, 128});
-    const auto tooltip = buttons.tooltip(); const auto title = catalogs.lookup("en", "org.hackerelite.base:ui.messagebox.close");
+    const auto tooltip = buttons.tooltip(); const auto title = catalogs.lookup("en", "hacker-elite:ui.messagebox.close");
     controls.messages.show(title, title, 0);
     pointer(*renderer, buttons, PointerAction::Move, 10, 10); pointer(*renderer, buttons, PointerAction::Up, 975, 560);
     require(buttons.tooltip() == tooltip && buttons.state(buttons.get("userid_name")) == ButtonState::Highlighted && activations == 1, "Modal passive hit changed underlying state");

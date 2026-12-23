@@ -20,12 +20,12 @@ def packs(root, base):
     for name in ['custom', 'bad-result']:
         folder = root/name
         m = gameplay_pack(folder)
-        m['dependencies'] = {'org.hackerelite.base': model['version']}
+        m['dependencies'] = {'hacker-elite': model['version']}
         m['requires'].append('criminal-edit-v1')
         d = copy.deepcopy(model['behaviors']['records.criminal-edit'])
         d['script'] = 'scripts/edit.lua'
         m['behaviors'] = {'edit': d}
-        m['replacements'] = {'org.hackerelite.base:records.criminal-edit': 'edit'}
+        m['replacements'] = {'hacker-elite:records.criminal-edit': 'edit'}
         value = '"Lua é:"..c' if name == 'custom' else 'string.char(244,143,191,191)'
         (folder/'scripts/edit.lua').write_text(
             'return {can_edit=function(s)return true end,change=function(a,s,p,k,h,c) '
@@ -35,11 +35,11 @@ def packs(root, base):
             arrest = copy.deepcopy(model['behaviors']['records.criminal-arrest'])
             arrest['script'] = 'scripts/arrest.lua'
             m['behaviors']['arrest'] = arrest
-            m['replacements']['org.hackerelite.base:records.criminal-arrest'] = 'arrest'
+            m['replacements']['hacker-elite:records.criminal-arrest'] = 'arrest'
             (folder/'scripts/arrest.lua').write_text(
                 'return {visible=function() return true end, authorise=function() '
                 'host.schedule(900,780);return "allowed" end}')
-            m['translations'] = [{'namespace': 'org.hackerelite.base', 'locale': 'en',
+            m['translations'] = [{'namespace': 'hacker-elite', 'locale': 'en',
                 'path': 'locales/text.json', 'replaces': ['remote.criminal.record.history']}]
             write_json(folder/'locales/text.json', {'format_version': 1, 'locale': 'en',
                 'messages': {'remote.criminal.record.history': message('History é')}})

@@ -179,7 +179,7 @@ def fixtures(root, base):
     default = behavior_script(base, 'world.financial').read_text()
     custom = '''local function f(n,initial)
 host.world();host.reference_current()
-local t="org.hackerelite.base:world.population.identity"
+local t="hacker-elite:world.population.identity"
 host.company("Lua Finance","","lua-bank",3,2,-1,7,false)
 host.computer("lua-bank","Lua Bank","Lua Finance",t,t,20,30,true,1,true,8,5,9,100,true,true)
 host.financial_bank("lua-bank",999)
@@ -245,7 +245,7 @@ return {initialize=function(n,i)host.world();return nil end,generate=generate}''
     for name, source in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         v2 = name in ['paths', 'names-exhausted']
         if name != 'feature': manifest['requires'].append('financial-record-v1' if name in records else 'financial-world-v2' if v2 else 'financial-world-v1')
         manifest['requires'].append('computer-revelation-v1')
@@ -261,29 +261,29 @@ return {initialize=function(n,i)host.world();return nil end,generate=generate}''
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'missing-export': declaration['exports']['other'] = declaration['exports'].pop('initialize')
         manifest['behaviors'] = {'financial': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:' + target: 'financial'}
+        manifest['replacements'] = {'hacker-elite:' + target: 'financial'}
         if name == 'paths':
             records_declaration = copy.deepcopy(model['behaviors']['records.financial'])
             records_declaration['script'] = 'scripts/flow.lua'
             manifest['requires'].append('financial-record-v1')
             manifest['behaviors']['records'] = records_declaration
-            manifest['replacements']['org.hackerelite.base:records.financial'] = 'records'
+            manifest['replacements']['hacker-elite:records.financial'] = 'records'
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 
     folder = root / 'bank-mainframe'
     manifest = gameplay_pack(folder)
     manifest['requires'].append('central-mainframe-v1')
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     declaration = copy.deepcopy(model['behaviors']['world.central-mainframe'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'factory': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.central-mainframe': 'factory'}
+    manifest['replacements'] = {'hacker-elite:world.central-mainframe': 'factory'}
     write_json(folder / 'manifest.json', manifest)
     (folder / 'scripts/flow.lua').write_text('''return {central_mainframe=function(company)
 local address = "bank-frame-" .. host.location_count()
-host.computer(address, company .. " Fixture Mainframe", company, "org.hackerelite.base:world.computer.mainframe",
-    "org.hackerelite.base:world.company.name", 10, 20, false, 1, true, 4, 5, 9, 0, true, false)
+host.computer(address, company .. " Fixture Mainframe", company, "hacker-elite:world.computer.mainframe",
+    "hacker-elite:world.company.name", 10, 20, false, 1, true, 4, 5, 9, 0, true, false)
 host.bank(address, 10)
 host.challenges(address)
 host.challenge(address, "voice", 7)

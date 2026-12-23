@@ -9,7 +9,7 @@ import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
-TARGET="org.hackerelite.base:missions.fine-payment"
+TARGET="hacker-elite:missions.fine-payment"
 OFFENCE="Captured offence é {bank} 'quoted' %s"
 
 
@@ -108,7 +108,7 @@ if __name__=="__main__":
         model=json.loads((base/"manifest.json").read_text());source=behavior_script(base, "missions.fine-payment").read_text()
         def pack(name,script,instructions=2000000):
             path=root/name;manifest=gameplay_pack(path);manifest["id"]="org.example."+name
-            manifest["dependencies"]={"org.hackerelite.base":model["version"]};manifest["requires"].append("fine-payment-v1")
+            manifest["dependencies"]={"hacker-elite":model["version"]};manifest["requires"].append("fine-payment-v1")
             declaration=copy.deepcopy(model["behaviors"]["missions.fine-payment"]);declaration["script"]="scripts/flow.lua"
             declaration["limits"]["instructions"]=instructions
             manifest["behaviors"]={"fine":declaration};manifest["replacements"]={TARGET:"fine"}

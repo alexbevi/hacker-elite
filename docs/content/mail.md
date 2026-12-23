@@ -7,7 +7,7 @@ Jump to [recipient routing](#named-recipient-routing), [Send admission](#send-ad
 
 ## Mail routing and result candidates
 
-The selected `org.hackerelite.base:world.mail` provider requires
+The selected `hacker-elite:world.mail` provider requires
 `world-mail-v19`, `behaviors-v1` and a null state schema. The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy, missions.file-delete, missions.record-change,
 missions.financial-query, missions.fine-payment, missions.all-file-theft,
@@ -891,7 +891,7 @@ Player messages without a literal Body remain unsupported.
 
 ### Campaign replies
 
-When a selected `org.hackerelite.base:world.plot-reply` provider declares
+When a selected `hacker-elite:world.plot-reply` provider declares
 `plot-reply-v1` through `plot-reply-v22`, recipient evaluation can call its
 stateless `handle(date, recipient, body) -> boolean` before ordinary settlement.
 Both queued submissions and saved Player inbox heads pass their raw recipient

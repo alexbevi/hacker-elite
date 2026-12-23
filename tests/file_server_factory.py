@@ -39,14 +39,14 @@ def location(case, occupied):
     return seed, x, y, ".".join(str(v) for v in reversed(parts))
 
 
-DEFAULT_COMPUTER = 'host.computer("77.8.9.10", company .. " File Server", company, "org.hackerelite.base:world.computer.file-server", "org.hackerelite.base:world.company.name", 10, 20, false, 0, false, 0, 0, 1, 1, true, true);'
+DEFAULT_COMPUTER = 'host.computer("77.8.9.10", company .. " File Server", company, "hacker-elite:world.computer.file-server", "hacker-elite:world.company.name", 10, 20, false, 0, false, 0, 0, 1, 1, true, true);'
 
 
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     bodies = {
         "reuse": 'return host.computer_named("Fixture Internal")',
-        "custom": 'host.random(0,999);host.computer("77.8.9.10",company .. " Drop",company,"org.example.file-server:label","org.hackerelite.base:world.company.name",593,314,true,2,true,2,42,7,9,false,false);host.bank("77.8.9.10",7);return "77.8.9.10"',
+        "custom": 'host.random(0,999);host.computer("77.8.9.10",company .. " Drop",company,"org.example.file-server:label","hacker-elite:world.company.name",593,314,true,2,true,2,42,7,9,false,false);host.bank("77.8.9.10",7);return "77.8.9.10"',
         "late": DEFAULT_COMPUTER + 'host.bank("77.8.9.10",100);error("file-server-private-marker")',
         "no-bank": DEFAULT_COMPUTER + 'return "77.8.9.10"',
         "different": DEFAULT_COMPUTER + 'host.bank("77.8.9.10",100);return "10.20.30.41"',
@@ -55,7 +55,7 @@ def fixtures(root, base):
         "wrong-company": DEFAULT_COMPUTER.replace(', company,', ', "Other Company",') + 'return "77.8.9.10"',
         "duplicate-address": DEFAULT_COMPUTER.replace('77.8.9.10','10.20.30.41') + 'return "10.20.30.41"',
         "duplicate-name": DEFAULT_COMPUTER.replace('company .. " File Server"', '"Fixture Internal"') + 'host.bank("77.8.9.10",100);return "77.8.9.10"',
-        "bad-catalog": DEFAULT_COMPUTER.replace('org.hackerelite.base:world.computer.file-server','org.hackerelite.base:missing') + 'host.bank("77.8.9.10",100);return "77.8.9.10"',
+        "bad-catalog": DEFAULT_COMPUTER.replace('hacker-elite:world.computer.file-server','hacker-elite:missing') + 'host.bank("77.8.9.10",100);return "77.8.9.10"',
         "bad-capacity": DEFAULT_COMPUTER + 'host.bank("77.8.9.10",-1);return "77.8.9.10"',
         "unavailable": 'return "77.8.9.10"',
         "resource": 'return host.resource("data/wordlist.txt")',
@@ -70,12 +70,12 @@ def fixtures(root, base):
         manifest["id"] = "org.example.file-server"
         manifest["requires"].append("messageformat-v1")
         if name != "feature": manifest["requires"].append("file-server-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["world.file-server"])
         declaration["script"] = "scripts/server.lua"
         if name == "signature": declaration["exports"]["create"]["arguments"] = ["boolean"]
         manifest["behaviors"] = {"server": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.file-server":"server"}
+        manifest["replacements"] = {"hacker-elite:world.file-server":"server"}
         write_json(folder / "manifest.json", manifest)
         write_json(folder / "locales/en.json", {"format_version":1,"locale":"en","messages":{
             "label":{"format":"icu-mf1","text":"{company} Drop","arguments":{"company":"string"}}}})

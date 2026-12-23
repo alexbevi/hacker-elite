@@ -4,7 +4,7 @@
 
 ## Software market contract
 
-The session activates `org.hackerelite.base:software.market` through
+The session activates `hacker-elite:software.market` through
 `ContentSet::activate` and freezes one ordered catalogue before opening the shop.
 Providers require `behaviors-v1`, `software-market-v1` and a null state schema.
 
@@ -48,7 +48,7 @@ rows once. Caption reveal preflights the changing details text while retaining
 the prepared rows and prices.
 
 The final quote argument defaults to the frozen catalogue price. A selected
-`org.hackerelite.base:software.market-price` provider can change that input
+`hacker-elite:software.market-price` provider can change that input
 without replacing the catalogue or purchase decision. It requires
 `software-market-price-v1` and one stateless
 `price(offer: string, version, listed_price: integer) -> integer` export
@@ -141,7 +141,7 @@ to select it again. A matching target moves the task panel to the device.
 Pause releases the device temporarily. Close retires the task. Disconnect
 releases bypasses on the old connection and retires their bound tasks.
 
-`org.hackerelite.base:tasks.security-bypass` declares `security-bypass-v1` and a
+`hacker-elite:tasks.security-bypass` declares `security-bypass-v1` and a
 stateless `target(kind, device, level, version)` export with integer kind,
 device and level plus a numeric version. It returns 0 to ignore the device,
 1 to bind the device without bypassing it, or 2 to apply the bypass. Results
@@ -195,7 +195,7 @@ window/listening acceptance.
 
 ## Decypher work candidates
 
-org.hackerelite.base:tasks.decypher requires decypher-v1, behaviors-v1 and null
+hacker-elite:tasks.decypher requires decypher-v1, behaviors-v1 and null
 state_schema and these exports:
 
 ~~~text
@@ -305,7 +305,7 @@ their existing save contract.
 
 ## High-security challenge policy
 
-org.hackerelite.base:world.high-security requires high-security-v3, behaviors-v1
+hacker-elite:world.high-security requires high-security-v3, behaviors-v1
 and null state_schema. API 1/Lua 5.5 declares exactly:
 
 ~~~text

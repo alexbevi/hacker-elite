@@ -54,7 +54,7 @@ struct HostRecordPage::State {
     }
     ~State() { for (const auto &field : fields) buttons.remove(field); }
     CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
-        const auto id = "org.hackerelite.base:remote.bank-records." + std::string(key);
+        const auto id = "hacker-elite:remote.bank-records." + std::string(key);
         return args.empty() ? shared.content->catalogs().lookup(shared.locale,id) :
                               shared.content->catalogs().format(shared.locale,id,args);
     }
@@ -166,10 +166,10 @@ struct HostRecordPage::State {
     }
     void present() {
         label("recordscreen_maintitle",text(shared.content->catalogs().format(shared.locale,
-            view.isCompany() ? "org.hackerelite.base:remote.company.title" : "org.hackerelite.base:public-service.bank.title",
+            view.isCompany() ? "hacker-elite:remote.company.title" : "hacker-elite:public-service.bank.title",
             {{"company",view.title()}}),RemoteTextStyle::Title,{80,60,350,25}));
         const auto subtitle = view.isCompany() ?
-            shared.content->catalogs().lookup(shared.locale,"org.hackerelite.base:remote.company.records.subtitle") :
+            shared.content->catalogs().lookup(shared.locale,"hacker-elite:remote.company.records.subtitle") :
             catalog("subtitle");
         label("recordscreen_subtitle",text(subtitle,RemoteTextStyle::Subtitle,{80,80,350,20}));
         const std::array names{"prev","next","commit","close"};

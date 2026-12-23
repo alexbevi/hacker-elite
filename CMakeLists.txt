@@ -2303,6 +2303,10 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_selection.py"
             "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:catalog-selection-lifecycle>")
     set_tests_properties(catalog-selection PROPERTIES TIMEOUT 45)
+    add_test(NAME legacy-pack-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/legacy_pack.py"
+        "$<TARGET_FILE:session-storage-contract>" "$<TARGET_FILE:hacker-elite-session-storage-probe>"
+        "${icu_data_file}" "${base_pack_source}")
+    set_tests_properties(legacy-pack-contract PROPERTIES TIMEOUT 120)
     foreach(check IN ITEMS session-opening-contract session-opening-probe session-storage-contract session-storage-probe session-record-contract session-record-probe session-creation-contract session-creation-probe)
         set(creation_arguments)
         if(check MATCHES "-contract$")

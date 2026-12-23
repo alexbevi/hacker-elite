@@ -161,7 +161,7 @@ def fixtures(root, base):
     for name, body in bodies.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("password-breaker-v2")
         declaration = copy.deepcopy(behaviors["tasks.password-breaker"])
@@ -171,7 +171,7 @@ def fixtures(root, base):
         if name == "schema":
             declaration["state_schema"] = 1
         manifest["behaviors"] = {"cracking": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:tasks.password-breaker": "cracking"}
+        manifest["replacements"] = {"hacker-elite:tasks.password-breaker": "cracking"}
         start = 'host.publish(30,30,0,l,string.rep("x",#s),"active",0); return nil'
         prefix = ""
         if name == "stale":
@@ -196,12 +196,12 @@ def fixtures(root, base):
     for name, body in credentials.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["requires"].append("world-authentication-v1" if name == "credential-v1" else "world-authentication-v10")
         declaration = copy.deepcopy(behaviors["world.authentication"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"accounts": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.authentication": "accounts"}
+        manifest["replacements"] = {"hacker-elite:world.authentication": "accounts"}
         login = 'host.credential(n,k,5,300)' if name == "login-credential" else "host.deny()"
         source = "return {password=function(c) host.deny();return nil end,cypher=function(u) host.deny();return nil end,connection=function() return 'allowed' end, credential=function(a,n,r,k) " + body + "; return nil end, authenticate=function(a,n,c,r,k) " + login + "; return nil end, permits=function() return true end}"
         write_json(folder / "manifest.json", manifest)

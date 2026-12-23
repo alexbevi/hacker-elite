@@ -11,7 +11,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.authentication";
+constexpr std::string_view target = "hacker-elite:world.authentication";
 bool text(std::string_view value, std::size_t limit) {
     if (value.size() > limit || value.find('\0') != value.npos) return false;
     try {
@@ -24,7 +24,7 @@ bool text(std::string_view value, std::size_t limit) {
 } // namespace
 VoicePhoneFacts prepareVoicePhone(const ContentSet &content, const SessionState &state,
                                   std::string_view address, ScriptCancellation cancellation) {
-    constexpr std::string_view phoneTarget = "org.hackerelite.base:world.voice-phone";
+    constexpr std::string_view phoneTarget = "hacker-elite:world.voice-phone";
     if (address.empty() || !text(address, 23)) throw std::invalid_argument("Invalid voice phone address");
     if (cancellation && cancellation->load()) throw std::runtime_error("Voice phone cancelled");
     state.validate(content);
@@ -57,7 +57,7 @@ VoicePhoneFacts prepareVoicePhone(const ContentSet &content, const SessionState 
 std::optional<RemotePrincipal> identifyVoice(const ContentSet &content, const SessionState &state,
                                             std::string_view address, std::string_view sampleName,
                                             ScriptCancellation cancellation) {
-    constexpr std::string_view voiceTarget = "org.hackerelite.base:world.voice-identification";
+    constexpr std::string_view voiceTarget = "hacker-elite:world.voice-identification";
     if (address.empty() || !text(address, 23) || !text(sampleName, 127))
         throw std::invalid_argument("Invalid voice identification input");
     if (cancellation && cancellation->load()) throw std::runtime_error("Voice identification cancelled");

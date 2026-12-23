@@ -61,13 +61,13 @@ def fixtures(root, base, case=None):
         folder = root/name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.destruction-'+name
-        pack['dependencies'] = {'org.hackerelite.base':model['version']}
+        pack['dependencies'] = {'hacker-elite':model['version']}
         pack['behaviors'],pack['replacements'] = {},{}
         for index,(target,feature,source) in enumerate(replacements):
             pack['requires'].append(feature)
             key='rule'+str(index)
             rule=copy.deepcopy(model['behaviors'][target]);rule['script']='scripts/'+key+'.lua'
-            pack['behaviors'][key]=rule;pack['replacements']['org.hackerelite.base:'+target]=key
+            pack['behaviors'][key]=rule;pack['replacements']['hacker-elite:'+target]=key
             (folder/rule['script']).write_text(source)
         write_json(folder/'manifest.json',pack)
     vectors=json.loads((Path(__file__).parent/'fixtures/remove-computer-mail.json').read_text())

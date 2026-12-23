@@ -5,7 +5,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view fileMissionTarget = "org.hackerelite.base:missions.file-copy";
+inline constexpr std::string_view fileMissionTarget = "hacker-elite:missions.file-copy";
 enum class FileMissionOutcome { Unmatched, MissingFile, EncryptedFile, Completed, Rejected, Unsupported };
 
 // Selected acceptance policy only. A completed result is a candidate, not a

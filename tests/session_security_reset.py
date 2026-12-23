@@ -75,11 +75,11 @@ end}'''
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['requires'].append(feature)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {f'org.hackerelite.base:{target}': 'rule'}
+        manifest['replacements'] = {f'hacker-elite:{target}': 'rule'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     seed = 12345

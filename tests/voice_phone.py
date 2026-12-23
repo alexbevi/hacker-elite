@@ -27,7 +27,7 @@ def packs(root, base):
     for name, source in variants.items():
         folder=root/name; m=gameplay_pack(folder)
         m['id']='org.example.phone.'+name
-        m['dependencies']={'org.hackerelite.base':model['version']}
+        m['dependencies']={'hacker-elite':model['version']}
         if name!='feature': m['requires'].append('voice-phone-v1')
         if name=='no-gameplay': m['requires'].remove('behaviors-v1')
         d=copy.deepcopy(model['behaviors']['world.voice-phone']);d['script']='scripts/flow.lua'
@@ -35,16 +35,16 @@ def packs(root, base):
         if name=='arguments': d['exports']['answer']['arguments']=[]
         if name=='signature': d['exports']['answer']['result']='integer'
         if name=='extra': d['exports']['extra']=d['exports']['answer']
-        m['behaviors']={'phone':d};m['replacements']={'org.hackerelite.base:world.voice-phone':'phone'}
+        m['behaviors']={'phone':d};m['replacements']={'hacker-elite:world.voice-phone':'phone'}
         write_json(folder/'manifest.json',m);(folder/'scripts/flow.lua').write_text(source)
     for name, values in {
         'text': {'ringing':'\nCalling é...', 'connected':'\n\nAnswered\nVoice channel open\n'},
         'bad-text': {'lost':'\U0010ffff'},
     }.items():
         folder=root/name;m=gameplay_pack(folder);m['id']='org.example.phone.'+name
-        m['dependencies']={'org.hackerelite.base':model['version']};m['requires'].append('translations-v1')
+        m['dependencies']={'hacker-elite':model['version']};m['requires'].append('translations-v1')
         messages={'remote.phone.'+k:message(v) for k,v in values.items()}
-        m['translations']=[{'namespace':'org.hackerelite.base','locale':'en','path':'locales/override.json','replaces':list(messages)}]
+        m['translations']=[{'namespace':'hacker-elite','locale':'en','path':'locales/override.json','replaces':list(messages)}]
         write_json(folder/'locales/override.json',{'format_version':1,'locale':'en','messages':messages})
         write_json(folder/'manifest.json',m)
 

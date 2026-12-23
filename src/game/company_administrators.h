@@ -3,8 +3,8 @@
 #include "game/company_world.h"
 
 namespace HackerElite {
-inline constexpr std::string_view companyAdministratorsTarget = "org.hackerelite.base:world.company-administrators";
-inline constexpr std::string_view companyAdminReplacementTarget = "org.hackerelite.base:world.company-admin-replacement";
+inline constexpr std::string_view companyAdministratorsTarget = "hacker-elite:world.company-administrators";
+inline constexpr std::string_view companyAdminReplacementTarget = "hacker-elite:world.company-admin-replacement";
 // Fills uncaptured names in one world/RNG candidate. Incomplete prerequisite
 // domains remain unknown; fully captured administrators do not activate rules.
 SessionState prepareCompanyAdministrators(const ContentSet &content, const SessionState &state,

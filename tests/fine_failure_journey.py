@@ -24,7 +24,7 @@ def prepare(root, base):
     activity['script'] = 'scripts/activity.lua'
     manifest['requires'].append('computer-activity-v1')
     manifest['behaviors']['activity'] = activity
-    manifest['replacements']['org.hackerelite.base:world.computer-activity'] = 'activity'
+    manifest['replacements']['hacker-elite:world.computer-activity'] = 'activity'
     write_json(isolated / 'manifest.json', manifest)
     (isolated / activity['script']).write_text('return {update=function() return nil end}\n')
 
@@ -39,23 +39,23 @@ def prepare(root, base):
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.' + name
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].append('fine-expiry-v2')
         declaration = copy.deepcopy(model['behaviors']['missions.fine-expiry'])
         declaration['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': declaration}
-        pack['replacements'] = {'org.hackerelite.base:missions.fine-expiry': 'rule'}
+        pack['replacements'] = {'hacker-elite:missions.fine-expiry': 'rule'}
         write_json(folder / 'manifest.json', pack)
         (folder / declaration['script']).write_text(source)
     folder = root / 'fine-abandon-custom'
     pack = gameplay_pack(folder)
     pack['id'] = 'org.example.fine-abandon-custom'
-    pack['dependencies'] = {'org.hackerelite.base': model['version']}
+    pack['dependencies'] = {'hacker-elite': model['version']}
     pack['requires'].append('fine-failure-v1')
     declaration = copy.deepcopy(model['behaviors']['missions.fine-failure'])
     declaration['script'] = 'scripts/flow.lua'
     pack['behaviors'] = {'rule': declaration}
-    pack['replacements'] = {'org.hackerelite.base:missions.fine-failure': 'rule'}
+    pack['replacements'] = {'hacker-elite:missions.fine-failure': 'rule'}
     write_json(folder / 'manifest.json', pack)
     failure = behavior_script(base, 'missions.fine-failure').read_text()
     (folder / declaration['script']).write_text(failure.replace('now + 180 * 60', 'now + 181 * 60').replace(

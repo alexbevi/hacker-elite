@@ -32,7 +32,7 @@ def fixtures(root, base):
     for name in [*scripts, 'feature', 'schema', 'signature', 'extra-export', 'no-gameplay']:
         folder = root / name
         pack = gameplay_pack(folder)
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': pack['requires'].append('trace-user-mission-v1')
         if name == 'no-gameplay': pack['requires'].remove('behaviors-v1')
         declaration = copy.deepcopy(model['behaviors']['missions.trace-user'])
@@ -42,7 +42,7 @@ def fixtures(root, base):
         if name == 'extra-export': declaration['exports']['other'] = copy.deepcopy(declaration['exports']['evaluate'])
         if name == 'budget': declaration['limits']['instructions'] = 1000
         pack['behaviors'] = {'query': declaration}
-        pack['replacements'] = {'org.hackerelite.base:missions.trace-user': 'query'}
+        pack['replacements'] = {'hacker-elite:missions.trace-user': 'query'}
         write_json(folder / 'manifest.json', pack)
         (folder / declaration['script']).write_text(scripts.get(name, scripts['custom']))
 

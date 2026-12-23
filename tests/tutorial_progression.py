@@ -16,7 +16,7 @@ from tutorial_observation_fixture import observation_pack
 def fixtures(root, base):
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["tutorial.progression"]
     source = behavior_script(base, "tutorial.progression").read_text()
-    start = 'host.lesson("org.example.flow:lesson", "org.hackerelite.base:tutorial.desktop.welcome.prompt", true); host.hint("tutorial-body")'
+    start = 'host.lesson("org.example.flow:lesson", "hacker-elite:tutorial.desktop.welcome.prompt", true); host.hint("tutorial-body")'
     variants = {
         "file-zero": "host.file_title(0); return 1",
         "file-fraction": "host.file_version(1.0); return 1",
@@ -31,8 +31,8 @@ def fixtures(root, base):
         "duplicate": "host.suspend(); host.suspend(); return 1",
         "missing-text": 'host.lesson("org.example.flow:lesson", "org.example.flow:missing", true); return 1',
         "foreign-text": 'host.lesson("org.example.flow:lesson", "org.example.stranger:missing", true); return 1',
-        "invalid-id": 'host.lesson("bad id", "org.hackerelite.base:tutorial.desktop.welcome.prompt", true); return 1',
-        "oversized-id": 'host.lesson(string.rep("x",258), "org.hackerelite.base:tutorial.desktop.welcome.prompt", true); return 1',
+        "invalid-id": 'host.lesson("bad id", "hacker-elite:tutorial.desktop.welcome.prompt", true); return 1',
+        "oversized-id": 'host.lesson(string.rep("x",258), "hacker-elite:tutorial.desktop.welcome.prompt", true); return 1',
         "formatted-text": 'host.lesson("org.example.flow:lesson", "org.example.flow:formatted", true); return 1',
         "host": "host.open_pane(); return 1",
         "unknown-hint": start + '; host.hint("hud_hardware"); return 1',
@@ -56,7 +56,7 @@ def fixtures(root, base):
     for name, script in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("tutorial-progression-v6")
         if name.startswith("retired-"):
@@ -70,7 +70,7 @@ def fixtures(root, base):
         if name == "schema":
             behavior["state_schema"] = 1
         manifest["behaviors"] = {"tutorial": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:tutorial.progression": "tutorial"}
+        manifest["replacements"] = {"hacker-elite:tutorial.progression": "tutorial"}
         if name == "formatted-text":
             manifest["requires"].append("messageformat-v1")
             write_json(folder / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
@@ -83,8 +83,8 @@ def fixtures(root, base):
                "session.owner.uplink": message("Localized employer"),
                "tutorial.desktop.welcome.prompt": message("A\u0301 translated lesson")}
     folder = root / "translation"
-    manifest, _ = translation_fixture(folder, "org.example.translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest, _ = translation_fixture(folder, "org.example.translation", "hacker-elite", "en", entries, list(entries))
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(folder / "manifest.json", manifest)
     observation_pack(root / "observations", base)
 

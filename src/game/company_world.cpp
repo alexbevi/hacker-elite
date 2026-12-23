@@ -26,9 +26,9 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto authoredLanTarget = "org.hackerelite.base:world.authored-lan";
-constexpr auto plotCompaniesTarget = "org.hackerelite.base:world.plot-companies";
-constexpr auto companyFactoryTarget = "org.hackerelite.base:world.company-factory";
+constexpr auto authoredLanTarget = "hacker-elite:world.authored-lan";
+constexpr auto plotCompaniesTarget = "hacker-elite:world.plot-companies";
+constexpr auto companyFactoryTarget = "hacker-elite:world.company-factory";
 void require(bool value, const char *reason) {
     if (!value) throw std::runtime_error(reason);
 }
@@ -535,7 +535,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     if (authored) {
         const auto &definition = *inputs.definition;
         const auto identity = [&](const std::string &value) {
-            return SessionText{std::string(target), "org.hackerelite.base:world.population.identity", {{"value", value}}};
+            return SessionText{std::string(target), "hacker-elite:world.population.identity", {{"value", value}}};
         };
         candidate.hosts.push_back({definition.address, identity(definition.name), identity(definition.company),
             {definition.x, definition.y}, 1, true, {}, {}, false});
@@ -728,7 +728,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     return SessionText{std::string(target), string(id), {{companies || computerFactory ? "company" : "value", string(value)}}};
                 };
                 created.emplace(string(a[0]));
-                const auto title = plot && string(a[3]) == "org.hackerelite.base:world.population.identity"
+                const auto title = plot && string(a[3]) == "hacker-elite:world.population.identity"
                     ? SessionText{std::string(target), string(a[3]), {{"value", string(a[1])}}}
                     : text(a[3], companies || computerFactory ? a[2] : a[1]);
                 if (!reserved) candidate.hosts.push_back({string(a[0]), title, text(a[4], a[2]),

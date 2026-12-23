@@ -16,7 +16,7 @@ return {
           principal = host.ext_mul(principal, host.ext_number(rate / 100.0))
         end
         local interest = host.ext_truncate(host.ext_div(principal, host.ext_integer(12)))
-        host.charge(index, interest, "org.hackerelite.base:loan-interest.subject", "org.hackerelite.base:loan-interest.body")
+        host.charge(index, interest, "hacker-elite:loan-interest.subject", "hacker-elite:loan-interest.body")
       end
     end
     host.schedule(deadline + 30 * 24 * 60 * 60)

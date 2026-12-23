@@ -41,18 +41,18 @@ def fixtures(root, base):
         folder = root / name
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.' + name
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         pack['requires'].append('mission-generation-v21')
         declaration = copy.deepcopy(model['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'generate': declaration}
-        pack['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
+        pack['replacements'] = {'hacker-elite:missions.generate': 'generate'}
         write_json(folder / 'manifest.json', pack)
         (folder / declaration['script']).write_text(script)
     manifest, _ = translation_fixture(root / 'account-catalog', 'org.example.account-catalog',
-        'org.hackerelite.base', 'en', {'missions.account-change.description': 'Saved catalog account-change job'},
+        'hacker-elite', 'en', {'missions.account-change.description': 'Saved catalog account-change job'},
         ['missions.account-change.description'])
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     write_json(root / 'account-catalog/manifest.json', manifest)
 
 

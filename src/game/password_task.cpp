@@ -58,7 +58,7 @@ class GameSession::PasswordTask final : public Task {
             std::istringstream words(std::string(bytes.begin(), bytes.end()));
             words.imbue(std::locale::classic());
             for (std::string word; words >> word;) _words.push_back(std::move(word));
-            _dictionary = content.activate("org.hackerelite.base:tasks.dictionary-hacker", {}, _token);
+            _dictionary = content.activate("hacker-elite:tasks.dictionary-hacker", {}, _token);
             _snapshot.dictionaryPercent = 0;
         } else {
             _rule = std::make_unique<PasswordBreakerRule>(content, _token);

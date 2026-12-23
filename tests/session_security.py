@@ -17,13 +17,13 @@ def rule(root, base, target, feature, source, identifier="org.example.flow"):
     manifest = gameplay_pack(root)
     manifest["id"] = identifier
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"rule": declaration}
-    manifest["replacements"] = {"org.hackerelite.base:" + target: "rule"}
+    manifest["replacements"] = {"hacker-elite:" + target: "rule"}
     write_json(root / "manifest.json", manifest)
     (root / "scripts/flow.lua").write_text(source)
 
@@ -75,7 +75,7 @@ def fixtures(root, base):
     model['requires'].append('caught-immediate-v2')
     declaration=copy.deepcopy(json.loads((base/'manifest.json').read_text())['behaviors']['world.caught-immediate'])
     declaration['script']='scripts/immediate.lua';model['behaviors']['immediate']=declaration
-    model['replacements']['org.hackerelite.base:world.caught-immediate']='immediate';write_json(path,model)
+    model['replacements']['hacker-elite:world.caught-immediate']='immediate';write_json(path,model)
     (root/'logged-security/scripts/immediate.lua').write_text(security.replace('+ 1 + 0x80000000','+ 2 + 0x80000000'))
 
     rule(root / "refused-connection", base, "world.authentication", "world-authentication-v10",

@@ -56,7 +56,7 @@ local function initialize(registered_name)
     host.world()
     if not host.company_exists("Government") then return nil end
     local address, x, y = "785.234.87.124", position()
-    local text = "org.hackerelite.base:world.population.identity"
+    local text = "hacker-elite:world.population.identity"
     host.computer(address, "Global Criminal Database", "Government", text, text,
         x, y, true, 1, false, 0, 10, 9, 180, true, true)
     host.revelation_version(address, 0.0)

@@ -227,7 +227,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.update(10000);
         frontend.update(20000);
         require(frontend.login()->controls.messages.text() ==
-                    f.shared->content->catalogs().lookup(f.shared->locale, "org.hackerelite.base:preferences.startup.failed").message.text,
+                    f.shared->content->catalogs().lookup(f.shared->locale, "hacker-elite:preferences.startup.failed").message.text,
                 "Startup error was lost behind roster feedback");
         fs::rename(hidden, f.active);
         click(frontend, frontend.login()->controls.buttons, "msgbox_yes", 20001);

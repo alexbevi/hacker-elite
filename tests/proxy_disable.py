@@ -60,14 +60,14 @@ host.disable(0);host.publish(c+u*2,s=="analyze" and "ready" or "failed",true);re
         manifest = gameplay_pack(folder)
         if name != 'feature': manifest['requires'].append(feature)
         if name == 'no-gameplay': manifest['requires'].remove('behaviors-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['advance']['arguments'] = ['integer']
         if name == 'extra-export': declaration['exports']['extra'] = declaration['exports']['required']
         manifest['behaviors'] = {'proxy': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:'+target: 'proxy'}
+        manifest['replacements'] = {'hacker-elite:'+target: 'proxy'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

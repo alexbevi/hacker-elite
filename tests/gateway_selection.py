@@ -17,12 +17,12 @@ def coordinate_pack(root, source, schema=None):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.gateway-coordinates"
     manifest["requires"].append("gateway-locations-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     manifest["behaviors"] = {"coordinates": {
         "script": "scripts/flow.lua", "state_schema": schema,
         "exports": {"coordinate": {"function": "coordinate", "arguments": ["integer", "boolean", "string"], "result": "integer"}},
     }}
-    manifest["replacements"] = {"org.hackerelite.base:world.gateway-locations": "coordinates"}
+    manifest["replacements"] = {"hacker-elite:world.gateway-locations": "coordinates"}
     write_json(root / "manifest.json", manifest)
     (root / "scripts/flow.lua").write_text(source, encoding="utf-8")
 
@@ -72,14 +72,14 @@ def fixtures(root, base):
     for variant in ("feature", "target"):
         target = root / ("gateway-retired-" + variant)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if variant == "feature":
             manifest["requires"].append("gateway-selection-v1")
         manifest["behaviors"] = {"old.map": {"script": "scripts/flow.lua", "state_schema": None, "exports": {
             "start": {"function": "start", "arguments": [], "result": "nil"},
             "activate": {"function": "activate", "arguments": ["integer"], "result": "nil"},
         }}}
-        manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-selection": "old.map"}
+        manifest["replacements"] = {"hacker-elite:onboarding.gateway-selection": "old.map"}
         write_json(target / "manifest.json", manifest)
         (target / "scripts/flow.lua").write_text('return {start=function() return nil end,activate=function(i) return nil end}')
     translation(root / "explanation-failed-start", {"gateway.explanation.body": "\U0010ffff"}, "en")

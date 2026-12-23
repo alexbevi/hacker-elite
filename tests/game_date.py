@@ -113,12 +113,12 @@ class GameDateProbe(unittest.TestCase):
             }
             manifest, catalog = translation_fixture(
                 root / "français",
-                namespace="org.hackerelite.base",
+                namespace="hacker-elite",
                 messages=messages,
                 replaces=[],
             )
             manifest["requires"].append("messageformat-v1")
-            manifest["dependencies"]["org.hackerelite.base"] = json.loads(
+            manifest["dependencies"]["hacker-elite"] = json.loads(
                 (BASE / "manifest.json").read_text()
             )["version"]
             write_json(root / "français/manifest.json", manifest)
@@ -138,7 +138,7 @@ class GameDateProbe(unittest.TestCase):
             ]
             self.assertEqual(fallback["long"]["text"], "March 24, 2010 à 8:6:5")
             self.assertEqual(fallback["long"]["provider"], "org.example.french")
-            self.assertEqual(fallback["month"]["provider"], "org.hackerelite.base")
+            self.assertEqual(fallback["month"]["provider"], "hacker-elite")
             self.assertTrue(fallback["month"]["fallback"])
 
     def test_bad_fields_decimal_tokens_and_usage(self):

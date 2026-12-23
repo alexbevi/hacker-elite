@@ -5,7 +5,7 @@
 #include <functional>
 
 namespace HackerElite {
-inline constexpr std::string_view caughtResponseTarget = "org.hackerelite.base:world.caught-response";
+inline constexpr std::string_view caughtResponseTarget = "hacker-elite:world.caught-response";
 // The live owner prepares Player evidence, codes and transient retirement on the
 // private candidate. It must not publish effects during this synchronous call.
 using CaughtPlayerDisconnect = std::function<void(SessionState &)>;

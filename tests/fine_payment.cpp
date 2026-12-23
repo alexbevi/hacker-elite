@@ -34,7 +34,7 @@ void run(const ContentSet &content,const fs::path &root) {
         }
         FineObjective fine{{test.value("bank",std::string("captured-bank")),test.value("account",-17)},
             test.value("payer",std::string("Agent")),test.value("amount",1000),test.value("due",1u),
-            {"org.hackerelite.base:world.companies","org.hackerelite.base:world.company.name",{{"company","Captured offence"}}}};
+            {"hacker-elite:world.companies","hacker-elite:world.company.name",{{"company","Captured offence"}}}};
         const auto previous=bank;const auto beforeFine=fine;
         const auto player=test.value("player",Json("Agent")),owners=test.value("owners",Json::array());
         const auto token=std::make_shared<std::atomic_bool>(test.value("cancelled",false));

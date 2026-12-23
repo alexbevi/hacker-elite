@@ -42,7 +42,7 @@ return {generate=function(amount, due, payer)
     scaled_draw(96)
     scaled_draw(60)
     host.fine(bank, account, amount, due, payer, "internal@" .. host.company_name() .. ".net", 0, -1, 0,
-        "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.fine.description",
-        "org.hackerelite.base:missions.fine.details")
+        "hacker-elite:world.company.name", "hacker-elite:missions.fine.description",
+        "hacker-elite:missions.fine.details")
     return nil
 end}

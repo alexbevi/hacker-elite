@@ -25,8 +25,8 @@ struct LoginActions::State {
     State(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
           ButtonManager &buttons, MessageBox &messages)
         : data(data), buttons(&buttons), messages(&messages),
-          failureTitle(catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.title")),
-          failureBody(catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.body")) {}
+          failureTitle(catalogs.lookup(locale, "hacker-elite:ui.action.failed.title")),
+          failureBody(catalogs.lookup(locale, "hacker-elite:ui.action.failed.body")) {}
 
     void activate(std::size_t index) {
         if (cancelled || failed[index]) return;

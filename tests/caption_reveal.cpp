@@ -32,7 +32,7 @@ void nativeTiming(const IcuData &data, const std::filesystem::path &base) {
         require(caption.text() == expected[i], "Native float/truncation boundary changed");
     }
     const auto catalog = ContentPack::load(base, &data);
-    const auto help = catalog.lookup("en", "org.hackerelite.base:login.help.body").text;
+    const auto help = catalog.lookup("en", "hacker-elite:login.help.body").text;
     require(help.size() == 122, "Reference help differs from the verified native input");
     caption.start(help, 0, 6100);
     require(!caption.update(50) && caption.text().empty(), "Help revealed before its first native boundary");

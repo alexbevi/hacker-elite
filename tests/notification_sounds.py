@@ -23,8 +23,8 @@ def fixtures(root, base):
     manifest.update({
         "id": "org.example.arrival-text", "requires": ["catalogs-v1", "translations-v1"],
         "default_locale": None, "catalogs": {},
-        "dependencies": {"org.hackerelite.base": "0.1.0"},
-        "translations": [{"namespace": "org.hackerelite.base", "locale": "en",
+        "dependencies": {"hacker-elite": "0.1.0"},
+        "translations": [{"namespace": "hacker-elite", "locale": "en",
                           "path": "locales/en.json", "replaces": [key]}],
     })
     write_json(target / "manifest.json", manifest)

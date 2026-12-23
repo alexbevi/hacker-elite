@@ -41,8 +41,8 @@ def fixtures(root, base):
             "id": "org.example.notification-text",
             "requires": ["catalogs-v1", "translations-v1", "messageformat-v1"],
             "default_locale": None, "catalogs": {},
-            "dependencies": {"org.hackerelite.base": "0.1.0"},
-            "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
+            "dependencies": {"hacker-elite": "0.1.0"},
+            "translations": [{"namespace": "hacker-elite", "locale": locale,
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
         })
@@ -54,7 +54,7 @@ def fixtures(root, base):
                           ("sounds", "desktop-notifications-sounds-v1"), ("target", None)]:
         target = root / ("notifications-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             manifest["requires"].append(feature)
         manifest["behaviors"] = {"old.notifications": {
@@ -65,7 +65,7 @@ def fixtures(root, base):
                 "arrive": {"function": "arrive", "arguments": ["string", "integer", "integer"], "result": "nil"},
             },
         }}
-        manifest["replacements"] = {"org.hackerelite.base:desktop.notifications": "old.notifications"}
+        manifest["replacements"] = {"hacker-elite:desktop.notifications": "old.notifications"}
         write_json(target / "manifest.json", manifest)
         (target / "scripts/flow.lua").write_text(
             "return {duration=function() return 1000 end, activate=function() return nil end, arrive=function() return nil end}",

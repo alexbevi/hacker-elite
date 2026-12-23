@@ -218,7 +218,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             advance(6000);
             require(snapshot() == beforeDenied && button("bbs_details")->caption ==
                         shared->content->catalogs().lookup(shared->locale,
-                            "org.hackerelite.base:mission.board.ui.accept.insufficient-rating").message.text,
+                            "hacker-elite:mission.board.ui.accept.insufficient-rating").message.text,
                     "Lower rating consumed an authored offer or omitted feedback");
             session.state()->uplinkRating = 2;
             advance(1);
@@ -276,7 +276,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Details completed before two seconds");
             advance(1);
             auto expected = locked ? shared->content->catalogs()
-                                         .lookup(shared->locale, "org.hackerelite.base:mission.board.ui.denied")
+                                         .lookup(shared->locale, "hacker-elite:mission.board.ui.denied")
                                          .message.text
                                    : formatSessionText(*shared->content, shared->locale,
                                                        session.state()->missionBoard->offers[0].publicDetails);
@@ -466,7 +466,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             advance(6000);
             require(!desktop.messages().visible() && snapshot() == beforeDenied &&
                         button("bbs_details")->caption == shared->content->catalogs().lookup(shared->locale,
-                            "org.hackerelite.base:mission.board.ui.accept.insufficient-rating").message.text,
+                            "hacker-elite:mission.board.ui.accept.insufficient-rating").message.text,
                     "Denied Accept changed world or omitted native details feedback");
             session.state()->speed = speed;
             if (test == "custom") {

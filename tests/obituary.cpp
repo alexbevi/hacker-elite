@@ -10,11 +10,11 @@ using Json = nlohmann::json;
 namespace fs = std::filesystem;
 void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
 Json capture(const ContentSet &content, const Json &test) {
-    const SessionText reason{"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mail.welcome.subject", {}};
+    const SessionText reason{"hacker-elite:session.initialize", "hacker-elite:session.mail.welcome.subject", {}};
     ObituaryFacts facts{test.at("handle").get<std::string>(), test.at("date").get<std::uint32_t>(), reason, test.at("balance").get<std::int32_t>(), test.at("uplink").get<std::int32_t>(),
         test.at("neuromancer").get<std::int32_t>(), test.at("special_missions").get<std::int32_t>(), test.at("lives_ruined").get<std::int32_t>(), test.at("systems_destroyed").get<std::int32_t>(),
         test.at("high_security_hacks").get<std::int32_t>(), test.at("uplink_score").get<std::int32_t>(), test.at("gateway_value").get<std::int32_t>(), test.at("demo").get<bool>(), test.at("warez").get<bool>()};
-    if (test.value("bad_reason", false)) facts.reason.key = "org.hackerelite.base:missing.reason";
+    if (test.value("bad_reason", false)) facts.reason.key = "hacker-elite:missing.reason";
     if (test.value("bad_utf8", false)) facts.handle = std::string("bad\xff", 4);
     const auto before = facts;
     const auto token = std::make_shared<std::atomic_bool>(test.value("cancelled", false));

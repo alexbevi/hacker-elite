@@ -6,7 +6,7 @@
 #include <functional>
 
 namespace HackerElite {
-inline constexpr std::string_view bankRobberyTarget = "org.hackerelite.base:bank.robbery";
+inline constexpr std::string_view bankRobberyTarget = "hacker-elite:bank.robbery";
 enum class BankRobberyOutcome { Caught, Clear, Unsupported };
 struct BankRobberyEvidence {
     enum class State { Unavailable, Missing, Known };

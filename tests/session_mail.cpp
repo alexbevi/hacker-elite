@@ -474,7 +474,7 @@ void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::p
     require(incomplete.completedMissions() == 0 && incomplete.state().missions == state.missions &&
                 incomplete.state().mail->pending.empty() && incomplete.state().account == state.account &&
                 incomplete.state().mail->neuromancerScore == 27 &&
-                incomplete.state().messages.back().body.key == "org.hackerelite.base:mail.incomplete.not-deleted" &&
+                incomplete.state().messages.back().body.key == "hacker-elite:mail.incomplete.not-deleted" &&
                 encodeSessionRecord(state, content) == before && disk(fixture.home) == files,
             "Deferred present-file claim lost retry state or published early");
     session.commitSecurity(incomplete);
@@ -641,7 +641,7 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
         };
         send();const auto awaitingBefore=encodeSessionRecord(state,content);auto awaiting=session.prepareWorldUpdate();
         require(awaiting.completedMissions()==0&&awaiting.state().account==state.account&&
-            awaiting.state().messages.back().body.key=="org.hackerelite.base:mail.incomplete.damage"&&
+            awaiting.state().messages.back().body.key=="hacker-elite:mail.incomplete.damage"&&
             encodeSessionRecord(state,content)==awaitingBefore,"ALL inferred completion from an empty file bank or unrelated news");
         session.commitSecurity(awaiting);
         require(bank.insert({"Still present",1,1,0,0,1,0}).has_value(),"Cannot retain unrelated data during ALL claim");
@@ -673,7 +673,7 @@ void allDeletion(const IcuData &icu, const fs::path &base, const fs::path &root,
                 "ALL breach did not retain prior news behind one destruction report");
             const auto &report=after.news->front();const auto *headline=std::get_if<SessionText>(&report.headline);
             require(report.type==3&&report.date==state.date&&report.data1==Test::companyInternal&&report.data2==" "&&
-                headline&&headline->behavior=="org.hackerelite.base:world.all-deletion-news"&&report.details,
+                headline&&headline->behavior=="hacker-elite:world.all-deletion-news"&&report.details,
                 "ALL breach produced the wrong destruction metadata or producer");
         }else require(after.news==news,"ALL claim changed news without a due breach check");
         const auto retained=std::ranges::find(after.missionBoard->offers,2,[](const auto &offer){return offer.mission.id;});
@@ -854,7 +854,7 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
                 send();auto change=session.prepareWorldUpdate();
                 require(!change.completedMissions()&&change.state().missions==state.missions&&change.state().account==state.account&&
                     change.state().news==state.news&&change.state().randomSeed==state.randomSeed&&
-                    change.state().messages.back().body.key=="org.hackerelite.base:mail.theft."+std::string(key),
+                    change.state().messages.back().body.key=="hacker-elite:mail.theft."+std::string(key),
                     "Theft retry changed rewards, mission, news or RNG");
                 const std::string expected=key=="missing-files"?"We can't find any of the files on the file server we specified.":
                     key=="encrypted-files"?"We can see some files on the fileserver but they appear to be encrypted.  You need to decrypt them before we make payment.":
@@ -890,11 +890,11 @@ void allTheft(const IcuData &icu, const fs::path &base, const fs::path &root, bo
             "Theft completion lost atomic rewards, news, investigation or borrowed state");
         if(partial||custom) {
             const auto &notice=after.messages[after.messages.size()-2];
-            require(notice.subject.key=="org.hackerelite.base:mail.theft.partial.subject"&&
+            require(notice.subject.key=="hacker-elite:mail.theft.partial.subject"&&
                 formatMailText(content,"en",notice.body)=="We've reviewed your recent mission to copy data files.\nIt looks like you got most of the files but some are missing.\nWe've decided to reduce your remaining payment to "+std::to_string(adjusted)+"c.",
                 "Partial-payment notice lost exact text, amount or order before completion");
         }
-        require(after.messages.back().subject.key=="org.hackerelite.base:mail.completed.subject","Theft common reply missing");
+        require(after.messages.back().subject.key=="hacker-elite:mail.completed.subject","Theft common reply missing");
         if(declined)require(after.randomSeed==random&&*after.news==news,"Custom decline fell back to default theft consequences");
         else require(after.news->front().type==4&&after.news->front().data1==Test::companyInternal&&after.news->front().data2==" "&&
             after.news->back()==news.front()&&after.randomSeed!=random,"Theft news or native investigation order changed");
@@ -1449,8 +1449,8 @@ void admissionGuards(const ContentSet &content, const fs::path &base, const IcuD
             "Cancelled admission changed the live world");
 }
 void documentMail(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
-    constexpr std::string_view subject = "org.hackerelite.base:remote.help.getting-started.tools.subtitle";
-    constexpr std::string_view body = "org.hackerelite.base:remote.help.getting-started.tools.body";
+    constexpr std::string_view subject = "hacker-elite:remote.help.getting-started.tools.subtitle";
+    constexpr std::string_view body = "hacker-elite:remote.help.getting-started.tools.body";
     const auto login = [](GameSession &session, const ContentSet &selected) {
         auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, selected);
         session.commitConnection(connection);
@@ -1520,7 +1520,7 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     s.state()->draft = before.draft;
     const auto retained = encodeSessionRecord(*s.state(), content);
     rejects([&] { s.prepareDocumentMail("org.undeclared:subject", body); });
-    rejects([&] { s.prepareDocumentMail(subject, "org.hackerelite.base:missing.document"); });
+    rejects([&] { s.prepareDocumentMail(subject, "hacker-elite:missing.document"); });
     require(encodeSessionRecord(*s.state(), content) == retained && disk(f.home) == files,
             "Invalid document references changed the live world or storage");
     auto after = *s.state();
@@ -1745,8 +1745,8 @@ void abandonment(const ContentSet &content, const fs::path &base, const IcuData 
         require(wrapped.state().mail->uplinkScore == INT32_MAX - 1 && wrapped.state().uplinkRating == 16 &&
                 wrapped.state().creditRating == 16 && wrapped.state().missions.empty() &&
                 wrapped.state().messages.size() == messages + 2 &&
-                wrapped.state().messages[messages].subject.key == "org.hackerelite.base:mail.uplink.subject" &&
-                wrapped.state().messages[messages + 1].subject.key == "org.hackerelite.base:mail.failed.subject" &&
+                wrapped.state().messages[messages].subject.key == "hacker-elite:mail.uplink.subject" &&
+                wrapped.state().messages[messages + 1].subject.key == "hacker-elite:mail.failed.subject" &&
                 encodeSessionRecord(state, content) == before,
                 "Abandonment did not preserve native score wrapping and ordered notices");
         overflow.session.commitMailSend(wrapped);

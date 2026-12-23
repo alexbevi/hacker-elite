@@ -149,8 +149,8 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     const bool incident = hacked || transferred || completed || lanCaught;
     require(!(initial || starter) || !candidate.connected, "Initial mission generation requires a disconnected world");
     require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
-    constexpr std::string_view lanInvestigation = "org.hackerelite.base:missions.lan-investigation";
-    constexpr std::string_view starterGeneration = "org.hackerelite.base:missions.starter";
+    constexpr std::string_view lanInvestigation = "hacker-elite:missions.lan-investigation";
+    constexpr std::string_view starterGeneration = "hacker-elite:missions.starter";
     const auto targetBehavior = lanCaught ? lanInvestigation : starter ? starterGeneration : missionGenerationTarget;
     const auto selected = content.behavior(targetBehavior);
     const auto operation = selected.declaration.exports.find("initialize");

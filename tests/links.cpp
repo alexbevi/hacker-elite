@@ -208,7 +208,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto frame = draw(view, links);
         const auto first = buttons.get("linksscreen_link 0");
         require(first->caption == expired, "Expired bookmark lost its raw address");
-        const auto status = shared->content->catalogs().lookup("en", "org.hackerelite.base:links.expired").message.text;
+        const auto status = shared->content->catalogs().lookup("en", "hacker-elite:links.expired").message.text;
         require(status == "This link has expired", "Expired bookmark lost its status caption");
         const auto &font = shared->assets->fonts.get(FontRole::Small);
         const auto glyphs = font.layoutLegacy(status).glyphs;
@@ -439,8 +439,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto secondBefore = buttons.get("linksscreen_link 1")->caption;
             edit(links, buttons, "tEsT");
             require(messages.show(
-                        shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                        shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 100),
+                        shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                        shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 100),
                     "Cannot prepare modal input fixture");
             SDL_Event focus{};
             focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
@@ -458,7 +458,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             key(links, SDLK_RETURN);
             std::vector<std::string> selected;
             for (const auto &address : model.links)
-                if (model.findHost(address)->name.key == "org.hackerelite.base:session.host.test")
+                if (model.findHost(address)->name.key == "hacker-elite:session.host.test")
                     selected.push_back(address);
             require(selected.size() > 33 && first(buttons) == selected.front(),
                     "Filter lost name folding or full-list order");
@@ -549,14 +549,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             edit(links, buttons, fallback ? "é" : fullName ? "needle" : "ignored");
             auto host = std::ranges::find(session.state()->hosts, session.state()->links.front(), &SessionHost::address);
             const auto source = host->name;
-            if (badName) host->name.key = "org.hackerelite.base:missing.links.name";
+            if (badName) host->name.key = "hacker-elite:missing.links.name";
             key(links, SDLK_RETURN);
             if (fallback) {
                 LinksView view(*renderer, shared->assets->fonts, theme, links);
                 draw(view, links);
                 require(buttons.get("linksscreen_filter")->caption ==
                                 shared->content->catalogs()
-                                    .lookup(language, "org.hackerelite.base:links.filter.label")
+                                    .lookup(language, "hacker-elite:links.filter.label")
                                     .message.text &&
                             buttons.get("linksscreen_filter")->caption == "Filter",
                         "Long localized Links bypassed its catalogs or failed Unicode rendering");
@@ -669,7 +669,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(encodeSessionRecord(model, *shared->content) == encodeSessionRecord(expected, *shared->content),
                     "Display cycle changed unrelated state");
             require(buttons.tooltip() == shared->content->catalogs()
-                                             .lookup("en", std::string("org.hackerelite.base:links.display.") +
+                                             .lookup("en", std::string("hacker-elite:links.display.") +
                                                                (value % 3 == 0   ? "hidden"
                                                                 : value % 3 == 1 ? "normal"
                                                                                  : "coloured") +
@@ -709,8 +709,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(restored && encodeSessionRecord(restored->state, *shared->content) ==
                                 encodeSessionRecord(model, *shared->content),
                 "Existing save schema lost Links mutations");
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 40);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 40);
         auto title = buttons.get("msgbox_title");
         buttons.activate("linksscreen_deletelink 0");
         require(encodeSessionRecord(model, *shared->content) == encodeSessionRecord(restored->state, *shared->content),

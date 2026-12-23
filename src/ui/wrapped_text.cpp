@@ -32,7 +32,7 @@ int caretX(const TextBox &box, const TextBoxLine &line, std::size_t offset) {
 } // namespace
 WrappedTextInput wrappedTextInput(const CatalogSelection &value, bool reference) {
     return {value.message.text, value.message.locale,
-            reference && value.provider == "org.hackerelite.base" && value.message.locale == "en"};
+            reference && value.provider == "hacker-elite" && value.message.locale == "en"};
 }
 WrappedText prepareWrappedText(const IcuData &data, const FontSet &fonts, const CatalogSelection &value,
                                SDL_Rect bounds, bool reference) {

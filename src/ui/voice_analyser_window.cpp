@@ -71,7 +71,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation {
     double time() const override { return clock(); }
     std::optional<VoicePhoneObservation> phone() const override { return active() && observePhone ? observePhone() : std::nullopt; }
     CatalogSelection selected(std::string_view key, const MessageArguments &arguments = {}) const {
-        return content.catalogs().format(locale, "org.hackerelite.base:voice-analyser.ui." + std::string(key), arguments);
+        return content.catalogs().format(locale, "hacker-elite:voice-analyser.ui." + std::string(key), arguments);
     }
     RemoteText prepareCaption(VoiceAnalyserCaption kind, std::int32_t value) {
         MessageArguments arguments;

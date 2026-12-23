@@ -50,7 +50,7 @@ def fixture(root, base):
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
     manifest["requires"].extend(("hardware-market-v2", "gateway-devices-v1", "gateway-revelation-v1", "faith-local-v1"))
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     base_manifest = json.loads((base / "manifest.json").read_text())
     manifest["behaviors"] = {
         "market": base_manifest["behaviors"]["hardware.market"],
@@ -60,9 +60,9 @@ def fixture(root, base):
     for name, declaration in manifest["behaviors"].items():
         declaration["script"] = f"scripts/{name}.lua"
     manifest["replacements"] = {
-        "org.hackerelite.base:hardware.market": "market",
-        "org.hackerelite.base:gateway.devices": "devices",
-        "org.hackerelite.base:tasks.faith": "faith",
+        "hacker-elite:hardware.market": "market",
+        "hacker-elite:gateway.devices": "devices",
+        "hacker-elite:tasks.faith": "faith",
     }
     write_json(custom / "manifest.json", manifest)
     script = behavior_script(base, "hardware.market").read_text()

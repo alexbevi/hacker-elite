@@ -33,14 +33,14 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.plot-opening";
-constexpr std::string_view admissionTarget = "org.hackerelite.base:world.plot-scene-admission";
-constexpr std::string_view visitTarget = "org.hackerelite.base:world.plot-site-visit";
-constexpr std::string_view replyTarget = "org.hackerelite.base:world.plot-reply";
-constexpr std::string_view recoveryTarget = "org.hackerelite.base:world.plot-recovery";
-constexpr std::string_view transmissionTarget = "org.hackerelite.base:world.plot-transmission";
-constexpr std::string_view outbreakTarget = "org.hackerelite.base:world.plot-outbreak";
-constexpr std::string_view programTarget = "org.hackerelite.base:world.plot-program";
+constexpr std::string_view target = "hacker-elite:world.plot-opening";
+constexpr std::string_view admissionTarget = "hacker-elite:world.plot-scene-admission";
+constexpr std::string_view visitTarget = "hacker-elite:world.plot-site-visit";
+constexpr std::string_view replyTarget = "hacker-elite:world.plot-reply";
+constexpr std::string_view recoveryTarget = "hacker-elite:world.plot-recovery";
+constexpr std::string_view transmissionTarget = "hacker-elite:world.plot-transmission";
+constexpr std::string_view outbreakTarget = "hacker-elite:world.plot-outbreak";
+constexpr std::string_view programTarget = "hacker-elite:world.plot-program";
 struct PlotPropagation {
     float version;
     PlotSecurityContext context;

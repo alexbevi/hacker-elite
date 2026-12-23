@@ -33,7 +33,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {
         auto member=page(defaults,"en");
         PublicServerMembershipView view(*renderer,startup->assets->fonts,startup->assets->theme);
-        const auto body=defaults.catalogs().lookup("en","org.hackerelite.base:public-server.membership.body").message.text;
+        const auto body=defaults.catalogs().lookup("en","hacker-elite:public-server.membership.body").message.text;
         require(member->text()==body && body.size()==579 && body.find("3000 credits")!=std::string::npos && !member->animating() && !member->takeError(),"Membership did not show its complete native text immediately");
         const auto title=member->buttons.get("publicserver_maintitle"),subtitle=member->buttons.get("publicserver_subtitle"),message=member->buttons.get("publicserver_membership");
         const auto cancel=member->buttons.get("publicserver_cancel"),next=member->buttons.get("publicserver_continue");
@@ -93,8 +93,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         MessageBox messages(startup->data,controls,startup->assets->fonts,defaults.catalogs(),"en",1024,768);
         controls.enableTooltips(startup->data,startup->assets->fonts,"en",768,true);
         auto sibling=controls.add("onboarding_return",{900,10,100,20});sibling->caption="Foreign";
-        messages.show(defaults.catalogs().lookup("en","org.hackerelite.base:ui.action.failed.title"),
-                      defaults.catalogs().lookup("en","org.hackerelite.base:ui.action.failed.body"),0);
+        messages.show(defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.title"),
+                      defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.body"),0);
         const auto modal=controls.get("msgbox_title");
         {
             PublicServerMembership member(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,100,controls,messages);

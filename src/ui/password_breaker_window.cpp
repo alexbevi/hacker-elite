@@ -53,9 +53,9 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
           reference(!localized && locale == "en"),
           small(r, f.cascade(FontRole::Small)), medium(r, f.cascade(FontRole::Medium)), painter(r, f, theme),
           backgrounds(r, theme),
-          titleText(c.catalogs().lookup(locale, dictionary ? "org.hackerelite.base:dictionary-hacker.ui.title"
-                                                      : "org.hackerelite.base:password-breaker.ui.title")),
-          waiting(c.catalogs().lookup(locale, "org.hackerelite.base:password-breaker.ui.waiting")) {}
+          titleText(c.catalogs().lookup(locale, dictionary ? "hacker-elite:dictionary-hacker.ui.title"
+                                                      : "hacker-elite:password-breaker.ui.title")),
+          waiting(c.catalogs().lookup(locale, "hacker-elite:password-breaker.ui.waiting")) {}
     ~State() { retire(); }
     bool active() const noexcept override {
         return !cancelled && session.revision() == revision && session.tasks() && session.tasks()->active() &&
@@ -103,7 +103,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         // Preserve default English geometry. Wider localized headings and long
         // secrets use the same cells within the logical viewport.
         const auto nativeText = [&](const CatalogSelection &text) {
-            return reference && text.provider == "org.hackerelite.base" && text.message.locale == "en" &&
+            return reference && text.provider == "hacker-elite" && text.message.locale == "en" &&
                    std::ranges::all_of(text.message.text, [](unsigned char c) { return c < 128; });
         };
         if (!nativeText(titleText)) {
@@ -136,7 +136,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         }
         if (snapshot.targeted && dictionary) {
             const auto progress = content.catalogs().format(
-                locale, "org.hackerelite.base:dictionary-hacker.ui.progress",
+                locale, "hacker-elite:dictionary-hacker.ui.progress",
                 {{"percent", static_cast<std::int64_t>(*snapshot.dictionaryPercent)}});
             next->caption = progress.message.text;
             next->cells.push_back(cell(next->caption, 255, 393, FontRole::Medium, nativeText(progress), width - 20));
@@ -225,11 +225,11 @@ PasswordBreakerWindow::PasswordBreakerWindow(SDL_Renderer &renderer, const IcuDa
         });
     }
     const auto bodyTip =
-        content.catalogs().lookup(s.locale, s.dictionary ? "org.hackerelite.base:dictionary-hacker.ui.title"
-                                                         : "org.hackerelite.base:password-breaker.ui.body.tooltip").message.text;
+        content.catalogs().lookup(s.locale, s.dictionary ? "hacker-elite:dictionary-hacker.ui.title"
+                                                         : "hacker-elite:password-breaker.ui.body.tooltip").message.text;
     const auto closeTip =
-        content.catalogs().lookup(s.locale, s.dictionary ? "org.hackerelite.base:dictionary-hacker.ui.close.tooltip"
-                                                         : "org.hackerelite.base:password-breaker.ui.close.tooltip").message.text;
+        content.catalogs().lookup(s.locale, s.dictionary ? "hacker-elite:dictionary-hacker.ui.close.tooltip"
+                                                         : "hacker-elite:password-breaker.ui.close.tooltip").message.text;
     buttons.validateTooltip(bodyTip);
     buttons.validateTooltip(closeTip);
     s.controls[0]->tooltip = bodyTip;

@@ -5,7 +5,7 @@
 #include "scripts/extended_math.h"
 
 namespace HackerElite {
-inline constexpr std::string_view loanInterestTarget = "org.hackerelite.base:bank.loan-interest";
+inline constexpr std::string_view loanInterestTarget = "hacker-elite:bank.loan-interest";
 // Initialize only a missing deadline on a copied candidate. Record inspection
 // never calls this; a known deadline is preserved even when already overdue.
 SessionState prepareLoanInterestSchedule(const ContentSet &content, const SessionState &state,

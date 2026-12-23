@@ -20,7 +20,7 @@ type-0 records use the shared mission ID counter. Confirmed Abandon uses the
 
 ## Mission board data and visibility
 
-`org.hackerelite.base:missions.board` uses mission-board-v6, behaviors-v1,
+`hacker-elite:missions.board` uses mission-board-v6, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. The board owns visibility and automatic admission. It retains captured objectives,
 Contact terms and detail arguments. Numeric and captured-name financial objectives use offer_financial and
 offer_financial_trace. Older board features reject. The three exports retain

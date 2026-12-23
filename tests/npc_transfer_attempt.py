@@ -50,11 +50,11 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.npc-transfer-' + name
         pack['requires'].append(feature)
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/rule.lua'
         pack['behaviors'] = {'rule': declaration}
-        pack['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        pack['replacements'] = {'hacker-elite:' + target: 'rule'}
         write_json(folder / 'manifest.json', pack)
         (folder / 'scripts/rule.lua').write_text(source)
 
@@ -63,7 +63,7 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.npc-transfer-' + name
         pack['requires'] += ['npc-mission-attempt-v1', 'bank-transfer-v1', 'mission-generation-v16']
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         rules = [('bank.transfer', late('bank.transfer', 'evaluate')),
                  ('missions.generate', late('missions.generate', 'money_transferred'))]
         if name == 'conditional':
@@ -74,7 +74,7 @@ def fixtures(root, base):
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = f'scripts/rule{index}.lua'
             pack['behaviors'][f'rule{index}'] = declaration
-            pack['replacements']['org.hackerelite.base:' + target] = f'rule{index}'
+            pack['replacements']['hacker-elite:' + target] = f'rule{index}'
             (folder / declaration['script']).write_text(source)
         write_json(folder / 'manifest.json', pack)
 

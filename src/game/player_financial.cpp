@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.player-financial";
+constexpr std::string_view target = "hacker-elite:world.player-financial";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid Player financial query or candidate");
 }

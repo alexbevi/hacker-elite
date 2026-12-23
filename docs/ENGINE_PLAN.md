@@ -28,8 +28,7 @@ a checkpoint with a fresh selection. Never patch closures in a running world.
 
 Each pack owns its Lua source under `packs/<pack-id>/src/`. Launch with the
 pack root containing `manifest.json`. Keep the English catalog beside `src/`.
-The base game lives in `packs/hacker-elite/`. Its public ID is still
-`org.hackerelite.base` until the save reader can migrate it.
+The [base game](../packs/hacker-elite/manifest.json) uses `hacker-elite` as its public ID.
 
 ```text
 packs/hacker-elite/
@@ -60,39 +59,7 @@ Expose only selectable behaviors and entry points through the manifest.
 Keep tests and fixtures outside the installed pack. Test edits must leave
 gameplay identity unchanged. A selected replacement still contributes to it.
 
-## Pack rename and save compatibility
-
-Use synthetic profiles, save slots and quicksaves captured with the old
-build as inputs independent of the new writer.
-
-**Switch the public namespace with the legacy reader.** Set the manifest
-ID to `hacker-elite` at version `0.1.0`. Update dependencies, translation
-namespaces, replacement targets, provider lookups, qualified catalog keys
-and campaign ownership together. For example, the new rule ID is
-`hacker-elite:bank.loan-terms`. Keep local names and signatures stable.
-Update pack authoring guidance and bundled test providers. Diagnose stale
-external dependencies explicitly. Reserve the old ID against reuse once
-the rename ships. Do not install two base packs.
-
-For existing saves, verify the original checksum and [profile identity](../src/profiles/standalone_onboarding.cpp)
-before conversion. Preserve the captured selection and digest as historical
-metadata. In the [record reader](../src/game/session_record.cpp), map the exact
-legacy owner `org.hackerelite.base` to `hacker-elite` on a private candidate
-before resolving references. Cover behavior and catalog IDs in nested text,
-campaign namespaces and qualified mission definitions in active jobs and
-offers. Preserve other packs, raw player text and ordinary strings. Reject
-colliding owners or unresolved required references without writing.
-
-Restore must leave the files untouched. New profiles use the new identity.
-The next normal save writes current references through the existing
-[generation and slot checks](../src/game/session_storage.cpp). Test old and
-new slots together, recovery after a failed write and a second process
-restart. Compare rendered mail, mission state, campaign values, clock, RNG
-and pending event order with the old baseline. Include a replacement provider
-and a translation. Keep the old name confined to compatibility inputs,
-conversion and historical evidence after migration.
-
-Then group modules by domain, starting with loan terms. Update the
+Group modules by domain, starting with loan terms. Update the
 [inventory](runtime-inventory.md) and links as each family moves. Read fixture
 sources through their manifest declarations. Replace source-text substitutions
 with explicit test providers.
@@ -242,15 +209,14 @@ existing controllers. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| 1. [Pack rename](#pack-rename-and-save-compatibility) | Switch the public ID and verify existing saves across restart. |
-| 2. Lua source and tests | Move loan terms first. Prove the focused Lua case and full group detect a wrong rate. Add a second test file with the same runner binary and no build changes. |
-| 3. Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
-| 4. News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
-| 5. Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
-| 6. Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
-| 7. Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
-| 8. Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
-| 9. World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
+| 1. Lua source and tests | Move loan terms first. Prove the focused Lua case and full group detect a wrong rate. Add a second test file with the same runner binary and no build changes. |
+| 2. Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
+| 3. News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
+| 4. Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
+| 5. Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
+| 6. Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
+| 7. Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
+| 8. World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 
 For each family, move the source and its gameplay assertions together.
 When a component supports multiple instances, exercise two in the same VM.

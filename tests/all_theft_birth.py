@@ -31,13 +31,13 @@ def fixtures(root,base,case):
     if case.get('cadence'):
         source=source.replace('return initial and date or date + 720 * 60','return date')
     def pack(folder,rules):
-        manifest=gameplay_pack(folder);manifest['id']='org.example.birth-'+folder.name;manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest=gameplay_pack(folder);manifest['id']='org.example.birth-'+folder.name;manifest['dependencies']={'hacker-elite':model['version']}
         manifest['behaviors'],manifest['replacements']={},{}
         manifest['requires'].append('computer-revelation-v1')
         for index,(target,feature,text) in enumerate(rules):
             key='rule'+str(index);declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/'+key+'.lua'
             manifest['requires'].append(feature);manifest['behaviors'][key]=declaration
-            manifest['replacements']['org.hackerelite.base:'+target]=key
+            manifest['replacements']['hacker-elite:'+target]=key
             (folder/declaration['script']).write_text(text)
         write_json(folder/'manifest.json',manifest)
     pack(root/'parent',[('missions.generate','mission-generation-v15' if case.get('legacy') else 'mission-generation-v24',source)])
@@ -46,8 +46,8 @@ def fixtures(root,base,case):
         marker='    host.account(address, "admin", password_word(passwords), 1)\n    return address'
         assert original.count(marker)==1
         body=('return {internal_services=function(company) host.random(0,999);'
-            'host.computer("77.8.9.10",company .. " Internal Services Machine",company,"org.hackerelite.base:world.computer.internal",'
-            '"org.hackerelite.base:world.company.name",10,20,true,1,true,2,15,3,45,true,true);'
+            'host.computer("77.8.9.10",company .. " Internal Services Machine",company,"hacker-elite:world.computer.internal",'
+            '"hacker-elite:world.company.name",10,20,true,1,true,2,15,3,45,true,true);'
             'host.bank("77.8.9.10",20);host.account("77.8.9.10","admin","own",1);return "77.8.9.10" end}') if case.get('custom') else (
             'return {internal_services=function() while true do end end}' if case.get('budget') else
             original.replace(marker,marker.replace('    return address','    error("birth-private-marker")\n    return address')))

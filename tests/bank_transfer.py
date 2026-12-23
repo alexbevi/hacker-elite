@@ -31,7 +31,7 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature':
             manifest['requires'].append('bank-transfer-v1')
         declaration = copy.deepcopy(model['behaviors']['bank.transfer'])
@@ -41,7 +41,7 @@ def fixtures(root, base):
         if name == 'schema':
             declaration['state_schema'] = 1
         manifest['behaviors'] = {'settlement': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:bank.transfer': 'settlement'}
+        manifest['replacements'] = {'hacker-elite:bank.transfer': 'settlement'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

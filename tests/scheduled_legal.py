@@ -20,12 +20,12 @@ if __name__ == '__main__':
         model = json.loads((base / 'manifest.json').read_text())
         folder = root / 'late-description'
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('world-security-v10')
         declaration = copy.deepcopy(model['behaviors']['world.security'])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'security': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.security': 'security'}
+        manifest['replacements'] = {'hacker-elite:world.security': 'security'}
         write_json(folder / 'manifest.json', manifest)
         source = behavior_script(base, 'world.security').read_text().replace(
             'local function describe(address, bank)',

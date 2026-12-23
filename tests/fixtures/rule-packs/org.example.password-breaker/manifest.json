@@ -11,7 +11,7 @@
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.1.0"
+    "hacker-elite": "0.1.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -63,7 +63,7 @@
     }
   },
   "replacements": {
-    "org.hackerelite.base:tasks.password-breaker": "cracking"
+    "hacker-elite:tasks.password-breaker": "cracking"
   },
   "provenance": {
     "author": "Hacker Elite contributors",

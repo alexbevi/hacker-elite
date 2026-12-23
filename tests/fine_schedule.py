@@ -15,12 +15,12 @@ if __name__=='__main__':
         root=Path(directory);model=json.loads((base/'manifest.json').read_text())
         expiry=behavior_script(base, 'missions.fine-expiry').read_text();failure=behavior_script(base, 'missions.fine-failure').read_text()
         def pack(name,flow=None,failed=None,**limits):
-            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'org.hackerelite.base':model['version']}
+            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'hacker-elite':model['version']}
             m['requires']+=['fine-expiry-v2','fine-failure-v1'];m['behaviors']={};m['replacements']={}
             for key,source in [('missions.fine-expiry',flow),('missions.fine-failure',failed)]:
                 if source is None:continue
                 behavior=key.split('.')[-1];d=copy.deepcopy(model['behaviors'][key]);d['script']='scripts/'+behavior+'.lua';d['limits'].update(limits)
-                m['behaviors'][behavior]=d;m['replacements']['org.hackerelite.base:'+key]=behavior
+                m['behaviors'][behavior]=d;m['replacements']['hacker-elite:'+key]=behavior
                 (path/d['script']).write_text(source)
             write_json(path/'manifest.json',m);return path
         def run(mode,path=None,home=None,reject=None):
@@ -36,7 +36,7 @@ if __name__=='__main__':
                 assert result.stderr.count('Fine expiry published ')==1,result.stderr
                 assert result.stderr.count('Fine expiry committed id=')==2,result.stderr
                 assert 'removed=2 legal-requests=4' in result.stderr,result.stderr
-                assert ('org.example.phase-cadence' if mode=='custom' else 'org.hackerelite.base') in result.stderr
+                assert ('org.example.phase-cadence' if mode=='custom' else 'hacker-elite') in result.stderr
             else:assert 'Fine expiry published' not in result.stderr,result.stderr
         run('phase');run('query')
         run('disabled',pack('phase-disabled',expiry.replace('return new_world and now or now+1440*60','return 0')))

@@ -23,8 +23,8 @@ def translation(root, entries, locale="fr"):
         "requires": ["catalogs-v1", "translations-v1"],
         "default_locale": None,
         "catalogs": {},
-        "dependencies": {"org.hackerelite.base": "0.1.0"},
-        "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
+        "dependencies": {"hacker-elite": "0.1.0"},
+        "translations": [{"namespace": "hacker-elite", "locale": locale,
                           "path": f"locales/{locale}.json", "replaces": list(entries) if locale == "en" else []}],
     })
     write_json(root / "manifest.json", manifest)
@@ -35,7 +35,7 @@ def translation(root, entries, locale="fr"):
 def retired_registration(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.registration"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     if feature:
         manifest["requires"].append("registration-v1")
     manifest["behaviors"] = {"old.form": {
@@ -45,7 +45,7 @@ def retired_registration(root, feature=False):
             "submit": {"function": "submit", "arguments": ["string"] * 3, "result": "nil"},
         },
     }}
-    manifest["replacements"] = {"org.hackerelite.base:onboarding.registration": "old.form"}
+    manifest["replacements"] = {"hacker-elite:onboarding.registration": "old.form"}
     (root / "scripts/flow.lua").write_text("return {start=function() return nil end,submit=function(a,b,c) return nil end}", encoding="utf-8")
     write_json(root / "manifest.json", manifest)
 

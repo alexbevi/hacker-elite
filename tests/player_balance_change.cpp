@@ -24,7 +24,7 @@ void run(const IcuData &icu, const fs::path &base, const fs::path &root, const s
         captureOnboardingIdentity(defaults)};
     auto initial = createSession(defaults, profile, {594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     Test::addFinancialWorld(initial); initial.missionBoard = SessionMissionBoard{2,{}}; initial.generation = 1;
-    const SessionText description{"org.hackerelite.base:software.market","org.hackerelite.base:software.market.charge.description",{}};
+    const SessionText description{"hacker-elite:software.market","hacker-elite:software.market.charge.description",{}};
     Json cases; std::ifstream(root/"cases.json") >> cases; Json output = Json::array();
     std::array<bool,2> checkedSaves{};
     for (const auto &test : cases) {
@@ -44,7 +44,7 @@ void run(const IcuData &icu, const fs::path &base, const fs::path &root, const s
         const auto before=state; const auto bytes=encodeSessionRecord(state,content);
         const auto token=std::make_shared<std::atomic_bool>(test.value("cancelled",false));
         const auto invoke=[&](const SessionState &input) {
-            auto caption=description; if (test.value("bad_caption",false)) caption.key="org.hackerelite.base:absent";
+            auto caption=description; if (test.value("bad_caption",false)) caption.key="hacker-elite:absent";
             return preparePlayerBalanceChange(content,input,test.value("amount",-1),caption,token);
         };
         Json actual;

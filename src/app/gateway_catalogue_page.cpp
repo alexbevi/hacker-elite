@@ -16,7 +16,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix = "org.hackerelite.base:gateway.catalogue.ui.";
+constexpr std::string_view prefix = "hacker-elite:gateway.catalogue.ui.";
 constexpr int rowCount = 10;
 // Native UI state survives closing the page and replacing the session, not process exit.
 int baseOffset = 0;
@@ -24,7 +24,7 @@ void check(bool value) {
     if (!value) throw std::runtime_error(SDL_GetError());
 }
 bool reference(const CatalogSelection &value) {
-    return (value.provider.empty() || value.provider == "org.hackerelite.base") && value.message.locale == "en" &&
+    return (value.provider.empty() || value.provider == "hacker-elite") && value.message.locale == "en" &&
            std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
 }
 enum class Kind { Name, Price, Body, Button };

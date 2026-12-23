@@ -26,16 +26,16 @@ def replacements(root,base):
             'file_server = file_server,','file_server = function() file_server();error("delivery-private-log") end,')),
     ]:
         folder=root/("delivery-"+name);manifest=gameplay_pack(folder)
-        manifest["id"]="org.example.delivery";manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+        manifest["id"]="org.example.delivery";manifest["dependencies"]={"hacker-elite":model["version"]}
         manifest["requires"].append(feature);rule=copy.deepcopy(model["behaviors"][target]);rule["script"]="scripts/flow.lua"
         if target=="world.access-logs":
             rule["exports"].pop("console")
             rule["exports"].pop("file_row")
-        manifest["behaviors"]={"rule":rule};manifest["replacements"]={"org.hackerelite.base:"+target:"rule"}
+        manifest["behaviors"]={"rule":rule};manifest["replacements"]={"hacker-elite:"+target:"rule"}
         write_json(folder/"manifest.json",manifest);(folder/"scripts/flow.lua").write_text(source)
-    manifest,_=translation_fixture(root/"delivery-bad-files",namespace="org.hackerelite.base",locale="en",
+    manifest,_=translation_fixture(root/"delivery-bad-files",namespace="hacker-elite",locale="en",
         messages={"remote.files.header.filename":message("bad\nheader")},replaces=["remote.files.header.filename"])
-    manifest["dependencies"]["org.hackerelite.base"]=model["version"];write_json(root/"delivery-bad-files/manifest.json",manifest)
+    manifest["dependencies"]["hacker-elite"]=model["version"];write_json(root/"delivery-bad-files/manifest.json",manifest)
 
 
 if __name__=="__main__":

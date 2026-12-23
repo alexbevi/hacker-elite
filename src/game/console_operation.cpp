@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.console";
+constexpr std::string_view target = "hacker-elite:world.console";
 void require(bool value) { if (!value) throw std::runtime_error("Invalid console operation"); }
 std::int32_t integer(const ScriptValue &value) {
     const auto n = std::get<std::int64_t>(value); require(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);

@@ -46,11 +46,11 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.npc-shutdown-' + name
         pack['requires'].append(feature)
-        pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        pack['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/rule.lua'
         pack['behaviors'] = {'rule': declaration}
-        pack['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+        pack['replacements'] = {'hacker-elite:' + target: 'rule'}
         write_json(folder / 'manifest.json', pack)
         (folder / 'scripts/rule.lua').write_text(source)
 
@@ -58,11 +58,11 @@ def fixtures(root, base):
     pack = gameplay_pack(folder)
     pack['id'] = 'org.example.shutdown-recovery'
     pack['requires'].append('computer-destruction-news-v1')
-    pack['dependencies'] = {'org.hackerelite.base': model['version']}
+    pack['dependencies'] = {'hacker-elite': model['version']}
     declaration = copy.deepcopy(model['behaviors']['world.computer-destruction-news'])
     declaration['script'] = 'scripts/rule.lua'
     pack['behaviors'] = {'rule': declaration}
-    pack['replacements'] = {'org.hackerelite.base:world.computer-destruction-news': 'rule'}
+    pack['replacements'] = {'hacker-elite:world.computer-destruction-news': 'rule'}
     write_json(folder / 'manifest.json', pack)
     (folder / 'scripts/rule.lua').write_text('return {create=function() host.random(0,2);host.news(5,"org.example.shutdown-recovery:headline","org.example.shutdown-recovery:details");return nil end}')
     write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': {'headline': 'Selected recovery', 'details': 'Selected recovery details'}})

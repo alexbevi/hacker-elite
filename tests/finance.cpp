@@ -665,8 +665,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         buttons.remove("finance_title");
         require(!messages.visible() && buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Finance retirement leaked owned UI or removed siblings");
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0);
         const auto modal = buttons.get("msgbox_title");
         {
             FinancePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session);

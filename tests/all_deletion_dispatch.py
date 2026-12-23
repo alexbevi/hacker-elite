@@ -28,11 +28,11 @@ def fixtures(root, base, name):
     }.items():
         folder = root / kind; manifest = gameplay_pack(folder)
         manifest['id'] = 'org.example.deletion-dispatch'
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('mission-generation-v24')
         rule = copy.deepcopy(model['behaviors']['missions.generate']); rule['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'generate': rule}
-        manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
+        manifest['replacements'] = {'hacker-elite:missions.generate': 'generate'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(script)
     child_fixtures(root / 'children', base)

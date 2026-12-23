@@ -233,19 +233,19 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
-        const auto id = "org.hackerelite.base:" + std::string(key);
+        const auto id = "hacker-elite:" + std::string(key);
         return args.empty() ? content->catalogs().lookup(locale, id) : content->catalogs().format(locale, id, args);
     }
     MapText text(CatalogSelection value, bool payload = false) const {
         MapText result;
         if (value.message.text.size() > 65536)
             throw std::runtime_error("Map text exceeds 65536 bytes");
-        result.legacy = !force && locale == "en" && value.provider == "org.hackerelite.base" &&
+        result.legacy = !force && locale == "en" && value.provider == "hacker-elite" &&
                         value.message.locale == "en" &&
                         std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
         if (result.legacy && payload)

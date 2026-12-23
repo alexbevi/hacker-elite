@@ -15,8 +15,8 @@ def translation(root, entries, locale="en"):
     root.mkdir(parents=True)
     manifest, _, _ = catalog_fixture(root)
     manifest.update({"id":"org.example.boot-text", "requires":["catalogs-v1","translations-v1"],
-        "default_locale":None,"catalogs":{},"dependencies":{"org.hackerelite.base":"0.1.0"},
-        "translations":[{"namespace":"org.hackerelite.base","locale":locale,"path":f"locales/{locale}.json",
+        "default_locale":None,"catalogs":{},"dependencies":{"hacker-elite":"0.1.0"},
+        "translations":[{"namespace":"hacker-elite","locale":locale,"path":f"locales/{locale}.json",
                          "replaces":list(entries) if locale=="en" else []}]})
     write_json(root / "manifest.json",manifest)
     write_json(root / f"locales/{locale}.json",{"format_version":1,"locale":locale,"messages":{key:message(value) for key,value in entries.items()}})
@@ -36,11 +36,11 @@ def fixtures(root):
     write_json(french/"manifest.json",manifest)
     for name,feature in [("feature","gateway-boot-v1"),("sounds","gateway-boot-sounds-v1"),("target",None)]:
         target=root/("retired-"+name);manifest=gameplay_pack(target)
-        manifest["dependencies"]={"org.hackerelite.base":"0.1.0"}
+        manifest["dependencies"]={"hacker-elite":"0.1.0"}
         if feature:manifest["requires"].append(feature)
         manifest["behaviors"]={"old.boot":{"script":"scripts/flow.lua","state_schema":None,
             "exports":{name:{"function":name,"arguments":[],"result":"nil"} for name in ("start","advance")}}}
-        manifest["replacements"]={"org.hackerelite.base:session.boot":"old.boot"}
+        manifest["replacements"]={"hacker-elite:session.boot":"old.boot"}
         write_json(target/"manifest.json",manifest)
         (target/"scripts/flow.lua").write_text("return {start=function() return nil end,advance=function() return nil end}",encoding="utf-8")
 

@@ -98,7 +98,7 @@ void rules(const ContentSet &content,const IcuData &data,const fs::path &base,co
     }
     offer.mission.difficulty=21;
     require(rule.question(Q::Security,{offer,10,12345,101,0,{}}).outcome==O::Unsupported,"Unknown security difficulty fabricated success");
-    offer.mission.contactTerms->securityInformation=SessionText{"org.hackerelite.base:world.mail","org.hackerelite.base:mail.authored",{{"value",std::string{}}}};
+    offer.mission.contactTerms->securityInformation=SessionText{"hacker-elite:world.mail","hacker-elite:mail.authored",{{"value",std::string{}}}};
     const auto empty=rule.question(Q::Security,{offer,10,12345,101,0,{}});
     require(empty.replies.size()==1 && formatSessionText(content,"en",empty.replies[0]).empty(),"Present empty answer used security fallback");
     offer.mission.contactTerms->moneyReason=offer.mission.contactTerms->securityInformation;
@@ -369,7 +369,7 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
     reset(); begin(session,content); session.state()->missionBoard->offers.front().mission.paymentStatus=1;
     while(session.state()->account.logs.size()<SessionAccountLogBank::maxSlots)
         session.state()->account.logs.append({initial.date,"unknown",profile.registration.name,1,0,
-            {std::string(missionContactTarget),"org.hackerelite.base:mail.payment.description",{}}});
+            {std::string(missionContactTarget),"hacker-elite:mail.payment.description",{}}});
     const auto full=encodeSessionRecord(*session.state(),content);
     rejects([&] {(void)session.prepareMissionContactQuestion(Q::Agree);});
     require(encodeSessionRecord(*session.state(),content)==full,"Failed account preflight changed live world");

@@ -23,12 +23,12 @@ if __name__ == '__main__':
             ('mail-first','world.mail',mail),
         ]:
             path=root/name; manifest=gameplay_pack(path)
-            manifest['dependencies']={'org.hackerelite.base':model['version']}
+            manifest['dependencies']={'hacker-elite':model['version']}
             manifest['requires']=copy.deepcopy(model['requires'])
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/rule.lua'
             (path/declaration['script']).write_text(source)
             manifest['behaviors']={'rule':declaration}
-            manifest['replacements']={'org.hackerelite.base:'+target:'rule'}
+            manifest['replacements']={'hacker-elite:'+target:'rule'}
             write_json(path/'manifest.json',manifest)
         result=subprocess.run([str(binary),str(data),str(base),str(root)],capture_output=True,text=True,timeout=180)
         assert all(secret not in result.stdout+result.stderr for secret in ['dispatch-private-key','dispatch-private-error'])

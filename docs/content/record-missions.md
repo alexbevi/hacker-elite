@@ -44,7 +44,7 @@ rules for all three modes. Default generation emits all three through the
 [financial generation contract](missions.md#financial-generation-policy), including checked
 money/log effects for TraceTransfer.
 
-`org.hackerelite.base:missions.financial-query` requires financial-mission-v2,
+`hacker-elite:missions.financial-query` requires financial-mission-v2,
 behaviors-v1 and null state_schema. It exports exactly:
 
 ```text
@@ -78,8 +78,8 @@ policy through the same observations. Invalid results, errors, forbidden hosts,
 limits and cancellation reject without fallback. The query preserves safe
 ScriptError categories when wrapping provider failures. world-mail-v8 exposes the result through process-only
 financial_result(index), requiring a captured claim. Default mail turns inaccurate
-into `org.hackerelite.base:mail.incomplete.inaccurate` and not-responsible into
-`org.hackerelite.base:mail.incomplete.not-responsible`. Both consume the queued
+into `hacker-elite:mail.incomplete.inaccurate` and not-responsible into
+`hacker-elite:mail.incomplete.not-responsible`. Both consume the queued
 reply and retain the assignment for retry. Unsupported facts reject dispatch
 without an incomplete response or partial reward. Earlier feature versions do
 not satisfy these contracts; replacements must declare the current features and
@@ -106,7 +106,7 @@ continuations preserve profile bytes and modification times.
 
 ### Account-change mission completion candidates
 
-`org.hackerelite.base:missions.account-change` requires
+`hacker-elite:missions.account-change` requires
 account-change-mission-v1, behaviors-v1 and null state_schema. It exports exactly:
 
 ```text
@@ -243,7 +243,7 @@ tracing retains the shared source-bank Computer-log path.
 
 ### Trace-user completion query
 
-`org.hackerelite.base:missions.trace-user` requires `trace-user-mission-v1` and
+`hacker-elite:missions.trace-user` requires `trace-user-mission-v1` and
 `behaviors-v1`. The [runtime contract](../../src/scripts/contract.h) identifies the
 selected execution and host semantics; the base pack remains 0.1.0. This query
 has no state schema and exactly one export:
@@ -324,7 +324,7 @@ The evaluator uses existing saved objective fields. See
 
 ### Selected record-change predicate
 
-`org.hackerelite.base:missions.record-change` uses record-change-mission-v1,
+`hacker-elite:missions.record-change` uses record-change-mission-v1,
 `behaviors-v1` and a null state schema. It exports:
 
 ```text
@@ -477,7 +477,7 @@ and [paid acceptance](../evidence/academic-records.md#ms8c5c-paid-academic-journ
 ### Remove-computer completion query
 
 [evaluateRemoveComputerMission](../../src/game/remove_computer_mission.h)
-activates `org.hackerelite.base:missions.remove-computer` through the public
+activates `hacker-elite:missions.remove-computer` through the public
 ContentSet API for each synchronous query. The provider requires
 remove-computer-mission-v1 and behaviors-v1, a null state_schema and exactly
 `evaluate(address: string) -> string`. The default is

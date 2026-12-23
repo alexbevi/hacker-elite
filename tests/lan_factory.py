@@ -507,7 +507,7 @@ def verify(case, item):
 def write_packs(root, base):
     model = json.loads((base / "manifest.json").read_text())
     computer = '''host.computer("77.8.9.10", company .. " Local Area Network", company,
-        "org.hackerelite.base:world.computer.lan", "org.hackerelite.base:world.company.name",
+        "hacker-elite:world.computer.lan", "hacker-elite:world.company.name",
         10, 20, false, 1, true, 64, 5, 9, 0, true, true)
         host.bank("77.8.9.10", 10)
         host.lan("77.8.9.10")
@@ -551,11 +551,11 @@ def write_packs(root, base):
         manifest["requires"] += ["lan-factory-v1"]
         if name in {"custom-anchors", "bad-anchor"}:
             manifest["requires"].append("lan-link-anchors-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["world.lan"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"factory": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.lan": "factory"}
+        manifest["replacements"] = {"hacker-elite:world.lan": "factory"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text("return {lan_computer=function(company) " + body + " end}")
 

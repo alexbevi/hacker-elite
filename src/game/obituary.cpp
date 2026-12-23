@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:world.obituary";
+constexpr std::string_view behavior = "hacker-elite:world.obituary";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid obituary facts or result");
 }

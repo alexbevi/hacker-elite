@@ -5,7 +5,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:world.player-runtime";
+constexpr std::string_view behavior = "hacker-elite:world.player-runtime";
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid player runtime contract or candidate");
 }

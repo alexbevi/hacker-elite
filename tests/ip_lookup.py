@@ -13,9 +13,9 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     model=json.loads((base/'manifest.json').read_text());folder=root/'no-offers'
     pack=gameplay_pack(folder);pack['id']='org.example.lookup-opening'
-    pack['requires'].append('mission-generation-v18');pack['dependencies']={'org.hackerelite.base':model['version']}
+    pack['requires'].append('mission-generation-v18');pack['dependencies']={'hacker-elite':model['version']}
     rule=copy.deepcopy(model['behaviors']['missions.generate']);rule['script']='scripts/generation.lua'
-    pack['behaviors']={'generation':rule};pack['replacements']={'org.hackerelite.base:missions.generate':'generation'}
+    pack['behaviors']={'generation':rule};pack['replacements']={'hacker-elite:missions.generate':'generation'}
     write_json(folder/'manifest.json',pack)
     (folder/'scripts/generation.lua').write_text('return {initialize=function()return nil end,generate=function()return nil end,'
         'next_deadline=function(d,initial)return initial and d or d+43200 end,'
@@ -25,12 +25,12 @@ def fixtures(root, base):
     folder = root / 'probe-custom'
     pack = gameplay_pack(folder)
     pack['id'] = 'org.example.probe-custom'
-    pack['dependencies'] = {'org.hackerelite.base': model['version']}
+    pack['dependencies'] = {'hacker-elite': model['version']}
     pack['requires'].append('ip-probe-v1')
     rule = copy.deepcopy(model['behaviors']['tools.ip-probe'])
     rule['script'] = 'scripts/probe.lua'
     pack['behaviors'] = {'probe': rule}
-    pack['replacements'] = {'org.hackerelite.base:tools.ip-probe': 'probe'}
+    pack['replacements'] = {'hacker-elite:tools.ip-probe': 'probe'}
     write_json(folder/'manifest.json', pack)
     (folder/'scripts/probe.lua').write_text('return {delay=function() return 2 end, '
         'cooldown=function() return 0 end, detail=function() return 1 end}')

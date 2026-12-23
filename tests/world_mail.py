@@ -28,20 +28,20 @@ def fixtures(root, base):
     }.items():
         folder = root / ("deletion-" + name)
         selected = gameplay_pack(folder)
-        selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        selected["dependencies"] = {"hacker-elite": manifest["version"]}
         if name != "feature": selected["requires"].append("file-delete-mission-v2")
         contract = copy.deepcopy(deletion)
         contract["script"] = "scripts/flow.lua"
         if name == "signature": contract["exports"]["evaluate"]["arguments"] = ["string"]
         if name == "schema": contract["state_schema"] = 1
         selected["behaviors"] = {"deletion": contract}
-        selected["replacements"] = {"org.hackerelite.base:missions.file-delete": "deletion"}
+        selected["replacements"] = {"hacker-elite:missions.file-delete": "deletion"}
         write_json(folder / "manifest.json", selected)
         prefix_code = 'host.contains("a","a");' if name == "module" else ""
         (folder / "scripts/flow.lua").write_text(prefix_code +
             'return {evaluate=function(recipient, body, contact, description, filename, known, present) ' + code + ' end}')
     source = (base / declaration["script"]).read_text()
-    prefix = "org.hackerelite.base:mail."
+    prefix = "hacker-elite:mail."
     failures = {
         "error": 'host.pay(500,"'
         + prefix
@@ -85,7 +85,7 @@ def fixtures(root, base):
     for name, body in failures.items():
         folder = root / name
         selected = gameplay_pack(folder)
-        selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        selected["dependencies"] = {"hacker-elite": manifest["version"]}
         if name == "person-denied":
             selected["requires"].append("world-mail-v18")
         elif name != "feature":
@@ -97,7 +97,7 @@ def fixtures(root, base):
         if name == "schema":
             contract["state_schema"] = 1
         selected["behaviors"] = {"mail": contract}
-        selected["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
+        selected["replacements"] = {"hacker-elite:world.mail": "mail"}
         write_json(folder / "manifest.json", selected)
         code = source
         if name == "deletion-reward":
@@ -158,7 +158,7 @@ def fixtures(root, base):
         "budget": 'while true do end',
         "heap": 'local t={};while true do t[#t+1]=string.rep("x",1000000) end',
         "calls": 'for i=1,40000 do host.rating_delta("uplink") end;return "processed"',
-        "pay": 'host.pay(0,"org.hackerelite.base:mail.payment.description");return "processed"',
+        "pay": 'host.pay(0,"hacker-elite:mail.payment.description");return "processed"',
         "key": 'host.rating_delta("invented");return "processed"',
         "rank": 'host.ratings(0,0,-1,5,5);return "processed"',
         "phase": 'return "processed"',
@@ -167,11 +167,11 @@ def fixtures(root, base):
     }.items():
         folder=root/("escape-"+name)
         selected=gameplay_pack(folder)
-        selected["dependencies"]={"org.hackerelite.base":manifest["version"]}
+        selected["dependencies"]={"hacker-elite":manifest["version"]}
         selected["requires"].append("world-mail-v8" if name=="v8" else "world-mail-v9")
         contract=copy.deepcopy(declaration);contract["script"]="scripts/flow.lua"
         selected["behaviors"]={"mail":contract}
-        selected["replacements"]={"org.hackerelite.base:world.mail":"mail"}
+        selected["replacements"]={"hacker-elite:world.mail":"mail"}
         write_json(folder/"manifest.json",selected)
         code=source.replace('  process = function(event)\n','  process = function(event)\n    do '+command+' end\n',1)
         if name=="phase": code=code.replace('  route = function(recipient, agent)\n','  route = function(recipient, agent)\n    host.rating_delta("uplink")\n')
@@ -179,7 +179,7 @@ def fixtures(root, base):
         (folder/"scripts/flow.lua").write_text(code)
     selected, _ = translation_fixture(
         root / "translation",
-        namespace="org.hackerelite.base",
+        namespace="hacker-elite",
         locale="en",
         messages={
             "session.owner.uplink": message("Entreprise é"),
@@ -187,16 +187,16 @@ def fixtures(root, base):
         },
         replaces=["session.owner.uplink", "desktop.status.rating.uplink.beginner"],
     )
-    selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    selected["dependencies"] = {"hacker-elite": manifest["version"]}
     write_json(root / "translation/manifest.json", selected)
     folder = root / "file-rejected"
     selected = gameplay_pack(folder)
     selected["requires"].append("file-mission-v1")
-    selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    selected["dependencies"] = {"hacker-elite": manifest["version"]}
     contract = copy.deepcopy(manifest["behaviors"]["missions.file-copy"])
     contract["script"] = "scripts/flow.lua"
     selected["behaviors"] = {"file": contract}
-    selected["replacements"] = {"org.hackerelite.base:missions.file-copy": "file"}
+    selected["replacements"] = {"hacker-elite:missions.file-copy": "file"}
     write_json(folder / "manifest.json", selected)
     (folder / "scripts/flow.lua").write_text(
         'return {evaluate=function(...) return "rejected" end}'

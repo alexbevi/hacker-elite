@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:tasks.decrypter";
+constexpr std::string_view target = "hacker-elite:tasks.decrypter";
 constexpr std::array outcomes{"progress", "decrypted", "failed"};
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid Decrypter contract or work");

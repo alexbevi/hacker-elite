@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view fineGenerationTarget = "org.hackerelite.base:missions.fine";
+inline constexpr std::string_view fineGenerationTarget = "hacker-elite:missions.fine";
 struct FineGenerationRequest {
     SessionActorReference payer;
     std::string company;

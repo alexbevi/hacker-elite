@@ -16,11 +16,11 @@ RANKS = ["Uber-Skilled" if rank == "Uber-skilled" else rank for rank in RANKS]
 
 WORDS = ["amber", "birch", "cedar", "dawn", "ember"]
 TARGET = "10.20.30.41"
-PREFIX = "org.hackerelite.base:missions.trace."
+PREFIX = "hacker-elite:missions.trace."
 
 
 def recipe(key, arguments=None, references=None):
-    return {"behavior": "org.hackerelite.base:missions.generate", "key": key,
+    return {"behavior": "hacker-elite:missions.generate", "key": key,
             "arguments": {k: {"type": "integer" if isinstance(v, int) else "string", "value": v}
                           for k, v in (arguments or {}).items()}, "references": references or {}}
 
@@ -98,13 +98,13 @@ def expected(case, before, coverage):
     details = {"contact": contact, "location": "Fixture Internal", "address": TARGET}
     if username:
         details.update(username=username, password=password)
-    rank = recipe("org.hackerelite.base:desktop.status.rating.uplink." + RANKS[acceptance].lower().replace("-", "_"))
+    rank = recipe("hacker-elite:desktop.status.rating.uplink." + RANKS[acceptance].lower().replace("-", "_"))
     public = recipe(PREFIX + "public", {"payment": payment, "difficulty": difficulty}, {"rank": rank})
     m = {"id": mission, "type": 6, "difficulty": difficulty, "payment": payment, "payment_status": 0,
-         "employer": recipe("org.hackerelite.base:world.company.name", {"company": "Fixture Company"}),
+         "employer": recipe("hacker-elite:world.company.name", {"company": "Fixture Company"}),
          "contact": contact, "description": recipe(PREFIX + "description"),
          "details": recipe(PREFIX + ("details.credentials" if username else "details"), details,
-                           {"incident_date": recipe("org.hackerelite.base:calendar.short", fields)}),
+                           {"incident_date": recipe("hacker-elite:calendar.short", fields)}),
          "target": TARGET, "data": "", "display_file": "", "links": [TARGET], "trace_hacker": hacker,
          "trace_receiver": "",
          "contact_terms": {"maximum_payment": int(F(payment) * F(1.1)), "money_reason": recipe(PREFIX + "money_reason"),

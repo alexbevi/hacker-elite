@@ -70,7 +70,7 @@ return {generate=f,registered=function(n) return f(n,99) end}''',
             manifest['requires'].append('social-security-record-v1')
         if name == 'no-gameplay':
             manifest['requires'].remove('behaviors-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['records.social-security'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema':
@@ -80,7 +80,7 @@ return {generate=f,registered=function(n) return f(n,99) end}''',
         if name == 'extra-export':
             declaration['exports']['extra'] = declaration['exports']['registered']
         manifest['behaviors'] = {'social': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:records.social-security': 'social'}
+        manifest['replacements'] = {'hacker-elite:records.social-security': 'social'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

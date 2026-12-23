@@ -193,8 +193,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Layout close did not restore compact mode");
         click(desktop, "hud_hardware", 6002);
         require(desktop.messages().show(
-                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 6002),
+                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                    shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 6002),
                 "Cannot prepare modal gating check");
         click(desktop, "hw_title", 6003);
         require(desktop.buttons().get("hw_title") && desktop.takeSoundCommands().empty(), "Modal leaked a close");
@@ -411,8 +411,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.activate("hw_title");
             require(pane.takeRequest() == HardwareAction::Layout && !pane.takeRequest(),
                     "Hardware replaced or repeated a pending intent");
-            require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                                  shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+            require(messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                                  shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 0),
                     "Cannot show hardware modal");
             buttons.activate("hw_title");
             require(!pane.takeRequest(), "Shared modal leaked a hardware intent");
@@ -470,7 +470,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             check(SDL_RenderClear(renderer.get()));
         };
         const auto selected =
-            shared->content->catalogs().lookup("en", "org.hackerelite.base:desktop.hardware.heading.hardware");
+            shared->content->catalogs().lookup("en", "hacker-elite:desktop.hardware.heading.hardware");
         RemoteTextPainter painter(*renderer, fonts, theme);
         const auto heading =
             prepareRemoteText(shared->data, fonts, selected, RemoteTextStyle::MiniTitle, {20, 20, 1, 1}, true);

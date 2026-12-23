@@ -12,13 +12,13 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 def replacement(root, base, source, **changes):
     manifest = gameplay_pack(root)
     model = json.loads((base/'manifest.json').read_text())
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('player-financial-v1')
     declaration = copy.deepcopy(model['behaviors']['world.player-financial'])
     declaration['script'] = 'scripts/flow.lua'
     declaration.update(changes)
     manifest['behaviors'] = {'financial': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.player-financial':'financial'}
+    manifest['replacements'] = {'hacker-elite:world.player-financial':'financial'}
     write_json(root/'manifest.json', manifest)
     (root/'scripts/flow.lua').write_text(source, encoding='utf-8')
 

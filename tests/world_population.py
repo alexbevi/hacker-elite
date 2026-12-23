@@ -109,7 +109,7 @@ def reference(seed):
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     default = behavior_script(base, 'world.population').read_text()
-    custom = """local text='org.hackerelite.base:world.population.identity'
+    custom = """local text='hacker-elite:world.population.identity'
 return {initialize=function(registered)
 host.world();host.company('Lua Academy','','',0,0,0,0,false)
 for i=1,3 do host.computer('lua-'..i,'Lua Computer '..i,'Lua Academy',text,text,i*10,i*10,false,1,false,0,0,0,0,true,true) end
@@ -156,7 +156,7 @@ end,social_security=function(n) host.world();return nil end}"""
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('computer-revelation-v1')
         if name != 'feature':
             feature = 'world-population-v3' if name == 'paths' or (name in naming and name != 'naming-v2-host') else 'world-population-v2'
@@ -166,13 +166,13 @@ end,social_security=function(n) host.world();return nil end}"""
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['initialize']['arguments'] = []
         manifest['behaviors'] = {'population': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.population': 'population'}
+        manifest['replacements'] = {'hacker-elite:world.population': 'population'}
         if name in ['custom', 'named-custom', 'nested-error', 'module-error']:
             manifest['requires'].append('academic-record-v1')
             academic_decl = copy.deepcopy(model['behaviors']['records.academic'])
             academic_decl['script'] = 'scripts/records.lua'
             manifest['behaviors']['academic'] = academic_decl
-            manifest['replacements']['org.hackerelite.base:records.academic'] = 'academic'
+            manifest['replacements']['hacker-elite:records.academic'] = 'academic'
             script = 'local function f(n,a) host.field("Name",n);host.field("IQ","314");host.field("Other","Lua");host.random(7,7);return nil end;return {generate=f,registered=f}'
             if name not in ['custom', 'named-custom']: script = 'error("population-private-marker")'
             (folder / 'scripts/records.lua').write_text(script)
@@ -181,16 +181,16 @@ end,social_security=function(n) host.world();return nil end}"""
             ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/ratings.lua'
             ratings['exports'].pop('preserve_history', None)
             ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
-            manifest['behaviors']['ratings']=ratings;manifest['replacements']['org.hackerelite.base:world.actor-ratings']='ratings'
+            manifest['behaviors']['ratings']=ratings;manifest['replacements']['hacker-elite:world.actor-ratings']='ratings'
             (folder/'scripts/ratings.lua').write_text('return {create=function(kind,rank) host.set("uplink",kind=="agent" and rank or 0);host.set("uplink_score",kind=="agent" and 777 or 0);host.set("neuromancer",0);host.set("neuromancer_score",0);host.set("credit",kind=="agent" and rank or 0);return nil end,prepare=function(k)return nil end}')
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     folder=root/'actor-failure';manifest=gameplay_pack(folder)
-    manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append('actor-ratings-v1')
+    manifest['dependencies']={'hacker-elite':model['version']};manifest['requires'].append('actor-ratings-v1')
     ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/flow.lua'
     ratings['exports'].pop('preserve_history', None)
     ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
-    manifest['behaviors']={'ratings':ratings};manifest['replacements']={'org.hackerelite.base:world.actor-ratings':'ratings'}
+    manifest['behaviors']={'ratings':ratings};manifest['replacements']={'hacker-elite:world.actor-ratings':'ratings'}
     write_json(folder/'manifest.json',manifest)
     (folder/'scripts/flow.lua').write_text('return {create=function(k,r)host.set("credit",3);error("population-private-marker") end,prepare=function(k)return nil end}')
 

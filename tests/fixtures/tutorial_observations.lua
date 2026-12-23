@@ -34,7 +34,7 @@ local function advance(state, event, pane)
     if pane == "composer" then flags = flags | 2048 end
     if host.route_count() == 1 then flags = flags | 8192 end
     assert(host.file_count() == host.file_count() and host.task_count() == host.task_count())
-    host.lesson("org.example.flow:observed", "org.hackerelite.base:tutorial.desktop.welcome.prompt", true)
+    host.lesson("org.example.flow:observed", "hacker-elite:tutorial.desktop.welcome.prompt", true)
     return flags
 end
 return {advance=advance}

@@ -19,7 +19,7 @@ def fixtures(root, base):
     for name, feature in [("feature", "desktop-dialler-v1"), ("target", None)]:
         directory = root / ("dialler-retired-" + name)
         manifest = gameplay_pack(directory)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if feature:
             manifest["requires"].append(feature)
         manifest["behaviors"] = {"old.dialler": {
@@ -29,7 +29,7 @@ def fixtures(root, base):
                 "advance": {"function": "advance", "arguments": ["integer"], "result": "nil"},
             },
         }}
-        manifest["replacements"] = {"org.hackerelite.base:desktop.dialler": "old.dialler"}
+        manifest["replacements"] = {"hacker-elite:desktop.dialler": "old.dialler"}
         write_json(directory / "manifest.json", manifest)
         (directory / "scripts/flow.lua").write_text(
             "return {start=function() return nil end, advance=function() return nil end}", encoding="utf-8")

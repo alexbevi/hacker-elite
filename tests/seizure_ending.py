@@ -27,12 +27,12 @@ if __name__ == '__main__':
             'failure': 'return {warning=function(n)return 5 end,resolve=function()error("private-seizure-error") end}',
         }.items():
             folder=root/name; manifest=gameplay_pack(folder)
-            manifest['dependencies']={'org.hackerelite.base':model['version']}
+            manifest['dependencies']={'hacker-elite':model['version']}
             manifest['requires'].append('gateway-seizure-v2')
             declaration=copy.deepcopy(model['behaviors']['world.gateway-seizure'])
             declaration['script']='scripts/flow.lua'
             manifest['behaviors']={'seizure':declaration}
-            manifest['replacements']={'org.hackerelite.base:world.gateway-seizure':'seizure'}
+            manifest['replacements']={'hacker-elite:world.gateway-seizure':'seizure'}
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
         mail_source=behavior_script(base, 'world.mail').read_text()
@@ -42,10 +42,10 @@ if __name__ == '__main__':
             'v8':'error("private-seizure-error")',
         }.items():
             folder=root/('escape-mail-'+name);manifest=gameplay_pack(folder)
-            manifest['dependencies']={'org.hackerelite.base':model['version']}
+            manifest['dependencies']={'hacker-elite':model['version']}
             manifest['requires'].append('world-mail-v8' if name=='v8' else 'world-mail-v9')
             declaration=copy.deepcopy(model['behaviors']['world.mail']);declaration['script']='scripts/flow.lua'
-            manifest['behaviors']={'mail':declaration};manifest['replacements']={'org.hackerelite.base:world.mail':'mail'}
+            manifest['behaviors']={'mail':declaration};manifest['replacements']={'hacker-elite:world.mail':'mail'}
             write_json(folder/'manifest.json',manifest)
             source=mail_source.replace('    if event == "gateway-escape" then',
                 '    if event == "gateway-escape" then do '+command+' end',1)
@@ -69,12 +69,12 @@ if __name__ == '__main__':
         for name, failure in [('campaign-ending', ''), ('campaign-ending-error', 'error("private-seizure-error")')]:
             folder = root / name
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'] += ['messageformat-v1', 'plot-scene-v20']
             declaration = copy.deepcopy(model['behaviors']['world.plot-scene'])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'scene': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+            manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene'}
             write_json(folder / 'manifest.json', manifest)
             write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en', 'messages': campaign_text})
             (folder / declaration['script']).write_text(campaign_source.replace('FAIL', failure))

@@ -24,7 +24,7 @@ def fixtures(root, base, *, target="records.academic-access", feature="academic-
     for name, source in sources.items():
         folder = root / name
         m = gameplay_pack(folder)
-        m['dependencies'] = {'org.hackerelite.base': model['version']}
+        m['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': m['requires'].append(feature)
         if name == 'no-gameplay': m['requires'].remove('behaviors-v1')
         d = copy.deepcopy(model['behaviors'][target])
@@ -33,18 +33,18 @@ def fixtures(root, base, *, target="records.academic-access", feature="academic-
         if name == 'signature': d['exports']['permits']['arguments'] = ['string']
         if name == 'extra-export': d['exports']['extra'] = copy.deepcopy(d['exports']['permits'])
         m['behaviors'] = {'access': d}
-        m['replacements'] = {'org.hackerelite.base:' + target: 'access'}
+        m['replacements'] = {'hacker-elite:' + target: 'access'}
         write_json(folder / 'manifest.json', m)
         (folder / 'scripts/flow.lua').write_text(source.replace('PRIVATE_MARKER', private_marker))
 
     folder = root / 'bypass'
     m = gameplay_pack(folder)
-    m['dependencies'] = {'org.hackerelite.base': model['version']}
+    m['dependencies'] = {'hacker-elite': model['version']}
     m['requires'].append('world-security-v10')
     d = copy.deepcopy(model['behaviors']['world.security'])
     d['script'] = 'scripts/flow.lua'
     m['behaviors'] = {'security': d}
-    m['replacements'] = {'org.hackerelite.base:world.security': 'security'}
+    m['replacements'] = {'hacker-elite:world.security': 'security'}
     write_json(folder / 'manifest.json', m)
     source = (base / model['behaviors']['world.security']['script']).read_text()
     old = 'host.system(host.system_type(i), host.system_level(i), host.system_enabled(i), host.system_bypassed(i))'

@@ -48,7 +48,7 @@ def fixtures(root, base):
     for name, body in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("world-authentication-" + name.removeprefix("retired-") if name.startswith("retired-") else "world-authentication-v10")
         if name == "requires":
@@ -60,7 +60,7 @@ def fixtures(root, base):
         if name == "schema":
             behavior["state_schema"] = 1
         manifest["behaviors"] = {"authentication": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+        manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
         permission = 'error("permission failure")' if name == "permission-error" else 'host.deny(); return true' if name == "permission-host" else "return true"
         source = 'return {password=function(c) host.deny();return nil end,cypher=function(u) host.deny();return nil end,connection=function() return "allowed" end, authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end, credential=function() host.deny(); return nil end}'
         if name == "module-error":

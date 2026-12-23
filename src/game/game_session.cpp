@@ -78,7 +78,7 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
     return prepareOpeningDelivery(content, state, cancellation);
 }
 constexpr std::string_view revelationTrackerProgram = "Revelation_Tracker";
-constexpr std::string_view faithTarget = "org.hackerelite.base:tasks.faith";
+constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";
 class FaithTask final : public Task {
 public:
     explicit FaithTask(const ContentSet &content) {
@@ -861,7 +861,7 @@ bool GameSession::connectLanRadio(const ContentSet &content) {
     if (!source || (!_lanRadioRetained && source->kind != LanNodeKind::RadioTransmitter) ||
         _accessEpoch == UINT64_MAX) return false;
     const auto &nodes = connectedLan()->nodes;
-    constexpr auto target = "org.hackerelite.base:world.lan-radio";
+    constexpr auto target = "hacker-elite:world.lan-radio";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto entry = exports.find("select_receiver");

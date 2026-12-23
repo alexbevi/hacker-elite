@@ -22,22 +22,22 @@ def fixtures(root, base):
         shutil.copyfile(Path(__file__).with_name('fixtures') / name, root / name)
     ordered = root / 'ordered'
     manifest = gameplay_pack(ordered)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'] += ['initialized-computers-v3', 'fixed-world-opening-v1', 'fixed-gateway-opening-v1',
                              'fixed-site-opening-v1', 'ordered-fixed-locations-v1', 'opening-registration-v1',
                              'computer-revelation-v1']
     declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
     declaration['script'] = 'scripts/ordered.lua'
     manifest['behaviors'] = {'initialized': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'initialized'}
+    manifest['replacements'] = {'hacker-elite:world.initialized-computers': 'initialized'}
     write_json(ordered / 'manifest.json', manifest)
     initialized = (base / model['behaviors']['world.initialized-computers']['script']).read_text()
     (ordered / declaration['script']).write_text(initialized.replace(
-        'host.service_location(x, y, address, "org.hackerelite.base:session.host.bank"',
-        'host.service_location(7, 19, address, "org.hackerelite.base:session.host.bank"'))
+        'host.service_location(x, y, address, "hacker-elite:session.host.bank"',
+        'host.service_location(7, 19, address, "hacker-elite:session.host.bank"'))
     names = root / 'shared-names'
     manifest = gameplay_pack(names)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'] += ['company-world-v1', 'computer-revelation-v1', 'company-mainframe-creation-v1',
                              'company-lan-creation-v1', 'company-access-terminal-v1', 'company-stock-v1',
                              'internal-services-v1', 'fixed-world-opening-v1', 'opening-company-name-pools-v1',
@@ -56,11 +56,11 @@ def fixtures(root, base):
     records['script'] = 'scripts/opening-records.lua'
     manifest['behaviors'] = {'companies': company, 'public_bank': public_bank, 'internal_services': internal_services,
                              'records': records, 'site_company': site_company}
-    manifest['replacements'] = {'org.hackerelite.base:world.companies': 'companies',
-                                'org.hackerelite.base:world.public-bank': 'public_bank',
-                                'org.hackerelite.base:world.internal-services': 'internal_services',
-                                'org.hackerelite.base:world.company-factory': 'site_company',
-                                'org.hackerelite.base:records.financial': 'records'}
+    manifest['replacements'] = {'hacker-elite:world.companies': 'companies',
+                                'hacker-elite:world.public-bank': 'public_bank',
+                                'hacker-elite:world.internal-services': 'internal_services',
+                                'hacker-elite:world.company-factory': 'site_company',
+                                'hacker-elite:records.financial': 'records'}
     write_json(names / 'manifest.json', manifest)
     site_call = 'build_company(name, kind, size, growth, alignment, passwords)'
     assert source.count(site_call) == 1
@@ -94,18 +94,18 @@ def fixtures(root, base):
     }.items():
         directory = root / name
         manifest = gameplay_pack(directory)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append("opening-registration-v1")
         declaration = copy.deepcopy(model["behaviors"]["session.registration"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"registration": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:session.registration": "registration"}
+        manifest["replacements"] = {"hacker-elite:session.registration": "registration"}
         if name == "registration-record-budget":
             manifest["requires"].append("academic-record-v1")
             academic = copy.deepcopy(model["behaviors"]["records.academic"])
             academic["script"] = "scripts/academic.lua"
             manifest["behaviors"]["academic"] = academic
-            manifest["replacements"]["org.hackerelite.base:records.academic"] = "academic"
+            manifest["replacements"]["hacker-elite:records.academic"] = "academic"
             (directory / academic["script"]).write_text("""
 return {
     generate = function() return nil end,
@@ -125,7 +125,7 @@ end}}
 """)
     custom = '''local function f(n,initial)
 host.world();host.reference_current()
-local t="org.hackerelite.base:world.population.identity"
+local t="hacker-elite:world.population.identity"
 host.company("Lua Opening Finance","","lua-opening-bank",3,2,-1,7,false)
 host.computer("lua-opening-bank","Lua Opening Bank","Lua Opening Finance",t,t,20,30,true,1,true,8,5,9,100,true,true)
 host.financial_bank("lua-opening-bank",99)
@@ -144,18 +144,18 @@ return {initialize=f}'''
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('financial-world-v1')
         declaration = copy.deepcopy(model['behaviors']['world.financial'])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'financial': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.financial': 'financial'}
+        manifest['replacements'] = {'hacker-elite:world.financial': 'financial'}
         if name in ['custom', 'module-error']:
             manifest['requires'].append('company-administrators-v2')
             administrators = copy.deepcopy(model['behaviors']['world.company-administrators'])
             administrators['script'] = 'scripts/administrators.lua'
             manifest['behaviors']['administrators'] = administrators
-            manifest['replacements']['org.hackerelite.base:world.company-administrators'] = 'administrators'
+            manifest['replacements']['hacker-elite:world.company-administrators'] = 'administrators'
             (folder / 'scripts/administrators.lua').write_text(
                 'error("financial-opening-private-marker")' if name == 'module-error' else '''return {initialize=function()
 for i=0,host.company_count()-1 do
@@ -172,7 +172,7 @@ return nil end}''')
             source_path = base / companies['script']
             companies['script'] = 'scripts/companies.lua'
             manifest['behaviors']['companies'] = companies
-            manifest['replacements']['org.hackerelite.base:world.companies'] = 'companies'
+            manifest['replacements']['hacker-elite:world.companies'] = 'companies'
             (folder / companies['script']).write_text(source_path.read_text())
         if name == 'empty':
             manifest['requires'] += ['initialized-computers-v3', 'fixed-world-opening-v1', 'computer-revelation-v1',
@@ -182,7 +182,7 @@ return nil end}''')
             mission_source = (base / generation['script']).read_text()
             generation['script'] = 'scripts/mission-generation.lua'
             manifest['behaviors']['generation'] = generation
-            manifest['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+            manifest['replacements']['hacker-elite:missions.generate'] = 'generation'
             initialize = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
             assert mission_source.count(initialize) == 1
             (folder / generation['script']).write_text(
@@ -191,7 +191,7 @@ return nil end}''')
             initialized = (base / computers['script']).read_text()
             computers['script'] = 'scripts/initialized.lua'
             manifest['behaviors']['initialized'] = computers
-            manifest['replacements']['org.hackerelite.base:world.initialized-computers'] = 'initialized'
+            manifest['replacements']['hacker-elite:world.initialized-computers'] = 'initialized'
             (folder / computers['script']).write_text(initialized.replace(
                 'local phase = host.opening_phase and host.opening_phase()', 'local phase; assert(not host.opening_phase)'))
         write_json(folder / 'manifest.json', manifest)
@@ -213,7 +213,7 @@ return nil end}'''
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['financial-world-v1', 'financial-opening-v1', 'financial-record-v1']
         manifest['behaviors'], manifest['replacements'] = {}, {}
         providers = [('world.financial', 'banks', early_banks), ('records.financial', 'records', records)]
@@ -261,16 +261,16 @@ end, registered = function(name) fields(name); return nil end}}'''))
             behavior = copy.deepcopy(model['behaviors'][target])
             behavior['script'] = f'scripts/{script}.lua'
             manifest['behaviors'][script] = behavior
-            manifest['replacements']['org.hackerelite.base:' + target] = script
+            manifest['replacements']['hacker-elite:' + target] = script
             (folder / behavior['script']).write_text(body)
         write_json(folder / 'manifest.json', manifest)
 
     folder = root / 'admin-error'; manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('company-administrators-v2')
     declaration = copy.deepcopy(model['behaviors']['world.company-administrators']); declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'administrators': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.company-administrators': 'administrators'}
+    manifest['replacements'] = {'hacker-elite:world.company-administrators': 'administrators'}
     write_json(folder / 'manifest.json', manifest)
     (folder / 'scripts/flow.lua').write_text('''return {initialize=function()
 for i=0,host.company_count()-1 do
@@ -285,18 +285,18 @@ return nil end}''',
         'repair-error': 'error("financial-opening-private-marker")',
     }.items():
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('company-admin-replacement-v1')
         declaration = copy.deepcopy(model['behaviors']['world.company-admin-replacement']); declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'replacement': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.company-admin-replacement': 'replacement'}
+        manifest['replacements'] = {'hacker-elite:world.company-admin-replacement': 'replacement'}
         if name == 'repair-error':
             # This case tests load-only repair, without generating another initial board.
             manifest['requires'].append('mission-generation-v17')
             generation = copy.deepcopy(model['behaviors']['missions.generate'])
             generation['script'] = 'scripts/generation.lua'
             manifest['behaviors']['generation'] = generation
-            manifest['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+            manifest['replacements']['hacker-elite:missions.generate'] = 'generation'
             (folder / generation['script']).write_text('return {initialize=function()return nil end,generate=function()return nil end,'
                 'next_deadline=function(d,initial)return initial and d or d+43200 end,'
                 'computer_hacked=function()return "declined" end,money_transferred=function()return "declined" end,'
@@ -305,12 +305,12 @@ return nil end}''',
 
     live = gameplay_pack(root / "live-transfer")
     live["id"] = "org.example.financial-opening-live"
-    live["dependencies"] = {"org.hackerelite.base": model["version"]}
+    live["dependencies"] = {"hacker-elite": model["version"]}
     live["requires"] += ["mission-generation-v15", "messageformat-v1"]
     declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
     declaration["script"] = "scripts/flow.lua"
     live["behaviors"] = {"generate": declaration}
-    live["replacements"] = {"org.hackerelite.base:missions.generate": "generate"}
+    live["replacements"] = {"hacker-elite:missions.generate": "generate"}
     write_json(root / "live-transfer/manifest.json", live)
     (root / "live-transfer/scripts/flow.lua").write_text('''return {
       file_completed=function()return "declined" end,money_transferred=function() return "declined" end,computer_hacked=function()return "declined" end,
@@ -323,13 +323,13 @@ return nil end}''',
         host.financial_credit(bank,100,1000)
         assert(host.financial_transfer(bank,100,bank,101,500,host.financial_person(bank,100))=="transferred")
         host.random(7,7)
-        local p="org.hackerelite.base:missions.financial."
+        local p="hacker-elite:missions.financial."
         local id=host.financial_trace_offer(employer,bank,100,host.financial_owner(bank,101),5,500,0,0,date,
-          "org.hackerelite.base:world.company.name",p.."description.trace",p.."public",p.."details.trace")
+          "hacker-elite:world.company.name",p.."description.trace",p.."public",p.."details.trace")
         host.offer_text(id,"employer","company",host.company_name(employer))
         host.offer_integer(id,"public-details","payment",500)
         host.offer_integer(id,"public-details","difficulty",5)
-        host.offer_reference(id,"public-details","rank","org.hackerelite.base:desktop.status.rating.uplink.unregistered")
+        host.offer_reference(id,"public-details","rank","hacker-elite:desktop.status.rating.uplink.unregistered")
         host.offer_text(id,"details","location",host.computer_text(bank,"name"))
         host.offer_text(id,"details","address","lua-opening-bank")
         host.offer_text(id,"details","person",host.financial_owner(bank,100))
@@ -346,12 +346,12 @@ return nil end}''',
         folder=root/("transfer-"+name)
         pack=gameplay_pack(folder)
         pack["id"]="org.example.financial-opening-transfer"
-        pack["dependencies"]={"org.hackerelite.base":model["version"]}
+        pack["dependencies"]={"hacker-elite":model["version"]}
         pack["requires"].append("bank-transfer-v1")
         entry=copy.deepcopy(model["behaviors"]["bank.transfer"])
         entry["script"]="scripts/flow.lua"
         pack["behaviors"]={"transfer":entry}
-        pack["replacements"]={"org.hackerelite.base:bank.transfer":"transfer"}
+        pack["replacements"]={"hacker-elite:bank.transfer":"transfer"}
         write_json(folder/"manifest.json",pack)
         (folder/"scripts/flow.lua").write_text(source)
 

@@ -54,14 +54,14 @@ class ExitWindow(unittest.TestCase):
     def test_translated_exit_labels_do_not_replace_close(self):
         root = self.root / "french"
         manifest, _ = translation_fixture(
-            root, identity="org.example.french", namespace="org.hackerelite.base",
+            root, identity="org.example.french", namespace="hacker-elite",
             locale="fr", messages={
                 "login.exit.label": message("Sortir"),
                 "login.exit.tooltip": message("Fermer la fenêtre"),
                 "login.help.body": message(""),
             }, replaces=[],
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / "manifest.json", manifest)
         result = self.invoke("--pack", root, locale="fr")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -83,7 +83,7 @@ class ExitWindow(unittest.TestCase):
             "script": "scripts/exit.lua", "state_schema": None,
             "exports": {"activate": {"function": "activate", "arguments": [], "result": "nil"}},
         }}
-        manifest["replacements"] = {"org.hackerelite.base:login.exit": "old.exit"}
+        manifest["replacements"] = {"hacker-elite:login.exit": "old.exit"}
         (root / "scripts").mkdir()
         (root / "scripts/exit.lua").write_text("return {activate=function() return nil end}", encoding="utf-8")
         write_json(root / "manifest.json", manifest)

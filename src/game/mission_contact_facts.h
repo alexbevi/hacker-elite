@@ -4,7 +4,7 @@
 #include "content/content_set.h"
 
 namespace HackerElite {
-inline constexpr std::string_view missionContactFactsTarget = "org.hackerelite.base:missions.contact-facts";
+inline constexpr std::string_view missionContactFactsTarget = "hacker-elite:missions.contact-facts";
 // Fill missing durable facts through selected policy. Known values, RNG and all
 // other world data are preserved; failure discards the complete candidate.
 SessionState prepareMissionContactFacts(const ContentSet &content, SessionState result,

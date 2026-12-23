@@ -5,7 +5,7 @@
 #include <map>
 
 namespace HackerElite {
-inline constexpr std::string_view softwareMarketTarget = "org.hackerelite.base:software.market";
+inline constexpr std::string_view softwareMarketTarget = "hacker-elite:software.market";
 struct SoftwareVersion {
     std::int32_t version, cost, size;
     std::string description;

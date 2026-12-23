@@ -110,8 +110,8 @@ struct GatewayLayout::State {
             failed = true;
             requested = false;
             error = why.what();
-            if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                               content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+            if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                               content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
                 dialog = buttons->get("msgbox_title");
         }
     }
@@ -129,7 +129,7 @@ GatewayLayout::GatewayLayout(SDL_Renderer &renderer, const IcuData &data, const 
     auto &s = *_state;
     s.self = _state;
     const auto catalog = [&](std::string_view key, const MessageArguments &arguments = {}) {
-        const auto id = "org.hackerelite.base:gateway.layout." + std::string(key);
+        const auto id = "hacker-elite:gateway.layout." + std::string(key);
         return arguments.empty() ? content.catalogs().lookup(s.locale, id)
                                  : content.catalogs().format(s.locale, id, arguments);
     };

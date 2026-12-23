@@ -24,12 +24,12 @@ def variants(root, base, examples):
     }.items():
         manifest, _ = translation_fixture(
             root / name,
-            namespace="org.hackerelite.base",
+            namespace="hacker-elite",
             locale="en",
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+        manifest["dependencies"]["hacker-elite"] = "0.1.0"
         write_json(root / name / "manifest.json", manifest)
     for name in ("locked", "scroll", "bad-details", "rule-error", "expiry", "expiry-error"):
         folder = root / name
@@ -57,7 +57,7 @@ def variants(root, base, examples):
             declaration['script'] = 'scripts/expiry.lua'
             manifest['behaviors']['expiry'] = declaration
             manifest['requires'].append('mission-expiry-v1')
-            manifest['replacements']['org.hackerelite.base:missions.expire'] = 'expiry'
+            manifest['replacements']['hacker-elite:missions.expire'] = 'expiry'
             source = behavior_script(base, 'missions.expire').read_text().replace('43200 * 60', '5').replace('10080 * 60', '5')
             if name == 'expiry-error':
                 source = source.replace('return nil', 'error("expiry failure after removal")')

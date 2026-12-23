@@ -37,14 +37,14 @@ def fixtures(root, base):
         target = root / ("explanation-retired-" + variant)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.explanation"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if variant == "feature":
             manifest["requires"].append("gateway-explanation-v1")
         manifest["behaviors"] = {"old.page": {
             "script": "scripts/flow.lua", "state_schema": None,
             "exports": {name: {"function": name, "arguments": [], "result": "nil"} for name in ("start", "activate")},
         }}
-        manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-explanation": "old.page"}
+        manifest["replacements"] = {"hacker-elite:onboarding.gateway-explanation": "old.page"}
         write_json(target / "manifest.json", manifest)
         (target / "scripts/flow.lua").write_text('return {start=function() return nil end,activate=function() return nil end}', encoding="utf-8")
 

@@ -758,7 +758,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.update(now += 501);
             const auto caption = [&](std::string_view key, const MessageArguments &args = {}) {
                 return shared->content->catalogs()
-                    .format(shared->locale, "org.hackerelite.base:trace-tracker.ui." + std::string(key), args)
+                    .format(shared->locale, "hacker-elite:trace-tracker.ui." + std::string(key), args)
                     .message.text;
             };
             const SDL_Rect destination{909, 753, 100, 13};
@@ -911,7 +911,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 frame();
                 require(desktop.buttons().get("disconnectedscreen_message")->caption ==
                             shared->content->catalogs()
-                                .lookup(shared->locale, "org.hackerelite.base:desktop.gateway.disconnected.remote.body")
+                                .lookup(shared->locale, "hacker-elite:desktop.gateway.disconnected.remote.body")
                                 .message.text,
                         "Caught attempt lost its localized remote-host caption");
                 click("disconnectedscreen_click 0 127.0.0.1");
@@ -1200,7 +1200,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     require(
                         desktop.buttons().get("disconnectedscreen_message")->caption ==
                             shared->content->catalogs()
-                                .lookup(shared->locale, "org.hackerelite.base:desktop.gateway.disconnected.remote.body")
+                                .lookup(shared->locale, "hacker-elite:desktop.gateway.disconnected.remote.body")
                                 .message.text,
                         "Caught notice reused the manual-disconnect message or lost localized text");
                     click("disconnectedscreen_click 0 127.0.0.1");

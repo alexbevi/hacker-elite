@@ -804,10 +804,10 @@ void verifyOpeningGatewayPlacement(const ContentSet &content, const OnboardingPr
     };
     const std::array expectedOffers{
         ExpectedOffer{1, "internal@Prefix49 Systems.net", "299.201.327.357", "Pre-data-10679",
-                      "org.hackerelite.base:missions.theft.description.research", 2000, 2200, 2, 2,
+                      "hacker-elite:missions.theft.description.research", 2000, 2200, 2, 2,
                       {"Pre-data-10679", 1, 3}, {2010, 2, 23, 22, 53, 0}},
         ExpectedOffer{2, "internal@Prefix12 Systems.net", "805.218.624.413", "ALL",
-                      "org.hackerelite.base:missions.delete.all.description.scientific", 7200, 7920, 5, 6,
+                      "hacker-elite:missions.delete.all.description.scientific", 7200, 7920, 5, 6,
                       {"Pref-rsrch 0.dat", 1, 10}, {2010, 2, 21, 20, 25, 0}},
     };
     const auto &offers = initialOffers.missionBoard->offers;

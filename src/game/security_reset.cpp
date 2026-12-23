@@ -14,7 +14,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.security-reset";
+constexpr std::string_view target = "hacker-elite:world.security-reset";
 void require(bool value) { if (!value) throw std::runtime_error("Invalid security reset contract or scope"); }
 bool text(std::string_view value, std::size_t limit) {
     if (value.size() > limit || value.find('\0') != value.npos) return false;

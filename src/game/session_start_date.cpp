@@ -10,7 +10,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:session.start-date";
+constexpr std::string_view behavior = "hacker-elite:session.start-date";
 constexpr char warmupFeature[] = "session-world-warm-up-v1";
 
 std::int32_t integer(const ScriptValue &value) {

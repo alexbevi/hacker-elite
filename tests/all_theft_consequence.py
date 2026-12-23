@@ -63,13 +63,13 @@ def fixtures(root,base):
     valid='return "declined"'
     bodies={
         'declined':valid,
-        'custom-news':'host.theft_news("org.hackerelite.base:missions.theft.news.headline","org.hackerelite.base:missions.theft.news.headline");host.theft_news_argument("headline","category","CUSTOMER");host.theft_news_argument("details","category","SOFTWARE");return "declined"',
-        'late':'local t=host.theft_source();host.theft_news("org.hackerelite.base:missions.theft.news.headline","org.hackerelite.base:missions.theft.news.headline");error("theft-consequence-private-marker")',
+        'custom-news':'host.theft_news("hacker-elite:missions.theft.news.headline","hacker-elite:missions.theft.news.headline");host.theft_news_argument("headline","category","CUSTOMER");host.theft_news_argument("details","category","SOFTWARE");return "declined"',
+        'late':'local t=host.theft_source();host.theft_news("hacker-elite:missions.theft.news.headline","hacker-elite:missions.theft.news.headline");error("theft-consequence-private-marker")',
         'duplicate':'host.theft_news("x","x");host.theft_news("x","x");return "declined"',
         'argument-first':'host.theft_news_argument("headline","category","SOFTWARE");return "declined"',
         'duplicate-argument':'host.theft_news("x","x");host.theft_news_argument("headline","category","SOFTWARE");host.theft_news_argument("headline","category","SOFTWARE");return "declined"',
         'bad-field':'host.theft_news("x","x");host.theft_news_argument("body","category","SOFTWARE");return "declined"',
-        'bad-catalog':'host.theft_news("org.hackerelite.base:missing","org.hackerelite.base:missing");return "declined"',
+        'bad-catalog':'host.theft_news("hacker-elite:missing","hacker-elite:missing");return "declined"',
         'bad-size':'host.theft_news("x","x");host.theft_news_argument("headline","category",string.rep("x",32769));return "declined"',
         'forbidden':'host.hack_recent();return "declined"',
         'deletion-scope':'host.theft_total();return "declined"',
@@ -79,12 +79,12 @@ def fixtures(root,base):
     for name in [*bodies,'module','feature','factory-late']:
         folder=root/name
         manifest=gameplay_pack(folder)
-        manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['dependencies']={'hacker-elite':model['version']}
         if name!='feature':manifest['requires'].append('mission-generation-v15')
         declaration=copy.deepcopy(model['behaviors']['missions.generate'])
         declaration['script']='scripts/flow.lua'
         manifest['behaviors']={'rule':declaration}
-        manifest['replacements']={'org.hackerelite.base:missions.generate':'rule'}
+        manifest['replacements']={'hacker-elite:missions.generate':'rule'}
         write_json(folder/'manifest.json',manifest)
         edited=source[:start]+'    file_completed=function(date,hacker) '+bodies.get(name,valid)+' end,\n'+source[end:]
         if name=='factory-late':

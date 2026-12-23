@@ -9,7 +9,7 @@ import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
-TARGET='org.hackerelite.base:missions.fine-expiry'
+TARGET='hacker-elite:missions.fine-expiry'
 
 
 def pair(now,amount,actor='player',sequence=0,offset=0):
@@ -75,12 +75,12 @@ if __name__=='__main__':
         for row,result in zip(cases,invoke(binary,data,base,root,cases),strict=True):verify(row,result,expected(row))
         model=json.loads((base/'manifest.json').read_text());native=behavior_script(base, 'missions.fine-expiry').read_text()
         def pack(name,script,failure=None,**limits):
-            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'org.hackerelite.base':model['version']};m['requires']+=['fine-expiry-v2','fine-failure-v1']
+            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'hacker-elite':model['version']};m['requires']+=['fine-expiry-v2','fine-failure-v1']
             d=copy.deepcopy(model['behaviors']['missions.fine-expiry']);d['script']='scripts/flow.lua';d['limits'].update(limits)
             m['behaviors']={'expiry':d};m['replacements']={TARGET:'expiry'}
             if failure is not None:
                 f=copy.deepcopy(model['behaviors']['missions.fine-failure']);f['script']='scripts/failure.lua'
-                m['behaviors']['failure']=f;m['replacements']['org.hackerelite.base:missions.fine-failure']='failure'
+                m['behaviors']['failure']=f;m['replacements']['hacker-elite:missions.fine-failure']='failure'
                 (path/'scripts/failure.lua').write_text(failure)
             (path/'scripts/flow.lua').write_text(script);write_json(path/'manifest.json',m);return path
         row=dict(missions=[dict(due=100001),dict(due=1),None,dict(due=100000)])

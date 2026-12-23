@@ -29,8 +29,8 @@ def verify(case, value, payment, status, policy='default', override=None):
     for log in logs[len(before['account']['logs']):]:
         assert (log['date'], log['source'], log['owner'], log['type'], log['suspicious']) == (
             before['date'], 'unknown', 'Agent', 1, 0)
-        assert log['description']['behavior'] == 'org.hackerelite.base:missions.fine-assignment'
-        assert log['description']['key'] == 'org.hackerelite.base:mail.payment.description'
+        assert log['description']['behavior'] == 'hacker-elite:missions.fine-assignment'
+        assert log['description']['key'] == 'hacker-elite:mail.payment.description'
     count = len(before['missions'])
     assert after['missions'][:count] == before['missions']
     assert len(after['missions']) == count + len(want['fines'])
@@ -58,7 +58,7 @@ if __name__ == '__main__':
         def pack(name, payment=-101, status=2, balance=None, assign=None):
             folder = root/name
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['behaviors'], manifest['replacements'] = {}, {}
             source = factory.replace(marker, f'.. ".net", amount==37 and {payment} or 0, amount==37 and {status} or -1, 0,')
             rules = [('missions.fine', 'fine-mission-v2', source)]
@@ -72,7 +72,7 @@ if __name__ == '__main__':
                 declaration['script'] = 'scripts/'+key+'.lua'
                 manifest['requires'].append(feature)
                 manifest['behaviors'][key] = declaration
-                manifest['replacements']['org.hackerelite.base:'+target] = key
+                manifest['replacements']['hacker-elite:'+target] = key
                 (folder/declaration['script']).write_text(source)
             write_json(folder/'manifest.json', manifest)
             return folder
@@ -96,8 +96,8 @@ if __name__ == '__main__':
         total += len(cases)
         policies = {
             'decline': 'return {changed=function() return nil end}',
-            'force': 'return {changed=function() host.fine(17,host.date()+60,"org.hackerelite.base:bank.overdraft.offence");return nil end}',
-            'once': 'return {changed=function(_,balance) if balance==-1 then host.fine(17,host.date()+60,"org.hackerelite.base:bank.overdraft.offence") end;return nil end}',
+            'force': 'return {changed=function() host.fine(17,host.date()+60,"hacker-elite:bank.overdraft.offence");return nil end}',
+            'once': 'return {changed=function(_,balance) if balance==-1 then host.fine(17,host.date()+60,"hacker-elite:bank.overdraft.offence") end;return nil end}',
         }
         for name in ['decline', 'force']:
             selected = pack(name, balance=policies[name])
@@ -105,7 +105,7 @@ if __name__ == '__main__':
             for case, value in zip(cases, invoke(binary, data, base, root, cases, selected), strict=True):
                 verify(case, value, -101, 2, name)
             total += len(cases)
-        pay = 'return {assign=function() host.pay(-1,"org.hackerelite.base:mail.payment.description");return nil end}'
+        pay = 'return {assign=function() host.pay(-1,"hacker-elite:mail.payment.description");return nil end}'
         case = dict(direct=True, amount=37, balance=0)
         selected = pack('two-advances', balance=policies['once'], assign=pay)
         verify(case, invoke(binary, data, base, root, [case], selected)[0], -101, 2, 'once', -1)
@@ -117,7 +117,7 @@ if __name__ == '__main__':
             ('late', late, None, 0),
             ('balance-instructions', None, 'return {changed=function() while true do end end}', 1),
             ('balance-host-calls', None, 'return {changed=function() while true do host.date() end end}', 3),
-            ('nested-assignment', 'return {assign=function(payment) if payment==0 then while true do end end; host.pay(payment,"org.hackerelite.base:mail.payment.description");return nil end}',
+            ('nested-assignment', 'return {assign=function(payment) if payment==0 then while true do end end; host.pay(payment,"hacker-elite:mail.payment.description");return nil end}',
                 policies['force'], 1),
         ]:
             selected = pack(name, assign=assign, balance=balance)

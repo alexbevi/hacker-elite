@@ -31,17 +31,17 @@ if __name__ == "__main__":
         model = json.loads((base / 'manifest.json').read_text())
         closed = gameplay_pack(root / 'closed-admin')
         closed['id'] = 'org.example.company-only-administrators'
-        closed['dependencies'] = {'org.hackerelite.base': model['version']}
+        closed['dependencies'] = {'hacker-elite': model['version']}
         closed['requires'].append('company-administrators-v2')
         declaration = copy.deepcopy(model['behaviors']['world.company-administrators'])
         declaration['script'] = 'scripts/flow.lua'
         closed['behaviors'] = {'administrators': declaration}
-        closed['replacements'] = {'org.hackerelite.base:world.company-administrators': 'administrators'}
+        closed['replacements'] = {'hacker-elite:world.company-administrators': 'administrators'}
         closed['requires'].append('mission-generation-v15')
         generation = copy.deepcopy(model['behaviors']['missions.generate'])
         generation['script'] = 'scripts/generation.lua'
         closed['behaviors']['generation'] = generation
-        closed['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+        closed['replacements']['hacker-elite:missions.generate'] = 'generation'
         source = behavior_script(base, 'missions.generate').read_text()
         initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
         assert source.count(initial) == 1
@@ -146,11 +146,11 @@ return nil end}''')
             manifest = gameplay_pack(folder)
             manifest['id'] = 'org.example.' + name
             manifest['requires'].append('company-stock-v1')
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.company-stock'])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'stock': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:world.company-stock': 'stock'}
+            manifest['replacements'] = {'hacker-elite:world.company-stock': 'stock'}
             write_json(folder / 'manifest.json', manifest)
             (folder / declaration['script']).write_text(source)
         custom_lan = '''
@@ -158,8 +158,8 @@ local address = "77.8.9.10"
 for i = 1, host.location_count() do
     if host.location_address(i) == address then error("second LAN rejected") end
 end
-host.computer(address, "Fixture LAN", company, "org.hackerelite.base:world.computer.lan",
-    "org.hackerelite.base:world.company.name", 10, 20, false, 1, true, 64, 5, 9, 0, true, true)
+host.computer(address, "Fixture LAN", company, "hacker-elite:world.computer.lan",
+    "hacker-elite:world.company.name", 10, 20, false, 1, true, 64, 5, 9, 0, true, true)
 host.bank(address, 10)
 host.lan(address)
 host.lan_node(address, "router", 10, 20, 2, 42, 1, "")
@@ -169,8 +169,8 @@ return address
 '''
         custom_mainframe = '''
 local address = "77.8.9.20"
-host.computer(address, "Fixture Mainframe", company, "org.hackerelite.base:world.computer.mainframe",
-    "org.hackerelite.base:world.company.name", 10, 20, false, 1, true, 4, 5, 9, 0, true, false)
+host.computer(address, "Fixture Mainframe", company, "hacker-elite:world.computer.mainframe",
+    "hacker-elite:world.company.name", 10, 20, false, 1, true, 4, 5, 9, 0, true, false)
 host.bank(address, 10)
 host.challenges(address)
 host.challenge(address, "voice", 7)
@@ -185,11 +185,11 @@ return address
             manifest = gameplay_pack(folder)
             manifest['id'] = 'org.example.' + name
             manifest['requires'].append(feature)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'factory': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:' + target: 'factory'}
+            manifest['replacements'] = {'hacker-elite:' + target: 'factory'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/flow.lua').write_text(f'return {{{entry}=function(company)\n' + body + '\nend}')
         command = [str(binary), str(data), str(base), str(example), str(root)]

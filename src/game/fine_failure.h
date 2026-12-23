@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view fineFailureTarget = "org.hackerelite.base:missions.fine-failure";
+inline constexpr std::string_view fineFailureTarget = "hacker-elite:missions.fine-failure";
 // Prepares legal requests only. The parent owns due checks, assignment removal,
 // explicit failure effects and complete-world publication.
 SessionState prepareUnpaidFine(const ContentSet &content, const SessionState &state,

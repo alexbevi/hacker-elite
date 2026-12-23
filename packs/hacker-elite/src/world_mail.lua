@@ -1,4 +1,4 @@
-local prefix = "org.hackerelite.base:mail."
+local prefix = "hacker-elite:mail."
 local internal = "internal@Uplink.net"
 local uplink = {0, 1, 2, 6, 15, 35, 60, 90, 125, 160, 220, 300, 400, 600, 1000, 1500, 2500}
 local neuromancer = {-1024, -512, -128, -32, -16, 0, 32, 64, 256, 1024, 2048}
@@ -20,7 +20,7 @@ local function rating_message(kind, value, body)
   reply(internal, kind == "uplink" and (body == "uplink.down" and "uplink.warning" or "uplink.subject") or "neuromancer.subject", body)
   if body ~= "neuromancer.down" then host.text("body", "agent", host.agent()) end
   local names = kind == "uplink" and uplink_names or neuromancer_names
-  host.reference("body", "rating", "org.hackerelite.base:desktop.status.rating." .. kind .. "." .. names[value + 1])
+  host.reference("body", "rating", "hacker-elite:desktop.status.rating." .. kind .. "." .. names[value + 1])
 end
 local function change_uplink(delta, player)
   local score, old = host.rating("uplink_score"), host.rating("uplink")

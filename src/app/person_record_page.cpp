@@ -120,7 +120,7 @@ struct PersonRecordPage::State {
         return computer->records;
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
-        const auto id=std::string(social()?"org.hackerelite.base:remote.social-security.":"org.hackerelite.base:remote.academic.")+std::string(key);
+        const auto id=std::string(social()?"hacker-elite:remote.social-security.":"hacker-elite:remote.academic.")+std::string(key);
         return args.empty() ? shared->content->catalogs().lookup(shared->locale,id)
                             : shared->content->catalogs().format(shared->locale,id,args);
     }

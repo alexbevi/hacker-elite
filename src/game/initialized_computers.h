@@ -4,7 +4,7 @@
 #include <functional>
 
 namespace HackerElite {
-inline constexpr std::string_view initializedComputersTarget = "org.hackerelite.base:world.initialized-computers";
+inline constexpr std::string_view initializedComputersTarget = "hacker-elite:world.initialized-computers";
 inline constexpr std::string_view fixedGatewayOpeningFeature = "fixed-gateway-opening-v1";
 inline constexpr char orderedFixedLocationsFeature[] = "ordered-fixed-locations-v1";
 struct CompanyWorldSource;

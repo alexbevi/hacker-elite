@@ -7,8 +7,8 @@
 namespace HackerElite {
 namespace {
 std::string_view loanTarget(LoanOperation operation) {
-    return operation == LoanOperation::Borrow ? "org.hackerelite.base:bank.loan-borrowing"
-                                             : "org.hackerelite.base:bank.loan-repayment";
+    return operation == LoanOperation::Borrow ? "hacker-elite:bank.loan-borrowing"
+                                             : "hacker-elite:bank.loan-repayment";
 }
 void require(bool value, const char *why) {
     if (!value) throw std::logic_error(why);

@@ -3,7 +3,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view actorWorldTarget = "org.hackerelite.base:world.actors";
+inline constexpr std::string_view actorWorldTarget = "hacker-elite:world.actors";
 struct ActorWorldContext { bool newMailboxes = false; };
 // Unknown owner domains stay unknown; preparation preserves known order and facts.
 SessionState prepareActorWorld(const ContentSet &content, const SessionState &state,

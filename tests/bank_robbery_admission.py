@@ -10,7 +10,7 @@ import tempfile
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
-TARGET = 'org.hackerelite.base:bank.robbery-admission'
+TARGET = 'hacker-elite:bank.robbery-admission'
 
 
 def invoke(binary, data, base, root, cases, replacement=None):
@@ -59,7 +59,7 @@ if __name__ == '__main__':
         model = json.loads((base / 'manifest.json').read_text())
         def replacement(name, script, **changes):
             path = root / name; manifest = gameplay_pack(path); manifest['id'] = 'org.example.' + name
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'].append('bank-robbery-admission-v1')
             declaration = copy.deepcopy(model['behaviors']['bank.robbery-admission']); declaration.update(changes)
             declaration['script'] = 'scripts/admit.lua'; (path / declaration['script']).write_text(script)

@@ -7,7 +7,7 @@
 #include <span>
 
 namespace HackerElite {
-inline constexpr std::string_view fileDeleteMissionTarget = "org.hackerelite.base:missions.file-delete";
+inline constexpr std::string_view fileDeleteMissionTarget = "hacker-elite:missions.file-delete";
 enum class FileDeleteMissionOutcome { Unmatched, FilePresent, Completed, Rejected, Unsupported, AwaitingNews };
 // The news span is borrowed only for this synchronous query. Unknown history is
 // distinct from a captured empty list; headlines and bodies are not exposed.

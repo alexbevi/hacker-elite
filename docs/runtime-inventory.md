@@ -11,7 +11,7 @@ and [content origins](evidence/content-origins.json) locate recovery notes.
 
 ## Selected behavior registry
 
-Target IDs use the prefix `org.hackerelite.base:`. Use the
+Target IDs use the prefix `hacker-elite:`. Use the
 [test selection guide](TESTING.md) to run a check.
 
 | Target and default script | C++ owner | Focused check | Contract or native evidence |

@@ -3,7 +3,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view actorConnectionsTarget = "org.hackerelite.base:world.actor-connections";
+inline constexpr std::string_view actorConnectionsTarget = "hacker-elite:world.actor-connections";
 enum class ActorConnectionKind { Person, Agent, Mailbox };
 // Borrowed world/host observations last until this fresh query closes. Creation
 // runs after the parent has declared the actor's final kind and local host.

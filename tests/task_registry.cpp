@@ -292,7 +292,7 @@ struct Fixture {
 };
 bool at(const GameSession &session, TaskHandle handle, std::string_view id) {
     const auto *snapshot = session.tutorial(handle);
-    return snapshot && snapshot->lesson && snapshot->lesson->id == "org.hackerelite.base:tutorial." + std::string(id);
+    return snapshot && snapshot->lesson && snapshot->lesson->id == "hacker-elite:tutorial." + std::string(id);
 }
 void sessionContracts(const ContentSet &content, const ContentSet &custom, const fs::path &root,
                       const fs::path &base, const IcuData &data) {

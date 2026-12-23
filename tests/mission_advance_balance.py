@@ -43,7 +43,7 @@ def check(binary, data, base, root, cases, variant, replacement=None):
         assert actual.get('stale', False) == case.get('stale', False)
         if want['logs'] > case.get('logs', 0):
             log = after['account']['logs'][-1]
-            producer = 'org.hackerelite.base:missions.' + ('contact' if case['flow'] == 'contact' else 'board')
+            producer = 'hacker-elite:missions.' + ('contact' if case['flow'] == 'contact' else 'board')
             assert log['description']['behavior'] == producer
             assert (log['date'], log['source'], log['owner'], log['type'], log['suspicious']) == (
                 before['date'], 'unknown', 'Agent', 1, 0)
@@ -76,20 +76,20 @@ if __name__ == '__main__':
         check(binary, data, base, root, both(vectors), 'default')
         sources = {
             'suppress': 'return {changed=function() return nil end}',
-            'forced': 'local calls=0; return {changed=function() calls=calls+1; host.fine(17*calls,host.date()+60,"org.hackerelite.base:bank.overdraft.offence"); return nil end}',
-            'late': 'return {changed=function() host.fine(500,host.date()+60,"org.hackerelite.base:bank.overdraft.offence"); error("advance-private-marker") end}',
+            'forced': 'local calls=0; return {changed=function() calls=calls+1; host.fine(17*calls,host.date()+60,"hacker-elite:bank.overdraft.offence"); return nil end}',
+            'late': 'return {changed=function() host.fine(500,host.date()+60,"hacker-elite:bank.overdraft.offence"); error("advance-private-marker") end}',
             'assignment-error': 'return {assign=function() error("advance-private-marker") end}',
         }
         for name, source in sources.items():
             folder = root / name
             manifest = gameplay_pack(folder)
             target = 'missions.fine-assignment' if name == 'assignment-error' else 'player.balance-change'
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'].append('fine-assignment-v1' if name == 'assignment-error' else 'player-balance-change-v1')
             declaration = copy.deepcopy(model['behaviors'][target])
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'rule': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+            manifest['replacements'] = {'hacker-elite:' + target: 'rule'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/flow.lua').write_text(source)
             cases = [dict(payment=payment, status=status) for payment, status in [(-101,2), (0,1), (101,2), (101,0)]]

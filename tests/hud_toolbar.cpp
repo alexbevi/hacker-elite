@@ -122,8 +122,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click(toolbar, buttons, "hud_hardware");
         require(toolbar.takeRequest() == HudAction::SendMail,
                 "Newest overlapping toolbar control did not receive input");
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 100);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 100);
         buttons.activate("hud_status");
         require(!toolbar.takeRequest(), "Modal allowed toolbar navigation during movement");
         toolbar.update(150);
@@ -189,8 +189,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click(toolbar, buttons, "hud_hardware");
         click(toolbar, buttons, "hud_finance");
         require(toolbar.takeRequest() == HudAction::Hardware, "Pending intent was overwritten before consumption");
-        messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
-                      shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 740);
+        messages.show(shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.title"),
+                      shared->content->catalogs().lookup("en", "hacker-elite:ui.action.failed.body"), 740);
         auto dialog = buttons.get("msgbox_title");
         buttons.activate("hud_status");
         require(!toolbar.takeRequest(), "Modal blocker was bypassed");

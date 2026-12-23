@@ -22,15 +22,15 @@ def packs(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         manifest["requires"].append("voice-identification-v1")
         declaration = copy.deepcopy(model["behaviors"]["world.voice-identification"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"identity": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:world.voice-identification": "identity"}
+        manifest["replacements"] = {"hacker-elite:world.voice-identification": "identity"}
         if name == "voice-custom":
             manifest["requires"].append("translations-v1")
-            manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+            manifest["translations"] = [{"namespace": "hacker-elite", "locale": "en",
                                          "path": "locales/override.json", "replaces": ["remote.voice.granted"]}]
             write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en",
                        "messages": {"remote.voice.granted": message("Voix acceptée")}})
@@ -42,18 +42,18 @@ def packs(root, base):
     }.items():
         folder = root / name
         m = gameplay_pack(folder)
-        m["dependencies"] = {"org.hackerelite.base": model["version"]}
+        m["dependencies"] = {"hacker-elite": model["version"]}
         m["requires"].append("translations-v1")
         messages = {"voice-analyser.ui." + k: message(v) for k, v in values.items()}
-        m["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+        m["translations"] = [{"namespace": "hacker-elite", "locale": "en",
                               "path": "locales/override.json", "replaces": list(messages)}]
         write_json(folder / "manifest.json", m)
         write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en", "messages": messages})
     folder = root / "voice-bad-text"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].append("translations-v1")
-    manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+    manifest["translations"] = [{"namespace": "hacker-elite", "locale": "en",
                                 "path": "locales/override.json", "replaces": ["remote.voice.sentence"]}]
     write_json(folder / "manifest.json", manifest)
     write_json(folder / "locales/override.json", {"format_version": 1, "locale": "en",
@@ -65,12 +65,12 @@ def packs(root, base):
     }.items():
         folder = root / name
         m = gameplay_pack(folder)
-        m["dependencies"] = {"org.hackerelite.base": model["version"]}
+        m["dependencies"] = {"hacker-elite": model["version"]}
         m["requires"].append("voice-transfer-v1")
         declaration = copy.deepcopy(model["behaviors"]["tasks.voice-transfer"])
         declaration["script"] = "scripts/flow.lua"
         m["behaviors"] = {"transfer": declaration}
-        m["replacements"] = {"org.hackerelite.base:tasks.voice-transfer": "transfer"}
+        m["replacements"] = {"hacker-elite:tasks.voice-transfer": "transfer"}
         write_json(folder / "manifest.json", m)
         (folder / "scripts/flow.lua").write_text(source)
 

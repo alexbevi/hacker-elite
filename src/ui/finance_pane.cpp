@@ -93,12 +93,12 @@ struct FinancePane::State {
             buttons->remove(control);
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id = "org.hackerelite.base:desktop.finance." + std::string(key);
+        const auto id = "hacker-elite:desktop.finance." + std::string(key);
         return arguments.empty() ? content->catalogs().lookup(locale, id)
                                  : content->catalogs().format(locale, id, arguments);
     }
     Text prepare(CatalogSelection value, SDL_Rect bounds, bool centered = false, bool column = false) const {
-        const bool legacy = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+        const bool legacy = reference && value.provider == "hacker-elite" && value.message.locale == "en" &&
                             std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
         Text result{value.message.text, bounds, legacy, centered, column, {}, {}};
         if (legacy) {
@@ -281,8 +281,8 @@ struct FinancePane::State {
                 throw;
             failed = true;
             error = why.what();
-            show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                 content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"));
+            show(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                 content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"));
         }
     }
 };

@@ -91,10 +91,10 @@ if __name__ == "__main__":
             "admit-error": source.replace('return "accepted"', 'error("admission failed")'),
             "admit-unknown": source.replace('return "accepted"', 'return "maybe"'),
             "admit-denied-pay": source.replace('return "accepted"',
-                'host.pay(1, "org.hackerelite.base:mail.payment.description"); return "denied"'),
+                'host.pay(1, "hacker-elite:mail.payment.description"); return "denied"'),
             "admit-double-pay": source.replace('return "accepted"',
-                'host.pay(1, "org.hackerelite.base:mail.payment.description"); '
-                'host.pay(2, "org.hackerelite.base:mail.payment.description"); return "accepted"'),
+                'host.pay(1, "hacker-elite:mail.payment.description"); '
+                'host.pay(2, "hacker-elite:mail.payment.description"); return "accepted"'),
         }
         for name, script in changes.items():
             folder = root / name

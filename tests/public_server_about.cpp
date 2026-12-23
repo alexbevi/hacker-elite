@@ -32,7 +32,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(delivered,"Queued release did not reach frontend");
     };
     const auto &defaults=*startup->content;
-    const auto body=defaults.catalogs().lookup("en","org.hackerelite.base:public-server.about.body").message.text;
+    const auto body=defaults.catalogs().lookup("en","hacker-elite:public-server.about.body").message.text;
     {
         PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,100);
         PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);
@@ -82,8 +82,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         MessageBox messages(startup->data,controls,startup->assets->fonts,defaults.catalogs(),"en",1024,768);
         controls.enableTooltips(startup->data,startup->assets->fonts,"en",768,true);
         auto sibling=controls.add("onboarding_return",{900,10,100,20});sibling->caption="Foreign";
-        const auto title=defaults.catalogs().lookup("en","org.hackerelite.base:ui.action.failed.title");
-        const auto text=defaults.catalogs().lookup("en","org.hackerelite.base:ui.action.failed.body");
+        const auto title=defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.title");
+        const auto text=defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.body");
         messages.show(title,text,0);const auto modal=controls.get("msgbox_title");
         {
             PublicServerControls pageControls(startup->data,defaults.catalogs(),startup->assets->fonts,"en",false,{&controls,&messages});

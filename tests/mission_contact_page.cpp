@@ -55,7 +55,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             if (scenario=="criminal") state.playerConvictions="Conviction\n";
             auto offer=SessionMissionOffer{state.missions.front(),state.date,state.missions.front().description,1,-1};
             offer.mission.id=2;offer.mission.payment=101;offer.mission.contactTerms=SessionMissionContact{111,{},{},{}};
-            offer.mission.description={"org.hackerelite.base:missions.generate","org.hackerelite.base:missions.theft.description.rival",{}};
+            offer.mission.description={"hacker-elite:missions.generate","hacker-elite:missions.theft.description.rival",{}};
             if (scenario=="transcript") {
                 offer.mission.difficulty=6;
                 for (unsigned n = 0; n < 160; ++n) {

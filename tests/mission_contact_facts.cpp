@@ -61,7 +61,7 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
     initial.generation = 1;
     auto offered = initial.missions.front();
     offered.id = static_cast<std::uint32_t>(initial.missionBoard->nextMissionId++);
-    offered.description = {"org.hackerelite.base:missions.generate", "org.hackerelite.base:missions.theft.description.rival", {}};
+    offered.description = {"hacker-elite:missions.generate", "hacker-elite:missions.theft.description.rival", {}};
     offered.difficulty = 4; offered.payment = 2500; offered.contactTerms.reset();
     initial.missionBoard->offers.push_back({offered,initial.date,offered.description,1,1});
     initial.playerConvictions.reset(); initial.missions.front().contactTerms.reset();

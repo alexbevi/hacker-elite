@@ -37,12 +37,12 @@ def fixtures(root, base):
     for name in ['remove-parent', 'remove-custom']:
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('mission-generation-v19')
         declaration = copy.deepcopy(model['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/generate.lua'
         manifest['behaviors'] = {'generate': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'generate'}
+        manifest['replacements'] = {'hacker-elite:missions.generate': 'generate'}
         source = native
         if name == 'remove-custom':
             first = source.index('local function remove_computer(')
@@ -58,7 +58,7 @@ def fixtures(root, base):
             declaration['script'] = 'scripts/console.lua'
             manifest['requires'].append('console-operations-v1')
             manifest['behaviors']['console'] = declaration
-            manifest['replacements']['org.hackerelite.base:world.console'] = 'console'
+            manifest['replacements']['hacker-elite:world.console'] = 'console'
             console = behavior_script(base, 'world.console').read_text()
             marker = 'if directory == "usr" then host.format_files()'
             assert console.count(marker) == 1

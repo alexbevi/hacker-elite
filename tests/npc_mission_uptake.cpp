@@ -220,7 +220,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     std::cout<<hash(*f.game.state(),content)<<'\n';
 }
 void failures(const ContentSet &content,const Resources::Reader &reader,const fs::path &home,Options options={},
-        std::string_view target="org.hackerelite.base:missions.npc-dispatch") {
+        std::string_view target="hacker-elite:missions.npc-dispatch") {
     Fixture f(content,reader,home,options);const auto before=hash(*f.game.state(),content);
     bool rejected=false;try{(void)f.game.prepareWorldUpdate();}catch(const std::exception &error) {
         require(std::string_view(error.what()).find("npc-uptake-private")==std::string_view::npos,"Provider payload escaped uptake failure");rejected=true;
@@ -831,8 +831,8 @@ int main(int argc,char **argv) {
         if(argc==6) {
             for(const auto name:{"assignment-error","assignment-budget","assignment-double","delay-error","cadence-error"})
                 failures(selected(name),resources.reader(),root/(std::string("failed-")+name),{.status=2},
-                    std::string_view(name).starts_with("assignment")?"org.hackerelite.base:missions.npc-assignment":"org.hackerelite.base:missions.npc-dispatch");
-            failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"org.hackerelite.base:world.person-factory");
+                    std::string_view(name).starts_with("assignment")?"hacker-elite:missions.npc-assignment":"hacker-elite:missions.npc-dispatch");
+            failures(selected("factory-error"),resources.reader(),root/"failed-factory",{.factory=true},"hacker-elite:world.person-factory");
             boundaries(content,resources.reader(),root/"boundaries");
             pairedUptake(content, resources.reader(), root / "paired");
             tiedExpiryAndUptake(content, resources.reader(), root / "expiry-uptake", ContestedOffer::Authored);

@@ -54,8 +54,8 @@ struct DisavowedScreen::State {
           bodyStyle(kind == Kind::ConnectionLost ? RemoteTextStyle::Button : RemoteTextStyle::ClippedBody),
           bodyBounds(narrativeBounds(kind)),
           target(campaignNarrative ? std::move(*campaignNarrative)
-                          : s.content->catalogs().lookup(s.locale,kind == Kind::ConnectionLost ? "org.hackerelite.base:connection-lost.body"
-                                                                                         : "org.hackerelite.base:disavowed.body")),
+                          : s.content->catalogs().lookup(s.locale,kind == Kind::ConnectionLost ? "hacker-elite:connection-lost.body"
+                                                                                         : "hacker-elite:disavowed.body")),
           shown(prepareRemoteText(s.data,s.assets->fonts,target,bodyStyle,bodyBounds,reference())),
           reveal(s.data," "), tooltips(r,s.assets->fonts,s.assets->theme),
           dialogs(r,s.assets->fonts,s.assets->theme), quicksaves(r,s,b,m,QuicksaveBar::Placement::Recovery),
@@ -64,7 +64,7 @@ struct DisavowedScreen::State {
         auto blank = target; blank.message.text = " ";
         shown = prepareRemoteText(s.data,s.assets->fonts,blank,bodyStyle,bodyBounds,reference());
         body = b.add(kind == Kind::ConnectionLost ? "connection_lost" : "disavowed",bodyBounds); body->caption = " ";
-        const auto tooltip = s.content->catalogs().lookup(s.locale,"org.hackerelite.base:obituary.return.tooltip").message.text;
+        const auto tooltip = s.content->catalogs().lookup(s.locale,"hacker-elite:obituary.return.tooltip").message.text;
         b.enableTooltips(s.data,s.assets->fonts,s.locale,768,reference());
         b.validateTooltip(tooltip);
         for (std::size_t i=0;i<icons.size();++i) {

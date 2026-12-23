@@ -12,7 +12,7 @@ from fine_generation import expected as generated
 from security_reset import computer, reference
 
 WORDS=b'amber birch cedar dawn ember'
-TARGET='org.hackerelite.base:missions.fine'
+TARGET='hacker-elite:missions.fine'
 OFFENCE='Our system security agents have caught you making unauthorised access to our computer system Caught target é.'
 
 
@@ -97,7 +97,7 @@ def verify(test,result,variant='default',terms=None):
     assert after['account']['loan']==before['account']['loan']
     assert after['account']['logs'][:len(before['account']['logs'])]==before['account']['logs']
     assert len(after['account']['logs'])==len(before['account']['logs'])+(pay is not None)
-    if pay is not None:assert after['account']['logs'][-1]['description']['key']=='org.hackerelite.base:mail.payment.description'
+    if pay is not None:assert after['account']['logs'][-1]['description']['key']=='hacker-elite:mail.payment.description'
 
 
 if __name__=='__main__':
@@ -106,11 +106,11 @@ if __name__=='__main__':
         root=Path(directory);model=json.loads((base/'manifest.json').read_text())
         source=behavior_script(base, 'missions.fine-assignment').read_text();factory_source=behavior_script(base, 'missions.fine').read_text()
         def pack(name,script,response_script=None,factory=False):
-            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name.lower();m['dependencies']={'org.hackerelite.base':model['version']}
+            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name.lower();m['dependencies']={'hacker-elite':model['version']}
             key='world.caught-response' if response_script is not None else 'missions.fine' if factory else 'missions.fine-assignment'
             declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/flow.lua'
             m['requires'].append('caught-response-v3' if response_script is not None else 'fine-mission-v2' if factory else 'fine-assignment-v1')
-            m['behaviors']={'rule':declaration};m['replacements']={'org.hackerelite.base:'+key:'rule'}
+            m['behaviors']={'rule':declaration};m['replacements']={'hacker-elite:'+key:'rule'}
             if response_script is not None:response_script=response_script.replace('return {respond=function','return {disconnect=function()return nil end,respond=function')
             (path/'scripts/flow.lua').write_text(response_script if response_script is not None else script)
             write_json(path/'manifest.json',m);return path
@@ -127,18 +127,18 @@ if __name__=='__main__':
             changed=factory_source.replace('.. ".net", 0, -1, 0,',f'.. ".net", {payment}, {status}, 0,')
             selected=pack('fine-terms-'+str(index),changed,factory=True)
             for row,result in zip(chosen,invoke(binary,data,base,root,chosen,selected),strict=True):verify(row,result,'terms',terms)
-        pay=pack('fine-pay',source.replace('assign=function(payment, status)','assign=function(payment, status)\n    host.pay(7,"org.hackerelite.base:mail.payment.description")'))
+        pay=pack('fine-pay',source.replace('assign=function(payment, status)','assign=function(payment, status)\n    host.pay(7,"hacker-elite:mail.payment.description")'))
         for row,result in zip(chosen,invoke(binary,data,base,root,chosen,pay),strict=True):verify(row,result,'pay-custom')
         skip=pack('response-skip',None,'return {respond=function()return "prepared" end}')
         row=dict(action=6)
         verify(row,invoke(binary,data,base,root,[row],skip)[0],'skip-response')
-        custom_response='return {respond=function()host.fine(37,123456,"org.hackerelite.base:caught.fine.offence");return "prepared" end}'
+        custom_response='return {respond=function()host.fine(37,123456,"hacker-elite:caught.fine.offence");return "prepared" end}'
         custom=pack('response-fine',None,custom_response)
         row=dict(action=0)
         verify(row,invoke(binary,data,base,root,[row],custom)[0],'custom-response')
         scoped=invoke(binary,data,base,root,[dict(action=0,npc=True)],custom)[0]['actual']
         assert scoped.get('error') and scoped['reads']==0,scoped
-        repeat=pack('response-repeat',None,custom_response.replace('return "prepared"','host.fine(37,123456,"org.hackerelite.base:caught.fine.offence");return "prepared"'))
+        repeat=pack('response-repeat',None,custom_response.replace('return "prepared"','host.fine(37,123456,"hacker-elite:caught.fine.offence");return "prepared"'))
         repeated=invoke(binary,data,base,root,[row],repeat)[0]
         before,after=repeated['before'],repeated['actual']['after']
         first=generated(dict(amount=37,due=123456),before)
@@ -150,8 +150,8 @@ if __name__=='__main__':
         for row,result in zip(chosen,invoke(binary,data,base,root,chosen,factory),strict=True):verify(row,result)
         bad=[source.replace('assign=function(payment, status)','assign=function(payment, status)\n    error("fine-assignment-private")'),
              source.replace('assign=function(payment, status)','assign=function(payment, status)\n    host.computer_count()'),
-             source.replace('assign=function(payment, status)','assign=function(payment, status)\n    host.pay(7,"org.hackerelite.base:mail.payment.description");error("fine-assignment-private")'),
-             source.replace('assign=function(payment, status)','assign=function(payment, status)\n    host.pay(7,"org.hackerelite.base:mail.payment.description");host.pay(1,"org.hackerelite.base:mail.payment.description")')]
+             source.replace('assign=function(payment, status)','assign=function(payment, status)\n    host.pay(7,"hacker-elite:mail.payment.description");error("fine-assignment-private")'),
+             source.replace('assign=function(payment, status)','assign=function(payment, status)\n    host.pay(7,"hacker-elite:mail.payment.description");host.pay(1,"hacker-elite:mail.payment.description")')]
         for index,script in enumerate(bad):
             broken=pack('fine-bad-'+str(index),script)
             assert all(row['actual'].get('error') for row in invoke(binary,data,base,root,chosen,broken))

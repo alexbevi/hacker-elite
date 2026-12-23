@@ -214,7 +214,7 @@ def fixtures(root, base):
         folder = root / key
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.npc-dispatch"
-        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
         if key == "retired-v2":
             manifest["requires"].append("npc-mission-dispatch-v2")
         elif key != "feature":
@@ -230,14 +230,14 @@ def fixtures(root, base):
         if key == "extra-export":
             declaration["exports"]["extra"] = declaration["exports"]["choose_agent"]
         manifest["behaviors"] = {"rule": declaration}
-        manifest["replacements"] = {"org.hackerelite.base:missions.npc-dispatch": "rule"}
+        manifest["replacements"] = {"hacker-elite:missions.npc-dispatch": "rule"}
         if key == "init-custom":
             # The opening fixture exercises NPC initialization without mission births.
             manifest["requires"].append("mission-generation-v16")
             generation = copy.deepcopy(model["behaviors"]["missions.generate"])
             generation["script"] = "scripts/generation.lua"
             manifest["behaviors"]["generation"] = generation
-            manifest["replacements"]["org.hackerelite.base:missions.generate"] = "generation"
+            manifest["replacements"]["hacker-elite:missions.generate"] = "generation"
             original = behavior_script(base, "missions.generate").read_text()
             (folder / "scripts/generation.lua").write_text('local m=(function() ' + original + ' end)();m.initialize=function()return nil end;return m')
         write_json(folder / "manifest.json", manifest)

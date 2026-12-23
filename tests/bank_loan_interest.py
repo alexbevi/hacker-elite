@@ -18,7 +18,7 @@ def fixtures(root, base):
         "bank.loan-interest"
     ]
     original = behavior_script(base, "bank.loan-interest").read_text()
-    charge = 'host.charge(0,5,"org.hackerelite.base:loan-interest.subject","org.hackerelite.base:loan-interest.body");'
+    charge = 'host.charge(0,5,"hacker-elite:loan-interest.subject","hacker-elite:loan-interest.body");'
     schedule = "host.schedule(deadline+2592000);"
     bodies = {
         "missing": charge,
@@ -27,8 +27,8 @@ def fixtures(root, base):
         "query-index": "host.loan(1);" + schedule,
         "reverse": 'for i=host.account_count()-1,0,-1 do '
         'assert(host.address(i)=="1.2.3.4" and host.number(i)==12345+i);'
-        'host.charge(i,i+1,"org.hackerelite.base:loan-interest.subject",'
-        '"org.hackerelite.base:loan-interest.body") end;' + schedule,
+        'host.charge(i,i+1,"hacker-elite:loan-interest.subject",'
+        '"hacker-elite:loan-interest.body") end;' + schedule,
         "duplicate": schedule + schedule,
         "repeat-charge": charge + charge + schedule,
         "backward": "host.schedule(deadline);",
@@ -36,7 +36,7 @@ def fixtures(root, base):
         "negative": charge.replace("(0,5,", "(0,-1,") + schedule,
         "overflow-charge": charge.replace("(0,5,", "(0,2147483648,") + schedule,
         "unowned": charge.replace(
-            "org.hackerelite.base:loan-interest.subject", "unowned:subject"
+            "hacker-elite:loan-interest.subject", "unowned:subject"
         )
         + schedule,
         "wrong-arguments": charge.replace("loan-interest.body", "loan-interest.subject")
@@ -83,7 +83,7 @@ def fixtures(root, base):
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("bank-loan-interest-v3")
         if name == "old-feature":
@@ -98,7 +98,7 @@ def fixtures(root, base):
             behavior["exports"]["evaluate"]["arguments"] = ["integer", "integer"]
         manifest["behaviors"] = {"interest": behavior}
         manifest["replacements"] = {
-            "org.hackerelite.base:bank.loan-interest": "interest"
+            "hacker-elite:bank.loan-interest": "interest"
         }
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
@@ -111,12 +111,12 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["requires"].append("bank-loan-terms-v1")
         behavior = copy.deepcopy(terms)
         behavior["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"terms": behavior}
-        manifest["replacements"] = {"org.hackerelite.base:bank.loan-terms": "terms"}
+        manifest["replacements"] = {"hacker-elite:bank.loan-terms": "terms"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(
             "return {annual_rate=function() " + body + " end}"
@@ -131,13 +131,13 @@ def fixtures(root, base):
     manifest, _ = translation_fixture(
         folder,
         "org.example.translation",
-        "org.hackerelite.base",
+        "hacker-elite",
         "en",
         {"loan-interest.body": translated},
         ["loan-interest.body"],
     )
     manifest["requires"].append("messageformat-v1")
-    manifest["dependencies"]["org.hackerelite.base"] = "0.1.0"
+    manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(folder / "manifest.json", manifest)
 
 

@@ -71,13 +71,13 @@ struct GatewayBoot::State {
           reference(!force && locale == "en"), buttons(&controls), messages(&dialogs), cancellation(std::move(token)),
           back{} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
-    CatalogSelection lookup(std::string_view id) const { return content->catalogs().lookup(locale, "org.hackerelite.base:boot."+std::string(id)); }
+    CatalogSelection lookup(std::string_view id) const { return content->catalogs().lookup(locale, "hacker-elite:boot."+std::string(id)); }
     RemoteText prepare(const CatalogSelection &selected, SDL_Rect bounds) const {
         return prepareRemoteText(data, *fonts, selected, RemoteTextStyle::Text, bounds, reference);
     }
     RemoteText prepare(std::string_view id, SDL_Rect bounds) const { return prepare(lookup(id), bounds); }
     CatalogSelection percent(std::int64_t value) const {
-        return content->catalogs().format(locale, "org.hackerelite.base:boot.percent", {{"percent", value}});
+        return content->catalogs().format(locale, "hacker-elite:boot.percent", {{"percent", value}});
     }
     void active() const {
         if (!transitioning || stopped())
@@ -224,8 +224,8 @@ struct GatewayBoot::State {
                 return;
             failed = true;
             error = failure.what();
-            messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
+            messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now);
         }
     }
 };
@@ -234,12 +234,12 @@ GatewayBoot::GatewayBoot(const IcuData &data, const ContentSet &content, std::st
     : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
     _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation));
     _state->back = prepareRemoteText(data, fonts,
-                                     content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.label"),
+                                     content.catalogs().lookup(locale, "hacker-elite:onboarding.return.label"),
                                      RemoteTextStyle::Button, returnBounds, _state->reference);
     buttons.enableTooltips(data, fonts, locale, 768, _state->reference);
     auto back = buttons.add("onboarding_return", returnBounds);
     back->caption = _state->back.text;
-    back->tooltip = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.tooltip").message.text;
+    back->tooltip = content.catalogs().lookup(locale, "hacker-elite:onboarding.return.tooltip").message.text;
     buttons.validateTooltip(back->tooltip);
     const std::weak_ptr<State> weak = _state;
     back->on(PointerAction::Up, [weak](Button &) {

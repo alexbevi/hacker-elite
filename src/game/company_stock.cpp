@@ -8,8 +8,8 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.company-stock";
-constexpr std::string_view growthTarget = "org.hackerelite.base:world.company-growth";
+constexpr std::string_view target = "hacker-elite:world.company-stock";
+constexpr std::string_view growthTarget = "hacker-elite:world.company-growth";
 
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid company stock operation");

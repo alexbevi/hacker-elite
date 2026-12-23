@@ -3,6 +3,6 @@
 
 namespace HackerElite {
 AcademicRecordRule::AcademicRecordRule(const ContentSet &content, ScriptCancellation cancellation)
-    : PersonRecordRule(content, {"org.hackerelite.base:records.academic", "academic-record-v1", true},
+    : PersonRecordRule(content, {"hacker-elite:records.academic", "academic-record-v1", true},
                        std::move(cancellation)) {}
 } // namespace HackerElite

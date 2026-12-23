@@ -87,7 +87,7 @@ Rows show the Agent's handle and current status. The Player is highlighted
 and gets a separate position beneath the leaders when outside the top ten.
 Exit returns to the same authenticated menu.
 
-The selected `org.hackerelite.base:world.agent-rankings` behavior requires
+The selected `hacker-elite:world.agent-rankings` behavior requires
 `agent-rankings-v1` and a null state schema. `open(player_rank: integer)`
 returns nil. It can read `count()`, `score(index)` and `player(index)` for a
 zero-based cohort index. `row(index, rank)` emits the standings and
@@ -131,7 +131,7 @@ the tree in C++ `HelpPage`; the evidence ledger is not a runtime pack input.
 Add no Lua UI behavior or presentation host. Help descriptions do not implement
 the gameplay they explain.
 
-Catalogs use the qualified `org.hackerelite.base:remote.help.` prefix. Each ledger
+Catalogs use the qualified `hacker-elite:remote.help.` prefix. Each ledger
 page's semantic ID owns `.title` and `.subtitle`; documents add `.body` and
 `.return`. Menus own `.option.<destination-id>.label` and `.tooltip`, with
 `main-menu` for the external return. Shared `mail.label`/`mail.tooltip` retain
@@ -211,7 +211,7 @@ unauthorized candidates cannot charge or queue work.
 
 ### Selected hardware market
 
-`org.hackerelite.base:hardware.market` is a stateless `hardware-market-v2`
+`hacker-elite:hardware.market` is a stateless `hardware-market-v2`
 behavior. It keeps the version 1 exports and arguments. It runs through `ContentSet::activate` for the base and replacements.
 Invocations accept these arguments in order.
 
@@ -278,7 +278,7 @@ confirmations and close actions. Motion Sensor reports the current gateway
 proximity after a visible task observes a change. Its indicator uses grey
 for zero, yellow for one and red for higher values.
 
-The stateless `org.hackerelite.base:gateway.devices` behavior requires
+The stateless `hacker-elite:gateway.devices` behavior requires
 `gateway-devices-v1`. `motion(previous, current) -> integer` receives a changed
 signed proximity value. It returns a speed from 0 through 4 or -1 to leave
 speed alone. The default returns Normal speed. `destruct(installed) -> boolean`
@@ -326,7 +326,7 @@ records the native definitions and expected behavior.
 
 ### Gateway catalogue contract
 
-The stateless target `org.hackerelite.base:gateway.catalogue` uses
+The stateless target `hacker-elite:gateway.catalogue` uses
 `gateway-catalogue-v1` and `ContentSet::activate` for defaults
 and explicit replacements. It declares exactly these exports:
 
@@ -452,7 +452,7 @@ the page identifies it and offers Cancel without another Proceed. The balance
 check uses the selected Player balance when linked accounts are captured.
 The signed charge posts against the current account. Negative quotes credit it.
 
-`org.hackerelite.base:gateway.exchange` uses `gateway-exchange-v1` and
+`hacker-elite:gateway.exchange` uses `gateway-exchange-v1` and
 `behaviors-v1` with no private VM state. `order(price, balance, date, pending)`
 returns a future integer deadline, 0 for insufficient credits, -1 for an
 existing order, or -2 for a declined order. `random_minute()` provides at most

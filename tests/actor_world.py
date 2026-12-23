@@ -104,12 +104,12 @@ if __name__ == "__main__":
         for name, script in scripts.items():
             pack = root / name
             manifest = gameplay_pack(pack)
-            manifest.update(id="org.example.actor-policy", dependencies={"org.hackerelite.base": model["version"]})
+            manifest.update(id="org.example.actor-policy", dependencies={"hacker-elite": model["version"]})
             manifest["requires"].append("actor-world-v1")
             decl = copy.deepcopy(model["behaviors"]["world.actors"])
             decl["script"] = "scripts/flow.lua"
             manifest["behaviors"] = {"actors": decl}
-            manifest["replacements"] = {"org.hackerelite.base:world.actors": "actors"}
+            manifest["replacements"] = {"hacker-elite:world.actors": "actors"}
             write_json(pack / "manifest.json", manifest)
             (pack / "scripts/flow.lua").write_text(script)
             chosen = [{}, {"partial": True}, {"known": True}, {"no_company": True}]

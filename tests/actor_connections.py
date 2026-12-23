@@ -35,13 +35,13 @@ def fixtures(root, base):
     }
     for name, body in bodies.items():
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': manifest['requires'].append('actor-connections-v1')
         declaration = copy.deepcopy(model['behaviors']['world.actor-connections']); declaration['script'] = 'scripts/flow.lua'
         declaration['exports'].pop('preserve_history', None)
         if name == 'signature': declaration['exports']['prepare']['arguments'] = []
         if name == 'schema': declaration['state_schema'] = 1
-        manifest['behaviors'] = {'rule': declaration}; manifest['replacements'] = {'org.hackerelite.base:world.actor-connections': 'rule'}
+        manifest['behaviors'] = {'rule': declaration}; manifest['replacements'] = {'hacker-elite:world.actor-connections': 'rule'}
         write_json(folder / 'manifest.json', manifest)
         # Only fill/fresh/late replace preparation; the other variants preserve old history.
         prepare = body if name in ('fill', 'fresh', 'late') else 'return nil'
@@ -54,22 +54,22 @@ if kind=="agent" then host.agent(id,"Selected alias",4) end
 host.person_status(id,0);return id'''
     for name in ['factory', 'factory-agent', 'factory-failure', 'administration-failure']:
         folder=root/name; manifest=gameplay_pack(folder)
-        manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['dependencies']={'hacker-elite':model['version']}
         manifest['requires'].append('person-factory-v1')
         declaration=copy.deepcopy(model['behaviors']['world.person-factory']);declaration['script']='scripts/flow.lua'
-        manifest['behaviors']={'factory':declaration};manifest['replacements']={'org.hackerelite.base:world.person-factory':'factory'}
+        manifest['behaviors']={'factory':declaration};manifest['replacements']={'hacker-elite:world.person-factory':'factory'}
         (folder/'scripts/flow.lua').write_text('return {create=function(kind) '+factory+' end}')
         if name!='factory':
             manifest['requires'].append('actor-connections-v1')
             declaration=copy.deepcopy(model['behaviors']['world.actor-connections']);declaration['script']='scripts/connection.lua'
             declaration['exports'].pop('preserve_history', None)
-            manifest['behaviors']['connection']=declaration;manifest['replacements']['org.hackerelite.base:world.actor-connections']='connection'
+            manifest['behaviors']['connection']=declaration;manifest['replacements']['hacker-elite:world.actor-connections']='connection'
             body='while true do end' if name in ('factory-failure','administration-failure') else 'assert(kind=="agent");host.connection(17,23);return nil'
             (folder/'scripts/connection.lua').write_text('return {create=function(kind) '+body+' end,prepare=function(kind) return nil end}')
         if name=='administration-failure':
             manifest['requires'].append('company-administrators-v2')
             declaration=copy.deepcopy(model['behaviors']['world.company-administrators']);declaration['script']='scripts/administration.lua'
-            manifest['behaviors']['administration']=declaration;manifest['replacements']['org.hackerelite.base:world.company-administrators']='administration'
+            manifest['behaviors']['administration']=declaration;manifest['replacements']['hacker-elite:world.company-administrators']='administration'
             (folder/'scripts/administration.lua').write_text('return {initialize=function() host.create_person();return nil end}')
         write_json(folder/'manifest.json',manifest)
 

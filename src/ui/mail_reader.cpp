@@ -16,7 +16,7 @@ constexpr DocumentPane::Layout layout{
 constexpr std::array<std::string_view, 3> slots{"sender", "date", "subject"};
 RemoteText mailHeader(const IcuData &data, const FontSet &fonts, const CatalogSelection &value,
                       SDL_Rect bounds, bool reference) {
-    const bool legacy = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+    const bool legacy = reference && value.provider == "hacker-elite" && value.message.locale == "en" &&
                         std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
     if (legacy)
         return prepareRemoteText(data, fonts, value, RemoteTextStyle::LocalText, bounds, true);
@@ -79,7 +79,7 @@ struct MailReader::State {
         dialog.reset();
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
-        const auto id = "org.hackerelite.base:desktop.mail." + std::string(key);
+        const auto id = "hacker-elite:desktop.mail." + std::string(key);
         return arguments.empty() ? content->catalogs().lookup(locale, id)
                                  : content->catalogs().format(locale, id, arguments);
     }
@@ -99,8 +99,8 @@ struct MailReader::State {
         pendingReply.reset();
         document.stop();
         error = why.what();
-        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+        if (messages->showError(content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     CatalogSelection prepare(const SessionState &model) {
@@ -113,7 +113,7 @@ struct MailReader::State {
                                     catalog("scroll.down").message.text});
         const auto fields = GameDate(snapshot.date).fields();
         const auto date = content->catalogs().format(
-            locale, "org.hackerelite.base:calendar.short",
+            locale, "hacker-elite:calendar.short",
             {{"hour", std::int64_t(fields.hour)}, {"minute", std::int64_t(fields.minute)},
              {"day", std::int64_t(fields.day)}, {"month", std::int64_t(fields.month)},
              {"year", std::int64_t(fields.year)}}).message.text;
@@ -163,8 +163,8 @@ struct MailReader::State {
             } else if (action == DocumentPane::Action::Reply) {
                 if (snapshot.sender.empty()) {
                     if (messages->showError(
-                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+                            content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                            content->catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
                         dialog = buttons->get("msgbox_title");
                     error = "This message has no stored sender identity";
                     return;

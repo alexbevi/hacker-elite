@@ -1,6 +1,6 @@
 # Base content pack
 
-`org.hackerelite.base` supplies the default Lua game rules/data and the English
+`hacker-elite` supplies the default Lua game rules/data and the English
 catalog. C++ owns UI/UX flow, presentation timing, decoding and storage.
 
 - `manifest.json` declares identity, dependencies, features and behavior exports.

@@ -44,7 +44,7 @@ def fixtures(root, base):
         feature = {'world.access-logs':'access-logs-v5', 'world.security':'world-security-v10', 'world.authentication':'world-authentication-v10'}[target]
         folder = root/name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base':model['version']}
+        manifest['dependencies'] = {'hacker-elite':model['version']}
         manifest['requires'].append('world-authentication-v9' if name=='feature' else feature)
         declaration = copy.deepcopy(model['behaviors'][target])
         if target=='world.access-logs':
@@ -54,7 +54,7 @@ def fixtures(root, base):
         if name=='signature':declaration['exports']['password']['arguments'] = ['integer']
         if name=='schema':declaration['state_schema'] = 1
         manifest['behaviors'] = {'rule':declaration}
-        manifest['replacements'] = {'org.hackerelite.base:'+target:'rule'}
+        manifest['replacements'] = {'hacker-elite:'+target:'rule'}
         write_json(folder/'manifest.json',manifest)
         (folder/'scripts/flow.lua').write_text(source)
 

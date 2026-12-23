@@ -14,8 +14,8 @@ local function launch(version, trace)
     if version <= 1 then
         local attempts = host.infection_attempts()
         local headline = attempts >= 0 and attempts < 2 and "company.first" or attempts == 2 and "company.second" or "later"
-        host.infection_news("org.hackerelite.base:plot.launch.headline." .. headline,
-            "org.hackerelite.base:plot.launch.details." .. launch_details[exposure + 1], headline ~= "later")
+        host.infection_news("hacker-elite:plot.launch.headline." .. headline,
+            "hacker-elite:plot.launch.details." .. launch_details[exposure + 1], headline ~= "later")
     end
 end
 
@@ -46,7 +46,7 @@ local function recover(date, address, version, remaining)
     if remaining ~= 0 or host.campaign_recovery_gate() ~= 1 or host.campaign_faction() ~= "arunmor" or
         host.special_completed(4) ~= 0 then return nil end
 
-    local deadline = "org.hackerelite.base:plot.revelation-deadline."
+    local deadline = "hacker-elite:plot.revelation-deadline."
     local notice = host.notice(0, "internal@Arunmor.net", deadline .. "arunmor",
         deadline .. "recovered", deadline .. "recovered-details")
     host.publish_notice(notice)

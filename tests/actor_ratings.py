@@ -22,21 +22,21 @@ def fixtures(root, base):
         'calls':'for i=1,1000 do host.known("credit") end', 'known-write':custom, 'late':custom, 'phase':custom,
     }.items():
         folder=root/name;manifest=gameplay_pack(folder)
-        manifest['dependencies']={'org.hackerelite.base':model['version']}
+        manifest['dependencies']={'hacker-elite':model['version']}
         if name!='feature':manifest['requires'].append('actor-ratings-v1')
         declaration=copy.deepcopy(model['behaviors']['world.actor-ratings']);declaration['script']='scripts/flow.lua'
         declaration['exports'].pop('preserve_history', None)
         declaration['exports']['create']['function']='create';declaration['exports']['prepare']['function']='prepare'
         if name=='signature':declaration['exports']['create']['arguments']=['string']
         if name=='schema':declaration['state_schema']=1
-        manifest['behaviors']={'ratings':declaration};manifest['replacements']={'org.hackerelite.base:world.actor-ratings':'ratings'}
+        manifest['behaviors']={'ratings':declaration};manifest['replacements']={'hacker-elite:world.actor-ratings':'ratings'}
         if name == 'custom':
             # The rating fixture has a captured world without resources for new mission targets.
             manifest['requires'].append('mission-generation-v15')
             generation = copy.deepcopy(model['behaviors']['missions.generate'])
             generation['script'] = 'scripts/generation.lua'
             manifest['behaviors']['generation'] = generation
-            manifest['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
+            manifest['replacements']['hacker-elite:missions.generate'] = 'generation'
             source = behavior_script(base, 'missions.generate').read_text()
             initialize = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
             assert source.count(initialize) == 1

@@ -33,9 +33,9 @@ def prepare(root,base):
     model=json.loads((base/'manifest.json').read_text());original=behavior_script(base, 'missions.all-theft-generation').read_text()
     def rule(folder,target,feature,source):
         manifest=gameplay_pack(folder);manifest['id']='org.example.'+folder.name
-        manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append(feature)
+        manifest['dependencies']={'hacker-elite':model['version']};manifest['requires'].append(feature)
         declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/flow.lua'
-        manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:'+target:'rule'}
+        manifest['behaviors']={'rule':declaration};manifest['replacements']={'hacker-elite:'+target:'rule'}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(source)
     marker='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert original.count(marker)==1
@@ -48,7 +48,7 @@ def prepare(root,base):
     activity['script'] = 'scripts/activity.lua'
     manifest['requires'].append('computer-activity-v1')
     manifest['behaviors']['activity'] = activity
-    manifest['replacements']['org.hackerelite.base:world.computer-activity'] = 'activity'
+    manifest['replacements']['hacker-elite:world.computer-activity'] = 'activity'
     write_json(parent / 'manifest.json', manifest)
     (parent / activity['script']).write_text('return {update=function() return nil end}\n')
     start=original.index('local function all_theft(')

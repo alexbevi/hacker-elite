@@ -5,7 +5,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:records.criminal-edit";
+constexpr std::string_view target = "hacker-elite:records.criminal-edit";
 void require(bool value) {
     if (!value)
         throw std::runtime_error("Invalid criminal edit contract or candidate");

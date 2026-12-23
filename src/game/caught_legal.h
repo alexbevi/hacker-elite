@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view caughtLegalTarget = "org.hackerelite.base:world.caught-legal";
+inline constexpr std::string_view caughtLegalTarget = "hacker-elite:world.caught-legal";
 // Prepares only legal requests. The complete caught caller must compose earlier
 // consequences before publishing this candidate; this query changes no status.
 // The schedule overload requires a world without an attached schedule so an

@@ -11,7 +11,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix="org.hackerelite.base:remote.contact.";
+constexpr std::string_view prefix="hacker-elite:remote.contact.";
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 constexpr SDL_Rect transcript{20,45,405,220};
 constexpr std::array<std::string_view,8> choiceKeys{"money-reason","target","security","more-money","half-upfront","all-upfront","agree","refuse"};

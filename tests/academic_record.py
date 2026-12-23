@@ -144,14 +144,14 @@ return {generate=fields,registered=function(n) return fields(n,99) end}'''
         manifest = gameplay_pack(folder)
         if name != 'feature': manifest['requires'].append('academic-record-v1')
         if name == 'no-gameplay': manifest['requires'].remove('behaviors-v1')
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors']['records.academic'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['generate']['arguments'] = ['string']
         if name == 'extra-export': declaration['exports']['extra'] = declaration['exports']['registered']
         manifest['behaviors'] = {'academic': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:records.academic': 'academic'}
+        manifest['replacements'] = {'hacker-elite:records.academic': 'academic'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 

@@ -10,13 +10,13 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix = "org.hackerelite.base:remote.internal.";
-constexpr std::string_view testPrefix = "org.hackerelite.base:remote.test.";
-constexpr std::string_view socialPrefix = "org.hackerelite.base:remote.social-security.";
-constexpr std::string_view academicPrefix = "org.hackerelite.base:remote.academic.";
-constexpr std::string_view companyPrefix = "org.hackerelite.base:remote.company.";
-constexpr std::string_view criminalPrefix = "org.hackerelite.base:remote.criminal.";
-constexpr std::string_view mainframePrefix = "org.hackerelite.base:remote.mainframe.";
+constexpr std::string_view prefix = "hacker-elite:remote.internal.";
+constexpr std::string_view testPrefix = "hacker-elite:remote.test.";
+constexpr std::string_view socialPrefix = "hacker-elite:remote.social-security.";
+constexpr std::string_view academicPrefix = "hacker-elite:remote.academic.";
+constexpr std::string_view companyPrefix = "hacker-elite:remote.company.";
+constexpr std::string_view criminalPrefix = "hacker-elite:remote.criminal.";
+constexpr std::string_view mainframePrefix = "hacker-elite:remote.mainframe.";
 constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
 constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin", "versions"};
 constexpr std::size_t versionMenuPosition = 5;
@@ -278,33 +278,33 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     }
     CatalogSelection siteLookup(std::string_view key) const {
         if (kind == RemoteComputerKind::StockMarket)
-            return shared->content->catalogs().lookup(shared->locale, "org.hackerelite.base:remote.stock-market." + std::string(key));
+            return shared->content->catalogs().lookup(shared->locale, "hacker-elite:remote.stock-market." + std::string(key));
         if (kind == RemoteComputerKind::LanMainServer) {
             const auto &catalogs = shared->content->catalogs();
             if (key == "title" || key == "menu.subtitle" || key == "menu.files.label" ||
                 key == "menu.logs.label" || key == "menu.logs.tooltip")
-                return catalogs.lookup(shared->locale, "org.hackerelite.base:remote.lan-main-server." + std::string(key));
+                return catalogs.lookup(shared->locale, "hacker-elite:remote.lan-main-server." + std::string(key));
             return catalogs.lookup(shared->locale, std::string(mainframePrefix) + std::string(key));
         }
         if (kind == RemoteComputerKind::Mainframe) {
             if (key == "title") return shared->content->catalogs().format(shared->locale,
-                "org.hackerelite.base:remote.company.title", {{"company", company}});
+                "hacker-elite:remote.company.title", {{"company", company}});
             return shared->content->catalogs().lookup(shared->locale, std::string(mainframePrefix) + std::string(key));
         }
         if (kind == RemoteComputerKind::FileServer) {
             if (key == "title") return shared->content->catalogs().format(shared->locale,
-                "org.hackerelite.base:remote.company.title", {{"company", company}});
+                "hacker-elite:remote.company.title", {{"company", company}});
             if (key == "userid.subtitle") return shared->content->catalogs().lookup(shared->locale,
-                "org.hackerelite.base:remote.files.subtitle");
+                "hacker-elite:remote.files.subtitle");
             throw std::logic_error("Dedicated file servers have only their UserID entry");
         }
         if (kind == RemoteComputerKind::Bank) {
             if (key == "title")
                 return shared->content->catalogs().format(
-                    shared->locale, "org.hackerelite.base:public-service.bank.title", {{"company", company}});
+                    shared->locale, "hacker-elite:public-service.bank.title", {{"company", company}});
             if (key == "userid.subtitle")
                 return shared->content->catalogs().lookup(
-                    shared->locale, "org.hackerelite.base:public-service.bank.userid.subtitle");
+                    shared->locale, "hacker-elite:public-service.bank.userid.subtitle");
             throw std::logic_error("Customer bank uses a separate management menu");
         }
         if (kind==RemoteComputerKind::Criminal) {
@@ -458,7 +458,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     void userId() {
         for (const auto key : {"userid.panel.heading", "userid.name.label", "userid.code.label", "userid.proceed"}) {
             const auto selected = lookup(key);
-            reference = reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en";
+            reference = reference && selected.provider == "hacker-elite" && selected.message.locale == "en";
         }
         label("useridscreen_maintitle", siteText("title", RemoteTextStyle::Title, {130, 90, 320, 25}));
         label("useridscreen_subtitle", siteText("userid.subtitle", RemoteTextStyle::Subtitle, {130, 110, 320, 20}));
@@ -549,7 +549,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             }
     }
     CatalogSelection securityText(std::string_view key) const {
-        return shared->content->catalogs().lookup(shared->locale, "org.hackerelite.base:remote.security." + std::string(key));
+        return shared->content->catalogs().lookup(shared->locale, "hacker-elite:remote.security." + std::string(key));
     }
     CatalogSelection deviceStatus(const SecuritySystemState &system) const {
         return securityText(system.bypassed ? "bypassed" : system.enabled ? "enabled" : "disabled");
@@ -580,7 +580,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
     }
     void securitySettings() {
-        constexpr std::string_view securityPrefix = "org.hackerelite.base:remote.security.";
+        constexpr std::string_view securityPrefix = "hacker-elite:remote.security.";
         const auto &catalogs = shared->content->catalogs();
         const auto read = [&](std::string_view key) {
             return catalogs.lookup(shared->locale, std::string(securityPrefix) + std::string(key));
@@ -617,7 +617,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                  std::string(securityPrefix) + "level", {{"level", std::int64_t(system.level)}}),
                  {x + nameWidth, y, levelWidth, rowHeight});
             const auto textIndex = text.size();
-            const bool supported = shared->content->providers().contains("org.hackerelite.base:security.device-toggle");
+            const bool supported = shared->content->providers().contains("hacker-elite:security.device-toggle");
             auto status = show("securityscreen_systemstatus" + row, deviceStatus(system),
                                {x + nameWidth + levelWidth, y, statusWidth, rowHeight},
                                supported ? RemoteTextStyle::Button : RemoteTextStyle::ClippedText);
@@ -822,9 +822,9 @@ std::shared_ptr<HighSecurityPresentation> RemoteComputerPage::presentation() con
 std::optional<std::string> RemoteComputerPage::takeError() {
     if (_state->error)
         _state->controls.showError(_state->shared->content->catalogs().lookup(_state->shared->locale,
-                                                                         "org.hackerelite.base:ui.action.failed.title"),
+                                                                         "hacker-elite:ui.action.failed.title"),
                               _state->shared->content->catalogs().lookup(_state->shared->locale,
-                                                                         "org.hackerelite.base:ui.action.failed.body"),
+                                                                         "hacker-elite:ui.action.failed.body"),
                               _state->now);
     return std::exchange(_state->error, {});
 }

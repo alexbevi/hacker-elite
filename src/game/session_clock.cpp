@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:session.clock";
+constexpr auto behavior = "hacker-elite:session.clock";
 }
 SessionClock::SessionClock(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {

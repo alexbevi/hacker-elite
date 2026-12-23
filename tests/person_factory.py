@@ -143,13 +143,13 @@ return id end}'''
     for name in ['feature', 'signature', 'schema']: variants[name] = custom
     for name, source in variants.items():
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         if name != 'feature': manifest['requires'].append('person-factory-v1')
         declaration = copy.deepcopy(model['behaviors']['world.person-factory']); declaration['script'] = 'scripts/flow.lua'
         if name == 'signature': declaration['exports']['create']['result'] = 'nil'
         if name == 'schema': declaration['state_schema'] = 1
         manifest['behaviors'] = {'factory': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.person-factory': 'factory'}
+        manifest['replacements'] = {'hacker-elite:world.person-factory': 'factory'}
         if name == 'custom':
             manifest['requires'].append('actor-ratings-v1')
             ratings = copy.deepcopy(model['behaviors']['world.actor-ratings'])
@@ -158,7 +158,7 @@ return id end}'''
             ratings['exports']['create']['function'] = 'create'
             ratings['exports']['prepare']['function'] = 'prepare'
             manifest['behaviors']['ratings'] = ratings
-            manifest['replacements']['org.hackerelite.base:world.actor-ratings'] = 'ratings'
+            manifest['replacements']['hacker-elite:world.actor-ratings'] = 'ratings'
             (folder / 'scripts/ratings.lua').write_text('''return {
               create=function(kind,rank)
                 host.set("uplink",kind=="agent" and rank or 0)
@@ -177,17 +177,17 @@ host.financial_account('10.20.30.41',id,id+100,'selected-secret',3,42,0)
 host.financial_person(id,99,0);host.random(7,7);return nil''',
     }.items():
         folder = root / name; manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}; manifest['requires'].append('financial-record-v1')
+        manifest['dependencies'] = {'hacker-elite': model['version']}; manifest['requires'].append('financial-record-v1')
         declaration = copy.deepcopy(model['behaviors']['records.financial']); declaration['script'] = 'scripts/flow.lua'
-        manifest['behaviors'] = {'record': declaration}; manifest['replacements'] = {'org.hackerelite.base:records.financial': 'record'}
+        manifest['behaviors'] = {'record': declaration}; manifest['replacements'] = {'hacker-elite:records.financial': 'record'}
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text('return {generate=function(n,id,i) ' + body + ' end}')
 
     folder = root / 'bank-error'; manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('public-bank-v1')
     declaration = copy.deepcopy(model['behaviors']['world.public-bank']); declaration['script'] = 'scripts/bank.lua'
-    manifest['behaviors'] = {'bank': declaration}; manifest['replacements'] = {'org.hackerelite.base:world.public-bank': 'bank'}
+    manifest['behaviors'] = {'bank': declaration}; manifest['replacements'] = {'hacker-elite:world.public-bank': 'bank'}
     write_json(folder / 'manifest.json', manifest)
     (folder / declaration['script']).write_text('return {public_bank=function() error("factory-private-marker") end}')
 
@@ -195,11 +195,11 @@ host.financial_person(id,99,0);host.random(7,7);return nil''',
                          'rating-budget':'while true do end',
                          'rating-calls':'for i=1,1000 do host.known("credit") end'}.items():
         folder=root/name;manifest=gameplay_pack(folder)
-        manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append('actor-ratings-v1')
+        manifest['dependencies']={'hacker-elite':model['version']};manifest['requires'].append('actor-ratings-v1')
         ratings=copy.deepcopy(model['behaviors']['world.actor-ratings']);ratings['script']='scripts/flow.lua'
         ratings['exports'].pop('preserve_history', None)
         ratings['exports']['create']['function']='create';ratings['exports']['prepare']['function']='prepare'
-        manifest['behaviors']={'ratings':ratings};manifest['replacements']={'org.hackerelite.base:world.actor-ratings':'ratings'}
+        manifest['behaviors']={'ratings':ratings};manifest['replacements']={'hacker-elite:world.actor-ratings':'ratings'}
         write_json(folder/'manifest.json',manifest)
         (folder/'scripts/flow.lua').write_text('return {create=function(k,r) '+command+' end,prepare=function(k)return nil end}')
 

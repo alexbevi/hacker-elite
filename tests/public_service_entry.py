@@ -36,17 +36,17 @@ def prepare(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     folder = root / 'plot-personal'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'] += ['plot-scene-v25', 'plot-scene-v41', 'plot-reply-v2', 'campaign-agent-home-effects-v1',
                              'plot-scene-try-agent-file-v1']
     scene = copy.deepcopy(model['behaviors']['world.plot-scene'])
     scene['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'scene': scene}
-    manifest['replacements'] = {'org.hackerelite.base:world.plot-scene': 'scene'}
+    manifest['replacements'] = {'hacker-elite:world.plot-scene': 'scene'}
     reply = copy.deepcopy(model['behaviors']['world.plot-reply'])
     reply['script'] = 'scripts/reply.lua'
     manifest['behaviors']['reply'] = reply
-    manifest['replacements']['org.hackerelite.base:world.plot-reply'] = 'reply'
+    manifest['replacements']['hacker-elite:world.plot-reply'] = 'reply'
     write_json(folder / 'manifest.json', manifest)
     catalog = folder / 'locales/en.json'
     messages = json.loads(catalog.read_text())
@@ -183,19 +183,19 @@ def prepare(root, base):
                       ('password-logs-failure', 'remote.logs.header.action'),
                       ('password-panel', 'remote.password.panel.heading')]:
         catalog, _ = translation_fixture(root / name, identity='org.example.password-text',
-            namespace='org.hackerelite.base', locale='en', messages={key: message('Selected panel é' if name == 'password-panel' else 'invalid\ncaption')}, replaces=[key])
-        catalog['dependencies']['org.hackerelite.base'] = model['version']
+            namespace='hacker-elite', locale='en', messages={key: message('Selected panel é' if name == 'password-panel' else 'invalid\ncaption')}, replaces=[key])
+        catalog['dependencies']['hacker-elite'] = model['version']
         write_json(root / name / 'manifest.json', catalog)
     original = behavior_script(base, 'world.authentication').read_text()
     for name in ['password-custom', 'password-denied', 'password-error']:
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append('world-authentication-v10')
         declaration = copy.deepcopy(model['behaviors']['world.authentication'])
         declaration['script'] = 'scripts/flow.lua'
         manifest['behaviors'] = {'rule': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule'}
+        manifest['replacements'] = {'hacker-elite:world.authentication': 'rule'}
         write_json(folder / 'manifest.json', manifest)
         source = original
         if name == 'password-custom':
@@ -208,29 +208,29 @@ def prepare(root, base):
         (folder / 'scripts/flow.lua').write_text(source)
     for name, text in [('catalog', 'Centre e\u0301 public'), ('bad-body', '\U0010ffff')]:
         catalog, _ = translation_fixture(root / name, identity='org.example.service-text',
-            namespace='org.hackerelite.base', locale='en', messages={'public-service.internic.welcome.body': message(text)},
+            namespace='hacker-elite', locale='en', messages={'public-service.internic.welcome.body': message(text)},
             replaces=['public-service.internic.welcome.body'])
-        catalog['dependencies']['org.hackerelite.base'] = model['version']
+        catalog['dependencies']['hacker-elite'] = model['version']
         write_json(root / name / 'manifest.json', catalog)
     folder = root / 'named-bank'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('initialized-computers-v3')
     manifest['requires'].append('computer-revelation-v1')
     declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
+    manifest['replacements'] = {'hacker-elite:world.initialized-computers': 'rule'}
     write_json(folder / 'manifest.json', manifest)
     (folder / 'scripts/flow.lua').write_text(behavior_script(base, 'world.initialized-computers').read_text().replace('"Uplink"', '"Lua Uplink"'))
     folder = root / 'private-bank'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('world-authentication-v10')
     declaration = copy.deepcopy(model['behaviors']['world.authentication'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule'}
+    manifest['replacements'] = {'hacker-elite:world.authentication': 'rule'}
     write_json(folder / 'manifest.json', manifest)
     source = behavior_script(base, 'world.authentication').read_text()
     marker = 'if not running then return "offline" end'
@@ -239,12 +239,12 @@ def prepare(root, base):
         'if host.computer_role()=="player-bank" then return "private" end\n        ' + marker))
     folder = root / 'changed-initializer'
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('initialized-computers-v3')
     declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}
-    manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
+    manifest['replacements'] = {'hacker-elite:world.initialized-computers': 'rule'}
     write_json(folder / 'manifest.json', manifest)
     (folder / 'scripts/flow.lua').write_text('error("Known-empty preparation must skip this provider")')
 
@@ -302,7 +302,7 @@ def copy_captures(root):
 def lan_tool_entry(command, root, base, tool):
     model = json.loads((base / 'manifest.json').read_text())
     behavior = 'tasks.lan-' + tool
-    target = 'org.hackerelite.base:' + behavior
+    target = 'hacker-elite:' + behavior
     if tool == 'scan':
         required, args = 'function() return 60 end', 'required, completed, units, version'
         variants = {'custom': 'if host.node_value(4, "visibility") < 2 then host.reveal(4, 2) end',
@@ -320,7 +320,7 @@ def lan_tool_entry(command, root, base, tool):
         manifest = gameplay_pack(folder)
         declaration = copy.deepcopy(model['behaviors'][behavior])
         declaration['script'] = 'scripts/flow.lua'
-        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'].append(f'lan-{tool}-v1')
         manifest['behaviors'] = {'rule': declaration}
         manifest['replacements'] = {target: 'rule'}
@@ -360,11 +360,11 @@ def fixed_notice_entry(command, root, base):
     folder = root / 'fixed-notices-custom'
     model = json.loads((base / 'manifest.json').read_text())
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     recovery = copy.deepcopy(model['behaviors']['world.fixed-notices'])
     recovery['script'] = 'scripts/recovery.lua'
     manifest['behaviors'] = {'notices': recovery}
-    manifest['replacements'] = {'org.hackerelite.base:world.fixed-notices': 'notices'}
+    manifest['replacements'] = {'hacker-elite:world.fixed-notices': 'notices'}
     write_json(folder / 'manifest.json', manifest)
     (folder / 'scripts/recovery.lua').write_text('''
 return { recover_notice = function(role)
@@ -391,12 +391,12 @@ def topical_service_entry(command, root, base, site, operation, secret):
     folder = root / (site + '-restricted')
     model = json.loads((base / 'manifest.json').read_text())
     manifest = gameplay_pack(folder)
-    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['dependencies'] = {'hacker-elite': model['version']}
     manifest['requires'].append('world-authentication-v10')
     authentication = copy.deepcopy(model['behaviors']['world.authentication'])
     authentication['script'] = 'scripts/access.lua'
     manifest['behaviors'] = {'access': authentication}
-    manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'access'}
+    manifest['replacements'] = {'hacker-elite:world.authentication': 'access'}
     write_json(folder / 'manifest.json', manifest)
     source = behavior_script(base, 'world.authentication').read_text()
     marker = '        local threshold\n'
@@ -419,7 +419,7 @@ def topical_service_entry(command, root, base, site, operation, secret):
     if site == 'protovision':
         failure = '''
 return {finish=function(completed)
-    host.complete("org.hackerelite.base:news.protovision.headline", "org.hackerelite.base:news.protovision.details")
+    host.complete("hacker-elite:news.protovision.headline", "hacker-elite:news.protovision.details")
     error("synthetic failure after staging the article")
 end}
 '''
@@ -427,11 +427,11 @@ end}
         for mode, script in (('protovision-failed', failure), ('protovision-declined', decline)):
             folder = root / mode
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             finish = copy.deepcopy(model['behaviors']['world.protovision-completion'])
             finish['script'] = 'scripts/finish.lua'
             manifest['behaviors'] = {'finish': finish}
-            manifest['replacements'] = {'org.hackerelite.base:world.protovision-completion': 'finish'}
+            manifest['replacements'] = {'hacker-elite:world.protovision-completion': 'finish'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/finish.lua').write_text(script)
             run(mode)
@@ -503,11 +503,11 @@ if __name__ == '__main__':
             folder = root / 'bank-opening-custom'
             manifest = gameplay_pack(folder)
             model = json.loads((base / 'manifest.json').read_text())
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             declaration = copy.deepcopy(model['behaviors']['world.bank-account-opening'])
             declaration['script'] = 'scripts/opening.lua'
             manifest['behaviors'] = {'opening': declaration}
-            manifest['replacements'] = {'org.hackerelite.base:world.bank-account-opening': 'opening'}
+            manifest['replacements'] = {'hacker-elite:world.bank-account-opening': 'opening'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/opening.lua').write_text(
                 'return {register=function(_, password, confirmation)\n'
@@ -528,15 +528,15 @@ if __name__ == '__main__':
             folder = root / 'stock-restricted'
             manifest = gameplay_pack(folder)
             model = json.loads((base / 'manifest.json').read_text())
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             manifest['requires'].append('world-authentication-v10')
             declaration = copy.deepcopy(model['behaviors']['world.authentication'])
             declaration['script'] = 'scripts/flow.lua'
             recovery = copy.deepcopy(model['behaviors']['world.stock-market'])
             recovery['script'] = 'scripts/recovery.lua'
             manifest['behaviors'] = {'rule': declaration, 'market': recovery}
-            manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule',
-                                        'org.hackerelite.base:world.stock-market': 'market'}
+            manifest['replacements'] = {'hacker-elite:world.authentication': 'rule',
+                                        'hacker-elite:world.stock-market': 'market'}
             write_json(folder / 'manifest.json', manifest)
             source = behavior_script(base, 'world.authentication').read_text()
             marker = '        local threshold\n'
@@ -548,11 +548,11 @@ if __name__ == '__main__':
                 'return {recover_market = function() return "10.20.30.51" end}\n')
             folder = root / 'stock-registration-custom'
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             registration = copy.deepcopy(model['behaviors']['world.stock-market-registration'])
             registration['script'] = 'scripts/registration.lua'
             manifest['behaviors'] = {'registration': registration}
-            manifest['replacements'] = {'org.hackerelite.base:world.stock-market-registration': 'registration'}
+            manifest['replacements'] = {'hacker-elite:world.stock-market-registration': 'registration'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/registration.lua').write_text('''
 return { register = function(name, password, confirmation)
@@ -563,11 +563,11 @@ end }
 ''')
             folder = root / 'stock-trading-custom'
             manifest = gameplay_pack(folder)
-            manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+            manifest['dependencies'] = {'hacker-elite': model['version']}
             trade = copy.deepcopy(model['behaviors']['world.stock-market-trade'])
             trade['script'] = 'scripts/trade.lua'
             manifest['behaviors'] = {'trade': trade}
-            manifest['replacements'] = {'org.hackerelite.base:world.stock-market-trade': 'trade'}
+            manifest['replacements'] = {'hacker-elite:world.stock-market-trade': 'trade'}
             write_json(folder / 'manifest.json', manifest)
             (folder / 'scripts/trade.lua').write_text('''
 return { trade = function(buy, shares, paid, quote)

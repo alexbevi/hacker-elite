@@ -79,7 +79,7 @@ struct Fixture {
                 state.codes.clear();
                 Test::addFinancialWorld(state);
                 state.account.logs.append({state.date, "unknown", "Agent", 1, 0,
-                    {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
+                    {"hacker-elite:software.market", "hacker-elite:software.market.charge.description", {}}});
                 state.financial.reset();
                 state = prepareFinancialWorld(*shared->content, state, source, true, token);
                 if (name == "named") {
