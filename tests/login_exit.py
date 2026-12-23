@@ -44,11 +44,15 @@ class ExitWindow(unittest.TestCase):
         )
 
     def test_exit_stops_before_next_queued_release(self):
+        preferences = self.root / "preferences"
+        returning_agent_command(["--preferences", str(preferences)])
+        before = {path.name: path.read_bytes() for path in preferences.iterdir()}
         for locale in ["en", "fr"]:
             result = self.invoke(locale=locale)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
-        for name in ["active", "retired", "preferences"]:
+        self.assertEqual({path.name: path.read_bytes() for path in preferences.iterdir()}, before)
+        for name in ["active", "retired"]:
             self.assertEqual(list((self.root / name).iterdir()), [])
 
     def test_translated_exit_labels_do_not_replace_close(self):

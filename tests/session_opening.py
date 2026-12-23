@@ -135,29 +135,21 @@ class SessionOpening(unittest.TestCase):
         self.assertEqual(restored["generation"], saved["state"]["generation"])
 
     def test_restore_requires_the_saved_mission_definition(self):
-        from gameplay_pack_fixture import gameplay_pack
         from catalog_fixture import write_json
+        from mission_board import mission_pack
 
         path = self.root / "survey-pack"
-        manifest = gameplay_pack(path)
-        manifest["id"] = "org.example.survey"
-        manifest["requires"].append("mission-contributions-v1")
-        manifest["missions"] = {"relay": "sample.flow"}
-        write_json(path / "manifest.json", manifest)
-
-        self.invoke()
+        mission_pack(path, "survey")
+        manifest = json.loads((path / "manifest.json").read_text())
+        self.invoke(packs=[BASE, path])
         saved = self.profiles / "Agent.state0"
         body = json.loads(saved.read_bytes()[8:-4])
-        body["version"] = 141
         body["state"]["generation"] += 1
-        mission = body["state"]["missions"][0]
-        mission["definition"] = "org.example.survey:relay"
-        mission["description"] = {
-            "behavior": "org.example.survey:sample.flow",
-            "key": "org.example.survey:sample.text",
-            "arguments": {},
-            "references": {},
-        }
+        offers = body["state"]["mission_board"]["offers"]
+        offer = next(offer for offer in offers if offer["mission"].get("definition") == "org.example.survey:relay")
+        mission = offer["mission"]
+        offers.remove(offer)
+        body["state"]["missions"].append(mission)
         (self.profiles / "Agent.state1").write_bytes(records.record(body))
         self.invoke(readonly=True, error="org.example.survey:relay")
 
@@ -170,7 +162,7 @@ class SessionOpening(unittest.TestCase):
         restored = self.invoke(packs=[BASE, path], readonly=True)
         self.assertEqual(restored["opening"]["origin"], "restored")
         self.assertEqual(restored["generation"], body["state"]["generation"])
-        self.assertEqual(restored["missions"][0]["id"], mission["id"])
+        self.assertIn(mission["id"], [item["id"] for item in restored["missions"]])
 
     def test_selected_player_runtime_survives_restart_and_does_not_rewrite_slots(self):
         from gameplay_pack_fixture import gameplay_pack

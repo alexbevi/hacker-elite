@@ -68,7 +68,7 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
         auto invalid=state;
         switch(fault) {
             case 0:invalid.hosts[1].address=invalid.hosts[0].address;break;
-            case 1:invalid.links.push_back("absent");break;
+            case 1:invalid.links.push_back(invalid.links.front());break;
             case 2:invalid.codes[0].address="absent";break;
             case 3:invalid.gateway.memory=25;break;
             case 4:invalid.draft.attachment=invalid.gateway.files.at(0)->data;invalid.draft.attachment->version=std::numeric_limits<float>::quiet_NaN();break;
