@@ -9,7 +9,7 @@ label_test_domain(debug
     script-debug-contract
     debug-cli-contract)
 
-set_property(TEST lua-gameplay test-machine-contract company-menu-contract database-menu-contract criminal-menu-contract lan-force-contract lan-subnet-contract campaign-startup-contract incoming-mail-contract mission-packs-journey-contract APPEND PROPERTY LABELS case-selectable)
+set_property(TEST lua-gameplay test-machine-contract company-menu-contract database-menu-contract criminal-menu-contract stock-market-menu-contract lan-force-contract lan-subnet-contract campaign-startup-contract incoming-mail-contract mission-packs-journey-contract APPEND PROPERTY LABELS case-selectable)
 
 label_test_domain(missions
     mission-packs-journey-contract
@@ -373,6 +373,7 @@ label_test_domain(ui
     cypher-grid-contract
     public-service-entry-contract
     stock-market-browsing-contract
+    stock-market-menu-contract
     lan-router-entry-contract
     lan-scan-task-contract
     lan-probe-task-contract

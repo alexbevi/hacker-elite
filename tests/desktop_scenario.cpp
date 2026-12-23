@@ -10,6 +10,7 @@
 #include "resources/detail.h"
 #include "scripts/program.h"
 #include "criminal_entry_fixture.h"
+#include "stock_market_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
@@ -361,6 +362,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (access) active->commitAuthentication(*access);
             return access.has_value();
         };
+        Snapshots<RemoteComputerLogs> logBooks;
         Snapshots<FileBank> banks;
         Snapshots<FileData> metadata;
         const auto server = [&]() -> const FileBank & {
@@ -382,6 +384,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
             [&](std::string_view name) { return shared->resources->read(name); }};
         host.insert(host.end(), {
+            {"stock_market", {String}, Nil, [&](Args a) -> ScriptValue {
+                Test::addCompanyWorld(world());
+                world().initializedWorld.emplace();
+                Test::addStockMarket(world(), text(a[0]));
+                return {};
+            }},
             {"criminal_database", {String, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
                 Test::addCriminalDatabase(world(), text(a[0]), number(a[1]), number(a[2]));
                 return {};
@@ -472,6 +480,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto *file = world().gateway.files.atMemory(number(a[0]));
                 require(file, "Missing local file");
                 return metadata.capture(file->data);
+            }},
+            {"log_snapshot", {String}, Integer, [&](Args a) {
+                if (text(a[0]) == "view") return logBooks.capture(active->remoteComputerLogs().value());
+                const auto *computer = world().findComputer(text(a[0]));
+                require(computer && computer->logs, "Missing computer log bank");
+                return logBooks.capture({computer->address, computer->name, *computer->logs});
             }},
             {"log_count", {}, Integer, [&](Args) { return std::int64_t(logs().entries().size()); }},
             {"last_log", {}, String, [&](Args) {

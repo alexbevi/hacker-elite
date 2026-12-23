@@ -225,8 +225,9 @@ Desktop supplies the canvas, the session and a key repeat flag.
 Desktop requests the site's main menu during login. The selected view
 must compose with the operations collection before Desktop commits
 the pending grant. The [Internal Services challenge](authentication.md#internal-services-presentation)
-prepares `internal.admin` with a new grant. [Company administration](authentication.md#ordinary-target-interface)
-opens `company.admin` with the existing grant. Each menu reloads independently.
+prepares `internal.admin` with a new grant. [Company](authentication.md#ordinary-target-interface)
+and [Stock Market](authentication.md#stock-market-administration) administration
+use the existing grant. Each menu reloads independently.
 
 For a selected operation, `open(operation)` returns a qualified view target.
 An empty string leaves the operation to the existing menu handler. An invalid
@@ -235,7 +236,7 @@ target, the entry can request one data source for the authorized operation.
 
 | Operation | Screen | Data request |
 | --- | --- | --- |
-| `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `academic.menu`, `social-security.menu`, `criminal.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
+| `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `stock-market.menu`, `stock-market.admin`, `academic.menu`, `social-security.menu`, `criminal.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
 | `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |

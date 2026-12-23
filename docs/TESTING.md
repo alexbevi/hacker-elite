@@ -369,7 +369,7 @@ On a company, InterNIC or stock market welcome, edit
 [`public_welcome.lua`](../packs/hacker-elite/src/ui/screens/public_welcome.lua)
 and press F5 during the reveal. Text should continue from the original start
 time. Try Return before the last character appears.
-On a bank, InterNIC or stock market menu, edit
+On the public menu for a bank, InterNIC or the Stock Market, edit
 [`public_menu.lua`](../packs/hacker-elite/src/ui/screens/public_menu.lua).
 Press F5 while the rows move. Check that the slide continues and that
 returning from a child page shows the edited menu. On an administrator
@@ -431,7 +431,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract criminal-menu-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-browsing-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract criminal-menu-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-menu-contract stock-market-browsing-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

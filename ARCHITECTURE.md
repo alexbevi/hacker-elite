@@ -37,10 +37,10 @@ registry. Both applications use the same bounded VM,
 [record operations](src/engine/record_bindings.cpp). Hacker Elite still
 starts in Frontend and owns its existing session format. Desktop consults
 the [game entry](docs/content/runtime.md#game-entry) for Internal Services,
-the [Test Machine menu](docs/content/authentication.md#test-machine-presentation),
-[company menus](docs/content/authentication.md#ordinary-target-interface),
-[Academic, Social Security and Criminal Database menus](docs/content/authentication.md#remote-computer-menus)
-and the shared [Security screen](docs/content/security.md#remote-security-view).
+the shared [Security screen](docs/content/security.md#remote-security-view)
+and [signed-in menus](docs/content/authentication.md#remote-computer-menus)
+including the Stock Market. Mainframe and LAN main server menus still use
+[RemoteComputerPage](src/app/remote_computer.cpp).
 
 ## Runtime ownership
 

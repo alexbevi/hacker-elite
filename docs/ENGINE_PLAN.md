@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the signed-in [Stock Market menus](content/authentication.md#stock-market-administration)
-to the [game entry](content/runtime.md#game-entry).** Keep Quotes, Logs and
-Back under the current grant. Recheck administrator access on Logs entry
-and return. Remove the last administrator submenu from RemoteComputerPage.
-Check failed publication, stale access, independent F5 replacement and
-the standalone engine. Move the [market menu assertions](../tests/public_service_entry.cpp)
-to the [Lua desktop runner](TESTING.md#gameplay-tests-in-lua).
+**Move the [mainframe menu](content/authentication.md#captured-mainframe-access)
+to the [game entry](content/runtime.md#game-entry).** Use the pending high-security
+grant on final Proceed. Check permission denial, failed publication, credential
+reset, F5 replacement and return from Files, Logs and Console. Move the
+[mainframe menu assertions](../tests/mainframe_access.cpp) to the
+[Lua desktop runner](TESTING.md#gameplay-tests-in-lua). Preserve the
+[retained LAN menu](content/authentication.md#captured-lan-main-server)
+and check the standalone engine.
 
 ## Delivery order
 

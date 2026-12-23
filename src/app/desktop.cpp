@@ -886,20 +886,15 @@ void Desktop::requireRemoteComputer(FailureRoute &failure) {
          destination() != Destination::Criminal && destination() != Destination::BankPublic && destination() != Destination::StockMarket))
         throw std::runtime_error("Remote page requires its current connection");
 }
-void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
-    auto *menu = computer();
+void Desktop::handleAction(OpenUserId, FailureRoute &failure) {
     requireRemoteComputer(failure);
-    if (action == RemotePageRequest::UserId && menu->isWelcome()) {
-        if (destination() == Destination::Criminal) {
-            auto change = _session->prepareHighSecurityReview(menu->presentation());
-            installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
-        } else {
-            installComputer(_now);
-        }
-    } else if (action == RemotePageRequest::MainMenu && menu->isAdministration()) {
-        installComputerMenu();
-    } else {
+    if (!computer()->isWelcome())
         throw std::runtime_error("Invalid remote page request");
+    if (destination() == Destination::Criminal) {
+        auto change = _session->prepareHighSecurityReview(computer()->presentation());
+        installHighSecurity(_now, HighSecurityPage::Kind::Parent, PendingHighSecurityChange{change});
+    } else {
+        installComputer(_now);
     }
 }
 void Desktop::handleAction(const AgentRegistration &credentials, FailureRoute &failure) {
@@ -921,8 +916,7 @@ void Desktop::handleAction(RemoteOperation operation, FailureRoute &failure) {
     if (page->isUserId())
         throw std::runtime_error("Invalid remote page request");
     const auto choice = page->retainedChoice(operation);
-    prepareRemoteOperation(operation, page->isAdministration() ? RemoteMenu::Administration : RemoteMenu::Main,
-                           choice ? &*choice : nullptr);
+    prepareRemoteOperation(operation, RemoteMenu::Main, choice ? &*choice : nullptr);
 }
 void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     auto *menu = computer();
@@ -2085,13 +2079,11 @@ void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     const auto *grant = login.grant();
     const auto *principal = grant ? &grant->principal() : _session->remotePrincipal();
     if (!principal) throw std::logic_error("Remote menu requires its current authenticated computer");
-    const bool admin = menu == RemoteMenu::Administration;
-    const auto operations = admin ? remoteAdministrationOperations(*kind) : remoteComputerOperations(*kind);
+    if (menu != RemoteMenu::Main) throw std::logic_error("Missing administrator menu route");
     RemoteMenuAccess access{*principal, {}};
-    for (const auto operation : operations)
+    for (const auto operation : remoteComputerOperations(*kind))
         access.permitted.push_back(grant ? _session->permitsRemote(*grant, operation) : _session->permitsRemote(operation));
-    const auto entry = admin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
-    installComputer(_now, entry, std::move(access), login);
+    installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(access), login);
 }
 void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry,
                               std::optional<RemoteMenuAccess> access, ComputerTransition transition) {
@@ -2100,22 +2092,16 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     auto *connection = connect ? &connect->connection : nullptr;
     const auto *login = std::get_if<MenuLogin>(&transition);
 
-    const auto *links = linksPage();
     auto *menu = computer();
     auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool fromWelcome = menu && menu->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
     const bool fromPublicLogin = service && !service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
         (service->kind() == PublicServiceKind::Bank || service->kind() == PublicServiceKind::StockMarket);
-    const bool fromMenu = menu && !menu->isUserId() && !menu->isWelcome() && access;
-    const bool fromChildWithAccess = access &&
-        (_remotePage.get<RemoteView>() || _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
-         _remotePage.get<AccountRegistrationPage>() || (links && links->source() == Links::Source::Company));
-    const bool fromRemoteChild = fromChildWithAccess ||
-        _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() || _remotePage.get<ConsolePage>() ||
-        _remotePage.get<PersonRecordPage>() || _remotePage.get<CriminalRecordPage>();
+    const bool fromRemoteChild = _remotePage.get<FileServerPage>() || _remotePage.get<LogScreenPage>() ||
+                                 _remotePage.get<ConsolePage>();
     const bool fromLogin = menu && menu->isUserId() && login && login->grant() && access;
-    if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin && !fromMenu &&
+    if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin &&
                     !fromRemoteChild && !fromLogin))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=_remotePage.registrations();
@@ -3318,9 +3304,7 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
         record("desktop.remote-computer", *error);
     // Each request can replace the current page before the next request is read.
     if (_remotePage.take(&RemoteComputerPage::takeUserIdRequest))
-        request(RemotePageRequest::UserId, now);
-    if (_remotePage.take(&RemoteComputerPage::takeMainMenuRequest))
-        request(RemotePageRequest::MainMenu, now);
+        request(OpenUserId{}, now);
     if (auto credentials = _remotePage.take(&RemoteComputerPage::takeCredentials))
         request(std::move(*credentials), now);
     if (auto operation = _remotePage.take(&RemoteComputerPage::takeRequest))

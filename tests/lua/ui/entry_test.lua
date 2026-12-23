@@ -42,6 +42,8 @@ local function menu()
     check_menu("social-security.menu", "logs")
     check_menu("company.menu", "records")
     check_menu("company.admin", "console")
+    check_menu("stock-market.menu", "quotes")
+    check_menu("stock-market.admin", "exit")
     return nil
 end
 

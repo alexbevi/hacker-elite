@@ -164,7 +164,7 @@ private:
     using LocalNavigation = std::variant<HudAction, LayoutAction, NotificationRequest, MailReplyRequest>;
     struct PasswordSubmission { std::string attempt; };
     struct VoiceAccess {};
-    enum class RemotePageRequest { UserId, MainMenu };
+    struct OpenUserId {};
     enum class RemoteMenuReturn {
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
         View
@@ -173,7 +173,7 @@ private:
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
                                            CompanyContactPage::Request, PublicServiceNavigation,
                                            LocalNavigation, PasswordSubmission, VoiceAccess, HighSecurityPage::Request,
-                                           AccountRegistrationPage::Request, RemotePageRequest, AgentRegistration,
+                                           AccountRegistrationPage::Request, OpenUserId, AgentRegistration,
                                            RemoteOperation, RemoteMenuReturn, BankAction, FinancialAccountReference>;
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
@@ -192,7 +192,7 @@ private:
     void handleAction(VoiceAccess action, FailureRoute &failure);
     void handleAction(HighSecurityPage::Request action, FailureRoute &failure);
     void handleAction(AccountRegistrationPage::Request action, FailureRoute &failure);
-    void handleAction(RemotePageRequest action, FailureRoute &failure);
+    void handleAction(OpenUserId, FailureRoute &failure);
     void handleAction(const AgentRegistration &credentials, FailureRoute &failure);
     void handleAction(RemoteOperation operation, FailureRoute &failure);
     void handleAction(RemoteMenuReturn action, FailureRoute &failure);

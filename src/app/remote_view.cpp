@@ -9,6 +9,10 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view entry = "hacker-elite:entry";
+
+bool hasOperatorMenu(RemoteComputerKind kind) {
+    return kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::StockMarket;
+}
 } // namespace
 struct RemoteView::State final : RemotePanels {
     SDL_Renderer *renderer;
@@ -80,9 +84,9 @@ struct RemoteView::State final : RemotePanels {
             const auto menu = std::get<RemoteMenu>(destination);
             if (!menuSite || branch.name.empty() || branch.name != menuRoute(*menuSite, menu))
                 throw std::logic_error("Menu does not match the current computer");
-            if (*menuSite == RemoteComputerKind::CompanyInternal && menu == RemoteMenu::Administration &&
+            if (hasOperatorMenu(*menuSite) && menu == RemoteMenu::Administration &&
                 !game.permitsRemote(RemoteOperation::AdministerHost))
-                throw std::logic_error("Company administration requires current administrator access");
+                throw std::logic_error("Administration requires current administrator access");
             if (view.collection != "operations" || branch.open) throw std::runtime_error("Expected a service menu");
             return;
         }
@@ -193,7 +197,7 @@ struct RemoteView::State final : RemotePanels {
     void prepareMenu(const SessionState &world, const SessionAuthentication *login,
                      const std::function<void()> &publish = {}) {
         const bool admin = std::get<RemoteMenu>(destination) == RemoteMenu::Administration;
-        const bool companyMenu = *menuSite == RemoteComputerKind::CompanyInternal;
+        const bool operatorMenu = hasOperatorMenu(*menuSite);
         const auto count = !admin && *menuSite == RemoteComputerKind::Uplink ? world.campaignVersionReportEntries() : 0;
         auto state = initial();
         const auto tag = observe("form");
@@ -208,7 +212,7 @@ struct RemoteView::State final : RemotePanels {
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [&](auto args) {
             const auto op = remoteOperation(std::get<std::string>(args[0]));
             if (!op || (*op == RemoteOperation::ReadCampaignVersions && !count)) return false;
-            if (companyMenu && !admin && (*op == RemoteOperation::ReadLogs || *op == RemoteOperation::OpenConsole))
+            if (operatorMenu && !admin && (*op == RemoteOperation::ReadLogs || *op == RemoteOperation::OpenConsole))
                 return false;
             auto [item, fresh] = allowed.try_emplace(*op);
             if (fresh) item->second = login ? session->permitsRemote(*login, *op) : session->permitsRemote(*op);
@@ -323,6 +327,7 @@ std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu)
     switch (kind) {
     case RemoteComputerKind::Uplink: return main ? "internal.menu" : "internal.admin";
     case RemoteComputerKind::CompanyInternal: return main ? "company.menu" : "company.admin";
+    case RemoteComputerKind::StockMarket: return main ? "stock-market.menu" : "stock-market.admin";
     case RemoteComputerKind::TestMachine:
         if (main) return "test.menu";
         break;

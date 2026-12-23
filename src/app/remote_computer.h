@@ -28,14 +28,13 @@ std::string remoteTitleArgument(RemoteComputerKind kind, const SessionState &wor
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind);
-std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind);
 struct RemoteMenuAccess {
     std::optional<RemotePrincipal> principal;
     std::vector<bool> permitted;
 };
 class RemoteComputerPage final : public PanePresentation {
   public:
-    enum class Entry { UserId, Welcome, Administration };
+    enum class Entry { UserId, Welcome };
     static constexpr std::string_view menuTarget = "hacker-elite:remote-menu";
     static std::string_view targetFor(Entry entry, bool hasAccess);
     // Shared services, renderer and stable session outlive this embedded page.
@@ -50,7 +49,6 @@ class RemoteComputerPage final : public PanePresentation {
     void start() noexcept;
     bool isUserId() const;
     bool isWelcome() const;
-    bool isAdministration() const;
     std::string_view viewTarget() const;
     void reloadView(const ContentSet &content, std::uint32_t now);
     bool event(const SDL_Event &event, std::uint32_t now);
@@ -62,7 +60,6 @@ class RemoteComputerPage final : public PanePresentation {
     std::optional<RemoteOperation> takeRequest();
     std::optional<RetainedLanMenuChoice> retainedChoice(RemoteOperation operation) const;
     bool takeUserIdRequest();
-    bool takeMainMenuRequest();
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const override;

@@ -962,16 +962,17 @@ after checking session and permission freshness. The
 
 ### Stock market administration
 
-The signed-in market menu offers Administration through the selected
+The [game entry](runtime.md#game-entry) opens `stock-market.menu` after
+login or registration and `stock-market.admin` under the selected
 `host.admin` permission. The default provider admits security levels 0
 and 1. Administration opens under the current UserID grant. Its Logs
 entry requires `logs.read` and rechecks `host.admin` when opened.
 Logs reads the connected market computer's canonical bank. Closing Logs
 returns to Administration while `host.admin` still permits it. Back
-returns to the signed-in market menu. The market operator menu offers
-Logs and Back.
+returns to the signed-in market menu. The two routes keep independent
+F5 selections. Returning from Quotes or Logs restores the respective menu.
 [Native route](../evidence/initialized-computers.md#stock-market-administration-and-trading)
-[Default and replacement checks](../../tests/public_service_entry.py).
+[Default and replacement checks](../../tests/lua/scenarios/stock_market_menu.lua).
 
 ### Account registration view
 
@@ -1933,13 +1934,12 @@ without reconnecting.
 
 The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
 targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
-selects main menus for the Test Machine and the Academic, Social Security
-and Criminal databases, plus main and administrator menus for Internal
-Services and company computers. The [Criminal Database](software.md#criminal-entry-presentation)
-adds Security to Records and Logs.
-Each route retains its own accepted reload selection on return from a child.
-[RemoteComputerPage](../../src/app/remote_computer.cpp) uses the same
-provider for other computers.
+selects the main and administrator menus for Internal Services, company
+computers and the [Stock Market](#stock-market-administration). It also
+selects the main menu for the Test Machine and the Academic, Social Security
+and Criminal databases. Each route retains its own accepted reload selection
+on return from a child. [RemoteComputerPage](../../src/app/remote_computer.cpp)
+uses the same provider for mainframes and LAN main servers.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
 returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).
@@ -1955,9 +1955,10 @@ The menu has no list records. It receives these extra inputs.
 
 During composition, `host.permitted(operation)` checks the pending login or
 current grant. Entry menus cache each result for that composition and
-accept only operations requested and allowed there. On company computers
-Logs and Console require the administrator submenu. Missing and denied
-operations return false. The base view dims
+accept only operations requested and allowed there. Logs requires the
+administrator submenu on company computers and the Stock Market. The
+company Console also requires this submenu. Missing and denied operations
+return false. The base view dims
 the icon and label and omits both actions for a denied operation. It binds
 an enabled pair to the same action. `handle(state, action, running)` requests
 `host.command("select", operation)` or, on a submenu, `host.command("close", "")`.

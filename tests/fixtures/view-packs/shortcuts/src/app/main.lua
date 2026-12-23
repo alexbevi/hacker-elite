@@ -6,6 +6,8 @@ local menus = {
     ["criminal.menu"] = {view = "hacker-elite:remote-menu", space = "records"},
     ["academic.menu"] = {view = "hacker-elite:remote-menu", space = "records"},
     ["social-security.menu"] = {view = "hacker-elite:remote-menu", space = "logs"},
+    ["stock-market.menu"] = {view = "hacker-elite:remote-menu", space = "admin"},
+    ["stock-market.admin"] = {view = "hacker-elite:remote-menu", space = "logs", escape = "exit"},
     ["company.menu"] = {view = "hacker-elite:remote-menu", space = "admin"},
     ["company.admin"] = {view = "hacker-elite:remote-menu", space = "logs", escape = "exit"},
 }

@@ -37,6 +37,13 @@ failed replacement and return from Files. The full test-machine-contract also
 runs the connection, log and tool cases in internal-services-contract.
 Use remote-logs-contract and console-page-contract for their child return paths.
 
+stock-market-menu-contract runs the [signed-in Stock Market journeys](../../tests/lua/scenarios/stock_market_menu.lua).
+Use `python3 tools/check.py stock-market-menu-contract --case reload` for the
+independent main and administrator menu selections. The full group covers
+guest and operator permissions, stale controls, failed publication, the
+market log bank and return from Quotes and Logs. Use stock-market-browsing-contract
+for public entry, role recovery, quote pages, registration and trading.
+
 database-menu-contract runs the [Academic and Social Security journeys](../../tests/lua/scenarios/database_menu.lua).
 Use `python3 tools/check.py database-menu-contract --case academic-reload` or
 `--case social-reload` to check replacement and return from Records or Logs.

@@ -496,6 +496,27 @@ def read_only_service_entry(command, root, site):
     assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files.iterdir() if p.is_file()} == saved
 
 
+def market_menus(command, root, version):
+    reload_fixture(root, "shortcuts", routing=True)
+    for name, key in (("bad-market", "remote.stock-market.menu.subtitle"),
+                      ("bad-admin", "remote.stock-market.admin.subtitle"),
+                      ("bad-logs", "remote.logs.header.action")):
+        manifest, _ = translation_fixture(root / name, namespace="hacker-elite", locale="en",
+            messages={key: message("\U0010ffff")}, replaces=[key])
+        manifest["dependencies"]["hacker-elite"] = version
+        write_json(root / name / "manifest.json", manifest)
+    tests = Path(__file__).resolve().parent
+    command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios/stock_market_menu.lua"])
+    if "--case" in sys.argv:
+        command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])
+    result = subprocess.run(command, capture_output=True, text=True, cwd=root, timeout=150)
+    assert all(secret not in result.stdout + result.stderr for secret in ("scenario-private-key", "fixture-market-code"))
+    print(result.stdout, end="")
+    if result.returncode:
+        raise RuntimeError(result.stderr)
+    copy_captures(root)
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
@@ -549,7 +570,7 @@ if __name__ == '__main__':
                            key=lambda entry: entry['state']['generation'])
                 assert body['version'] == 97
             sys.exit(0)
-        if '--stock-market' in sys.argv:
+        if '--stock-market' in sys.argv or '--market-menus' in sys.argv:
             folder = root / 'stock-restricted'
             manifest = gameplay_pack(folder)
             model = json.loads((base / 'manifest.json').read_text())
@@ -571,6 +592,9 @@ if __name__ == '__main__':
                 'operation == "logs.read") then return false end\n' + marker))
             (folder / 'scripts/recovery.lua').write_text(
                 'return {recover_market = function() return "10.20.30.51" end}\n')
+            if '--market-menus' in sys.argv:
+                market_menus(command, root, model['version'])
+                sys.exit(0)
             folder = root / 'stock-registration-custom'
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}
@@ -616,7 +640,7 @@ end }
                          for p in (root / (mode + '-profiles')).iterdir() if p.is_file()}
                 run_market(mode + '-restore')
                 assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Market restore wrote storage'
-            print('Stock quote, administration, registration and trading journeys passed')
+            print('Stock quote, recovery, registration and trading journeys passed')
             sys.exit(0)
         if '--lan-scan' in sys.argv or '--lan-probe' in sys.argv:
             tool = 'scan' if '--lan-scan' in sys.argv else 'probe'
