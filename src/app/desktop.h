@@ -296,7 +296,7 @@ private:
     template <typename Page, typename... Args>
     void installView(bool reload = false, Args &&...args);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
-    void installGateways(std::uint32_t now);
+    void installGateways(bool reload = false);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
     void installDisconnection(Disconnection &disconnect, const std::function<void()> &publishRemote = {});

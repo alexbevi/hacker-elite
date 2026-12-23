@@ -466,37 +466,46 @@ The evidence ledger is kept with the native observations.
 
 ### Gateway catalogue presentation
 
-T12a3c binds the selected catalogue to the authenticated C++
-[GatewayCataloguePage](../../src/app/gateway_catalogue_page.h). Gateway upgrades
-opens the real view on Internal Services. The current principal, connection
-route, access epoch, session revision and registration scope its controls.
-Preparing a page or selection validates captions and images before publishing;
-failure retains the previous menu or selected details. A failed rule owner has
-no default fallback. Closing the page retires its controls.
+The [Lua screen](../../packs/hacker-elite/src/ui/screens/gateway_catalogue.lua)
+owns the layout, navigation, text, reveal times and confirmation flow for
+Internal Services → Gateway upgrades. Replace `hacker-elite:gateway-catalogue`
+through the [view API](runtime.md#presentation-views). The
+[adapter](../../src/app/gateway_catalogue_page.cpp) checks the connection,
+principal, access epoch, session revision and registration. It uses the
+session's selected catalogue and exchange rules across view reloads.
 
-Ten fixed row slots consume selected offers and quotes. Names/descriptions come
-from each offer's authorized catalog references, while source definition/image
-indices remain untranslated. Current-model selection uses the exact raw name,
-including padding. Selecting an empty slot retains the preceding details and
-thumbnail. Scrolling changes visible rows without changing details; its offset
-survives page/session replacement within the process and is never saved.
+`handle(state, action, running, value, count, selected, offset, quote, balance, mode)`
+receives a one-based slot or a zero-based scrollbar position. The selected
+offer is a one-based index or zero. The default view ignores Return and
+paused Escape. Pointer Close works while paused. Use these commands.
 
-C++ owns the three independent caption reveals, source-sized clipped thumbnails,
-affordability colors, input and return to the same host menu. Stats reveal over
-formatted UTF-8 byte length times 50 ms; descriptions use 1500 ms. Native English
-retains recovered geometry. Other catalog providers/locales use measured name,
-quote and row sizes, a separate detail column and full-text preflight. Text that
-cannot fit or lacks glyphs rejects preparation without publishing partial text.
-Reveals advance whole graphemes. Return is inert; positive-speed Escape returns
-when no modal is open. Pointer Close works while paused.
+| Command | Effect |
+| --- | --- |
+| `inspect` | Pass the absolute one-based index of a visible slot as decimal text. An empty slot clears selection and retains the details. |
+| `review` | Open confirmation for the affordable selection. A pending order opens its notice. |
+| `cancel` | Restore the catalogue with the selection and offset intact. |
+| `purchase` | Recheck the reviewed quote and prepare an [exchange](#gateway-exchanges). Only available on confirmation. |
+| `close` | Return to the same host menu. |
 
-Seventeen `gateway.catalogue.ui.*` keys own headings, tooltips, actions, numeric
-formats, initial accessing text, shared scrollbar wording and authored feedback.
-`price` takes integer cost; `stats.left` takes integer cpus/memory, and
-`stats.right` takes integer security/bandwidth. Their ICU ungrouped-integer
-formats preserve reference numbers and allow independent translation. Memory is
-presented as eight Gq per slot. Catalog-only changes do not change gameplay
-identity, base 0.120.0/runtime v119, seventeen providers or body 8.
+All commands except `inspect` take an empty argument.
+`compose(state, address, initial, count, selected, changed, mode, previous, balance, outcome)`
+uses the [sheet and form bindings](runtime.md#sheets-and-forms). Return
+`"list"` in the empty mode and `"form"` in `review` or `pending`. The selection
+flags are booleans. The installed model matches by raw name including padding.
+`previous` is the process-local row offset, retained across visits and
+session replacement. Scrolling leaves the selected gateway unchanged.
+
+Use `cell` for `name` and `description` and `number` for `quote`, `cpus`,
+`memory`, `security` and `bandwidth`. Index zero reads the selection or the
+`pending` name. Memory slots each represent eight Gq. Pictures use `first`
+for the first source definition and `thumbnail` for the selection. The
+[reference layout and timing](../evidence/gateway-catalogue.md#view-and-input)
+apply to stock English. Other providers and locales use measured columns.
+
+During purchase preview, the view receives the proposed balance and
+`ordered`, `credits`, `quote`, `denied` or `pending`. Otherwise the outcome
+is empty. Use `host.alert(titleKey, bodyKey)` once on refusal. A failed
+preview retains the confirmation and leaves the world unchanged.
 
 ### Gateway exchanges
 

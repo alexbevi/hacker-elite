@@ -1,0 +1,35 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local ui = "hacker-elite:gateway.catalogue.ui."
+
+local function open()
+  return "single"
+end
+
+local function handle(state, action)
+  if action == "choose" then
+    host.command("inspect", "2")
+  elseif action == "review" or action == "purchase" then
+    host.command(action, "")
+  else
+    return ""
+  end
+  return state
+end
+
+local function compose(state, address, initial, count, selected, changed, mode, offset, balance, outcome)
+  if mode == "review" then
+    host.text("submit", ui .. "proceed.label", "button", 80, 140, 160, 20, "purchase", "")
+    return "form"
+  end
+  if initial then
+    host.list("model_", 40, 120, 220, 20, 17, 1, "choose")
+    host.column("quote", 0, 120, ui .. "price", "cost")
+    host.text("review", ui .. "upgrade.label", "button", 40, 180, 160, 20, "review", "")
+  end
+  host.range(count, 1)
+  host.record(1, false, "", "", "PanelBorder", host.selected(2))
+  if outcome == "ordered" then error("rejected exchange preview") end
+  return "list"
+end
+
+return { open = open, handle = handle, compose = compose }

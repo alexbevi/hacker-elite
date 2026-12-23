@@ -76,7 +76,7 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
                 static_cast<int>(_slots.size()), loadScrollBarImages(_canvas._shared.resources),
                 [this, send = _dispatch, action = string(a[4])](int index) {
                     if (index == _offset) return;
-                    _scroll->publishRange(_count, _offset);
+                    syncScrollbar();
                     send(action, index);
                 }, tips(a.subspan(5)));
             _rail = std::make_unique<ScrollBarView>(_canvas._renderer, _canvas._shared.assets.theme, *_scroll);
@@ -129,9 +129,16 @@ struct ViewList::Batch {
     std::vector<Row> rows;
     std::optional<CatalogSelection> document;
     int offset = -1, duration = 0;
+    Fields fields;
+    std::map<std::string, std::string> captions;
+    int lineHeight = 0, measuredColumns = 0;
+    std::map<std::string, std::shared_ptr<ImageTexture>> pictures;
+    std::size_t imageBytes = 0;
+    std::uint32_t now;
     std::size_t tableBytes = 0;
 
-    Batch(ViewList &owner, const Model &source) : list(owner), canvas(owner._canvas), model(source) {}
+    Batch(ViewList &owner, const Model &source, std::uint32_t time)
+        : list(owner), canvas(owner._canvas), model(source), fields(owner._fields), now(time) {}
 
     std::string retain(std::optional<CatalogSelection> value) {
         if (!value) return {};
@@ -165,6 +172,15 @@ struct ViewList::Batch {
         }
         return rows.emplace_back(Row{{}, background, theme.color(string(a[4])).rgb(), {}});
     }
+    CatalogSelection columnValue(int index, const Column &column) {
+        const auto &shared = canvas._shared;
+        auto value = column.format.empty() ? model.cell(index, column.field).value()
+            : shared.content.viewText(canvas._target, shared.locale, column.format,
+                {{column.argument, std::int64_t(model.number(index, column.field))}});
+        tableBytes += value.message.text.size();
+        if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
+        return value;
+    }
     void addRecord(Args a) {
         if (list._columns.empty()) throw std::runtime_error("Table requires columns");
         auto &row = addRow(a);
@@ -174,16 +190,23 @@ struct ViewList::Batch {
         const auto &shared = canvas._shared;
         const auto &area = list._bounds[rows.size() - 1];
         for (const auto &column : list._columns) {
-            auto value = column.format.empty() ? model.cell(index, column.field).value()
-                : shared.content.viewText(canvas._target, shared.locale, column.format,
-                    {{column.argument, std::int64_t(model.number(index, column.field))}});
-            tableBytes += value.message.text.size();
-            if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
+            auto value = columnValue(index, column);
             const SDL_Rect bounds{area.x + column.x, area.y, column.width, area.h};
             auto cell = prepareRemoteText(shared.data, shared.assets.fonts, value,
                 list._keyed ? RemoteTextStyle::ClippedText : style, bounds, !canvas._localized);
-            if (!row.caption.empty()) row.caption += list._keyed ? "  " : "    ";
-            row.caption += value.message.text;
+            if (column.right) {
+                if (cell.shaped) {
+                    cell.shaped->alignment = TextAlignment::Right;
+                } else {
+                    const int width = shared.assets.fonts.get(FontRole::Small).layoutLegacy(cell.text).width;
+                    cell.bounds.x += bounds.w - width;
+                    cell.bounds.w = width;
+                }
+            }
+            if (model.layout != Layout::Sheet || row.lines.empty()) {
+                if (!row.caption.empty()) row.caption += list._keyed ? "  " : "    ";
+                row.caption += value.message.text;
+            }
             const bool dimmed = list._keyed && std::get<bool>(a[1]);
             row.lines.push_back({std::move(cell), static_cast<std::uint8_t>(dimmed ? 128 : 255)});
         }
@@ -205,8 +228,94 @@ struct ViewList::Batch {
         if (name.empty() || name.size() > 64 || arguments.size() >= 16 || !arguments.emplace(name, std::move(value)).second)
             throw std::runtime_error("Invalid or duplicate message argument");
     }
+    void fieldBindings(std::vector<ScriptHostFunction> &host) {
+        using enum ScriptKind;
+        if (list._registrations.empty()) {
+            host.push_back({"field", {String, Integer, Integer, Integer, Integer, String}, Nil, [this](Args a) -> ScriptValue {
+                const auto &id = string(a[0]);
+                if (fields.size() >= 16 || id.empty() || id.size() > 128 || id.find('\0') != id.npos ||
+                    canvas._controls.buttons().get(id))
+                    throw std::runtime_error("Invalid or duplicate field");
+                auto button = canvas._controls.add(id, region(a.subspan(1)));
+                button->on(PointerAction::Down, {});
+                button->on(PointerAction::Move, {});
+                fields.emplace(id, Field{button, string(a[5]), {}, {}, {}});
+                return {};
+            }});
+            host.push_back({"localize_ref", {String}, Boolean, [this](Args a) {
+                return canvas.localize(lookup(a[0]));
+            }});
+            host.push_back({"right_align", {}, Nil, [this](Args) -> ScriptValue {
+                if (list._columns.empty()) throw std::runtime_error("Expected a column");
+                list._columns.back().right = true;
+                return {};
+            }});
+            host.push_back({"measure_column", {String, String, String}, Integer, [this](Args a) {
+                if (++measuredColumns > 8) throw std::runtime_error("Column measurement budget exceeded");
+                const Column column{string(a[0]), 0, 0, string(a[1]), string(a[2])};
+                const auto &shared = canvas._shared;
+                int width = 0;
+                for (int i = 1; i <= model.count; ++i) {
+                    const auto value = columnValue(i, column);
+                    const auto box = prepareTextLine(shared.data, value.message.text, value.message.locale, "view.column",
+                        shared.assets.fonts, {0, 0, 1024, 40}, FontRole::Small);
+                    width = std::max(width, box.lines.front().right - box.lines.front().left);
+                    lineHeight = std::max(lineHeight, std::max(10, box.above) + box.below);
+                }
+                return std::int64_t(width);
+            }});
+            host.push_back({"line_height", {String}, Integer, [this](Args a) {
+                const auto &shared = canvas._shared;
+                const auto value = lookup(a[0]);
+                const auto box = prepareTextLine(shared.data, value.message.text, value.message.locale, "view.label",
+                    shared.assets.fonts, {0, 0, 1024, 40}, FontRole::Small);
+                return std::int64_t(std::max(lineHeight, box.above + box.below));
+            }});
+        }
+        host.push_back({"append", {String, String}, String, [this](Args a) {
+            auto value = lookup(a[0]);
+            value.message.text += lookup(a[1]).message.text;
+            tableBytes += value.message.text.size();
+            if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
+            return retain(std::move(value));
+        }});
+        host.push_back({"caption", {String, String, String, Integer}, Nil, [this](Args a) -> ScriptValue {
+            const auto &id = string(a[0]);
+            auto &field = fields.at(id);
+            if (field.image || captions.contains(id)) throw std::runtime_error("Duplicate field update");
+            auto value = lookup(a[1]);
+            const auto ms = number(a[3], 0, 65536 * 50);
+            field.full.reset();
+            field.full = std::make_shared<RemoteText>(list.fieldText(field, value));
+            auto shown = value;
+            if (ms) {
+                if (field.content) shown.message.text = field.control->caption;
+                else shown.message.text = string(a[2]).empty() ? "" : lookup(a[2]).message.text;
+            }
+            CaptionReveal reveal(canvas._shared.data, shown.message.text);
+            if (ms) reveal.start(value.message.text, now, ms);
+            field.content = std::make_shared<Panel>(Panel{std::move(value), list.fieldText(field, shown), std::move(reveal)});
+            captions.emplace(id, std::move(shown.message.text));
+            return {};
+        }});
+        if (model.image) host.push_back({"picture", {String, String}, Nil, [this](Args a) -> ScriptValue {
+            auto &field = fields.at(string(a[0]));
+            if (field.content) throw std::runtime_error("Expected an image field");
+            const auto path = model.image(string(a[1]));
+            auto &image = pictures[path];
+            if (!image) {
+                auto pixels = decodeTiff(canvas._shared.resources.read(path), path);
+                imageBytes += pixels.rgba.size();
+                if (imageBytes > 16 * 1024 * 1024) throw std::runtime_error("Image field budget exceeded");
+                image = std::make_shared<ImageTexture>(canvas._renderer, pixels);
+            }
+            field.image = image;
+            return {};
+        }});
+    }
     void bindings(std::vector<ScriptHostFunction> &host) {
         using enum ScriptKind;
+        if (model.layout != Layout::List) fieldBindings(host);
         host.push_back({"integer_arg", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
             argument(string(a[0]), std::get<std::int64_t>(a[1]));
             return {};
@@ -239,7 +348,8 @@ struct ViewList::Batch {
             const int count = std::max(0, model.count);
             if (offset >= 0 || list._bounds.empty() || number(a[0], 0, count) != count)
                 throw std::runtime_error("Expected one range matching the model");
-            offset = number(a[1], 0, std::max(0, count - int(list._bounds.size())));
+            offset = number(a[1], 0, model.layout == Layout::Sheet ? 65536 :
+                            std::max(0, count - int(list._bounds.size())));
             return {};
         }});
         host.push_back({"cell", {Integer, String}, String, [this](Args a) {
@@ -262,7 +372,8 @@ struct ViewList::Batch {
         }});
         if (model.number) {
             host.push_back({"number", {Integer, String}, Integer, [this](Args a) {
-                return std::int64_t(model.number(visibleIndex(a[0]), string(a[1])));
+                const int index = model.layout != Layout::List && std::get<std::int64_t>(a[0]) == 0 ? 0 : visibleIndex(a[0]);
+                return std::int64_t(model.number(index, string(a[1])));
             }});
             host.push_back({"record", {Integer, Boolean, String, String, String, Boolean}, Nil,
                             [this](Args a) -> ScriptValue { addRecord(a); return {}; }});
@@ -340,11 +451,31 @@ struct ViewList::Batch {
     }
     void publish(std::uint32_t now) {
         const int count = std::max(0, model.count);
-        if (offset < 0 || !arguments.empty() || (!list._keyed && !list._scroll) || (list._keyed && !model.number) ||
-            (model.number ? !list._panel : !list._document) ||
-            int(rows.size()) != std::min(count - offset, int(list._bounds.size())))
+        if (!arguments.empty()) throw std::runtime_error("Unconsumed message arguments");
+        if (model.layout == Layout::Form) {
+            if (!list._bounds.empty() || canvas.registrations().empty()) throw std::runtime_error("Invalid form");
+            offset = 0;
+        } else if (offset < 0 || int(rows.size()) != std::clamp(count - offset, 0, int(list._bounds.size()))) {
             throw std::runtime_error("Incomplete list composition");
-        if (list._keyed) {
+        }
+        if (model.layout != Layout::List) {
+            if (list._keyed || list._document || list._panel || document)
+                throw std::runtime_error("Unexpected field layout");
+            const auto preview = [&](bool full) {
+                canvas.draw(full, [&] {
+                    list.drawRows(rows, nullptr);
+                    list.drawFields(fields, full);
+                });
+            };
+            if (!captions.empty()) preview(true);
+            preview(false);
+            if (model.accept) model.accept();
+            for (auto &[id, text] : captions) fields.at(id).control->caption.swap(text);
+            list._fields.swap(fields);
+        } else if ((!list._keyed && !list._scroll) || (list._keyed && !model.number) ||
+                   (model.number ? !list._panel : !list._document)) {
+            throw std::runtime_error("Incomplete list layout");
+        } else if (list._keyed) {
             publishKeyed(now);
         } else if (list._panel) {
             publishPanel(now);
@@ -362,7 +493,7 @@ struct ViewList::Batch {
         }
         for (std::size_t i = 0; i < list._slots.size(); ++i) {
             auto &button = *list._slots[i];
-            button.bounds = i < rows.size() ? list._bounds[i] : SDL_Rect{-2, -2, 0, 0};
+            button.bounds = model.layout == Layout::Sheet || i < rows.size() ? list._bounds[i] : SDL_Rect{-2, -2, 0, 0};
             if (i < rows.size()) button.caption.swap(rows[i].caption);
             else button.caption.clear();
         }
@@ -370,33 +501,41 @@ struct ViewList::Batch {
         list._gradients = std::move(gradients);
         list._count = count;
         list._offset = offset;
-        if (list._scroll) list._scroll->publishRange(count, offset);
+        list.syncScrollbar();
     }
 };
+
+void ViewList::syncScrollbar() {
+    if (_scroll) _scroll->publishRange(_count, std::min(_offset, std::max(0, _count - int(_bounds.size()))));
+}
 
 void ViewList::compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now) {
     const bool initial = _registrations.empty();
     std::vector<ScriptHostFunction> host;
     if (initial) {
         _now = now;
+        _layout = model.layout;
         _canvas._started = now;
         host = _canvas.bindings();
         layoutBindings(host);
     }
-    Batch batch(*this, model);
+    Batch batch(*this, model, now);
     batch.bindings(host);
     host.insert(host.end(), model.bindings.begin(), model.bindings.end());
     std::vector<ScriptValue> args{state, address, initial, std::int64_t(model.count),
                                   model.hasSelection, model.selectionChanged};
     args.insert(args.end(), model.extra.begin(), model.extra.end());
-    if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != "list")
+    const auto role = model.layout == Layout::Form ? "form" : "list";
+    if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != role)
         throw std::runtime_error("Expected a list view");
     batch.publish(now);
     if (initial && _keyed && _registrations.empty()) _registrations = _canvas.registrations();
     if (initial && !_keyed) {
         if (_document) _registrations = _document->registrations();
-        const auto &rail = _scroll->registrations();
-        _registrations.insert(_registrations.end(), rail.begin(), rail.end());
+        if (_scroll) {
+            const auto &rail = _scroll->registrations();
+            _registrations.insert(_registrations.end(), rail.begin(), rail.end());
+        }
         const auto &controls = _canvas.registrations();
         _registrations.insert(_registrations.end(), controls.begin(), controls.end());
     }
@@ -410,6 +549,16 @@ void ViewList::event(const SDL_Event &event) {
 void ViewList::update(std::uint32_t now) {
     _now = now;
     _canvas.update(now);
+    for (auto &[id, field] : _fields) {
+        if (!field.content || !field.content->caption.active()) continue;
+        auto &content = *field.content;
+        content.caption.update(now);
+        if (field.control->caption == content.caption.text()) continue;
+        auto value = content.value;
+        value.message.text = content.caption.text();
+        content.text = fieldText(field, value);
+        field.control->caption.swap(value.message.text);
+    }
     if (_body && _body->caption.active()) {
         _body->caption.update(now);
         if (_body->caption.text() != _panel->caption) {
@@ -433,6 +582,10 @@ void ViewList::update(std::uint32_t now) {
     }
 }
 bool ViewList::animating() const {
+    if (std::ranges::any_of(_fields, [](const auto &entry) {
+        const auto &field = entry.second;
+        return field.content && field.content->caption.active();
+    })) return true;
     return _reveal || (_body && _body->caption.active()) || _canvas.animating(_now);
 }
 
@@ -462,11 +615,16 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
                 check(SDL_SetRenderClipRect(&renderer, nullptr));
                 _canvas._backgrounds.button(bounds, state);
             }
+        } else if (_layout == Layout::Sheet && buttons.highlighted() == _slots[i]) {
+            border(bounds, _canvas._shared.assets.theme.color("PanelHighlightBorder").rgb());
         } else if (row.framed || (_panel ? buttons.highlighted() == _slots[i] :
                    buttons.state(_slots[i]) == ButtonState::Highlighted)) {
             border(bounds, row.border);
         }
         for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
+    }
+    if (_layout == Layout::Sheet) {
+        for (std::size_t i = rows.size(); i < _bounds.size(); ++i) clear(_bounds[i]);
     }
     if (_rail) _rail->draw(*_scroll);
     check(SDL_SetRenderClipRect(&renderer, nullptr));
@@ -477,7 +635,56 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
         if (panel) _canvas._painter.draw(*panel);
     }
 }
+void ViewList::clear(SDL_Rect bounds) {
+    const auto color = _canvas._shared.assets.theme.color("Background").rgb();
+    auto *renderer = &_canvas._renderer;
+    const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+    check(SDL_SetRenderClipRect(renderer, &bounds));
+    check(SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255));
+    check(SDL_RenderFillRect(renderer, &rect));
+    check(SDL_SetRenderClipRect(renderer, nullptr));
+}
+
+RemoteText ViewList::fieldText(const Field &field, const CatalogSelection &value) const {
+    const auto &shared = _canvas._shared;
+    const auto bounds = field.control->bounds;
+    if (bounds.w <= 20) throw std::runtime_error("Text field is too narrow");
+    auto text = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::PanelText,
+                                  bounds, !_canvas._localized);
+    if (auto &box = text.shaped) {
+        if (!textFits(*box) || *box->baseline + (int(box->lines.size()) - 1) * box->lineHeight + box->below > bounds.y + bounds.h)
+            throw std::runtime_error("Field text does not fit");
+        if (field.full && field.full->shaped) {
+            box->baseline = field.full->shaped->baseline;
+            box->lineHeight = field.full->shaped->lineHeight;
+        }
+    }
+    return text;
+}
+
+void ViewList::drawFields(const Fields &fields, bool complete) {
+    auto *renderer = &_canvas._renderer;
+    const auto &theme = _canvas._shared.assets.theme;
+    for (const auto &[id, field] : fields) {
+        const auto bounds = field.control->bounds;
+        const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+        if (field.border != "none") clear(bounds);
+        if (field.image) {
+            check(SDL_SetRenderClipRect(renderer, &bounds));
+            field.image->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+        }
+        if (field.content) _canvas._painter.draw(complete ? *field.full : field.content->text);
+        check(SDL_SetRenderClipRect(renderer, nullptr));
+        if (field.border.empty() || field.border == "none") continue;
+        const auto color = field.border == "white" ? Rgb{255, 255, 255} : theme.color(field.border).rgb();
+        check(SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255));
+        check(SDL_RenderRect(renderer, &rect));
+    }
+}
 void ViewList::draw() {
-    _canvas.draw(false, [this] { drawRows(_rows, _body ? &_body->text : nullptr); });
+    _canvas.draw(false, [this] {
+        drawRows(_rows, _body ? &_body->text : nullptr);
+        drawFields(_fields, false);
+    });
 }
 } // namespace HackerElite

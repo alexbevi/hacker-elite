@@ -149,7 +149,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
             int x = box.bounds.x - line.left;
             if (box.alignment == TextAlignment::Center)
                 x += (box.bounds.w - (line.right - line.left)) / 2;
-            else if (line.rightToLeft)
+            else if (box.alignment == TextAlignment::Right || line.rightToLeft)
                 x = box.bounds.x + box.bounds.w - line.right;
             text.drawShaped(line.shaped.runs, x, baseline, color, opacity);
             baseline += box.lineHeight;

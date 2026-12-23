@@ -53,6 +53,11 @@ CatalogSelection ViewCanvas::lookup(const std::string &key) const {
     return _shared.content.viewText(_target, _shared.locale, key);
 }
 
+bool ViewCanvas::localize(const CatalogSelection &value) {
+    _localized = _localized || !reference(value);
+    return _localized;
+}
+
 ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t action) {
     const auto &id = string(args[0]);
     const auto &event = string(args[action]);
@@ -104,9 +109,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
             return _localized || !reference(lookup(string(a[0])));
         }},
         {"localized", {String}, Boolean, [this](Args a) {
-            const auto value = lookup(string(a[0]));
-            _localized = _localized || !reference(value);
-            return _localized;
+            return localize(lookup(string(a[0])));
         }},
         {"width", {String, Integer, Integer}, Integer, [this](Args a) -> ScriptValue {
             const auto value = lookup(string(a[0]));

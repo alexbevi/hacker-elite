@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "app/catalog_login_options.h"
+#include "app/view_source.h"
 #include "app/remote_page_input.h"
 #include "game/game_session.h"
 #include "resources/gateway_definitions.h"
@@ -10,11 +10,12 @@
 namespace HackerElite {
 class GatewayCataloguePage final : public RemotePageInput {
 public:
+    static constexpr std::string_view target = "hacker-elite:gateway-catalogue";
     using Purchase = std::function<void(SessionGatewayPurchase &)>;
     // Shared services, renderer and stable session outlive this embedded page.
-    GatewayCataloguePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                         MessageBox &messages, GameSession &session, const GatewayDefinitions &definitions,
-                         std::uint32_t now, Purchase purchase);
+    GatewayCataloguePage(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+                         MessageBox &messages, GameSession &session, std::uint32_t now,
+                         const ContentSet &rules, const GatewayDefinitions &definitions, Purchase purchase);
     ~GatewayCataloguePage() override;
     GatewayCataloguePage(const GatewayCataloguePage &) = delete;
     GatewayCataloguePage &operator=(const GatewayCataloguePage &) = delete;

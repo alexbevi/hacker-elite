@@ -50,19 +50,24 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     const bool synthetic = retail.empty();
     // Keep offset cases last: native baseOffset survives page and session replacement.
     for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
-                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "dynamic", "dynamic-custom", "scroll", "offset-retained"}) {
+                                "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "dynamic", "dynamic-custom",
+                                "missing", "scroll", "short", "offset-retained"}) {
         const std::string test = scenario;
         const bool dynamic = test == "dynamic", dynamicCustom = test == "dynamic-custom";
-        if (!synthetic && (dynamic || dynamicCustom || test == "bad-image" || test == "scroll" || test == "offset-retained")) continue;
+        if (!synthetic && (dynamic || dynamicCustom || test == "bad-image" || test == "missing" ||
+                           test == "scroll" || test == "short" || test == "offset-retained")) continue;
         std::cout << "Checking " << test << std::endl;
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         const auto assets = !synthetic ? retail
                           : dynamic || dynamicCustom ? root / "dynamic-resources"
-                          : test == "scroll" ? root / "scroll-resources" : root;
+                          : test == "scroll" || test == "short" || test == "missing" ? root / (test + "-resources") : root;
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(assets),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
+        const bool reload = synthetic && test == "default";
+        if (test == "short") arguments.insert(arguments.end(), {"--pack", utf8(root / "scroll")});
+        if (reload) arguments.insert(arguments.end(), {"--pack", utf8(root / "exchange"), "--dev-pack", utf8(base)});
         const bool custom = test == "custom" || test == "fallback";
         if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
         if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
@@ -171,7 +176,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto menu = button("menuscreentext 4 8 128.185.0.8");
         const auto before = snapshot();
         click(menu->id());
-        if (test == "bad-entry" || test == "rule-error") {
+        if (test == "bad-entry" || test == "rule-error" || test == "missing") {
             require(desktop.messages().visible() && desktop.buttons().contains(menu) &&
                         !desktop.buttons().get("changegateway_close"),
                     "Failed entry replaced the menu or leaked controls");
@@ -221,7 +226,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         } else {
             const auto row = button("changegateway_title 0")->caption;
             require(row.find(custom                      ? "TRINITY"
-                             : test == "offset-retained" ? "MEMORY"
+                             : test == "offset-retained" || test == "short" ? "MEMORY"
                                                          : "ALPHA") != std::string::npos,
                     "Visible rows ignored selected catalogue order/text");
             require(button("changegateway_text")->caption != initial, "Current gateway details did not reveal");
@@ -239,7 +244,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (synthetic)
                 require(colorCount({picture.x + 2, picture.y + 2, 195, 135}, {40, 80, 120}) == 195 * 135,
                         "Current gateway image used sorted index, blending or rescaling");
-            if (test == "single" || test == "offset-retained") {
+            if (test == "single" || test == "short" || test == "offset-retained") {
                 const auto previous = button("changegateway_text")->caption;
                 click("changegateway_title 9");
                 require(button("changegateway_text")->caption == previous &&
@@ -360,6 +365,33 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         advance(1500);
         session.state()->account.balance = 30000;
         click(menu->id());
+        if (reload) {
+            const auto replace = [&](const char *manifest) {
+                std::filesystem::copy_file(root / manifest, root / "exchange/manifest.json",
+                                           std::filesystem::copy_options::overwrite_existing);
+                key(SDLK_F5, SDL_GetWindowID(window.get()));
+            };
+            const auto original = button("changegateway_title 1");
+            const auto beforeReload = snapshot();
+            replace("replacement.json");
+            require(!desktop.buttons().contains(original) && button("model_0")->bounds.x == 40 &&
+                        button("model_0")->caption.find("8750") != std::string::npos,
+                    "Gateway reload did not select the replacement window and price column");
+            click("model_0");
+            click("review");
+            const auto submit = button("submit");
+            click("submit");
+            const auto error = desktop.takeError().value_or("no diagnostic");
+            if (error.find("rejected exchange preview") == error.npos)
+                throw std::runtime_error("Unexpected exchange error: " + error);
+            require(desktop.messages().visible() && desktop.buttons().contains(submit) &&
+                        snapshot() == beforeReload && diskSnapshot(home) == disk,
+                    "Rejected exchange committed state or lost the confirmation");
+            click("msgbox_close");
+            replace("original.json");
+            require(!desktop.buttons().contains(submit) && button("changegateway_title 0")->caption.find("ALPHA") != std::string::npos,
+                    "Reload did not retire the confirmation and restore the base catalogue");
+        }
         click("changegateway_title 1");
         if (dynamic) {
             advance(5000);
@@ -383,6 +415,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     SDL_RectsEqual(&button("changegateway_text")->bounds, &confirmationBounds) &&
                     !desktop.buttons().get("changegateway_title 0") && snapshot() == orderBase,
                 "Upgrade did not open a separate, uncharged confirmation");
+        if (reload) {
+            advance(7999);
+            const auto partial = button("changegateway_text")->caption;
+            advance(1);
+            const auto full = button("changegateway_text")->caption;
+            require(full.starts_with(partial) && full.size() > partial.size() && full.ends_with("hardware and files."),
+                    "Confirmation did not finish at eight seconds");
+        }
         click("changegateway_close");
         require(button("changegateway_buy")->caption == "Upgrade" && snapshot() == orderBase,
                 "Cancel changed the order or failed to return to the catalogue");
@@ -427,6 +467,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(!desktop.buttons().get("changegateway_buy") && button("changegateway_close")->caption == "Cancel" &&
                     SDL_RectsEqual(&button("changegateway_close")->bounds, &pendingCancelBounds) && snapshot() == paid,
                 "Pending order altered the world or failed to show only the centered Cancel");
+        advance(2000);
+        require(button("changegateway_text")->caption.ends_with("gateway for you.") && snapshot() == paid,
+                "Pending order did not reveal its notice without another charge");
         click("changegateway_close");
         session.save(*shared->sessions, *shared->content);
         if (dynamic) {

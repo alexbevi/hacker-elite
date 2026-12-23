@@ -1015,7 +1015,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installComputerMenu(RemoteComputerPage::Entry::CampaignVersions);
     } else if (operation == RemoteOperation::ExchangeGateway &&
              destination() == Destination::InternalServices)
-        installGateways(_now);
+        installGateways();
     else if (operation == RemoteOperation::ListFiles &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() ||
@@ -2632,6 +2632,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         else if (_remotePage.get<NewsPage>()) installView<NewsPage>(true);
         else if (_remotePage.get<SoftwareMarketPage>()) installMarket(true);
         else if (_remotePage.get<HardwareMarketPage>()) installHardwareMarket(true);
+        else if (_remotePage.get<GatewayCataloguePage>()) installGateways(true);
         else return false;
         _discardRelease = _pointerDown;
     } catch (const std::exception &error) {
@@ -2643,18 +2644,14 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     return true;
 }
 
-void Desktop::installGateways(std::uint32_t now) {
-    prepareNavigationPublication();
+void Desktop::installGateways(bool reload) {
     if (_gatewayDefinitions.entries().empty()) _gatewayDefinitions.load(*_shared->resources);
-    RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<GatewayCataloguePage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        _gatewayDefinitions, now, [this](SessionGatewayPurchase &purchase) {
+    installView<GatewayCataloguePage>(reload, *_shared->content, _gatewayDefinitions,
+        [this](SessionGatewayPurchase &purchase) {
             auto notifications = prepareWorldPresentation(purchase.state());
             _session->commitGatewayPurchase(purchase, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
         });
-    next->draw();
-    replacement.publish(std::move(next));
 }
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(PublicNavigation page, std::uint32_t now) {
     auto next = std::make_unique<PublicPage>();

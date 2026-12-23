@@ -151,8 +151,8 @@ identity. Use a view-only pack for a purely visual replacement.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in Help, News, Software Market and Hardware Market. This developer
-shortcut runs on the SDL thread between ordinary input events. Desktop resolves the enabled
+to enable F5 in Help, News, both markets and the Gateway Catalogue.
+The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
 pack roots again and requires the running session's gameplay fingerprint.
 The open view starts from `open` so new providers can change their local
 state format. Desktop prepares the initial composition, text, images and
@@ -295,6 +295,34 @@ To compose a localized message, set up to 16 distinct named arguments with
 `host.text_arg(name, ref)`. The last resolves a text reference or a catalog
 key. `host.format(key)` consumes the arguments and returns a text reference
 for the current composition. Unused arguments reject the batch.
+
+### Sheets and forms
+
+A sheet combines fixed row slots with independent fields. A form has fields
+and controls without rows. See the [Gateway Catalogue](services.md#gateway-catalogue-presentation).
+Declare the layout only on initial composition. Use the table operations for
+sheet rows. The scrollbar is optional and unoccupied slots stay clickable.
+The model can retain an offset past the last full window. The thumb clamps
+independently. The first column supplies the row's control caption.
+
+- `host.measure_column(field, format, argument)` measures the widest entry
+  across the model. Use it for up to eight columns. `host.line_height(key)`
+  returns the maximum of the measured heights and that label's height.
+  `host.right_align()` aligns the most recently declared column to its right edge.
+- `host.localize_ref(ref)` selects measured layout for a formatted reference
+  using the same rules as `host.localized(key)`. `host.append(ref, suffix)`
+  joins two text references or keys, retaining the first locale.
+- `host.field(id, x, y, w, h, border)` creates one of up to 16 passive fields.
+  Use a theme border, `white`, an empty string to clear the background alone,
+  or `none` to leave the background visible.
+
+On composition, call `host.caption(id, ref, initialText, ms)` to replace a
+field immediately or reveal it over time. The first reveal starts from
+`initialText` or an empty string. Later reveals start from the visible text.
+`host.picture(id, field)` reads a model-authorized image at source size and
+clips it to the field. Each composition can decode up to 16 MiB of images.
+Omitted fields retain their contents. The engine validates complete captions,
+pictures and the proposed frame before accepting a command.
 
 ## Behavior candidates
 

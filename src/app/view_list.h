@@ -6,6 +6,7 @@
 namespace HackerElite {
 class ViewList {
 public:
+    enum class Layout { List, Sheet, Form };
     struct Model {
         int count;
         bool hasSelection, selectionChanged;
@@ -15,6 +16,8 @@ public:
         std::vector<ScriptValue> extra{};
         std::vector<ScriptHostFunction> bindings{};
         std::function<void()> accept{};
+        Layout layout = Layout::List;
+        std::function<std::string(std::string_view)> image{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -25,6 +28,8 @@ public:
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
     bool animating() const;
+    int offset() const { return _offset; }
+    bool slot(int index) const { return index > _offset && index <= _offset + int(_bounds.size()); }
     bool visible(int index) const { return index > _offset && index <= _offset + int(_rows.size()); }
     const auto &registrations() const { return _registrations; }
 
@@ -45,6 +50,7 @@ private:
         std::string field;
         int x, width;
         std::string format, argument;
+        bool right = false;
     };
     struct Panel {
         CatalogSelection value;
@@ -55,6 +61,20 @@ private:
         CaptionReveal caption;
         WrappedTextInput shown;
     };
+    struct Field {
+        std::shared_ptr<Button> control;
+        std::string border;
+        std::shared_ptr<ImageTexture> image;
+        std::shared_ptr<Panel> content;
+        std::shared_ptr<RemoteText> full;
+    };
+    using Fields = std::map<std::string, Field>;
+    Fields _fields;
+    Layout _layout = Layout::List;
+    void syncScrollbar();
+    void clear(SDL_Rect bounds);
+    RemoteText fieldText(const Field &field, const CatalogSelection &value) const;
+    void drawFields(const Fields &fields, bool complete);
     struct Batch;
     void layoutBindings(std::vector<ScriptHostFunction> &host);
     RemoteText panelText(const CatalogSelection &value) const;

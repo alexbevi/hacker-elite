@@ -36,6 +36,7 @@ private:
 
     using Args = std::span<const ScriptValue>;
     CatalogSelection lookup(const std::string &key) const;
+    bool localize(const CatalogSelection &value);
     Item &add(Args args, std::size_t geometry, std::size_t action);
     const ImageTexture *image(const std::string &name, int opacity);
     void showPrefix(Item &item);

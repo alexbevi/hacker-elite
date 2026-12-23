@@ -1,6 +1,6 @@
 # Internal Services gateway catalogue
 
-The catalogue evidence covers offers, trade-in pricing and the C++ view.
+The catalogue evidence covers offers, trade-in pricing and the [pack view](../content/services.md#gateway-catalogue-presentation).
 [Exchange](#gateway-exchange) covers confirmation, delivery and relogin.
 
 ## Native reference
@@ -57,8 +57,8 @@ written before validation. No automatic scroll-to-selection is present.
 Stats read Max CPUs, memory slots times eight Gq, Max Security and bandwidth Gqs.
 Their caption duration is byte-length times 50 ms through EclRegisterCaptionChange
 0x08178780. Description duration is 1500 ms. Selecting the same row restarts these
-captions and thumbnail preparation. C++ owns this presentation timing and UTF-8
-reveal; the default values/text must retain the native contract.
+captions and thumbnail preparation. The Lua view supplies durations. The
+renderer advances complete graphemes.
 
 baseOffset is process-global at 0x082067e4, initialized zero. Its only recovered
 write is ScrollChange; Create reads it for the scrollbar and both row callbacks
@@ -79,9 +79,8 @@ Lua; no new floating-point host is justified by this expression.
 
 Quotes can be negative and are not clamped to zero. Selecting the current gateway
 still quotes its unreimbursed quarter. ALPHA costs 15000, so its current-gateway
-quote is 3750, above the initial 3000 balance. Native GetBalance is the person's
-balance; standalone currently supports one account. Future multi-account charging
-and actual exchange need their own implementation/evidence.
+quote is 3750, above the initial 3000 balance. Native GetBalance reads the person's balance.
+See [exchange handling](../content/services.md#gateway-exchanges) for linked accounts.
 
 [The metadata ledger](../../tests/fixtures/gateway-catalogue.json) records all ten retail definitions,
 exact padded identity bytes, source image indices, costs/capacities and raw versus
@@ -114,38 +113,10 @@ Read-only Ghidra inspection of the same Linux binary at revision
 
 ## Standalone slices and limits
 
-At recovery, GatewayDefinitions discarded cost, upgrade capacity and description.
-T12a3b1 below now retains them. Its existing stricter numeric,
-allocation and legacy-name constraints are documented in
-[the parser evidence](gateway-definitions.md); native admission/sorting is a
-separate contract. Both recovery-time installed reports match the recovered names,
-image indices, slot counts, bandwidth and dimensions, but expose none of the
-discarded fields.
-
-- **T12a3b1:** retain raw resource metadata and expose it through the probe below.
-- **T12a3b2:** define selected catalogue/quote rules through
-  ContentSet::activate. Keep stable resource identity separate from localized
-  names/descriptions. Define the catalogue/string contract before enabling it,
-  including the native description correction, unknown/custom definitions and
-  current single-account/dynamic-loader limits. Default quote, availability and
-  catalogue ordering belong in base Lua/data; parsing, usable-definition
-  integrity, identity and bounds belong in C++.
-- **T12a3c:** add the authenticated C++ page, selected data/quotes, real thumbnails,
-  caption timing, scrolling, input, measured localization and checked replacement.
-  Check current/invalid selections, live funds, stale callbacks, rollback and
-  custom rules separately. Upgrade must report unsupported rather than deduct,
-  schedule or fabricate an exchange.
-
-BuyClick 0x0808d9b0 admits confirmation only when funds cover the quote. The
-recovered BuyConfirmClick 0x0808d750 changes balance, schedules an event after
-1440 plus RandomNumber(60) minutes and sends a notice. Full pending exchange,
-cancellation, completion/equipment transfer and reconnect behavior are outside
-this slice. Return-to-menu and catalogue viewing do not require them.
-
-T12a3a changed no production code, Lua API, runtime, provider, catalog or save
-field. Static control flow, assembly, vtable/global
-reads and resource byte/probe comparisons do not establish native runtime,
-raster/audio, physical input or other-platform parity. Both full plans stay open.
+The [parser evidence](gateway-definitions.md) documents the standalone
+numeric, allocation and legacy-name constraints. Native admission and
+ordering are separate. Static control flow, assembly, vtable and resource
+comparisons do not establish native runtime, raster, audio or input parity.
 
 <a id="t12a3b1-retained-resource-metadata"></a>
 
@@ -162,9 +133,8 @@ Cost/upgrade capacity retain the existing 0..999999999 bounds.
 
 Resource precedence, declaration order, exact names, source image indices and
 coordinate semantics are unchanged. This mechanism does not apply the VIRTUANET
-rewrite, admit/sort usable definitions or calculate quotes. Those decisions and
-their localized text contract remain selected-rule work in T12a3b2. C++ owns byte
-validation; base Lua/catalogs will own game content and price policy.
+rewrite, admit/sort usable definitions or calculate quotes. The [selected provider](#selected-catalogue-and-quotes)
+owns those decisions.
 
 The public --gateways probe adds cost, max_upgrades and description_hex. Both
 legacy byte fields are hex so non-UTF-8 input cannot corrupt JSON output. It
@@ -173,10 +143,6 @@ Synthetic checks cover high-bit bytes, whitespace, empty/bounded/oversized
 descriptions, numeric bounds, retained old entries and both dataset precedences.
 Retail checks compare all ten entries against the committed ledger, including
 the uncorrected VIRTUANET description.
-
-No original implementation or retail files are imported. No new dependency,
-Lua API/host, provider, catalog entry, saved field or gameplay identity is added.
-The catalogue view, actual exchange and dynamic definition discovery stay pending.
 
 <a id="t12a3b2-selected-catalogue-and-quotes"></a>
 
@@ -214,13 +180,6 @@ raw legacy bytes, empty/custom mappings, invalid phases/indices/fields/text,
 schema/signature/features, budgets, result bounds, cancellation and no fallback.
 Optional retail mode repeats the default comparison through each resource loader.
 
-Base 0.120.0/runtime v119 version the new host surface and seventeenth provider.
-Numeric patches and body 8 are unchanged; no catalogue cursor, VM or quote is
-saved. No additional source implementation or retail files are imported. This
-headless contract does not implement interface type 32, prove native rendering
-or satisfy chapter three. T12a3c, exchange/dynamic discovery and both plans remain
-open.
-
 <a id="t12a3c-authenticated-page"></a>
 
 ## Authenticated page
@@ -248,13 +207,9 @@ This confirms that the native control dimensions match that resource; the view
 still clips source-sized images rather than assuming every custom image matches.
 No native execution or raster comparison is claimed.
 
-GatewayCataloguePage is authored around existing standalone caption, remote-text,
-control ownership, scrollbar and checked Desktop replacement mechanisms. Default
-and replacement providers share GatewayCatalogue. C++ performs no quote arithmetic
-or game-content correction. Each page captures route/principal/access/session
-identity and rechecks current permission for selections, scrolling and Upgrade.
-A new model refreshes quotes; live balance changes refresh dimming. Failed
-preparation retains the old selection/frame; a failed provider retires the owner.
+The [view contract](../content/services.md#gateway-catalogue-presentation)
+separates navigation and presentation from the selected catalogue.
+A new model refreshes quotes and live balance changes refresh dimming.
 No page or offset is serialized.
 
 Reference English uses the geometry above. Other providers/locales measure full

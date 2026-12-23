@@ -106,10 +106,10 @@ return {
         (folder / declaration["script"]).write_text(script)
 
 
-def resources(root, ledger, extra=False):
+def resources(root, ledger, extra=0):
     definitions = list(ledger["definitions"])
     if extra:
-        for i in (10, 11):
+        for i in range(10, 10 + extra):
             definitions.append(
                 dict(
                     definitions[0],
@@ -186,15 +186,29 @@ if __name__ == "__main__":
         root = Path(directory)
         variants(root, base)
         if not retail:
+            exchange = root / "exchange"
+            shutil.copytree(repository / "tests/fixtures/view-packs/exchange", exchange)
+            manifest = exchange / "manifest.json"
+            shutil.copyfile(manifest, root / "replacement.json")
+            original = json.loads(manifest.read_text())
+            del original["views"]["exchange"]["replaces"]
+            write_json(manifest, original)
+            shutil.copyfile(manifest, root / "original.json")
             fixtures(root, base)
             ledger = json.loads(
                 (repository / "tests/fixtures/gateway-catalogue.json").read_text()
             )
             resources(root, ledger)
-            scroll_root = root / "scroll-resources"
-            scroll_root.mkdir()
-            fixtures(scroll_root, base)
-            resources(scroll_root, ledger, extra=True)
+            for name, extra in (("scroll", 2), ("short", 1)):
+                folder = root / (name + "-resources")
+                folder.mkdir()
+                fixtures(folder, base)
+                resources(folder, ledger, extra)
+            missing = root / "missing-resources"
+            missing.mkdir()
+            fixtures(missing, base)
+            resources(missing, {"definitions": list(reversed(ledger["definitions"]))})
+            (missing / "graphics/gateway/gateway_t0.tif").unlink()
             dynamic_root = root / "dynamic-resources"
             dynamic_root.mkdir()
             dynamic_resources(dynamic_root, base, ledger)
@@ -204,7 +218,7 @@ if __name__ == "__main__":
                 ("proceed_h", 80, 15),
                 ("proceed_c", 80, 15),
             ):
-                for target in (root, scroll_root, dynamic_root):
+                for target in (root, *root.glob("*-resources")):
                     (target / f"graphics/{name}.tif").write_bytes(
                         tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
                     )
