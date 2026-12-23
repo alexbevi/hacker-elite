@@ -80,17 +80,14 @@ Frame compose(const Pack &pack, const Application &app) {
         return {};
     }});
     ScriptProgram view(pack.entry.code, pack.entry.path, std::move(host));
-    run(view, "compose", std::array<ScriptValue, 1>{app.screen});
+    auto result = invokeView(view, "compose", std::array<ScriptValue, 1>{app.screen});
+    require(std::holds_alternative<std::monostate>(result), "Expected nil result");
     return frame;
 }
 
-struct Command {
-    std::string name, payload;
-};
-
 void route(const Pack &pack, Application &app, const Input *input, std::uint64_t ticks) {
     auto &world = app.world;
-    std::optional<Command> command;
+    std::optional<ViewCommand> command;
     std::uint32_t delta = 0;
     if (input && input->kind == "wake") app.wake.reset();
     auto host = projection(world);
@@ -101,12 +98,7 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
         return {};
     }});
     if (input) {
-        host.push_back({"command", {String, String}, Nil, [&](Args args) -> ScriptValue {
-            require(!command && !delta, "Expected one simulation request");
-            command.emplace(std::get<std::string>(args[0]), std::get<std::string>(args[1]));
-            require(validStateKey(command->name) && command->payload.size() <= PackRecord::maxTextBytes, "Invalid command");
-            return {};
-        }});
+        host.push_back(commandBinding(command));
         host.push_back({"advance", {Integer}, Nil, [&](Args args) -> ScriptValue {
             require(!command && !delta, "Expected one simulation request");
             delta = number(args[0], 1, UINT32_MAX - world.now);
@@ -119,15 +111,14 @@ void route(const Pack &pack, Application &app, const Input *input, std::uint64_t
     }
     ScriptProgram view(pack.entry.code, pack.entry.path, std::move(host));
     if (input) {
-        const std::array<ScriptValue, 5> args{app.screen, input->kind, input->key, input->x, input->y};
-        app.screen = std::get<std::string>(view.invoke("handle", args));
+        app.screen = std::get<std::string>(invokeView(view, "handle", input->arguments(app.screen)));
     } else {
-        static const std::array<std::string, 3> exports{"open", "handle", "compose"};
-        view.requireExports(exports);
-        app.screen = std::get<std::string>(view.invoke("open"));
+        app.screen = std::get<std::string>(invokeView(view, "open"));
     }
     if (command) {
-        const std::array<ScriptValue, 3> args{command->name, command->payload, std::int64_t(world.now)};
+        require(!delta, "Expected one simulation request");
+        require(validStateKey(command->name) && command->argument.size() <= PackRecord::maxTextBytes, "Invalid command");
+        const std::array<ScriptValue, 3> args{command->name, command->argument, std::int64_t(world.now)};
         apply(pack, world, "command", args, world.now);
     }
     if (delta) advance(pack, world, delta);

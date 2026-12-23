@@ -32,9 +32,12 @@ The [standalone entry point](docs/content/runtime.md#standalone-applications)
 runs a single application pack. Configure `-DPACK_ENGINE_ONLY=ON` to build
 [pack-engine](cmake/PackEngine.cmake) with SDL, the restricted Lua VM, JSON
 and hashing. The host needs no game target, retail data or game-specific debug
-registry. Both applications use the same bounded VM sources and
-[record operations](src/engine/record_bindings.cpp). The Hacker Elite
-executable still starts in Frontend and owns its existing session format.
+registry. Both applications use the same bounded VM,
+[view calls, input and command binding](src/engine/view.h) and
+[record operations](src/engine/record_bindings.cpp). Hacker Elite still
+starts in Frontend and owns its existing session format. Desktop consults
+the [game entry](docs/content/runtime.md#game-entry) for authorized Internal
+Services routes.
 
 ## Runtime ownership
 

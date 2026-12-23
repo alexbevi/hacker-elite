@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Remove the Help adapter](ENGINE_PLAN.md#next-checkpoint) through the pack
-  entry point. Preserve navigation, reload and the mail action in the game.
+- [Move News to the game entry](ENGINE_PLAN.md#next-checkpoint) and preserve
+  live archive updates, scrolling and reload.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

@@ -21,6 +21,8 @@ enum class TutorialRemotePage {
     HelpDocument,
     GatewayCatalogue
 };
+TutorialRemotePage tutorialRemotePage(std::string_view tag);
+
 enum class TutorialHint {
     Body,
     Hardware,

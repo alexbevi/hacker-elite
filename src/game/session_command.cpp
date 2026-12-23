@@ -84,6 +84,16 @@ void SessionRouteEdit::commit(GameSession &session) {
     _owner = nullptr;
 }
 
+bool remoteCommandAllowed(const GameSession &session, std::string_view name, std::string_view argument) {
+    if (name == "document.mail") return session.canMailDocument(argument);
+    throw std::invalid_argument("Unknown remote command");
+}
+
+PreparedSessionCommand prepareRemoteCommand(GameSession &session, std::string_view name, std::string argument) {
+    if (name == "document.mail") return prepareSessionCommand(session, RequestSessionDocument{std::move(argument)});
+    throw std::invalid_argument("Unknown remote command");
+}
+
 PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionCommand command) {
     if (const auto *speed = std::get_if<SetSessionSpeed>(&command)) {
         if (!session.state() || speed->speed > 4)

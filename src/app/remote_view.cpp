@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/help_page.h"
+#include "app/remote_view.h"
 #include "app/view_canvas.h"
 #include "content/view_action.h"
 #include <algorithm>
@@ -7,14 +7,9 @@
 
 namespace HackerElite {
 namespace {
-HelpPage::Kind pageKind(const std::string &role) {
-    if (role == "root") return HelpPage::Kind::Root;
-    if (role == "menu") return HelpPage::Kind::Menu;
-    if (role == "document") return HelpPage::Kind::Document;
-    throw std::runtime_error("Unknown Help page role '" + role + "'");
-}
+constexpr std::string_view entry = "hacker-elite:entry";
 } // namespace
-struct HelpPage::State {
+struct RemoteView::State {
     SDL_Renderer *renderer;
     ViewSource shared;
     GameSession *session;
@@ -23,27 +18,29 @@ struct HelpPage::State {
     std::weak_ptr<State> self;
     std::unique_ptr<ViewCanvas> frame;
     std::string page;
-    Kind kind = Kind::Root;
+    RemoteOperation operation;
+    std::string target;
+    TutorialRemotePage observation = TutorialRemotePage::Other;
     std::vector<std::string> route;
     RemotePrincipal principal;
     AgentRegistration registration;
     std::uint64_t revision, access, generation = 0;
     std::uint32_t now;
     std::optional<std::string> error;
-    std::optional<PreparedSessionCommand> mailRequest;
-    std::uint64_t mailFrame = 0;
+    std::optional<PreparedSessionCommand> request;
+    std::uint64_t requestFrame = 0;
     bool started = false, returning = false;
     State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time)
+          std::uint32_t time, RemoteOperation op, std::string view)
         : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m),
-          revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+          operation(op), target(std::move(view)), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
             state->route.size() < 2 || !state->isInternalServices(state->route.back()) ||
-            !game.permitsRemote(RemoteOperation::ReadHelp))
-            throw std::logic_error("Help requires current Internal Services access");
+            !game.permitsRemote(operation))
+            throw std::logic_error("Remote view requires current Internal Services access");
         const auto *active = game.remotePrincipal();
-        if (!active) throw std::logic_error("Help access was cancelled");
+        if (!active) throw std::logic_error("Remote access was cancelled");
         principal = *active;
         route = state->route;
         registration = state->profile.registration;
@@ -73,54 +70,55 @@ struct HelpPage::State {
         });
     }
     void prepare(std::string nextPage) {
-        if (!scope() || !session->permitsRemote(RemoteOperation::ReadHelp))
-            throw std::logic_error("Help access is stale");
-        if (nextPage.empty() || nextPage.size() > 256) throw std::runtime_error("Invalid Help page state");
-        if (generation == UINT64_MAX) throw std::runtime_error("Help view generation exhausted");
+        if (!scope() || !session->permitsRemote(operation))
+            throw std::logic_error("Remote access is stale");
+        if (nextPage.empty() || nextPage.size() > 256) throw std::runtime_error("Invalid remote view state");
+        if (generation == UINT64_MAX) throw std::runtime_error("Remote view generation exhausted");
         const auto token = generation + 1;
         auto removed = frame ? frame->registrations() : std::vector<std::shared_ptr<Button>>{};
         ButtonManager::Replacement replacement(*buttons, removed);
-        auto next = std::make_unique<ViewCanvas>(*renderer, shared, *buttons, *messages, std::string(target), now,
+        auto next = std::make_unique<ViewCanvas>(*renderer, shared, *buttons, *messages, target, now,
             [this, token](const std::shared_ptr<Button> &button, std::string event) {
                 action(button, token, [weak = self, token, event = std::move(event)](Button &) {
-                    if (auto owner = weak.lock()) owner->dispatch(event, token);
+                    if (auto owner = weak.lock()) owner->dispatch({"action", event}, token);
                 });
             });
         auto host = next->bindings();
         using enum ScriptKind;
         host.push_back({"allowed", {String, String}, Boolean, [this, queried = false](std::span<const ScriptValue> args) mutable {
-            if (std::exchange(queried, true)) throw std::runtime_error("Only one document query is allowed per page");
-            if (std::get<std::string>(args[0]) != "document.mail")
-                throw std::runtime_error("Unknown Help command");
-            return session->canMailDocument(std::get<std::string>(args[1]));
+            if (std::exchange(queried, true)) throw std::runtime_error("Only one command query is allowed per view");
+            return remoteCommandAllowed(*session, std::get<std::string>(args[0]), std::get<std::string>(args[1]));
         }});
         const std::array<ScriptValue, 2> args{nextPage, route.back()};
-        const auto role = pageKind(shared.content.invokeView(target, "compose", args, std::move(host)));
-        if (next->registrations().empty()) throw std::runtime_error("Empty Help page");
+        const auto role = shared.content.invokeView(target, "compose", args, std::move(host));
+        const std::array<ScriptValue, 2> context{std::string(remoteOperationName(operation)), role};
+        const auto tag = tutorialRemotePage(shared.content.invokeView(entry, "compose", context, {}));
+        if (next->registrations().empty()) throw std::runtime_error("Empty remote view");
         next->draw(true);
         next->draw();
         frame = std::move(next);
         page = std::move(nextPage);
-        kind = role;
-        mailRequest.reset();
+        observation = tag;
+        request.reset();
         generation = token;
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
 
-    bool dispatch(const std::string &event, std::uint64_t token) {
+    bool dispatch(const Engine::Input &input, std::uint64_t token) {
         if (token != generation || !interactive()) return false;
         try {
+            const auto context = input.arguments(std::string(remoteOperationName(operation)));
+            const auto event = shared.content.invokeView(entry, "handle", context, {});
+            if (event.empty()) return false;
             const std::array<ScriptValue, 3> args{page, event, bool(session->state()->speed)};
             auto [next, command] = handleView(shared.content, target, args);
             if (command) {
-                mailRequest.reset();
+                request.reset();
                 if (command->name == "close" && command->argument.empty()) {
                     returning = true;
-                } else if (command->name == "document.mail") {
-                    mailRequest.emplace(prepareSessionCommand(*session, RequestSessionDocument{command->argument}));
-                    mailFrame = token;
                 } else {
-                    throw std::runtime_error("Unknown Help command");
+                    request.emplace(prepareRemoteCommand(*session, command->name, std::move(command->argument)));
+                    requestFrame = token;
                 }
             } else if (next.empty()) {
                 return false;
@@ -133,25 +131,28 @@ struct HelpPage::State {
         return true;
     }
 };
-HelpPage::HelpPage(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-                   GameSession &session, std::uint32_t now)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now)) {
-    _state->self = _state;
-    _state->prepare(shared.content.invokeView(target, "open", {}, {}));
+std::string RemoteView::lookup(const ContentSet &content, RemoteOperation operation) {
+    const std::array<ScriptValue, 1> args{std::string(remoteOperationName(operation))};
+    return content.invokeView(entry, "open", args, {});
 }
-HelpPage::~HelpPage() = default;
-void HelpPage::start() noexcept { _state->started = true; }
-bool HelpPage::event(const SDL_Event &event, std::uint32_t now) {
+
+RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
+                       GameSession &session, std::uint32_t now, RemoteOperation operation, std::string target)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, operation, std::move(target))) {
+    _state->self = _state;
+    _state->prepare(shared.content.invokeView(_state->target, "open", {}, {}));
+}
+RemoteView::~RemoteView() = default;
+void RemoteView::start() noexcept { _state->started = true; }
+bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
     if (!s.interactive() || event.type != SDL_EVENT_KEY_DOWN ||
         event.key.windowID != SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
         return false;
-    if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) return s.dispatch("return", s.generation);
-    if (event.key.key == SDLK_ESCAPE) return s.dispatch("escape", s.generation);
-    return false;
+    return s.dispatch({"key", SDL_GetKeyName(event.key.key)}, s.generation);
 }
-void HelpPage::update(std::uint32_t now) {
+void RemoteView::update(std::uint32_t now) {
     _state->now = now;
     if (!_state->started || !_state->current()) return;
     try {
@@ -160,25 +161,26 @@ void HelpPage::update(std::uint32_t now) {
         _state->error = why.what();
     }
 }
-void HelpPage::draw() {
+void RemoteView::draw() {
     if (_state->current()) _state->frame->draw();
 }
-bool HelpPage::animating() const {
+bool RemoteView::animating() const {
     return _state->current() && _state->frame->animating(_state->now);
 }
-HelpPage::Kind HelpPage::kind() const { return _state->kind; }
-bool HelpPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
-std::optional<PreparedSessionCommand> HelpPage::takeMailRequest() {
-    if (!_state->interactive() || _state->mailFrame != _state->generation) {
-        _state->mailRequest.reset();
+RemoteOperation RemoteView::operation() const { return _state->operation; }
+TutorialRemotePage RemoteView::observation() const { return _state->observation; }
+bool RemoteView::takeMenuRequest() { return std::exchange(_state->returning, false); }
+std::optional<PreparedSessionCommand> RemoteView::takeCommand() {
+    if (!_state->interactive() || _state->requestFrame != _state->generation) {
+        _state->request.reset();
         return {};
     }
-    auto request = std::move(_state->mailRequest);
-    _state->mailRequest.reset();
+    auto request = std::move(_state->request);
+    _state->request.reset();
     return request;
 }
-std::optional<std::string> HelpPage::takeError() { return std::exchange(_state->error, {}); }
-std::vector<std::shared_ptr<Button>> HelpPage::registrations() const {
+std::optional<std::string> RemoteView::takeError() { return std::exchange(_state->error, {}); }
+std::vector<std::shared_ptr<Button>> RemoteView::registrations() const {
     return _state->frame ? _state->frame->registrations() : std::vector<std::shared_ptr<Button>>{};
 }
 } // namespace HackerElite

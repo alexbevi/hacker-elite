@@ -217,6 +217,7 @@
   "lua": "5.5",
   "dependencies": {},
   "replacements": {},
+  "entry": { "script": "src/app/main.lua" },
   "view_modules": {
     "log_description": { "script": "src/ui/log_description.lua" },
     "console_commands": { "script": "src/ui/console_commands.lua", "imports": ["log_description"] },

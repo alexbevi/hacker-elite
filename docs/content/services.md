@@ -158,8 +158,10 @@ The [native evidence](../evidence/internal-services-help.md) and
 [content ledger](../../tests/fixtures/internal-services-help-pages.json)
 cover five menus and 24 documents. The selected [Help view](../../packs/hacker-elite/src/ui/screens/help.lua)
 owns the graph, navigation, text and image selection, geometry and timing.
-[HelpPage](../../src/app/help_page.cpp) adapts the [view interface](runtime.md#view-execution)
-to Desktop and checks session, connection, principal, frame and access lifetimes.
+The [game entry](runtime.md#game-entry) registers `help.read`, maps input
+and turns committed page roles into tutorial observations. The shared
+[remote view](../../src/app/remote_view.cpp) checks session, connection,
+principal, frame and access lifetimes.
 
 Replace `hacker-elite:help` to change presentation independently of game
 rules. The view starts at state `"20"`. Its nonempty state is at most 256
@@ -579,8 +581,8 @@ There is no saved chapter or VM state.
 Default Lua owns 28 narrated entries and the final menu return, inherited Next/
 latch values and all objective predicates from
 [the native contract](../evidence/tutorial-chapter-three.md). Existing invocation
-snapshots gain five semantic page tags. HelpPage's committed root/category/
-document kind supplies Help tags independently of translations. For native
+snapshots gain five semantic page tags. The game entry maps committed Help roles
+to tags independently of translations. For native
 ComputerScreen type 33, Lua accepts main-menu, help-root or help-menu at Internal
 Services. The exact Help/ gate accepts only help-root; the exact Internal
 Services Main Menu gate accepts only main-menu. Mission-board and gateway-

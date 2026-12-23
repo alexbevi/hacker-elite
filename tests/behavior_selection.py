@@ -132,6 +132,27 @@ class BehaviorSelection(unittest.TestCase):
             self.assertEqual(selected[key], before[key])
         self.rejected("unknown behavior", mode=self.call(target))
 
+    def test_pack_entry_uses_view_selection_and_stays_out_of_gameplay(self):
+        manifest = self.root / "owner/manifest.json"
+        before = self.selected()
+        self.owner["entry"] = {"script": "scripts/main.lua"}
+        write_json(manifest, self.owner)
+        self.rejected("entry requires views-v1")
+        self.declare_view()
+        entry = self.root / "owner/scripts/main.lua"
+        entry.write_text('error("discovery ran the entry")')
+        target = "org.example.flow:entry"
+        selected = self.selected()
+        self.assertEqual(selected["views"][target], target)
+        self.assertEqual(selected["sha256"], before["sha256"])
+        entry.write_text("return {}")
+        self.assertEqual(selected, self.selected())
+        self.directories.append(self.new_view_pack("custom-ui", target))
+        self.assertEqual(self.selected()["views"][target], "custom-ui:panel")
+        self.owner["views"]["entry"] = self.owner["entry"]
+        write_json(manifest, self.owner)
+        self.rejected("entry conflicts")
+
     def test_private_view_modules_do_not_change_gameplay(self):
         manifest = self.root / "owner/manifest.json"
         self.declare_view()

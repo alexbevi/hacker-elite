@@ -982,6 +982,8 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         showNavigationMessage(std::string(prefix) + "denied");
         return;
     }
+    if (destination() == Destination::InternalServices && menu->isMainMenu() && installRemoteView(operation))
+        return;
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
         installStockQuotes();
     else if (operation == RemoteOperation::PurchaseSoftware && destination() == Destination::InternalServices)
@@ -992,8 +994,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installBoard();
     else if (operation == RemoteOperation::ReadNews && destination() == Destination::InternalServices)
         installView<NewsPage>();
-    else if (operation == RemoteOperation::ReadHelp && destination() == Destination::InternalServices)
-        installView<HelpPage>();
     else if (operation == RemoteOperation::ReadRankings &&
              menu->isMainMenu() && destination() == Destination::InternalServices) {
         installComputerMenu(RemoteComputerPage::Entry::Rankings);
@@ -1111,8 +1111,8 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     case GatewayCatalogue:
         current = internalPage(_remotePage.get<GatewayCataloguePage>());
         break;
-    case Help:
-        current = internalPage(_remotePage.get<HelpPage>());
+    case View:
+        current = internalPage(_remotePage.get<RemoteView>());
         break;
     case News:
         current = internalPage(_remotePage.get<NewsPage>());
@@ -1833,7 +1833,7 @@ std::optional<Desktop::PublicServiceNavigation> Desktop::ActiveRemotePage::takeS
 }
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
 bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
-    return get<HelpPage>() || get<NewsPage>() || get<SoftwareMarketPage>() || get<HardwareMarketPage>() ||
+    return get<RemoteView>() || get<NewsPage>() || get<SoftwareMarketPage>() || get<HardwareMarketPage>() ||
            get<GatewayCataloguePage>() || get<MissionBoardPage>() || get<MissionContactPage>();
 }
 bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
@@ -2565,16 +2565,38 @@ std::unique_ptr<const ContentSet> Desktop::reloadViews() const {
         throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
     return candidate;
 }
+
+template <typename Page, typename... Args>
+void Desktop::publishView(const ContentSet &content, Args &&...args) {
+    const ViewSource view(*_shared, content);
+    prepareNavigationPublication();
+    RemotePageReplacement replacement(*this);
+    auto next = std::make_unique<Page>(*_renderer, view, _buttons, _messages, *_session, _now, std::forward<Args>(args)...);
+    replacement.publish(std::move(next));
+}
+
+bool Desktop::installRemoteView(RemoteOperation operation, bool reload) {
+    auto &accepted = _viewSources[remoteOperationName(operation)];
+    auto candidate = reload ? reloadViews() : nullptr;
+    const auto &source = candidate ? candidate : accepted;
+    const auto &content = source ? *source : *_shared->content;
+    auto target = RemoteView::lookup(content, operation);
+    if (target.empty()) {
+        if (reload) throw std::runtime_error("The active view is no longer registered");
+        return false;
+    }
+
+    publishView<RemoteView>(content, operation, std::move(target));
+    if (candidate) accepted = std::move(candidate);
+    return true;
+}
+
 template <typename Page, typename... Args>
 void Desktop::installView(bool reload, Args &&...args) {
     auto &accepted = _viewSources[Page::target];
     auto candidate = reload ? reloadViews() : nullptr;
     const auto &source = candidate ? candidate : accepted;
-    const ViewSource view(*_shared, source ? *source : *_shared->content);
-    prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<Page>(*_renderer, view, _buttons, _messages, *_session, _now, std::forward<Args>(args)...);
-    replacement.publish(std::move(next));
+    publishView<Page>(source ? *source : *_shared->content, std::forward<Args>(args)...);
     if (candidate) accepted = std::move(candidate);
 }
 
@@ -2599,7 +2621,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         accepted = std::move(candidate);
     };
     try {
-        if (_remotePage.get<HelpPage>()) installView<HelpPage>(true);
+        if (const auto *view = _remotePage.get<RemoteView>()) installRemoteView(view->operation(), true);
         else if (_remotePage.get<NewsPage>()) installView<NewsPage>(true);
         else if (_remotePage.get<SoftwareMarketPage>()) installMarket(true);
         else if (_remotePage.get<HardwareMarketPage>()) installHardwareMarket(true);
@@ -3353,18 +3375,15 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
     }
     consumeMenuRequest<HardwareMarketPage>(RemoteMenuReturn::HardwareMarket, "desktop.hardware-market", _marketFailure, now);
     consumeMenuRequest<GatewayCataloguePage>(RemoteMenuReturn::GatewayCatalogue, "desktop.gateway-catalogue", _gatewayCatalogueFailure, now);
-    if (auto *help = _remotePage.get<HelpPage>()) {
-        if (auto error = help->takeError()) { record("desktop.help", *error); _helpFailure = true; }
-        if (auto mail = help->takeMailRequest()) {
-            try {
-                publishMail(*mail);
-            } catch (const std::exception &error) {
-                record("desktop.help.mail", error.what());
-                _mailFailure = true;
-            }
+    if (auto command = _remotePage.take(&RemoteView::takeCommand)) {
+        try {
+            publishMail(*command);
+        } catch (const std::exception &error) {
+            record("desktop.remote.command", error.what());
+            _mailFailure = true;
         }
-        if (help->takeMenuRequest()) request(RemoteMenuReturn::Help, now);
     }
+    consumeMenuRequest<RemoteView>(RemoteMenuReturn::View, "desktop.remote.view", _viewFailure, now);
     consumeMenuRequest<NewsPage>(RemoteMenuReturn::News, "desktop.news", _newsFailure, now);
     if (auto *board = _remotePage.get<MissionBoardPage>()) {
         if (auto id = board->takeAcceptRequest()) {
@@ -4081,7 +4100,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     const char *key = _saveFailure    ? "desktop.logoff.failed"
                       : _clockFailure ? "desktop.clock.failed"
                       : diagnostic ? _taskDiagnostic->body
-                      : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _helpFailure ||
+                      : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _viewFailure ||
                          _newsFailure || _mailFailure || _gatewayCatalogueFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
@@ -4104,7 +4123,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_logsFailure) _logsFailure = false;
     else if (_consoleFailure) _consoleFailure = false;
     else if (_boardFailure) _boardFailure = false;
-    else if (_helpFailure) _helpFailure = false;
+    else if (_viewFailure) _viewFailure = false;
     else if (_newsFailure) _newsFailure = false;
     else if (_gatewayCatalogueFailure)
         _gatewayCatalogueFailure = false;
@@ -4250,12 +4269,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = TutorialRemotePage::FileServer;
     } else if (_remotePage.get<MissionBoardPage>()) {
         page = TutorialRemotePage::MissionBoard;
-    } else if (const auto *help = _remotePage.get<HelpPage>()) {
-        switch (help->kind()) {
-        case HelpPage::Kind::Root: page = TutorialRemotePage::HelpRoot; break;
-        case HelpPage::Kind::Menu: page = TutorialRemotePage::HelpMenu; break;
-        default: page = TutorialRemotePage::HelpDocument; break;
-        }
+    } else if (const auto *view = _remotePage.get<RemoteView>()) {
+        page = view->observation();
     } else if (_remotePage.get<GatewayCataloguePage>()) {
         page = TutorialRemotePage::GatewayCatalogue;
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||

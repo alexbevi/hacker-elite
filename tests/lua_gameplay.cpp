@@ -104,6 +104,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     };
     ScriptProgram suite(source, file, {
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
+        {"lookup", {String}, String, [&](Args args) { return content.invokeView(test.target, "open", args, {}); }},
+        {"event", {String, String, String, Integer, Integer}, String, [&](Args args) {
+            return content.invokeView(test.target, "handle", args, {});
+        }},
+        {"observe", {String, String}, String, [&](Args args) { return content.invokeView(test.target, "compose", args, {}); }},
         {"handle", {String, String, Boolean}, String, handle},
         {"resolve", {String, String, Boolean, String}, String, handle},
         {"route", {String, String, Boolean, String, Boolean}, String, handle},

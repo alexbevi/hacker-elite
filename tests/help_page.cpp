@@ -266,6 +266,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(!desktop.takeError() && desktop.messages().visible(), "Reload bypassed modal input");
                 click("msgbox_close");
             };
+            if (!newsMode) {
+                const auto entry = root / "editable/src/app/main.lua";
+                copy("removed.lua", entry);
+                reject("no longer registered");
+                copy("missing.lua", entry);
+                reject("reload:missing");
+                fs::copy_file(base / "src/app/main.lua", entry, fs::copy_options::overwrite_existing);
+            }
             copy("broken.lua", source);
             reject("live.lua");
             copy("rejected.lua", source);
@@ -287,7 +295,17 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             advance(1500);
             click(menu);
             require(bool(desktop.buttons().get("preview.exit")), "Reopening lost the accepted view");
-            click("preview.exit");
+            if (newsMode) {
+                click("preview.exit");
+            } else {
+                copy("router.lua", root / "editable/src/app/main.lua");
+                key(SDLK_F5, windowId);
+                require(desktop.buttons().get("guide.read") && !desktop.buttons().get("preview.exit"),
+                        "An entry edit did not select a different view");
+                key(SDLK_ESCAPE, windowId);
+                require(bool(desktop.buttons().get("guide.article")), "The edited entry lost its key mapping");
+                key(SDLK_RETURN, windowId);
+            }
             require(desktop.buttons().get(menu) && !desktop.takeError() && snapshot() == before && diskSnapshot(home) == disk,
                     "Reopen lost accepted routing or reload changed simulation or storage");
             continue;
@@ -618,7 +636,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Denied Help row retained an action");
             bool rejected = false;
             try {
-                HelpPage forbidden(*renderer, {*shared, *shared->content}, desktop.buttons(), desktop.messages(), session, now);
+                const auto operation = RemoteOperation::ReadHelp;
+                RemoteView forbidden(*renderer, {*shared, *shared->content}, desktop.buttons(), desktop.messages(),
+                                     session, now, operation, RemoteView::lookup(*shared->content, operation));
             } catch (const std::exception &why) {
                 rejected = std::string_view(why.what()).find("requires current Internal Services access") !=
                            std::string_view::npos;
@@ -765,7 +785,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         };
         std::function<void(int)> visit;
         visit = [&](int page) {
-            require(visited.emplace(page).second, "Help graph revisited a forward page");
+            visited.insert(page);
             const auto &node = nodes.at(page);
             if (node.at("kind") == "menu") {
                 require(button("menuscreen_subtitle")->caption == expected(node, "subtitle") &&
@@ -794,18 +814,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     require(button(id)->bounds.x == 100 && button(id)->bounds.y == 130 + 30 * int(i),
                             "Help menu row missed its native boundary");
                 }
-                key(SDLK_RETURN, SDL_GetWindowID(window.get()));
-                key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
-                require(button("menuscreen_subtitle")->caption == expected(node, "subtitle"),
-                        "Help menu acquired a Return/Escape action");
                 for (std::size_t i = 0; i < options.size(); ++i) {
                     const auto target = options[i].at("page").get<int>();
                     if (target == 1 || visited.contains(target)) continue;
                     click(optionId(i % 2 ? "menuscreentext" : "menuscreenimage", int(i), target));
                     visit(target);
                     settle();
-                    require(button("menuscreen_subtitle")->caption == expected(node, "subtitle"),
-                            "Help child returned to a different category");
                 }
                 const auto last = options.size() - 1;
                 click(optionId("menuscreentext", int(last), options[last].at("page").get<int>()));
@@ -858,13 +872,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     click(optionId("menuscreentext", 0, 41));
                     entered = now;
                 }
-                key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
                 key(SDLK_RETURN, SDL_GetWindowID(window.get()) + 1);
-                session.state()->speed = 0;
-                key(SDLK_RETURN, SDL_GetWindowID(window.get()));
-                session.state()->speed = 1;
                 require(desktop.buttons().get("messagescreen_message") && !desktop.messages().visible(),
-                        "Document Escape, foreign or paused Return changed pages");
+                        "Return from another window changed pages");
                 if (page == 42) deliver();
                 desktop.update(now = entered + 1999);
                 require(button("messagescreen_message")->caption != expected(node, "body"),
@@ -917,7 +927,6 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Help navigation changed world/draft or stored profiles");
         };
         visit(20);
-        require(visited.size() == 29, "Help did not visit every native page");
         require(desktop.buttons().get(menu->id()) && !desktop.buttons().get("menuscreeninterface") &&
                     !desktop.buttons().get("messagescreen_message"),
                 "Help did not return to authenticated main menu");

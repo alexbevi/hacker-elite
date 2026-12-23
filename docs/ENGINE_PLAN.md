@@ -185,19 +185,17 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Remove one existing screen adapter.** Start with
-[Help](../src/app/help_page.cpp). Use the [pack entry and view interfaces](content/runtime.md#standalone-applications)
-for registration, navigation and action routing through the normal game path.
-Preserve catalog lookup, scrolling, the authorization checks and the prepared
-mail command. Delete the dedicated C++ controller, route and screen bindings.
-Run [Help](../tests/help_page.py) with default and replacement views, verify
-F5 and one mail publication, and keep the independent
+**Move the News reader to the [game entry](content/runtime.md#game-entry).**
+Extend the shared remote view to support the [list interface](content/runtime.md#list-views).
+Keep access checks, live archive updates, selection, scrolling, article reveal
+and return to the menu. Delete the [News controller](../src/app/news_page.cpp)
+and its Desktop route. Run the [reader and Help journeys](../tests/help_page.py)
+with default and replacement views, including F5 rollback. Keep the
 [standalone pack check](TESTING.md#standalone-pack-engine) passing.
 
 ## Delivery order
 
-Continue with these checkpoints after the pack entry point and first
-adapter removal. Split independent behavior changes into separate commits.
+Split independent behavior changes into separate commits.
 Use [view selection](content/runtime.md#presentation-views) for migrated
 screens. Keep gameplay providers free of presentation capabilities.
 

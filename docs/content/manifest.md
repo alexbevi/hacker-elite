@@ -30,8 +30,9 @@ from intentional custom changes.
 Each pack has a root `manifest.json`. See the [base pack](../../packs/hacker-elite/manifest.json)
 for a complete example. Paths use `/` and stay within the pack root.
 Declare [translations and dependencies](catalogs.md#implemented-m4b-translation-selection),
-[behavior providers](runtime.md#implemented-m5b1-behavior-candidates)
-and [views](runtime.md#presentation-views) explicitly. A dependency alone does not authorize replacement.
+[behavior providers](runtime.md#implemented-m5b1-behavior-candidates),
+[views](runtime.md#presentation-views) and the optional [game entry](runtime.md#game-entry)
+explicitly. A dependency alone does not authorize replacement.
 
 ## Mission declarations
 

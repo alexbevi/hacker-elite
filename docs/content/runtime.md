@@ -211,6 +211,33 @@ scripts and view-only packs stay outside the gameplay record. In a mixed
 pack, dependencies on other gameplay packs still count toward gameplay
 identity. Use a view-only pack for a purely visual replacement.
 
+### Game entry
+
+A game pack with `views-v1` can declare `"entry": {"script": "src/app/main.lua"}`.
+This creates the replaceable view `<pack-id>:entry`. It supports the same
+private imports and path checks as other views. Declaring a second view
+named `entry` in that pack is an error.
+
+The [game entry](../../packs/hacker-elite/src/app/main.lua) currently embeds
+a remote screen inside Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
+as a standalone application, with an operation as its context. Desktop
+supplies the existing canvas and session instead of creating a new window.
+
+- After the main menu authorizes an Internal Services operation,
+  `open(operation)` returns a qualified view target. An empty string leaves
+  the operation to the existing menu handler. An invalid target or failed
+  provider aborts navigation.
+- `handle(operation, kind, key, x, y)` maps a bound control (`action`) or SDL
+  key name (`key`) to the selected view's action. Coordinates are zero for
+  these inputs. Return an empty string to pass the event on.
+- `compose(operation, role)` maps the selected view's role to a tutorial
+  observation, such as `other`. It must succeed before publication.
+
+The [remote view](../../src/app/remote_view.cpp) checks the live grant and
+runs the [selected screen](#view-execution). Only that screen can query or
+submit commands. F5 resolves the operation again and retains the last accepted
+selection per operation. A missing route during reload leaves the old view live.
+
 ### Private view modules
 
 Declare shared presentation code in the provider pack. For example, several

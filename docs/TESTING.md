@@ -67,6 +67,29 @@ The native total uses paired trials.
 | Native test | 1.398, 1.730, 1.421, 1.343, 1.923 | 1.421 |
 | Native total | 4.472, 5.024, 4.749, 4.673, 5.913 | 4.749 |
 
+The first game-entry build ran under heavy load. Its Help, interest and
+native medians all increased, including paths that never open Help.
+
+| Workload | Five trials | Median |
+| --- | --- | ---: |
+| Help | 0.927, 1.100, 0.858, 1.230, 1.039 | 1.039 |
+| Interest | 4.059, 4.386, 4.488, 4.347, 4.075 | 4.347 |
+| Native build | 5.549, 5.852, 5.677, 5.282, 5.189 | 5.549 |
+| Native test | 2.258, 2.238, 2.238, 2.125, 2.084 | 2.238 |
+| Native total | 7.807, 8.090, 7.915, 7.407, 7.274 | 7.807 |
+
+For a closer comparison, run one pack workload at a time in adjacent
+checkouts with the same settings. These runs compare the benchmark commit
+`95101d9e` with the Lua Help route in the order shown. Both pairs overlap.
+The useful change is that routing and key edits now use F5.
+
+| Workload | Five trials | Median |
+| --- | --- | ---: |
+| Help before | 0.939, 0.961, 1.009, 0.878, 0.906 | 0.939 |
+| Help after | 0.948, 0.939, 0.916, 0.884, 0.823 | 0.916 |
+| Interest after | 3.361, 3.392, 3.614, 3.590, 3.450 | 3.450 |
+| Interest before | 3.484, 3.568, 3.472, 3.494, 3.320 | 3.484 |
+
 ## Select the checks
 
 | Change | Starting scope | Expand when |
@@ -273,8 +296,11 @@ For [phone calls](../tests/lua/ui/screens/remote_phone_test.lua), queue
 `host.schedule(state, "start", answered, voice, ringRoll, speechRoll)`.
 The runner never submits the command. Try
 `python3 tools/check.py lua-gameplay --case ui/screens/software_market.checkout`.
-The [Desktop check](../tests/help_page.cpp) exercises rendering, publication
-and rollback with the same [replacement](../tests/fixtures/view-packs/guide/src/ui/screens/guide.lua).
+The [entry test](../tests/lua/ui/entry_test.lua) uses `host.lookup(operation)`,
+`host.event(operation, kind, key, x, y)` and `host.observe(operation, role)`
+to check screen selection, input and tutorial tags. The
+[Desktop check](../tests/help_page.cpp) exercises rendering, mail publication,
+rollback and an F5 switch to a [different route and key map](../tests/fixtures/view-packs/router.lua).
 
 ## Edit a source pack without rebuilding
 

@@ -68,5 +68,7 @@ private:
     SessionState _candidate;
 };
 
+bool remoteCommandAllowed(const GameSession &session, std::string_view name, std::string_view argument);
+PreparedSessionCommand prepareRemoteCommand(GameSession &session, std::string_view name, std::string argument);
 PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionCommand command);
 } // namespace HackerElite

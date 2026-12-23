@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_command.h"
+#include "game/tutorial_progression.h"
 #include "app/view_source.h"
 #include "app/remote_page_input.h"
 #include "game/game_session.h"
@@ -8,24 +9,24 @@
 #include "ui/message_box.h"
 
 namespace HackerElite {
-class HelpPage final : public RemotePageInput {
+class RemoteView final : public RemotePageInput {
   public:
-    static constexpr std::string_view target = "hacker-elite:help";
-    enum class Kind { Root, Menu, Document };
+    static std::string lookup(const ContentSet &content, RemoteOperation operation);
     // Shared services, renderer and session outlive this embedded page tree.
-    HelpPage(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-             GameSession &session, std::uint32_t now);
-    ~HelpPage() override;
-    HelpPage(const HelpPage &) = delete;
-    HelpPage &operator=(const HelpPage &) = delete;
+    RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
+               GameSession &session, std::uint32_t now, RemoteOperation operation, std::string target);
+    ~RemoteView() override;
+    RemoteView(const RemoteView &) = delete;
+    RemoteView &operator=(const RemoteView &) = delete;
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
-    Kind kind() const;
+    RemoteOperation operation() const;
+    TutorialRemotePage observation() const;
     bool takeMenuRequest();
-    std::optional<PreparedSessionCommand> takeMailRequest();
+    std::optional<PreparedSessionCommand> takeCommand();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const override;
 

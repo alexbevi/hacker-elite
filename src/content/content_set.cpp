@@ -3,6 +3,7 @@
 #include "content/content_set.h"
 #include "content/sha256.h"
 #include "debug/log.h"
+#include "engine/view.h"
 
 #include <algorithm>
 #include <nlohmann/json.hpp>
@@ -119,8 +120,6 @@ std::string ContentSet::invokeView(std::string_view target, std::string_view ent
     const auto colon = provider.find(':');
     const auto &pack = _catalogs._packs.at(provider.substr(0, colon));
     const auto &view = pack._views.at(provider.substr(colon + 1));
-    static const std::array<std::string, 3> exports{"open", "handle", "compose"};
-    if (std::ranges::find(exports, entry) == exports.end()) throw std::invalid_argument("Unknown view operation");
     try {
         if (entry == "compose") limits.hostCalls = 768;
         const auto chunk = [&](const auto &file) { return _viewChunks.at(pack.identity().id + ":" + file.script).get(); };
@@ -132,8 +131,7 @@ std::string ContentSet::invokeView(std::string_view target, std::string_view ent
         }
         ScriptProgram program(view.file.source, view.file.script, std::move(host), limits, {}, {std::string(target), provider},
                               chunk(view.file), modules, view.file.imports);
-        program.requireExports(exports);
-        auto result = program.invoke(entry, arguments);
+        auto result = Engine::invokeView(program, entry, arguments);
         if (auto value = std::get_if<std::string>(&result)) return std::move(*value);
         throw std::runtime_error("Expected one string result");
     } catch (const std::exception &error) {

@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v543";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v544";
 
 namespace {
 
@@ -1005,6 +1005,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
         fail(context, "session-world-warm-up-v1 requires session-start-date-v1");
     requireGameplay({"starter-missions-v1"});
     const bool views = features.contains("views-v1");
+    if (!views && manifest.contains("entry")) fail(context, "entry requires views-v1");
     if (!views && manifest.contains("view_modules")) fail(context, "view_modules requires views-v1");
     if (manifest.contains("views") != views) fail(context, "views and views-v1 require each other");
     for (const auto field : {"behaviors", "replacements"})
@@ -1031,7 +1032,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::size_t total = 0;
     const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
     const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views", "view_modules"});
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views", "view_modules", "entry"});
     version(manifest.at("format_version"), context);
     const auto features = readManifestFeatures(manifest, context);
     const bool translations = features.contains("translations-v1");
@@ -1240,6 +1241,15 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
         for (const auto &[id, module] : pack._viewModules) entriesInOrder(module);
 
         const auto &entries = manifest.at("views");
+        if (manifest.contains("entry")) {
+            if (entries.contains("entry")) fail(context, "entry conflicts with a named view");
+            const auto &entry = manifest.at("entry");
+            fields(entry, {"script"}, context + " entry", {"imports"});
+            View view;
+            view.file = readViewSource(entry, context + " entry");
+            view.moduleOrder = entriesInOrder(view.file);
+            pack._views.emplace("entry", std::move(view));
+        }
         if (!entries.is_object() || entries.empty() || entries.size() > 256)
             fail(context, "expected 1..256 view declarations");
         for (const auto &[id, entry] : entries.items()) {

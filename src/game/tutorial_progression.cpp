@@ -66,6 +66,12 @@ bool text(std::string_view value, std::size_t limit) {
     }
 }
 } // namespace
+
+TutorialRemotePage tutorialRemotePage(std::string_view tag) {
+    const auto page = std::ranges::find(pages, tag);
+    if (page == pages.end()) throw std::invalid_argument("Unknown tutorial page observation");
+    return static_cast<TutorialRemotePage>(page - pages.begin());
+}
 void validateTutorialObservation(const TutorialObservation &observation) {
     (void)name(observation.pane, panes);
     (void)name(observation.map, maps);
