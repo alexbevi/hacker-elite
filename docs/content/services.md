@@ -11,7 +11,8 @@ noneditable values, owner projection, ordinal browsing and checked Commit/logs.
 The C++ [PersonRecordPage](../../src/app/person_record_page.h) shares the academic
 search/scan and checked result owner with a SocialSecurity kind. Desktop resolves
 the saved social_security.host role, including custom Lua addresses and raw
-names, through RemoteComputerPage welcome, UserID and the two-option menu.
+names. RemoteComputerPage handles welcome and UserID before the
+[pack menu](authentication.md#remote-computer-menus) opens.
 The social screen title is catalog text, independently of raw computer identity.
 View Logs uses the [shared computer view](logs.md#remote-computer-logs). The
 [retail menu](../evidence/social-security.md#generic-records-reachability) offers

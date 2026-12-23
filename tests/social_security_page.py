@@ -64,23 +64,29 @@ host.social_registered_record('Name');return nil'''
             manifest['replacements']['hacker-elite:records.social-security-access'] = 'access'
             (folder / 'scripts/access.lua').write_text((folder / 'scripts/access.lua').read_text().replace('academic-ui-private-marker', 'social-ui-private-marker'))
         write_json(folder / 'manifest.json', manifest)
-    for name in ['bad-entry', 'bad-record', 'bad-result']:
+    for name in ['bad-record', 'bad-result']:
         folder = root / name
         for file in [folder / 'manifest.json', folder / 'locales/en.json']:
             file.write_text(file.read_text().replace('remote.academic.', 'remote.social-security.'))
 
 
+def database_fixtures(root, base):
+    fixtures(root, base)
+    packs(root, base)
+    with zipfile.ZipFile(root / 'graphics.dat') as archive:
+        theme = archive.read('graphics/theme.txt').decode()
+    (root / 'graphics/theme.txt').write_text(theme + '\nMenuText 1 1 1\nTextBorder 1 1 1\n')
+    for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15),('software/go',20,15)]:
+        (root / f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
+    (root / 'graphics/photos').mkdir()
+    for i in range(3): (root / f'graphics/photos/image{i}.tif').write_bytes(tiff(128,160,3,bytes([40+i*60,50,100])*128*160))
+
+
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite social UI ') as directory:
-        root = Path(directory); fixtures(root, base); packs(root, base)
-        with zipfile.ZipFile(root / 'graphics.dat') as archive:
-            theme = archive.read('graphics/theme.txt').decode()
-        (root / 'graphics/theme.txt').write_text(theme + '\nMenuText 1 1 1\nTextBorder 1 1 1\n')
-        for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15),('software/go',20,15)]:
-            (root / f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
-        (root / 'graphics/photos').mkdir()
-        for i in range(3): (root / f'graphics/photos/image{i}.tif').write_bytes(tiff(128,160,3,bytes([40+i*60,50,100])*128*160))
+        root = Path(directory)
+        database_fixtures(root, base)
         font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
         command = [str(binary),str(root),str(data),str(base),str(font)]
         result = subprocess.run(command,capture_output=True,text=True,timeout=240)

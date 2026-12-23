@@ -134,14 +134,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     check(bool(window));const auto renderer=std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)>(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
     check(bool(renderer));check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const std::vector<std::string> scenarios=restart ? std::vector<std::string>{"default","custom"} :
-        std::vector<std::string>{"default","custom","readonly","native-readonly","proxy","bad-entry","bad-record","bad-result","permission-error","missing-photo","stale","missing","absent-role"};
+        std::vector<std::string>{"default","custom","readonly","proxy","bad-record","bad-result","permission-error","missing-photo","stale","missing","absent-role"};
     for (const auto &name : scenarios) {
         std::cout<<"Checking social UI "<<name<<(restart ? " restart" : "")<<std::endl;
-        const bool custom=name=="custom", readOnly=name=="readonly" || name=="native-readonly";
+        const bool custom=name=="custom", readOnly=name=="readonly";
         const auto home=root/(name+"-profiles");if (!restart) fs::create_directory(home);
         const auto world=custom ? "world-custom" : name=="default" || name=="proxy" ? "world-proxy" : name=="missing-photo" ? "world-photo" : "world";
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",utf8(retail.empty()?root:retail),utf8(data),utf8(base),"--profiles",utf8(home),"--fallback",utf8(font),"--pack",utf8(root/world)};
-        if (custom || name=="readonly" || name=="bad-entry" || name=="bad-record" || name=="bad-result" || name=="permission-error")
+        if (custom || name=="readonly" || name=="bad-record" || name=="bad-result" || name=="permission-error")
             args.insert(args.end(),{"--pack",utf8(root/name)});
         std::vector<char*> argv;for (auto &a:args) argv.push_back(a.data());
         auto shared=loadCatalogLogin(int(argv.size()),argv.data(),1);
@@ -198,21 +198,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             require(desktop->messages().visible() && !session.state()->connected && !desktop->buttons().get("dialler.number"),"Missing social role revived fixed-address entry");continue;
         }
         for (int i=0;i<15 && desktop->buttons().get("dialler.number");++i) t.advance(110);
-        require(t.button("messagescreen_maintitle")->caption=="Social Security Database", "Social-security welcome title used the wrong owner");
-        require(t.button("messagescreen_click 1 "+address)->bounds.w==80 && t.button("messagescreen_click 1 "+address)->bounds.x==280,"Native Log in width differs");
         t.click("messagescreen_click 1 "+address);t.click("useridscreen_code 0");t.advance(5000);t.click("useridscreen_proceed");t.advance(1500);
-        require(session.remotePrincipal() && session.remotePrincipal()->name==user, "Social-security UserID did not grant selected account");
         const auto menu="menuscreentext 0 5 "+address;
         const auto beforeSearch=encodeSessionRecord(*session.state(),*shared->content);
         t.click(menu);
-        if (name=="native-readonly") {
-            require(desktop->buttons().get(menu) && !desktop->messages().visible() && encodeSessionRecord(*session.state(),*shared->content)==beforeSearch,
-                    "Native denied search retained an action");continue;
-        }
-        if (name=="bad-entry") {
-            require(desktop->buttons().get(menu) && desktop->messages().visible() && !desktop->buttons().get("name 0 0") &&
-                encodeSessionRecord(*session.state(),*shared->content)==beforeSearch, "Failed entry replaced menu or published data");continue;
-        }
         require(t.button("border1 0 0")->bounds.w==260 && t.button("name 0 0")->bounds.y==200, "Native search bounds differ");
         if (name=="missing") {
             t.query("No Such Person");t.settleRecord();

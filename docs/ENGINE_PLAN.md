@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Academic and Social Security [menus](content/authentication.md#remote-computer-menus)
-to the [game entry](content/runtime.md#game-entry).** Both use Records and Logs.
-Remove their shared operation list from RemoteComputerPage. Keep each site's
-title, account permissions and accepted F5 selection independent. Check denial,
-stale grants, failed publication, child return and the standalone engine.
-Move menu assertions from the [Academic](../tests/academic_page.cpp) and
-[Social Security](../tests/social_security_page.cpp) journeys to the
+**Move the Criminal Database [menu](content/authentication.md#remote-computer-menus)
+to the [game entry](content/runtime.md#game-entry).** Prepare the menu against
+the pending high-security grant. A failed view must leave the challenge,
+reset schedule and score intact. Remove the criminal operation list from
+RemoteComputerPage. Check Records, Logs and Security return, stale grants,
+F5 replacement and the standalone engine. Move menu assertions from the
+[criminal entry journey](../tests/criminal_entry.cpp) to the
 [Lua desktop runner](TESTING.md#gameplay-tests-in-lua).
 
 ## Delivery order

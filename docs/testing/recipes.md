@@ -37,6 +37,13 @@ failed replacement and return from Files. The full test-machine-contract also
 runs the connection, log and tool cases in internal-services-contract.
 Use remote-logs-contract and console-page-contract for their child return paths.
 
+database-menu-contract runs the [Academic and Social Security journeys](../../tests/lua/scenarios/database_menu.lua).
+Use `python3 tools/check.py database-menu-contract --case academic-reload` or
+`--case social-reload` to check replacement and return from Records or Logs.
+The full group checks both sites with default and custom permissions, stale
+grants and failed menu or search preparation. Use academic-page-contract and
+social-security-page-contract for scans, edits and fresh-process restore.
+
 company-menu-contract runs the [Lua company journeys](../../tests/lua/scenarios/company_menu.lua)
 through desktop-scenario. Use `python3 tools/check.py company-menu-contract --case menu-reload`
 for independent main and administrator menu reloads. The group also checks

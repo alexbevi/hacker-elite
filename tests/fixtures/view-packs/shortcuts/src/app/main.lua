@@ -3,6 +3,8 @@ local menus = {
     ["internal.menu"] = {view = "shortcuts:shortcuts", space = "read"},
     ["internal.admin"] = {view = "shortcuts:shortcuts", space = "audit", escape = "exit"},
     ["test.menu"] = {view = "hacker-elite:remote-menu", space = "files"},
+    ["academic.menu"] = {view = "hacker-elite:remote-menu", space = "records"},
+    ["social-security.menu"] = {view = "hacker-elite:remote-menu", space = "logs"},
     ["company.menu"] = {view = "hacker-elite:remote-menu", space = "admin"},
     ["company.admin"] = {view = "hacker-elite:remote-menu", space = "logs", escape = "exit"},
 }

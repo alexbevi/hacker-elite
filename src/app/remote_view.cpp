@@ -195,7 +195,6 @@ struct RemoteView::State final : RemotePanels {
         const bool admin = std::get<RemoteMenu>(destination) == RemoteMenu::Administration;
         const bool companyMenu = *menuSite == RemoteComputerKind::CompanyInternal;
         const auto count = !admin && *menuSite == RemoteComputerKind::Uplink ? world.campaignVersionReportEntries() : 0;
-        const auto *computer = companyMenu ? world.findComputer(route.back()) : nullptr;
         auto state = initial();
         const auto tag = observe("form");
         const auto token = nextToken();
@@ -205,7 +204,7 @@ struct RemoteView::State final : RemotePanels {
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
         model.extra = {remoteSiteName(*menuSite), admin,
-                       computer ? computer->company : std::string{}, std::int64_t(count)};
+                       remoteTitleArgument(*menuSite, world, route.back()), std::int64_t(count)};
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [&](auto args) {
             const auto op = remoteOperation(std::get<std::string>(args[0]));
             if (!op || (*op == RemoteOperation::ReadCampaignVersions && !count)) return false;
@@ -325,10 +324,17 @@ std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu)
     case RemoteComputerKind::Uplink: return main ? "internal.menu" : "internal.admin";
     case RemoteComputerKind::CompanyInternal: return main ? "company.menu" : "company.admin";
     case RemoteComputerKind::TestMachine:
-        if (!main) throw std::logic_error("Test Machine has no administrator menu");
-        return "test.menu";
+        if (main) return "test.menu";
+        break;
+    case RemoteComputerKind::Academic:
+        if (main) return "academic.menu";
+        break;
+    case RemoteComputerKind::SocialSecurity:
+        if (main) return "social-security.menu";
+        break;
     default: return {};
     }
+    throw std::logic_error("Computer has no administrator menu");
 }
 std::string_view RemoteView::routeName(RemoteRoute destination, std::string_view branch) {
     return branch.empty() ? remoteOperationName(std::get<RemoteOperation>(destination)) : branch;

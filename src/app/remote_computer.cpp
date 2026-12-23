@@ -13,7 +13,6 @@ namespace HackerElite {
 namespace {
 constexpr std::array serverOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
                                     RemoteOperation::OpenConsole};
-constexpr std::array recordOperations{RemoteOperation::ReadRecords, RemoteOperation::ReadLogs};
 constexpr std::array criminalOperations{RemoteOperation::ReadRecords,RemoteOperation::ReadLogs,RemoteOperation::AdministerHost};
 } // namespace
 std::string remoteSiteName(RemoteComputerKind kind) {
@@ -32,6 +31,18 @@ std::string remoteSiteName(RemoteComputerKind kind) {
     case FileServer: return "files";
     case PlotPersonal: return "plot-personal";
     default: throw std::logic_error("Computer has no service menu");
+    }
+}
+std::string remoteTitleArgument(RemoteComputerKind kind, const SessionState &world, std::string_view address) {
+    using enum RemoteComputerKind;
+    switch (kind) {
+    case CompanyInternal:
+    case Mainframe:
+    case Bank:
+    case FileServer: return world.findComputer(address)->company;
+    case Academic:
+    case Criminal: return world.findComputer(address)->name;
+    default: return {};
     }
 }
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
@@ -73,7 +84,6 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
     if (kind == RemoteComputerKind::StockMarket) return stockOperations;
     if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return serverOperations;
     if (kind == RemoteComputerKind::Criminal) return criminalOperations;
-    if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) return recordOperations;
     throw std::invalid_argument("Unsupported remote computer");
 }
 std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind) {
@@ -175,9 +185,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
         if (kind == RemoteComputerKind::FileServer && access)
             throw std::logic_error("Dedicated file servers have no intermediate menu");
-        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::Bank || kind == RemoteComputerKind::FileServer)
-            company = snapshot.findComputer(route.back())->company;
-        if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::Criminal) company = snapshot.findComputer(route.back())->name;
+        company = remoteTitleArgument(kind, snapshot, route.back());
     }
     const auto &registrations() const {
         return view->registrations();

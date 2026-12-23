@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the Academic and Social Security menus to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Share their Records and Logs navigation while preserving site permissions.
+- [Move the Criminal Database menu to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve high-security login and return from Records, Logs and Security.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

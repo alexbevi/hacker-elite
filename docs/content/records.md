@@ -1076,10 +1076,10 @@ See [native Social Security edit rules](../evidence/social-security.md#ms8d4a-ed
 
 The C++ [PersonRecordPage](../../src/app/person_record_page.h) owns search, the timed record
 scan, editable qualification fields, photos, focus and result presentation.
-[RemoteComputerPage](../../src/app/remote_computer.cpp) supplies the welcome/UserID
-and two-option menu. Desktop identifies the saved population.academic_host role,
-including a custom address, then uses the existing dial, login and checked
-screen-replacement owners. Lua does not choose pages, focus or presentation time.
+Desktop identifies the saved `population.academic_host` role, including a custom
+address. [RemoteComputerPage](../../src/app/remote_computer.cpp) handles the
+welcome and UserID screens. The [pack menu](authentication.md#remote-computer-menus)
+uses the computer name and routes Search Records and View Logs independently.
 Search admission still uses selected world.authentication. View Logs uses the
 [shared computer view](logs.md#remote-computer-logs) under its independent permission.
 

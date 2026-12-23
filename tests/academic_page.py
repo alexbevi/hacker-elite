@@ -83,7 +83,7 @@ return {generate=f,registered=f}'''
             value = 'return {permits=function(op,s,p) return "allowed" end}' if name == 'custom' else 'error("academic-ui-private-marker")'
             (folder / 'scripts/access.lua').write_text(value)
         write_json(folder / 'manifest.json', m)
-    for name, key in [('bad-entry','search.subtitle'),('bad-record','record.subtitle'),('bad-result','updated.body')]:
+    for name, key in [('bad-record','record.subtitle'),('bad-result','updated.body')]:
         m,_ = translation_fixture(root / name,namespace='hacker-elite',locale='en',
                                  messages={'remote.academic.'+key:message('\U0010ffff')},replaces=['remote.academic.'+key])
         m['dependencies']['hacker-elite'] = model['version']; write_json(root / name / 'manifest.json',m)
