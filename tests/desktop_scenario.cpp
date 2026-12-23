@@ -124,11 +124,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto reopen = [&] {
             auto opening = prepareSession(*shared->sessions, content, profile, {});
             auto next = std::make_unique<GameSession>();
+            auto page = std::make_unique<Desktop>(*renderer, *shared, *next, *opening.state(), 0,
+                                                  Desktop::restoredEntry(opening));
             next->publish(opening, content);
-            desktop.reset();
+            desktop = std::move(page);
             active = std::move(next);
             input.now = 1000;
-            desktop = std::make_unique<Desktop>(*renderer, *shared, *active, *active->state(), 0, Desktop::Entry::Restored);
             desktop->start(0);
             input.desktop = desktop.get();
         };
@@ -436,6 +437,19 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 reopen();
                 return {};
             }},
+            {"reopen_error", {}, String, [&](Args) -> std::string {
+                try {
+                    reopen();
+                    return {};
+                } catch (const std::exception &error) {
+                    return error.what();
+                }
+            }},
+            {"ready_exchange", {String, Integer, Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                world().gateway.readyExchange = GatewayExchange{text(a[0]), std::uint32_t(number(a[1])),
+                    std::uint32_t(number(a[2])), std::uint32_t(number(a[3])), std::int32_t(number(a[4]))};
+                return {};
+            }},
             {"link", {String}, Integer, [&](Args a) -> std::int64_t {
                 const auto &links = world().links;
                 const auto found = std::ranges::find(links, text(a[0]));
@@ -530,6 +544,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 if (text(a[0]) == "rating") world().uplinkRating = number(a[1]);
                 else if (text(a[0]) == "balance") world().account.balance = number(a[1]);
                 else if (text(a[0]) == "speed") world().speed = number(a[1]);
+                else if (text(a[0]) == "selfDestructed") world().gateway.selfDestructed = number(a[1]) != 0;
                 else throw std::invalid_argument("Unknown scenario setting");
                 return {};
             }},

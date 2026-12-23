@@ -951,9 +951,7 @@ void Frontend::bindTerminalPublication(Desktop &desktop) {
 }
 std::unique_ptr<Desktop> Frontend::prepareRestoredDesktop(const SessionOpening &opening, std::uint32_t now) {
     const auto &state = *opening.state();
-    const auto entry = opening.gatewayExchanged() ? Desktop::Entry::GatewayExchanged
-                      : opening.gatewayRecovered() ? Desktop::Entry::GatewayRecovered : Desktop::Entry::Restored;
-    auto desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, state, now, entry,
+    auto desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, state, now, Desktop::restoredEntry(opening),
         [] { return static_cast<std::uint32_t>(SDL_GetTicks()); }, WorldUpdateExecution::Background);
     desktop->setButtonAnimations(_optionsPreferences.buttonAnimation);
     refreshQuicksaves(*desktop, state.profile);

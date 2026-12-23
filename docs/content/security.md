@@ -1612,10 +1612,13 @@ See the [native mapping](../evidence/connection-tracing.md#disconnected-lost-log
 for missing hosts and legacy names.
 
 The [notice widget](../../packs/hacker-elite/src/ui/widgets/gateway_notice.lua)
-also handles [rejected dials](authentication.md#connection-admission).
-Its `handle(page, action, running)` requests `host.command("open", "gateway.links")`
-on an OK click even while paused, or on Return or keypad Enter while running.
-The host only accepts this destination.
+also handles [rejected dials](authentication.md#connection-admission) and
+[gateway upgrades](services.md#gateway-upgrade-notice). Its
+`handle(page, action, running, connected)` accepts an OK click even while
+paused, or Return or keypad Enter while running. Disconnected notices request
+`host.command("open", "gateway.links")`. Only recovery can leave the public
+server connected when the player dismisses a notice.
+
 F5 reuses the captured names, termination source and original start time.
 Rejection leaves the existing notice active. Neither reload nor dismissal
 runs the disconnect again or writes a save.

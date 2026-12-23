@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway upgrade notice into the pack entry.**
-Share the [notice controls](content/security.md#disconnection-notice) and
-caption reveal. Lua should open the public server menu after a successful
-recovery connection and Links after an exchange or failed reconnect.
-Keep the connection and page publication checked. Exercise both destinations,
-paused dismissal, failed preparation and F5 without redialling.
+**Move the gateway dialogs into the pack entry.**
+Route [ordinary restore](evidence/booted-restore.md) to Login and
+[fresh boot](evidence/desktop.md) to Started, then Setup. Lua owns the
+layout, tooltips, decision to run the tutorial and navigation to Links.
+Keep the first frame ready before session publication. Exercise both
+tutorial choices, rollback, paused input and F5 without repeating boot,
+restore or tutorial startup. Retire the dedicated C++ gateway dialog renderer.
 
 ## Delivery order
 

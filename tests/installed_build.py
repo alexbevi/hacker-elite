@@ -126,9 +126,10 @@ expanded_map_contract = contract_dir / ("expanded-map-contract.exe" if os.name =
 handoff_contract = contract_dir / ("map-handoff-contract.exe" if os.name == "nt" else "map-handoff-contract")
 handoff_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "map_handoff.py"
 subprocess.run([sys.executable, str(handoff_checks), str(handoff_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+desktop_scenario = contract_dir / ("desktop-scenario.exe" if os.name == "nt" else "desktop-scenario")
 desktop_connection_contract = contract_dir / ("desktop-connection-contract.exe" if os.name == "nt" else "desktop-connection-contract")
 desktop_connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_connection.py"
-subprocess.run([sys.executable, str(desktop_connection_checks), str(desktop_connection_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+subprocess.run([sys.executable, str(desktop_connection_checks), str(desktop_connection_contract), str(icu_data), str(base_pack), str(desktop_scenario)], check=True, timeout=300)
 quick_link_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_quick_link.py"
 subprocess.run([sys.executable, str(quick_link_checks), str(desktop_connection_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
 hardware_contract = contract_dir / ("hardware-contract.exe" if os.name == "nt" else "hardware-contract")
@@ -326,9 +327,8 @@ file_server_contract = contract_dir / ("file-server-page-contract.exe" if os.nam
 board_contract = contract_dir / ("mission-board-contract.exe" if os.name == "nt" else "mission-board-contract")
 board_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mission_board.py"
 subprocess.run([sys.executable, str(board_checks), str(board_contract), str(icu_data), str(base_pack), "--rule-pack", str(examples / "org.example.mission-board")], check=True, timeout=120)
-board_page_contract = contract_dir / ("desktop-scenario.exe" if os.name == "nt" else "desktop-scenario")
 board_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mission_board_page.py"
-subprocess.run([sys.executable, str(board_page_checks), str(board_page_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=180)
+subprocess.run([sys.executable, str(board_page_checks), str(desktop_scenario), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=180)
 help_page_contract = contract_dir / ("help-page-contract.exe" if os.name == "nt" else "help-page-contract")
 help_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "help_page.py"
 subprocess.run([sys.executable, str(help_page_checks), str(help_page_contract), str(icu_data), str(base_pack)], check=True, timeout=300)

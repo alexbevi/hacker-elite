@@ -398,9 +398,9 @@ The screen begins blank, reveals its message after more than four whole seconds,
 and enables Return to Login more than four whole seconds later.
 
 On login the saved gateway flag is consumed during playable recovery. A ready
-exchange takes precedence. Recovery opens Upgrade Complete and connects to the
-known Uplink Public Access Server. A missing host or refused connection leaves
-the page usable while disconnected. See the [native recovery
+exchange takes precedence. Recovery opens the [upgrade notice](#gateway-upgrade-notice)
+and connects to the known Uplink Public Access Server. A missing host or
+refused connection leaves the page usable while disconnected. See the [native recovery
 sequence](../evidence/obituary-ui.md#gateway-connection-loss) and the [driver
 evidence](../evidence/hardware-market.md#security-device-drivers).
 
@@ -569,7 +569,8 @@ On the first world update strictly after the deadline, the event stages the
 new definition and sends Ready mail. The current gateway remains live until
 the next successful login. Restore applies the ready definition before
 preflighting the desktop. It clears the former gateway’s self-destruct flag and
-proximity, advances the gateway instance ID and shows Upgrade complete.
+proximity, advances the gateway instance ID and shows the
+[upgrade notice](#gateway-upgrade-notice).
 
 `install(cpu_count, memory, security_count, max_cpus, max_memory, max_security)`
 may inspect and remove CPUs by one-based index, trim memory to the captured
@@ -586,6 +587,23 @@ The existing player-runtime rule still owns the valuation used by the obituary.
 The market continues to list mounted offers. Earlier records use their existing
 mounted-definition lookup where a definition is needed. Artwork is still loaded
 from mounted resources. [Native evidence](../evidence/gateway-catalogue.md#owned-definitions-through-exchange)
+
+### Gateway upgrade notice
+
+The [entry](runtime.md#game-entry) selects `gateway.upgrade` for a completed
+[exchange](#gateway-exchanges) or [recovery](#gateway-device-drivers).
+The [view](../../packs/hacker-elite/src/ui/screens/gateway_upgrade.lua)
+receives the local gateway address as the second argument to `compose`
+and returns `"form"`. It uses the shared message layout,
+a 2000 ms reveal and the `desktop.gateway.continue.tooltip` hint.
+If preparation fails, the existing desktop or login and saved session survive.
+
+Recovery attempts its connection once after session publication. The
+[notice controls](security.md#disconnection-notice) use the connection at
+dismissal. Lua requests `open` with `public-server.menu` after a successful
+reconnect. Desktop validates that the public server is still connected.
+An exchange or failed reconnect returns to `gateway.links`. F5 preserves
+the reveal start time and route without reinstalling hardware or redialling.
 
 ### Chapter-three progression
 

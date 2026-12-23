@@ -173,21 +173,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         check(SDL_ReadSurfacePixel(pixels, x, y, &r, &g, &b, &a));
         return std::array{r, g, b};
     };
-    if (!quickLinks) {
-        auto shared = sharedData();
-        GameSession session;
-        prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::GatewayRecovered);
-        desktop.start(0);
-        const auto route = session.state()->route;
-        const auto continueButton = desktop.buttons().get("messagescreen_click 0 127.0.0.1");
-        require(continueButton && session.state()->connected && route.back() == "234.773.0.666",
-                "Recovered gateway did not reconnect before Continue");
-        click(desktop, continueButton->id(), 1);
-        require(desktop.buttons().get("publicserver_option0") && !desktop.buttons().contains(continueButton) &&
-                    session.state()->connected && session.state()->route == route && !desktop.takeError(),
-                "Recovered gateway did not open the public menu on the accepted route");
-    }
     {
         auto shared = sharedData();
         GameSession session;

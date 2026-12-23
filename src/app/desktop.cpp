@@ -97,7 +97,6 @@ struct Desktop::Gateway final : PanePresentation {
             desktop._buttons.remove(control);
     }
     std::vector<std::shared_ptr<Button>> registrations() const override { return controls; }
-    bool animating() const override { return reveal && reveal->active(); }
     void draw() override;
 
     Desktop &desktop;
@@ -105,9 +104,7 @@ struct Desktop::Gateway final : PanePresentation {
     std::array<RemoteText, 5> text;
     std::array<std::string, 2> tips;
     std::vector<std::shared_ptr<Button>> controls;
-    bool second = false, messageScreen = false;
-    std::unique_ptr<CaptionReveal> reveal;
-    std::optional<CatalogSelection> message;
+    bool second = false;
 };
 struct Desktop::Notice final : PanePresentation {
     std::optional<ViewForm::Event> pending;
@@ -208,6 +205,11 @@ struct Desktop::PublicPage final : PanePresentation {
             membership->event(renderer, event, now);
     }
 };
+Desktop::Entry Desktop::restoredEntry(const SessionOpening &opening) {
+    if (opening.gatewayExchanged()) return Entry::GatewayExchanged;
+    if (opening.gatewayRecovered()) return Entry::GatewayRecovered;
+    return Entry::Restored;
+}
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
                  const SessionState &initial, std::uint32_t now, Entry entry, TaskClock taskClock,
                  WorldUpdateExecution worldExecution)
@@ -367,9 +369,12 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
 void Desktop::handleAction(Entry entry, FailureRoute &) {
     if (!_candidate)
         throw std::logic_error("Desktop entry requires a candidate");
-    const auto screen = entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered ? GatewayKind::Upgrade :
-                        entry == Entry::Restored ? GatewayKind::Login : GatewayKind::Started;
-    installGateway(prepareGateway(screen));
+    if (entry == Entry::GatewayExchanged || entry == Entry::GatewayRecovered) {
+        _sounds.preparePublication();
+        _remotePage.install(prepareNotice({"gateway.upgrade", _candidate->route.front(), {}, {}, _now}));
+        return;
+    }
+    installGateway(prepareGateway(entry == Entry::Restored ? GatewayKind::Login : GatewayKind::Started));
 }
 void Desktop::handleAction(GatewayAction action, FailureRoute &) {
     const auto *gateway = gatewayPage();
@@ -378,25 +383,26 @@ void Desktop::handleAction(GatewayAction action, FailureRoute &) {
     if (action == GatewayAction::Continue) {
         if (gateway->kind == GatewayKind::Started) {
             installGateway(prepareGateway(GatewayKind::Setup));
-        } else if (_reconnectRecoveredGateway && gateway->kind == GatewayKind::Upgrade &&
-                   _session->state()->connected) {
-            prepareNavigationPublication();
-            installPublic(PublicNavigation::Menu, _now);
-        } else if (gateway->kind == GatewayKind::Login || gateway->messageScreen) {
+        } else if (gateway->kind == GatewayKind::Login) {
             installLinks(false);
         }
     } else if (gateway->kind == GatewayKind::Setup) {
         installLinks(action == GatewayAction::RunTutorial);
     }
 }
-void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &) {
+void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) {
     const auto *notice = _remotePage.get<Notice>();
-    if (!notice || _session->state()->connected) return;
-    const auto result = notice->form.handle(event, {_session->state()->speed != 0});
+    if (!notice) return;
+    const auto &state = *_session->state();
+    const auto result = notice->form.handle(event, {state.speed != 0, state.connected});
     if (!result.command) return;
-    if (result.command->name != "open" || result.command->argument != LinkSource::saved)
+    const auto &command = *result.command;
+    if (command.name == "open" && command.argument == LinkSource::saved && !state.connected)
+        installLinks(false);
+    else if (command.name == "open" && command.argument == "public-server.menu")
+        handleAction(PublicNavigation::Menu, failure);
+    else
         throw std::runtime_error("Invalid notice destination");
-    installLinks(false);
 }
 void Desktop::handleAction(PublicNavigation action, FailureRoute &) {
     if (!_session->state()->connected || destination() != Destination::PublicServer)
@@ -456,8 +462,6 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     _dialTarget.clear();
     _dialAccount.reset();
     _dialMode = DialMode::Map;
-    if (auto *gateway = gatewayPage(); gateway && gateway->reveal)
-        gateway->reveal->cancel();
     if (auto *notice = _remotePage.get<Notice>()) notice->failed = true;
     record(owner, why.what());
     _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
@@ -1230,20 +1234,15 @@ void Desktop::handleAction(DialCompletion, FailureRoute &) {
 std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind) {
     auto page = std::make_unique<Gateway>(*this);
     page->kind = kind;
-    const bool upgrade = kind == GatewayKind::Upgrade;
-    page->messageScreen = upgrade;
     const bool setup = kind == GatewayKind::Setup, started = kind == GatewayKind::Started;
-    if (!started && !setup && kind != GatewayKind::Login && !page->messageScreen)
+    if (!started && !setup && kind != GatewayKind::Login)
         throw std::runtime_error("Unknown gateway page kind");
     const std::array bounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20},
-                            page->messageScreen ? SDL_Rect{50, 120, 400, 245}
-                            : setup      ? SDL_Rect{50, 120, 400, 280}
-                                         : SDL_Rect{started ? 100 : 170, 210, started ? 340 : 270, 15},
-                            page->messageScreen ? SDL_Rect{300, 370, 40, 20}
-                                                : SDL_Rect{300, 350, 50, 20},
-                            SDL_Rect{200, 350, 50, 20}};
+                            setup ? SDL_Rect{50, 120, 400, 280}
+                                  : SDL_Rect{started ? 100 : 170, 210, started ? 340 : 270, 15},
+                            SDL_Rect{300, 350, 50, 20}, SDL_Rect{200, 350, 50, 20}};
     const std::array styles{RemoteTextStyle::Title, RemoteTextStyle::Subtitle,
-                            setup || page->messageScreen ? RemoteTextStyle::Body : RemoteTextStyle::Text,
+                            setup ? RemoteTextStyle::Body : RemoteTextStyle::Text,
                             RemoteTextStyle::Button, RemoteTextStyle::Button};
     page->second = setup;
     std::array<std::string_view, 5> keys;
@@ -1251,8 +1250,6 @@ std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind) {
         keys = {"blank", "blank", "started", "ok"};
     else if (setup)
         keys = {"title", "setup.subtitle", "setup.body", "yes", "no"};
-    else if (upgrade)
-        keys = {"title", "upgrade.subtitle", "upgrade.body", "ok"};
     else
         keys = {"title", "login.subtitle", "login.body", "ok"};
     const auto lookup = [&](std::string_view suffix) {
@@ -1268,16 +1265,6 @@ std::unique_ptr<Desktop::Gateway> Desktop::prepareGateway(GatewayKind kind) {
                                         : "continue.tooltip";
         page->tips[i] = lookup(key).message.text;
         _buttons.validateTooltip(page->tips[i]);
-    }
-    if (page->messageScreen) {
-        page->message = lookup(keys[2]);
-        if (page->message->message.text.empty())
-            throw std::runtime_error("Gateway message must not be empty");
-        page->reveal = std::make_unique<CaptionReveal>(_shared->data);
-        page->reveal->start(page->message->message.text, _now, 2000);
-        page->text[2].text.clear();
-        page->text[2].lines.clear();
-        page->text[2].shaped.reset();
     }
     page->draw();
     return page;
@@ -2944,19 +2931,13 @@ void Desktop::registerGateway(Gateway &page) {
             b->on(action, {});
         return b;
     };
-    if (!page.messageScreen)
-        passive("dialogscreen", {0, 0, 0, 0}, " ");
-    passive(page.messageScreen ? "messagescreen_maintitle" : "dialogscreen_maintitle", page.text[0].bounds,
-            page.text[0].text);
-    passive(page.messageScreen ? "messagescreen_subtitle" : "dialogscreen_subtitle", page.text[1].bounds,
-            page.text[1].text);
-    const auto body = page.second ? "caption 0 0" : "text2 0 0";
-    passive(page.messageScreen ? "messagescreen_message" : body, page.text[2].bounds, page.text[2].text);
+    passive("dialogscreen", {0, 0, 0, 0}, " ");
+    passive("dialogscreen_maintitle", page.text[0].bounds, page.text[0].text);
+    passive("dialogscreen_subtitle", page.text[1].bounds, page.text[1].text);
+    passive(page.second ? "caption 0 0" : "text2 0 0", page.text[2].bounds, page.text[2].text);
     std::array<std::string, 2> ids;
     if (page.second)
         ids = {"runtutorial 43 0 127.0.0.1", "dontruntutorial 0 0 127.0.0.1"};
-    else if (page.messageScreen)
-        ids[0] = "messagescreen_click 0 127.0.0.1";
     else
         ids[0] = page.kind == GatewayKind::Started ? "okbutton 7 0 127.0.0.1" : "okbutton 0 0 127.0.0.1";
     for (unsigned i = 0; i < (page.second ? 2U : 1U); ++i) {
@@ -3062,25 +3043,10 @@ void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
         _consoleFailure = true;
     }
 }
-void Desktop::updateGateway(std::uint32_t now) {
+void Desktop::updateNotice(std::uint32_t now) {
     if (_navigationFailed) return;
     try {
-        if (auto *notice = _remotePage.get<Notice>()) {
-            notice->form.update(now);
-            return;
-        }
-        auto *gateway = gatewayPage();
-        if (!gateway || !gateway->reveal || !gateway->reveal->active()) return;
-        gateway->reveal->update(now);
-        auto &text = gateway->text[2];
-        if (text.text == gateway->reveal->text()) return;
-        auto selected = *gateway->message;
-        selected.message.text = gateway->reveal->text();
-        auto part = prepareRemoteText(_shared->data, _shared->assets->fonts, selected, RemoteTextStyle::Body,
-                                      text.bounds, !_shared->localized && _shared->locale == "en");
-        auto caption = part.text;
-        text = std::move(part);
-        gateway->controls[2]->caption = std::move(caption);
+        if (auto *notice = _remotePage.get<Notice>()) notice->form.update(now);
     } catch (const std::exception &why) {
         navigationFailure(why, now);
     }
@@ -3111,8 +3077,7 @@ void Desktop::Gateway::draw() {
             continue;
         }
         const auto b = part.bounds;
-        const auto offset = messageScreen ? 0U : 1U;
-        const auto button = controls.empty() ? std::shared_ptr<Button>{} : controls[i + offset];
+        const auto button = controls.empty() ? std::shared_ptr<Button>{} : controls[i + 1];
         const auto appearance = desktop._buttons.state(button);
         check(SDL_SetRenderClipRect(renderer, &b));
         desktop._gatewayBackgrounds.button(b, appearance);
@@ -3473,11 +3438,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         consume(now);
         return;
     }
-    if (const auto *gateway = gatewayPage(); enter && gateway && !_messages.visible() && gateway->messageScreen) {
-        if (_session->state()->speed)
-            request(GatewayAction::Continue, now);
-        return;
-    }
     if (auto *menu = computer(); menu && enter && !_messages.visible()) {
         menu->event(event,now); consume(now); serviceErrors(now); return;
     }
@@ -3562,7 +3522,7 @@ void Desktop::update(std::uint32_t now) {
     serviceRevelationRelease();
     serviceErrors(now);
     updateDialler(now);
-    updateGateway(now);
+    updateNotice(now);
     serviceTasks(now);
     if (!live()) return;
     serviceDeferredCampaignTasks();

@@ -74,6 +74,7 @@ public:
     // Borrowed only until the next remote-page replacement; C++ tools resolve it anew.
     HighSecurityPage *currentCypher();
     enum class Entry { Booted, Restored, GatewayExchanged, GatewayRecovered };
+    static Entry restoredEntry(const SessionOpening &opening);
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.
     Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session, const SessionState &initial,
@@ -119,7 +120,7 @@ public:
     MessageBox &messages() { return _messages; }
 
 private:
-    enum class GatewayKind { Started, Setup, Login, Upgrade };
+    enum class GatewayKind { Started, Setup, Login };
     enum class GatewayAction { Continue, SkipTutorial, RunTutorial };
     enum class PublicNavigation { About, Menu, Membership, Registration, SubmitRegistration, Links };
     struct Gateway;
@@ -320,7 +321,7 @@ private:
     void sendMail(SessionDraft draft);
     void abandonMission(NotificationIdentity entry);
     void publishMail(PreparedSessionCommand &change);
-    void updateGateway(std::uint32_t now);
+    void updateNotice(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installMap(bool expanded);
     void installLocal(HudAction pane);

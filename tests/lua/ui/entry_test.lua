@@ -45,9 +45,9 @@ local function report(operation, target, snapshot, exit)
 end
 
 local function gateway_notices()
-    for _, name in ipairs({"disconnected", "connection-failure"}) do
+    local function check(name, view)
         local operation = "gateway." .. name
-        assert(host.lookup(operation) == "hacker-elite:" .. name)
+        assert(host.lookup(operation) == "hacker-elite:" .. view)
         assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
         assert(host.observe(operation, "form") == "none")
         assert(event(operation, "action", "ok") == "ok")
@@ -55,6 +55,9 @@ local function gateway_notices()
         assert(event(operation, "key", "Keypad Enter") == "return")
         assert(event(operation, "key", "Escape") == "")
     end
+    check("disconnected", "disconnected")
+    check("connection-failure", "connection-failure")
+    check("upgrade", "gateway-upgrade")
     return nil
 end
 

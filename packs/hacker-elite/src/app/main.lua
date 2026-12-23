@@ -57,6 +57,7 @@ local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 local links = form("hacker-elite:links", "none", "links")
 local routes = {
     ["gateway.links"] = links,
+    ["gateway.upgrade"] = form("hacker-elite:gateway-upgrade", "none", nil, acknowledge),
     ["gateway.connection-failure"] = form("hacker-elite:connection-failure", "none", nil, acknowledge),
     ["gateway.disconnected"] = form("hacker-elite:disconnected", "none", nil, acknowledge),
     ["internic.directory"] = links,

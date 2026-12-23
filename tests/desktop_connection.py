@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check map dialling and prepared public-server routing with authored data."""
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 from initial_loading import dialler_images
 from map_handoff import fixtures as map_fixtures
 from public_server_menu_fixture import menu_images
+from view_fixture import reload_fixture
 
 
 def fixtures(root, base):
@@ -21,20 +23,28 @@ def fixtures(root, base):
     ])
 
 
+def upgrade_fixtures(root):
+    reload_fixture(root, "upgrade")
+    broken = shutil.copytree(root / "upgrade", root / "broken-upgrade")
+    shutil.copyfile(broken / "invalid.json", broken / "manifest.json")
+
+
 if __name__ == "__main__":
-    contract, data, base = (str(Path(arg).resolve()) for arg in sys.argv[1:4])
+    contract, data, base, runner = (Path(arg).resolve() for arg in sys.argv[1:])
+    tests = Path(__file__).parent.resolve()
+    font = tests / "fixtures/calendar-fallback.ttf"
     with tempfile.TemporaryDirectory(
         prefix="hacker élite live connection "
     ) as directory:
         root = Path(directory)
-        fixtures(root, Path(base))
+        fixtures(root, base)
         result = subprocess.run(
             [
                 contract,
                 directory,
                 data,
                 base,
-                str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
+                font,
             ],
             cwd=root,
             capture_output=True,
@@ -46,3 +56,6 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        upgrade_fixtures(root)
+        subprocess.run([runner, root, data, base, font, root, tests / "lua/scenarios/gateway_upgrade.lua"],
+                       cwd=root, check=True, timeout=120)

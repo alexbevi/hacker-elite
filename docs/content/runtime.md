@@ -260,6 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
 | `gateway.disconnected` | [Disconnection notice](security.md#disconnection-notice) | None |
 | `gateway.links`, `internic.directory`, `links.list` | [Saved and remote Links](authentication.md#links-browser) | `host.collection("links")` |
@@ -365,6 +366,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [File Server](security.md#authorized-remote-file-server),
 [bank and company records](records.md#record-browser-view),
 [saved and remote Links](authentication.md#links-browser),
+[gateway upgrades](services.md#gateway-upgrade-notice),
 [rejected dials](authentication.md#connection-admission),
 [disconnection notices](security.md#disconnection-notice),
 [computer Logs and statements](logs.md#remote-computer-logs), [Console](security.md#console-view),
