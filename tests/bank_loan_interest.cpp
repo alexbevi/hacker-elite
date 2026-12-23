@@ -40,20 +40,13 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                                 SessionRandom(12345));
     require(legacy.loanInterestNext.has_value(), "New world omitted its selected schedule");
     legacy.loanInterestNext.reset();
-    for (const auto &[date, expected] :
-         std::array{std::pair{GameDateFields{2010, 3, 23, 23, 59, 59}, GameDateFields{2010, 3, 24, 0, 0, 0}},
-                    std::pair{GameDateFields{2010, 3, 24, 0, 0, 0}, GameDateFields{2010, 3, 24, 0, 0, 0}},
-                    std::pair{GameDateFields{2010, 3, 24, 0, 0, 1}, GameDateFields{2010, 4, 24, 0, 0, 0}},
-                    std::pair{GameDateFields{2010, 2, 30, 12, 0, 0}, GameDateFields{2010, 3, 24, 0, 0, 0}},
-                    std::pair{GameDateFields{2010, 12, 30, 23, 59, 59}, GameDateFields{2011, 1, 24, 0, 0, 0}}}) {
-        legacy.date = GameDate::fromFields(date)->seconds();
-        const auto prepared = prepareLoanInterestSchedule(content, legacy);
-        require(prepared.loanInterestNext == GameDate::fromFields(expected)->seconds() && !legacy.loanInterestNext &&
-                    prepared.randomSeed == legacy.randomSeed && prepared.account == legacy.account &&
-                    prepared.mail == legacy.mail && prepared.worldNextUpdate == legacy.worldNextUpdate &&
-                    prepared.messages.size() == legacy.messages.size(),
-                "Schedule phase or initialization-only ownership differs");
-    }
+    legacy.date = GameDate::fromFields({2010, 12, 30, 23, 59, 59})->seconds();
+    const auto prepared = prepareLoanInterestSchedule(content, legacy);
+    require(prepared.loanInterestNext && !legacy.loanInterestNext &&
+                prepared.randomSeed == legacy.randomSeed && prepared.account == legacy.account &&
+                prepared.mail == legacy.mail && prepared.worldNextUpdate == legacy.worldNextUpdate &&
+                prepared.messages.size() == legacy.messages.size(),
+            "Schedule initialization changed unrelated state or the original candidate");
     auto known = legacy;
     known.loanInterestNext = 1;
     const auto noSeed = ContentSet::load({base, root / "seed-module-error"}, &data);

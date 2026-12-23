@@ -81,11 +81,6 @@ implementation. Add scenario operations as the engine exposes them.
   Keep process restart and end-to-end UI checks. Python can still prepare
   external fixtures and orchestrate processes.
 
-Next, move the [interest schedule cases](../tests/bank_loan_interest.cpp)
-to Lua. Keep the C++ checks for candidate isolation, legacy restore and
-host validation. Keep the [native arithmetic vectors](../tests/fixtures/loan-interest.json)
-independent of both implementations.
-
 ## Event pump and dispatch
 
 Keep the blocking wait, SDL queue, thread affinity, window lifetime, device
@@ -196,14 +191,13 @@ existing controllers. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| 1. Lua source and tests | Run interest schedule cases and loan terms together without rebuilding the runner. Verify deadline equality and rollover. |
-| 2. Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
-| 3. News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
-| 4. Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
-| 5. Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
-| 6. Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
-| 7. Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
-| 8. World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
+| Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
+| News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
+| Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
+| Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
+| Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
+| Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
+| World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 
 For each family, move the source and its gameplay assertions together.
 When a component supports multiple instances, exercise two in the same VM.

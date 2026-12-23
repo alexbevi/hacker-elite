@@ -1075,7 +1075,7 @@
       }
     },
     "bank.loan-interest": {
-      "script": "src/bank_loan_interest.lua",
+      "script": "src/game/bank/loan_interest.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {

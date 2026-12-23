@@ -16,7 +16,7 @@ Target IDs use the prefix `hacker-elite:`. Use the
 
 | Target and default script | C++ owner | Focused check | Contract or native evidence |
 | --- | --- | --- | --- |
-| [bank.loan-interest](../packs/hacker-elite/src/bank_loan_interest.lua) | [bank_loan_interest](../src/game/bank_loan_interest.cpp) | [bank_loan_interest](../tests/bank_loan_interest.py) | [Evidence](evidence/loan-interest.md) |
+| [bank.loan-interest](../packs/hacker-elite/src/game/bank/loan_interest.lua) | [bank_loan_interest](../src/game/bank_loan_interest.cpp) | [Lua schedule](../tests/lua/game/bank/loan_interest_test.lua), [interest](../tests/bank_loan_interest.py) | [Evidence](evidence/loan-interest.md) |
 | [world.membership-fee](../packs/hacker-elite/src/membership_fee.lua) | [membership_fee](../src/game/membership_fee.cpp) | [membership-fee-contract](../tests/membership_fee.py) | [Contract](content/financial-world.md#monthly-membership-fee) |
 | [bank.loan-borrowing](../packs/hacker-elite/src/bank_loan_borrowing.lua) | [session_bank_transfer](../src/game/session_bank_transfer.cpp) | [bank_transfer_page](../tests/bank_transfer_page.py) | [Borrowing contract](content/banking.md#current-account-loan-borrowing) |
 | [bank.loan-repayment](../packs/hacker-elite/src/bank_loan_repayment.lua) | [session_bank_transfer](../src/game/session_bank_transfer.cpp) | [bank_transfer_page](../tests/bank_transfer_page.py) | [Repayment contract](content/banking.md#current-account-loan-repayment) |
