@@ -442,10 +442,10 @@ legacy route opens only Account and gives the same feedback for other rows.
 F5 preserves the grant, permissions and elapsed slide time. The last accepted
 provider is used again when a child page closes.
 
-The customer menu and account page capture the session revision, connection endpoint,
-access epoch and full principal. Account polls requery the authenticated reference
-and selected APR after the existing strict five-second interval. Closing Account
-returns to management; Done returns to the public menu on the same connection,
+The menu and [account overview](banking.md#account-overview) capture the session
+revision, connection endpoint, access epoch and full principal for customer access.
+Each poll rechecks the authenticated account reference. Closing Account returns
+to management. Done returns to the public menu on the same connection,
 preserving authentication. Disconnect/reconnect retires that authority. View
 preparation failure retains the source page; a provider failure still retires its
 authority according to the authentication contract. No customer navigation selects

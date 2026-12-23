@@ -144,7 +144,9 @@ now has its separate saved UI journey.
 
 <a id="l2a-bank-loan-terms-and-c-account-view"></a>
 
-## Bank loan terms and C++ account view
+<a id="bank-loan-terms-and-c-account-view"></a>
+
+## Bank loan terms and account overview
 
 Target hacker-elite:bank.loan-terms requires behaviors-v1 and
 bank-loan-terms-v1. It declares null state_schema and exactly
@@ -176,17 +178,29 @@ from native; [the test fixture](../../tests/fixtures/rule-packs/org.example.loan
 uses 17% through 3000, with the other thresholds unchanged. It uses the same
 public activation/evaluation path as base content.
 
-BankAccountPage owns fixed catalogs/layout, an immediate first poll, strict
-whole-second >5 refresh, snapshots, Close/Escape, dialogs and staged publication
-in C++. Desktop retains pause/access/connection and page replacement guards.
-Each refresh evaluates terms from the captured loan and prepares balance/loan/APR
-before replacing accepted text. Rule or formatting failure retains that text and
-latches the page; preparation failure publishes no controls. UI-only failure
-never cancels the session rule. Fixed owner/number, button identities and borrowed
-callback lifetimes stay independent of translated text.
+### Account overview
 
-Find current rule declarations in the
-[base manifest](../../packs/hacker-elite/manifest.json).
+The [account view](../../packs/hacker-elite/src/ui/screens/bank_account.lua)
+targets `hacker-elite:bank-account`. Its [form](runtime.md#sheets-and-forms)
+receives eight extra arguments in order. `bank` and `owner` are display strings.
+`number`, `balance`, `loan` and `rate` are integers. `repay` and `borrow` say
+which loan forms the customer can open. The view chooses layout, catalog
+patterns, tooltips and controls. `handle(state, action, running, repay, borrow)`
+can request `menu` or an offered `repay` or `borrow` with an empty argument.
+The default Close returns to management. Escape does so while running.
+
+Call `host.refresh_after(seconds)` once per composition with an integer from
+1 through 86400. The [adapter](../../src/app/bank_account.cpp) reads immediately
+on entry. The default requests six whole UI seconds, preserving the native
+strictly-greater-than-five check. While running, the first due update takes
+one fresh balance and loan snapshot, evaluates the selected APR and starts
+the next interval from that poll. The account identity stays fixed.
+
+F5 recomposes the accepted snapshot without querying terms or moving the
+pending deadline. The next successful poll adopts the new interval. A failed
+reload leaves the old view active. Failed entry publishes no controls. A
+failed poll retains the displayed values and stops updates and actions.
+A view failure leaves the session's loan rule alone.
 
 ## Current-account loan repayment
 

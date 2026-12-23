@@ -1530,7 +1530,6 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     }
     std::unique_ptr<BankMenu> menu;
     std::unique_ptr<BankAccountPage> account;
-    std::unique_ptr<BankAccountView> accountView;
     std::unique_ptr<LogScreenPage> statement;
     std::unique_ptr<BankTransferPage> transfer;
     const auto &shared = *_shared;
@@ -1554,11 +1553,8 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
                 throw std::runtime_error("Customer account view is unavailable");
             remote = snapshot->reference;
         }
-        account = std::make_unique<BankAccountPage>(shared.data, *shared.content, shared.locale,
-                                                    shared.assets->fonts, _buttons, _messages, *_session, now,
-                                                    shared.localized, ScriptCancellation{}, remote);
-        accountView = std::make_unique<BankAccountView>(*_renderer, shared.assets->fonts, shared.assets->theme);
-        accountView->draw(*account);
+        account = std::make_unique<BankAccountPage>(*_renderer, ViewSource(shared, *shared.content), _buttons,
+            _messages, *_session, now, remote, ScriptCancellation{}, _viewSources[BankAccountPage::target].get());
     } else {
         menu = prepareBankMenu(*_session->state()->findHost(address), now,
                                customer ? customerMenuAccess(customer) : BankMenuAccess{});
@@ -1567,7 +1563,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
     _bankAccess = std::move(access);
     _bankCustomer = std::move(customer);
     if (account) {
-        _remotePage.install(AccountPage{std::move(account), std::move(accountView)});
+        _remotePage.install(std::move(account));
     } else if (transfer) {
         _remotePage.install(std::move(transfer)).start();
     } else if (statement) {
@@ -2620,6 +2616,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*service, service->viewTarget());
         } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
             reload(*bank, BankMenu::target);
+        } else if (auto *account = bankAccount(); account && bankAvailable()) {
+            reload(*account, BankAccountPage::target);
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, CompanyContactPage::target);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
@@ -3478,12 +3476,10 @@ void Desktop::consume(std::uint32_t now) {
             request(*action, now);
     }
     if (auto *account = bankAccount()) {
-        if (auto error = account->takeError())
+        if (auto error = account->takeError(now))
             record("desktop.bank-account", *error);
-        if (const auto loan = account->takeLoanRequest())
-            request(*loan == LoanOperation::Borrow ? BankAction::Borrow : BankAction::Repay, now);
-        else if (account->takeMenuRequest())
-            request(BankAction::ReturnToMenu, now);
+        if (auto action = account->takeRequest())
+            request(*action, now);
     }
     if (auto *finance = financePane()) {
         if (auto error = finance->takeError())
@@ -3626,8 +3622,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_layout)
         _layout->setEventTime(now);
-    if (auto *account = bankAccount())
-        account->setEventTime(now);
     if (auto *contact = _remotePage.get<MissionContactPage>()) contact->setEventTime(now);
     for (auto *tool : _taskWindows.ofType<FileToolWindow>()) {
         tool->synchronize(sessionFileToolInteraction(*_session, tool->task()));
@@ -3662,11 +3656,9 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (auto *account = bankAccount(); event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
         account && !_messages.visible()) {
-        if (_session->state()->speed) {
-            account->escape();
-            consume(now);
-            serviceErrors(now);
-        }
+        account->escape();
+        consume(now);
+        serviceErrors(now);
         return;
     }
     if (auto *page = publicPage(); enter && page && (page->about || page->membership) && !_messages.visible()) {
@@ -3759,7 +3751,7 @@ void Desktop::update(std::uint32_t now) {
     if (!_remotePage.updatesBeforeRetainedLan())
         _remotePage.update(now);
     if (auto *account = bankAccount(); account && _session->state()->speed)
-        account->update(now);
+        account->advance(now);
     consume(now);
     serviceRevelationRelease();
     serviceErrors(now);

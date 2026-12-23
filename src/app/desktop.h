@@ -7,7 +7,7 @@
 #include "audio/sound_command.h"
 #include "debug/error_report.h"
 #include "game/game_session.h"
-#include "ui/bank_account.h"
+#include "app/bank_account.h"
 #include "app/bank_transfer_page.h"
 #include "app/bank_menu.h"
 #include "app/voice_phone_page.h"
@@ -403,7 +403,6 @@ private:
         }
     };
     using LinksPage = PairedPage<Links, LinksView>;
-    using AccountPage = PairedPage<BankAccountPage, BankAccountView>;
     class ActiveRemotePage {
     public:
         ActiveRemotePage();
@@ -481,7 +480,8 @@ private:
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
-                     std::unique_ptr<PublicServicePage>, LinksPage, std::unique_ptr<BankMenu>, AccountPage,
+                     std::unique_ptr<PublicServicePage>, LinksPage, std::unique_ptr<BankMenu>,
+                     std::unique_ptr<BankAccountPage>,
                      std::unique_ptr<Gateway>, std::unique_ptr<PublicPage>> _page;
     };
     std::map<std::string_view, std::unique_ptr<const ContentSet>> _viewSources;
@@ -493,7 +493,7 @@ private:
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
     Links *linksPage() const { return _remotePage.controller<LinksPage>(); }
     BankMenu *bankMenu() const { return _remotePage.get<BankMenu>(); }
-    BankAccountPage *bankAccount() const { return _remotePage.controller<AccountPage>(); }
+    BankAccountPage *bankAccount() const { return _remotePage.get<BankAccountPage>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::optional<AccountIdentity> _dialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;

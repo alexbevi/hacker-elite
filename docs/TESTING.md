@@ -182,6 +182,9 @@ For [public welcomes](../tests/lua/ui/screens/public_welcome_test.lua), use
 For [customer bank menus](../tests/lua/ui/screens/bank_menu_test.lua), use
 `host.permissions(state, action, customer, manage, account, statement)` to check
 independent denials and legacy Finance navigation.
+For [account overviews](../tests/lua/ui/screens/bank_account_test.lua), use
+`host.actions(state, action, running, repay, borrow)` to check Escape and
+the two independent loan offers.
 For [company contacts](../tests/lua/ui/screens/company_contacts_test.lua), use
 `host.handle(state, action, bank)` to check role selection and bank-only navigation.
 For [phone calls](../tests/lua/ui/screens/remote_phone_test.lua), queue
@@ -246,6 +249,11 @@ On Manage Existing Account, edit
 [`bank_menu.lua`](../packs/hacker-elite/src/ui/screens/bank_menu.lua) and press F5
 during the slide. Open a statement and close it. Check that the edited menu
 returns on the same account and that denied rows remain inert.
+On Account, edit a field position in
+[`bank_account.lua`](../packs/hacker-elite/src/ui/screens/bank_account.lua)
+and press F5 between polls. Check the new position, unchanged account and
+balance, and the original refresh deadline. The default financial customer
+scenario changes the underlying balance to make an early poll visible.
 On bank About Us, add one phone, edit
 [`company_contacts.lua`](../packs/hacker-elite/src/ui/screens/company_contacts.lua)
 and press F5. The other available Add button should remain usable, even for a

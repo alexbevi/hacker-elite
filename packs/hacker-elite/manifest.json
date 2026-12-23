@@ -233,6 +233,7 @@
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
+    "bank-account": { "script": "src/ui/screens/bank_account.lua" },
     "bank-menu": { "script": "src/ui/screens/bank_menu.lua", "imports": ["menu"] },
     "public-menu": { "script": "src/ui/screens/public_menu.lua", "imports": ["menu"] },
     "remote-menu": { "script": "src/ui/screens/remote_menu.lua", "imports": ["remote", "menu"] },

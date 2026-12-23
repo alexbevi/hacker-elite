@@ -804,6 +804,14 @@ RemoteText ViewList::fieldText(const Field &field, const CatalogSelection &value
     if (field.button)
         return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::Button,
                                  bounds, !_canvas._localized);
+    if (field.border == "value") {
+        if (bounds.w <= 10) throw std::runtime_error("Value field is too narrow");
+        const SDL_Rect area{bounds.x + 10, bounds.y, bounds.w - 10, bounds.h};
+        auto text = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::Column,
+                                      area, !_canvas._localized);
+        if (text.shaped && !textFits(*text.shaped)) throw std::runtime_error("Value does not fit");
+        return text;
+    }
     if (field.border == "line" || field.border == "clipped-body")
         return prepareRemoteText(shared.data, shared.assets.fonts, value,
                                  field.border == "line" ? RemoteTextStyle::ClippedText : RemoteTextStyle::ClippedBody,
@@ -830,14 +838,17 @@ void ViewList::drawFields(const Fields &fields, bool complete) {
         if (field.button) {
             check(SDL_SetRenderClipRect(renderer, &bounds));
             _canvas._backgrounds.button(bounds, _canvas._controls.buttons().state(field.control));
-        } else if (field.border != "none" && field.border != "clipped-body") _canvas.clear(bounds);
+        } else if (field.border != "none" && field.border != "clipped-body" && field.border != "value") {
+            _canvas.clear(bounds);
+        }
         if (field.image) {
             check(SDL_SetRenderClipRect(renderer, &bounds));
             field.image->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         }
         if (field.content) _canvas._painter.draw(complete ? *field.full : field.content->text);
         check(SDL_SetRenderClipRect(renderer, nullptr));
-        if (field.border.empty() || field.border == "none" || field.border == "line" || field.border == "clipped-body") continue;
+        if (field.border.empty() || field.border == "none" || field.border == "line" ||
+            field.border == "clipped-body" || field.border == "value") continue;
         const auto color = field.border == "white" ? Rgb{255, 255, 255} : theme.color(field.border).rgb();
         _canvas.border(bounds, color);
     }

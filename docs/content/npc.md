@@ -1175,7 +1175,7 @@ scheduled/actual dates without names, credentials or log data.
 [Live default/custom and saved checks](../../tests/npc_mission_uptake.py) also
 compare uninterrupted worlds with a process restart across three uptake boundaries.
 They retain world/RNG/schedule/event order and display the resulting default/custom
-balances through the existing C++ account page. A catalog-only selection changes
+balances through the [account overview](banking.md#account-overview). A catalog-only selection changes
 its balance label without changing the captured world. This bounded advance
 acceptance uses action 1. The staggered two-offer check reopens between dispatches
 and retains both assignments, their separate advances and both named attempt

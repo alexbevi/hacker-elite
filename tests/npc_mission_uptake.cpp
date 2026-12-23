@@ -11,7 +11,7 @@
 #include "content/sha256.h"
 #include "debug/log.h"
 #include "resources/detail.h"
-#include "ui/bank_account.h"
+#include "app/bank_account.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
@@ -718,23 +718,25 @@ void boundaries(const ContentSet &content,const Resources::Reader &reader,const 
     }
 }
 void showAccount(const IcuData &icu,const ContentSet &content,GameSession &game,const FontSet &fonts,
-        SDL_Renderer &renderer,std::int32_t expected,bool translated=false) {
+        const Resources &resources, SDL_Renderer &renderer,std::int32_t expected,bool translated=false) {
     auto connection=game.prepareConnection({"127.0.0.1",Test::companyInternal},true,content);game.commitConnection(connection);
     const auto *record=game.state()->findComputer(Test::companyInternal)->records.first("Name","50");require(record,"Account credential missing");
     auto login=game.prepareAuthentication("50",*record->field("Password"));require(bool(login),"Cannot authenticate the captured current account");
     game.commitAuthentication(*login);
     ButtonManager buttons;MessageBox messages(icu,buttons,fonts,content.catalogs(),"en",1024,768);
-    BankAccountPage page(icu,content,"en",fonts,buttons,messages,game,1000,false,{},FinancialAccountReference{Test::companyInternal,50});
-    page.update(7000);require(!page.takeError(),"Existing account page rejected the saved NPC result");
+    Theme theme;
+    ViewSource source(icu, content, {fonts, theme}, resources, "en");
+    BankAccountPage page(renderer, source, buttons, messages, game, 1000, FinancialAccountReference{Test::companyInternal, 50});
+    page.advance(7000);require(!page.takeError(7000),"Existing account page rejected the saved NPC result");
     const auto value=buttons.get("accountscreen_balance"),label=buttons.get("accountscreen_balance_title");
     require(value&&value->caption==std::to_string(expected)&&label&&label->caption==(translated?"NPC balance":"Balance"),
-        "Existing C++ account page did not display the retained selected advance or catalog-only label");
-    Theme theme;BankAccountView view(renderer,fonts,theme);
+        "Account page did not display the retained selected advance or catalog-only label");
     require(SDL_SetRenderDrawColor(&renderer,255,255,255,255)&&SDL_RenderClear(&renderer),"Cannot clear recurring UI frame");
-    view.draw(page);require(SDL_RenderPresent(&renderer),"Cannot present recurring account page");
+    page.draw();require(SDL_RenderPresent(&renderer),"Cannot present recurring account page");
 }
-void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources::Reader &reader,
+void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,const Resources &resources,
         const fs::path &font,bool restart) {
+    const auto reader = resources.reader();
     require(SDL_Init(SDL_INIT_VIDEO),"Cannot initialize recurring UI");
     struct Quit {~Quit(){SDL_Quit();}} quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("NPC uptake",1024,768,SDL_WINDOW_HIDDEN),SDL_DestroyWindow);
@@ -768,7 +770,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
                     const auto bytes=encodeSessionRecord(*f.game.state(),content);
                     std::ofstream output(expectedFile,std::ios::binary);output.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());
                     require(bool(output),"Cannot retain uninterrupted comparison");
-                    showAccount(icu,content,f.game,fonts,*renderer,expectedBalance);
+                    showAccount(icu,content,f.game,fonts,resources,*renderer,expectedBalance);
                 }
             }
         } else {
@@ -778,12 +780,12 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
             step(game,home);step(game,home);
             require(encodeSessionRecord(*game.state(),content)==Detail::readFile(expectedFile,4*1024*1024),
                 "Process restart changed recurring world, RNG, schedule or event order");
-            showAccount(icu,content,game,fonts,*renderer,expectedBalance);
+            showAccount(icu,content,game,fonts,resources,*renderer,expectedBalance);
             const auto translated=custom?ContentSet::load({base,root/"custom",root/"translation"},&icu):ContentSet::load({base,root/"translation"},&icu);
             const auto saved=storage.load(profile,translated);require(saved.has_value(),"Translated recurring save is absent");
             auto changed=prepareSession(storage,translated,profile,{}, {},nullptr,reader);GameSession translatedGame;translatedGame.publish(changed,translated);
             require(translatedGame.state()->sameWorld(saved->state),"Catalog-only selection changed captured gameplay");
-            showAccount(icu,translated,translatedGame,fonts,*renderer,expectedBalance,true);
+            showAccount(icu,translated,translatedGame,fonts,resources,*renderer,expectedBalance,true);
         }
     }
 }
@@ -815,7 +817,7 @@ int main(int argc,char **argv) {
         const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&icu);};
         if(std::string_view(argv[4])=="inspect") {inspect(selected("cadence-error"),root,resources.reader());return 0;}
         if(std::string_view(argv[4]).starts_with("recurring")) {
-            recurring(icu,base,root,resources.reader(),argv[5],std::string_view(argv[4])=="recurring-restart");return 0;
+            recurring(icu,base,root,resources,argv[5],std::string_view(argv[4])=="recurring-restart");return 0;
         }
         if(argc==7)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
         const auto home=root/argv[4];

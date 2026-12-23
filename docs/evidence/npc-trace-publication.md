@@ -402,7 +402,7 @@ evidence or account receipts alone. Each attempt consumes the assignment and
 preserves the account state. Only the suspicious connection increases the
 breach count. Three recurring uptake/attempt
 boundaries compare continuous execution with a separate-process restart for both
-default and refused settlement. Existing BankAccountPage/BankAccountView displays
+default and refused settlement. The account overview displays
 the retained balances under SDL dummy rendering. Changed-provider inspection does
 not replay transfers or write saves; logging on/off produces equal saved records.
 The standalone checks use synthetic saves on macOS.

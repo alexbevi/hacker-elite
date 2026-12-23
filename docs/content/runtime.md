@@ -190,6 +190,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-company-bank-and-internic-entry),
 [public menus](authentication.md#public-service-menus),
 [customer bank menus](authentication.md#customer-bank-pages),
+[account overviews](banking.md#account-overview),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
 [remote computer menus](authentication.md#remote-computer-menus),
 [Security](security.md#remote-security-view), [challenge lists](software.md#high-security-challenge-view),
@@ -395,6 +396,8 @@ independently. The first column supplies the row's control caption.
   Use a theme border, `white`, an empty string to clear the background alone,
   or `none` to leave the background visible. Use `line` for a clipped line
   or `clipped-body` for wrapped text clipped over the existing background.
+  Use `value` for a single line inset ten pixels from the left with no border
+  or background fill. Shaped values must fit the remaining width.
 - `host.button_field(id, x, y, w, h, action, tip)` creates a button with a
   replaceable caption. Declare up to 64 of these on initial composition.
   Set the label with `host.caption(id, ref, "", 0)`. Updates preserve the

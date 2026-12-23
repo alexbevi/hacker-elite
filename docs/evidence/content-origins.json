@@ -4516,7 +4516,7 @@
         "factory": "WorldGenerator::GeneratePublicBankServer 0x08157500",
         "login": "UserIDScreenInterface::ProceedClick 0x080b75b0"
       },
-      "mapping": "C++ owns public/UserID/management/account navigation and scoped view publication; selected world.authentication owns bank.account.read/manage permissions.",
+      "mapping": "Lua views choose public, management and account navigation. C++ validates the grant and publishes scoped views. The selected world.authentication rule owns bank.account.read/manage permissions.",
       "catalogs": {
         "public-service.bank.userid.subtitle": "Native customer UserID page 2 subtitle: Log in. Existing UserID fields and bank management/account captions are reused."
       }

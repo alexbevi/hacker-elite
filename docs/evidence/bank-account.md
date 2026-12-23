@@ -1,8 +1,5 @@
 # Read-only bank account overview
 
-Historical mixed API; [L2a](bank-loan-terms.md) replaces it with session-owned
-loan terms and a fixed C++ view.
-
 The authenticated current-account grant opens native bank page 12.
 
 ## Native identity and contract
@@ -28,59 +25,38 @@ confirm `/Users/alex/Uplink.gpr`. No annotations or native execution occurred.
 | CloseClick 0x0808ab00 / EscapeKeyPressed 0x0808ab70 | Close follows the configured next page unless -1. Escape invokes the same close path. The generated account page returns to management page 3. |
 
 Native assertions for missing computer/record and the Unknown/null-account branch
-are not mapped to fabricated standalone accounts. Accepted current-account entry
-already validates this one modeled account. General records/security remain absent.
+are not mapped to fabricated standalone accounts. Entry requires a validated account.
 The source uses an explicit first-poll flag to make creation immediate even at
 small UI uptime, then unsigned whole-second differences with strict >5 timing.
 Standalone preserves that source adaptation using UI milliseconds, including its
 wrap behavior. It does not claim to reproduce native signed epoch overflow or
-clock adjustments. Desktop gates later polls/input on positive session speed.
+clock adjustments. Desktop gates later polls on positive session speed.
 
 ## Standalone and pack mapping
 
-`desktop.navigation` uses the new desktop-bank-pages-v1 host show_bank(account/menu)
-only with the existing transient bank grant. Page replacement prepares controls,
-text and the first draw before retiring the old remote. Failure preserves the old
-menu/account, grant, route and local pane. Accepted page changes preserve the grant;
-dial/reset/disconnect and other remote replacements revoke it. Connected saved
-state alone still grants nothing. Expanded mode collapses on accepted replacement.
-A pending dial retains the old account presentation until its remote is replaced.
+The [account overview](../content/banking.md#account-overview) follows page 12
+for both the legacy Finance route and authenticated customer access. The
+[Lua form](../../packs/hacker-elite/src/ui/screens/bank_account.lua) selects
+the heading, labels, tooltips and value patterns under `desktop.bank.account.`.
+Owner and account number stay fixed while balance, loan and APR refresh
+together. Signed amounts have no currency suffix or digit grouping. The rate
+is already a whole percentage. [Loan terms](bank-loan-terms.md) supplies
+that percentage independently of the view.
 
-`org.hackerelite.base:desktop.bank-account` is transient and activated through
-ContentSet. Lua owns first/strict polling, APR thresholds, presentation IDs and
-menu-return intent. C++ snapshots current balance/loan for each call, formats typed
-arguments and owns geometry, rendering, registration and dialog lifetime. Human
-owner and number are fixed at creation. No account mutation or storage host exists.
-There is one active rule; errors retain accepted text, cancel once and discard
-attempts without fallback. Initial-poll failure rejects the whole page.
-
-Eighteen English/en-xa keys under desktop.bank.account. cover heading, subtitle,
-owner/number/balance/loan/APR patterns, loading, OK and four heading/tooltip pairs.
-Dynamic company text remains producer-owned; account number remains a protocol
-value. ICU patterns disable digit grouping and preserve native suffixes: balance
-and loan have no c suffix, rate is already a whole percentage. Custom providers
-can replace policy/catalogs and suppress actions within the same validated hosts.
-[Pack contract](../script-boundary.md#accepted-ownership) defines
-that new API independently of Ghidra findings.
-
-Base 0.46.0/runtime org.hackerelite.lua-5.5.1.v46 capture bindings and behavior.
-API 1, Lua/numeric patches, dependencies, save fields/schemas/wire formats remain
-fixed. Earlier gameplay identities reject read-only; translation-only changes
-retain gameplay compatibility. [Provenance](bank-loan-terms.md)
-records script/text ownership.
+The adapter validates the account and publishes the form through the shared
+renderer. A rejected page change preserves the previous page and grant.
+A connected save alone supplies no live grant. The form can request navigation
+but cannot change money or persist state.
 
 ## Verification boundaries
 
-[Account checks](../../tests/bank_account.cpp) cover selected policy/catalogs,
-preparation/poll/action errors, suppression, feature dependencies, cancellation
-and foreign-control rollback. A connected-bank route without a grant rejects
-show_bank and retains the accepted remote. [Bank flow checks](../../tests/bank.cpp) exercise
-real dial/menu/overview/OK/Escape, immediate/strict/paused polling, APR boundaries,
-shared local lifetime and full-frame painting in English/en-xa. Frontend checks
-exercise actual delivery and unchanged profile bytes/mtimes. Default/native
-comparisons remain separate from deliberate custom 17% APR behavior.
+[Account checks](../../tests/bank_account.cpp) cover selected terms, translation,
+poll failure, cancellation and foreign controls. [Bank flow](../../tests/bank.cpp)
+exercises dialling, management, OK, Escape, immediate and paused polling,
+the strict deadline, APR boundaries and English/en-xa painting.
+[Customer checks](../../tests/financial_customer.cpp) change the balance between
+polls and reload both invalid and replacement views. The replacement requests
+a shorter interval to distinguish the pending deadline from the following one.
 
-Native interactive, font/OpenGL raster, physical/audible and other-platform parity
-remain unverified. Main bank menu, statements/transfers/loan management, interest,
-arbitrary accounts/authentication, native world effects and allocation/GPU fault
-injection remain unsupported or unverified.
+These synthetic checks do not establish native interactive, raster, physical
+input or audible parity. The custom 17% APR differs deliberately from native.

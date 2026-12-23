@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_transfer_page.h"
 #include "app/bank_transfer_form.h"
-#include "ui/bank_account.h"
+#include "app/bank_account.h"
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -151,12 +151,11 @@ void repayment(SDL_Renderer &renderer, Fixture &f) {
     {
         ButtonManager buttons;
         MessageBox messages(f.shared->data, buttons, f.shared->assets->fonts, content.catalogs(), "en", 640, 480);
-        BankAccountPage account(f.shared->data, content, "en", f.shared->assets->fonts, buttons,
-                                messages, f.game, 0, false, {}, current->reference);
+        BankAccountPage account(renderer, ViewSource(*f.shared, content), buttons, messages, f.game, 0, current->reference);
         const auto open = buttons.get("loan-repayment-open");
         require(bool(open), "Authorized account page has no repayment entry");
         buttons.activate(open->id());
-        require(account.takeLoanRequest() == LoanOperation::Repay, "Repayment entry did not request the form");
+        require(account.takeRequest() == BankAction::Repay, "Repayment entry did not request the form");
     }
     auto pending = f.game.prepareLoanRepayment(*current, 100, content);
     require(pending.outcome() == SessionBankTransferOutcome::Repaid, "Legal repayment failed to stage");

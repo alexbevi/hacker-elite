@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Selected loan terms and C++ account presentation/lifetime contracts."""
+"""Selected loan terms, account presentation and callback lifetime."""
 
 import copy
 import json

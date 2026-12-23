@@ -1,7 +1,7 @@
-# Bank loan terms and C++ account view
+# Bank loan terms and account overview
 
 Selected bank.loan-terms owns the rate decision independently of a page.
-BankAccountPage is a fixed C++ view. Interest charging has its own rule and
+Interest charging has its own rule and
 publication contract.
 
 ## Native reference
@@ -82,19 +82,13 @@ valid signed principals reach the provider without clamping.
 A page cannot revive a failed rule by reopening. The VM owns its program after
 activation; restored sessions create fresh VMs and do not serialize Lua locals.
 
-[BankAccountPage](../../src/ui/bank_account.cpp) owns fixed base catalog IDs,
-layout, tooltips, immediate/strict polling, snapshots and Close/Escape. Each
-eligible poll evaluates the captured loan, prepares all balance/loan/rate text and
-captions, then publishes. Failure retains accepted text and latches the page;
-initial preparation failure publishes no controls. UI-only failures/cancellation
-never cancel the game-owned rule. Borrowed callbacks, foreign-control checks,
-shared dialogs, transient bank access, paused updates and Desktop replacement
-remain under their existing C++ owners.
+The [Lua account view](../../packs/hacker-elite/src/ui/screens/bank_account.lua)
+selects the refresh interval and formats the returned percentage. The
+[adapter](../../src/app/bank_account.cpp) supplies the selected rate for each
+new loan snapshot. Replacing the layout cannot restart or cancel the rate
+provider. A failed query leaves the previous display intact.
 
-Runtime v262 removes the C++ negative-principal rejection; base remains 0.1.0.
-No new behavior, host, export, text, save field or schema is introduced. The
-retired desktop.bank-account UI API remains unavailable. The
-[pack contract](../content/banking.md#l2a-bank-loan-terms-and-c-account-view) owns
+The [pack contract](../content/banking.md#bank-loan-terms-and-account-overview) owns
 the input/output contract, and [terms provenance](content-origins.json) maps the
 rule. The [custom fixture](../../tests/fixtures/rule-packs/org.example.loan-terms/manifest.json)
 uses 17% through 3000, deliberately differing from native.
@@ -108,7 +102,7 @@ invalid results and declarations, host and budget errors, module failures,
 cancellation and latched failure. Translation-only selection preserves gameplay identity. GameSession
 supplies custom terms before page creation and after page cancellation. A failed
 replacement preparation preserves live state and selected terms. The same
-C++ page displays default/custom negative-loan rates. Authenticated customer
+Lua view displays default/custom negative-loan rates. Authenticated customer
 polling retains an INT32_MIN loan and 20% APR without changing Finance money.
 Translation resolution, actual text/tooltip preparation
 failures, foreign registrations and first/later rule errors retain rollback and

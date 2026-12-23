@@ -163,8 +163,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         bool rejected = false;
         std::string failure;
         try {
-            account = std::make_unique<BankAccountPage>(shared->data, *shared->content, "en", shared->assets->fonts,
-                                                        buttons, messages, session, 1000, false, token);
+            account = std::make_unique<BankAccountPage>(*renderer, ViewSource(*shared, *shared->content),
+                                                        buttons, messages, session, 1000, std::nullopt, token);
         } catch (const std::exception &error) { rejected = true; failure = error.what(); }
         const bool failing = conflict || cancel || variant == std::string_view("first-error") ||
             variant == std::string_view("bad-title") || variant == std::string_view("bad-tip") ||
@@ -174,12 +174,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                      (rejected ? failure : "unexpected success"));
         require(buttons.contains(foreign), "Account preparation removed a foreign control");
         if (!failing) {
-            BankAccountView view(*renderer, shared->assets->fonts, shared->assets->theme);
-            view.draw(*account);
+            account->draw();
             check(SDL_RenderPresent(renderer.get()));
             if (variant == std::string_view("custom"))
                 require(buttons.get("accountscreen_loanrate")->caption == "(17% apr)",
-                        "Custom terms did not reach the unchanged C++ view");
+                        "Custom terms did not reach the account view");
             if (defaultNegative || variant == std::string_view("signed"))
                 require(buttons.get("accountscreen_loan")->caption == "-7" &&
                     buttons.get("accountscreen_loanrate")->caption == (defaultNegative ? "(20% apr)" : "(23% apr)"),
@@ -196,26 +195,25 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 buttons.remove(buttons.get("accountscreen_loan"));
                 replacement = buttons.add("accountscreen_loan", {1, 700, 2, 2});
             }
-            account->update(7000);
+            account->advance(7000);
             if (variant == std::string_view("later-error") || foreignChange) {
-                require(buttons.get("accountscreen_balance")->caption == old && account->takeError() && messages.visible(),
+                require(buttons.get("accountscreen_balance")->caption == old && account->takeError(7000) && messages.visible(),
                         "Failed account poll published its attempt");
                 messages.close();
                 model.account.loan = 0;
-                account->update(13000);
-                require(buttons.get("accountscreen_balance")->caption == old && !account->takeError(),
+                account->advance(13000);
+                require(buttons.get("accountscreen_balance")->caption == old && !account->takeError(13000),
                         "Failed account page retried");
                 account->escape();
-                require(!account->takeMenuRequest(), "Failed account page leaked close intent");
+                require(!account->takeRequest(), "Failed account page leaked close intent");
                 if (!foreignChange) rejects([&] { session.bankLoanRate(0); });
             } else {
                 require(buttons.get("accountscreen_balance")->caption == "777", "Account poll did not publish snapshot");
-                account->setEventTime(7001);
                 account->escape();
-                require(account->takeMenuRequest(), "C++ close intent was not delivered");
+                require(account->takeRequest() == BankAction::ReturnToMenu, "Account Escape did not request the menu");
             }
             auto retired = buttons.get("accountscreen_close");
-            account->cancel();
+            account.reset();
             require(!buttons.contains(retired) && buttons.contains(foreign) && !messages.visible(),
                     "Account cancellation retired foreign ownership or retained its dialog");
             if (replacement) require(buttons.contains(replacement), "Cancellation removed a replacement control");

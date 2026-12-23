@@ -982,7 +982,7 @@ borrowed owner stability,
 late/stale/cancel/limit/history rollback, named queue-head execution, saved
 continuation and logging on/off equality. Three uptake boundaries compare
 uninterrupted execution with a separate process restart for default and custom
-rules. The existing C++ account page displays balances 103 and -221, and a
+rules. The account overview displays balances 103 and -221, and a
 catalog-only label change retains gameplay state. This bounded recurring advance
 proof uses action 1. The complete interactive bounce/deletion
 journey, other attempt types and native execution remain unverified.

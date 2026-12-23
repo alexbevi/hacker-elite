@@ -42,6 +42,8 @@ struct Fixture {
                                       "--pack", path(root / "no-offers")};
         if (name != "default")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (name == "default" && !restart)
+            args.insert(args.end(), {"--pack", path(root / "balance"), "--dev-pack", path(base)});
         if (name == "deny")
             args.insert(args.end(), {"--pack", path(root / "teller"), "--dev-pack", path(base)});
         if (std::getenv("HE_BANK_TRACE"))
@@ -226,6 +228,14 @@ struct Tour {
         wait(12);
         require(!f.session.remoteBankAccount(), "Disconnect retained customer authority");
     }
+    void reload(const fs::path &pack, const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        event.key.key = SDLK_F5;
+        desktop.event(event, ++f.now);
+    }
     void capture(const std::string &name) {
         if (const auto directory = std::getenv("HE_BANK_CAPTURE")) {
             desktop.draw();
@@ -264,14 +274,6 @@ void seedStatement(Fixture &f) {
     bank = FinancialBank::restore(std::move(accounts), bank.previousNumber());
 }
 void previewBankMenu(Tour &t, const fs::path &pack) {
-    const auto reload = [&](const char *manifest) {
-        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
-        SDL_Event event{};
-        event.type = SDL_EVENT_KEY_DOWN;
-        event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&t.renderer));
-        event.key.key = SDLK_F5;
-        t.desktop.event(event, ++t.f.now);
-    };
     t.frame(300);
     const auto principal = *t.f.session.remotePrincipal();
     const auto before = t.f.record();
@@ -281,12 +283,12 @@ void previewBankMenu(Tour &t, const fs::path &pack) {
     };
     const auto original = t.button("bank_option4");
     require(original->bounds.x > -300 && original->bounds.x < 140, "Expected a moving bank menu");
-    reload("invalid.json");
+    t.reload(pack, "invalid.json");
     require(t.desktop.takeError() && t.desktop.messages().visible() && t.desktop.buttons().contains(original) &&
                 !t.desktop.buttons().get("partial") && unchanged(),
             "Failed reload lost the customer's controls or grant");
     t.click("msgbox_close");
-    reload("replacement.json");
+    t.reload(pack, "replacement.json");
     const auto history = t.button("history");
     require(history->bounds.x >= 80 && history->bounds.x < 85 && !t.desktop.buttons().contains(original) && unchanged(),
             "Bank menu replacement restarted motion or changed the account");
@@ -298,8 +300,34 @@ void previewBankMenu(Tour &t, const fs::path &pack) {
     t.click("history");
     t.click("logscreen_close");
     require(t.button("history") != history && unchanged(), "Statement return lost the selected menu or account");
-    reload("original.json");
+    t.reload(pack, "original.json");
     require(t.desktop.buttons().get("bank_option4") && unchanged(), "Restoring the default menu lost authentication");
+}
+
+void previewAccount(Tour &t, const fs::path &pack) {
+    const auto grant = *t.f.session.remotePrincipal();
+    const auto before = t.f.record();
+    const auto old = t.button("accountscreen_balance");
+    const auto due = (t.f.now / 1000 + 6) * 1000;
+    t.frame(2500);
+    t.reload(pack, "invalid.json");
+    require(t.desktop.takeError() && t.desktop.messages().visible() && t.desktop.buttons().contains(old) &&
+                !t.desktop.buttons().get("partial"),
+            "Failed account reload replaced the live fields");
+    t.click("msgbox_close");
+    t.reload(pack, "replacement.json");
+    auto amount = t.button("amount");
+    require(!t.desktop.buttons().contains(old) && amount->caption == old->caption,
+            "Account reload polled early or kept the old controls");
+    t.frame(due - t.f.now - 1);
+    require(amount->caption == old->caption, "Replacement changed the pending account deadline");
+    t.frame(1);
+    require(amount->caption == "-321", "Replacement missed the pending account update");
+    t.reload(pack, "original.json");
+    require(t.button("accountscreen_balance")->caption == "-321" &&
+                t.button("accountscreen_accountnumber")->caption == std::to_string(t.f.target.number) &&
+                t.f.session.remotePrincipal() && *t.f.session.remotePrincipal() == grant && t.f.record() == before,
+            "Account reload changed the selected account, grant or world");
 }
 
 void statement(Tour &t, const std::string &name) {
@@ -530,8 +558,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             owned.balance = -321;
             owned.loan = 7001;
             bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+            if (name == "default") previewAccount(t, root / "balance");
+            else t.frame(6100);
             auto close = t.button("accountscreen_close");
-            t.frame(6100);
             require(t.button("accountscreen_balance")->caption == "-321" &&
                         t.button("accountscreen_loan")->caption == "7001" &&
                         t.button("accountscreen_loanrate")->caption == "(70% apr)",
@@ -542,7 +571,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::get<OwnedFinancialAccount>(std::ranges::find(negativeEntries, f.target.number,
                 &FinancialAccount::number)->value).loan = INT32_MIN;
             negativeBank = FinancialBank::restore(std::move(negativeEntries), negativeBank.previousNumber());
-            t.frame(6100);
+            if (name == "default") {
+                const auto due = (f.now / 1000 + 2) * 1000;
+                t.frame(due - f.now - 1);
+                require(t.button("accountscreen_loan")->caption == "7001", "Custom interval expired early");
+                t.frame(1);
+            } else t.frame(6100);
             require(t.button("accountscreen_loan")->caption == "-2147483648" &&
                     t.button("accountscreen_loanrate")->caption == "(20% apr)" &&
                     f.session.state()->account == finance,

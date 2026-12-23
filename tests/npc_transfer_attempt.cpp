@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "npc_trace_fixture.h"
 #include "app/catalog_login_options.h"
-#include "ui/bank_account.h"
+#include "app/bank_account.h"
 #include "content/sha256.h"
 #include "debug/log.h"
 #include "game/npc_mission_attempt.h"
@@ -368,13 +368,14 @@ void showBalance(SDL_Renderer &renderer,const IcuData &icu,const fs::path &root,
     auto connected=game.prepareConnection({"127.0.0.1",Test::companyInternal},true,content);game.commitConnection(connected);
     auto login=game.prepareAuthentication("50","private-bank-password-50");require(bool(login),"Cannot authenticate saved transfer source");game.commitAuthentication(*login);
     ButtonManager buttons;MessageBox messages(icu,buttons,assets.fonts,content.catalogs(),"en",1024,768);
-    BankAccountPage page(icu,content,"en",assets.fonts,buttons,messages,game,1000,false,{},FinancialAccountReference{Test::companyInternal,50});
-    page.update(9000);require(!page.takeError(),"Saved NPC balance page failed");
+    ViewSource source(icu, content, {assets.fonts, assets.theme}, resources, "en");
+    BankAccountPage page(renderer, source, buttons, messages, game, 1000, FinancialAccountReference{Test::companyInternal, 50});
+    page.advance(9000);require(!page.takeError(9000),"Saved NPC balance page failed");
     const auto expected=content.catalogs().format("en","hacker-elite:desktop.bank.account.balance",
         {{"balance",std::int64_t(game.state()->financialAccount({Test::companyInternal,50})->balance)}}).message.text;
     const auto balance=buttons.get("accountscreen_balance");require(balance&&balance->caption==expected,"Existing account page omitted the NPC settlement balance");
     require(SDL_SetRenderDrawColor(&renderer,255,255,255,255)&&SDL_RenderClear(&renderer),"Cannot clear transfer page");
-    BankAccountView view(renderer,assets.fonts,assets.theme);view.draw(page);require(SDL_RenderPresent(&renderer),"Cannot render transfer balance");
+    page.draw();require(SDL_RenderPresent(&renderer),"Cannot render transfer balance");
 }
 void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,const fs::path &font,const Resources::Reader &reader,bool restart) {
     require(SDL_Init(SDL_INIT_VIDEO),"Cannot initialize transfer UI");struct Quit{~Quit(){SDL_Quit();}}quit;
