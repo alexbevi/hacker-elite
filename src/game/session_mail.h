@@ -72,8 +72,7 @@ class SessionMail {
     SessionState prepareGatewayEscape(const SessionState &state, MailRatingDelta delta);
     MailSendResult prepareAbandonment(const SessionState &state, std::uint32_t id);
     MailSendResult prepareSend(const SessionState &state, SessionDraft draft, std::string_view locale);
-    MailSendResult prepareDocument(const SessionState &state, const SessionHost &source, std::string_view subjectKey,
-                                   std::string_view bodyKey);
+    MailSendResult prepareDocument(const SessionState &state, const SessionHost &source, std::string_view id);
     bool active() { return _rule.checkActive(); }
     void cancel() noexcept { _rule.cancel(); }
 

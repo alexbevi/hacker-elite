@@ -17,7 +17,6 @@ struct HelpSpec {
     std::string_view id;
     int parent;
     std::span<const int> options;
-    bool mail;
 };
 constexpr std::array options20{40, 21, 28, 35, 1};
 constexpr std::array options21{22, 23, 24, 25, 26, 48, 27, 20};
@@ -25,35 +24,35 @@ constexpr std::array options28{29, 30, 31, 32, 20};
 constexpr std::array options35{36, 37, 38, 49, 50, 51, 20};
 constexpr std::array options40{41, 42, 43, 44, 45, 46, 47, 20};
 constexpr std::array<HelpSpec, 29> pages{{
-    {20, "root", -1, options20, false},
-    {21, "connections", -1, options21, false},
-    {22, "connections.introduction", 21, {}, false},
-    {23, "connections.bouncing", 21, {}, false},
-    {24, "connections.active-traces", 21, {}, false},
-    {25, "connections.passive-traces", 21, {}, false},
-    {26, "connections.trace-tracking", 21, {}, false},
-    {27, "connections.passive-tips", 21, {}, false},
-    {28, "gateways", -1, options28, false},
-    {29, "gateways.introduction", 28, {}, false},
-    {30, "gateways.purpose", 28, {}, false},
-    {31, "gateways.specifications", 28, {}, false},
-    {32, "gateways.upgrading", 28, {}, false},
-    {35, "security", -1, options35, false},
-    {36, "security.introduction", 35, {}, false},
-    {37, "security.proxy", 35, {}, false},
-    {38, "security.firewall", 35, {}, false},
-    {40, "getting-started", -1, options40, false},
-    {41, "getting-started.introduction", 40, {}, false},
-    {42, "getting-started.tools", 40, {}, true},
-    {43, "getting-started.connection", 40, {}, true},
-    {44, "getting-started.passwords", 40, {}, true},
-    {45, "getting-started.files", 40, {}, true},
-    {46, "getting-started.tracks", 40, {}, true},
-    {47, "getting-started.missions", 40, {}, true},
-    {48, "connections.active-tips", 21, {}, false},
-    {49, "security.monitor", 35, {}, false},
-    {50, "security.voice", 35, {}, false},
-    {51, "security.elliptic-curve", 35, {}, false},
+    {20, "root", -1, options20},
+    {21, "connections", -1, options21},
+    {22, "connections.introduction", 21, {}},
+    {23, "connections.bouncing", 21, {}},
+    {24, "connections.active-traces", 21, {}},
+    {25, "connections.passive-traces", 21, {}},
+    {26, "connections.trace-tracking", 21, {}},
+    {27, "connections.passive-tips", 21, {}},
+    {28, "gateways", -1, options28},
+    {29, "gateways.introduction", 28, {}},
+    {30, "gateways.purpose", 28, {}},
+    {31, "gateways.specifications", 28, {}},
+    {32, "gateways.upgrading", 28, {}},
+    {35, "security", -1, options35},
+    {36, "security.introduction", 35, {}},
+    {37, "security.proxy", 35, {}},
+    {38, "security.firewall", 35, {}},
+    {40, "getting-started", -1, options40},
+    {41, "getting-started.introduction", 40, {}},
+    {42, "getting-started.tools", 40, {}},
+    {43, "getting-started.connection", 40, {}},
+    {44, "getting-started.passwords", 40, {}},
+    {45, "getting-started.files", 40, {}},
+    {46, "getting-started.tracks", 40, {}},
+    {47, "getting-started.missions", 40, {}},
+    {48, "connections.active-tips", 21, {}},
+    {49, "security.monitor", 35, {}},
+    {50, "security.voice", 35, {}},
+    {51, "security.elliptic-curve", 35, {}},
 }};
 const HelpSpec &definition(int page) {
     const auto found = std::ranges::find_if(pages, [page](const auto &value) { return value.page == page; });
@@ -203,11 +202,10 @@ struct HelpPage::State {
         }
     }
     void mail(std::uint64_t token) {
-        if (token != generation || !interactive() || !frame->spec->mail) return;
+        if (token != generation || !interactive()) return;
         mailRequest.reset();
         try {
-            const auto base = std::string(prefix) + std::string(frame->spec->id);
-            mailRequest.emplace(prepareSessionCommand(*session, RequestSessionDocument{base + ".subtitle", base + ".body"}));
+            mailRequest.emplace(prepareSessionCommand(*session, RequestSessionDocument{std::string(frame->spec->id)}));
             mailFrame = token;
         } catch (const std::exception &why) {
             error = why.what();
@@ -237,11 +235,12 @@ struct HelpPage::State {
             const auto id = destination == 1 ? "main-menu" : std::string(definition(destination).id);
             options.emplace_back(lookup(base + "option." + id + ".label"), lookup(base + "option." + id + ".tooltip"));
         }
+        const bool canMail = spec.options.empty() && session->canMailDocument(spec.id);
         CatalogSelection body, back, mailLabel, mailTip;
         if (spec.options.empty()) {
             body = lookup(base + "body");
             back = lookup(base + "return");
-            if (spec.mail) {
+            if (canMail) {
                 mailLabel = lookup("mail.label");
                 mailTip = lookup("mail.tooltip");
             }
@@ -287,12 +286,12 @@ struct HelpPage::State {
             if (local) next->shown->shaped->baseline = next->full->shaped->baseline;
             next->bodyControl = add(*next, "messagescreen_message", bounds);
             const int backWidth = local ? width(back, 80) : 80,
-                      mailWidth = spec.mail ? (local ? width(mailLabel, 100) : 100) : 0;
-            const int total = backWidth + (spec.mail ? mailWidth + 20 : 0);
+                      mailWidth = canMail ? (local ? width(mailLabel, 100) : 100) : 0;
+            const int total = backWidth + (canMail ? mailWidth + 20 : 0);
             if (total > 650) throw std::runtime_error("Help footer exceeds its horizontal region");
-            const int left = std::clamp(320 - backWidth / 2 - (spec.mail ? mailWidth + 20 : 0), 50, 700 - total);
+            const int left = std::clamp(320 - backWidth / 2 - (canMail ? mailWidth + 20 : 0), 50, 700 - total);
             const int y = bounds.y + bounds.h + 5;
-            const SDL_Rect backBounds{left + (spec.mail ? mailWidth + 20 : 0), y, backWidth, 20};
+            const SDL_Rect backBounds{left + (canMail ? mailWidth + 20 : 0), y, backWidth, 20};
             const auto backId = "messagescreen_click " + std::to_string(spec.parent) + " " + route.back();
             label(*next, backId, text(back, Style::Button, backBounds, local), true);
             auto backControl = buttons->get(backId);
@@ -301,7 +300,7 @@ struct HelpPage::State {
             action(backControl, token, [weak = self, token, parent = spec.parent](Button &) {
                 if (auto s = weak.lock()) s->go(parent, token);
             });
-            if (spec.mail) {
+            if (canMail) {
                 label(*next, "messagescreen_mailme", text(mailLabel, Style::Button, {left, y, mailWidth, 20}, local),
                       true);
                 auto button = buttons->get("messagescreen_mailme");

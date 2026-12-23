@@ -136,10 +136,9 @@ migration. The proposed interface has three operations.
 - **Compose** uses that state and the model to submit keyed hit regions and
   drawing commands. Recomposition must never issue a purchase or play a cue.
 
-Implement Help navigation and Back locally. For a mailed copy, the simulation
-resolves the document ID to approved text and checks access. Reuse the
-[existing mail transaction](../src/game/session_mail.cpp) during migration.
-Notify the view only after commit. Closing the page revokes its scope.
+Implement Help navigation and Back locally. Use the
+[document ID command](content/services.md#help-document-receipts) for a mailed
+copy. Notify the view only after commit. Closing the page revokes its scope.
 Reuse the same entry points for News before generalizing to the application.
 
 ## Runtime changes as features need them

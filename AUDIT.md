@@ -45,7 +45,7 @@ are covered in row 4. Standalone additions such as
 | 11 | Password Breaker | Done | Run account and standalone password challenges through the live tool, including InterNIC. [Password Breaker evidence](docs/evidence/password-breaker.md). |
 | 12 | File Copier | Done | Copy files between local and supported remote banks, including dedicated delivery servers, and prepare attachments. [File Copier evidence](docs/evidence/file-copier.md). |
 | 13 | Trace Tracker | Done | Use versions 1–4 to watch a live trace. [Trace Tracker evidence](docs/evidence/trace-tracker.md). |
-| 14 | Internal Services Help | Done | Browse five menus and request 24 documents by mail. [Help contract](docs/content/services.md#internal-services-help). |
+| 14 | Internal Services Help | Done | Browse five menus, read 24 documents and request any of the six eligible Getting Started documents by mail. [Help contract](docs/content/services.md#internal-services-help). |
 | 15 | Gateway catalogue | Done | Browse gateway models and trade-in quotes. Paid exchanges prepare in the background and install on login. [Exchange evidence](docs/evidence/gateway-catalogue.md#gateway-exchange). |
 | 16 | Current bank account | Done | View the current account, get selected loan rates and receive recurring interest notices. [Banking contract](docs/content/banking.md). |
 | 17 | Mission-board browsing | Done | Browse generated or saved offers by rank and read mission details. [Board contract](docs/content/missions.md#mission-board-data-and-visibility). |

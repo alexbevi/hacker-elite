@@ -533,8 +533,43 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
     if (!_rule.checkActive()) throw std::runtime_error("Mail admission is inactive");
     return result;
 }
-MailSendResult SessionMail::prepareDocument(const SessionState &state, const SessionHost &source,
-                                            std::string_view subjectKey, std::string_view bodyKey) {
+namespace {
+struct DocumentKeys {
+    std::string subject, body;
+};
+
+std::optional<DocumentKeys> resolveDocument(const ContentSet &content, std::string_view id,
+                                        const ScriptCancellation &cancellation) {
+    const std::string target = "hacker-elite:services.help-documents";
+    const auto &declaration = content.behavior(target).declaration;
+    using enum ScriptKind;
+    const auto lookup = declaration.exports.find("lookup");
+    if (declaration.stateSchema || declaration.exports.size() != 1 || lookup == declaration.exports.end() ||
+        lookup->second.arguments != std::vector{String, String} || lookup->second.result != String)
+        throw std::runtime_error("Document lookup requires a stateless lookup(string, string) -> string");
+
+    auto rule = content.activate(target, {}, cancellation);
+    const auto key = [&](const char *field) {
+        const std::array<ScriptValue, 2> args{std::string(id), std::string(field)};
+        return std::get<std::string>(rule->invoke("lookup", args, cancellation));
+    };
+    auto subject = key("subject");
+    if (subject.empty()) return {};
+    auto body = key("body");
+    if (body.empty()) throw std::runtime_error("Document is missing its body");
+    (void)content.lookup(target, "en", subject);
+    (void)content.lookup(target, "en", body);
+    return DocumentKeys{std::move(subject), std::move(body)};
+}
+} // namespace
+
+bool GameSession::canMailDocument(std::string_view id) const {
+    return _security && resolveDocument(*_security->_content, id, _security->_cancellation).has_value();
+}
+
+MailSendResult SessionMail::prepareDocument(const SessionState &state, const SessionHost &source, std::string_view id) {
+    auto document = resolveDocument(*_content, id, _cancellation);
+    if (!document) throw std::runtime_error("Document is unavailable for mail");
     state.validate(*_content);
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Document mail requires initialized active rules");
@@ -546,8 +581,8 @@ MailSendResult SessionMail::prepareDocument(const SessionState &state, const Ses
                            state.date,
                            "PLAYER",
                            source.name,
-                           {source.name.behavior, std::string(subjectKey), {}},
-                           {source.name.behavior, std::string(bodyKey), {}},
+                           {source.name.behavior, std::move(document->subject), {}},
+                           {source.name.behavior, std::move(document->body), {}},
                            {},
                            {},
                            {}};
@@ -638,8 +673,9 @@ SessionMailSend GameSession::prepareMailSend(SessionDraft draft, std::string_vie
     return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
         scope, _security, std::move(before), std::move(result), {}}));
 }
-SessionMailSend GameSession::prepareDocumentMail(std::string_view subjectKey, std::string_view bodyKey) {
+SessionMailSend GameSession::prepareDocumentMail(std::string_view id) {
     if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content) || !_state->connected ||
+        _state->route.size() < 2 || !_state->isInternalServices(_state->route.back()) ||
         !permitsRemote(RemoteOperation::ReadHelp))
         throw std::logic_error("Document mail requires current Help access");
     const auto *principal = remotePrincipal();
@@ -647,7 +683,7 @@ SessionMailSend GameSession::prepareDocumentMail(std::string_view subjectKey, st
     if (!principal || !source) throw std::logic_error("Document mail connection is stale");
     const auto scope = publicationScope(PublicationAccess::Connection, _security->_cancellation);
     const SessionMailSend::Data::RemoteScope remote{*principal, source->name};
-    auto result = _security->_mail.prepareDocument(*_state, *source, subjectKey, bodyKey);
+    auto result = _security->_mail.prepareDocument(*_state, *source, id);
     return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
         scope, _security, MailAdmissionFacts(*_state, {}), std::move(result), remote}));
 }

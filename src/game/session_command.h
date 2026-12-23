@@ -14,7 +14,7 @@ struct UpdateSessionWorld { std::uint32_t now; };
 struct StoreSessionDraft { SessionDraft draft; };
 struct SendSessionMail { SessionDraft draft; std::string locale; };
 struct AbandonSessionMission { std::uint32_t id; };
-struct RequestSessionDocument { std::string subject, body; };
+struct RequestSessionDocument { std::string id; };
 using SessionCommand = std::variant<SetSessionSpeed, UpdateSessionWorld, StoreSessionDraft, SendSessionMail,
                                     AbandonSessionMission, RequestSessionDocument, FileToolCommand>;
 

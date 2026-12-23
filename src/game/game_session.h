@@ -583,7 +583,8 @@ public:
     SessionMailSend prepareMailSend(SessionDraft draft, std::string_view locale);
     // Current Help access and selected raw sender/mailbox data authorize a
     // complete catalog document. The retained composer draft is preserved.
-    SessionMailSend prepareDocumentMail(std::string_view subjectKey, std::string_view bodyKey);
+    bool canMailDocument(std::string_view id) const;
+    SessionMailSend prepareDocumentMail(std::string_view id);
     void commitMailSend(SessionMailSend &change);
     bool deleteInboxMessage(std::uint64_t revision, std::size_t index, std::uint32_t id);
     // Borrowed until security/connection publication or session replacement.

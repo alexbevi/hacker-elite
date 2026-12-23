@@ -1449,6 +1449,7 @@ void admissionGuards(const ContentSet &content, const fs::path &base, const IcuD
             "Cancelled admission changed the live world");
 }
 void documentMail(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
+    constexpr std::string_view document = "getting-started.tools";
     constexpr std::string_view subject = "hacker-elite:remote.help.getting-started.tools.subtitle";
     constexpr std::string_view body = "hacker-elite:remote.help.getting-started.tools.body";
     const auto login = [](GameSession &session, const ContentSet &selected) {
@@ -1460,10 +1461,10 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     };
     Fixture f(content, root / "documents");
     auto &s = f.session;
-    rejects([&] { s.prepareDocumentMail(subject, body); });
+    rejects([&] { s.prepareDocumentMail(document); });
     auto unauthenticated = s.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
     s.commitConnection(unauthenticated);
-    rejects([&] { s.prepareDocumentMail(subject, body); });
+    rejects([&] { s.prepareDocumentMail(document); });
     login(s, content);
     s.state()->draft = {"retained@fixture", "Retained draft", "Résumé in the draft", {}, {}};
     s.state()->draft.attachment = FileData{"Retained evidence", 1, 1, 0, 0, 1, 0};
@@ -1472,8 +1473,8 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     s.save(SessionStorage(f.home), content);
     const auto files = disk(f.home);
     auto before = *s.state();
-    auto discarded = s.prepareDocumentMail(subject, body);
-    auto accepted = s.prepareDocumentMail(subject, body);
+    auto discarded = s.prepareDocumentMail(document);
+    auto accepted = s.prepareDocumentMail(document);
     require(encodeSessionRecord(*s.state(), content) == encodeSessionRecord(before, content) &&
                 accepted.outcome() == MailAdmission::Delivered && disk(f.home) == files,
             "Document preparation published mail or changed storage");
@@ -1481,7 +1482,8 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     require(receipt.id == before.mail->nextMessageId && receipt.date == before.date && receipt.to == "PLAYER" &&
                 receipt.sender == "Uplink Internal Services System" && receipt.links.empty() && receipt.codes.empty() &&
                 receipt.from == before.findHost("128.185.0.8")->name && receipt.subject.key == subject &&
-                receipt.body.key == body && receipt.subject.arguments.empty() && receipt.body.arguments.empty() &&
+                receipt.body.key == body && receipt.subject.behavior == receipt.from.behavior &&
+                receipt.body.behavior == receipt.from.behavior && receipt.subject.arguments.empty() && receipt.body.arguments.empty() &&
                 formatSessionText(content, "en", receipt.body) == content.catalogs().lookup("en", body).message.text &&
                 formatSessionText(content, "fr", receipt.body) ==
                     content.catalogs().lookup("fr", body).message.text,
@@ -1494,33 +1496,33 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     s.commitMailSend(accepted);
     rejects([&] { s.commitMailSend(accepted); });
     rejects([&] { s.commitMailSend(discarded); });
-    auto duplicate = s.prepareDocumentMail(subject, body);
+    auto duplicate = s.prepareDocumentMail(document);
     s.commitMailSend(duplicate);
     require(s.state()->messages.size() == before.messages.size() + 2 &&
                 s.state()->messages.back().id == receipt.id + 1 && s.state()->draft == before.draft &&
                 s.state()->worldNextUpdate == before.worldNextUpdate && disk(f.home) == files,
             "Repeated document clicks deduplicated, cleared the draft or consumed the world cursor");
-    auto movedFrom = s.prepareDocumentMail(subject, body);
+    auto movedFrom = s.prepareDocumentMail(document);
     auto moved = std::move(movedFrom);
     rejects([&] { s.commitMailSend(movedFrom); });
     s.commitMailSend(moved);
-    auto staleAccess = s.prepareDocumentMail(subject, body);
+    auto staleAccess = s.prepareDocumentMail(document);
     auto authentication = s.prepareAuthentication("Agent", "mail-private-marker");
     require(bool(authentication), "Document fixture could not renew access");
     s.commitAuthentication(*authentication);
     rejects([&] { s.commitMailSend(staleAccess); });
-    auto staleInbox = s.prepareDocumentMail(subject, body);
+    auto staleInbox = s.prepareDocumentMail(document);
     ++s.state()->mail->nextMessageId;
     rejects([&] { s.commitMailSend(staleInbox); });
-    auto unrelatedDraft = s.prepareDocumentMail(subject, body);
+    auto unrelatedDraft = s.prepareDocumentMail(document);
     s.state()->draft.body += " edited";
     const auto editedDraft = s.state()->draft;
     s.commitMailSend(unrelatedDraft);
     require(s.state()->draft == editedDraft, "Document delivery overwrote an unrelated draft edit");
     s.state()->draft = before.draft;
     const auto retained = encodeSessionRecord(*s.state(), content);
-    rejects([&] { s.prepareDocumentMail("org.undeclared:subject", body); });
-    rejects([&] { s.prepareDocumentMail(subject, "hacker-elite:missing.document"); });
+    rejects([&] { s.prepareDocumentMail("getting-started.introduction"); });
+    rejects([&] { s.prepareDocumentMail("hacker-elite:remote.help.getting-started.tools.body"); });
     require(encodeSessionRecord(*s.state(), content) == retained && disk(f.home) == files,
             "Invalid document references changed the live world or storage");
     auto after = *s.state();
@@ -1530,13 +1532,13 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
         s.state()->messages.push_back(std::move(message));
     }
     const auto full = encodeSessionRecord(*s.state(), content);
-    rejects([&] { s.prepareDocumentMail(subject, body); });
+    rejects([&] { s.prepareDocumentMail(document); });
     require(encodeSessionRecord(*s.state(), content) == full, "Full inbox partially appended a document");
     *s.state() = after;
     s.state()->mail->nextMessageId = UINT32_MAX;
-    rejects([&] { s.prepareDocumentMail(subject, body); });
+    rejects([&] { s.prepareDocumentMail(document); });
     *s.state() = after;
-    auto acrossSave = s.prepareDocumentMail(subject, body);
+    auto acrossSave = s.prepareDocumentMail(document);
     s.save(SessionStorage(f.home), content);
     const auto generation = s.state()->generation;
     s.commitMailSend(acrossSave);
@@ -1565,13 +1567,13 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
         login(custom, selected);
         const auto original = encodeSessionRecord(*custom.state(), selected);
         if (std::string_view(variant) == "custom") {
-            auto change = custom.prepareDocumentMail(subject, body);
+            auto change = custom.prepareDocumentMail(document);
             custom.commitMailSend(change);
             require(custom.state()->messages.back().sender == "practice@example" &&
                         custom.state()->messages[1].sender == receipt.sender,
                     "Selected sender data was bypassed or overwrote a known saved identity");
         } else {
-            rejects([&] { custom.prepareDocumentMail(subject, body); });
+            rejects([&] { custom.prepareDocumentMail(document); });
             require(encodeSessionRecord(*custom.state(), selected) == original,
                     "Failed selected document sender published partial mail or used a fallback");
         }
@@ -1580,7 +1582,7 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     auto cancellation = std::make_shared<std::atomic_bool>(false);
     Fixture cancelled(content, root / "document-cancelled", cancellation);
     login(cancelled.session, content);
-    auto pending = cancelled.session.prepareDocumentMail(subject, body);
+    auto pending = cancelled.session.prepareDocumentMail(document);
     const auto original = encodeSessionRecord(*cancelled.session.state(), content);
     cancellation->store(true);
     rejects([&] { cancelled.session.commitMailSend(pending); });
@@ -1592,14 +1594,35 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
         f.restore(unavailable, &selected);
         login(unavailable, selected);
         const auto before = encodeSessionRecord(*unavailable.state(), selected);
-        rejects([&] { unavailable.prepareDocumentMail(subject, body); });
+        rejects([&] { unavailable.prepareDocumentMail(document); });
         require(encodeSessionRecord(*unavailable.state(), selected) == before && disk(f.home) == saved,
                 "Document delivery bypassed selected routing or published an unsupported recipient");
     }
-    auto retired = s.prepareDocumentMail(subject, body);
+    for (const auto variant : {"custom", "undeclared", "missing", "partial", "error"}) {
+        const auto selected = ContentSet::load({base, root / (std::string("documents-") + variant)}, &icu);
+        GameSession custom;
+        f.restore(custom, &selected);
+        login(custom, selected);
+        const auto before = encodeSessionRecord(*custom.state(), selected);
+        rejects([&] { custom.prepareDocumentMail(document); });
+        require(encodeSessionRecord(*custom.state(), selected) == before && disk(f.home) == saved,
+                "Rejected receipt changed the session or fell back to the default document");
+        if (std::string_view(variant) == "custom") {
+            constexpr auto introduction = "getting-started.introduction";
+            require(!custom.canMailDocument(document) && custom.canMailDocument(introduction),
+                    "Help availability ignored the selected document rule");
+            auto change = custom.prepareDocumentMail(introduction);
+            custom.commitMailSend(change);
+            const auto &delivered = custom.state()->messages.back();
+            require(delivered.subject.key == "hacker-elite:remote.help.getting-started.introduction.subtitle" &&
+                        delivered.body.key == "hacker-elite:remote.help.getting-started.introduction.body",
+                    "Selected document rule did not control the delivered receipt");
+        }
+    }
+    auto retired = s.prepareDocumentMail(document);
     s.reset();
     rejects([&] { s.commitMailSend(retired); });
-    rejects([&] { s.prepareDocumentMail(subject, body); });
+    rejects([&] { s.prepareDocumentMail(document); });
 }
 void abandonment(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
     struct Vector {

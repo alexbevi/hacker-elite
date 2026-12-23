@@ -123,13 +123,11 @@ report's text. [Native page](../evidence/ordinary-missions.md#act-3-services-upd
 
 ## Internal Services Help
 
-T12a2a's [native evidence](../evidence/internal-services-help.md) and
-[content ledger](../../tests/fixtures/internal-services-help-pages.json) recover the complete
-five-menu/24-document Help tree. These are C++ UX and localizable explanatory
-content, governed by the existing selected ReadHelp permission. T12a2b implements
-the tree in C++ `HelpPage`; the evidence ledger is not a runtime pack input.
-Add no Lua UI behavior or presentation host. Help descriptions do not implement
-the gameplay they explain.
+The [native evidence](../evidence/internal-services-help.md) and
+[content ledger](../../tests/fixtures/internal-services-help-pages.json)
+cover five menus and 24 documents. C++ `HelpPage` still owns the graph and
+rendering. Lua selects which documents can be mailed. The ledger serves as
+an independent expectation for the page tests.
 
 Catalogs use the qualified `hacker-elite:remote.help.` prefix. Each ledger
 page's semantic ID owns `.title` and `.subtitle`; documents add `.body` and
@@ -145,25 +143,34 @@ whole page: wider headings/menu rows, a 640-pixel body region up to 480 pixels
 high and measured footer widths below the accepted body. Invalid glyphs or a page
 that cannot fit fail before replacing the previous page. Revealed prefixes remain
 valid UTF-8. Catalog selection affects neither the graph nor saved gameplay state.
-The route uses current selected ReadHelp access and rejects stale callbacks. No
-new behavior, feature, host, export or persistent state is introduced by the tree.
+The route checks the selected ReadHelp permission and rejects stale callbacks.
 
 ### Help document receipts
 
-T12a2c connects pages 42..47 to `GameSession::prepareDocumentMail(subject_key,
-body_key)`. This C++ API requires the current connected principal's ReadHelp
-permission. HelpPage supplies complete document catalog IDs, never the partial
-caption. The candidate uses the current date, a new monotonic inbox ID, To=PLAYER,
-the source host's existing From recipe and empty links/codes. Each accepted click
-appends another message. Draft/attachment/claims, queue/cursor, RNG, ratings,
-balances and missions are preserved; the Help page and reveal keep running.
+The [document rule](../../packs/hacker-elite/src/game/services/help_documents.lua)
+owns the eligible IDs and receipt text. Target `hacker-elite:services.help-documents`
+uses `behaviors-v1`, null state schema and one host-free export,
+`lookup(id, field) -> string`. Both inputs are strings. On each document
+open and again on request, a fresh instance resolves `subject` then `body`.
+An empty subject declines the request and skips the body query. The default
+accepts only Getting Started pages 42 through 47. Their subject is the page
+subtitle and their body is the complete document, independent of reveal.
 
-C++ stamps Subject/Body SessionText references with the source name's initializer
-producer target. Existing selected-provider/dependency namespace authorization
-governs their catalogs; document text is not returned by a Lua UI behavior. The
-same selected session.initialize-v4 message_sender query receives the new inbox
-ID, From key and Subject key in a fresh host-free context. The default's added
-host.internal mapping returns the recovered raw Uplink Internal Services System.
+The view submits only the semantic ID, such as `getting-started.tools`.
+`GameSession::prepareDocumentMail` checks the current Internal Services
+connection, principal and ReadHelp permission. The selected rule supplies
+qualified catalog keys. Empty bodies, inaccessible references and provider
+errors reject delivery without fallback. Both the selected document rule and
+the source host's initializer must have access to the keys. The initializer
+remains the producer of the stored references and sender identity.
+
+The candidate uses the current date, a new monotonic inbox ID, PLAYER as
+recipient, the source host's existing From recipe and empty links and codes.
+Each accepted click appends another message. It leaves the draft, attachments,
+claims, queue, cursor, RNG, ratings, balances, missions and page reveal intact.
+The selected `session.initialize` operation `message_sender` receives the new
+inbox ID and qualified From and Subject keys in a fresh host-free context.
+The default returns the raw name Uplink Internal Services System.
 Custom initializers can supply distinct canonical data through the same query.
 Empty/invalid output or provider failure rejects the receipt without fallback.
 Known saved identities are not queried again. Display names remain localizable.

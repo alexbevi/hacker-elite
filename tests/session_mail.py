@@ -83,6 +83,30 @@ def sender_fixtures(root, base):
     )
 
 
+def document_fixtures(root, base):
+    manifest = json.loads((base / "manifest.json").read_text())
+    for name, rule in {
+        "custom": """
+            if id ~= "getting-started.introduction" then return "" end
+            local prefix = "hacker-elite:remote.help.getting-started.introduction."
+            return prefix .. (field == "subject" and "subtitle" or "body")
+        """,
+        "undeclared": 'return "org.undeclared:subject"',
+        "missing": 'return "hacker-elite:missing.document"',
+        "partial": 'return field == "subject" and "hacker-elite:remote.help.mail.label" or ""',
+        "error": 'error("lookup failed")',
+    }.items():
+        directory = root / ("documents-" + name)
+        pack = gameplay_pack(directory)
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        declaration = copy.deepcopy(manifest["behaviors"]["services.help-documents"])
+        declaration["script"] = "scripts/flow.lua"
+        pack["behaviors"] = {"documents": declaration}
+        pack["replacements"] = {"hacker-elite:services.help-documents": "documents"}
+        write_json(directory / "manifest.json", pack)
+        (directory / declaration["script"]).write_text("return {lookup=function(id, field) " + rule + " end}")
+
+
 def contribution_fixtures(root):
     for name, condition in {
         "plain": "submitted == requested and not encrypted",
@@ -116,6 +140,7 @@ if __name__ == "__main__":
         root = Path(directory)
         fixtures(root, base)
         sender_fixtures(root, base)
+        document_fixtures(root, base)
         contribution_fixtures(root)
         result = subprocess.run(
             [str(binary), str(data), str(base), str(root), str(example)],

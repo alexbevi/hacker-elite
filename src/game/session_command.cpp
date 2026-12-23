@@ -107,6 +107,6 @@ PreparedSessionCommand prepareSessionCommand(GameSession &session, SessionComman
     if (auto *tool = std::get_if<FileToolCommand>(&command))
         return {session, std::move(*tool)};
     const auto &document = std::get<RequestSessionDocument>(command);
-    return {session, session.prepareDocumentMail(document.subject, document.body)};
+    return {session, session.prepareDocumentMail(document.id)};
 }
 } // namespace HackerElite

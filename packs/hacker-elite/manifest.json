@@ -873,6 +873,17 @@
       },
       "state_schema": null
     },
+    "services.help-documents": {
+      "script": "src/game/services/help_documents.lua",
+      "state_schema": null,
+      "exports": {
+        "lookup": {
+          "function": "lookup",
+          "arguments": ["string", "string"],
+          "result": "string"
+        }
+      }
+    },
     "world.mail": {
       "script": "src/world_mail.lua",
       "exports": {

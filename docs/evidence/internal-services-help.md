@@ -92,15 +92,6 @@ Do not derive a protocol sender by formatting translated display text. The store
 message needs to retain sender identity and localizable document references after
 save/reload and locale changes. It must also preserve any existing composer draft.
 
-Current SessionMail::prepareSend cannot be reused unchanged: it constructs
-PLAYER-authored draft mail and clears the saved draft. A native Help receipt is
-server-authored and does neither. Implement a separately checked incoming-document
-candidate, preserving current mail IDs/bounds, reference authority and notification
-preflight. Reuse selected mail policy where it governs delivery, without a default
-fallback. Define its exact API/producer authority and any new canonical sender
-fact in the implementation slice; this evidence does not invent a Lua UI host or
-freeze an unimplemented storage/API contract.
-
 <a id="implementation-order-and-limits"></a>
 
 ## Help coverage
@@ -155,18 +146,17 @@ T12a2c receipts, chapter-three observations and both plans remain open.
 
 ## Document receipts
 
-Fresh read-only MailMeClick 0x080a5900 and Message::Send 0x08163620 reads retain
-the exact analyzed program and saved revision above. They confirm To=PLAYER,
-computer raw name as From, subtitle as Subject, complete source body and current
-world date, followed by immediate GiveMessage. Nothing reads the partial caption
-or clears a draft, navigates, deduplicates or adds a success cue.
+Read-only reinspection of the same ELF at revision
+`1792877132011:0c9fe5fc:47` (existing unsaved analysis changes) confirmed six
+`SetMailThisToMe(true)` calls in the generator. Each precedes registration
+at 0x2a through 0x2f with Return to 0x28. The setter writes offset 0xd0.
+`MailMeClick` uses the subtitle at +0x44 and complete body pointer at +0xc8.
+`Message::Send` stamps the world date and dispatches to the resolved recipient.
 
-`GameSession::prepareDocumentMail` requires the current selected ReadHelp grant
-and captures its principal/access epoch. SessionMail builds the checked incoming
-candidate through the existing mail publication handle. From retains the source
-host's SessionText recipe; C++ stamps Subject/Body catalog keys with the same
-initializer producer. Existing selected namespace/dependency authorization covers
-these references. The v4 message_sender data query runs without hosts using the
+The [document rule](../content/services.md#help-document-receipts) maps the six
+eligible semantic IDs to the complete references. The checked transaction
+retains the source host's From recipe, principal and access epoch. The
+`message_sender` data query runs without hosts using the
 new inbox ID and qualified From/Subject keys. The default adds the verified raw
 host.internal identity; custom data can differ. Unknown, invalid or failed sender
 queries do not fall back or publish. Known saved sender facts remain unchanged.
