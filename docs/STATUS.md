@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route remote logs and bank statements through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve tool targets and return to the originating menu across reload.
+- [Route File Server through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Keep the selected tool and visible rows across reload without logging entry twice.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

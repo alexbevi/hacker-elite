@@ -18,7 +18,7 @@ end
 
 local function cases()
     for _, name in ipairs({"files", "logs", "console", "limited", "retry", "disconnect", "reload"}) do
-        host.scenario(name, "en", "", "", name == "reload" and "shortcuts" or "", 12345, false)
+        host.scenario(name, "en", "", "", (name == "reload" or name == "logs") and "shortcuts" or "", 12345, false)
     end
     return nil
 end
@@ -113,6 +113,12 @@ local function visit(address, services, service, connection, shortcut)
         click("fileserverscreen_click 3 " .. address)
     elseif service.name == "logs" then
         assert(host.caption("logscreen_maintitle") == "Log Server")
+        local initial = host.control("logscreen_close")
+        host.key("F5", false)
+        assert(host.control("logscreen_close") ~= initial and host.log_snapshot(address) == expected, host.diagnostic())
+        host.key("Escape", false)
+        assert(host.exists("logscreen_close"))
+        guest(connection, services)
         click("logscreen_close")
     else
         assert(host.caption("console_text 20") == "User 'Guest' logged on")

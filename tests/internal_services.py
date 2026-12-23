@@ -65,7 +65,8 @@ def variants(root, base, test_machine=False):
             invalid["views"]["routes"]["script"] = f"src/app/{script}.lua"
             write_json(greeting / f"{name}.json", invalid)
         shutil.copytree(Path(__file__).parent / "fixtures/view-packs/shop", root / "shop")
-        reload_fixture(root, "logbook")
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/remote_logs.lua", root / "remote_logs.lua")
+        reload_fixture(root, "logbook", routing=True)
         book = root / "logbook"
         reset = json.loads((book / "replacement.json").read_text())
         view = reset["views"]["logbook"]

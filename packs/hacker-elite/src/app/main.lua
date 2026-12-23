@@ -12,11 +12,11 @@ local function report(view, source)
     }
 end
 
-local function list(view, collection, observation)
+local function list(view, collection, observation, keys)
     return {
         view = view,
         collection = collection,
-        keys = navigation,
+        keys = keys or navigation,
         observations = { list = observation },
     }
 end
@@ -52,7 +52,11 @@ local registration = form("hacker-elite:account-registration", "other", nil, ack
 local public_menu = form("hacker-elite:public-menu", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
+local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
+
 local routes = {
+    ["logs.read"] = logs,
+    ["bank.statement.read"] = logs,
     ["company.public-welcome"] = public_welcome,
     ["internic.public-welcome"] = public_welcome,
     ["stock-market.public-welcome"] = public_welcome,

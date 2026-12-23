@@ -4,12 +4,17 @@ local function open()
 end
 
 local function handle(state, action)
-  if action ~= "inspect" then return "" end
-  host.command("target", "")
+  if action == "inspect" then
+    host.command("target", "")
+  elseif action == "scroll" then
+    host.command("scroll", "")
+  else
+    return ""
+  end
   return state
 end
 
-local function compose(state, address, initial, count, selected, changed, site, name, last, previous, base, offset)
+local function compose(state, address, initial, count, selected, changed, site, name, last, previous, base, offset, scroll)
   assert(state == "history" and site == "computer")
   assert(count == previous and base >= 0)
   if initial then
@@ -17,6 +22,7 @@ local function compose(state, address, initial, count, selected, changed, site, 
     host.list("history ", 34, 120, 376, 17, 16, 15, "inspect")
     host.scrollbar("rail", 415, 120, 255, "move", key .. "up", key .. "track", key .. "down")
   end
+  if scroll >= 0 then base, offset = last - scroll, scroll end
   host.anchor(base)
   host.range(count, offset)
   host.show_scrollbar()

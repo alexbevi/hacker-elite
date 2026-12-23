@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route remote logs and bank statements through the game entry.**
-Select the [log view](content/logs.md#remote-computer-logs) and map row,
-scroll and close actions in Lua. Preserve the physical slot targeted by tools
-and the originating menu across F5. Test sparse rows, stale grants, retained
-LAN access and customer statements in Lua. Verify the standalone engine.
+**Route File Server through the game entry.**
+Select the [File Server view](content/security.md#authorized-remote-file-server)
+for `files.list` and map row, scroll and close actions in Lua. Preserve the
+visible interval and tool selection across F5 without appending a second
+access log. Exercise free space, file targeting, retained LAN access and
+failed reload in Lua. Verify the standalone engine.
 
 ## Delivery order
 

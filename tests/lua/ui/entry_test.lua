@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("logs", "hacker-elite:entry", "")
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
@@ -37,6 +38,21 @@ local function report(operation, target, snapshot, exit)
     assert(event(operation, "key", "Escape") == "escape")
     assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "form") == "main-menu")
+end
+
+local function logs()
+    for _, operation in ipairs({"logs.read", "bank.statement.read"}) do
+        assert(host.lookup(operation) == "hacker-elite:remote-logs")
+        assert(host.collection() == "" and host.snapshot() == "")
+        assert(host.observe(operation, "list") == "other")
+        assert(event(operation, "key", "Escape") == "escape")
+        assert(event(operation, "key", "Escape", true) == "escape")
+        assert(event(operation, "key", "Return") == "")
+        for _, action in ipairs({"pick", "scroll", "close"}) do
+            assert(event(operation, "action", action) == action)
+        end
+    end
+    return nil
 end
 
 local function connect()
@@ -361,7 +377,7 @@ local function shop()
 end
 
 return {
-    cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
+    cases = cases, logs = logs, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
     quotes = quotes, registration = registration, payment = payment,
     account_overview = account_overview, customer_menu = customer_menu,

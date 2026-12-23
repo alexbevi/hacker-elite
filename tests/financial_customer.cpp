@@ -43,7 +43,7 @@ struct Fixture {
         if (name == "default" && !restart)
             args.insert(args.end(), {"--pack", path(root / "balance"), "--pack", path(root / "remit"), "--dev-pack", path(base)});
         if (name == "current")
-            args.insert(args.end(), {"--pack", path(root / "balance"), "--dev-pack", path(base)});
+            args.insert(args.end(), {"--pack", path(root / "balance"), "--pack", path(root / "logbook"), "--dev-pack", path(base)});
         if (name == "deny")
             args.insert(args.end(), {"--pack", path(root / "teller"), "--dev-pack", path(base)});
         if (std::getenv("HE_BANK_TRACE"))

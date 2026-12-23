@@ -316,8 +316,13 @@ end
 local function current_statement(bank, grant, before)
     local first = "logscreen_log 0"
     local original = host.control(first)
-    key("F5")
-    assert(host.control(first) ~= original and host.record() == before and host.principal() == grant)
+    reload("logbook", "routing")
+    local replaced = host.control(first)
+    assert(replaced ~= original and host.record() == before and host.principal() == grant)
+    click(back)
+    key("Escape")
+    host.key("F9", true)
+    assert(host.control(first) == replaced and not host.modal())
     local purchase = "From unknown : Saved purchase é"
     assert(host.ends_with(row(0), purchase) and not host.exists(scroll))
     host.capture("current-statement")
@@ -333,6 +338,8 @@ local function current_statement(bank, grant, before)
     assert(task ~= 0)
     click(first)
     assert(host.slot() == 3 and not host.modal())
+    reload("logbook", "routing")
+    assert(host.control(first) ~= replaced and host.slot() == 3 and host.principal() == grant)
     for i = 1, 500 do
         if host.slot() == -1 then break end
         tick(110)
@@ -379,7 +386,12 @@ local function check_statement(name, bank, company, grant)
         click(scroll)
         assert(host.ends_with(row(0), incoming))
     end
-    click(back)
+    if name == "current" then
+        key("F9")
+        host.select_manifest("logbook", "original")
+    else
+        click(back)
+    end
     wait()
     assert(host.exists(statement) and host.principal() == grant and host.record() == expected)
     assert(host.connected() and host.destination() == bank)

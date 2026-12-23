@@ -39,7 +39,8 @@ starts in Frontend and owns its existing session format. The Lua
 [game entry](docs/content/runtime.md#game-entry) chooses whether a remote
 connection starts with a welcome or UserID. It selects the view and maps
 input for each registered operation. The [shared adapter](src/app/game_entry.h)
-checks each form's data request and tutorial observation.
+checks the data request and tutorial observation for forms and
+[sparse log lists](docs/content/logs.md#remote-computer-logs).
 [Editable forms](src/app/view_form.cpp) use this same route for account
 registration, payments and stock quotes. They retain field values by role
 across view changes.

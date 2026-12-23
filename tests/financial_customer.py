@@ -22,6 +22,7 @@ def fixtures(root, base):
     reload_fixture(root, "teller", routing=True)
     reload_fixture(root, "balance", routing=True)
     reload_fixture(root, "remit", routing=True)
+    reload_fixture(root, "logbook", routing=True)
     (root/'graphics/software/log.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
     (root / 'data').mkdir(exist_ok=True)
     (root / 'data/companya.txt').write_text('Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi discarded\n')

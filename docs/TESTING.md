@@ -448,8 +448,12 @@ publication and one execution across a program deadline.
 On Logs, scroll down and move the row origin in
 [`remote_logs.lua`](../packs/hacker-elite/src/ui/screens/remote_logs.lua).
 Press F5. Check the same physical entry and thumb position. Repeat on a
-statement. The `remote-logs-contract`, `log-deleter-ui-contract` and
-`financial-customer-contract` journeys exercise these paths with synthetic data.
+statement. The [log journey](../tests/lua/scenarios/remote_logs.lua) and
+[customer journey](../tests/lua/scenarios/bank_menu.lua) load a
+[replacement entry](../tests/fixtures/view-packs/logbook/src/app/main.lua)
+where F9 scrolls to the newest computer log or closes the statement.
+Run `remote-logs-contract`, `log-deleter-ui-contract` and
+`financial-customer-contract` to check reload and physical tool targets.
 On [File Server](content/security.md#authorized-remote-file-server), scroll to
 a free run and select a tool. Move the rows in
 [`remote_files.lua`](../packs/hacker-elite/src/ui/screens/remote_files.lua)

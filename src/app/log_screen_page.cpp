@@ -3,24 +3,19 @@
 #include "app/remote_computer.h"
 #include "app/view_arguments.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include "ui/access_log_rows.h"
 #include <algorithm>
-#include <array>
 #include <utility>
 
 namespace HackerElite {
 namespace {
 using LogData = std::variant<AccessLogBank, SessionAccountLogBank>;
 struct Display {
-    const ContentSet &content;
-    std::string state;
+    GameEntry::Form form;
     std::unique_ptr<ViewList> view;
 
-    explicit Display(const ContentSet &source)
-        : content(source), state(content.invokeView(LogScreenPage::target, "open", {}, {})) {
-        if (state.empty() || state.size() > 256) throw std::runtime_error("Invalid Logs state");
-    }
+    Display(const ContentSet &source, std::string_view operation)
+        : form(source, operation, "", "Logs", "list") {}
 };
 } // namespace
 struct LogScreenPage::State {
@@ -85,6 +80,9 @@ struct LogScreenPage::State {
         else if (!choice) throw std::logic_error("Logs require a current authenticated principal");
         route = game.state()->route;
         registration = game.state()->profile.registration;
+    }
+    std::string_view operation() const {
+        return remoteOperationName(account ? RemoteOperation::ReadBankStatement : RemoteOperation::ReadLogs);
     }
     bool attached() const {
         const auto *state = session->state();
@@ -153,7 +151,7 @@ struct LogScreenPage::State {
         std::map<int, std::optional<AccessLog>> visible;
         const auto entry = [&](int slot) -> const std::optional<AccessLog> & {
             if (!anchor || slot <= 0) throw std::runtime_error("Expected an anchored log row");
-            if (!visible.contains(slot)) visible.emplace(slot, row(next.content, data, *anchor - slot + 1));
+            if (!visible.contains(slot)) visible.emplace(slot, row(next.form.content, data, *anchor - slot + 1));
             return visible.at(slot);
         };
         ViewList::Model model{
@@ -178,7 +176,7 @@ struct LogScreenPage::State {
             if (!anchor) throw std::runtime_error("Missing log anchor");
             if (publish) publish();
         };
-        next.view->compose(next.state, address, model, now);
+        next.view->compose(next.form.page, address, model, now);
         if (display && display.get() != &next && (*anchor != base || next.view->offset() != offset))
             throw std::runtime_error("Logs reload changed the visible position");
         count = span.count();
@@ -194,10 +192,10 @@ struct LogScreenPage::State {
         std::span<const std::shared_ptr<Button>> previous;
         if (display) previous = display->view->registrations();
         ButtonManager::Replacement replacement(*buttons, previous);
-        auto next = std::make_shared<Display>(content);
+        auto next = std::make_shared<Display>(content, operation());
         next->view = std::make_unique<ViewList>(*renderer, ViewSource(*shared, content), *buttons, *messages,
-            std::string(target), [this, weak = std::weak_ptr(next)](const std::string &action, int index) {
-                if (weak.lock()) activate(action, index);
+            next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int index) {
+                if (weak.lock()) activate({"action", action}, index);
             });
         compose(*next, logs);
         display = std::move(next);
@@ -222,27 +220,30 @@ struct LogScreenPage::State {
         publish();
     }
 
-    void activate(const std::string &action, int index) {
-        if (!interactive()) return;
+    bool activate(const Engine::Input &input, int index, bool repeated = false) {
+        if (!interactive()) return false;
         try {
-            const bool canClose = !lanLogServer && (current() || (retainedOnLan() && session->lanMainServerPage()));
-            const std::array<ScriptValue, 6> args{display->state, action, canClose, std::int64_t(index),
-                                                 std::int64_t(count), current()};
-            const auto [state, command] = handleView(display->content, target, args);
-            if (!command) return;
+            const bool granted = current();
+            const bool canClose = !lanLogServer && (granted || (retainedOnLan() && session->lanMainServerPage()));
+            const auto [next, command] = display->form.dispatch(input, canClose, repeated,
+                std::int64_t(index), std::int64_t(count), granted);
+            if (!command) return !next.empty();
             if (!command->argument.empty()) throw std::runtime_error("Unexpected Logs argument");
             if (command->name == "close" && canClose) returning = true;
             else if (command->name == "scroll") compose(*display, logs, index);
             else if (command->name == "target") pick(index);
             else throw std::runtime_error("Invalid Logs action");
         } catch (const std::exception &why) { failure(why); }
+        return true;
     }
 };
 
 LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                            MessageBox &messages, GameSession &session, std::uint32_t now, LogScreenSource source,
-                           const SessionAuthentication *pending, const RetainedLanMenuChoice *choice, const ContentSet *views)
+                           const SessionAuthentication *pending, const RetainedLanMenuChoice *choice,
+                           const GameEntry::SelectView &select)
     : _state(std::make_unique<State>(renderer, shared, buttons, messages, session, now, source, pending, choice)) {
+    const auto *views = select ? select(operation()) : nullptr;
     _state->present(views ? *views : *shared.content);
 }
 LogScreenPage::~LogScreenPage() = default;
@@ -259,11 +260,8 @@ bool LogScreenPage::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
     if (!s.interactive()) return false;
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
-        event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) {
-        s.activate("escape", 0);
-        return true;
-    }
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
+        return s.activate({"key", SDL_GetKeyName(event.key.key)}, 0, event.key.repeat);
     s.display->view->event(event);
     return false;
 }
@@ -290,6 +288,8 @@ void LogScreenPage::draw() {
     if (s.current() || s.retainedOnLan()) s.display->view->draw();
 }
 bool LogScreenPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
+std::string_view LogScreenPage::operation() const { return _state->operation(); }
+TutorialRemotePage LogScreenPage::observation() const { return _state->display->form.observation; }
 bool LogScreenPage::isStatement() const noexcept { return _state->account.has_value(); }
 std::optional<std::string> LogScreenPage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> LogScreenPage::registrations() const { return _state->display->view->registrations(); }

@@ -230,7 +230,12 @@ on the same LAN keeps the prepared computer Logs rows visible after access is
 revoked. Scheduled changes still publish to SessionState and refresh the retained
 view.
 
-`hacker-elite:remote-logs` uses a [sparse list](runtime.md#sparse-lists).
+The [game entry](runtime.md#game-entry) routes `logs.read` and
+`bank.statement.read` independently. Both select `hacker-elite:remote-logs`
+by default and report `other` for the `list` role. The entry maps button
+actions and Escape. The [sparse list](runtime.md#sparse-lists) keeps the
+row slot or scroll offset with the action. The captured computer or account
+determines which bank the view can read and target.
 The [adapter](../../src/app/log_screen_page.cpp) supplies the common list
 arguments followed by `site, name, last, previous, base, offset, scroll`.
 
@@ -257,7 +262,8 @@ arguments followed by `site, name, last, previous, base, offset, scroll`.
   accepts a row slot or requested scroll offset. Issue `target`, `scroll` or
   `close` with an empty argument. The session checks the captured bank, grant
   and Proxy permission before attaching a selected tool. Retained LAN pages
-  can outlive the current grant.
+  can outlive the current grant. Escape requires the current grant even
+  when the retained page allows a click on Close.
 - F5 preserves both base and offset. A candidate that changes either or fails
   to render leaves the previous page active. Reload never runs a target
   command or advances tool work. See the [replacement fixture](../../tests/fixtures/view-packs/logbook/src/ui/screens/logbook.lua).
