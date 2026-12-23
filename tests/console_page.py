@@ -12,6 +12,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 if __name__ == '__main__':
     binary, data, base, font = [Path(p).resolve() for p in sys.argv[1:]]
@@ -19,6 +20,7 @@ if __name__ == '__main__':
         root = Path(directory)
         (root / 'ui').mkdir()
         fixtures(root / 'ui', base)
+        reload_fixture(root, 'terminal')
         for name in ('worldmaplarge_mask_new', 'worldmaplarge_mask_defcon'):
             (root / f'ui/graphics/{name}.tif').write_bytes(tiff(8, 8, 3, bytes([255, 255, 255]) * 64))
         shutil.copyfile(Path(__file__).parent / 'fixtures/console-native.json', root / 'console-native.json')

@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local logs = (...).log_description
 local key = "hacker-elite:remote.logs."
 local capacity = 15
 local titles = {
@@ -50,7 +51,7 @@ local function row(slot, index, physical)
   if not host.selected(index) then return end
   local date = host.date(host.number(index, "date"), "hacker-elite:calendar.short")
   host.line(date, 0, 0, 96, 14, 255)
-  host.line(host.cell(index, "description"), 90, 0, 310, 14, 255)
+  host.line(logs.describe(index), 90, 0, 310, 14, 255)
 end
 
 local function open()

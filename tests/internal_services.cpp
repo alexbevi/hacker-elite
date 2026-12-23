@@ -7,7 +7,6 @@
 #include "resources/detail.h"
 #include "company_world_fixture.h"
 #include "game/game_date.h"
-#include "ui/access_log_rows.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
@@ -1748,23 +1747,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 continue;
             }
             const auto date=GameDate::fromFields({2010,12,30,23,59,58})->seconds();
-            if (std::string_view(scenario)=="logs") {
-                for (const auto &[log,expected] : std::vector<std::pair<AccessLog,std::string>>{
-                    {{date,"source","actor",-1,0,{ }},"[Log Deleted]"},
-                    {{date,"source","actor",2,0,{ }},"Connection established from source"},
-                    {{date,"source","actor",3,0,{ }},"Connection from source closed"},
-                    {{date,"source","actor",4,0,{"next",{}, {}}},"Connection opened to next"},
-                    {{date,"source","actor",5,0,{"next",{}, {}}},"Connection from source routed to next"},
-                    {{date,"source","actor",99,0,{"note",{}, {}}},"From source : note"},
-                    {{date,"source","actor",1,0,{ }},"Invalid log"},
-                    {{date,"source","actor",6,0,{"  bank\t-1 extra","-9","ignored"}},"-9c transfered to IP bank, acc no. -1"},
-                    {{date,"source","actor",7,0,{"bank 0","000","ignored"}},"000c deposited from IP bank, acc no. 0"},
-                    {{date,"source","actor",6,0,{ }},"Invalid TransferTO log"},
-                    {{date,"source","actor",7,0,{"only-one-token","7",{}}},"Invalid TransferFROM log"},
-                    {{date,"source","actor",6,0,{std::string(24,'x')+" 1","7",{}}},"Invalid TransferTO log"}})
-                    require(accessLogDescription(shared->content->catalogs(),shared->locale,log).message.text==expected,
-                            "Raw log action text changed native wording, parsed an amount or used hidden data3");
-            }
             std::vector<AccessLogPair> entries(19);
             for (unsigned i=0; i<entries.size(); ++i) {
                 AccessLog log{date,"192.0.2.7","log-owner-private-marker",1,1,
@@ -1779,6 +1761,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             set(3,7,{"7.8.9.0 0","0","log-data3-private-marker"});
             set(4,-1,{}); set(5,2,{}); set(6,3,{}); set(7,4,{"next-host",{}, {}});
             set(8,5,{"next-host",{}, {}});
+            if (caseName == "logs") {
+                set(9, 6, {});
+                set(11, 7, {"only-one-token", "7", {}});
+                set(12, 6, {std::string(24, 'x') + " 1", "7", {}});
+                set(13, 7, {"bank " + std::string(16, '0'), "7", {}});
+                set(14, 1, {});
+                set(15, 6, {"  bank\t-1 extra", "000", "ignored"});
+            }
             auto &computer=*std::ranges::find(session.state()->companyWorld->computers,address,&SessionComputer::address);
             if (recovery) entries[18].visible=AccessLog{date,"Unknown"," ",-1,0,{}};
             computer.logs=AccessLogBank::restore(entries);
@@ -1794,12 +1784,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Failed Logs preflight replaced its menu, changed evidence or revoked access");
                 continue;
             }
+            if (auto error = desktop.takeError()) throw std::runtime_error(*error);
             require(!desktop.messages().visible() && get("logscreen_close") && !desktop.buttons().contains(menu) &&
                 get("logscreen_maintitle")->caption=="Uplink Test Machine" && get("logscreen_subtitle")->caption=="Access Logs",
                 "Authenticated Logs did not replace its menu with the native titles");
             require((recovery ? row(0)->caption.ends_with("[Log Deleted]") : row(0)->caption=="23:59, 30-12-2010    From 192.0.2.7 : Event 18 é") && row(8)->caption.empty() &&
                 row(14)->caption.ends_with("[Log Deleted]") && get("scrolldown logscreen_scroll"),
                 "Logs lost reverse physical slots, holes, native date/action text or the visible-span scrollbar");
+            if (caseName == "logs") {
+                require(row(3)->caption.ends_with("000c transfered to IP bank, acc no. -1") &&
+                            row(4)->caption.ends_with("Invalid log") &&
+                            row(5)->caption.ends_with("Invalid TransferFROM log") &&
+                            row(6)->caption.ends_with("Invalid TransferTO log") &&
+                            row(7)->caption.ends_with("Invalid TransferFROM log") &&
+                            row(9)->caption.ends_with("Invalid TransferTO log") &&
+                            row(10)->caption.ends_with("Connection from 192.0.2.7 routed to next-host") &&
+                            row(11)->caption.ends_with("Connection opened to next-host") &&
+                            row(12)->caption.ends_with("Connection from 192.0.2.7 closed") &&
+                            row(13)->caption.ends_with("Connection established from 192.0.2.7"),
+                        "Logs changed action text, transfer bounds or raw amounts");
+            }
             if (logModifier) {
                 auto stop = session.prepareSecurity(SecurityEvent::EndTrace);
                 session.commitSecurity(stop);

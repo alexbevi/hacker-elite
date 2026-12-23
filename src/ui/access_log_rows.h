@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "content/catalog_set.h"
+#include <string_view>
 #include "game/access_log.h"
 
 namespace HackerElite {
@@ -12,5 +12,6 @@ struct AccessLogSpan {
 // Only visible entries bound the native physical span; interior holes count.
 AccessLogSpan accessLogSpan(const AccessLogBank &bank);
 AccessLogSpan accessLogSpan(const SessionAccountLogBank &bank);
-CatalogSelection accessLogDescription(const CatalogSet &catalogs, std::string_view locale, const AccessLog &log);
+std::int64_t logNumber(const AccessLog &log, std::string_view field);
+std::string logValue(const AccessLog &log, std::string_view field, int word);
 } // namespace HackerElite

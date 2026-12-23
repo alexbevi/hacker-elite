@@ -152,6 +152,10 @@ and [checkout order](../tests/lua/game/software/checkout_test.lua). Run
 `python3 tools/check.py lua-gameplay --case game/software/checkout.replacement`
 to exercise a replacement with its own placement policy.
 
+For [Console rules](../tests/lua/game/security/console_test.lua),
+`host.stub_boolean(name, value)` supplies a no-argument flag.
+`host.expect_call(name)` checks a no-argument effect and
+`host.expect_log(name, slot, source, owner, type, suspicion)` checks one replacement.
 For [Rankings](../tests/lua/game/world/agent_rankings_test.lua), supply a
 no-argument count with `host.stub_count(name, count)` and indexed facts with
 `host.stub_index_integer(name, index, value)` or
@@ -185,6 +189,9 @@ independent denials and legacy Finance navigation.
 For [account overviews](../tests/lua/ui/screens/bank_account_test.lua), use
 `host.actions(state, action, running, repay, borrow)` to check Escape and
 the two independent loan offers.
+For [Console](../tests/lua/ui/screens/remote_console_test.lua), use
+`host.dispatch(directory, action, value, deleted)` with ordered `expect_queue`,
+`expect_text`, `expect_message` and `expect_effect` calls.
 For [Logs](../tests/lua/ui/screens/remote_logs_test.lua), use
 `host.list_input(state, action, canClose, index, count, current)` for row
 and scrollbar limits, Escape and the retained LAN close action.
@@ -266,6 +273,11 @@ On Account, edit a field position in
 and press F5 between polls. Check the new position, unchanged account and
 balance, and the original refresh deadline. The default financial customer
 scenario changes the underlying balance to make an early poll visible.
+In Console, run `cd sys`, submit `dir` and start typing another command.
+Move the prompt in [the layout](../packs/hacker-elite/src/ui/screens/remote_console.lua)
+and press F5. Check the draft, focus and unbroken sequence of output.
+The [Console journey](../tests/console_page.cpp) checks replacement, failed
+publication and one execution across a program deadline.
 On Logs, scroll down and move the row origin in
 [`remote_logs.lua`](../packs/hacker-elite/src/ui/screens/remote_logs.lua).
 Press F5. Check the same physical entry and thumb position. Repeat on a

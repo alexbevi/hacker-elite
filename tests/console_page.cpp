@@ -45,6 +45,7 @@ struct Fixture {
             std::string name,FixtureOptions options={}) :home(root/name) {
         fs::create_directory(home);
         std::vector<std::string> args{"test","--login","macos",(root/"ui").string(),data.string(),base.string(),"--profiles",home.string(),"--fallback",font.string()};
+        if (name == "desktop-test") args.insert(args.end(), {"--pack", (root / "terminal").string(), "--dev-pack", base.string()});
         if(options.custom||options.bad)args.insert(args.end(),{"--pack",(root/(options.bad?"bad-console":"selected")).string()});
         if (!options.extraPack.empty()) args.insert(args.end(), {"--pack", (root / options.extraPack).string()});
         std::vector<char*> argv;for(auto &a:args)argv.push_back(a.data());
@@ -222,6 +223,27 @@ void pageChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &data
 
     }
     {
+    phase = "rejected shutdown";
+    Fixture rejected(root, data, base, font, "rejected");
+    Page console(rejected, renderer);
+    console.command("cd sys");
+    console.command("delete");
+    console.post("shutdown");
+    console.update();
+    console.update();
+    const auto before = *rejected.game.state();
+    const auto pack = root / "terminal";
+    fs::copy_file(pack / "replacement.json", pack / "manifest.json", fs::copy_options::overwrite_existing);
+    const auto replacement = ContentSet::load({base, pack}, &rejected.shared->data);
+    fs::copy_file(pack / "original.json", pack / "manifest.json", fs::copy_options::overwrite_existing);
+    console.view->reload(replacement, rejected.now);
+    console.view->update(++rejected.now);
+    require(console.view->takeError().value_or("").find("rejected shutdown") != std::string::npos &&
+                rejected.game.state()->sameWorld(before) && !console.view->animating(),
+            "Failed view published a staged shutdown or retained the command");
+    console.view.reset();
+    }
+    {
     phase="cancellation";Fixture cancel(root,data,base,font,"cancel");Page abandoned(cancel,renderer);abandoned.command("cd usr");abandoned.post("delete");
     while(abandoned.rows().back()!="Deleting all files in USR...")abandoned.update(1);
     const auto files=cancel.files();abandoned.view.reset();require(!abandoned.buttons.get("console_typehere")&&cancel.files()==files,"Closing console published pending deletion");
@@ -265,6 +287,12 @@ void programChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         const auto before = state;
         const auto deadline = queueProgram(page);
         page.suffix({"Launching Calibration Probe.", "Program started."});
+        const auto field = page.buttons.get("console_typehere");
+        field->caption += "unfinished";
+        page.view->reload(*f.shared->content, f.now + 500);
+        require(!page.buttons.contains(field) && page.buttons.get("console_typehere")->caption == "usr:>unfinished" &&
+                    state.sameWorld(before), "Reload consumed input or executed the scheduled program");
+        page.buttons.get("console_typehere")->caption = "usr:>";
         page.view->update(deadline);
         require(state.sameWorld(before), "Program changed the world before its strict deadline");
         f.now = deadline;
@@ -274,7 +302,10 @@ void programChecks(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         require(state.randomSeed == random.state() && state.news->size() == 1 && state.news->front().type == kind &&
                     state.worldSchedule->pendingPlots == std::vector{PlotSceneEvent{state.date + 10, before.worldSchedule->nextSequence, 8, 1}},
                 "Delayed program lost its news, RNG or queued scene");
+        page.view->reload(*f.shared->content, f.now);
         page.drain();
+        require(state.news->size() == 1 && state.randomSeed == random.state() && state.worldSchedule->pendingPlots.size() == 1,
+                "Reload replayed the scheduled program");
 
         const auto accepted = state;
         bool rejected = false;
@@ -1875,7 +1906,42 @@ void desktopChecks(SDL_Renderer &renderer,const fs::path &root,const fs::path &d
         auto field=desktop.buttons().get("console_typehere");require(bool(field),"Console field missing");field->caption+=text;click("console_post");frames(count);
     };
     if(options.test) {
-        command("dir",40);command("exit",10);
+        const auto reload = [&](const char *manifest) {
+            fs::copy_file(root / "terminal" / manifest, root / "terminal/manifest.json",
+                          fs::copy_options::overwrite_existing);
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+            event.key.key = SDLK_F5;
+            desktop.event(event, ++f.now);
+        };
+        command("cd sys", 10);
+        command("dir", 1);
+        frame(90);
+        const auto field = desktop.buttons().get("console_typehere");
+        field->caption += "pending";
+        const auto partial = desktop.buttons().get("console_text 20")->caption;
+        const auto saved = encodeSessionRecord(*f.game.state(), *f.shared->content);
+        reload("invalid.json");
+        require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(field) &&
+                    !desktop.buttons().get("partial"), "Failed Console preview replaced the live input");
+        click("msgbox_close");
+        reload("replacement.json");
+        require(!desktop.buttons().contains(field) && desktop.buttons().get("draft") &&
+                    desktop.buttons().get("draft")->caption == "sys:>pending" &&
+                    desktop.buttons().get("line 20")->caption == partial && !partial.empty() && partial != "sys:>dir",
+                "Console replacement lost the input or partial echo");
+        reload("original.json");
+        frame(110);
+        require(desktop.buttons().get("console_text 20")->caption == "sys:>dir" &&
+                    desktop.buttons().get("console_typehere")->caption == "sys:>pending",
+                "Console reload restarted the reveal or reset the prompt");
+        frames(16);
+        require(desktop.buttons().get("console_text 19")->caption == "   boot.sys" &&
+                    encodeSessionRecord(*f.game.state(), *f.shared->content) == saved,
+                "Reload dropped pending output or repeated Console entry");
+        desktop.buttons().get("console_typehere")->caption = "sys:>";
+        command("exit",10);
         require(bool(desktop.buttons().get(consoleId)),"Uplink Test console did not return to its menu");
         click(consoleId);frames(10);command("disconnect",20);
         require(!f.game.state()->connected&&!desktop.buttons().get("console_typehere"),"Uplink Test console did not disconnect");return;

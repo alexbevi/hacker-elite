@@ -158,17 +158,14 @@ struct LogScreenPage::State {
         };
         ViewList::Model model{
             span.count(), false, false, [&](int slot) { return entry(slot).has_value(); },
-            [&](int slot, std::string_view field) -> std::optional<CatalogSelection> {
-                if (field != "description") throw std::runtime_error("Invalid Logs text field");
-                return accessLogDescription(next.content.catalogs(), shared->locale, entry(slot).value());
-            },
-            [&](int slot, std::string_view field) -> std::int64_t {
-                if (field != "date") throw std::runtime_error("Invalid Logs number field");
-                return entry(slot).value().date;
-            },
+            [](int, std::string_view) -> std::optional<CatalogSelection> { return {}; },
+            [&](int slot, std::string_view field) { return logNumber(entry(slot).value(), field); },
             {site, title, std::int64_t(span.last), std::int64_t(count), std::int64_t(base),
              std::int64_t(offset), std::int64_t(scroll)}};
         model.layout = ViewList::Layout::Sparse;
+        model.value = [&](int slot, std::string_view field, int word) {
+            return logValue(entry(slot).value(), field, word);
+        };
         using enum ScriptKind;
         model.bindings.push_back({"anchor", {Integer}, Nil, [&](auto args) -> ScriptValue {
             if (anchor) throw std::runtime_error("Duplicate log anchor");

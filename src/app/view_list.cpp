@@ -38,7 +38,7 @@ void ViewList::showFeedback(const std::string &reason, std::uint32_t now) {
 }
 
 void ViewList::showError(const std::string &title, const std::string &body, std::uint32_t now) {
-    _canvas._controls.showError(_canvas.lookup(title), _canvas.lookup(body), now);
+    _canvas.showError(title, body, now);
 }
 
 void ViewList::setIndicator(bool enabled) noexcept {
@@ -503,6 +503,11 @@ struct ViewList::Batch {
                             std::max(0, count - list._window));
             return {};
         }});
+        if (model.value) {
+            host.push_back({"value", {Integer, String, Integer}, String, [this](Args a) {
+                return model.value(visibleIndex(a[0]), string(a[1]), number(a[2], 0, 64));
+            }});
+        }
         host.push_back({"cell", {Integer, String}, String, [this](Args a) {
             const int index = std::get<std::int64_t>(a[0]) == 0 ? 0 : visibleIndex(a[0]);
             return retain(model.cell(index, string(a[1])));

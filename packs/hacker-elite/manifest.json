@@ -218,6 +218,8 @@
   "dependencies": {},
   "replacements": {},
   "view_modules": {
+    "log_description": { "script": "src/ui/log_description.lua" },
+    "console_commands": { "script": "src/ui/console_commands.lua", "imports": ["log_description"] },
     "bank-amount": { "script": "src/ui/bank_amount.lua" },
     "remote": { "script": "src/ui/remote.lua" },
     "menu": { "script": "src/ui/widgets/menu.lua" },
@@ -234,7 +236,8 @@
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
-    "remote-logs": { "script": "src/ui/screens/remote_logs.lua" },
+    "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description"] },
+    "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },
     "account-registration": { "script": "src/ui/screens/account_registration.lua" },
     "bank-transfer": { "script": "src/ui/screens/bank_transfer.lua", "imports": ["bank-amount"] },
@@ -3260,7 +3263,7 @@
       }
     },
     "world.console": {
-      "script": "src/console.lua",
+      "script": "src/game/security/console.lua",
       "exports": {
         "delete": {
           "function": "delete",

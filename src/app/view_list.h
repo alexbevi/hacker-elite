@@ -24,6 +24,7 @@ public:
         std::function<std::optional<double>(int, std::string_view)> decimal{};
         ViewCanvas::Surface surface{};
         std::optional<bool> indicator{};
+        std::function<std::string(int, std::string_view, int)> value{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 

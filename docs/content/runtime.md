@@ -193,7 +193,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [account overviews](banking.md#account-overview),
 [account registration](authentication.md#account-registration-view),
 [stock quotes](authentication.md#stock-market-quotes),
-[computer Logs and statements](logs.md#remote-computer-logs),
+[computer Logs and statements](logs.md#remote-computer-logs), [Console](security.md#console-view),
 [transfers and loans](financial-world.md#customer-transfer-controls),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
 [remote computer menus](authentication.md#remote-computer-menus),
@@ -205,8 +205,8 @@ the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
 pack roots again and requires the running session's gameplay fingerprint.
-The open view starts from `open` so new providers can change their local
-state format. Desktop prepares the initial composition, text, images and
+Views normally restart at `open`. [Console](security.md#console-view)
+recomposes the active directory without replaying entry. Desktop prepares the initial composition, text, images and
 controls before retiring old callbacks. It discards a release from a retired
 button and leaves unrelated gestures and modal dialogs alone.
 
@@ -238,7 +238,8 @@ provider, path and operation. A failed replacement has no fallback.
   prepare together. The previous page stays active on failure.
   [Help](services.md#internal-services-help) defines the available actions,
   roles, permission query and commands. [List views](#list-views) also
-  receive a model and a numeric event value.
+  receive a model and a numeric event value. [Console](security.md#console-view)
+  returns a prompt and dispatches queued actions through its own handle contract.
 
 Use the following `host` operations during composition. Keys are qualified
 catalog IDs owned by the view provider or its direct dependencies. Coordinates
@@ -251,7 +252,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button) or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button) or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
@@ -265,11 +266,12 @@ strings omit the binding or tooltip.
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
-| `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
+| `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `slide(x, y, ms)`, `reveal(ms)` | Move the last control from the given origin or reveal the last body by grapheme. Durations are 1 to 60,000 ms. |
 
-A view can make up to 768 host calls during `compose` and 256 during each
-`open` or `handle`. The [canvas](../../src/app/view_canvas.cpp) supports
+By default a view can make up to 768 host calls during `compose` and 256
+during each `open` or `handle`. [Console](security.md#console-view) permits
+larger batches for sparse banks. The [canvas](../../src/app/view_canvas.cpp) supports
 256 controls on the current 1024 × 768 surface and 16 image variants
 totaling at most 16 MiB of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.

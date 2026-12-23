@@ -21,7 +21,7 @@ Style textStyle(const std::string &name) {
     if (name == "body") return Style::Body;
     if (name == "clipped-body" || name == "clipped-row") return Style::ClippedBody;
     if (name == "clipped-button") return Style::ClippedButton;
-    if (name == "button" || name == "center") return Style::Button;
+    if (name == "button" || name == "center" || name == "panel-label") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");
 }
 
@@ -144,6 +144,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             item.source = resolve ? resolve(a[1]) : lookup(string(a[1]));
             const auto &name = string(a[2]);
             item.link = name == "link";
+            if (name == "panel-label") item.shape = Shape::PanelLabel;
             item.button = name == "button" || name == "clipped-button" || name == "clipped-row";
             const auto style = textStyle(name);
             if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
@@ -233,6 +234,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             auto &item = add(a, 2, 6);
             if (string(a[1]) == "panel") item.shape = Shape::Panel;
             else if (string(a[1]) == "highlight") item.shape = Shape::Highlight;
+            else if (string(a[1]) == "text-frame") item.shape = Shape::TextFrame;
             else if (string(a[1]) == "frame") item.shape = Shape::Frame;
             else if (item.destination.w < 10 || item.destination.h < 8) throw std::runtime_error("Arrow is too small");
             else if (string(a[1]) == "up") item.shape = Shape::Up;
@@ -344,6 +346,8 @@ void ViewCanvas::gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors) {
 void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
     if (item.shape == Shape::Highlight) return _backgrounds.button(bounds, ButtonState::Highlighted);
+    if (item.shape == Shape::PanelLabel) return _backgrounds.panel(bounds);
+    if (item.shape == Shape::TextFrame) return border(bounds, _shared.assets.theme.color("TextBorder").rgb());
     if (item.shape == Shape::Frame) return border(bounds, {255, 255, 255});
     const bool icon = item.shape == Shape::Icon;
     if (item.shape == Shape::Panel || (icon && state == ButtonState::Normal))

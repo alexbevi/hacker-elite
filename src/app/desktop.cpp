@@ -2408,7 +2408,8 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     prepareNavigationPublication();
     auto change = _session->prepareConsoleEntry(choice);
     RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice);
+    auto next = std::make_unique<ConsolePage>(*_renderer, *_shared, _buttons, _messages, *_session, now, choice,
+                                              _viewSources[ConsolePage::target].get());
     next->draw();
     _session->commitConsole(change);
     replacement.publish(std::move(next));
@@ -2622,6 +2623,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*form, BankTransferPage::target);
         } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
             reload(*logs, LogScreenPage::target);
+        } else if (auto *console = _remotePage.get<ConsolePage>()) {
+            reload(*console, ConsolePage::target);
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
             reload(*quotes, StockMarketPage::target);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {

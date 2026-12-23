@@ -47,7 +47,7 @@ public:
     const std::map<std::string, std::string, std::less<>> &providers() const { return _providers; }
     const std::map<std::string, std::string, std::less<>> &views() const { return _views; }
     std::string invokeView(std::string_view target, std::string_view entry, std::span<const ScriptValue> arguments,
-                           std::vector<ScriptHostFunction> host) const;
+                           std::vector<ScriptHostFunction> host, ScriptLimits limits = {}) const;
     CatalogSelection viewText(std::string_view target, std::string_view locale, std::string_view key,
                               const MessageArguments &arguments = {}) const;
     // Qualified mission ID -> qualified behavior target.

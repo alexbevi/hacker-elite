@@ -1693,8 +1693,7 @@ cannot decline after staging a write. `shutdown` returns `proxy`, `reboot` or
 `kernel-missing`. The last requires one `stop` for a stoppable computer and
 zero for a protected LAN computer. The other outcomes forbid a `stop`. SYS
 deletion is interface-local, resets on a new console and has no
-save field. C++ owns the command parser, directory navigation, messages, delays
-and callback lifetime. The embedded [ConsolePage](../../src/app/console_page.cpp)
+save field. The embedded [ConsolePage](../../src/app/console_page.cpp)
 opens from ordinary company Administration, Uplink Test, captured mainframe
 and active LAN main-server menus. It uses the
 shared field input owner and the remote OpenConsole permission.
@@ -1737,12 +1736,53 @@ across presentation delays. No new save fields or provider-state schema are adde
 Native control flow and remaining scope are recorded in
 [remove-computer evidence](../evidence/ordinary-missions.md#remove-computer-generation-and-completion).
 
+### Console view
+
+The [remote-console view](../../packs/hacker-elite/src/ui/screens/remote_console.lua)
+owns layout. Its [command module](../../packs/hacker-elite/src/ui/console_commands.lua)
+parses input and selects directory transitions, captions, delays and follow-up actions.
+The adapter owns input, authority checks and cancellation.
+
+- `open()` returns the initial directory. `compose(directory)` returns its prompt.
+  Supply one edit region, one submit button and output regions in display order
+  using actions `edit`, `submit` and `output`. Set `host.output_style(key)` to
+  the catalog entry that supplies output locale and font selection.
+- `handle(directory, action, value, systemFilesDeleted)` returns the directory.
+  Only `cd` may change it. Entry passes the user name or an empty guest name.
+  Post and Return pass the entire field as `submit`. `host.find(text, literal)`
+  searches bytes and returns a one-based position or zero.
+  `host.prompt(text)` stages a field replacement on submission or CD.
+- `host.enqueue(action, value, delayMs)` stages work in emission order.
+  Submission goes to the back. Other batches go to the front.
+  `host.append(text)` adds a line at the back for a failed CD. The queue holds
+  up to 8,448 commands. For `text` and `echo`, use `host.reveal(text, ms)`.
+  `host.navigate(action)` accepts `exit` or `disconnect`.
+- `host.string_arg` and `host.integer_arg` supply named arguments.
+  `host.format(key)` consumes them and returns text. `host.dialog(titleKey, bodyKey)`
+  requests an error dialog. Catalog access stays within the provider and its
+  declared dependencies.
+- Use `host.extent(bank)` and `host.present(bank, slot)` for `files` or `logs`
+  with one-based physical slots. `host.extent("populated")` counts occupied
+  files. Read occupied files with `file_name`, `file_size` and `file_type`.
+  Occupied logs expose the [shared fields](logs.md#remote-computer-logs).
+  DIR and DELETE allow 65,536 calls and one million instructions per batch.
+  RUN allows 1,024 calls to search up to 256 slots.
+- `host.apply()` stages the current delete, erase, shutdown or program callback
+  once and returns the selected outcome. Erase callbacks require an approved
+  directory. A program callback must match the launch name. The host checks
+  queued output before committing the candidate. A failed handler drops its
+  pending work without retrying the operation.
+- F5 prepares new controls from the live directory. It preserves field text,
+  focus, history, SYS state, the reveal clock, deadlines and queued arguments.
+  Already formatted lines retain their text. Future actions use the new provider.
+  A changed row count, active IME composition or invalid layout rejects reload.
+  Entry and its access log run only when opening the page.
 
 The C++ queue executes at most one command per update. Positive delays reinsert
 the same command at the front with zero delay and resume strictly after the UI
 millisecond deadline. A text command shifts 21 rows and pauses processing for a
 200 ms UTF-8-safe caption reveal. These presentation waits continue independently
-of game speed. Closing or replacing the page, changing the captured route
+of game speed. Leaving the page, changing the captured route
 or registration, or retiring the session cancels the queue. Ordinary pages
 also retire their queue when the captured grant ends.
 Entering a saved [LAN node without an entry page](authentication.md#saved-lan-file-server-without-an-entry-page)
@@ -1764,8 +1804,8 @@ Console captions use `hacker-elite:remote.console.*`; output uses native text wr
 one clipped row, the ten-pixel inset and the theme DefaultText color. Native
 ASCII console rows retain byte-glyph rendering, including HELP tabs, even when
 shaped presentation is otherwise requested. UTF-8 rows use the fallback pipeline.
-C++ owns glyph preparation before publication, modal Proxy refusal for shutdown,
-queued deletion refusals and output reveal. Tests use synthetic SDL input and
+Lua requests a modal Proxy refusal for shutdown and queued lines for deletion
+refusals. C++ prepares glyphs and advances the reveal. Tests use synthetic SDL input and
 software-rendered pixels.
 
 ## Selected console programs

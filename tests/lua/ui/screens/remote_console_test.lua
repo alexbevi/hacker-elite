@@ -1,0 +1,82 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local key = "hacker-elite:remote.console."
+
+local function cases()
+  for _, name in ipairs({ "parser", "directory", "system", "shutdown" }) do
+    host.test(name, "hacker-elite:remote-console", "")
+  end
+  return nil
+end
+
+local function message(name, delay)
+  host.expect_message(key .. name, name)
+  host.expect_queue("text", name, delay or 0)
+end
+
+local function submit(input, command, value)
+  host.expect_queue("echo", input, 0)
+  host.expect_queue(command, value or "", 0)
+  message("blank")
+  host.expect_text("prompt", "usr:>")
+  assert(host.dispatch("usr", "submit", "usr:>" .. input, false) == "usr")
+end
+
+local function parser()
+  submit("irrelevantHELPdir", "help")
+  submit("x cd usr", "cd", "d usr")
+  submit("RUN PROBE>one", "run", "probe>one")
+  submit("shutdown EXIT disconnect", "exit")
+  submit("worddir", "dir")
+
+  host.expect_queue("text", "delete", 0)
+  message("unknown-command")
+  message("blank")
+  host.expect_text("prompt", "/:>")
+  assert(host.dispatch(host.open(), "submit", "delete", false) == "/")
+  return nil
+end
+
+local function directory()
+  host.expect_text("prompt", "log:>")
+  assert(host.dispatch("/", "cd", "log", false) == "log")
+  host.expect_message(key .. "unknown-directory", "unknown")
+  host.expect_text("append", "unknown")
+  host.expect_text("prompt", "log:>")
+  assert(host.dispatch("log", "cd", "invalid", false) == "log")
+  host.expect_text("prompt", "/:>")
+  assert(host.dispatch("log", "cd", "..", false) == "/")
+  return nil
+end
+
+local function system()
+  host.expect_effect("proxy")
+  message("proxy")
+  assert(host.dispatch("sys", "delete", "", false) == "sys")
+
+  host.expect_effect("ready-format")
+  message("delete.boot")
+  message("delete.kernel", 5000)
+  message("delete.os", 5000)
+  host.expect_queue("erase", "sys", 5000)
+  host.expect_queue("erase", "usr", 0)
+  assert(host.dispatch("sys", "delete", "", false) == "sys")
+
+  message("empty")
+  assert(host.dispatch("sys", "dir", "", true) == "sys")
+  return nil
+end
+
+local function shutdown()
+  host.expect_effect("kernel-missing")
+  message("shutdown.start", 500)
+  message("shutdown.complete", 500)
+  message("shutdown.reboot", 2000)
+  message("shutdown.kernel", 4000)
+  message("shutdown.failed", 5000)
+  message("shutdown.disconnect", 2000)
+  host.expect_queue("disconnect", "", 3000)
+  assert(host.dispatch("/", "shutdown", "", true) == "/")
+  return nil
+end
+
+return { cases = cases, parser = parser, directory = directory, system = system, shutdown = shutdown }

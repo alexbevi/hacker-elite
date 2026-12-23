@@ -6692,8 +6692,9 @@ four, then queues Failed after 5000 milliseconds, the disconnect warning after
 Proxy refusal for shutdown is a modal Error, while deletion prints a queued line.
 The default game-policy provider maps these permissions and mutations through
 [console operations](../content/security.md#selected-console-operations). The
-[ConsolePage](../../src/app/console_page.cpp) applies those findings to ordinary
-company and initialized TestMachine views. Synthetic command/pixel checks are
+[Lua command module](../../packs/hacker-elite/src/ui/console_commands.lua)
+uses the [Console adapter](../content/security.md#console-view) for checked
+operations, delayed callbacks and text reveal. Synthetic command/pixel checks are
 separate from retail interactive parity.
 
 The ComputerDestroyed assembly at 0x08141492..0x08141531 resolves the decompiler's

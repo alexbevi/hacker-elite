@@ -22,10 +22,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [remote Console](content/security.md#selected-console-operations)
-  into Lua. Share log description formatting with [Logs](content/logs.md#remote-computer-logs).
-  Preserve input, queued output and deadlines on F5. Verify that a pending
-  operation cannot run twice.
+  loop. Next, move the [remote File Server](content/security.md#authorized-remote-file-server)
+  layout, scrolling and navigation into Lua. Keep FileId and free intervals
+  stable across F5. Verify that stale rows cannot consume a selected tool.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

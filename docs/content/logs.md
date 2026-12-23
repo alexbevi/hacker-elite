@@ -243,9 +243,15 @@ arguments followed by `site, name, last, previous, base, offset, scroll`.
   requested new offset or −1 on a refresh. Call `host.anchor(base)` once.
   A one-based slot maps to `base - slot + 1` for both reading and targeting.
 - Use `host.selected(index)` to test presence. Occupied rows expose
-  `host.number(index, "date")` and `host.cell(index, "description")`.
-  The [action formatter](../../src/ui/access_log_rows.cpp) also serves Console.
-  The view receives no original entries, suspicion flags, owner or data3.
+  `host.number(index, field)` for `date`, `type` and `fields`. The low two bits of
+  `fields` distinguish present data1 and data2 from null, even for empty text.
+  `host.value(index, field, word)` reads `source`, `data1` or `data2`. Use zero
+  for the whole value or 1–64 for an ASCII whitespace-delimited word.
+  Absent values and missing words read as empty strings.
+  The [Lua formatter](../../packs/hacker-elite/src/ui/log_description.lua)
+  selects the action message and bounds transfer tokens for both Logs and
+  [Console](security.md#console-view). Neither sees originals, suspicion,
+  owner or data3.
 - On entry, use `host.feedback(reason, titleKey, bodyKey)` for `denied` and
   `unsupported`. `handle(state, action, canClose, index, count, current)`
   accepts a row slot or requested scroll offset. Issue `target`, `scroll` or

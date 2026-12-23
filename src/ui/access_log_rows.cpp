@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/access_log_rows.h"
 #include "game/session_account.h"
-#include <utility>
+#include <stdexcept>
 
 namespace HackerElite {
 namespace {
@@ -17,35 +17,31 @@ template<class Bank> AccessLogSpan visibleSpan(const Bank &bank) {
 }
 AccessLogSpan accessLogSpan(const AccessLogBank &bank) { return visibleSpan(bank); }
 AccessLogSpan accessLogSpan(const SessionAccountLogBank &bank) { return visibleSpan(bank); }
-CatalogSelection accessLogDescription(const CatalogSet &catalogs, std::string_view locale, const AccessLog &log) {
-    const std::string prefix = "hacker-elite:remote.logs.action.";
-    const auto plain = [&](const char *key) { return catalogs.lookup(locale, prefix + key); };
-    const auto format = [&](const char *key, MessageArguments arguments) {
-        return catalogs.format(locale, prefix + key, arguments);
-    };
-    if (log.type == -1) return plain("deleted");
-    if (log.type == 2) return format("established", {{"source", log.source}});
-    if (log.type == 3) return format("closed", {{"source", log.source}});
-    if (log.type == 6 || log.type == 7) {
-        const auto invalid = log.type == 6 ? "invalid-transfer-to" : "invalid-transfer-from";
-        if (!log.data[0] || !log.data[1]) return plain(invalid);
-        const auto &data = *log.data[0];
-        const auto token = [&](std::size_t &at) {
-            at = data.find_first_not_of(" \t\n\r\f\v", at);
-            if (at == data.npos) return std::string{};
-            const auto end = data.find_first_of(" \t\n\r\f\v", at);
-            auto text = data.substr(at, end == data.npos ? end : end - at);
-            at = end; return text;
-        };
-        std::size_t at = 0;
-        auto address = token(at), account = token(at);
-        if (address.empty() || address.size() > 23 || account.empty() || account.size() > 15) return plain(invalid);
-        return format(log.type == 6 ? "transfer-to" : "transfer-from",
-            {{"amount", *log.data[1]}, {"address", std::move(address)}, {"account", std::move(account)}});
+std::int64_t logNumber(const AccessLog &log, std::string_view field) {
+    if (field == "type") return log.type;
+    if (field == "date") return log.date;
+    if (field == "fields") return int(bool(log.data[0])) + 2 * int(bool(log.data[1]));
+    throw std::runtime_error("Unknown log number");
+}
+
+std::string logValue(const AccessLog &log, std::string_view field, int word) {
+    std::string_view text;
+    if (field == "source") text = log.source;
+    else if (field == "data1" || field == "data2") {
+        const auto &value = log.data[field == "data1" ? 0 : 1];
+        if (value) text = *value;
+    } else throw std::runtime_error("Unknown log field");
+
+    constexpr std::string_view space = " \t\n\r\f\v";
+    while (word > 0) {
+        const auto start = text.find_first_not_of(space);
+        if (start == text.npos) return {};
+        text.remove_prefix(start);
+        const auto end = text.find_first_of(space);
+        if (--word == 0) return std::string(text.substr(0, end));
+        if (end == text.npos) return {};
+        text.remove_prefix(end);
     }
-    if (!log.data[0]) return plain("invalid");
-    if (log.type == 4) return format("opened", {{"destination", *log.data[0]}});
-    if (log.type == 5) return format("routed", {{"source", log.source}, {"destination", *log.data[0]}});
-    return format("from", {{"source", log.source}, {"description", *log.data[0]}});
+    return std::string(text);
 }
 } // namespace HackerElite

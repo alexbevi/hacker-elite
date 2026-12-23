@@ -19,10 +19,13 @@ public:
     void draw(bool complete = false, const std::function<void()> &overlay = {});
     void update(std::uint32_t now);
     bool animating(std::uint32_t now) const;
+    void showError(const std::string &title, const std::string &body, std::uint32_t now) {
+        _controls.showError(lookup(title), lookup(body), now);
+    }
 
 private:
     friend class ViewList;
-    enum class Shape { None, Icon, Panel, Up, Down, Frame, Highlight };
+    enum class Shape { None, Icon, Panel, PanelLabel, Up, Down, Frame, TextFrame, Highlight };
     struct Item {
         Shape shape = Shape::None;
         bool button = false, link = false, region = false, hitBox = false;

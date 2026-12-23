@@ -115,6 +115,29 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
         {"review", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer, Integer, String}, String, handle},
         {"choice", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handle},
+        {"expect_text", {String, String}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({std::get<std::string>(args[0]), {args[1]}});
+            return {};
+        }},
+        {"expect_message", {String, String}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({"format", {args[0]}, args[1]});
+            return {};
+        }},
+        {"expect_effect", {String}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({"apply", {}, args[0]});
+            return {};
+        }},
+        {"expect_queue", {String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({"enqueue", {args.begin(), args.end()}});
+            return {};
+        }},
+        {"dispatch", {String, String, String, Boolean}, String, [&](Args args) {
+            auto host = cues.bindings();
+            host.push_back(literalSearch());
+            auto result = content.invokeView(test.target, "handle", args, std::move(host));
+            cues.verify();
+            return result;
+        }},
         {"expect_cue", {String, String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"cue", {args.begin(), args.end()}});
             return {};
@@ -149,6 +172,9 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
     };
     std::vector<ScriptHostFunction> operations{
         {"stub_count", {String, Integer}, Nil, stub},
+        {"stub_boolean", {String, Boolean}, Nil, stub},
+        {"expect_call", {String}, Nil, expect},
+        {"expect_log", {String, Integer, String, String, Integer, Integer}, Nil, expect},
         {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
         {"stub_index_flag", {String, Integer, Boolean}, Nil, stub},
         {"expect_integers", {String, Integer, Integer}, Nil, expect},

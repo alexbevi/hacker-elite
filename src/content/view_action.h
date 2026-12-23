@@ -3,6 +3,14 @@
 #include "content/content_set.h"
 
 namespace HackerElite {
+inline ScriptHostFunction literalSearch() {
+    using enum ScriptKind;
+    return {"find", {String, String}, Integer, [](std::span<const ScriptValue> args) {
+        const auto pos = std::get<std::string>(args[0]).find(std::get<std::string>(args[1]));
+        return pos == std::string::npos ? std::int64_t{0} : std::int64_t(pos + 1);
+    }};
+}
+
 struct ViewCommand {
     std::string name, argument;
 };

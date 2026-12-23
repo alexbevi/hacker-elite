@@ -1,57 +1,74 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/console_page.h"
+#include "app/view_arguments.h"
+#include "app/view_canvas.h"
+#include "content/view_action.h"
 #include "ui/access_log_rows.h"
 #include "ui/login_input.h"
-#include "ui/public_server_controls.h"
-#include "ui/remote_text.h"
 #include <algorithm>
 #include <array>
-#include <deque>
+#include <list>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr std::size_t rowCount = 21;
-constexpr std::string_view prefix = "hacker-elite:remote.console.";
-enum class Kind { Text, Echo, Help, Directory, ChangeDirectory, Delete, EraseUser, EraseLogs, EraseSystem,
-                  Shutdown, Exit, Disconnect, Run, Execute };
+using namespace ViewArguments;
+using Args = std::span<const ScriptValue>;
+using Control = std::shared_ptr<Button>;
 struct Command {
-    Kind kind;
-    std::string value{};
+    std::string action, value;
     std::uint32_t delay = 0;
 };
-std::string lower(std::string value) {
-    for (auto &c : value) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
-    return value;
+
+ConsoleDirectory directoryFor(const std::string &name) {
+    for (auto directory : {ConsoleDirectory::Root, ConsoleDirectory::Public, ConsoleDirectory::User,
+                           ConsoleDirectory::Logs, ConsoleDirectory::Records, ConsoleDirectory::System})
+        if (name == consoleDirectoryName(directory)) return directory;
+    throw std::runtime_error("Invalid Console directory");
 }
-Command parse(std::string input) {
-    auto value = lower(std::move(input));
-    for (const auto &[word, kind] : std::array<std::pair<std::string_view,Kind>,8>{{
-             {"help",Kind::Help}, {"dir",Kind::Directory}, {"cd ",Kind::ChangeDirectory},
-             {"delete",Kind::Delete}, {"run ",Kind::Run}, {"exit",Kind::Exit},
-             {"shutdown",Kind::Shutdown}, {"disconnect",Kind::Disconnect}}}) {
-        if (value.find(word) == value.npos) continue;
-        return {kind, kind == Kind::ChangeDirectory ? value.substr(3) : kind == Kind::Run ? value.substr(4) : std::string{}};
+
+std::string outcomeName(ConsoleOutcome result) {
+    using enum ConsoleOutcome;
+    switch (result) {
+    case Ready: return "ready";
+    case ReadyFormat: return "ready-format";
+    case Applied: return "applied";
+    case Declined: return "declined";
+    case Proxy: return "proxy";
+    case Firewall: return "firewall";
+    case Inaccessible: return "inaccessible";
+    case Reboot: return "reboot";
+    case KernelMissing: return "kernel-missing";
+    case Disconnected: return "disconnected";
+    case TracerInstalled: return "tracer-installed";
+    case FaithSucceeded: return "faith-succeeded";
+    case FaithFailed: return "faith-failed";
+    case Opened: break;
     }
-    return {Kind::Text,{}};
+    throw std::runtime_error("Unexpected Console outcome");
 }
-void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+
+struct Display {
+    const ContentSet &content;
+    std::unique_ptr<ViewCanvas> canvas;
+    std::unique_ptr<LoginInput> input;
+    std::vector<Control> rows;
+    Control field, post;
+    CatalogSelection blank;
+
+    explicit Display(const ContentSet &views) : content(views) {}
+};
 } // namespace
+
 struct ConsolePage::State {
     SDL_Renderer *renderer;
     const CatalogLoginData *shared;
     GameSession *session;
     ButtonManager *buttons;
     MessageBox *messages;
-    PublicServerControls controls;
     RemoteTextPainter painter;
-    ButtonBackgrounds backgrounds;
-    std::weak_ptr<State> self;
-    std::unique_ptr<LoginInput> input;
-    std::array<std::shared_ptr<Button>,rowCount> rows;
-    std::array<std::string,rowCount> output{};
-    std::shared_ptr<Button> title, border, field, post;
-    std::deque<Command> queue;
+    std::shared_ptr<Display> display;
+    std::list<Command> queue;
     CaptionReveal reveal;
     ConsoleDirectory directory = ConsoleDirectory::Root;
     bool systemFilesDeleted = false, started = false, failed = false;
@@ -70,8 +87,7 @@ struct ConsolePage::State {
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time, const RetainedLanMenuChoice *choice)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
-          controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
-          painter(r,s.assets->fonts,s.assets->theme), backgrounds(r,s.assets->theme), reveal(s.data),
+          painter(r,s.assets->fonts,s.assets->theme), reveal(s.data),
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const bool permitted = choice ? game.permitsRetainedLanEntry(*choice, RemoteOperation::OpenConsole) :
             game.permitsRemote(RemoteOperation::OpenConsole);
@@ -86,22 +102,17 @@ struct ConsolePage::State {
             lanConnection = game.lanConnectionEpoch();
         }
     }
-    CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
-        const auto id = std::string(prefix)+std::string(key);
-        return args.empty() ? shared->content->catalogs().lookup(shared->locale,id)
-                            : shared->content->catalogs().format(shared->locale,id,args);
+    RemoteText line(const Display &page, const std::string &text, SDL_Rect bounds) const {
+        auto selected = page.blank;
+        selected.message.text = text;
+        return prepareRemoteText(shared->data, shared->assets->fonts, selected, RemoteTextStyle::ConsoleText, bounds,
+                                 !shared->localized && shared->locale == "en");
     }
-    std::string text(std::string_view key, const MessageArguments &args = {}) const { return catalog(key,args).message.text; }
-    RemoteText line(std::string value, SDL_Rect bounds, RemoteTextStyle style = RemoteTextStyle::ConsoleText) const {
-        auto selected = catalog("blank"); selected.message.text = std::move(value);
-        return prepareRemoteText(shared->data,shared->assets->fonts,selected,style,bounds,!shared->localized && shared->locale=="en");
-    }
-    std::string prompt() const { return std::string(consoleDirectoryName(directory))+":>"; }
     bool attached() const {
         const auto *state = session->state();
         return state && state->bootComplete && state->connected && state->route == route &&
             state->profile.registration == registration && session->revision() == revision &&
-            std::ranges::all_of(controls.registrations(), [&](const auto &button) { return buttons->contains(button); });
+            std::ranges::all_of(display->canvas->registrations(), [&](const auto &button) { return buttons->contains(button); });
     }
     bool current() const {
         const auto *identity = session->remotePrincipal();
@@ -122,56 +133,6 @@ struct ConsolePage::State {
         if (!failed) error = why.what();
         failed = true; queue.clear(); reveal.cancel(); deadline.reset();
     }
-    Command message(std::string_view key, std::uint32_t delay = 0, const MessageArguments &args = {}) const {
-        return {Kind::Text,text(key,args),delay};
-    }
-    void preflight(const std::vector<Command> &commands) {
-        struct Restore {
-            SDL_Renderer *renderer; bool clipped; SDL_Rect clip; Uint8 r,g,b,a; SDL_BlendMode blend;
-            ~Restore() { SDL_SetRenderClipRect(renderer,clipped?&clip:nullptr); SDL_SetRenderDrawColor(renderer,r,g,b,a);
-                         SDL_SetRenderDrawBlendMode(renderer,blend); }
-        } restore{renderer,SDL_RenderClipEnabled(renderer),{},{},{},{},{},{}};
-        check(SDL_GetRenderClipRect(renderer,&restore.clip));
-        check(SDL_GetRenderDrawColor(renderer,&restore.r,&restore.g,&restore.b,&restore.a));
-        check(SDL_GetRenderDrawBlendMode(renderer,&restore.blend));
-        for (const auto &command : commands)
-            if (command.kind == Kind::Text) painter.draw(line(command.value,{22,350,390,15}));
-    }
-    void prepend(std::vector<Command> commands, SessionConsoleChange *change = nullptr) {
-        preflight(commands);
-        auto next = queue;
-        next.insert(next.begin(),std::make_move_iterator(commands.begin()),std::make_move_iterator(commands.end()));
-        if (change) session->commitConsole(*change);
-        queue.swap(next);
-    }
-    void postCommand() {
-        if (!interactive()) return;
-        try {
-            const auto caption = field->caption;
-            const auto marker = caption.find('>');
-            const auto value = marker == caption.npos ? caption : caption.substr(marker+1);
-            auto command = marker == caption.npos ? Command{Kind::Text,{}} : parse(value);
-            if (command.kind == Kind::Text) command.value = text("unknown-command");
-            auto next = queue;
-            next.push_back({marker == caption.npos ? Kind::Text : Kind::Echo,value});
-            next.push_back(std::move(command)); next.push_back(message("blank"));
-            if (!input->replace("console_typehere",prompt())) throw std::runtime_error("Console prompt publication failed");
-            queue.swap(next);
-        } catch (const std::exception &why) { failure(why); }
-    }
-    void changeDirectory(const std::string &name) {
-        auto next = directory;
-        bool found = false;
-        for (unsigned i=0; i<6; ++i) if (name == consoleDirectoryName(static_cast<ConsoleDirectory>(i))) {
-            next = static_cast<ConsoleDirectory>(i); found = true;
-        }
-        if (name=="." || name=="..") { next=ConsoleDirectory::Root; found=true; }
-        auto pending = queue;
-        if (!found) pending.push_back(message("unknown-directory"));
-        if (!input->replace("console_typehere",std::string(consoleDirectoryName(next))+":>"))
-            throw std::runtime_error("Console directory prompt failed");
-        directory=next; queue.swap(pending);
-    }
     const FileBank &files() const {
         const auto *host=session->state()->findHost(session->state()->computerAddressAt(route.back()));
         if (!host || !host->files) throw std::logic_error("Console file bank is unavailable");
@@ -182,182 +143,269 @@ struct ConsolePage::State {
         if (!computer || !computer->logs) throw std::logic_error("Console log bank is unavailable");
         return *computer->logs;
     }
-    void listDirectory() {
-        std::vector<Command> next;
-        if (directory == ConsoleDirectory::Root) {
-            for (const auto dir : {"sys","rec","log","usr","pub"}) next.push_back(message(std::string("directory.")+dir));
-        } else if (directory == ConsoleDirectory::System) {
-            if (systemFilesDeleted) next.push_back(message("empty"));
-            else for (const auto key : {"listing.sys","file.kernel","file.os","file.boot"}) next.push_back(message(key));
-        } else if (directory == ConsoleDirectory::User) {
-            const auto &entries=files().entries();
-            if (entries.empty()) next.push_back(message("empty"));
-            else {
-                next.push_back(message("listing.usr"));
-                for (auto i=entries.size(); i>0; --i) if (const auto &f=entries[i-1])
-                    next.push_back(message("file",0,{{"name",f->data.title},{"size",std::int64_t(f->data.size)}}));
-            }
-        } else if (directory == ConsoleDirectory::Logs) {
-            const auto &entries=logs().entries();
-            if (std::ranges::none_of(entries,[](const auto &p){return p.visible.has_value();})) next.push_back(message("empty"));
-            else {
-                next.push_back(message("listing.log"));
-                for (auto i=entries.size(); i>0; --i) if (const auto &log=entries[i-1].visible)
-                    next.push_back({Kind::Text,accessLogDescription(shared->content->catalogs(),shared->locale,*log).message.text});
-            }
-        } else {
-            next.push_back(message(directory==ConsoleDirectory::Public ? "listing.pub" : "listing.rec"));
-            next.push_back(message("inaccessible"));
-        }
-        prepend(std::move(next));
+    std::vector<ScriptHostFunction> sources() const {
+        using enum ScriptKind;
+        const auto file = [this](Args a) -> const FileData & {
+            const auto &entries = files().entries();
+            return entries.at(number(a[0], 1, int(entries.size())) - 1).value().data;
+        };
+        const auto log = [this](Args a) -> const AccessLog & {
+            const auto &entries = logs().entries();
+            return entries.at(number(a[0], 1, int(entries.size())) - 1).visible.value();
+        };
+        return {
+            literalSearch(),
+            {"extent", {String}, Integer, [this](Args a) -> std::int64_t {
+                if (string(a[0]) == "logs") return logs().entries().size();
+                if (string(a[0]) == "files") return files().entries().size();
+                if (string(a[0]) == "populated")
+                    return std::ranges::count_if(files().entries(), [](const auto &f) { return f.has_value(); });
+                throw std::runtime_error("Unknown Console bank");
+            }},
+            {"present", {String, Integer}, Boolean, [this](Args a) {
+                const auto slot = number(a[1], 1, AccessLogBank::maxSlots) - 1;
+                if (string(a[0]) == "logs") return logs().entries().at(slot).visible.has_value();
+                if (string(a[0]) == "files") return files().entries().at(slot).has_value();
+                throw std::runtime_error("Unknown Console bank");
+            }},
+            {"file_name", {Integer}, String, [file](Args a) { return file(a).title; }},
+            {"file_type", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).type); }},
+            {"file_size", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).size); }},
+            {"number", {Integer, String}, Integer, [log](Args a) { return logNumber(log(a), string(a[1])); }},
+            {"value", {Integer, String, Integer}, String, [log](Args a) {
+                return logValue(log(a), string(a[1]), number(a[2], 0, 64));
+            }},
+        };
     }
-    void deleteAll() {
-        auto change=prepare({ConsoleAction::Delete,directory,systemFilesDeleted});
-        std::vector<Command> next;
-        const auto outcome=change.outcome();
-        if (outcome==ConsoleOutcome::Proxy) next.push_back(message("proxy"));
-        else if (directory==ConsoleDirectory::System && (outcome==ConsoleOutcome::Ready || outcome==ConsoleOutcome::ReadyFormat)) {
-            next={message("delete.boot"),message("delete.kernel",5000),message("delete.os",5000),{Kind::EraseSystem,{},5000}};
-            if (outcome==ConsoleOutcome::ReadyFormat) next.push_back({Kind::EraseUser});
-        } else if (directory==ConsoleDirectory::Root) {
-            next.push_back(message("invalid-directory"));
-        } else {
-            auto dir=std::string(consoleDirectoryName(directory)); for (auto &c:dir) if (c>='a'&&c<='z') c+='A'-'a';
-            next.push_back(message("delete.directory",0,{{"directory",dir}}));
-            if (outcome==ConsoleOutcome::Firewall) next.push_back(message("firewall"));
-            else if (outcome==ConsoleOutcome::Inaccessible) next.push_back(message("inaccessible"));
-            else if (directory==ConsoleDirectory::User) {
-                const auto &entries=files().entries();
-                const auto count=std::ranges::count_if(entries,[](const auto &f){return f.has_value();});
-                for (auto i=count; i>0; --i) if (const auto &f=entries[std::size_t(i-1)])
-                    next.push_back(message("delete.file",std::uint32_t(f->data.size)*150,{{"name",f->data.title}}));
-                next.push_back(message("deleted",100)); next.push_back({Kind::EraseUser});
-            } else if (directory==ConsoleDirectory::Logs) {
-                const auto &entries=logs().entries();
-                for (auto i=entries.size(); i>0; --i) if (const auto &log=entries[i-1].visible)
-                    next.push_back(message("delete.log",300,{{"description",accessLogDescription(shared->content->catalogs(),shared->locale,*log).message.text}}));
-                next.push_back(message("deleted",100)); next.push_back({Kind::EraseLogs});
-            } else next.push_back(message("inaccessible"));
-        }
-        prepend(std::move(next),&change);
+
+    bool permitsErase(const std::optional<SessionConsoleChange> &change, const std::string &name) const {
+        if (!change) return false;
+        if (change->outcome() == ConsoleOutcome::ReadyFormat) return name == "sys" || name == "usr";
+        return change->outcome() == ConsoleOutcome::Ready && name == consoleDirectoryName(directory) &&
+            (name == "usr" || name == "log" || name == "sys");
     }
-    void shutdown() {
-        auto change=prepare({ConsoleAction::Shutdown,directory,systemFilesDeleted});
-        if (change.outcome()==ConsoleOutcome::Proxy) {
-            controls.showError(catalog("error.title"),catalog("proxy"),now);
-            session->commitConsole(change); return;
+
+    void execute(const Command &command) {
+        using enum ScriptKind;
+        const auto &action = command.action;
+        const auto &value = command.value;
+        std::list<Command> pending, tail;
+        MessageArguments arguments;
+        std::optional<SessionConsoleChange> change;
+        std::optional<ConsoleNavigation> navigation;
+        std::optional<std::pair<std::string, std::string>> dialog;
+        std::unique_ptr<InputFieldPublication> prompt;
+        std::optional<CaptionReveal> caption;
+        std::string output;
+        bool eraseSystem = false;
+        const auto enqueue = [&](std::list<Command> &batch, const std::string &event, const std::string &payload,
+                                 std::uint32_t delay = 0) -> ScriptValue {
+            if (pending.size() + tail.size() + queue.size() >= 2 * AccessLogBank::maxSlots + 256)
+                throw std::runtime_error("Console queue is full");
+            batch.push_back({event, payload, delay});
+            return {};
+        };
+        const auto argument = [&](const std::string &name, auto data) -> ScriptValue {
+            if (name.empty() || name.size() > 64 || arguments.size() >= 16 || !arguments.emplace(name, data).second)
+                throw std::runtime_error("Invalid Console message argument");
+            return {};
+        };
+        auto host = sources();
+        host.insert(host.end(), {
+            {"string_arg", {String, String}, Nil, [&](Args a) { return argument(string(a[0]), string(a[1])); }},
+            {"integer_arg", {String, Integer}, Nil, [&](Args a) { return argument(string(a[0]), std::get<std::int64_t>(a[1])); }},
+            {"format", {String}, String, [&](Args a) {
+                auto result = display->content.viewText(target, shared->locale, string(a[0]), arguments);
+                arguments.clear();
+                return result.message.text;
+            }},
+            {"prompt", {String}, Nil, [&](Args a) -> ScriptValue {
+                if (prompt || (action != "submit" && action != "cd")) throw std::runtime_error("Unexpected prompt");
+                const std::array fields{InputFieldReplacement{display->field->id(), string(a[0])}};
+                prompt = display->input->prepareReplacements(fields);
+                return {};
+            }},
+            {"apply", {}, String, [&](Args) -> std::string {
+                if (change || eraseSystem) throw std::runtime_error("Repeated Console effect");
+                if (action == "delete") change.emplace(prepare({ConsoleAction::Delete, directory, systemFilesDeleted}));
+                else if (action == "shutdown") change.emplace(prepare({ConsoleAction::Shutdown, directory, systemFilesDeleted}));
+                else if (action == "execute") change.emplace(prepare({ConsoleAction::Run, directory, false, value}));
+                else if (action == "erase" && value == "sys") {
+                    eraseSystem = true;
+                    return "applied";
+                } else if (action == "erase") change.emplace(prepare({ConsoleAction::Erase, directoryFor(value)}));
+                else throw std::runtime_error("Unexpected Console effect");
+                return outcomeName(change->outcome());
+            }},
+            {"enqueue", {String, String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                const auto &event = string(a[0]), &payload = string(a[1]);
+                if (event.empty() || event.size() > 64 || event == "enter" || event == "submit")
+                    throw std::runtime_error("Invalid queued action");
+                if (event == "erase" && (action != "delete" || !permitsErase(change, payload)))
+                    throw std::runtime_error("Unapproved erase callback");
+                if (event == "execute" && (action != "run" || payload != value))
+                    throw std::runtime_error("Unapproved program callback");
+                if ((event == "erase" || event == "execute") &&
+                    std::ranges::any_of(pending, [&](const auto &c) { return c.action == event && c.value == payload; }))
+                    throw std::runtime_error("Repeated Console callback");
+                return enqueue(pending, event, payload, number(a[2], 0, INT32_MAX));
+            }},
+            {"append", {String}, Nil, [&](Args a) -> ScriptValue {
+                return enqueue(tail, "text", string(a[0]));
+            }},
+            {"reveal", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                if (caption || (action != "text" && action != "echo")) throw std::runtime_error("Unexpected reveal");
+                output = string(a[0]);
+                caption.emplace(shared->data, reveal.text());
+                caption->start(string(a[0]), now, number(a[1], 1, 60000));
+                return {};
+            }},
+            {"dialog", {String, String}, Nil, [&](Args a) -> ScriptValue {
+                if (dialog) throw std::runtime_error("Duplicate Console dialog");
+                dialog.emplace(string(a[0]), string(a[1]));
+                return {};
+            }},
+            {"navigate", {String}, Nil, [&](Args a) -> ScriptValue {
+                if (navigation) throw std::runtime_error("Duplicate Console navigation");
+                if (string(a[0]) == "exit") navigation = ConsoleNavigation::Menu;
+                else if (string(a[0]) == "disconnect") navigation = ConsoleNavigation::Disconnect;
+                else throw std::runtime_error("Invalid Console navigation");
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 4> args{std::string(consoleDirectoryName(directory)), action, value, systemFilesDeleted};
+        ScriptLimits limits;
+        if (action == "run") limits.hostCalls = 1024;
+        if (action == "dir" || action == "delete") {
+            limits.hostCalls = 65536;
+            limits.instructions = 1000000;
         }
-        std::vector<Command> next{message("shutdown.start",500),message("shutdown.complete",500),
-                                  message("shutdown.reboot",2000),message("shutdown.kernel",4000)};
-        if (change.outcome()==ConsoleOutcome::KernelMissing) {
-            next.push_back(message("shutdown.failed",5000)); next.push_back(message("shutdown.disconnect",2000));
-            next.push_back({Kind::Disconnect,{},3000});
-        } else {
-            next.push_back(message("shutdown.os",2000)); next.push_back(message("shutdown.user",2000));
-            next.push_back(message("shutdown.console",2000)); next.push_back(message("shutdown.done",2000));
+        const auto next = directoryFor(display->content.invokeView(target, "handle", args, std::move(host), limits));
+        if (!arguments.empty() || (next != directory && action != "cd") || (prompt && !prompt->current()))
+            throw std::runtime_error("Invalid Console publication");
+        if (caption || (!pending.empty() && action != "submit")) {
+            display->canvas->draw(true, [&] {
+                if (caption) painter.draw(line(*display, output, display->rows.back()->bounds));
+                preflight(*display, pending);
+            });
         }
-        prepend(std::move(next),&change);
+        if (dialog) display->canvas->showError(dialog->first, dialog->second, now);
+        if (change) {
+            if (change->outcome() == ConsoleOutcome::Disconnected) disconnection.emplace(std::move(*change));
+            else if (action != "execute" || change->outcome() != ConsoleOutcome::Declined) session->commitConsole(*change);
+        }
+        if (prompt) prompt->publish();
+        if (caption) {
+            reveal = std::move(*caption);
+            const auto &rows = display->rows;
+            for (std::size_t i = 1; i < rows.size(); ++i) rows[i-1]->caption = rows[i]->caption;
+        }
+        directory = next;
+        if (eraseSystem) systemFilesDeleted = true;
+        request = navigation;
+        queue.splice(action == "submit" ? queue.end() : queue.begin(), pending);
+        queue.splice(queue.end(), tail);
     }
-    void run(const std::string &name) {
-        if (directory != ConsoleDirectory::User) {
-            prepend({message("invalid-directory")});
+    void bind(const std::shared_ptr<Display> &page, const Control &button, const std::string &role) {
+        if (role == "output") {
+            if (button->bounds.w <= 20 || button->bounds.h <= 4) throw std::runtime_error("Invalid Console row");
+            page->rows.push_back(button);
             return;
         }
-        const auto *file = findConsoleFile(files(), name);
-        if (!file || file->data.type != 2) {
-            prepend({message(file ? "run.not-executable" : "run.missing")});
-            return;
-        }
-        prepend({message("run.start", 0, {{"name", file->data.title}}), message("run.started"),
-                 {Kind::Execute, name, 1000}});
+        if (role == "edit" && !page->field) page->field = button;
+        else if (role == "submit" && !page->post) page->post = button;
+        else throw std::runtime_error("Unexpected Console control");
+
+        const auto active = [this, weak = std::weak_ptr(page)] {
+            return !weak.expired() && weak.lock() == display && interactive();
+        };
+        button->on(PointerAction::Up, [this, active](Button &b) {
+            if (!active()) return;
+            if (&b == display->field.get()) return buttons->highlight(display->field);
+            try { execute({"submit", display->field->caption}); }
+            catch (const std::exception &why) { failure(why); }
+        });
+        button->on(PointerAction::Down, [this, active](Button &b) {
+            if (active()) buttons->press(buttons->get(b.id()));
+        });
+        button->on(PointerAction::Move, [this, active](Button &b) {
+            if (active()) buttons->hover(buttons->get(b.id()), now);
+        });
     }
-    void execute(Command command) {
-        switch (command.kind) {
-        case Kind::Echo: command.value=prompt()+command.value; [[fallthrough]];
-        case Kind::Text: {
-            preflight({command});
-            reveal.start(command.value,now,200);
-            for (std::size_t i=1; i<rowCount; ++i) output[i-1]=output[i];
-            for (std::size_t i=0; i+1<rowCount; ++i) rows[i]->caption=output[i];
-            break;
-        }
-        case Kind::Help: {
-            std::vector<Command> next;
-            for (const auto key : {"help.kernel","help.available","help.help","help.dir","help.cd","help.run",
-                                   "help.delete","help.shutdown","help.disconnect","help.exit"}) next.push_back(message(key));
-            prepend(std::move(next)); break;
-        }
-        case Kind::Directory: listDirectory(); break;
-        case Kind::ChangeDirectory: changeDirectory(command.value); break;
-        case Kind::Delete: deleteAll(); break;
-        case Kind::EraseUser: case Kind::EraseLogs: {
-            auto change=prepare({ConsoleAction::Erase,command.kind==Kind::EraseUser ? ConsoleDirectory::User : ConsoleDirectory::Logs});
-            prepend(change.outcome()==ConsoleOutcome::Declined ? std::vector{message("declined")} : std::vector<Command>{},&change);
-            break;
-        }
-        case Kind::EraseSystem: systemFilesDeleted=true; break;
-        case Kind::Shutdown: shutdown(); break;
-        case Kind::Exit: request=ConsoleNavigation::Menu; break;
-        case Kind::Disconnect: request=ConsoleNavigation::Disconnect; break;
-        case Kind::Run: run(command.value); break;
-        case Kind::Execute: {
-            auto change = prepare({.action = ConsoleAction::Run, .directory = directory, .program = command.value});
-            if (change.outcome() == ConsoleOutcome::Applied) session->commitConsole(change);
-            else if (change.outcome() == ConsoleOutcome::Disconnected) disconnection.emplace(std::move(change));
-            else if (change.outcome() == ConsoleOutcome::TracerInstalled)
-                prepend({message("tracer.concealing", 1000), message("tracer.installed"),
-                         message("tracer.hidden"), message("tracer.listening")}, &change);
-            else if (change.outcome() == ConsoleOutcome::FaithSucceeded)
-                prepend({message("faith.success"), message("faith.cleared")}, &change);
-            else if (change.outcome() == ConsoleOutcome::FaithFailed)
-                prepend({message("faith.failure"), message("faith.active")}, &change);
-            break;
-        }
-        }
+
+    void preflight(const Display &page, const std::list<Command> &commands) {
+        for (const auto &command : commands)
+            if (command.action == "text") painter.draw(line(page, command.value, page.rows.back()->bounds));
     }
-    void action(const std::shared_ptr<Button> &control, Button::Callback callback) {
-        control->on(PointerAction::Up,std::move(callback));
-        control->on(PointerAction::Down,[weak=self](Button &b){if(auto s=weak.lock();s&&s->interactive())s->buttons->press(s->buttons->get(b.id()));});
-        control->on(PointerAction::Move,[weak=self](Button &b){if(auto s=weak.lock();s&&s->interactive())s->buttons->hover(s->buttons->get(b.id()),s->now);});
+
+    void render(Display &page, bool preview = false) {
+        page.canvas->draw(preview, [&] {
+            if (preview) preflight(page, queue);
+            for (const auto &row : page.rows) painter.draw(line(page, row->caption, row->bounds));
+            if (!SDL_SetRenderClipRect(renderer, nullptr)) throw std::runtime_error(SDL_GetError());
+            page.input->draw(now / 1000);
+        });
     }
-    void render() {
-        check(SDL_SetRenderClipRect(renderer,nullptr)); backgrounds.panel(title->bounds);
-        painter.draw(line(title->caption,title->bounds,RemoteTextStyle::Button));
-        const auto color=shared->assets->theme.color("TextBorder").rgb();
-        check(SDL_SetRenderClipRect(renderer,nullptr)); check(SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255));
-        const SDL_FRect box{20,45,405,325}; check(SDL_RenderRect(renderer,&box));
-        for (std::size_t i=0; i<rowCount; ++i) painter.draw(line(output[i],rows[i]->bounds));
-        check(SDL_SetRenderClipRect(renderer,nullptr)); backgrounds.button(post->bounds,buttons->state(post));
-        painter.draw(line(post->caption,post->bounds,RemoteTextStyle::Button));
-        check(SDL_SetRenderClipRect(renderer,nullptr)); input->draw(now/1000);
+
+    void present(const ContentSet &content) {
+        std::span<const Control> previous;
+        const bool focused = display && buttons->highlighted() == display->field;
+        if (display) previous = display->canvas->registrations();
+        else directory = directoryFor(content.invokeView(target, "open", {}, {}));
+
+        ButtonManager::Replacement replacement(*buttons, previous);
+        auto page = std::make_shared<Display>(content);
+        page->canvas = std::make_unique<ViewCanvas>(*renderer, ViewSource(*shared, content), *buttons, *messages,
+            std::string(target), now, [this, weak = std::weak_ptr(page)](const Control &control, const std::string &role) {
+                bind(weak.lock(), control, role);
+            });
+        auto host = page->canvas->bindings();
+        using enum ScriptKind;
+        host.push_back({"output_style", {String}, Nil, [&](Args a) -> ScriptValue {
+            page->blank = content.viewText(target, shared->locale, string(a[0]));
+            return {};
+        }});
+        const std::array<ScriptValue, 1> args{std::string(consoleDirectoryName(directory))};
+        const auto prompt = content.invokeView(target, "compose", args, std::move(host));
+        if (page->rows.empty() || !page->field || !page->post || page->blank.provider.empty() ||
+            (display && page->rows.size() != display->rows.size()))
+            throw std::runtime_error("Invalid Console controls or changed history size");
+        if (display) {
+            for (std::size_t i = 0; i < page->rows.size(); ++i) page->rows[i]->caption = display->rows[i]->caption;
+        }
+        page->field->caption = display ? display->field->caption : prompt;
+        buttons->makeEditable(page->field->id());
+        page->input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(renderer), *renderer, shared->data,
+            shared->assets->fonts, *buttons, *messages, content.catalogs(), shared->assets->theme, shared->locale,
+            !shared->localized && shared->locale == "en",
+            InputConfiguration{{{page->field->id(), InputFieldStyle::Text}}, page->post->id()});
+        render(*page, true);
+        const bool opening = !display;
+        display = page;
+        if (opening) execute({"enter", principal ? principal->name : std::string{}});
+        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        if (focused) buttons->highlight(page->field);
     }
 };
-ConsolePage::ConsolePage(SDL_Renderer &renderer,const CatalogLoginData &shared,ButtonManager &buttons,
-                         MessageBox &messages,GameSession &session,std::uint32_t now,const RetainedLanMenuChoice *choice)
-    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,choice)) {
-    auto &s=*_state; s.self=_state;
-    ButtonManager::Replacement replacement(buttons,std::span<const std::shared_ptr<Button>>{});
-    s.title=s.controls.add("console_title",{20,30,405,15}); s.title->caption=s.text("title");
-    s.border=s.controls.add("console_border",{20,45,405,325});
-    for (std::size_t i=0; i<rowCount; ++i) s.rows[i]=s.controls.add("console_text "+std::to_string(i),{22,50+15*int(i),390,15});
-    s.field=s.controls.add("console_typehere",{20,371,355,15}); s.field->caption=s.prompt();
-    buttons.makeEditable("console_typehere");
-    s.action(s.field,[weak=s.self](Button &){if(auto s=weak.lock();s&&s->interactive())s->buttons->highlight(s->field);});
-    s.post=s.controls.add("console_post",{375,371,50,15}); s.post->caption=s.text("post");
-    s.post->tooltip=s.text("post.tooltip"); buttons.validateTooltip(s.post->tooltip);
-    s.action(s.post,[weak=s.self](Button &){if(auto s=weak.lock())s->postCommand();});
-    s.input=std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer),renderer,shared.data,shared.assets->fonts,
-        buttons,messages,shared.content->catalogs(),shared.assets->theme,shared.locale,!shared.localized&&shared.locale=="en",
-        InputConfiguration{{{"console_typehere",InputFieldStyle::Text}},"console_post"});
-    s.queue.push_back(s.message("started"));
-    s.queue.push_back(s.message("user", 0, {{"name", s.principal ? s.principal->name : s.text("guest-name")}}));
-    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+
+ConsolePage::ConsolePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                         MessageBox &messages, GameSession &session, std::uint32_t now,
+                         const RetainedLanMenuChoice *choice, const ContentSet *views)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, choice)) {
+    _state->present(views ? *views : *shared.content);
+}
+
+void ConsolePage::reload(const ContentSet &content, std::uint32_t now) {
+    if (!_state->interactive() || _state->display->input->composing())
+        throw std::logic_error("Console is unavailable during input composition or while inactive");
+    _state->now = now;
+    _state->present(content);
 }
 ConsolePage::~ConsolePage() = default;
 void ConsolePage::start() noexcept { _state->started=true; }
 bool ConsolePage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state; s.now=now;
-    return s.interactive() && s.input->event(event);
+    return s.interactive() && s.display->input->event(event);
 }
 void ConsolePage::update(std::uint32_t now) {
     auto &s=*_state; s.now=now;
@@ -366,8 +414,11 @@ void ConsolePage::update(std::uint32_t now) {
         return;
     }
     try {
+        s.display->canvas->update(now);
         if (s.reveal.active()) {
-            s.reveal.update(now); s.output.back()=s.reveal.text(); s.rows.back()->caption=s.output.back(); return;
+            s.reveal.update(now);
+            s.display->rows.back()->caption = s.reveal.text();
+            return;
         }
         if (s.deadline) {
             const auto elapsed=now-*s.deadline;
@@ -375,18 +426,24 @@ void ConsolePage::update(std::uint32_t now) {
             s.deadline.reset();
         }
         if (s.queue.empty()) return;
-        auto command=std::move(s.queue.front()); s.queue.pop_front();
-        if (command.delay) {
-            s.deadline=now+command.delay; command.delay=0; s.queue.push_front(std::move(command)); return;
+        if (s.queue.front().delay) {
+            s.deadline = now + std::exchange(s.queue.front().delay, 0);
+            return;
         }
-        s.execute(std::move(command));
+        const auto command = std::move(s.queue.front());
+        s.queue.pop_front();
+        s.execute(command);
     } catch (const std::exception &why) { s.failure(why); }
 }
 void ConsolePage::draw() {
     auto &s = *_state;
-    if (s.current() || s.retainedOnLan()) s.render();
+    if (s.current() || s.retainedOnLan()) s.render(*s.display);
 }
-bool ConsolePage::animating() const { const auto &s=*_state; return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.deadline || s.input->animating()); }
+bool ConsolePage::animating() const {
+    const auto &s = *_state;
+    return s.interactive() && (!s.queue.empty() || s.reveal.active() || s.deadline ||
+                               s.display->canvas->animating(s.now) || s.display->input->animating());
+}
 std::optional<ConsoleNavigation> ConsolePage::takeRequest() { return std::exchange(_state->request,{}); }
 std::optional<SessionConsoleChange> ConsolePage::takeDisconnection() {
     auto change = std::move(_state->disconnection);
@@ -394,5 +451,5 @@ std::optional<SessionConsoleChange> ConsolePage::takeDisconnection() {
     return change;
 }
 std::optional<std::string> ConsolePage::takeError() { return std::exchange(_state->error,{}); }
-std::vector<std::shared_ptr<Button>> ConsolePage::registrations() const { return _state->controls.registrations(); }
+std::vector<std::shared_ptr<Button>> ConsolePage::registrations() const { return _state->display->canvas->registrations(); }
 } // namespace HackerElite

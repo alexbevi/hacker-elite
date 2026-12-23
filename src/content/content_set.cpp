@@ -114,7 +114,7 @@ const std::string &ContentSet::viewProvider(std::string_view target) const {
 }
 
 std::string ContentSet::invokeView(std::string_view target, std::string_view entry,
-                                   std::span<const ScriptValue> arguments, std::vector<ScriptHostFunction> host) const {
+                                   std::span<const ScriptValue> arguments, std::vector<ScriptHostFunction> host, ScriptLimits limits) const {
     const auto &provider = viewProvider(target);
     const auto colon = provider.find(':');
     const auto &pack = _catalogs._packs.at(provider.substr(0, colon));
@@ -122,7 +122,6 @@ std::string ContentSet::invokeView(std::string_view target, std::string_view ent
     static const std::array<std::string, 3> exports{"open", "handle", "compose"};
     if (std::ranges::find(exports, entry) == exports.end()) throw std::invalid_argument("Unknown view operation");
     try {
-        ScriptLimits limits;
         if (entry == "compose") limits.hostCalls = 768;
         const auto chunk = [&](const auto &file) { return _viewChunks.at(pack.identity().id + ":" + file.script).get(); };
         std::vector<ScriptProgram::Module> modules;

@@ -1,0 +1,28 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local key = "hacker-elite:remote.console."
+
+local function open()
+  return "/"
+end
+
+local function compose(directory)
+  host.output_style(key .. "blank")
+  for slot = 0, 20 do
+    host.region("line " .. slot, 25, 51 + slot * 15, 380, 15, "output", "")
+  end
+  host.region("draft", 25, 372, 345, 15, "edit", "")
+  host.text("submit", key .. "post", "button", 370, 372, 50, 15, "submit", "")
+  return directory .. ":>"
+end
+
+local function handle(directory, action, value)
+  if action == "text" then host.reveal(value, 200) end
+  if action == "shutdown" then
+    assert(directory == "sys" and host.apply() == "kernel-missing")
+    error("rejected shutdown")
+  end
+  if action == "submit" then host.navigate("exit") end
+  return directory
+end
+
+return { open = open, compose = compose, handle = handle }
