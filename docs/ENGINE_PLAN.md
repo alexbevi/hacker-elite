@@ -185,11 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route stock quotes and trading through the game entry.**
-Select the [market view](content/authentication.md#stock-market-quotes) and
-map its actions in Lua. Preserve filter text, focus, paging and the captured
-price history across F5. Test guest access, custom trades, stale quotes,
-single settlement and restore in Lua. Verify the standalone engine.
+**Route remote logs and bank statements through the game entry.**
+Select the [log view](content/logs.md#remote-computer-logs) and map row,
+scroll and close actions in Lua. Preserve the physical slot targeted by tools
+and the originating menu across F5. Test sparse rows, stale grants, retained
+LAN access and customer statements in Lua. Verify the standalone engine.
 
 ## Delivery order
 

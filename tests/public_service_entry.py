@@ -676,7 +676,8 @@ return { register = function(name, password, confirmation)
     return true
 end }
 ''')
-            reload_fixture(root, "ticker")
+            shutil.copyfile(Path(__file__).parent / "lua/scenarios/stock_market.lua", root / "stock_market.lua")
+            reload_fixture(root, "ticker", routing=True)
             folder = root / 'stock-trading-custom'
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}

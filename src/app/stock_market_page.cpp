@@ -53,7 +53,8 @@ struct StockMarketPage::State {
     std::uint64_t revision, epoch;
     RemotePrincipal principal;
     bool trading = false, started = false, returning = false;
-    std::optional<std::string> error, pending;
+    std::optional<std::string> error;
+    std::optional<ViewForm::Event> pending;
     Display display;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
@@ -155,7 +156,7 @@ struct StockMarketPage::State {
         Display next;
         next.location = std::move(where);
         const auto &selected = next.location.selected;
-        ViewForm::Model model{target, route.back(), {bool(selected), std::int64_t(next.location.offset), trading}, {}, now};
+        ViewForm::Model model{operation, route.back(), {bool(selected), std::int64_t(next.location.offset), trading}, {}, now};
         if (selected) {
             next.matches.push_back(selected->company);
             model.extra.emplace_back(std::int64_t(selected->year));
@@ -163,8 +164,8 @@ struct StockMarketPage::State {
         } else model.editors = {{"filter", false, next.location.draft}};
         const auto &world = trade ? trade->state() : *session.state();
         next.form = std::make_unique<ViewForm>(renderer, shared, content, buttons, messages, std::move(model),
-            [this](const std::string &action) {
-                if (interactive() && !pending) pending = action;
+            [this](ViewForm::Event event) {
+                if (interactive() && !pending) pending = std::move(event);
             }, bindings(next, world));
         const auto restore = focused && !selected ? next.form->field("filter") : nullptr;
         if (trade) publishTrade(*trade);
@@ -173,11 +174,11 @@ struct StockMarketPage::State {
         if (restore) buttons.highlight(restore);
     }
 
-    void activate(const std::string &action, std::uint32_t now) {
+    void activate(const ViewForm::Event &event, std::uint32_t now) {
         auto next = location();
         const auto &content = display.form->content();
-        const auto command = display.form->handle(action, {bool(next.selected), std::int64_t(next.offset),
-            std::int64_t(display.matches.size()), trading});
+        const auto command = display.form->handle(event, {bool(next.selected), std::int64_t(next.offset),
+            std::int64_t(display.matches.size()), trading}).command;
         if (!command) return;
         const auto &[name, argument] = *command;
         if (!next.selected && (name == "page" || name == "inspect")) {
@@ -220,7 +221,7 @@ StockMarketPage::~StockMarketPage() = default;
 void StockMarketPage::start() noexcept { _state->started = true; }
 void StockMarketPage::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
-    if (s.interactive() && s.display.form->input()) s.display.form->input()->event(event);
+    if (s.interactive()) s.display.form->event(event);
     else s.buttons.event(s.renderer, event);
     if (s.pending) update(now);
 }
@@ -243,6 +244,7 @@ void StockMarketPage::reload(const ContentSet &content, std::uint32_t now) {
 }
 void StockMarketPage::draw() { if (_state->current()) _state->display.form->draw(); }
 bool StockMarketPage::animating() const { return _state->display.form->animating(); }
+TutorialRemotePage StockMarketPage::observation() const { return _state->display.form->observation(); }
 bool StockMarketPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 std::optional<std::string> StockMarketPage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> StockMarketPage::registrations() const { return _state->display.form->registrations(); }

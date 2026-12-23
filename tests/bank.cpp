@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "bank_scenario.h"
+#include "financial_scenario.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -240,11 +240,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto owner = catalogs.format(locale, "hacker-elite:desktop.bank.account.owner",
                                            {{"owner", model.profile.registration.name}});
         using Test::Scenario::Args;
-        using Test::Scenario::BankScenario;
+        using Test::Scenario::FinancialScenario;
         using Test::Scenario::number;
         using Test::Scenario::text;
         using enum ScriptKind;
-        BankScenario(*renderer, desktop, ready, session, *shared, root)
+        FinancialScenario(*renderer, desktop, ready, session, *shared, root)
             .run("legacy", {unavailable.message.text, owner.message.text, std::int64_t(model.account.balance), expanded}, {
                 {"amount", {String, String, Integer}, String, [&](Args a) {
                     return catalogs.format(locale, "hacker-elite:desktop.bank.account." + text(a[0]),

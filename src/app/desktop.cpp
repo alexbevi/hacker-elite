@@ -2317,7 +2317,7 @@ void Desktop::installStockQuotes() {
             auto notifications = prepareWorldPresentation(trade.state());
             _session->commitStockTrade(trade, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
-        }, _now, selectedView(StockMarketPage::target));
+        }, _now, selectedView(StockMarketPage::operation));
     replacement.publish(std::move(next));
 }
 void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
@@ -2468,7 +2468,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
             reload(*console, ConsolePage::target);
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
-            reload(*quotes, StockMarketPage::target);
+            reload(*quotes, StockMarketPage::operation);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
             reload(*registration, AccountRegistrationPage::operation(registration->service()));
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
@@ -4055,8 +4055,9 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = payment->observation();
     } else if (const auto *registration = _remotePage.get<AccountRegistrationPage>()) {
         page = registration->observation();
-    } else if (publicPage() || _remotePage.get<LogScreenPage>() ||
-               _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>()) {
+    } else if (const auto *quotes = _remotePage.get<StockMarketPage>()) {
+        page = quotes->observation();
+    } else if (publicPage() || _remotePage.get<LogScreenPage>() || _remotePage.get<HostRecordPage>()) {
         page = TutorialRemotePage::Other;
     }
     const auto attachment = composer() ? composer()->draft().attachment : std::nullopt;

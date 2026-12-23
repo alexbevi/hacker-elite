@@ -3,6 +3,7 @@ local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
+    host.test("quotes", "hacker-elite:entry", "")
     host.test("registration", "hacker-elite:entry", "")
     host.test("payment", "hacker-elite:entry", "")
     host.test("account_overview", "hacker-elite:entry", "")
@@ -77,6 +78,12 @@ local function check_form(route, target, collection, actions, escape, observatio
     end
     assert(event(route, "key", "Return") == "" and event(route, "key", "Escape") == (escape or ""))
     assert(host.observe(route, "form") == (observation or "none"))
+end
+
+local function quotes()
+    check_form("stock-market.quotes", "hacker-elite:stock-market", "",
+               {"apply_filter", "prev", "next", "0", "buy", "sell", "back"}, "", "other")
+    return nil
 end
 
 local function registration()
@@ -356,7 +363,8 @@ end
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
-    registration = registration, payment = payment, account_overview = account_overview, customer_menu = customer_menu,
+    quotes = quotes, registration = registration, payment = payment,
+    account_overview = account_overview, customer_menu = customer_menu,
     public_services = public_services, contacts = contacts, remote = remote,
     hardware = hardware, gateways = gateways, missions = missions, market = market, shop = shop,
 }

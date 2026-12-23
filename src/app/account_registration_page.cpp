@@ -33,12 +33,10 @@ struct AccountRegistrationPage::State {
     }
     bool interactive() const { return current() && !messages.visible() && !request; }
 
-    void activate(const Engine::Input &input, bool repeated = false) {
+    void activate(const ViewForm::Event &event) {
         if (!interactive()) return;
         try {
-            const auto action = GameEntry::handle(form->content(), operation(service), input, repeated);
-            if (action.empty()) return;
-            const auto command = form->handle(action, context());
+            const auto command = form->handle(event, context()).command;
             if (!command) return;
             if (!command->argument.empty()) throw std::runtime_error("Unexpected registration argument");
             if (confirmed && command->name == "continue") request = Request::Continue;
@@ -56,10 +54,10 @@ AccountRegistrationPage::AccountRegistrationPage(SDL_Renderer &renderer, const C
         std::uint32_t now, const ContentSet *views)
     : _state(std::make_unique<State>(renderer, buttons, messages, game, service, confirmation)) {
     ButtonManager::Replacement replacement(buttons, {});
-    ViewForm::Model model{ViewForm::Route{operation(service)}, _state->route.back(), _state->context(), {}, now};
+    ViewForm::Model model{operation(service), _state->route.back(), _state->context(), {}, now};
     if (!confirmation) model.editors = {{"name"}, {"password", true}, {"confirm", true}};
     _state->form = std::make_unique<ViewForm>(renderer, shared, views ? *views : *shared.content, buttons, messages,
-        std::move(model), [this](const std::string &action) { _state->activate({"action", action}); });
+        std::move(model), [this](const ViewForm::Event &event) { _state->activate(event); });
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 AccountRegistrationPage::~AccountRegistrationPage() = default;
@@ -73,18 +71,8 @@ void AccountRegistrationPage::reload(const ContentSet &content, std::uint32_t no
 }
 void AccountRegistrationPage::event(const SDL_Event &event) {
     auto &page = *_state;
-    if (page.interactive()) {
-        if (auto *editor = page.form->input()) {
-            editor->event(event);
-            return;
-        }
-        if (event.type == SDL_EVENT_KEY_DOWN &&
-            event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&page.renderer))) {
-            page.activate({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
-            return;
-        }
-    }
-    page.buttons.event(page.renderer, event);
+    if (page.interactive()) page.form->event(event);
+    else page.buttons.event(page.renderer, event);
 }
 void AccountRegistrationPage::update(std::uint32_t now) {
     if (!current()) return;

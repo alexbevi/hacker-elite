@@ -257,6 +257,7 @@ one data source for the authorized operation.
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome` | [Public welcomes](authentication.md#public-company-bank-and-internic-entry) | None |
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `bank.registration`, `stock-market.registration` | [Account registration](authentication.md#account-registration-view) | None |
+| `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `bank.payment` | [Transfers, repayments and borrowing](financial-world.md#customer-transfer-controls) | None |

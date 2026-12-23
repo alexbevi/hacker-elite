@@ -4,7 +4,7 @@
 #include "resources/detail.h"
 
 namespace HackerElite::Test::Scenario {
-class BankScenario {
+class FinancialScenario {
     DesktopInput input;
     GameSession &session;
     const CatalogLoginData &shared;
@@ -13,7 +13,7 @@ class BankScenario {
     Snapshots<std::vector<std::uint8_t>> records;
 
 public:
-    BankScenario(SDL_Renderer &renderer, Desktop &desktop, std::uint32_t &now, GameSession &game,
+    FinancialScenario(SDL_Renderer &renderer, Desktop &desktop, std::uint32_t &now, GameSession &game,
                  const CatalogLoginData &login, const std::filesystem::path &files)
         : input{&renderer, SDL_GetRenderWindow(&renderer), &desktop, now, {}},
           session(game), shared(login), root(files) {}

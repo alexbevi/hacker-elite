@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "bank_scenario.h"
+#include "financial_scenario.h"
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
 #include "game/world_population.h"
@@ -187,7 +187,7 @@ void customer(SDL_Renderer &renderer, Fixture &f, const fs::path &root, const st
     using namespace HackerElite::Test::Scenario;
     Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
     desktop.start(0);
-    BankScenario scenario(renderer, desktop, f.now, f.session, *f.shared, root);
+    FinancialScenario scenario(renderer, desktop, f.now, f.session, *f.shared, root);
     TaskHandle task{};
     SessionAccountLogBank edited;
     const auto &links = initial.links;

@@ -61,6 +61,7 @@ local routes = {
     ["bank.public-menu"] = public_menu,
     ["bank.registration"] = registration,
     ["stock-market.registration"] = registration,
+    ["stock-market.quotes"] = form("hacker-elite:stock-market", "other"),
     ["bank.customer-menu"] = form("hacker-elite:bank-menu", "other"),
     ["bank.payment"] = form("hacker-elite:bank-transfer", "other", nil, navigation),
     ["bank.account-overview"] = form("hacker-elite:bank-account", "other", nil, escape_only),

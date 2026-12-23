@@ -91,7 +91,7 @@ struct BankTransferPage::State {
     }
 
     std::unique_ptr<ViewForm> prepare(const ContentSet &content, const Presentation &stage) {
-        ViewForm::Model model{ViewForm::Route{operation}, customer.reference.bank,
+        ViewForm::Model model{operation, customer.reference.bank,
             {mode(), stage.phase, customer.company, std::int64_t(customer.balance),
              std::int64_t(stage.principal), available, std::int64_t(stage.paid)}, {}, stage.start};
         if (stage.phase == "edit") {
@@ -100,7 +100,7 @@ struct BankTransferPage::State {
                                   {"destination-bank"}, {"destination-account"}, {"amount"}};
         }
         auto next = std::make_unique<ViewForm>(renderer, shared, content, buttons, messages, std::move(model),
-            [this](const std::string &action) { activate({"action", action}); });
+            [this](const ViewForm::Event &event) { activate(event); });
         if (!scope()) throw std::logic_error("Payment form retired during presentation preflight");
         return next;
     }
@@ -139,26 +139,19 @@ struct BankTransferPage::State {
         frame->show(outcome == Unsupported ? "unsupported" : "access", now);
     }
 
-    bool activate(const Engine::Input &input, bool repeated = false) {
+    bool activate(const ViewForm::Event &event) {
         if (!interactive()) return false;
         try {
-            const auto action = GameEntry::handle(frame->content(), operation, input, repeated);
-            if (action.empty()) return false;
-            resolve(action);
+            auto [handled, command] = frame->handle(event, {session.state()->speed > 0, mode(), phase,
+                frame->input() ? frame->field("amount")->caption : std::string{},
+                frame->input() && !loan ? frame->field("destination-account")->caption : std::string{}, frame->placeholder()});
+            if (!command) return handled;
+            if (command->name == "focus" && frame->input()) buttons.highlight(frame->field(command->argument));
+            else request = std::move(command);
         } catch (const std::exception &failure) {
             error = failure.what();
         }
         return true;
-    }
-
-    void resolve(const std::string &action) {
-        const auto command = frame->handle(action, {session.state()->speed > 0, mode(), phase,
-            frame->input() ? frame->field("amount")->caption : std::string{},
-            frame->input() && !loan ? frame->field("destination-account")->caption : std::string{}, frame->placeholder()});
-        if (!command) return;
-        if (command->name == "focus" && frame->input())
-            return buttons.highlight(frame->field(command->argument));
-        request = *command;
     }
 
     void apply(const ViewCommand &command, std::uint32_t now) {
@@ -209,7 +202,7 @@ bool BankTransferPage::event(const SDL_Event &event, std::uint32_t) {
     if (s.frame->input() && s.frame->input()->event(event)) return true;
     return event.type == SDL_EVENT_KEY_DOWN &&
            event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
-           s.activate({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
+           s.activate({{"key", SDL_GetKeyName(event.key.key)}, event.key.repeat});
 }
 
 void BankTransferPage::update(std::uint32_t now) {

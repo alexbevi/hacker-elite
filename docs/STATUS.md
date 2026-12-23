@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route stock quotes and trading through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve filters, price history and single settlement across reload.
+- [Route remote logs and bank statements through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve tool targets and return to the originating menu across reload.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

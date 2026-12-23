@@ -12,10 +12,8 @@ struct ViewForm::Display {
     std::unique_ptr<LoginInput> input;
     std::map<std::string, std::shared_ptr<Button>> fields;
 
-    Display(const ContentSet &content, const Source &source)
-        : form(std::holds_alternative<Route>(source)
-            ? GameEntry::Form(content, std::get<Route>(source).operation, "", "Editable form")
-            : GameEntry::Form(content, std::get<std::string_view>(source))) {}
+    Display(const ContentSet &content, std::string_view operation)
+        : form(content, operation, "", "Editable form") {}
 
     void draw() {
         view->draw();
@@ -68,10 +66,10 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
 
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
                                                      std::vector<ScriptHostFunction> extra) {
-    auto next = std::make_shared<Display>(content, _model.source);
+    auto next = std::make_shared<Display>(content, _model.operation);
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
         next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int) {
-            if (weak.lock()) _dispatch(action);
+            if (weak.lock()) _dispatch({{"action", action}});
         });
 
     ViewList::Model form{0, false, false, {}, {}};
@@ -116,9 +114,23 @@ void ViewForm::reload(const ContentSet &content, std::uint32_t now) {
     if (restore) _buttons.highlight(restore);
 }
 
-std::optional<ViewCommand> ViewForm::handle(const std::string &action, std::vector<ScriptValue> extra) const {
-    extra.insert(extra.begin(), {_display->form.page, action});
-    return _display->form.submit(extra).command;
+void ViewForm::event(const SDL_Event &event) {
+    if (auto *editor = input()) {
+        editor->event(event);
+    } else if (event.type == SDL_EVENT_KEY_DOWN &&
+               event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&_renderer))) {
+        _dispatch({{"key", SDL_GetKeyName(event.key.key)}, event.key.repeat});
+    } else {
+        _buttons.event(_renderer, event);
+    }
+}
+
+ViewForm::Result ViewForm::handle(const Event &event, std::vector<ScriptValue> extra) const {
+    const auto &form = _display->form;
+    const auto action = GameEntry::handle(form.content, form.operation, event.input, event.repeated);
+    if (action.empty()) return {};
+    extra.insert(extra.begin(), {form.page, action});
+    return {true, form.submit(extra).command};
 }
 void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);

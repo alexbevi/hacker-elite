@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "bank_scenario.h"
+#include "financial_scenario.h"
 #include "debug/log.h"
 #include "app/public_service_page.h"
 #include "stock_market_fixture.h"
@@ -17,7 +17,6 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
-#include <tuple>
 
 namespace {
 using namespace HackerElite;
@@ -1118,244 +1117,109 @@ void lanProbeJourney(SDL_Renderer &renderer, const fs::path &root, const fs::pat
     std::cout << "Selected LAN probes, two-stage discovery, traversal and saved continuation passed\n";
 }
 
-void marketSignIn(Tour &t, const std::string &market) {
-    t.connect(market);
-    t.click("messagescreen_click 1 " + market);
-    t.wait(12);
-    t.click("menuscreentext 0 4 " + market);
-}
-void verifyStockPricePlot(Tour &tour) {
-    tour.desktop.draw();
-    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
-        SDL_RenderReadPixels(&tour.renderer, nullptr), SDL_DestroySurface);
-    check(bool(pixels));
-    const auto ink = tour.f.shared->assets->theme.color("TitleText").rgb();
-    constexpr std::array oldestToNewest{101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 120, 91};
-    for (std::size_t i = 0; i < oldestToNewest.size(); ++i) {
-        const int x = 148 + 27 * int(i);
-        const int y = 149 + 66 * (150 - oldestToNewest[i]) / 150;
-        std::uint8_t r, g, b, a;
-        check(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
-        require(r == ink.r && g == ink.g && b == ink.b && a == 255,
-                "Market chart lost price or chronological position at slot " + std::to_string(i + 1));
-    }
-    std::uint8_t r, g, b, a;
-    check(SDL_ReadSurfacePixel(pixels.get(), 445, 170, &r, &g, &b, &a));
-    require(r != ink.r || g != ink.g || b != ink.b, "Market chart ink filled an area outside the line");
-    check(SDL_RenderPresent(&tour.renderer));
+std::vector<ScriptHostFunction> serviceBindings(Tour &tour, const std::string &address,
+                                                std::vector<ScriptHostFunction> bindings) {
+    using namespace Test::Scenario;
+    bindings.insert(bindings.end(), {
+        {"connect", {}, Nil, [&tour, address](Args) -> ScriptValue {
+            tour.connect(address);
+            return {};
+        }},
+        {"home", {}, Nil, [&tour](Args) -> ScriptValue {
+            tour.home();
+            return {};
+        }},
+        {"save", {}, Nil, [&tour](Args) -> ScriptValue {
+            auto &f = tour.f;
+            f.session.save(*f.shared->sessions, *f.shared->content);
+            return {};
+        }},
+    });
+    return bindings;
 }
 
-void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
-                        const fs::path &base, const fs::path &font) {
-    Fixture f(root, data, base, font, "stock-default");
-    Tour t(renderer, f);
-    auto &session = f.session;
-    const auto market = session.state()->initializedWorld->roles.at(InitializedComputerRole::StockMarket);
-    publicScenario(t, root, "market", "stock-default", market);
-    require(session.state()->findComputer(market)->loginDifficulty == 120, "Market UserID lost its saved difficulty");
-    const auto enterCode = [&](std::string code) {
-        t.click("useridscreen_code");
-        t.key(SDLK_ESCAPE);
-        t.text(code);
-        t.click("useridscreen_proceed");
-        t.wait(12);
-    };
-    t.click("useridscreen_name");
-    t.text("guest");
-    enterCode("incorrect");
-    require(!session.remotePrincipal(), "Market granted incorrect credentials");
-    enterCode("guest");
-    const auto quotes = "menuscreentext 0 7 " + market;
-    t.click(quotes);
-    const auto companies = session.state()->companyWorld->companies;
-    const auto finances = session.state()->financial;
-    const auto randomSeed = session.state()->randomSeed;
-    require(t.button("stock_market_row 0")->caption.starts_with("Fixture Company"), "Market lost native company index order");
-    t.click("stock_market_filter");
-    t.text("mArKeT fIXtUrE");
-    t.key(SDLK_RETURN);
-    t.frame();
-    require(t.button("stock_market_row 0")->caption == "Market Fixture 101    91c    -24%" &&
-                t.button("stock_market_row 13")->caption.starts_with("Market Fixture 114"),
-            "Filtered quotes lost case folding, listed-company order, January change or the 14-row limit");
-    t.click("stock_market_next");
-    t.frame();
-    require(t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115") &&
-                !t.button("stock_market_row 1")->bounds.w && !t.button("stock_market_next")->bounds.w,
-            "Market did not show the last matching row on the next page");
-    const auto ticker = root / "ticker";
-    t.click("stock_market_filter");
-    t.text(" draft");
-    const auto filter = t.button("stock_market_filter");
-    const auto beforeReload = f.record();
-    t.reload(ticker, "invalid.json");
-    require(t.desktop.takeError().has_value() && t.desktop.messages().visible() && !t.desktop.buttons().get("partial") &&
-                t.desktop.buttons().contains(filter) && filter->caption == "mArKeT fIXtUrE draft",
-            "Rejected market layout lost the draft or published controls");
-    t.click("msgbox_close");
-    t.click("stock_market_filter");
-    t.reload(ticker, "replacement.json");
-    require(t.button("query")->caption == filter->caption && t.desktop.buttons().highlighted() == t.button("query"),
-            "Market replacement lost the focused filter draft");
-    t.reload(ticker, "original.json");
-    require(t.button("stock_market_filter")->caption == filter->caption &&
-                t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115") && f.record() == beforeReload,
-            "Market reload submitted the draft, lost the page or changed the session");
-    const int year = GameDate(session.state()->date).fields().year;
-    t.click("stock_market_row 0");
-    t.frame();
-    require(!t.button("stock_market_row 0")->bounds.w, "Market detail left quote rows active");
-    require(!session.canTradeStocks() && !t.button("stock_market_buy")->bounds.w &&
-                !t.button("stock_market_sell")->bounds.w && !t.button("stock_market_position")->bounds.w,
-            "Guest quote access published trading controls or holdings");
-    constexpr std::array months{"January", "December", "November", "October", "September", "August",
-        "July", "June", "May", "April", "March", "February"};
-    constexpr std::array prices{91, 120, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101};
-    for (std::size_t i = 0; i < months.size(); ++i) {
-        const auto fact = t.button("stock_market_month " + std::to_string(i + 1));
-        const auto expected = std::string(months[i]) + " " + std::to_string(year - (i > 0)) +
-            "    " + std::to_string(prices[i]) + "c";
-        require(fact->bounds.w && fact->caption == expected, "Market detail lost the saved quote or year at " + expected);
-    }
-    verifyStockPricePlot(t);
-    t.reload(ticker, "replacement.json");
-    require(t.desktop.buttons().get("ticker") && !t.desktop.buttons().get("order"), "Guest detail gained trading controls");
-    t.reload(ticker, "original.json");
-    verifyStockPricePlot(t);
-    t.click("stock_market_back");
-    t.frame();
-    require(t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115"),
-            "Returning from a company lost the filtered page");
-    t.click("stock_market_back");
-    t.wait(12);
-    t.click(quotes);
-    t.home();
-    require(!session.remotePrincipal() && !t.desktop.buttons().get("stock_market_row 0") &&
-                session.state()->companyWorld->companies == companies && session.state()->financial == finances &&
-                session.state()->randomSeed == randomSeed,
-            "Market browsing mutated world facts or retained authority after disconnect");
-}
-void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
-        const fs::path &base, const fs::path &font, bool custom, bool restore) {
-    Fixture f(root, data, base, font, custom ? "stock-trading-custom" : "stock-trading", {},
-              restore ? std::optional(Fixture::Restore{}) : std::nullopt);
-    Tour t(renderer, f);
-    auto &session = f.session;
-    auto &state = *session.state();
-    const auto market = state.initializedWorld->roles.at(InitializedComputerRole::StockMarket);
-    constexpr auto company = "Market Fixture 101";
-    marketSignIn(t, market);
-    t.click("useridscreen_name");
-    t.text("operator");
-    t.click("useridscreen_code");
-    t.text("fixture-market-code");
-    t.click("useridscreen_proceed");
-    t.wait(12);
-    require(session.canTradeStocks(), "Market operator cannot trade");
-    t.click("menuscreentext 0 7 " + market);
-    t.click("stock_market_filter");
-    t.text(company);
-    t.key(SDLK_RETURN);
-    t.frame();
-    const auto expected = custom ? StockHolding{4, 200} : StockHolding{20, 1819};
-    if (restore)
-        require(t.button("stock_market_row 0")->caption.ends_with(std::to_string(expected.shares) + " held"),
-                "Market quote did not reopen the saved quantity");
-    const auto beforeChart = std::tuple{state.stockHoldings, state.account, state.financial, state.randomSeed};
-    t.click("stock_market_row 0");
-    t.frame();
-    require(t.button("stock_market_buy")->bounds.w && t.button("stock_market_sell")->bounds.w,
-            "Market detail lost its trade controls");
-    verifyStockPricePlot(t);
-    require(std::tie(state.stockHoldings, state.account, state.financial, state.randomSeed) == beforeChart,
-            "Viewing the stock chart changed positions, money or RNG");
-    const auto before = state.account.logs.entries().size();
-    const auto clickTrade = [&](const char *button) {
-        t.click(button);
-        t.frame();
-        require(!t.desktop.messages().visible(), "Market trade reported an unexpected error");
-    };
-    const auto verify = [&](StockHolding holding, std::int32_t balance, std::string_view caption) {
-        require(state.stockHoldings.at(company) == holding && state.account.balance == balance &&
-                    t.button("stock_market_position")->caption == caption,
-                "Market holdings, selected account balance or position caption changed");
-        const auto *bank = state.findFinancialBank(Test::companyInternal);
-        require(bank && std::get<PlayerFinancialAccount>(bank->find(-17)->value).balance == 2000,
-                "Market trade modified the additional account used for affordability");
-    };
-    if (restore) {
-        verify(expected, custom ? 800 : -820, custom ?
-            "4 shares    Paid 200c    Value 364c    Profit 164c" :
-            "20 shares    Paid 1819c    Value 1820c    Profit 1c");
-        if (!custom) {
-            clickTrade("stock_market_sell");
-            verify({10, 909}, 90, "10 shares    Paid 909c    Value 910c    Profit 1c");
-            clickTrade("stock_market_sell");
-            verify({}, 1000, "0 shares    Paid 0c    Value 0c    Profit 0c");
-            require(state.account.logs.entries().size() == before + 2, "Market sales lost their paired receipts");
-        } else {
+void stockJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
+                  const fs::path &base, const fs::path &font, const std::string &fixture, bool restore) {
+    using namespace Test::Scenario;
+    Fixture f(root, data, base, font, fixture, {}, restore ? std::optional(Fixture::Restore{}) : std::nullopt);
+    Tour tour(renderer, f);
+    auto &game = f.session;
+    const auto &content = *f.shared->content;
+    const auto market = game.state()->initializedWorld->roles.at(InitializedComputerRole::StockMarket);
+    const bool guest = fixture == "stock-default";
+    if (guest) publicScenario(tour, root, "market", fixture, market);
+
+    std::optional<SessionState> snapshot;
+    std::optional<SessionStockTrade> pending;
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> frame(nullptr, SDL_DestroySurface);
+    FinancialScenario(renderer, tour.desktop, f.now, game, *f.shared, root).run(
+        guest ? "browse" : "trade", {market, fixture.ends_with("-custom"), restore}, serviceBindings(tour, market, {
+        {"difficulty", {}, Integer, [&](Args) -> std::int64_t {
+            return game.state()->findComputer(market)->loginDifficulty;
+        }},
+        {"year", {}, Integer, [&](Args) -> std::int64_t { return GameDate(game.state()->date).fields().year; }},
+        {"can_trade", {}, Boolean, [&](Args) { return game.canTradeStocks(); }},
+        {"snapshot", {}, Nil, [&](Args) -> ScriptValue {
+            snapshot = *game.state();
+            return {};
+        }},
+        {"same_companies", {}, Boolean, [&](Args) {
+            return snapshot.value().companyWorld->companies == game.state()->companyWorld->companies;
+        }},
+        {"same_finances", {}, Boolean, [&](Args) {
+            const auto &before = snapshot.value();
+            const auto &state = *game.state();
+            return state.financial == before.financial && state.account == before.account &&
+                   state.stockHoldings == before.stockHoldings && state.randomSeed == before.randomSeed;
+        }},
+        {"cash", {}, Integer, [&](Args) -> std::int64_t { return game.state()->account.balance; }},
+        {"other_balance", {}, Integer, [&](Args) -> std::int64_t {
+            return game.state()->financialAccount({Test::companyInternal, -17}).value().balance;
+        }},
+        {"logs", {}, Integer, [&](Args) -> std::int64_t { return game.state()->account.logs.size(); }},
+        {"missions", {}, Integer, [&](Args) -> std::int64_t { return game.state()->missions.size(); }},
+        {"positions", {}, Integer, [&](Args) -> std::int64_t { return game.state()->stockHoldings.size(); }},
+        {"shares", {String}, Integer, [&](Args a) -> std::int64_t {
+            return game.state()->stockHoldings.at(text(a[0])).shares;
+        }},
+        {"paid", {String}, Integer, [&](Args a) -> std::int64_t {
+            return game.state()->stockHoldings.at(text(a[0])).paid;
+        }},
+        {"prepare_buy", {String}, Boolean, [&](Args a) {
+            pending.reset();
+            auto trade = game.prepareStockTrade(text(a[0]), StockTradeSide::Buy, content);
+            if (trade) pending.emplace(std::move(*trade));
+            return bool(pending);
+        }},
+        {"commit", {}, Boolean, [&](Args) {
+            try { game.commitStockTrade(pending.value(), content); }
+            catch (const std::logic_error &) { return false; }
+            return true;
+        }},
+        {"grow", {}, Nil, [&](Args) -> ScriptValue {
+            auto &state = *game.state();
             state.worldSchedule->insert(WorldEventKind::CompanyGrowth, state.date - 1);
             state.worldNextUpdate = state.date - 1;
-            auto growth = session.prepareWorldUpdate();
-            session.commitSecurity(growth);
-            t.frame();
-            verify(expected, 800, "4 shares    Paid 200c    Value 4c    Profit -196c");
-            const auto position = t.button("stock_market_position");
-            t.reload(root / "ticker", "original.json");
-            require(t.button("stock_market_position") != position, "Market did not reload after growth");
-            verify(expected, 800, "4 shares    Paid 200c    Value 4c    Profit -196c");
-            verifyStockPricePlot(t);
-            require(state.account.logs.entries().size() == before, "Price refresh repeated the saved purchase");
-        }
-        t.home();
-        return;
-    }
-    clickTrade("stock_market_sell");
-    require(state.account.balance == 1000 && state.stockHoldings.empty() &&
-                state.account.logs.entries().size() == before, "Selling an empty position altered the account");
-    if (custom) {
-        clickTrade("stock_market_buy");
-        verify(expected, 800, "4 shares    Paid 200c    Value 364c    Profit 164c");
-        require(state.account.logs.entries().size() == before + 1, "Replacement trade lost its receipt");
-    } else {
-        const auto fines = state.missions.size();
-        auto stale = session.prepareStockTrade(company, StockTradeSide::Buy, *f.shared->content);
-        require(stale.has_value(), "Market did not prepare a stale buy fixture");
-        clickTrade("stock_market_buy");
-        bool declined = false;
-        try { session.commitStockTrade(*stale, *f.shared->content); } catch (const std::logic_error &) { declined = true; }
-        require(declined && state.stockHoldings.at(company) == StockHolding{10, 910} &&
-                    state.account.balance == 90, "Stale market buy published an extra trade");
-        const auto ticker = root / "ticker";
-        const auto bought = f.record();
-        t.reload(ticker, "replacement.json");
-        const auto order = t.button("order");
-        t.click("order");
-        require(t.desktop.takeError().value_or("").find("Rejected proposed holding") != std::string::npos &&
-                    t.desktop.messages().visible() && t.desktop.buttons().contains(order) && f.record() == bought,
-                "Failed position draw published a trade or discarded the old detail");
-        t.click("msgbox_close");
-        t.reload(ticker, "original.json");
-        require(f.record() == bought && state.account.logs.entries().size() == before + 1,
-                "Quote refresh or reload repeated a purchase");
-        verifyStockPricePlot(t);
-        verify({10, 910}, 90, "10 shares    Paid 910c    Value 910c    Profit 0c");
-        clickTrade("stock_market_buy");
-        clickTrade("stock_market_buy");
-        verify({30, 2730}, -1730, "30 shares    Paid 2730c    Value 2730c    Profit 0c");
-        require(state.missions.size() == fines + 2, "Market did not compose the selected overdraft fines");
-        const auto afterBuys = state.account.logs.entries().size();
-        clickTrade("stock_market_buy");
-        require(state.account.logs.entries().size() == afterBuys, "Insufficient market funds wrote a receipt");
-        verify({30, 2730}, -1730, "30 shares    Paid 2730c    Value 2730c    Profit 0c");
-        clickTrade("stock_market_sell");
-        // The rounded binary80 fraction falls below 1820 before truncation.
-        verify(expected, -820, "20 shares    Paid 1819c    Value 1820c    Profit 1c");
-        require(state.account.logs.entries().size() == afterBuys + 1, "Market sale lost its receipt");
-    }
-    t.home();
-    session.save(*f.shared->sessions, *f.shared->content);
+            auto growth = game.prepareWorldUpdate();
+            game.commitSecurity(growth);
+            return {};
+        }},
+        {"read_frame", {}, Nil, [&](Args) -> ScriptValue {
+            tour.desktop.draw();
+            frame.reset(SDL_RenderReadPixels(&renderer, nullptr));
+            Test::Scenario::check(bool(frame));
+            Test::Scenario::check(SDL_RenderPresent(&renderer));
+            return {};
+        }},
+        {"rgba", {Integer, Integer}, Integer, [&](Args a) -> std::int64_t {
+            Uint8 r, g, b, alpha;
+            if (!frame) throw std::logic_error("No captured frame");
+            Test::Scenario::check(SDL_ReadSurfacePixel(frame.get(), number(a[0]), number(a[1]), &r, &g, &b, &alpha));
+            return (std::int64_t(r) << 24) | (g << 16) | (b << 8) | alpha;
+        }},
+    }), "stock_market");
 }
+
 void registrationJourney(SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
                          const fs::path &base, const fs::path &font, const std::string &fixture, bool restore) {
     using namespace Test::Scenario;
@@ -1380,20 +1244,8 @@ void registrationJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
     Snapshots<std::vector<SessionComputerAccount>> accounts;
     Snapshots<std::vector<FinancialAccountReference>> links;
     std::optional<SessionAccountRegistration> pending;
-    BankScenario(renderer, tour.desktop, f.now, game, *f.shared, root).run(
-        bank ? "bank" : "market", {address, fixture.ends_with("-custom"), restore}, {
-        {"connect", {}, Nil, [&](Args) -> ScriptValue {
-            tour.connect(address);
-            return {};
-        }},
-        {"home", {}, Nil, [&](Args) -> ScriptValue {
-            tour.home();
-            return {};
-        }},
-        {"save", {}, Nil, [&](Args) -> ScriptValue {
-            game.save(*f.shared->sessions, content);
-            return {};
-        }},
+    FinancialScenario(renderer, tour.desktop, f.now, game, *f.shared, root).run(
+        bank ? "bank" : "market", {address, fixture.ends_with("-custom"), restore}, serviceBindings(tour, address, {
         {"prepare", {String, String, String}, Boolean, [&](Args a) {
             auto candidate = bank
                 ? game.prepareBankAccountOpening(text(a[0]), text(a[1]), text(a[2]), content)
@@ -1454,7 +1306,7 @@ void registrationJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
             if (std::get<bool>(a[3])) return !rows.empty() && rows.back() == expected;
             return std::ranges::find(rows, expected) != rows.end();
         }},
-    }, "registration");
+    }), "registration");
 }
 
 enum class ServiceJourney { All, Router, Scan, Probe, StockMarket, StockRestricted, Registration, CustomRegistration, BankOpening, CustomBankOpening,
@@ -2236,7 +2088,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         return;
     }
     if (journey == ServiceJourney::StockMarket) {
-        stockMarketJourney(*renderer, root, data, base, font);
+        stockJourney(*renderer, root, data, base, font, "stock-default", false);
         return;
     }
     if (journey == ServiceJourney::Registration || journey == ServiceJourney::CustomRegistration) {
@@ -2250,7 +2102,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         return;
     }
     if (journey == ServiceJourney::Trading || journey == ServiceJourney::CustomTrading) {
-        stockTradingJourney(*renderer, root, data, base, font, journey == ServiceJourney::CustomTrading, restore);
+        stockJourney(*renderer, root, data, base, font,
+                     journey == ServiceJourney::CustomTrading ? "stock-trading-custom" : "stock-trading", restore);
         return;
     }
     if (journey == ServiceJourney::FixedNotices || journey == ServiceJourney::CustomFixedNotices) {

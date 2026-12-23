@@ -3,7 +3,6 @@
 #include "app/game_entry.h"
 #include "app/view_list.h"
 #include "ui/login_input.h"
-#include <variant>
 
 namespace HackerElite {
 class ViewForm {
@@ -13,16 +12,22 @@ public:
         bool password = false;
         std::optional<std::string> initial{};
     };
-    struct Route { std::string_view operation; };
-    using Source = std::variant<std::string_view, Route>;
     struct Model {
-        Source source;
+        std::string_view operation;
         std::string address;
         std::vector<ScriptValue> extra;
         std::vector<Editor> editors;
         std::uint32_t start;
     };
-    using Dispatch = std::function<void(const std::string &)>;
+    struct Event {
+        Engine::Input input;
+        bool repeated = false;
+    };
+    struct Result {
+        bool handled = false;
+        std::optional<ViewCommand> command;
+    };
+    using Dispatch = std::function<void(Event)>;
 
     ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &buttons,
              MessageBox &messages, Model model, Dispatch dispatch,
@@ -31,7 +36,8 @@ public:
     ViewForm &operator=(const ViewForm &) = delete;
 
     void reload(const ContentSet &content, std::uint32_t now);
-    std::optional<ViewCommand> handle(const std::string &action, std::vector<ScriptValue> extra) const;
+    void event(const SDL_Event &event);
+    Result handle(const Event &event, std::vector<ScriptValue> extra) const;
     void show(const std::string &reason, std::uint32_t now);
     void draw();
     void update(std::uint32_t now);

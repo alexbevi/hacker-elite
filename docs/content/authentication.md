@@ -915,9 +915,16 @@ The canonical computer owns its accounts and login difficulty. The selected
 and again at quote entry. The default rule admits market security levels 0
 through 10. A replacement can deny the operation without changing login.
 
+The [game entry](runtime.md#game-entry) selects the
+[stock-market view](../../packs/hacker-elite/src/ui/screens/stock_market.lua)
+for `stock-market.quotes`. It forwards control actions and reports `other` to
+the tutorial. On the list the editor keeps typing private and Return activates
+the configured filter control. On detail the entry also receives key presses.
+The default entry ignores these keys.
+
 [StockMarketPage](../../src/app/stock_market_page.cpp) snapshots company identities
-and names in saved name-tree preorder. The [stock-market view](../../packs/hacker-elite/src/ui/screens/stock_market.lua)
-selects types 1 through 3. A case-insensitive ASCII
+and names in saved name-tree preorder. Lua selects types 1 through 3.
+A case-insensitive ASCII
 substring filter preserves that order. The list displays fourteen rows per
 page, the current saved quote and the percentage change from the preceding
 month. The display uses signed 32-bit subtraction and division truncated
@@ -930,7 +937,7 @@ same filtered page. The connection and principal scope the page.
 Prices, money and RNG are unchanged by browsing. The English catalog uses
 `public-service.stock-market.*`, `remote.stock-market.*` and `stock-market.*`.
 [Native evidence](../evidence/initialized-computers.md#stock-market-browsing)
-[Desktop check](../../tests/public_service_entry.py).
+[Guest and chart checks](../../tests/lua/scenarios/stock_market.lua).
 
 The `hacker-elite:stock-market` form receives
 `detail, offset, trading` after the standard composition arguments. In detail
@@ -978,7 +985,7 @@ publishes the receipt and any overdraft fine together with the holding,
 after checking session and permission freshness. The
 [save format](sessions.md#saves-and-compatibility) retains all positions.
 [Native trading](../evidence/initialized-computers.md#stock-market-administration-and-trading)
-[Default and replacement Desktop checks](../../tests/public_service_entry.py).
+[Default and replacement trade checks](../../tests/lua/scenarios/stock_market.lua).
 
 ### Stock market administration
 

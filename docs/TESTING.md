@@ -243,6 +243,10 @@ See the [payment checks](testing/recipes.md#financial-claims) for capture option
 
 Run `python3 tools/check.py public-service-entry-contract stock-market-browsing-contract`
 for [public welcomes and menus](../tests/lua/scenarios/public_services.lua).
+Use `python3 tools/check.py stock-market-browsing-contract --case stock-default`
+for [guest browsing and chart checks](../tests/lua/scenarios/stock_market.lua).
+Use `--case stock-trading` for settlement and rollback or
+`--case stock-trading-custom` for a new quote after restore.
 For live routing changes, use
 `python3 tools/check.py company-contact-contract --case public-preview` for
 company welcome text or `--case directory-preview` for moving InterNIC rows.

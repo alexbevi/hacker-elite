@@ -47,15 +47,10 @@ struct Form {
         : Form(source(fallback, select, name), name, collection, label) {}
 
     Form(const ContentSet &views, std::string_view name, std::string_view collection, std::string_view label)
-        : Form(views, formTarget(views, name, collection, label)) {
-        operation = name;
-        observation = observe(content, operation, "form");
-    }
-
-    Form(const ContentSet &views, std::string_view view)
-        : content(views), target(view), page(content.invokeView(target, "open", {}, {})),
-          observation(TutorialRemotePage::None) {
+        : content(views), operation(name), target(formTarget(content, operation, collection, label)),
+          page(content.invokeView(target, "open", {}, {})) {
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
+        observation = observe(content, operation, "form");
     }
 
     ViewAction submit(std::span<const ScriptValue> args) const {
