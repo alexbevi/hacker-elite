@@ -5053,7 +5053,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             [&](std::string_view key) { return shared->resources->read(key); }};
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
             // The default encrypted journey needs two Beginner jobs and an encrypted Novice job.
-            auto initial = createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
+            const auto seed = encrypted ? 2 : 11;
+            auto initial = createSession(*shared->content, profile, source.mask(), SessionRandom(seed), token);
             // A saved inquiry can lead to a bank whose address has not been discovered yet.
             if (financial && !career)
                 require(initial.gateway.files.insert({"IP_Lookup", 2, 1, 0, 0, 1, 10}).has_value(),
