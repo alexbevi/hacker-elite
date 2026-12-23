@@ -9,6 +9,7 @@ import tempfile
 
 from archive_probe import archive
 from catalog_fixture import write_json
+from mission_contact import negotiation_rule
 from gameplay_pack_fixture import gameplay_pack
 from tiff_probe import tiff
 
@@ -35,8 +36,7 @@ def fixtures(root, base, case=None):
         variants[name] = [('world.caught-immediate', 'caught-immediate-v2', source)]
     board = (base / model['behaviors']['missions.board']['script']).read_text()
     variants['auto-custom'] = [('missions.board', 'mission-board-v6', board.replace('host.pay(half,', 'host.pay(17,'))]
-    contact = (base / model['behaviors']['missions.contact']['script']).read_text()
-    variants['contact-custom'] = [('missions.contact', 'mission-contact-v2', contact.replace('payment = maximum', 'payment = payment + 20'))]
+    variants['contact-custom'] = [('missions.contact', 'mission-contact-v2', negotiation_rule(20))]
     operation = '  if kind == 6 then host.trace_consequence(index) end'
     identify = '            if kind == 6 then host.identify_hacker(i) end'
     assert mail.count(operation) == mail.count(identify) == 1

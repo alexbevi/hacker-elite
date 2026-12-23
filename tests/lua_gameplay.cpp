@@ -59,6 +59,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     ScriptProgram suite(source, file, {
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
         {"handle", {String, String, Boolean}, String, handle},
+        {"resolve", {String, String, Boolean, String}, String, handle},
         {"input", {String, String, Boolean, Integer, Integer}, String, handle},
         {"list_input", {String, String, Boolean, Integer, Integer, Boolean}, String, handle},
         {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
@@ -77,7 +78,7 @@ struct RuleCalls {
         std::vector<ScriptValue> inputs;
     };
     std::deque<Effect> expected;
-    std::map<std::string, std::map<std::string, bool>> flags;
+    std::map<std::string, std::map<std::string, ScriptValue>> answers;
 
     void verify() const {
         if (!expected.empty()) throw std::runtime_error("Missing rule call to " + expected.front().name);
@@ -86,8 +87,9 @@ struct RuleCalls {
     std::vector<ScriptHostFunction> bindings() {
         using enum ScriptKind;
         std::vector<ScriptHostFunction> hosts;
-        for (const auto &[name, values] : flags) {
-            hosts.push_back({name, {String}, Boolean, [&values](Args args) -> ScriptValue {
+        for (const auto &[name, values] : answers) {
+            const auto result = static_cast<ScriptKind>(values.begin()->second.index());
+            hosts.push_back({name, {String}, result, [&values](Args args) -> ScriptValue {
                 return values.at(std::get<std::string>(args[0]));
             }});
         }
@@ -119,14 +121,18 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         calls.expected.push_back({std::get<std::string>(args[0]), std::vector<ScriptValue>(args.begin() + 1, args.end())});
         return {};
     };
+    const auto stub = [&](Args args) -> ScriptValue {
+        calls.answers[std::get<std::string>(args[0])][std::get<std::string>(args[1])] = args[2];
+        return {};
+    };
     std::vector<ScriptHostFunction> operations{
         {"expect_integer", {String, Integer}, Nil, expect},
         {"expect_integer_string", {String, Integer, String}, Nil, expect},
         {"expect_string", {String, String}, Nil, expect},
-        {"stub_flag", {String, String, Boolean}, Nil, [&](Args args) -> ScriptValue {
-            calls.flags[std::get<std::string>(args[0])][std::get<std::string>(args[1])] = std::get<bool>(args[2]);
-            return {};
-        }},
+        {"expect_string_integer", {String, String, Integer}, Nil, expect},
+        {"expect_terms", {String, Integer, Integer, Boolean, Boolean}, Nil, expect},
+        {"stub_flag", {String, String, Boolean}, Nil, stub},
+        {"stub_integer", {String, String, Integer}, Nil, stub},
     };
     std::unique_ptr<BehaviorInstance> rule;
     for (const auto &[name, signature] : selected.declaration.exports) {

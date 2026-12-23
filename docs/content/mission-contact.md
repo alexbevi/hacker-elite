@@ -197,9 +197,8 @@ separate work.
 Question protocol values are money-reason/target/security/more-money/half-upfront/
 all-upfront/agree/refuse. Nonterminal questions return answered, denied or
 unsupported; agree returns agreed, denied or unsupported; refuse returns refused.
-C++ rejects mismatched outcomes. These are game decisions, not navigation calls.
-C++ owns which choice is clicked, legal controls, chat presentation, return to the
-board and screen retirement. Domain hosts are active only during question:
+C++ rejects mismatched outcomes. The [view](#contact-presentation) presents
+the result. Domain hosts are active only during `question`.
 
 ```text
 mission_integer(field: string) -> integer
@@ -285,29 +284,47 @@ interruptMissionContact, authentication revocation, disconnect, reset and sessio
 publication retire the context without restoring terms. Save/reload preserves
 payment/status/RNG in body 13; it restores no active chat, original-term snapshot,
 attempt flags or VM. Known partial terms remain authoritative under changed
-providers. The [C++ Contact controller](#contact-presentation) presents this runtime. See
+providers. The [Contact view](#contact-presentation) presents this runtime. See
 [native evidence and checks](../evidence/ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation).
 
 ### Contact presentation
 
-The mission board opens Contact in C++. The selected `missions.contact` rule
-owns eligibility, terms, attempts and agreement or refusal.
+The Mission Board opens the [Contact screen](../../packs/hacker-elite/src/ui/screens/mission_contact.lua).
+Replace `hacker-elite:mission-contact` through the [view API](runtime.md#view-execution).
+The [rule](../../packs/hacker-elite/src/game/missions/contact.lua) owns eligibility,
+terms, attempts and agreement or refusal.
 
-C++ owns the native header, fourteen transcript rows, eight two-column choices
-and criminal-refusal-only choice. It drains a FIFO one line at a time, retaining
-the old bottom caption while revealing the next at UTF-8 byte count times five
-milliseconds. CaptionReveal advances complete graphemes. Choice input remains
+- `handle(state, action, running, outcome)` receives an empty outcome for a
+  control action. Submit `host.command("ask", question)` with a question name
+  from the negotiation contract. A terminal `agreed` or `refused` result arrives
+  with an empty action and requires `host.command("board", "")` before publication.
+- `compose(state, address, initial, count, selected, changed, eligibility, question, outcome)`
+  returns `form`. The two selection flags are false. Eligibility is the original
+  start result. Read the player with `host.cell(0, "player")`. A nonterminal
+  answer provides a question, outcome and `count` replies available through
+  `host.cell(index, "reply")` starting at one. An idle update with queued text
+  has an empty question and `initial` false. Advance one line with the
+  [form helpers](runtime.md#sheets-and-forms).
+- [F5](runtime.md#development-reload) starts a new transcript for the same
+  conversation. It preserves the offer ID, opening terms, attempts and RNG.
+  A failed reload retains the previous transcript and controls.
+
+The default view lays out the header, fourteen transcript rows and eight choices
+in two columns. A criminal refusal offers only the exit choice. The view
+drains one line at a time. The old bottom caption remains visible until the
+next reveal begins. Each reveal takes five milliseconds per UTF-8 byte. CaptionReveal advances complete graphemes. Choice input remains
 available during reveals. Return has no text-input target and Escape has no
 navigation effect. Explicit Refuse returns to a fresh board through selected
-policy; disconnect/page retirement interrupts without restoring terms.
+policy. Disconnect or page retirement interrupts without restoring terms.
 
 Entry prepares all text, fonts, art and controls before committing the runtime
 start. Each nonterminal answer prepares its complete queued text before game
 publication. Agreement/refusal preflight the replacement board and affected HUD
-notifications before commit. Text/control/capacity failures preserve the live
-context for explicit retry; a failed Lua provider retires to the board without
-fallback. Session revision, route/access identity, owned controls and conversation
-epoch reject stale callbacks, including a reopened conversation for the same ID.
+notifications before commit. A rejected answer or board handoff keeps the
+conversation open for another attempt. A failed gameplay provider retires to
+the board without fallback. Session revision, access identity, owned controls
+and conversation epoch reject stale callbacks, including a reopened conversation
+for the same ID.
 
 Insufficient-rating/denied starts reveal the native response in board details;
 unsupported starts show the existing unavailable notice. No rejected start

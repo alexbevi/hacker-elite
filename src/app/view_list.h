@@ -2,11 +2,13 @@
 #pragma once
 #include "app/view_canvas.h"
 #include "ui/scroll_text.h"
+#include <list>
 
 namespace HackerElite {
 class ViewList {
 public:
     enum class Layout { List, Sheet, Form };
+    enum class Queue { None, Append, Advance };
     struct Model {
         int count;
         bool hasSelection, selectionChanged;
@@ -18,6 +20,7 @@ public:
         std::function<void()> accept{};
         Layout layout = Layout::List;
         std::function<std::string(std::string_view)> image{};
+        Queue queue = Queue::None;
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -28,6 +31,7 @@ public:
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
     bool animating() const;
+    bool queued() const { return !_queue.empty(); }
     int offset() const { return _offset; }
     bool slot(int index) const { return index > _offset && index <= _offset + int(_bounds.size()); }
     bool visible(int index) const { return index > _offset && index <= _offset + int(_rows.size()); }
@@ -70,9 +74,9 @@ private:
     };
     using Fields = std::map<std::string, Field>;
     Fields _fields;
+    std::list<CatalogSelection> _queue;
     Layout _layout = Layout::List;
     void syncScrollbar();
-    void clear(SDL_Rect bounds);
     RemoteText fieldText(const Field &field, const CatalogSelection &value) const;
     void drawFields(const Fields &fields, bool complete);
     struct Batch;

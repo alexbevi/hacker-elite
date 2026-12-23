@@ -23,9 +23,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
   loop. Next, [move remote pages into Lua](ENGINE_PLAN.md#delivery-order),
-  continuing with [Mission Contact](content/mission-contact.md#contact-presentation).
-  Preserve the selected offer, question order, negotiated terms and return
-  to the board. Verify a rejected view cannot commit a pending agreement.
+  continuing with [Agent Rankings](content/services.md#agent-rankings).
+  Keep the published standings through view reload. Verify failed entry
+  leaves the session random state unchanged.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

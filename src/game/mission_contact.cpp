@@ -25,6 +25,14 @@ MissionContactOutcome outcome(const ScriptValue &value) {
     return static_cast<MissionContactOutcome>(found-outcomes.begin());
 }
 }
+std::string_view missionQuestionName(MissionContactQuestion question) {
+    return questions.at(static_cast<std::size_t>(question));
+}
+MissionContactQuestion missionQuestion(std::string_view name) {
+    const auto found = std::ranges::find(questions, name);
+    require(found != questions.end(), "Unknown Contact question");
+    return static_cast<MissionContactQuestion>(found - questions.begin());
+}
 std::string_view missionContactName(MissionContactOutcome value) {
     return outcomes.at(static_cast<std::size_t>(value));
 }
@@ -324,7 +332,7 @@ void GameSession::commitMissionContact(SessionContactChange &change) {
     ++_contactEpoch;
     HE_DEBUG(1, Debug::Component::Mission,
              "Contact published id=%u action=%s outcome=%s conversation-active=%u assigned=%zu offers=%zu balance-change=%lld",
-             id, data.start ? "start" : questions[static_cast<std::size_t>(*data.question)].data(), missionContactName(data.result.outcome).data(),
+             id, data.start ? "start" : missionQuestionName(*data.question).data(), missionContactName(data.result.outcome).data(),
              unsigned(_missionContact != nullptr), _state->missions.size(), _state->missionBoard->offers.size(),
              static_cast<long long>(_state->account.balance) - balance);
     change._data.reset();

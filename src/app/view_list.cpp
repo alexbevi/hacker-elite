@@ -138,6 +138,9 @@ struct ViewList::Batch {
     MessageArguments arguments;
     std::vector<Row> rows;
     std::optional<CatalogSelection> document;
+    std::list<CatalogSelection> pending;
+    std::vector<RemoteText> previews;
+    bool consumed = false;
     int offset = -1, duration = 0;
     Fields fields;
     std::map<std::string, std::string> captions;
@@ -345,9 +348,34 @@ struct ViewList::Batch {
             return {};
         }});
     }
+    void queueBindings(std::vector<ScriptHostFunction> &host) {
+        using enum ScriptKind;
+        if (model.queue == Queue::Append) {
+            host.push_back({"enqueue", {String, String}, Nil, [this](Args a) -> ScriptValue {
+                if (pending.size() + list._queue.size() >= 256) throw std::runtime_error("Caption queue is full");
+                auto &field = fields.at(string(a[0]));
+                if (field.border != "line") throw std::runtime_error("Expected a clipped line field");
+                auto &value = pending.emplace_back(lookup(a[1]));
+                countText(value);
+                previews.push_back(list.fieldText(field, value));
+                return {};
+            }});
+        } else if (model.queue == Queue::Advance) {
+            host.push_back({"next_line", {}, String, [this](Args) {
+                if (consumed || list._queue.empty()) throw std::runtime_error("No pending caption");
+                consumed = true;
+                return retain(list._queue.front());
+            }});
+            host.push_back({"previous", {String}, String, [this](Args a) {
+                const auto &field = list._fields.at(string(a[0]));
+                return field.content ? retain(field.content->value) : std::string{};
+            }});
+        }
+    }
     void bindings(std::vector<ScriptHostFunction> &host) {
         using enum ScriptKind;
         if (model.layout != Layout::List) fieldBindings(host);
+        if (model.layout == Layout::Form) queueBindings(host);
         host.push_back({"integer_arg", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
             argument(string(a[0]), std::get<std::int64_t>(a[1]));
             return {};
@@ -385,7 +413,9 @@ struct ViewList::Batch {
             return {};
         }});
         host.push_back({"cell", {Integer, String}, String, [this](Args a) {
-            const int index = std::get<std::int64_t>(a[0]) == 0 ? 0 : visibleIndex(a[0]);
+            int index = 0;
+            if (std::get<std::int64_t>(a[0]) != 0)
+                index = model.queue == Queue::Append ? number(a[0], 1, model.count) : visibleIndex(a[0]);
             return retain(model.cell(index, string(a[1])));
         }});
         host.push_back({"selected", {Integer}, Boolean, [this](Args a) {
@@ -511,11 +541,17 @@ struct ViewList::Batch {
                     list.drawFields(fields, full);
                 });
             };
+            if (model.queue == Queue::Advance && !consumed) throw std::runtime_error("Expected a caption dequeue");
+            if (!previews.empty()) canvas.draw(true, [&] {
+                for (const auto &text : previews) canvas._painter.draw(text);
+            });
             if (!captions.empty()) preview(true);
             preview(false);
             if (model.accept) model.accept();
             for (auto &[id, text] : captions) fields.at(id).control->caption.swap(text);
             list._fields.swap(fields);
+            if (consumed) list._queue.pop_front();
+            list._queue.splice(list._queue.end(), pending);
         } else if ((!list._keyed && !list._scroll) || (list._keyed && !model.number) ||
                    (model.number ? !list._panel : !list._document)) {
             throw std::runtime_error("Incomplete list layout");
@@ -641,12 +677,7 @@ RemoteText ViewList::panelText(const CatalogSelection &value) const {
 
 void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
     auto &renderer = _canvas._renderer;
-    const auto border = [&](SDL_Rect bounds, Rgb color) {
-        const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-        check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
-        check(SDL_RenderRect(&renderer, &frame));
-    };
-    if (_backdrop) clear(*_backdrop);
+    if (_backdrop) _canvas.clear(*_backdrop);
     for (std::size_t i = 0; i < rows.size(); ++i) {
         const auto &row = rows[i];
         const auto bounds = _bounds[i];
@@ -661,38 +692,31 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
                 _canvas._backgrounds.button(bounds, state);
             }
         } else if (_layout == Layout::Sheet && buttons.highlighted() == _slots[i]) {
-            border(bounds, _canvas._shared.assets.theme.color("PanelHighlightBorder").rgb());
+            _canvas.border(bounds, _canvas._shared.assets.theme.color("PanelHighlightBorder").rgb());
         } else if (row.framed || (_panel ? buttons.highlighted() == _slots[i] :
                    buttons.state(_slots[i]) == ButtonState::Highlighted)) {
-            border(bounds, row.border);
+            _canvas.border(bounds, row.border);
         }
         for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
     }
     if (_layout == Layout::Sheet) {
-        for (std::size_t i = rows.size(); i < _bounds.size(); ++i) clear(_bounds[i]);
+        for (std::size_t i = rows.size(); i < _bounds.size(); ++i) _canvas.clear(_bounds[i]);
     }
     if (_rail) _rail->draw(*_scroll);
     check(SDL_SetRenderClipRect(&renderer, nullptr));
     if (_document) _document->draw();
     if (_panel) {
         _canvas._backgrounds.panel(_panel->bounds);
-        border(_panel->bounds, _canvas._shared.assets.theme.color("PanelBorder").rgb());
+        _canvas.border(_panel->bounds, _canvas._shared.assets.theme.color("PanelBorder").rgb());
         if (panel) _canvas._painter.draw(*panel);
     }
 }
-void ViewList::clear(SDL_Rect bounds) {
-    const auto color = _canvas._shared.assets.theme.color("Background").rgb();
-    auto *renderer = &_canvas._renderer;
-    const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-    check(SDL_SetRenderClipRect(renderer, &bounds));
-    check(SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255));
-    check(SDL_RenderFillRect(renderer, &rect));
-    check(SDL_SetRenderClipRect(renderer, nullptr));
-}
-
 RemoteText ViewList::fieldText(const Field &field, const CatalogSelection &value) const {
     const auto &shared = _canvas._shared;
     const auto bounds = field.control->bounds;
+    if (field.border == "line")
+        return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::ClippedText,
+                                 bounds, !_canvas._localized);
     if (bounds.w <= 20) throw std::runtime_error("Text field is too narrow");
     auto text = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::PanelText,
                                   bounds, !_canvas._localized);
@@ -712,18 +736,16 @@ void ViewList::drawFields(const Fields &fields, bool complete) {
     const auto &theme = _canvas._shared.assets.theme;
     for (const auto &[id, field] : fields) {
         const auto bounds = field.control->bounds;
-        const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-        if (field.border != "none") clear(bounds);
+        if (field.border != "none") _canvas.clear(bounds);
         if (field.image) {
             check(SDL_SetRenderClipRect(renderer, &bounds));
             field.image->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         }
         if (field.content) _canvas._painter.draw(complete ? *field.full : field.content->text);
         check(SDL_SetRenderClipRect(renderer, nullptr));
-        if (field.border.empty() || field.border == "none") continue;
+        if (field.border.empty() || field.border == "none" || field.border == "line") continue;
         const auto color = field.border == "white" ? Rgb{255, 255, 255} : theme.color(field.border).rgb();
-        check(SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255));
-        check(SDL_RenderRect(renderer, &rect));
+        _canvas.border(bounds, color);
     }
 }
 void ViewList::draw() {

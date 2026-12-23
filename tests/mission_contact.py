@@ -15,6 +15,30 @@ def draw(seed):
     return state, ((state * 0xDEADBF03) & 0x7fffffff) * 100 // (1 << 31)
 
 
+def negotiation_rule(increase, advance="payment // 2", reply="hacker-elite:missions.contact.money.agreed"):
+    return f"""
+local function question(name)
+    local payment = host.mission_integer("payment")
+    if name == "more-money" then
+        payment = payment + {increase}
+        host.reply("{reply}")
+        host.reply_integer("payment", payment)
+        host.terms(payment, 0, true, false)
+    elseif name == "half-upfront" then
+        host.terms(payment, 1, true, true)
+    elseif name == "agree" then
+        assert(host.mission_integer("status") == 1)
+        host.pay({advance}, "hacker-elite:mail.payment.description")
+        return "agreed"
+    else
+        error("Unexpected test question")
+    end
+    return "answered"
+end
+return {{eligible = function() return "eligible" end, question = question}}
+"""
+
+
 def fixtures(root, base):
     native = behavior_script(base, 'missions.contact').read_text()
     custom = '''return {eligible=function() return "eligible" end,question=function(question)

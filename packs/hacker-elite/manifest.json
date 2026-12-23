@@ -223,7 +223,8 @@
     "software-market": { "script": "src/ui/screens/software_market.lua" },
     "hardware-market": { "script": "src/ui/screens/hardware_market.lua" },
     "gateway-catalogue": { "script": "src/ui/screens/gateway_catalogue.lua" },
-    "mission-board": { "script": "src/ui/screens/mission_board.lua" }
+    "mission-board": { "script": "src/ui/screens/mission_board.lua" },
+    "mission-contact": { "script": "src/ui/screens/mission_contact.lua" }
   },
   "behaviors": {
     "world.public-bank": {
@@ -1348,7 +1349,7 @@
       "state_schema": null
     },
     "missions.contact": {
-      "script": "src/mission_contact.lua",
+      "script": "src/game/missions/contact.lua",
       "state_schema": null,
       "exports": {
         "eligible": {

@@ -6,6 +6,8 @@
 namespace HackerElite {
 inline constexpr std::string_view missionContactTarget = "hacker-elite:missions.contact";
 enum class MissionContactQuestion { MoneyReason, Target, Security, MoreMoney, HalfUpfront, AllUpfront, Agree, Refuse };
+std::string_view missionQuestionName(MissionContactQuestion question);
+MissionContactQuestion missionQuestion(std::string_view name);
 enum class MissionContactOutcome { Eligible, CriminalRefusal, InsufficientRating, Answered, Agreed, Refused,
                                    Unavailable, Unsupported, Denied };
 std::string_view missionContactName(MissionContactOutcome value);

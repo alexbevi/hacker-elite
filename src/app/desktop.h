@@ -293,6 +293,7 @@ private:
     void installBoard(bool reload = false);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
+    std::unique_ptr<const ContentSet> reloadViews() const;
     template <typename Page, typename... Args>
     void installView(bool reload = false, Args &&...args);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);

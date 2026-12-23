@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
+from mission_contact import negotiation_rule
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
@@ -61,9 +62,7 @@ def fixtures(root, base):
             assert board.count('host.pay(half,') == 1
             replace('missions.board', 'mission-board-v6', board.replace('host.pay(half,', 'host.pay(17,'))
         if name == 'contact-custom':
-            contact = behavior_script(base, 'missions.contact').read_text()
-            assert contact.count('payment = maximum') == 1
-            replace('missions.contact', 'mission-contact-v2', contact.replace('payment = maximum', 'payment = payment + 222'))
+            replace('missions.contact', 'mission-contact-v2', negotiation_rule(222))
         write_json(folder / 'manifest.json', pack)
 
 

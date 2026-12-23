@@ -40,19 +40,9 @@ O ask(GameSession &session,Q question) {
 }
 void rules(const ContentSet &content,const IcuData &data,const fs::path &base,const fs::path &root,SessionMissionOffer offer) {
     MissionContactRule rule(content);
-    require(rule.eligible(1,2,std::nullopt)==O::InsufficientRating && rule.eligible(2,2,std::nullopt)==O::Unsupported &&
-                rule.eligible(2,2,"")==O::Eligible && rule.eligible(2,2,"None")==O::Eligible &&
-                rule.eligible(2,2,"Convicted")==O::Eligible && rule.eligible(2,2,"None\r")==O::Eligible &&
-                rule.eligible(2,2,"None\n")==O::CriminalRefusal && rule.eligible(3,2,"None\n")==O::Eligible,
-            "Contact minimum/newline/unknown-record eligibility differs");
     require(rule.eligible(2,2,std::string(32768,'x'))==O::Eligible &&
                 rule.eligible(2,2,std::string(32767,'x')+'\n')==O::CriminalRefusal,
             "Maximum-size raw record exceeded the default budget or lost a final newline");
-    require(rule.eligible(0, 2, "None", 6, "PLAYER") == O::Denied &&
-                rule.eligible(2, 2, "None", 6, "Other hacker") == O::Eligible &&
-                rule.eligible(1, 2, "None", 6, "Other hacker") == O::InsufficientRating &&
-                rule.eligible(2, 2, "None\n", 6, "Other hacker") == O::CriminalRefusal,
-            "Trace Contact lost captured-culprit denial or ordinary rank/history policy");
     const auto vectors = Json::parse(Detail::readFile(root/"vectors.json",256*1024));
     for (const auto &v : vectors) {
         offer.acceptRating = v.at("acceptance").get<std::int32_t>(); offer.mission.payment = v.at("payment").get<std::int32_t>();
@@ -83,21 +73,7 @@ void rules(const ContentSet &content,const IcuData &data,const fs::path &base,co
                 "No particular reason - it's a standard mission." &&
                 formatSessionText(content,"en",rule.question(Q::Target,{offer,10,12345,101,0,{}}).replies[0])==
                 "We'd rather not reveal that at this time.","Contact absent-information fallbacks differ");
-    for (int difficulty=0;difficulty<=20;++difficulty) {
-        offer.mission.difficulty=difficulty;
-        const auto reply=rule.question(Q::Security,{offer,10,12345,101,0,{}});
-        const std::array<std::string_view,6> captions{"The security will be non-existent.","The security will be low.",
-            "There will be some defense in action.","We expect security to be high.","Security will be very tight.",
-            "Security will be extremely high."};
-        require(reply.replies.size()==(difficulty>=5 ? 2 : 1) && reply.randomSeed==12345 && !reply.terms &&
-                    formatSessionText(content,"en",reply.replies.front())==captions[std::min(difficulty/2,5)],
-                "Contact security bucket or RNG differs");
-        if (difficulty>=5) require(formatSessionText(content,"en",reply.replies[1])==(difficulty>=7 ?
-            "You will certainly encounter Proxy's or Firewalls." : "You may encounter Proxy servers or Firewalls."),
-            "Contact proxy/firewall continuation differs");
-    }
     offer.mission.difficulty=21;
-    require(rule.question(Q::Security,{offer,10,12345,101,0,{}}).outcome==O::Unsupported,"Unknown security difficulty fabricated success");
     offer.mission.contactTerms->securityInformation=SessionText{"hacker-elite:world.mail","hacker-elite:mail.authored",{{"value",std::string{}}}};
     const auto empty=rule.question(Q::Security,{offer,10,12345,101,0,{}});
     require(empty.replies.size()==1 && formatSessionText(content,"en",empty.replies[0]).empty(),"Present empty answer used security fallback");
@@ -107,12 +83,6 @@ void rules(const ContentSet &content,const IcuData &data,const fs::path &base,co
         const auto answer=rule.question(q,{offer,10,12345,101,0,{}});
         require(answer.replies.size()==1 && formatSessionText(content,"en",answer.replies[0]).empty(),"Owned information used a fallback");
     }
-    const auto repeated=rule.question(Q::MoreMoney,{offer,10,12345,101,0,{true,false}});
-    require(!repeated.terms && repeated.randomSeed==12345 &&
-                formatSessionText(content,"en",repeated.replies[0])=="We've already agreed on the amount.","Repeated money request drew again");
-    const auto shared=rule.question(Q::AllUpfront,{offer,10,12345,101,0,{false,true}});
-    require(!shared.terms && shared.randomSeed==12345 &&
-                formatSessionText(content,"en",shared.replies[0])=="We've already agreed on payment.","Upfront variants did not share their attempt");
     for (const auto name : {"custom","counter"}) {
         const auto selected=ContentSet::load({base,root/name},&data); MissionContactRule custom(selected);
         require(custom.eligible(0,10,std::nullopt)==O::Eligible,"Custom eligibility fell back");

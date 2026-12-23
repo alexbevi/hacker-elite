@@ -42,6 +42,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         if (scenario=="custom" || scenario=="reply-error" || scenario=="provider-error" || scenario=="entry-error" ||
             scenario=="insufficient-rating" || scenario=="denied" || scenario=="unsupported")
             args.insert(args.end(),{"--pack",path(root/scenario)});
+        const bool reload = !retail && scenario == "refusal";
+        if (reload) args.insert(args.end(), {"--pack", path(root / "negotiator"), "--dev-pack", path(base)});
         std::vector<char *> argv;for (auto &arg:args) argv.push_back(arg.data());
         auto shared=loadCatalogLogin(argv.size(),argv.data(),1);
         shared->assets->theme.load("NAME: Contact test\nAUTHOR: Tests\nCOMMENT: Visible label borders\nTextBorder 1 1 1\n");
@@ -164,6 +166,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                         const auto icon=button("contact_questionb "+std::to_string(i))->bounds;
                         pixel(icon.x+1,icon.y+1,i==activeIcon ? activeColor : Rgb{40,60,80});
                         const auto label=button("contact_question "+std::to_string(i))->bounds;
+                        require(button("contact_questionb " + std::to_string(i))->caption ==
+                                    button("contact_question " + std::to_string(i))->caption,
+                                "Question icon lost its matching label");
                         const auto color=shared->assets->theme.color(i==activeLabel ? "TextBorder" : "Background").rgb();
                         pixel(label.x+4,label.y,color);pixel(label.x+4,label.y+label.h-1,color);
                     }
@@ -206,7 +211,42 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                 click("contact_question 7");require(record()==before,"Information transcript changed RNG or refusal terms");continue;
             }
             if (scenario=="refusal") {
-                click("contact_question 4");click("contact_question 7");advance(2000);
+                click("contact_question 4");
+                if (reload) {
+                    const auto replace = [&](const char *manifest) {
+                        fs::copy_file(root / manifest, root / "negotiator/manifest.json", fs::copy_options::overwrite_existing);
+                        SDL_Event event{};
+                        event.type = SDL_EVENT_KEY_DOWN;
+                        event.key.windowID = SDL_GetWindowID(window.get());
+                        event.key.key = SDLK_F5;
+                        desktop.event(event, ++now);
+                    };
+                    const auto original = button("contact_question 6");
+                    const auto conversation = session.missionContactEpoch();
+                    const auto staged = record();
+                    replace("replacement.json");
+                    require(!desktop.buttons().contains(original) && session.missionContactEpoch() == conversation &&
+                                session.missionContactId() == 2 && record() == staged, "Reload restarted negotiation");
+                    click("retry");
+                    require(button("terms")->caption == "We've already agreed on the amount." && record() == staged,
+                            "Reload lost the prior negotiation attempt");
+                    const auto sign = button("sign");
+                    const auto epoch = session.missionContactEpoch();
+                    click("sign");
+                    const auto error = desktop.takeError().value_or("no diagnostic");
+                    if (error.find("rejected agreement preview") == error.npos)
+                        throw std::runtime_error("Unexpected agreement failure: " + error);
+                    require(desktop.messages().visible() && desktop.buttons().contains(sign) &&
+                                !desktop.buttons().get("hud_mission 1") && record() == staged &&
+                                session.missionContactEpoch() == epoch, "Rejected agreement changed the live conversation");
+                    click("msgbox_close");
+                    replace("original.json");
+                    require(!desktop.buttons().contains(sign) && session.missionContactId() == 2 &&
+                                session.missionContactEpoch() == epoch && files(home) == disk,
+                            "Restoring the original view changed the conversation or profile");
+                }
+                click("contact_question 7");
+                advance(2000);
                 require(!session.missionContactId() && !desktop.buttons().get("contact_text 13") && desktop.buttons().get("bbs_date") && record()==before,
                         "Refusal with a queued transcript did not restore opening terms or retire callbacks");continue;
             }

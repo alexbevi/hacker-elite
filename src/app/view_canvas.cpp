@@ -14,6 +14,7 @@ Style textStyle(const std::string &name) {
     if (name == "title") return Style::Title;
     if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;
+    if (name == "link") return Style::ClippedText;
     if (name == "option") return Style::MenuOption;
     if (name == "body") return Style::Body;
     if (name == "clipped-button") return Style::ClippedButton;
@@ -149,6 +150,11 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
             for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), opacity);
             return {};
         }},
+        {"image_label", {String}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
+            _items.back().control->caption = lookup(string(a[0])).message.text;
+            return {};
+        }},
         {"icon", {String, String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 4, 8);
@@ -161,6 +167,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 2, 6);
             if (string(a[1]) == "panel") item.shape = Shape::Panel;
+            else if (string(a[1]) == "frame") item.shape = Shape::Frame;
             else if (item.destination.w < 10 || item.destination.h < 8) throw std::runtime_error("Arrow is too small");
             else if (string(a[1]) == "up") item.shape = Shape::Up;
             else if (string(a[1]) == "down") item.shape = Shape::Down;
@@ -236,8 +243,23 @@ bool ViewCanvas::animating(std::uint32_t now) const {
     });
 }
 
+void ViewCanvas::clear(SDL_Rect bounds) {
+    const auto color = _shared.assets.theme.color("Background").rgb();
+    const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
+    check(SDL_RenderFillRect(&_renderer, &rect));
+}
+
+void ViewCanvas::border(SDL_Rect bounds, Rgb color) {
+    const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+    check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
+    check(SDL_RenderRect(&_renderer, &frame));
+}
+
 void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    if (item.shape == Shape::Frame) return border(bounds, {255, 255, 255});
     const bool icon = item.shape == Shape::Icon;
     if (item.shape == Shape::Panel || (icon && state == ButtonState::Normal))
         _backgrounds.panel(bounds);
@@ -248,11 +270,10 @@ void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state)
                                                         ImageDrawMode::Opaque);
     const auto color = _shared.assets.theme.color(icon && state != ButtonState::Normal
                                                 ? "PanelHighlightBorder" : "PanelBorder").rgb();
-    check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
     if (icon || item.shape == Shape::Panel) {
-        const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-        check(SDL_RenderRect(&_renderer, &frame));
+        border(bounds, color);
     } else {
+        check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
         const float x = bounds.x + bounds.w / 2.f, y = bounds.y + bounds.h / 2.f;
         const float rise = item.shape == Shape::Up ? 3.f : -3.f;
         const SDL_FPoint points[]{{x - 4.f, y + rise}, {x, y - rise}, {x + 4.f, y + rise}};
@@ -276,9 +297,12 @@ void ViewCanvas::render(bool complete) {
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
             _backgrounds.button(bounds, state);
         }
+        const bool link = item.text->style == Style::ClippedText;
+        if (link) clear(bounds);
         const auto &text = !complete && item.shown ? *item.shown : *item.text;
         if (item.duration && !complete) _painter.draw(positioned(text, bounds));
         else _painter.draw(text);
+        if (link && state != ButtonState::Normal) border(bounds, _shared.assets.theme.color("TextBorder").rgb());
     }
 }
 

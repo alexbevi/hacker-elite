@@ -2546,8 +2546,9 @@ void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
     }
 
     ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-    auto next = std::make_unique<MissionContactPage>(*_renderer, *_shared, _buttons, _messages, *_session, id, outcome, now);
-    next->draw();
+    const auto &accepted = _viewSources[MissionContactPage::target];
+    const ViewSource source(*_shared, accepted ? *accepted : *_shared->content);
+    auto next = std::make_unique<MissionContactPage>(*_renderer, source, _buttons, _messages, *_session, id, outcome, now);
 
     _session->commitMissionContact(start);
     clearRemote();
@@ -2560,14 +2561,10 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
         return;
     try {
         auto change = _session->prepareMissionContactQuestion(question);
-        const auto outcome = change.outcome();
         const auto commitContact = [&] {
             _session->commitMissionContact(change);
         };
-        if (outcome != MissionContactOutcome::Agreed && outcome != MissionContactOutcome::Refused) {
-            contact->answer(question, change, commitContact);
-            return;
-        }
+        if (!contact->answer(question, change, commitContact)) return;
 
         auto notifications = prepareWorldPresentation(change.state());
         ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
@@ -2594,15 +2591,16 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
         }
     }
 }
+std::unique_ptr<const ContentSet> Desktop::reloadViews() const {
+    auto candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
+    if (!_session->usesGameplay(*candidate))
+        throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
+    return candidate;
+}
 template <typename Page, typename... Args>
 void Desktop::installView(bool reload, Args &&...args) {
     auto &accepted = _viewSources[Page::target];
-    std::unique_ptr<const ContentSet> candidate;
-    if (reload) {
-        candidate = std::make_unique<const ContentSet>(ContentSet::load(_shared->developmentPacks, &_shared->data));
-        if (!_session->usesGameplay(*candidate))
-            throw std::runtime_error("Gameplay changed. Relaunch and restore a checkpoint.");
-    }
+    auto candidate = reload ? reloadViews() : nullptr;
     const auto &source = candidate ? candidate : accepted;
     const ViewSource view(*_shared, source ? *source : *_shared->content);
     prepareNavigationPublication();
@@ -2633,7 +2631,12 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         else if (_remotePage.get<HardwareMarketPage>()) installHardwareMarket(true);
         else if (_remotePage.get<GatewayCataloguePage>()) installGateways(true);
         else if (_remotePage.get<MissionBoardPage>()) installBoard(true);
-        else return false;
+        else if (auto *contact = _remotePage.get<MissionContactPage>()) {
+            auto &accepted = _viewSources[MissionContactPage::target];
+            auto candidate = reloadViews();
+            contact->reload(ViewSource(*_shared, *candidate), _now);
+            accepted = std::move(candidate);
+        } else return false;
         _discardRelease = _pointerDown;
     } catch (const std::exception &error) {
         record("desktop.reload", error.what());

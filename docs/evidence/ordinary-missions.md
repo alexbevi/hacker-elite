@@ -2572,7 +2572,7 @@ with retail assets, not native world generation, physical input or audio.
 | BBSScreenInterface::ContactClick | 0x0808b580 | Require selection, configured contact page, minimum viewing rank and the type-6/PLAYER exclusion. Open interface type 14 and pass the mission as Contact type 1. |
 | ContactScreenInterface::SetMission | 0x080950d0 | Snapshot original payment/status and reset negotiation-attempt flags. Read criminal-record Convictions. Rank equal to minimum plus a conviction newline restricts the available choices to refusal/exit. Missing criminal facts cannot be assumed clean. |
 | ContactScreenInterface::AskQuestion | 0x08094380 | Recheck live offer availability for each choice except exit. Information, higher payment, upfront terms, agreement and refusal have distinct effects. |
-| ContactScreenInterface::Update | 0x08093bd0 | Present queued chat with fourteen lines, one caption animation at a time, at strlen*5 ms. Presentation belongs in C++. |
+| ContactScreenInterface::Update | 0x08093bd0 | Present queued chat with fourteen lines, one caption animation at a time, at strlen*5 ms. |
 
 Negotiation policy uses conditional random draws. More-money threshold is
 `(rank-3-acceptRating)*30+90`; half-upfront uses `(rank-7)*10+100`, and
@@ -3026,9 +3026,10 @@ revision `1792877132011:770c9b27:4`, SHA-256
 | BBSScreenInterface::ContactClick / Create | 0x0808b580 / 0x0808b000 | Rejected contact reveals the existing native rating/specific-instructions response in bbs_details. Returning to a newly created board resets offset to zero and selection to -1. |
 | ContactScreenInterface::Remove / destructor | 0x08093e70 / 0x08094f50 | Retires controls, queued strings and presentation state without restoring mission terms. Explicit refusal remains the separate AskQuestion branch recovered above. |
 
-MissionContactPage owns native geometry, introduction/speaker formatting, the
-FIFO, grapheme-safe CaptionReveal and weak control callbacks. It uses the existing
-ClippedText remote painter, including x+10 text placement. It keeps one pending
+The [Contact view](../content/mission-contact.md#contact-presentation) owns
+geometry, speaker formatting and transcript order. The shared form renderer
+provides grapheme-safe CaptionReveal, weak callbacks and the ClippedText
+painter with x+10 placement. It keeps one pending
 line active and starts another on a later update. Choice input during a reveal
 queues more lines. Enter and Escape neither submit text nor leave the page.
 Fresh exact-program reads on 2026-11-16 reverified AddQuestion, QuestionDraw,

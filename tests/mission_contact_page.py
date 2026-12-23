@@ -2,11 +2,12 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 
-from gameplay_pack_fixture import behavior_script
+from mission_contact import negotiation_rule
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
@@ -14,19 +15,45 @@ from tiff_probe import tiff
 
 
 def packs(root, base):
+    view = root / "negotiator"
+    shutil.copytree(Path(__file__).parent / "fixtures/view-packs/negotiator", view)
+    manifest = view / "manifest.json"
+    shutil.copyfile(manifest, root / "replacement.json")
+    initial = json.loads(manifest.read_text())
+    del initial["views"]["negotiator"]["replaces"]
+    write_json(manifest, initial)
+    shutil.copyfile(manifest, root / "original.json")
+
     model=json.loads((base/'manifest.json').read_text())
-    native=behavior_script(base, 'missions.contact').read_text()
     for name in ['custom','reply-error','provider-error','insufficient-rating','denied','unsupported']:
         folder=root/name;(folder/'scripts').mkdir(parents=True);(folder/'locales').mkdir()
         declaration=copy.deepcopy(model['behaviors']['missions.contact']);declaration['script']='scripts/contact.lua'
-        source=native
-        if name=='custom':
-            source=source.replace('payment = maximum','payment = payment + 7')
-            source=source.replace('reply("money.agreed")','host.reply("org.example.contact-ui:changed")')
-            source=source.replace('host.pay(payment < 0 and -((-payment) // 2) or payment // 2,','host.pay(17,')
-        elif name=='reply-error':source=source.replace('reply("money.agreed")','host.reply("org.example.contact-ui:bad")')
-        elif name=='provider-error':source=source.replace('host.terms(payment, status, true, upfront)','host.terms(payment, status, true, upfront); error("late Contact failure")')
-        else:source=source.replace('if rank < minimum then return "insufficient-rating" end',f'if rank >= 0 then return "{name}" end')
+        if name == 'custom':
+            source = negotiation_rule(7, 17, "org.example.contact-ui:changed")
+        elif name == 'reply-error':
+            source = """
+return {eligible = function() return "eligible" end, question = function()
+    assert(not host.mission_flag("money-requested"))
+    local maximum = host.mission_integer("maximum")
+    if maximum == 0 then
+        host.reply("hacker-elite:missions.contact.money.refused")
+    else
+        host.reply("org.example.contact-ui:bad")
+        host.reply_integer("payment", maximum)
+        host.terms(maximum, 0, true, false)
+    end
+    return "answered"
+end}
+"""
+        elif name == 'provider-error':
+            source = """
+return {eligible = function() return "eligible" end, question = function()
+    host.terms(111, 0, true, false)
+    error("late Contact failure")
+end}
+"""
+        else:
+            source = f'return {{eligible=function() return "{name}" end, question=function() error("unexpected") end}}'
         manifest={'format_version':1,'id':'org.example.contact-ui','version':'1.0.0','title':'Synthetic Contact UI checks',
             'requires':['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-v2'],
             'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'hacker-elite':model['version']},
