@@ -73,12 +73,31 @@ std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession 
         return RemoteComputerKind::LanMainServer;
     return remoteComputerKind(state, state.route.empty() ? "" : state.route.back());
 }
-RemoteComputerPage::Screen::Screen(Entry role, const GameSession &session, const SessionState &snapshot) : entry(role) {
+namespace {
+RemoteComputerKind requireSite(const GameSession &session, const SessionState &snapshot) {
     const auto site = connectedRemoteComputerKind(session, snapshot);
     if (!snapshot.connected || snapshot.route.size() < 2 || !site || *site == RemoteComputerKind::LanMainServer)
         throw std::logic_error("Remote page requires its prepared connection and screen");
-    kind = *site;
-    operation = remoteSiteName(kind) + (entry == Entry::Welcome ? ".welcome" : ".userid");
+    return *site;
+}
+} // namespace
+
+RemoteComputerPage::Screen::Screen(Entry role, RemoteComputerKind site)
+    : entry(role), kind(site), operation(remoteSiteName(site) + (role == Entry::Welcome ? ".welcome" : ".userid")) {}
+
+RemoteComputerPage::Screen RemoteComputerPage::Screen::connect(const GameSession &session, const SessionState &snapshot,
+                                                              const ContentSet &content) {
+    const auto site = requireSite(session, snapshot);
+    const auto first = GameEntry::handle(content, "connect", {"site", remoteSiteName(site)}, false);
+    if (first == "welcome") return {Entry::Welcome, site};
+    if (first != "userid") throw std::runtime_error("Expected a welcome or UserID screen");
+    if (session.highSecurityRequirements(snapshot))
+        throw std::runtime_error("Cannot skip a required security challenge");
+    return {Entry::UserId, site};
+}
+
+RemoteComputerPage::Screen RemoteComputerPage::Screen::login(const GameSession &session, const SessionState &snapshot) {
+    return {Entry::UserId, requireSite(session, snapshot)};
 }
 
 struct RemoteComputerPage::State : PasswordTargetPresentation {

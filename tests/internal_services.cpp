@@ -56,12 +56,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale",
-                                "connection-offline",
-                                "connection-private",
-                                "connection-bounced",
-                                "connection-custom",
-                                "connection-error",
-                                "connection-view-failure",
                                 "password",
                                 "password-custom",
                                 "password-fallback",
@@ -111,7 +105,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool logTask=recovery || std::string_view(scenario).starts_with("logs-deleter");
         const bool logModifier=std::string_view(scenario).starts_with("logs-modifier");
         const bool password = std::string_view(scenario).starts_with("password");
-        const bool connectionCase = std::string_view(scenario).starts_with("connection-");
         const bool tracker = std::string_view(scenario).starts_with("tracker-");
         const bool caughtTracker = std::string_view(scenario).starts_with("tracker-caught-");
         const float trackerVersion = std::string_view(scenario) == "tracker-v1"   ? 1.f
@@ -119,7 +112,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                      : std::string_view(scenario) == "tracker-v4" ? 4.f
                                                                                   : 2.f;
         const bool tracing = std::string_view(scenario).starts_with("password-trace-");
-        const bool bounced = logTask || logModifier || std::string_view(scenario) == "connection-bounced" || std::string_view(scenario) == "password-trace-bounced" ||
+        const bool bounced = logTask || logModifier || std::string_view(scenario) == "password-trace-bounced" ||
                              std::string_view(scenario) == "password-trace-order" ||
                              std::string_view(scenario) == "password-trace-custom-bounced" ||
                              (tracker && std::string_view(scenario) != "tracker-caught-direct" &&
@@ -153,10 +146,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (std::string_view(scenario) == "tracker-caption-failure" ||
             std::string_view(scenario) == "tracker-update-failure")
-            args.insert(args.end(), {"--pack", utf8(root / scenario)});
-        if (connectionCase && (std::string_view(scenario) == "connection-custom" ||
-                               std::string_view(scenario) == "connection-error" ||
-                               std::string_view(scenario) == "connection-view-failure"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (caseName == "rankings-custom") args.insert(args.end(), {"--pack", utf8(examples / "standings")});
         if (caseName == "rankings-bad-caption") args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -238,19 +227,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Cannot prepare installed Log Modifier");
             if (std::string_view(scenario).ends_with("-proxy"))
                 state.companyWorld->computers.front().security.systems.push_back({1,1,true,false});
-        }
-        if (connectionCase) {
-            state.companyWorld = Test::companyFacts();
-            auto &world = *state.companyWorld;
-            world.companies[0].publicHost = world.computers[0].address = "128.185.0.8";
-            auto &target = world.computers[1];
-            target.address = address;
-            target.externallyOpen = false;
-            target.running = std::string_view(scenario) != "connection-offline" &&
-                std::string_view(scenario) != "connection-custom" &&
-                std::string_view(scenario) != "connection-view-failure";
-            for (auto &host : state.hosts)
-                if (host.address == address || host.address == "128.185.0.8") host.targetable = true;
         }
         shared->sessions->save(state, *shared->content);
         GameSession session;
@@ -346,45 +322,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i) {
             desktop.update(now += 110);
             (void)desktop.takeSoundCommands();
-        }
-        if (connectionCase) {
-            const auto name = std::string_view(scenario);
-            if (name == "connection-bounced" || name == "connection-custom") {
-                require(session.state()->connected && desktop.buttons().get("useridscreen_name") &&
-                            !session.remotePrincipal() && !desktop.messages().visible(),
-                        "Selected connection policy or trusted preceding hop was ignored");
-                require(session.state()->route.size() == (name == "connection-bounced" ? 3u : 2u),
-                        "Allowed connection changed its requested route");
-            } else if (name == "connection-error" || name == "connection-view-failure") {
-                require(!session.state()->connected && !session.remotePrincipal() && desktop.messages().visible() &&
-                            desktop.buttons().get("linksscreen_link 0") && !desktop.buttons().get("messagescreen_message"),
-                        "Failed connection preparation discarded the preceding page or published its result");
-            } else {
-                require(!session.state()->connected && session.state()->route == std::vector<std::string>{"127.0.0.1"} &&
-                            !session.remotePrincipal() && !session.security() && !desktop.messages().visible(),
-                        "Rejected connection retained its route, access or security binding");
-                const auto title = desktop.buttons().get("messagescreen_maintitle");
-                require(title && title->caption == (name == "connection-offline" ? "Error 404" : "Failed to establish connection"),
-                        "Rejected connection used the wrong native error screen");
-                desktop.update(now += 2000);
-                const auto body = desktop.buttons().get("messagescreen_message");
-                require(body && !body->caption.empty() && desktop.buttons().get("messagescreen_click 0 127.0.0.1"),
-                        "Connection error caption or native close control is missing");
-                frame();
-                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
-                check(bool(pixels));
-                check(SDL_SaveBMP(pixels.get(), utf8(root / (std::string(scenario) + ".bmp")).c_str()));
-                if (name == "connection-offline") key(SDLK_RETURN);
-                else click("messagescreen_click 0 127.0.0.1");
-                require(desktop.buttons().get("linksscreen_link 0") && !desktop.buttons().get("messagescreen_message"),
-                        "Connection error failed to return to gateway links");
-            }
-            require(files(home) == saved, "Connection check wrote a save");
-            if (name != "connection-error" && name != "connection-view-failure")
-                require(!desktop.takeError(), "Connection check retained an unexpected error");
-            frame();
-            continue;
         }
         if (testMachine) {
             require(session.state()->connected && session.state()->route.back() == address &&

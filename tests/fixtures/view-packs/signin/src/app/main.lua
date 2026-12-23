@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local forms = {
     ["internal.userid"] = "signin:signin",
+    ["test.userid"] = "hacker-elite:remote-userid",
+    ["criminal.userid"] = "hacker-elite:remote-userid",
     ["company.userid"] = "hacker-elite:remote-userid",
 }
 
@@ -11,6 +13,10 @@ local function open(operation)
 end
 
 local function handle(operation, kind, action)
+    if operation == "connect" then
+        assert(kind == "site")
+        return "userid"
+    end
     assert(kind == "action")
     if operation == "internal.userid" then
         if action == "focus" then return "" end

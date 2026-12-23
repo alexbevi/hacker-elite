@@ -10,6 +10,7 @@ local function cases()
         host.scenario(name, "en", pack or "", "", development or "", 12345, false)
     end
     add("default")
+    add("blocked-landing", "signin")
     add("custom", "custom")
     add("bad-menu", "bad-menu")
     add("empty", "empty")
@@ -37,6 +38,13 @@ local function dial(name)
     for _ = 1, 18 do
         if not host.exists("dialler.number") then break end
         host.tick(110)
+    end
+    if name == "blocked-landing" then
+        assert(host.modal() and host.contains(host.diagnostic(), "Cannot skip a required security challenge"))
+        assert(host.fact("connected") == 0 and host.principal() == "" and host.fact("highSecurityHacks") == 0)
+        assert(host.exists("linksscreen_link 0") and not host.exists("useridscreen_name") and not host.exists(finish))
+        assert(host.sound_events("sounds/login.wav") == "")
+        return nil
     end
     assert(host.caption("messagescreen_maintitle") == title)
     if name == "welcome" then
@@ -139,6 +147,7 @@ end
 
 local function run(name)
     local title = dial(name)
+    if not title then return nil end
     local empty = name == "empty"
     if empty then
         assert(not host.exists("highsecurity_systemtitle 0") and host.principal() == "")

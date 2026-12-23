@@ -30,3 +30,8 @@ return {
   end
 }
 """)
+
+
+def entry_fixture(root, name):
+    reload_fixture(root, name, routing=True)
+    shutil.copyfile(root / name / "routing.json", root / name / "manifest.json")

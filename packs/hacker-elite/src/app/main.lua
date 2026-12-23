@@ -51,20 +51,6 @@ local menu = {
 }
 
 local routes = {
-    ["test.welcome"] = welcome,
-    ["academic.welcome"] = welcome,
-    ["social-security.welcome"] = welcome,
-    ["criminal.welcome"] = welcome,
-    ["internal.userid"] = userid,
-    ["test.userid"] = userid,
-    ["company.userid"] = userid,
-    ["files.userid"] = userid,
-    ["academic.userid"] = userid,
-    ["social-security.userid"] = userid,
-    ["criminal.userid"] = userid,
-    ["mainframe.userid"] = userid,
-    ["bank.userid"] = userid,
-    ["stock-market.userid"] = userid,
     ["internal.security"] = security("administration"),
     ["company.security"] = security("administration"),
     ["criminal.security"] = security("main"),
@@ -99,6 +85,25 @@ local routes = {
     ["software.purchase"] = list("hacker-elite:software-market", "software", "software-sales"),
 }
 
+local landings = {}
+
+local function register_site(site, first)
+    landings[site] = first
+    routes[site .. ".userid"] = userid
+    if first == "welcome" then routes[site .. ".welcome"] = welcome end
+end
+
+register_site("internal", "userid")
+register_site("company", "userid")
+register_site("files", "userid")
+register_site("test", "welcome")
+register_site("academic", "welcome")
+register_site("social-security", "welcome")
+register_site("criminal", "welcome")
+register_site("bank")
+register_site("stock-market")
+register_site("mainframe")
+
 local function route_for(operation)
     if menus[operation] then return menu end
     return routes[operation]
@@ -114,6 +119,7 @@ local function open(operation)
 end
 
 local function handle(operation, kind, key, x, y, repeated)
+    if operation == "connect" and kind == "site" then return landings[key] or "" end
     local route = assert(route_for(operation))
     if kind == "action" then return key end
     if repeated and route.ignore_repeat then return "" end

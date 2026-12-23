@@ -8,6 +8,15 @@ local files = "menuscreentext 0 4 " .. address
 local logs = "menuscreentext 1 3 " .. address
 local close = "fileserverscreen_click 2 " .. address
 
+local connections = {
+    {name = "connection-bounced", running = true},
+    {name = "connection-offline", running = false},
+    {name = "connection-private", running = true},
+    {name = "connection-custom", running = false, pack = "org.example.authentication"},
+    {name = "connection-error", running = true, pack = "connection-error"},
+    {name = "connection-view-failure", running = false, pack = "connection-view-failure"},
+}
+
 local function cases(synthetic)
     local function add(name, pack, preview, locale)
         host.scenario(name, locale or "en", pack or "", "", preview or "", 12345, false)
@@ -16,7 +25,10 @@ local function cases(synthetic)
     add("custom", "org.example.authentication")
     add("fallback", "", "", "fr")
     add("stale")
+    for _, site in ipairs(connections) do add(site.name, site.pack) end
     if synthetic then
+        add("connection-direct", "signin")
+        add("connection-cancel")
         add("welcome-reload", "", "greeting")
         add("welcome-missing", "shop")
         add("form-failure")
@@ -56,6 +68,10 @@ local saved_code = {
 }
 
 local function dial(name)
+    local bounced = name == "map" or name == "connection-bounced"
+    for _, site in ipairs(connections) do
+        if site.name == name then host.private_site("128.185.0.8", address, site.running) end
+    end
     host.set("speed", 1)
     if saved_code[name] then host.codes(address, saved_code[name]) end
     if name == "multiple-codes" then host.remember(address, "other-account", "wrong-code") end
@@ -64,7 +80,7 @@ local function dial(name)
     local disk = host.disk()
     click("okbutton 0 0 127.0.0.1")
     host.advance(1000)
-    if name == "map" then
+    if bounced then
         click("worldmap_smallmap")
         host.advance(1000)
         click("worldmap 128.185.0.8")
@@ -73,16 +89,57 @@ local function dial(name)
     else
         click("linksscreen_link " .. host.link(address))
     end
+    assert(host.sound_events(cue) == "")
+    if name == "connection-cancel" then
+        assert(host.exists("dialler.number"))
+        host.reopen()
+        host.tick(3000)
+        return disk
+    end
     for _ = 1, 15 do
         if not host.exists("dialler.number") then break end
         host.tick(110)
     end
-    assert(host.principal() == "" and not host.exists(account))
-    if name == "map" then
+    assert(host.principal() == "")
+    if bounced then
         assert(host.hop(0) == "127.0.0.1" and host.hop(1) == "128.185.0.8")
         assert(host.hop(2) == address and host.hop(3) == "")
     end
     return disk
+end
+
+local function rejected_connection(offline)
+    local close_error = "messagescreen_click 0 127.0.0.1"
+    local title = offline and "Error 404" or "Failed to establish connection"
+    assert(host.fact("connected") == 0 and host.hop(0) == "127.0.0.1" and host.hop(1) == "")
+    assert(not host.has_security() and not host.modal() and host.sound_events(cue) == "")
+    assert(host.caption("messagescreen_maintitle") == title)
+    host.tick(2000)
+    assert(host.caption(body) ~= "" and host.exists(close_error))
+    host.capture(offline and "connection-offline" or "connection-private")
+    if offline then key("Return") else click(close_error) end
+    assert(host.exists("linksscreen_link 0") and not host.exists(body))
+end
+
+local function check_connection(name, disk)
+    if name == "connection-error" or name == "connection-view-failure" then
+        assert(host.fact("connected") == 0 and host.modal() and host.exists("linksscreen_link 0"))
+        assert(not host.exists(body) and not host.exists(account) and host.sound_events(cue) == "")
+        assert(host.diagnostic() ~= "")
+    elseif name == "connection-cancel" then
+        assert(host.fact("connected") == 0 and host.principal() == "" and not host.exists("dialler.number"))
+        assert(not host.exists(body) and not host.exists(account) and host.sound_events(cue) == "")
+    elseif name == "connection-offline" or name == "connection-private" then
+        rejected_connection(name == "connection-offline")
+    else
+        assert(host.destination() == address and host.exists(account) and not host.exists(body))
+        assert(not host.modal() and host.caption(account) == "" and host.sound_events(cue) == "cache")
+        if name ~= "connection-bounced" then
+            assert(host.hop(0) == "127.0.0.1" and host.hop(1) == address and host.hop(2) == "")
+        end
+    end
+    assert(host.disk() == disk and host.diagnostic() == "")
+    return nil
 end
 
 local function check_background()
@@ -233,11 +290,16 @@ end
 
 local function run(name)
     local disk = dial(name)
+    if host.contains(name, "connection-") then
+        return check_connection(name, disk)
+    end
+    assert(not host.exists(account))
     if name == "welcome-failure" or name == "welcome-missing" then
         assert(host.destination() == "" and host.modal() and host.exists("linksscreen_link 0"))
-        assert(not host.exists(body) and host.disk() == disk)
+        assert(not host.exists(body) and host.disk() == disk and host.sound_events(cue) == "")
         return nil
     end
+    assert(host.sound_events(cue) == "cache")
     welcome(name)
     local world, field = host.record(), host.control(account)
     credentials(name)

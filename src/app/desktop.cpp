@@ -1217,8 +1217,6 @@ void Desktop::handleAction(DialCompletion, FailureRoute &) {
         return;
     }
     auto connection = prepareConnection(kind);
-    if (connection.candidate.connected && (kind == Destination::Mainframe || computerLanding(kind)))
-        _sounds.stage(CacheSound{"sounds/login.wav"});
     prepareNavigationPublication();
     installConnection(connection, _now);
 }
@@ -1694,34 +1692,12 @@ Desktop::Connection Desktop::prepareConnection(Destination expected) {
     return {candidate, model.route, _header->prepareLocation(sessionHudLocation(candidate)),
             _map->connectionCaption(candidate.connected), model.connected, std::move(change), kind, std::move(failure)};
 }
-std::optional<RemoteComputerPage::Entry> Desktop::computerLanding(Destination kind) {
-    switch (kind) {
-    case Destination::InternalServices:
-    case Destination::CompanyInternal:
-    case Destination::FileServer:
-        return RemoteComputerPage::Entry::UserId;
-    case Destination::TestMachine:
-    case Destination::Academic:
-    case Destination::SocialSecurity:
-    case Destination::Criminal:
-        return RemoteComputerPage::Entry::Welcome;
-    default:
-        return {};
-    }
-}
 void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     if (connection.change.outcome() != ConnectionOutcome::Allowed) {
         installConnectionFailure(connection);
         return;
     }
-    if (const auto entry = computerLanding(connection.destination)) {
-        installComputer(now, *entry, &connection);
-        return;
-    }
     switch (connection.destination) {
-    case Destination::Mainframe:
-        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection});
-        return;
     case Destination::VoicePhone:
         installVoicePhone(connection);
         return;
@@ -1746,9 +1722,18 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
     case Destination::PublicServer:
         installPublic(PublicNavigation::About, now, &connection);
         return;
-    default:
+    case Destination::Unavailable:
+    case Destination::LanMainServer:
         throw std::runtime_error("Unknown public-server page");
+    default:
+        break;
     }
+
+    _sounds.stage(CacheSound{"sounds/login.wav"});
+    if (connection.destination == Destination::Mainframe)
+        installHighSecurity(now, HighSecurityPage::Kind::Parent, PreparedConnection{connection});
+    else
+        installComputer(now, &connection);
 }
 Desktop::ActiveRemotePage::ActiveRemotePage() = default;
 Desktop::ActiveRemotePage::~ActiveRemotePage() = default;
@@ -2055,13 +2040,13 @@ void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     if (!kind) throw std::logic_error("Missing remote computer");
     installRemoteView({.destination = menu, .login = login, .branch = {RemoteView::menuRoute(*kind, menu), {}}});
 }
-void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry, Connection *connection) {
+void Desktop::installComputer(std::uint32_t now, Connection *connection) {
     prepareNavigationPublication();
     auto *menu = computer();
     auto *service = publicService();
     auto *highSecurity = _remotePage.get<HighSecurityPage>();
-    const bool fromWelcome = menu && menu->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    const bool fromPublicLogin = service && !service->isWelcome() && entry == RemoteComputerPage::Entry::UserId &&
+    const bool fromWelcome = menu && menu->isWelcome();
+    const bool fromPublicLogin = service && !service->isWelcome() &&
         (service->kind() == PublicServiceKind::Bank || service->kind() == PublicServiceKind::StockMarket);
     if (!live() || (!connection && !highSecurity && !fromWelcome && !fromPublicLogin))
         throw std::logic_error("Remote login requires a connection, welcome page or challenge");
@@ -2075,7 +2060,8 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     const auto *snapshot = connection ? &connection->candidate : _session->state();
-    RemoteComputerPage::Screen screen(entry, *_session, *snapshot);
+    auto screen = connection ? RemoteComputerPage::Screen::connect(*_session, *snapshot, *_shared->content)
+                             : RemoteComputerPage::Screen::login(*_session, *snapshot);
     const auto *views = selectedView(screen.operation);
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                      *snapshot, now, std::move(screen), views);
@@ -3784,7 +3770,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
 
     if (reopenSignIn) {
         replace([&] {
-            RemoteComputerPage::Screen screen(RemoteComputerPage::Entry::UserId, *_session, after);
+            auto screen = RemoteComputerPage::Screen::login(*_session, after);
             const auto *views = selectedView(screen.operation);
             return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                          _now, std::move(screen), views);

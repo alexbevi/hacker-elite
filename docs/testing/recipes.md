@@ -46,8 +46,12 @@ that the replacement still requires both challenges.
 
 Run `python3 tools/check.py test-machine-contract --case menu-reload` to check
 the [Test Machine shortcut](../../tests/lua/scenarios/test_machine.lua),
-failed replacement and return from Files. The full test-machine-contract also
-runs the connection, log and tool cases in internal-services-contract.
+failed replacement and return from Files. Use `--case connection-direct` for a
+pack-selected UserID start or `--case connection-cancel` for a retired dialler.
+Run `python3 tools/check.py criminal-menu-contract --case blocked-landing`
+to check that a direct UserID request cannot bypass the required challenges.
+The full test-machine-contract includes private and offline sites, bounced
+connections, failed preparations and the native log and tool cases.
 Use remote-logs-contract and console-page-contract for their child return paths.
 
 lan-menu-contract runs the [LAN main server journeys](../../tests/lua/scenarios/lan_menu.lua).

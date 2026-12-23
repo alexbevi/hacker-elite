@@ -12,7 +12,7 @@ from desktop import fixtures
 from effect_voices import wav
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import entry_fixture, reload_fixture
 
 
 def packs(root, base):
@@ -93,6 +93,7 @@ if __name__ == '__main__':
         entry_assets(root)
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         if '--menus' in sys.argv:
+            entry_fixture(root, "signin")
             reload_fixture(root, "shortcuts", routing=True)
             reload_fixture(root, "greeting", routing=True)
             tests = Path(__file__).resolve().parent

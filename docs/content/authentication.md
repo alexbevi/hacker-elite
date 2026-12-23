@@ -1919,7 +1919,8 @@ host is added.
 
 ### Remote welcome screens
 
-The [game entry](runtime.md#game-entry) selects
+After connection approval the [game entry](runtime.md#game-entry) chooses
+the first form. By default it opens
 [`hacker-elite:remote-welcome`](../../packs/hacker-elite/src/ui/screens/remote_welcome.lua)
 for the Test Machine, Academic, Social Security and Criminal databases. It
 maps Return and Keypad Enter to `return`, passes button actions through

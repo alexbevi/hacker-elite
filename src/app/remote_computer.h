@@ -32,10 +32,14 @@ class RemoteComputerPage final : public PanePresentation {
   public:
     enum class Entry { UserId, Welcome };
     struct Screen {
-        Screen(Entry entry, const GameSession &session, const SessionState &snapshot);
+        static Screen connect(const GameSession &session, const SessionState &snapshot, const ContentSet &content);
+        static Screen login(const GameSession &session, const SessionState &snapshot);
         Entry entry;
         RemoteComputerKind kind;
         std::string operation;
+
+      private:
+        Screen(Entry role, RemoteComputerKind site);
     };
     // Shared services, renderer and stable session outlive this embedded page.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,

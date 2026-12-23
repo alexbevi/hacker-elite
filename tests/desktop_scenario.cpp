@@ -164,6 +164,15 @@ struct DesktopInput {
                 return {};
             }},
             {"tooltip", {String}, String, [this](Args a) { return button(text(a[0]))->tooltip; }},
+            {"sound_events", {String}, String, [this](Args a) {
+                std::string events;
+                for (const auto &command : desktop->takeSoundCommands()) {
+                    if (std::visit([](const auto &sound) { return sound.resource; }, command) != text(a[0])) continue;
+                    if (!events.empty()) events += " ";
+                    events += std::holds_alternative<CacheSound>(command) ? "cache" : "play";
+                }
+                return events;
+            }},
             {"sounds", {String, Integer}, Integer, [this](Args a) -> std::int64_t {
                 return std::ranges::count_if(desktop->takeSoundCommands(), [&](const auto &command) {
                     const auto *sound = std::get_if<PlaySound>(&command);
@@ -435,6 +444,20 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 world().links.push_back(text(a[0]));
                 return {};
             }},
+            {"private_site", {String, String, Boolean}, Nil, [&](Args a) -> ScriptValue {
+                auto &state = world();
+                state.companyWorld = Test::companyFacts();
+                auto &company = *state.companyWorld;
+                company.companies.front().publicHost = text(a[0]);
+                company.computers.front().address = text(a[0]);
+                auto &target = company.computers.at(1);
+                target.address = text(a[1]);
+                target.externallyOpen = false;
+                target.running = std::get<bool>(a[2]);
+                for (auto &host : state.hosts)
+                    if (host.address == target.address || host.address == text(a[0])) host.targetable = true;
+                return {};
+            }},
             {"company_world", {String}, Nil, [&](Args a) -> ScriptValue {
                 world().population.emplace();
                 world().financial.emplace();
@@ -622,6 +645,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 if (!op) throw std::invalid_argument("Unknown operation");
                 return active->remotePrincipal() && active->permitsRemote(*op);
             }},
+            {"has_security", {}, Boolean, [&](Args) { return bool(active->security()); }},
             {"has_identity", {}, Boolean, [&](Args) { return active->remoteIdentity() != nullptr; }},
             {"principal", {}, String, [&](Args) {
                 const auto *principal = active->remotePrincipal();

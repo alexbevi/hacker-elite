@@ -14,7 +14,7 @@ from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import entry_fixture, reload_fixture
 
 
 def variants(root, base, test_machine=False):
@@ -57,6 +57,7 @@ def variants(root, base, test_machine=False):
         invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
         write_json(signin / "bad-source.json", invalid)
     else:
+        entry_fixture(root, "signin")
         reload_fixture(root, "greeting", routing=True)
         greeting = root / "greeting"
         invalid = json.loads((greeting / "routing.json").read_text())
@@ -88,31 +89,20 @@ def variants(root, base, test_machine=False):
     (root/"logs-undeleter-custom/scripts/recovery.lua").write_text(behavior_script(base, "tasks.log-undeleter").read_text().replace("slot,60,0","slot,2,0"))
     manifest["dependencies"]={"hacker-elite":model["version"]}
     write_json(root / "logs-entry-failure/manifest.json",manifest)
-    manifest=gameplay_pack(root / "logs-denied")
-    feature=next(feature for feature in model["requires"] if feature.startswith("world-authentication-"))
-    manifest["requires"].append(feature)
-    manifest["dependencies"]={"hacker-elite":model["version"]}
-    declaration=copy.deepcopy(model["behaviors"]["world.authentication"]);declaration["script"]="scripts/flow.lua"
-    manifest["behaviors"]={"authentication":declaration}
-    manifest["replacements"]={"hacker-elite:world.authentication":"authentication"}
-    write_json(root / "logs-denied/manifest.json",manifest)
+    feature = next(item for item in model["requires"] if item.startswith("world-authentication-"))
+    declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
+    declaration["script"] = "scripts/flow.lua"
+    for name in ("logs-denied", "connection-error"):
+        manifest = gameplay_pack(root / name)
+        manifest["requires"].append(feature)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["behaviors"] = {"authentication": declaration}
+        manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
+        write_json(root / name / "manifest.json", manifest)
     source=behavior_script(base, "world.authentication").read_text()
     source=source.replace("        local threshold",'        if operation=="logs.read" then return false end\n        local threshold',1)
     (root / "logs-denied/scripts/flow.lua").write_text(source)
-    for name in ("connection-custom", "connection-error"):
-        folder = root / name
-        manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
-        manifest["requires"].append("world-authentication-v10")
-        declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
-        declaration["script"] = "scripts/flow.lua"
-        manifest["behaviors"] = {"authentication": declaration}
-        manifest["replacements"] = {"hacker-elite:world.authentication": "authentication"}
-        source = behavior_script(base, "world.authentication").read_text()
-        marker = 'if not running then return "offline" end'
-        source = source.replace(marker, 'if true then return "allowed" end' if name == "connection-custom" else 'error("connection failed")')
-        write_json(folder / "manifest.json", manifest)
-        (folder / "scripts/flow.lua").write_text(source)
+    shutil.copyfile(Path(__file__).parent / "fixtures/connection_error.lua", root / "connection-error/scripts/flow.lua")
     manifest, _ = translation_fixture(root / "connection-view-failure", namespace="hacker-elite", locale="en",
         messages={"desktop.gateway.connection.offline.title": message("\U0010ffff")},
         replaces=["desktop.gateway.connection.offline.title"])
@@ -235,7 +225,7 @@ if __name__ == "__main__":
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         scenario = next((sys.argv[sys.argv.index(flag) + 1] for flag in ("--scenario", "--case") if flag in sys.argv), None)
         administration = "--administration" in sys.argv or (scenario and scenario.startswith("administration"))
-        native_case = scenario and scenario.startswith(("rankings", "logs", "connection-", "password", "tracker-"))
+        native_case = scenario and scenario.startswith(("rankings", "logs", "password", "tracker-"))
         if not native_case:
             tests = Path(__file__).resolve().parent
             runner = (Path(sys.argv[sys.argv.index("--runner") + 1]).resolve() if "--runner" in sys.argv
@@ -255,8 +245,9 @@ if __name__ == "__main__":
             if "--capture" in sys.argv:
                 output = Path(sys.argv[sys.argv.index("--capture") + 1])
                 output.mkdir(parents=True, exist_ok=True)
-                for frame in root.glob("uplink-*.bmp"):
-                    shutil.copy2(frame, output)
+                for pattern in ("uplink-*.bmp", "connection-*.bmp"):
+                    for frame in root.glob(pattern):
+                        shutil.copy2(frame, output)
             if scenario or administration:
                 sys.exit(0)
         result = subprocess.run([str(contract), directory, str(data), str(base),
@@ -269,7 +260,7 @@ if __name__ == "__main__":
         assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","private-recovery-caption-marker","private-admin-marker","Event 18"] )
         print(result.stdout, end="")
         if "--capture" in sys.argv:
-            for name in ("access-logs.bmp", "log-deleter.bmp", "log-undeleter.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
+            for name in ("access-logs.bmp", "log-deleter.bmp", "log-undeleter.bmp", "password-breaker.bmp", "trace-tracker.bmp"):
                 if (root / name).exists():
                     shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:

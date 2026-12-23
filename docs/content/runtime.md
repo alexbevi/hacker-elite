@@ -222,9 +222,18 @@ The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
 [standalone calls](../../src/engine/view.h) with an operation as context.
 Desktop supplies the canvas, the session and a key repeat flag.
 
+For an approved remote computer connection, Desktop asks the session's entry
+once through `handle("connect", "site", site, 0, 0, false)`. Return `userid`
+or `welcome`. The default pack starts `internal`, `company` and `files` at
+UserID. It starts `test`, `academic`, `social-security` and `criminal` at
+the [welcome](authentication.md#remote-welcome-screens). A direct UserID
+request cannot skip a required challenge. Other results abort the connection.
+Public services, password-only sites and mainframes have separate arrival paths.
+
 Desktop combines the site with `.welcome`, `.userid`, `.menu`, `.admin` or
-`.security`. It prepares the first welcome or UserID form against the
-proposed connection before committing it.
+`.security`. It prepares the requested form before committing the connection
+and queuing the login sound for caching. Continuing from a welcome or
+reloading the current form does not repeat the initial choice.
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.
 During login, the main menu must compose with the operations collection

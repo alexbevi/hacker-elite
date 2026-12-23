@@ -232,7 +232,6 @@ private:
     void requireReleasedLink(const LinkRequest &request) const;
     Connection prepareConnection(Destination destination);
     void installConnection(Connection &connection, std::uint32_t now);
-    static std::optional<RemoteComputerPage::Entry> computerLanding(Destination destination);
     void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
     void clearRemote();
@@ -270,8 +269,7 @@ private:
         void commit(GameSession &session) const;
     };
     void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, MenuLogin login = {});
-    void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
-                         Connection *connection = nullptr);
+    void installComputer(std::uint32_t now, Connection *connection = nullptr);
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();

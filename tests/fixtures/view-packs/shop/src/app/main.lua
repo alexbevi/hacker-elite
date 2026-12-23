@@ -6,6 +6,7 @@ local function open(operation)
 end
 
 local function handle(operation, kind, key)
+    if operation == "connect" then return key == "company" and "userid" or "welcome" end
     if kind == "action" then return key end
     if key == "Space" then return "return" end
     if key == "Escape" then return "escape" end

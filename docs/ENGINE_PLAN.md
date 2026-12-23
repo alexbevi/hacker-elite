@@ -185,14 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the initial remote screen choice into the pack.**
-Replace [Desktop's](../src/app/desktop.cpp) `computerLanding` decision
-with a single selection for the proposed connection. Let Lua choose a welcome
-or direct UserID form on eligible sites. Keep mandatory challenge checks
-at the session boundary. Test a changed landing with a pack edit, cancelled
-and failed connections, map and link entry, login cue timing, and the Criminal
-Database challenge in [Lua journeys](TESTING.md#gameplay-tests-in-lua).
-Verify the standalone engine.
+**Route single-field password forms through the game entry.**
+Let the entry select the [password form](content/authentication.md#remote-password-form)
+by site, map control actions and report the tutorial observation. Keep typed
+text and IME composition private. Preserve the current challenge, tool
+targeting and remembered-code timing across public, personal and LAN sites.
+Move the affected journeys to [Lua](TESTING.md#gameplay-tests-in-lua).
+Check a replacement, failed reload with filled input, successful reload with
+a pending tool and return to the correct parent. Verify the standalone engine.
 
 ## Delivery order
 

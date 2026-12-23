@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
+    host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("userid", "hacker-elite:entry", "")
     host.test("menu", "hacker-elite:entry", "")
@@ -24,6 +25,19 @@ local function report(operation, target, snapshot, exit)
     assert(event(operation, "key", "Escape") == "escape")
     assert(event(operation, "key", "Return") == "return")
     assert(host.observe(operation, "form") == "main-menu")
+end
+
+local function connect()
+    for _, site in ipairs({"internal", "company", "files"}) do
+        assert(event("connect", "site", site) == "userid", site)
+    end
+    for _, site in ipairs({"test", "academic", "social-security", "criminal"}) do
+        assert(event("connect", "site", site) == "welcome", site)
+    end
+    for _, site in ipairs({"bank", "stock-market", "mainframe", "lan-main-server", "unknown"}) do
+        assert(event("connect", "site", site) == "", site)
+    end
+    return nil
 end
 
 local function welcome()
@@ -198,7 +212,7 @@ local function shop()
 end
 
 return {
-    cases = cases, welcome = welcome, userid = userid, menu = menu, security = security,
+    cases = cases, connect = connect, welcome = welcome, userid = userid, menu = menu, security = security,
     remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }
