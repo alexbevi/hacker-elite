@@ -8,6 +8,26 @@ owners and hosts. Read the contract for the affected module rather than a slice 
 Use the [pack guide](docs/CONTENT_PACKS.md) for feature contracts and
 [Uplink architecture](UPLINK-ARCHITECTURE.md#native-contract-index) for native sources.
 
+## Engine direction
+
+The [Lua game plan](docs/ENGINE_PLAN.md) targets an engine that can run a
+different game pack unchanged. A game author should be able to add a screen,
+action, scheduled consequence and saved field using the same executable.
+The sections below describe the running application. Migrate one owner at a time.
+
+- Lua owns game and presentation decisions, including the application flow,
+  screen composition, input routing, game events, durable data definitions
+  and the choice of assets, messages and cues. Build shared widgets and
+  game services as ordinary pack modules.
+- C++ owns platform integration, bounded execution and resource lifetimes.
+  Keep a primitive native when it needs device access, protects integrity or
+  determinism, or eliminates measured overhead across a substantial batch.
+  Give it a game-independent interface. Keep the policy that selects its
+  inputs in Lua.
+- Keep the SDL pump in C++. Let Lua decide what each event means and when
+  it next needs attention. Keep the simulation independent of the renderer,
+  presentation time and input devices.
+
 ## Runtime ownership
 
 | Owner | Responsibility |
