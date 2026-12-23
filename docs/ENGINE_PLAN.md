@@ -185,12 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the public server Membership page into the pack entry.**
-Use the public server form for the [membership description](evidence/public-server-membership.md)
-in onboarding and live sessions. Move the text, button layout, Cancel and
-Continue to Lua. Preserve pause and keyboard behavior, fresh menu movement
-on Cancel, and the separate registration hosts. Check F5, failed preparation
-and Return to login. Retire the C++ Membership renderer.
+**Move the agent registration form into the pack entry.**
+Share the [onboarding form](evidence/registration.md) layout and actions with
+[returning agents](content/authentication.md#returning-agent-registration).
+Preserve field limits, masking, focus, Done and Enter. Keep entered secrets
+out of view calls, diagnostics and reload state. Check validation, gateway
+draft handoff, refusal for registered agents and rollback on failed F5.
+Remove duplicated C++ form composition.
 
 ## Delivery order
 

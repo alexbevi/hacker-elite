@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_server_form.h"
+#include <algorithm>
 
 namespace HackerElite {
 namespace {
@@ -57,15 +58,31 @@ std::optional<PublicServerForm::Destination> PublicServerForm::takeRequest(bool 
     auto event = std::exchange(_event, {});
     if (!event) return {};
     try {
-        const auto command = form.handle(*event, {running, !_controls.embedded()}).command;
+        const auto dispatch = [&](const ViewForm::Event &input) {
+            return form.handle(input, {running, !_controls.embedded()}).command;
+        };
+        auto command = dispatch(*event);
+        if (command && command->name == "activate" && event->input.kind == "key") {
+            const auto &controls = form.registrations();
+            const auto button = buttons.get(command->argument);
+            if (!button || std::ranges::find(controls, button) == controls.end())
+                throw std::runtime_error("Shortcut requires a control on the current form");
+            buttons.activate(command->argument);
+            auto action = std::exchange(_event, {});
+            if (!action) return {};
+            command = dispatch(*action);
+        }
         if (!command) return {};
         if (command->name == "open") {
-            if (form.operation() == about && command->argument == menu) return Destination::Menu;
-            if (form.operation() == menu) {
-                if (command->argument == about) return Destination::About;
-                if (command->argument == "public-server.membership") return Destination::Membership;
+            const auto &target = command->argument;
+            constexpr std::string_view prefix = "public-server.";
+            if (target == "login" && !_controls.embedded()) return Exit::Login;
+            if (target == "public-server.registration") {
+                if (form.operation() == membership) return Exit::Registration;
+            } else if (target.starts_with(prefix) && target.size() > prefix.size() && target.size() <= 128 &&
+                       target.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") == std::string::npos) {
+                return Route{target};
             }
-            if (command->argument == "login" && !_controls.embedded()) return Destination::Login;
         }
         throw std::runtime_error("Invalid public server destination");
     } catch (const std::exception &error) {

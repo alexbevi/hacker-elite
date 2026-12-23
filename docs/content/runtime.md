@@ -262,6 +262,7 @@ one data source for the authorized operation.
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
+| `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
 | `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
@@ -353,9 +354,28 @@ The [menu widget](../../packs/hacker-elite/src/ui/widgets/menu.lua) selects
 the three icon states and starts the two rows together. With button animation
 disabled, the first update places both rows at their destinations. Reentry
 reuses accepted art and starts fresh movement. F5 loads the selected images
-again and keeps the original movement start time. About and the menu retain
-independent view selections. If preparation fails the previous screen remains
-usable. See [timing and image lifetime](../evidence/public-server-menu.md).
+again and keeps the original movement start time.
+See [timing and image lifetime](../evidence/public-server-menu.md).
+
+### Uplink public server Membership
+
+[Membership](../../packs/hacker-elite/src/ui/screens/public_server_membership.lua)
+shows the description immediately. Cancel opens a fresh menu. Continue opens
+`public-server.registration`, a host handoff available only from Membership.
+Both pointer actions work while paused. While running, Return or keypad Enter
+requests `host.command("activate", "publicserver_continue")`. A key event can
+activate one control registered by the current form. Its release callback
+runs without a synthetic press and the resulting action goes through the
+entry and form once. Escape does nothing.
+See [native keyboard behavior](../evidence/public-server-membership.md).
+
+All three forms share the [public server widget](../../packs/hacker-elite/src/ui/widgets/public_server.lua).
+To add another page, register its view in the manifest, map a new
+`public-server.*` operation in the entry and request it with `open`.
+Use a nonempty suffix and at most 128 characters total, with lowercase
+ASCII letters, digits, dots and hyphens. A page cannot request a collection,
+snapshot or parent. Each operation retains its own F5 selection. A failed
+destination leaves the current page usable after dismissing the error.
 
 ### Gateway dialogs
 

@@ -56,7 +56,6 @@ local function check_dialog(operation, view, enter)
 end
 
 local function gateway_dialogs()
-    check_dialog("public-server.about", "public-server-about", "return")
     check_dialog("gateway.boot", "gateway-started", "")
     check_dialog("gateway.setup", "gateway-setup", "")
     check_dialog("gateway.restore", "gateway-login", "")
@@ -218,6 +217,8 @@ local function challenges()
 end
 
 local function public_services()
+    check_dialog("public-server.about", "public-server-about", "return")
+    check_dialog("public-server.membership", "public-server-membership", "return")
     check_form("public-server.menu", "hacker-elite:public-server-menu", "", {"about", "register", "back"})
     assert(event("public-server.menu", "key", "Keypad Enter") == "")
     for _, site in ipairs({"company", "internic", "stock-market"}) do

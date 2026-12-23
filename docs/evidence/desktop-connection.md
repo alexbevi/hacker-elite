@@ -77,12 +77,12 @@ page survives failures; failed dial/completion never repairs a route or fabricat
 success. The completed keypad retires after routing. A custom redial's new owner
 survives the preceding completion and waits for a later update.
 
-[About](public-server-about.md) and the [menu](public-server-menu.md) use
-the same pack forms as onboarding. Embedded pages borrow Desktop controls
+[About](public-server-about.md), the [menu](public-server-menu.md) and
+[Membership](public-server-membership.md) share pack forms with onboarding. Embedded pages borrow Desktop controls
 and dialogs, omit the onboarding exit and leave the HUD intact. Retiring
 a page removes its own controls, including offscreen rows. Unrelated
-dialogs survive. Desktop loads menu art on first use. If menu preparation
-fails after connection, the previous page can retry without redialling.
+dialogs survive. Desktop loads menu art on first use. If a destination fails
+to load after connection, the previous page can retry without redialling.
 The dial failure policy above applies to connection transitions.
 
 Header/caption publication does not advance the clock again. Agent, generation/

@@ -6,6 +6,7 @@
 #include "ui/public_server_controls.h"
 #include "ui/tooltip.h"
 #include <utility>
+#include <variant>
 
 namespace HackerElite {
 class PublicServerForm {
@@ -23,15 +24,20 @@ class PublicServerForm {
 public:
     static constexpr auto about = "public-server.about";
     static constexpr auto menu = "public-server.menu";
-    enum class Destination { About, Menu, Membership, Login };
+    static constexpr auto membership = "public-server.membership";
+    struct Route {
+        std::string operation;
+    };
+    enum class Exit { Registration, Login };
+    using Destination = std::variant<Route, Exit>;
 
     PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      std::uint32_t now, PublicServerPageHost host = {}, std::string operation = about,
                      ViewCanvas::Images *images = nullptr);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window, std::uint32_t now,
                           std::unique_ptr<const ContentSet> &accepted);
-    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t) {
-        if (messages.visible()) buttons.event(renderer, event);
+    void event(const SDL_Event &event) {
+        if (messages.visible()) buttons.event(_renderer, event);
         else form.event(event);
     }
     void update(std::uint32_t now, bool animateButtons = true);

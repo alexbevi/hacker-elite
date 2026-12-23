@@ -19,13 +19,10 @@
 #include "ui/gateway_boot.h"
 #include "game/game_session.h"
 #include "app/public_server_form.h"
-#include <map>
-#include "ui/public_server_membership.h"
 #include <functional>
 #include <future>
-#include <stdexcept>
-#include <type_traits>
-#include <variant>
+#include <map>
+#include <string_view>
 
 namespace HackerElite {
 class Frontend {
@@ -58,7 +55,7 @@ public:
     LoadingSequence *loading() const { return _loading.get(); }
     PublicServerForm *about() const;
     PublicServerForm *publicMenu() const;
-    PublicServerMembership *membership() const;
+    PublicServerForm *membership() const;
     NearestGateway *gateway() const { return _gateway.get(); }
     GatewayExplanation *explanation() const { return _explanation.get(); }
     LoadingSequence *connection() const { return _connection.get(); }
@@ -127,10 +124,8 @@ private:
     void enterLoading(std::uint32_t now);
     void enterLogin(std::uint32_t now);
     void prepareOpeningMenus(std::uint32_t now);
-    PublicServerForm *publicForm() const;
+    PublicServerForm *publicForm(std::string_view operation) const;
     void enterPublicForm(const std::string &operation, std::uint32_t now);
-    void enterMembership(std::uint32_t now);
-    void consumeMembership(std::uint32_t now);
     void consumePublicScreen(std::uint32_t now);
     MessageBox &activeMessages();
     ButtonManager &activeButtons();
@@ -196,28 +191,7 @@ private:
     std::unique_ptr<LoadingSequenceView> _loadingView;
     std::map<std::string, std::unique_ptr<const ContentSet>> _publicViews;
     ViewCanvas::Images _menuImages;
-    struct FormScreen {
-        std::unique_ptr<PublicServerForm> controller;
-    };
-    struct MembershipScreen {
-        std::unique_ptr<PublicServerMembership> controller;
-        std::unique_ptr<PublicServerMembershipView> view;
-    };
-    std::variant<std::monostate, FormScreen, MembershipScreen> _publicScreen;
-
-    bool hasPublicScreen() const { return !std::holds_alternative<std::monostate>(_publicScreen); }
-
-    template <typename Result = void, typename Action>
-    Result visitPublicScreen(Action action) const {
-        return std::visit([&action](const auto &screen) -> Result {
-            using Screen = std::decay_t<decltype(screen)>;
-            if constexpr (std::is_same_v<Screen, std::monostate>)
-                throw std::logic_error("Frontend has no public server screen");
-            else
-                return action(screen);
-        }, _publicScreen);
-    }
-
+    std::unique_ptr<PublicServerForm> _publicScreen;
     bool _close = false, _failed = false;
 };
 } // namespace HackerElite

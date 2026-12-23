@@ -660,10 +660,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(controls.contains(sibling) && controls.get("msgbox_title") == modal,
                 "Embedded retirement closed a Desktop-owned dialog");
         {
-            PublicServerMembership page(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, false, 0, controls,
-                                        messages);
+            PublicServerForm page(*renderer, *shared, *shared->content, 0, {&controls, &messages},
+                                  PublicServerForm::membership);
             controls.activate("publicserver_continue");
-            require(page.takeRequest() == MembershipDestination::Registration && controls.get("msgbox_title") == modal,
+            const auto request = page.takeRequest(true, 0);
+            require(request && std::get<PublicServerForm::Exit>(*request) == PublicServerForm::Exit::Registration &&
+                    controls.get("msgbox_title") == modal,
                     "Embedded membership lost navigation or replaced a foreign modal");
         }
         require(controls.get("msgbox_title") == modal && controls.contains(sibling) && !controls.get("publicserver_continue"),

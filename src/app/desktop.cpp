@@ -121,25 +121,19 @@ struct Desktop::Connection {
 };
 struct Desktop::PublicPage final : PanePresentation {
     std::unique_ptr<PublicServerForm> screen;
-    std::unique_ptr<PublicServerMembership> membership;
     std::unique_ptr<PublicRegistrationForm> registration;
-    std::unique_ptr<PublicServerMembershipView> membershipView;
     std::vector<std::shared_ptr<Button>> registrations() const override {
         if (registration)
             return registration->controls.registrations();
-        return screen ? screen->form.registrations() : membership->registrations();
+        return screen->form.registrations();
     }
     void update(std::uint32_t now, bool animateButtons) {
         if (screen)
             screen->update(now, animateButtons);
-        else if (membership)
-            membership->update(now);
     }
     void draw() override {
         if (screen)
             screen->draw();
-        else if (membership)
-            membershipView->draw(*membership);
         else
             registration->draw();
     }
@@ -148,32 +142,27 @@ struct Desktop::PublicPage final : PanePresentation {
             registration->controls.showError(title, body, now);
             return;
         }
-        if (screen) return screen->show(title, body, now);
-        membership->_controls->show(title, body, now);
+        screen->show(title, body, now);
     }
     bool animating() const override {
         if (registration)
             return registration->animating();
-        return screen ? screen->animating() : membership->animating();
+        return screen->animating();
     }
     std::optional<std::string> takeError() {
         if (registration)
             return {};
-        return screen ? screen->takeError() : membership->takeError();
+        return screen->takeError();
     }
     std::optional<PublicNavigation> takeRequest(bool running, std::uint32_t now) {
         if (registration && registration->takeSubmit())
-            return PublicNavigation::SubmitRegistration;
-        if (screen) {
-            const auto request = screen->takeRequest(running, now);
-            using Destination = PublicServerForm::Destination;
-            if (request == Destination::About) return PublicNavigation::About;
-            if (request == Destination::Menu) return PublicNavigation::Menu;
-            if (request == Destination::Membership) return PublicNavigation::Membership;
-        }
-        if (membership)
-            if (auto request = membership->takeRequest())
-                return *request == MembershipDestination::Menu ? PublicNavigation::Menu : PublicNavigation::Registration;
+            return PublicAction::SubmitRegistration;
+        if (!screen) return {};
+        auto request = screen->takeRequest(running, now);
+        if (!request) return {};
+        if (auto *route = std::get_if<PublicServerForm::Route>(&*request)) return std::move(*route);
+        if (std::get<PublicServerForm::Exit>(*request) == PublicServerForm::Exit::Registration)
+            return PublicAction::Registration;
         return {};
     }
 };
@@ -354,7 +343,7 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     if (!result.command) return;
     const auto &command = *result.command;
     if (command.name == "open" && command.argument == PublicServerForm::menu) {
-        handleAction(PublicNavigation::Menu, failure);
+        handleAction(PublicServerForm::Route{PublicServerForm::menu}, failure);
         return;
     }
     if (command.name == "open" && command.argument == LinkSource::saved) {
@@ -379,26 +368,19 @@ void Desktop::handleAction(const ViewForm::Event &event, FailureRoute &failure) 
     }
     throw std::runtime_error("Invalid gateway destination");
 }
-void Desktop::handleAction(PublicNavigation action, FailureRoute &failure) {
+void Desktop::handleAction(const PublicNavigation &action, FailureRoute &failure) {
     if (!_session->state()->connected || destination() != Destination::PublicServer)
         throw std::runtime_error("Public navigation requires the connected public server");
-    switch (action) {
-    case PublicNavigation::About:
-    case PublicNavigation::Menu:
-    case PublicNavigation::Membership:
-    case PublicNavigation::Registration:
-        if (action == PublicNavigation::Menu) failure = FailureRoute::Desktop;
+    const auto *host = std::get_if<PublicAction>(&action);
+    if (!host || *host == PublicAction::Registration) {
+        failure = FailureRoute::Desktop;
         prepareNavigationPublication();
         installPublic(action, _now);
         return;
-    case PublicNavigation::SubmitRegistration:
-        if (const auto *page = publicPage(); page && page->registration) {
-            showNavigationMessage("desktop.public.registration.registered", MessageOwner::Public);
-            return;
-        }
-        break;
-    case PublicNavigation::Links:
-        break;
+    }
+    if (*host == PublicAction::SubmitRegistration && publicPage() && publicPage()->registration) {
+        showNavigationMessage("desktop.public.registration.registered", MessageOwner::Public);
+        return;
     }
     throw std::runtime_error("Unknown public-server page");
 }
@@ -1610,10 +1592,10 @@ void Desktop::installConnection(Connection &connection, std::uint32_t now) {
         installPublicService(now, {.entry = PublicServicePage::Entry::Initial, .transition = &connection});
         return;
     case Destination::Gateway:
-        installPublic(PublicNavigation::Links, now, &connection);
+        installPublic(PublicAction::Links, now, &connection);
         return;
     case Destination::PublicServer:
-        installPublic(PublicNavigation::About, now, &connection);
+        installPublic(PublicServerForm::Route{PublicServerForm::about}, now, &connection);
         return;
     case Destination::Unavailable:
     case Destination::LanMainServer:
@@ -2405,29 +2387,23 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     return true;
 }
 
-std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(PublicNavigation page, std::uint32_t now) {
+std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(const PublicNavigation &page, std::uint32_t now) {
     auto next = std::make_unique<PublicPage>();
     const auto &shared = *_shared;
-    const auto &fonts = shared.assets->fonts;
-    const auto &theme = shared.assets->theme;
-    if (page == PublicNavigation::About || page == PublicNavigation::Menu) {
-        const bool menu = page == PublicNavigation::Menu;
-        const auto operation = menu ? PublicServerForm::menu : PublicServerForm::about;
-        const auto *views = selectedView(operation);
+    if (const auto *route = std::get_if<PublicServerForm::Route>(&page)) {
+        const auto *views = selectedView(route->operation);
+        auto *images = route->operation == PublicServerForm::menu ? &_menuImages : nullptr;
         next->screen = std::make_unique<PublicServerForm>(*_renderer, shared, views ? *views : *shared.content, now,
-            PublicServerPageHost{&_buttons, &_messages}, operation, menu ? &_menuImages : nullptr);
-    } else if (page == PublicNavigation::Membership) {
-        next->membership = std::make_unique<PublicServerMembership>(shared.data, shared.content->catalogs(), shared.locale, fonts,
-                                                                    shared.localized, now, _buttons, _messages);
-        next->membershipView = std::make_unique<PublicServerMembershipView>(*_renderer, fonts, theme);
-    } else if (page == PublicNavigation::Registration) {
+            PublicServerPageHost{&_buttons, &_messages}, route->operation, images);
+    } else if (std::get<PublicAction>(page) == PublicAction::Registration) {
         next->registration = std::make_unique<PublicRegistrationForm>(*_renderer, shared, _buttons, _messages);
-    } else
+    } else {
         throw std::runtime_error("Unknown public-server page");
+    }
     next->draw();
     return next;
 }
-void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection *connection) {
+void Desktop::installPublic(const PublicNavigation &page, std::uint32_t now, Connection *connection) {
     if (!live() || (connection && (_session->state()->connected != connection->connectedBefore ||
                                    _session->state()->route != connection->before)))
         throw std::runtime_error("Connection source changed before publication");
@@ -2444,7 +2420,7 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
     }
     std::unique_ptr<PublicPage> nextPublic;
     std::unique_ptr<FilteredList> nextLinks;
-    if (page == PublicNavigation::Links) {
+    if (const auto *action = std::get_if<PublicAction>(&page); action && *action == PublicAction::Links) {
         if (!connection || connection->candidate.connected)
             throw std::runtime_error("Gateway connection requires a disconnected candidate");
         nextLinks = prepareLinks(connection->candidate);
@@ -3273,13 +3249,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             auto &form = gateway ? gateway->form : page->screen->form;
             form.event(event);
             consume(now);
-            return;
-        }
-        if (enter && page && page->membership) {
-            if (_session->state()->speed) {
-                page->membership->event(*_renderer, event, now);
-                consume(now);
-            }
             return;
         }
     }

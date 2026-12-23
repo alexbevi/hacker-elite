@@ -36,7 +36,6 @@
 #include "ui/mail_composer.h"
 #include "app/public_server_form.h"
 #include "app/view_reload.h"
-#include "ui/public_server_membership.h"
 #include "ui/tooltip.h"
 #include "ui/task_windows.h"
 #include "ui/tutorial_daemon.h"
@@ -120,7 +119,8 @@ public:
     MessageBox &messages() { return _messages; }
 
 private:
-    enum class PublicNavigation { About, Menu, Membership, Registration, SubmitRegistration, Links };
+    enum class PublicAction { Registration, SubmitRegistration, Links };
+    using PublicNavigation = std::variant<PublicServerForm::Route, PublicAction>;
     struct GatewayForm;
     struct Disconnection;
     struct PublicPage;
@@ -177,7 +177,7 @@ private:
     void dispatch(const NavigationRequest &navigation, std::uint32_t now);
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
-    void handleAction(PublicNavigation action, FailureRoute &failure);
+    void handleAction(const PublicNavigation &action, FailureRoute &failure);
     void handleAction(CompactMapAction action, FailureRoute &failure);
     void handleAction(ExpandedMapAction action, FailureRoute &failure);
     void handleAction(LanNodePassword action, FailureRoute &failure);
@@ -229,9 +229,9 @@ private:
     void installConnection(Connection &connection, std::uint32_t now);
     std::unique_ptr<GatewayForm> prepareGatewayForm(ViewForm::Model model);
     void installConnectionFailure(Connection &connection);
-    std::unique_ptr<PublicPage> preparePublic(PublicNavigation page, std::uint32_t now);
+    std::unique_ptr<PublicPage> preparePublic(const PublicNavigation &page, std::uint32_t now);
     void clearRemote();
-    void installPublic(PublicNavigation page, std::uint32_t now, Connection *connection = nullptr);
+    void installPublic(const PublicNavigation &page, std::uint32_t now, Connection *connection = nullptr);
     struct PublicServiceLanding {
         PublicServicePage::Entry entry = PublicServicePage::Entry::Menu;
         std::optional<PublicServicePage::AdministrationAccess> administration = {};

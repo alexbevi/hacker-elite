@@ -1,11 +1,8 @@
 # Public-server membership
 
-This record covers the membership description and its handoff to
-[registration](registration.md). C++ owns the current page.
-
-M8b3 opens the native membership description from the public-server menu. Cancel
-returns to a fresh animated menu without rereading its images. Continue/Enter
-requests the pending registration form; no signup or financial state is created.
+The [pack form](../content/runtime.md#uplink-public-server-membership) presents
+the offer in onboarding and on the live public server. Continue requests
+[registration](registration.md) without creating signup or financial state.
 
 ## Native evidence
 
@@ -41,52 +38,27 @@ localized values use measured Unicode layout/fallback within the same regions.
 
 ## Source and standalone mapping
 
-Cancel returns to the [menu](public-server-menu.md#source-and-standalone-mapping)
-with fresh controls and movement. Its textures survive the visit.
+The [Lua screen](../../packs/hacker-elite/src/ui/screens/public_server_membership.lua)
+selects the shared title and `public-server.membership.*` catalog strings,
+positions the text and buttons and chooses destinations. Cancel returns to the
+[menu](public-server-menu.md#source-and-standalone-mapping) with fresh movement
+and cached art. The [widget](../../packs/hacker-elite/src/ui/widgets/public_server.lua)
+maps the entry's Return action to Continue while running and offers the
+standalone login exit during onboarding.
 
-The source maps Continue to a post-dispatch registration-form request. That form
-remains M8b4. Later source autosave/logoff/error and field-limit changes are outside
-the adopted path. No source Interface hierarchy, Common services, World, profile
-transport or audio owner is imported.
-
-[PublicServerMembership](../../src/ui/public_server_membership.h) owns one selected
-VM, passive text, Cancel/Continue, tooltips and dialogs. C++ owns fixed presentation
-and validated intent delivery. Default Lua chooses native catalog IDs and maps
-`cancel`/`continue` to menu/registration. Enter/keypad Enter uses ButtonManager's
-retained Continue callback, with matching-window filtering. Escape has no action.
-The engine-owned Return extension stays usable after provider failures.
-
-One exported call stages one page, destination or scoped message until successful
-explicit nil. Failed calls discard candidates, stop the VM and retain accepted
-text/controls with common feedback. There is no default fallback. Suppressed
-presentation creates no Continue control, so Enter does nothing. Start redirects
-wait for a later event/update pass. Construction/view preparation completes before
-menu replacement; failure preserves the menu and shared image bundle.
-
-Base `0.13.0`/runtime v13 add `public-server-membership-v1`, its behavior/script,
-six native catalog IDs and authored registration feedback. Prior membership
-feedback is removed. Lua/numeric patches, script API 1, dependency/toolchain pins
-and saved schemas are unchanged. The
-[pack guide](../script-boundary.md#accepted-ownership) defines exact hosts,
-scoping, limits and custom replacement.
+[PublicServerForm](../../src/app/public_server_form.cpp) checks control ownership
+and dispatches the retained release callback. Frontend prepares the draft form.
+Desktop requires a current public connection and uses the
+[returning-agent form](../content/authentication.md#returning-agent-registration).
+A failed destination preserves the source page.
 
 ## Checks and limits
 
-Contracts cover immediate body/geometry/captions/tooltips, passive text, native
-Cancel/Continue, Return/keypad Enter, foreign-window filtering and Escape. Replacing
-Continue's callback proves keyboard dispatch goes through that retained control
-without a synthetic pointer event. Custom cases cover French/pseudo catalogs,
-frozen source/VM state, suppression, re-presentation, start redirects, scoped
-messages and staged rollback after script/type/result/budget/metadata/layout/glyph/
-tooltip failures. Candidate failures preserve the menu; owner cancellation drops
-pending intents. Disposable profiles and retirement stay unchanged.
-
-The controller returns from membership while the graphics directory is removed,
-checking art reuse, fresh controls and restarted movement. Loading
-regressions now reach membership, Cancel/reentry and pending registration. The app
-driver confirms unused membership modules do not execute during ordinary login.
-
-These checks do not establish original-runtime raster/timing or audible parity,
-whole-language typography, registration completion, native world generation,
-financial state, persistence or other-platform execution. Retail captures/assets
-remain outside Git.
+[Lua action tests](../../tests/lua/ui/screens/public_server_test.lua) cover both
+hosts and pause. The [desktop scenario](../../tests/lua/scenarios/public_server.lua)
+checks captions, bounds, rollback, replacement, a pack-defined extra page and
+registration without changing the route or writing a save.
+[Host tests](../../tests/public_server_membership.cpp) check callback identity,
+window filtering, translation and glyph failures, control lifetime, onboarding
+reload, cached art and the draft handoff. These synthetic checks do not establish
+retail raster parity, completed signup or financial outcomes.

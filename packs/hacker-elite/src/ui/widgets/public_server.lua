@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local function screen(name, draw, destination)
+local function screen(name, draw, destination, returnButton)
     local function compose(page, address, first, count, selected, changed, onboarding)
         draw(address)
         if onboarding then
@@ -10,6 +10,10 @@ local function screen(name, draw, destination)
     end
 
     local function handle(page, action, running, onboarding)
+        if action == "return" and returnButton then
+            if running then host.command("activate", returnButton) end
+            return page
+        end
         local target = destination(action, running)
         if action == "back" and onboarding then target = "login" end
         if target then host.command("open", target) end

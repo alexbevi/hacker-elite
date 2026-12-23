@@ -13,6 +13,7 @@ from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from login_fixture import login_dataset, returning_agent_command
 from public_server_about import fixtures as about_fixtures
+from view_fixture import reload_fixture
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -69,6 +70,7 @@ def fixtures(root, base=None):
     retired_membership(root / "membership-retired-feature", True)
     retired_membership(root / "membership-retired-target")
     if base is not None:
+        reload_fixture(root, "membership")
         shutil.copytree(base, root / "missing-membership-base")
         for path in (root / "missing-membership-base/locales").glob("*.json"):
             catalog = json.loads(path.read_text())

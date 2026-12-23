@@ -57,8 +57,8 @@ if __name__ == "__main__":
         if result.returncode:
             raise RuntimeError(result.stderr)
         upgrade_fixtures(root)
-        reload_fixture(root, "about")
-        reload_fixture(root, "server-menu")
+        for name in ("about", "server-menu", "membership"):
+            reload_fixture(root, name)
         for scenario in ("gateway_upgrade", "public_server"):
             subprocess.run([runner, root, data, base, font, root, tests / f"lua/scenarios/{scenario}.lua"],
                            cwd=root, check=True, timeout=120)
