@@ -10,6 +10,7 @@
 #include "game/game_date_text.h"
 #include "game/initialized_computers.h"
 #include "game/npc_connection.h"
+#include "game/security_reset.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/resources.h"
@@ -1812,9 +1813,8 @@ void initializedJourney(Tour &t,const fs::path &home,bool custom,bool restart,co
                     session.security()->progress.tracing && !session.remotePrincipal(),
                 "Bank Proxy did not disable its canonical Proxy while retaining Monitor/trace and Guest access");
         t.click("menuscreentext 2 2 "+bank);
-        require(t.desktop.messages().visible() && !session.remotePrincipal(),
+        require(t.desktop.buttons().get("useridscreen_name") && !session.remotePrincipal(),
                 "Bank flag publication retired public menu callbacks or fabricated account access");
-        t.desktop.messages().close();
         t.capture("initialized-bank-proxy");
         if(expose)exposed();
         t.disconnect();
@@ -1853,13 +1853,20 @@ void initializedJourney(Tour &t,const fs::path &home,bool custom,bool restart,co
     };
     if(reselected) {
         require(!enabled(bank) && !enabled(internal),"Reselected journey lost saved disabled systems");
+        const auto &bankComputer = *state.findComputer(bank);
+        const SecurityResetComputer bankFacts{bank, bankComputer.name, "player-bank", bankComputer.security.type,
+            bankComputer.running, true, bankComputer.security.systems, {}};
+        SecurityResetRule reset(content);
+        const auto resetOnly = reset.sweep(std::span(&bankFacts, 1), state.randomSeed);
+        require(resetOnly.randomSeed == state.randomSeed, "Reselected bank reset consumed randomness");
         const auto oldPassword=testPassword();
         for(unsigned boundary=0;boundary<2;++boundary) {
-            const auto before=initializedResetEvent(state);const auto rng=state.randomSeed;
+            const auto before=initializedResetEvent(state);
             state.date=before.date+1;t.frame(1001);
-            require(enabled(bank) && !enabled(internal) && state.randomSeed==rng && testPassword()==oldPassword &&
-                        initializedResetEvent(state).date==before.date+7200,
-                    "Saved fingerprint overrode the live selected bank reset or retained old cadence");
+            require(enabled(bank) && !enabled(internal), "Reselected rule did not reset only the bank Proxy");
+            require(testPassword() == oldPassword, "Reselected rule changed the Test Machine password");
+            require(initializedResetEvent(state).date == before.date + 7200,
+                    "Reselected rule retained the old cadence");
             bankWork(false);internicWork();
         }
         require(bankAt(internal)==internalRecords && bankAt(bank)==customerRecords &&
@@ -1869,9 +1876,11 @@ void initializedJourney(Tour &t,const fs::path &home,bool custom,bool restart,co
     }
     proxy();require(!state.connected && !session.security(),"Local initialized Proxy created a remote connection");
     if (!restart) {
-        require(state.initializedWorld->roles.size()==6 && bankAt(internal).entries()[1].field("Created") &&
-                    state.findComputer(internal)->name==(custom?"Lua Internal":"Uplink Internal Services System"),
-                "Opening ignored selected initialized metadata/Created");
+        const auto *memberRecord = bankAt(internal).first("Name", state.profile.registration.name);
+        require(memberRecord && memberRecord->field("Created"), "Opening omitted the initialized member's Created field");
+        require(address(InitializedComputerRole::Gateway) == "127.0.0.1" &&
+                    state.findComputer(internal)->name == (custom ? "Lua Internal" : "Uplink Internal Services System"),
+                "Opening ignored selected initialized metadata");
         t.connect(address(InitializedComputerRole::UplinkPublic));proxy();t.disconnect();
         testLogin(false);proxy();t.disconnect();
         member();proxy();

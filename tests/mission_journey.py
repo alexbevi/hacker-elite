@@ -310,7 +310,8 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
     if reset_schedule:
         custom['requires'].append('security-reset-v3')
     if initialized:
-        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v3', 'security-reset-v3']
+        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v3',
+                              'computer-revelation-v1', 'security-reset-v3']
     (folder / 'manifest.json').write_text(json.dumps(custom))
     if financial:
         prepare_financial(root, base)
