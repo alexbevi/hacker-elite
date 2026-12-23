@@ -150,6 +150,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     Journey t(*window,*renderer,*shared);stage="restored "+phase;
     auto wanted=continuous?expected.at("state"):read(checkpointFile(pending?"pending":"warned"));
     wanted["generation"]=0;
+    wanted["world_next_update"] = 0;
     const auto opened=facts(*t.front.session(),content);
     if(opened!=wanted) {
         std::string paths;
@@ -296,7 +297,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             write(checkpointFile("warned"),result["warned"]);
             checkpoint(root/(prefix+"-warned-profiles"),*t.front.session(),content);
         }
-    } else result["warned"]=opened;
+    } else result["warned"]=read(checkpointFile("warned"));
     stage="terminal "+phase;t.fast();
     t.until([&]{return t.front.disavowed()!=nullptr;},"Earned fine did not enter Disavowed",10);
     require(!t.front.session() && !t.front.desktop() && !t.front.obituary(),"Fine terminal retained live gameplay");

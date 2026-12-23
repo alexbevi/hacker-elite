@@ -131,8 +131,13 @@ if __name__ == '__main__':
                 for phase in ['pending', 'warned', 'changed']:
                     for boundary in ['pending', 'warned', 'terminal']:
                         assert results[phase][boundary] == results['continuous'][boundary], (scenario, phase, boundary)
-            assert json.loads((root / (scenario + '-off-continuous-result.json')).read_text()) == json.loads(
-                (root / (scenario + '-on-continuous-result.json')).read_text()), 'Tracing changed earned fine consequences'
+            quiet = json.loads((root / (scenario + '-off-continuous-result.json')).read_text())
+            traced = json.loads((root / (scenario + '-on-continuous-result.json')).read_text())
+            assert quiet == traced, ("Tracing changed earned fine consequences", [
+                f"{phase}.{key}" for phase in quiet.keys() & traced.keys()
+                for key in quiet[phase].keys() | traced[phase].keys()
+                if quiet[phase].get(key) != traced[phase].get(key)
+            ])
             assert protected == {p.name: (p.read_bytes(), p.stat().st_mtime_ns)
                                  for p in source.iterdir() if p.is_file()}, 'Expiry checks changed the earned source checkpoint'
         if '--capture' in sys.argv:
