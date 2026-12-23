@@ -339,8 +339,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         draw(frontend);
         fs::copy(f.active, root / "restart-booted-active", fs::copy_options::recursive);
         fs::copy(f.config, root / "restart-booted-config", fs::copy_options::recursive);
-        const auto saved = f.shared->sessions->load(frontend.session()->profile, *f.shared->content);
+        auto saved = f.shared->sessions->load(frontend.session()->profile, *f.shared->content);
         require(saved.has_value(), "Missing completed restart fixture");
+        saved->state.worldNextUpdate = 0;
         const auto expected = encodeSessionRecord(saved->state, *f.shared->content);
         std::ofstream output(root / "restart-expected.state", std::ios::binary);
         output.write(reinterpret_cast<const char *>(expected.data()), static_cast<std::streamsize>(expected.size()));
