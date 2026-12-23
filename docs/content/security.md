@@ -1481,10 +1481,13 @@ L3 recurring gameplay or the full tutorial.
 
 ### Authorized remote file server
 
-The [remote-files view](../../packs/hacker-elite/src/ui/screens/remote_files.lua)
-owns headings, aliases, column layout, scrolling, tooltips, refusal text and
-Close/Escape routing. [FileServerPage](../../src/app/file_server_page.h)
-checks the files.list grant or retained LAN access and supplies the host bank
+The [game entry](runtime.md#game-entry) maps `files.list` to
+[`hacker-elite:remote-files`](../../packs/hacker-elite/src/ui/screens/remote_files.lua)
+and reports `file-server` for the `list` role. It forwards row, scroll and
+Close actions and maps Escape to `escape`. The screen chooses the layout,
+filename aliases, tooltips, refusal text and commands.
+[FileServerPage](../../src/app/file_server_page.h) checks the `files.list`
+grant or retained LAN access and supplies the host bank
 in memory order, including free intervals. An absent bank fails entry.
 Opening or browsing the page leaves tracing active.
 
@@ -1496,6 +1499,7 @@ and the scrollbar from fifteen intervals onward. It sends `target` for a
 clicked slot, including a blank one. The adapter resolves the absolute index
 and uses the displayed bounds for the tool. Direct file servers have no menu
 return. A retained LAN page still accepts a click on Close or a row.
+The default screen requires a current grant for Escape and scrolling.
 
 F5 rebuilds the visible window against the same bank without replaying entry
 or sending a target. A changed bank, offset or slot count rejects the reload.
@@ -1532,7 +1536,7 @@ without truncating UTF-8 or changing target identity.
 
 [Caption provenance](../evidence/file-server.md)
 and [native evidence](../evidence/file-server.md#t9a2b-authorized-page-and-targeting)
-record the mapping. [Desktop checks](../../tests/file_server_page.cpp) cover
+record the mapping. [Desktop scenarios](../../tests/lua/scenarios/file_server.lua) cover
 default and custom permissions, bank changes, translated captions, reload
 failures and target lifetimes.
 

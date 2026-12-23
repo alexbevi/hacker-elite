@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route File Server through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Keep the selected tool and visible rows across reload without logging entry twice.
+- [Route Console through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve the draft and run queued work once across reload.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

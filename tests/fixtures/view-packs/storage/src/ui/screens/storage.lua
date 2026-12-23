@@ -3,9 +3,12 @@ local function open()
   return "storage"
 end
 
+local commands = {use = "target", inspect = "target", scroll = "scroll", leave = "close"}
+
 local function handle(state, action)
-  if action ~= "use" then return "" end
-  host.command("target", "")
+  local command = commands[action]
+  if not command then return "" end
+  host.command(command, "")
   return state
 end
 

@@ -2242,7 +2242,7 @@ void Desktop::installFiles(std::uint32_t now, SessionAuthentication *authenticat
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this);
     auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now,
-                                                 authentication, choice, selectedView(FileServerPage::target));
+                                                 authentication, choice, selectedView(FileServerPage::operation()));
     if (authentication)
         _session->commitAuthentication(*authentication);
     else
@@ -2464,7 +2464,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
             reload(*logs, logs->operation());
         } else if (auto *files = _remotePage.get<FileServerPage>()) {
-            reload(*files, FileServerPage::target);
+            reload(*files, FileServerPage::operation());
         } else if (auto *console = _remotePage.get<ConsolePage>()) {
             reload(*console, ConsolePage::target);
         } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
@@ -4031,8 +4031,8 @@ TutorialObservation Desktop::tutorialObservation() const {
     auto page = TutorialRemotePage::None;
     if (menu) {
         page = menu->observation();
-    } else if (_remotePage.get<FileServerPage>()) {
-        page = TutorialRemotePage::FileServer;
+    } else if (const auto *files = _remotePage.get<FileServerPage>()) {
+        page = files->observation();
     } else if (const auto *view = _remotePage.get<RemoteView>()) {
         page = view->observation();
     } else if (const auto *password = _remotePage.get<PasswordScreenPage>()) {

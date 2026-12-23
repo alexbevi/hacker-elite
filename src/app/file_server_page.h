@@ -3,13 +3,14 @@
 #include "app/catalog_login_options.h"
 #include "app/remote_page_input.h"
 #include "game/game_session.h"
+#include "game/tutorial_progression.h"
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
 
 namespace HackerElite {
 class FileServerPage final : public RemotePageInput {
   public:
-    static constexpr std::string_view target = "hacker-elite:remote-files";
+    static std::string_view operation() { return remoteOperationName(RemoteOperation::ListFiles); }
     // Shared services, renderer and session outlive this embedded page.
     // Pending authentication and retained menu choices are borrowed during construction.
     FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
@@ -26,6 +27,7 @@ class FileServerPage final : public RemotePageInput {
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     void publishFileBank(std::string_view address, const FileBank &preview, const std::function<void()> &publish);
     bool takeMenuRequest();
+    TutorialRemotePage observation() const;
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const override;
 

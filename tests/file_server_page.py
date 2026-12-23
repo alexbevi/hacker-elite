@@ -5,6 +5,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,12 +20,16 @@ from view_fixture import reload_fixture
 
 
 def variants(root, base):
-    reload_fixture(root, "storage")
+    reload_fixture(root, "storage", routing=True)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/file_server.lua", root / "file_server.lua")
     folder = root / "storage"
     manifest = json.loads((folder / "replacement.json").read_text())
     view = manifest["views"]["storage"]
     view["script"] = "src/ui/screens/reset.lua"
     write_json(folder / "reset.json", manifest)
+    invalid = json.loads((folder / "routing.json").read_text())
+    invalid["views"]["routes"]["script"] = "src/app/source.lua"
+    write_json(folder / "bad-source.json", invalid)
     for name, entries in {
         "translated": {
             "remote.files.header.filename": message("Fichiers " + "é" * 70),
@@ -133,6 +138,10 @@ if __name__ == "__main__":
                     tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
                 )
         environment = os.environ.copy()
+        if "--case" in sys.argv:
+            environment["HE_FILE_SERVER_CASE"] = sys.argv[sys.argv.index("--case") + 1]
+        else:
+            environment.pop("HE_FILE_SERVER_CASE", None)
         if "--capture" in sys.argv:
             capture = Path(sys.argv[sys.argv.index("--capture") + 1]).resolve()
             capture.mkdir(parents=True, exist_ok=True)
@@ -157,3 +166,6 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--capture" in sys.argv:
+            for frame in root.glob("*.bmp"):
+                shutil.copy2(frame, capture / frame.name)

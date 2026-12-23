@@ -1,27 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/file_server_page.h"
+#include "app/game_entry.h"
 #include "app/remote_computer.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include "ui/file_server_rows.h"
 #include <algorithm>
-#include <array>
 #include <utility>
 
 namespace HackerElite {
 namespace {
 struct Display {
-    const ContentSet &content;
-    std::string state;
+    GameEntry::Form form;
     FileBank bank;
     std::vector<FileServerRow> rows;
     std::unique_ptr<ViewList> view;
 
     Display(const ContentSet &source, const FileBank &data)
-        : content(source), state(content.invokeView(FileServerPage::target, "open", {}, {})),
-          bank(data), rows(fileServerRows(bank)) {
-        if (state.empty() || state.size() > 256) throw std::runtime_error("Invalid File Server state");
-    }
+        : form(source, FileServerPage::operation(), "", "File Server", "list"),
+          bank(data), rows(fileServerRows(bank)) {}
+
     const FileInstance &file(int index) const {
         const auto *entry = bank.atMemory(rows.at(index - 1).memoryStart);
         if (!entry) throw std::runtime_error("Expected an occupied file row");
@@ -115,8 +112,8 @@ struct FileServerPage::State {
         ButtonManager::Replacement replacement(*buttons, previous);
         auto next = std::make_shared<Display>(content, data);
         next->view = std::make_unique<ViewList>(*renderer, ViewSource(*shared, content), *buttons, *messages,
-            std::string(target), [this, weak = std::weak_ptr(next)](const std::string &action, int index) {
-                if (auto live = weak.lock(); live && live == display) activate(action, index);
+            next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int index) {
+                if (auto live = weak.lock(); live && live == display) activate({"action", action}, index);
             });
         ViewList::Model model{
             int(next->rows.size()), false, false,
@@ -129,7 +126,7 @@ struct FileServerPage::State {
             {remoteSiteName(kind), company, std::int64_t(offset)}};
         model.layout = ViewList::Layout::Sparse;
         model.bindings.push_back(next->view->feedbackBinding());
-        next->view->compose(next->state, route.back(), model, now);
+        next->view->compose(next->form.page, route.back(), model, now);
         if (reload && (next->view->offset() != offset || next->view->capacity() != display->view->capacity()))
             throw std::runtime_error("File Server reload changed the visible window");
         if (publish) publish();
@@ -138,7 +135,7 @@ struct FileServerPage::State {
     }
 
     void refresh(const FileBank &data, const std::function<void()> &publish = {}) {
-        present(display->content, data, display->view->offset(), publish);
+        present(display->form.content, data, display->view->offset(), publish);
     }
 
     void pick(int slot) {
@@ -162,21 +159,22 @@ struct FileServerPage::State {
         publish();
     }
 
-    void activate(const std::string &action, int index) {
-        if (!started || messages->visible() || (!current() && !retainedOnLan())) return;
+    bool activate(const Engine::Input &input, int index, bool repeated = false) {
+        const bool granted = current();
+        if (!started || messages->visible() || (!granted && !retainedOnLan())) return false;
         try {
             const bool canClose = kind != RemoteComputerKind::FileServer;
-            const std::array<ScriptValue, 6> args{display->state, action, canClose, std::int64_t(index),
-                                                  std::int64_t(display->rows.size()), current()};
-            const auto [state, command] = handleView(display->content, target, args);
-            if (!command) return;
+            const auto [next, command] = display->form.dispatch(input, canClose, repeated,
+                std::int64_t(index), std::int64_t(display->rows.size()), granted);
+            if (!command) return !next.empty();
             if (!command->argument.empty()) throw std::runtime_error("Unexpected File Server argument");
             if (command->name == "close" && canClose) returning = true;
-            else if (failed) return;
-            else if (command->name == "scroll" && current()) present(display->content, bank(), index);
+            else if (failed) return true;
+            else if (command->name == "scroll" && granted) present(display->form.content, bank(), index);
             else if (command->name == "target") pick(index);
             else throw std::runtime_error("Invalid File Server action");
         } catch (const std::exception &why) { failure(why); }
+        return true;
     }
 };
 
@@ -200,12 +198,10 @@ void FileServerPage::reload(const ContentSet &content, std::uint32_t now) {
 bool FileServerPage::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
-    if (!s.started || !s.current() || s.messages->visible()) return false;
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
-        event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) {
-        s.activate("escape", 0);
-        return true;
-    }
+    if (!s.started || s.messages->visible()) return false;
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
+        return s.activate({"key", SDL_GetKeyName(event.key.key)}, 0, event.key.repeat);
+    if (!s.current()) return false;
     auto active = s.display;
     active->view->event(event);
     return false;
@@ -245,6 +241,7 @@ void FileServerPage::draw() {
     if (!s.started || s.current() || s.retainedOnLan())
         s.display->view->draw();
 }
+TutorialRemotePage FileServerPage::observation() const { return _state->display->form.observation; }
 bool FileServerPage::takeMenuRequest() {
     auto &s = *_state;
     return std::exchange(s.returning, false) && (s.current() || s.retainedOnLan());

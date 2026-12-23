@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route File Server through the game entry.**
-Select the [File Server view](content/security.md#authorized-remote-file-server)
-for `files.list` and map row, scroll and close actions in Lua. Preserve the
-visible interval and tool selection across F5 without appending a second
-access log. Exercise free space, file targeting, retained LAN access and
-failed reload in Lua. Verify the standalone engine.
+**Route Console through the game entry.**
+Select the [Console view](content/security.md#console-view) for `console.open`
+and map control actions in Lua. Preserve the directory, draft, focus, output
+and pending command deadlines across F5. Test failed reload, retained LAN
+access and single execution across a program deadline in Lua. Verify the
+standalone engine.
 
 ## Delivery order
 

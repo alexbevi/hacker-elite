@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
-    host.test("logs", "hacker-elite:entry", "")
+    host.test("sparse_lists", "hacker-elite:entry", "")
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
@@ -40,11 +40,11 @@ local function report(operation, target, snapshot, exit)
     assert(host.observe(operation, "form") == "main-menu")
 end
 
-local function logs()
-    for _, operation in ipairs({"logs.read", "bank.statement.read"}) do
-        assert(host.lookup(operation) == "hacker-elite:remote-logs")
+local function sparse_lists()
+    local function check(operation, target, observation)
+        assert(host.lookup(operation) == target)
         assert(host.collection() == "" and host.snapshot() == "")
-        assert(host.observe(operation, "list") == "other")
+        assert(host.observe(operation, "list") == observation)
         assert(event(operation, "key", "Escape") == "escape")
         assert(event(operation, "key", "Escape", true) == "escape")
         assert(event(operation, "key", "Return") == "")
@@ -52,6 +52,9 @@ local function logs()
             assert(event(operation, "action", action) == action)
         end
     end
+    check("files.list", "hacker-elite:remote-files", "file-server")
+    check("logs.read", "hacker-elite:remote-logs", "other")
+    check("bank.statement.read", "hacker-elite:remote-logs", "other")
     return nil
 end
 
@@ -377,7 +380,7 @@ local function shop()
 end
 
 return {
-    cases = cases, logs = logs, connect = connect, welcome = welcome, userid = userid, password = password,
+    cases = cases, sparse_lists = sparse_lists, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
     quotes = quotes, registration = registration, payment = payment,
     account_overview = account_overview, customer_menu = customer_menu,

@@ -458,8 +458,11 @@ On [File Server](content/security.md#authorized-remote-file-server), scroll to
 a free run and select a tool. Move the rows in
 [`remote_files.lua`](../packs/hacker-elite/src/ui/screens/remote_files.lua)
 and press F5. Check the same interval and selection, then click the new row.
-`file-server-page-contract` covers rollback, offset retention, File Copier
-targeting and single access-log publication.
+Run `python3 tools/check.py file-server-page-contract --case scroll` to
+check rollback, offset retention and free-space targeting. The
+[Lua scenarios](../tests/lua/scenarios/file_server.lua) also include
+`observations` for tutorial changes across F5 and `default` for copying
+a file, sending it and reopening the saved game.
 On Browse quotes, filter and advance one page, then type without submitting.
 Edit [the market layout](../packs/hacker-elite/src/ui/screens/stock_market.lua)
 and press F5. The draft and current results should remain independent. Reload

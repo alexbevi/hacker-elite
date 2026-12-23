@@ -40,7 +40,7 @@ starts in Frontend and owns its existing session format. The Lua
 connection starts with a welcome or UserID. It selects the view and maps
 input for each registered operation. The [shared adapter](src/app/game_entry.h)
 checks the data request and tutorial observation for forms and
-[sparse log lists](docs/content/logs.md#remote-computer-logs).
+[sparse lists](docs/content/runtime.md#sparse-lists).
 [Editable forms](src/app/view_form.cpp) use this same route for account
 registration, payments and stock quotes. They retain field values by role
 across view changes.

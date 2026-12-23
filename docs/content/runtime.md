@@ -260,6 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `files.list` | [File Server](security.md#authorized-remote-file-server) | None |
 | `logs.read`, `bank.statement.read` | [Computer logs and statements](logs.md#remote-computer-logs) | None |
 | `bank.payment` | [Transfers, repayments and borrowing](financial-world.md#customer-transfer-controls) | None |
 | `company.contacts`, `bank.contacts` | [Company contacts](authentication.md#company-contact-discovery) | None |

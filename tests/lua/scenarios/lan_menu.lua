@@ -18,7 +18,7 @@ end
 
 local function cases()
     for _, name in ipairs({"files", "logs", "console", "limited", "retry", "disconnect", "reload"}) do
-        host.scenario(name, "en", "", "", (name == "reload" or name == "logs") and "shortcuts" or "", 12345, false)
+        host.scenario(name, "en", "", "", (name == "reload" or name == "logs" or name == "files") and "shortcuts" or "", 12345, false)
     end
     return nil
 end
@@ -101,25 +101,27 @@ local function disabled(services, first)
     assert(host.record() == before and host.diagnostic() == "")
 end
 
-local function visit(address, services, service, connection, shortcut)
+local function visit(address, services, service, connection, name)
     local expected = host.log_snapshot(address)
     if service.log then expected = host.with_log(relay, "PLAYER", 1, service.log) end
-    if shortcut then host.key("Space", false) else click(service.row) end
+    if name == "reload" then host.key("Space", false) else click(service.row) end
     for _ = 1, 10 do host.tick(200) end
     guest(connection, services)
     assert(host.log_snapshot(address) == expected, service.name)
-    if service.name == "files" then
-        assert(host.caption("fileserverscreen_maintitle") == "Main Server")
-        click("fileserverscreen_click 3 " .. address)
-    elseif service.name == "logs" then
-        assert(host.caption("logscreen_maintitle") == "Log Server")
-        local initial = host.control("logscreen_close")
-        host.key("F5", false)
-        assert(host.control("logscreen_close") ~= initial and host.log_snapshot(address) == expected, host.diagnostic())
-        host.key("Escape", false)
-        assert(host.exists("logscreen_close"))
-        guest(connection, services)
-        click("logscreen_close")
+    if service.name == "files" or service.name == "logs" then
+        local files = service.name == "files"
+        local close = files and "fileserverscreen_click 3 " .. address or "logscreen_close"
+        local title = files and "fileserverscreen_maintitle" or "logscreen_maintitle"
+        assert(host.caption(title) == (files and "Main Server" or "Log Server"))
+        if name == service.name then
+            local initial = host.control(close)
+            host.key("F5", false)
+            assert(host.control(close) ~= initial and host.log_snapshot(address) == expected, host.diagnostic())
+            host.key("Escape", false)
+            assert(host.exists(close))
+            guest(connection, services)
+        end
+        click(close)
     else
         assert(host.caption("console_text 20") == "User 'Guest' logged on")
         click("console_typehere")
@@ -183,7 +185,7 @@ local function run(name)
         assert(host.fact("lanConnection") == 0 and not host.exists(selected.row))
     else
         if name == "files" then host.capture("lan-entry-retained") end
-        visit(address, services, selected, connection, name == "reload")
+        visit(address, services, selected, connection, name)
         if name == "files" then host.capture("lan-entry-guest") end
         if name == "reload" then
             local prior = host.control(selected.row)
