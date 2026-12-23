@@ -221,6 +221,12 @@ with the runner and [uses the current session](../tests/voice_scenario.h) to
 load and play a sample. Run all three with
 `python3 tools/check.py bank-administration-contract mainframe-access-contract lan-main-server-contract`.
 
+Run `python3 tools/check.py company-contact-contract --case shared` for
+[bank contacts](../tests/lua/scenarios/company_contacts.lua) with one number
+and two independent Add buttons. Use `--case public-persist` to add a number
+and call it after a process restart. Omit `--case` for all contact scenarios,
+link publication checks and the InterNIC directory.
+
 For [phone calls](../tests/lua/scenarios/phone.lua), run
 `python3 tools/check.py voice-phone-contract --case default` to check answered
 and unanswered calls, recording and map routing. Use `--case routed` for

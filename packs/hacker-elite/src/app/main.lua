@@ -48,6 +48,8 @@ local voice = form("hacker-elite:remote-voice", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
 local routes = {
+    ["company.contacts"] = form("hacker-elite:company-contacts", "none"),
+    ["bank.contacts"] = form("hacker-elite:company-contacts", "none", nil, { Escape = "escape" }),
     ["phone.call"] = form("hacker-elite:remote-phone", "none"),
     ["internal.cypher"] = cypher,
     ["internal.security"] = security("administration"),

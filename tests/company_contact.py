@@ -17,11 +17,17 @@ if __name__ == '__main__':
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
     with tempfile.TemporaryDirectory(prefix='hacker élite contacts ') as temporary:
         root = Path(temporary); prepare(root, base)
-        reload_fixture(root, "addressbook")
+        reload_fixture(root, "addressbook", routing=True)
+        pack = root / "addressbook"
+        invalid = json.loads((pack / "routing.json").read_text())
+        invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
+        write_json(pack / "bad-source.json", invalid)
         reload_fixture(root, "reception")
         reload_fixture(root, "directory")
         for i, name in enumerate(['add', 'add_h', 'add_c']):
             (root / f'graphics/{name}.tif').write_bytes(tiff(13, 13, 3, bytes([50, 80 + 50*i, 30])*169))
+        shutil.copyfile(root / "graphics/add_h.tif", root / "valid.tif")
+        (root / "broken.tif").write_bytes(b"invalid")
         model = json.loads((base / 'manifest.json').read_text())
         for name, text in [('custom', 'Directory é'), ('bad', 'invalid\nsubtitle'), ('public-bad-contact', 'invalid\nsubtitle')]:
             manifest, _ = translation_fixture(root / name, identity='org.example.contact-text',
@@ -46,7 +52,9 @@ if __name__ == '__main__':
             if name == 'public-custom': manifest['requires'].append('messageformat-v1')
             manifest['dependencies']['hacker-elite'] = model['version']
             write_json(root / name / 'manifest.json', manifest)
-        command = [str(binary), str(root), str(data), str(base), str(font)]
+        script = Path(__file__).resolve().parent / "lua/scenarios/company_contacts.lua"
+        selected = sys.argv[sys.argv.index("--case") + 1] if "--case" in sys.argv else ""
+        command = [binary, root, data, base, font, script, selected]
         for suffix in [[], ['restore']]:
             before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob('*-profiles/*') if p.is_file()}
             result = subprocess.run([*command, *suffix], capture_output=True, text=True, timeout=180)

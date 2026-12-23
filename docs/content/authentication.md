@@ -141,8 +141,13 @@ Reconnecting starts a fresh call with new facts and timing.
 
 ### Company contact discovery
 
+The [game entry](runtime.md#game-entry) selects `bank.contacts` for About Us
+and `company.contacts` for an ordinary public server. Each operation has its
+own reload selection. The default entry forwards button actions and maps
+Escape to `escape` only at a bank.
+
 The selected [company-contacts view](../../packs/hacker-elite/src/ui/screens/company_contacts.lua)
-composes bank About Us and ordinary-company contacts. It chooses the layout,
+chooses the layout,
 catalog messages, Add artwork and navigation. The [adapter](../../src/app/company_contact_page.cpp)
 supplies the raw company name, a bank flag and two groups of facts in director
 then administrator order. Each group contains the name, phone and Add availability.
@@ -188,7 +193,7 @@ That source check is a standalone integrity adaptation.
 
 Contact discovery persists through the existing link and host records.
 [Native mapping](../evidence/voice-identification.md#administrator-phone-discovery),
-[default/catalog, failure, restart and saved-phone checks](../../tests/company_contact.py).
+[contact and saved-phone scenarios](../../tests/lua/scenarios/company_contacts.lua).
 
 ### Voice identification candidates
 

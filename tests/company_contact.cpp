@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "desktop_input.h"
+#include "resources/detail.h"
 #include "app/public_service_page.h"
 #include "debug/log.h"
 #include "financial_world_fixture.h"
@@ -7,7 +8,6 @@
 #include "profiles/onboarding_identity.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
-#include <fstream>
 #include <iostream>
 
 namespace {
@@ -16,7 +16,7 @@ namespace fs = std::filesystem;
 constexpr auto directorPhone = "(01234)56789", adminPhone = "(09876)54321";
 std::string stage;
 void require(bool value, const std::string &why) { if (!value) throw std::runtime_error(why); }
-void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+using Test::Scenario::check;
 std::string path(const fs::path &p) { const auto s = p.u8string(); return {s.begin(), s.end()}; }
 template<class F> void rejects(F action) {
     try { action(); } catch (const std::exception &) { return; }
@@ -25,6 +25,7 @@ template<class F> void rejects(F action) {
 struct Fixture {
     std::unique_ptr<CatalogLoginData> shared;
     GameSession game;
+    std::string development;
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
             const std::string &name, bool restore = false) {
         stage = name;
@@ -34,6 +35,7 @@ struct Fixture {
         if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact" || name=="directory-custom" || name=="directory-bad")
             args.insert(args.end(), {"--pack", path(root / name)});
         const auto preview = [&](const char *pack) {
+            development = pack;
             args.insert(args.end(), {"--pack", path(root / pack), "--dev-pack", path(base)});
         };
         if (name == "shared") preview("addressbook");
@@ -203,175 +205,63 @@ struct Tour {
         click("linksscreen_link "+std::to_string(found-links.begin()));
         for(unsigned n=0;n<18 && desktop->buttons().get("dialler.number");++n)advance(110);
     }
-    void openContacts() {
-        advance(1100);
-        click("menuscreentext 0 1 " + std::string(Test::companyInternal));
-    }
-    void about() {
-        dial(Test::companyInternal);
-        openContacts();
-    }
-    void capture(const fs::path &file) {
-        desktop->draw();
-        std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
-        check(bool(image));
-        for(const auto bounds:std::array{SDL_Rect{80,60,350,25},SDL_Rect{80,80,350,20},SDL_Rect{50,170,150,15},SDL_Rect{300,170,150,15}}) {
-            bool ink=false;const auto color=f.shared->assets->theme.color(bounds.y==60?"MenuText":"DefaultText").rgb();
-            for(int y=bounds.y;y<bounds.y+bounds.h && !ink;++y)for(int x=bounds.x;x<bounds.x+bounds.w;++x) {
-                Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(image.get(),x,y,&r,&g,&b,&a));
-                if(std::abs(int(r)-color.r)+std::abs(int(g)-color.g)+std::abs(int(b)-color.b)<6){ink=true;break;}
-            }
-            require(ink,"Contact heading/name has no rendered pixels");
-        }
-        check(SDL_SaveBMP(image.get(),path(file).c_str()));
-    }
 };
-void sharedNumber(Tour &t, const fs::path &pack) {
-    auto &desktop = *t.desktop;
-    const auto original = t.button("companyscreen_mdadd");
-    const auto saved = t.f.record();
-    t.reload(pack, "invalid.json");
-    require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(original) &&
-            !desktop.buttons().get("partial") && t.f.record() == saved,
-            "Failed reload changed the remaining Add control or saved phone");
-    t.click("msgbox_close");
-    t.reload(pack, "replacement.json");
-    const auto director = t.button("save_director");
-    require(!desktop.buttons().contains(original) && director->caption == "M. Director" &&
-            !desktop.buttons().get("save_admin") && t.f.record() == saved,
-            "Reload lost the unclicked role or restored the consumed Add control");
 
-    ButtonManager retired;
-    ButtonManager::Replacement attachment(retired, {});
-    const std::array controls{original};
-    attachment.attach(controls);
-    attachment.commit();
-    retired.activate(original->id());
-    t.advance(1);
-    require(desktop.buttons().contains(director), "Retired Add callback reached the new layout");
-    t.click("retry_admin");
-    require(desktop.takeError().value_or("").find("Unavailable contact") != std::string::npos &&
-            desktop.buttons().contains(director) && t.f.record() == saved,
-            "A replacement added a consumed number");
-    t.click("save_director");
-    require(!desktop.buttons().get("save_director") && !desktop.buttons().get("save_admin") &&
-            desktop.buttons().get("return_to_bank") && t.f.record() == saved,
-            "Shared phone duplicated a link or lost the selected view");
-    t.key(SDLK_ESCAPE);
-    require(bool(desktop.buttons().get("return_to_bank")), "Replacement ignored its own Escape policy");
-    t.click("return_to_bank");
-    t.openContacts();
-    require(desktop.buttons().get("return_to_bank") && !desktop.buttons().get("save_director") &&
-            !desktop.buttons().get("save_admin"),
-            "Reopening restored an already linked phone");
-    t.reload(pack, "original.json");
-    require(!desktop.buttons().get("companyscreen_mdadd") && !desktop.buttons().get("companyscreen_adminadd") &&
-            desktop.buttons().get("companyscreen_back"), "Default layout lost the saved phone on reload");
+void contacts(SDL_Renderer &renderer, const fs::path &root, Fixture &f, const std::string &script,
+              const std::string &name, bool restore) {
+    using namespace HackerElite::Test::Scenario;
+    auto &game = f.game;
+    Desktop desktop(renderer, *f.shared, game, *game.state(), 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    std::uint32_t now = 0;
+    DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), &desktop, now, {}};
+    auto host = input.bindings(f.shared->assets->theme, root, f.development);
+    Snapshots<std::vector<std::uint8_t>> records;
+    Snapshots<SessionRandomState> seeds;
+    host.insert(host.end(), {
+        {"link", {String}, Integer, [&](Args a) -> std::int64_t {
+            const auto &links = game.state()->links;
+            auto found = std::ranges::find(links, text(a[0]));
+            return found == links.end() ? -1 : found - links.begin();
+        }},
+        {"display", {String}, Integer, [&](Args a) -> std::int64_t {
+            const auto *location = game.state()->findHost(text(a[0]));
+            if (!location) throw std::runtime_error("Missing host");
+            return location->display;
+        }},
+        {"service", {String}, String, [&](Args a) -> std::string {
+            const auto kind = publicServiceKind(*game.state(), text(a[0]));
+            if (kind == PublicServiceKind::Company) return "company";
+            if (kind == PublicServiceKind::Bank) return "bank";
+            return "";
+        }},
+        {"connected", {}, Boolean, [&](Args) { return game.state()->connected; }},
+        {"authorized", {}, Boolean, [&](Args) { return bool(game.remotePrincipal()); }},
+        {"record", {}, Integer, [&](Args) { return records.capture(f.record()); }},
+        {"seed", {}, Integer, [&](Args) { return seeds.capture(game.state()->randomSeed); }},
+        {"speed", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            game.state()->speed = number(a[0]);
+            return {};
+        }},
+        {"image", {String, String}, Nil, [&](Args a) -> ScriptValue {
+            fs::copy_file(root / leaf(text(a[0])), root / "graphics" / leaf(text(a[1])), fs::copy_options::overwrite_existing);
+            return {};
+        }},
+        {"save", {}, Nil, [&](Args) -> ScriptValue {
+            game.save(*f.shared->sessions, *f.shared->content);
+            return {};
+        }},
+        {"disconnect", {}, Nil, [&](Args) -> ScriptValue {
+            auto back = game.prepareConnection({"127.0.0.1"}, false, *f.shared->content);
+            game.commitConnection(back);
+            return {};
+        }},
+    });
+    ScriptProgram suite(script, "company contacts", std::move(host), {.hostCalls = 1024});
+    const std::array<ScriptValue, 1> args{name};
+    std::get<std::monostate>(suite.invoke(restore ? "resume" : "run", args));
 }
-void previewWelcome(Tour &t, const fs::path &pack) {
-    auto &desktop = *t.desktop;
-    t.dial(Test::companyPublic);
-    t.advance(800);
-    const auto original = t.button("messagescreen_message");
-    const auto prefix = original->caption;
-    require(!prefix.empty() && prefix != "Fixture Public", "Expected a partial welcome caption");
-    t.f.game.state()->speed = 0;
-    t.key(SDLK_RETURN);
-    require(desktop.buttons().contains(original), "Paused Return opened contacts");
-    t.f.game.state()->speed = 1;
-    const auto connected = t.f.record();
 
-    t.reload(pack, "invalid.json");
-    require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(original) &&
-                original->caption == prefix && !desktop.buttons().get("partial") && t.f.record() == connected,
-            "Failed welcome reload replaced the live page or changed the connection");
-    t.click("msgbox_close");
-    t.reload(pack, "replacement.json");
-    const auto replacement = t.button("intro");
-    require(!desktop.buttons().contains(original) && replacement->caption == prefix &&
-                t.button("visit")->bounds.x == 80 && t.f.record() == connected,
-            "Replacement restarted the reveal or changed the connection");
-    t.key(SDLK_KP_ENTER);
-    require(desktop.buttons().contains(replacement), "Replacement inherited default Return behavior");
-    t.click("invalid");
-    require(desktop.takeError().value_or("").find("Invalid public welcome destination") != std::string::npos &&
-                desktop.messages().visible() && desktop.buttons().contains(replacement) && t.f.record() == connected,
-            "Public-company replacement opened an unavailable menu");
-    t.click("msgbox_close");
-    t.advance(1250);
-    require(replacement->caption == "Fixture Public", "Welcome missed its original reveal deadline");
-    const auto before = t.f.record();
-    t.click("visit");
-    require(t.button("companyscreen_admin")->caption == "Admin O'Neil" &&
-                !desktop.buttons().contains(replacement) && !t.f.game.remotePrincipal() && t.f.record() == before,
-            "Replacement did not reach contacts on the original connection");
-}
-void publicCompanies(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
-    if (restore) {
-        for (const auto name:{"public-persist","public-custom"}) {
-            Fixture f(root,data,base,font,name,true);Tour t(renderer,f);
-            require(f.game.state()->links.front()==adminPhone && f.game.state()->findHost(adminPhone)->display==1,
-                "Restored company contact lost its discovered phone");
-            t.dial(Test::companyPublic);t.key(SDLK_RETURN);
-            require(t.button("companyscreen_admin")->caption=="Admin O'Neil" && !t.desktop->buttons().get("companyscreen_adminadd") &&
-                !t.desktop->buttons().get("companyscreen_back"),"Restored company welcome did not use current saved contacts");
-            t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);t.dial(adminPhone);
-            require(t.button("voicescreen_maintitle")->caption=="Admin O'Neil" && !f.game.remotePrincipal(),
-                "Restored public-company discovery did not reach the administrator call");
-        }
-        return;
-    }
-    {
-        Fixture f(root, data, base, font, "public-preview");
-        Tour t(renderer, f);
-        previewWelcome(t, root / "reception");
-    }
-    for (const auto name:{"public-persist","public-custom","public-bad-welcome","public-bad-contact"}) {
-        Fixture f(root,data,base,font,name);Tour t(renderer,f);const auto before=f.record();
-        require(publicServiceKind(*f.game.state(),Test::companyPublic)==PublicServiceKind::Company &&
-                publicServiceKind(*f.game.state(),Test::companyInternal)==PublicServiceKind::Bank,
-                "Ordinary public routing changed financial-bank precedence");
-        if (std::string_view(name)=="public-bad-welcome") {
-            const auto &links=f.game.state()->links;
-            t.click("linksscreen_link "+std::to_string(std::ranges::find(links,Test::companyPublic)-links.begin()));
-            for(unsigned n=0;n<18 && t.desktop->buttons().get("dialler.number");++n)t.desktop->update(t.now+=110);
-            require(t.desktop->messages().visible() && t.desktop->takeError() && f.record()==before && !f.game.state()->connected &&
-                t.desktop->buttons().get("linksscreen_link 0") && !t.desktop->buttons().get("messagescreen_maintitle"),
-                "Failed public-company welcome published connection or retired Links");
-            continue;
-        }
-        t.dial(Test::companyPublic);t.advance(2100);
-        const bool custom=std::string_view(name)=="public-custom";
-        require(t.button("messagescreen_maintitle")->caption==(custom?"Selected Fixture Company":"Fixture Company") &&
-                t.button("messagescreen_subtitle")->caption=="Public Access Server" &&
-                t.button("messagescreen_message")->caption==(custom?"Selected Fixture Public":"Fixture Public") &&
-                t.button("messagescreen_click 1 "+std::string(Test::companyPublic))->bounds.w==40 && !f.game.remotePrincipal(),
-                "Company welcome lost canonical names, selected formatting, native geometry or unauthenticated entry");
-        const auto connected=f.record();const auto welcome=t.button("messagescreen_click 1 "+std::string(Test::companyPublic));
-        if(custom)t.key(SDLK_KP_ENTER);else t.click(welcome->id());
-        if(std::string_view(name)=="public-bad-contact") {
-            require(t.desktop->messages().visible() && t.desktop->buttons().get(welcome->id())==welcome && f.record()==connected &&
-                !t.desktop->buttons().get("companyscreen_maintitle"),"Failed company-contact preflight retired welcome or changed state");
-            continue;
-        }
-        require(t.button("companyscreen_admin")->caption=="Admin O'Neil" && !t.desktop->buttons().get("companyscreen_back") &&
-                !f.game.remotePrincipal() && f.record()==connected,"Public-company contacts changed authority/state or invented Back");
-        t.capture(root/(std::string(name)+".bmp"));
-        const auto contact=t.button("companyscreen_maintitle");t.key(SDLK_ESCAPE);
-        require(t.desktop->buttons().get("companyscreen_maintitle")==contact && f.record()==connected,
-                "Public-company Escape invented a return page");
-        t.click("companyscreen_adminadd");
-        require(f.game.state()->links.front()==adminPhone && f.game.state()->findHost(adminPhone)->display==1 &&
-                !t.desktop->buttons().get("companyscreen_adminadd") && !f.game.remotePrincipal() &&
-                f.game.state()->randomSeed==decodeSessionRecord(connected,f.game.state()->profile,*f.shared->content).randomSeed,
-                "Public-company Add lost checked phone discovery or consumed RNG");
-        t.click("worldmap_connect");t.click("disconnectedscreen_click 0 127.0.0.1");t.advance(1100);
-        f.game.save(*f.shared->sessions,*f.shared->content);
-        t.dial(adminPhone);require(t.button("voicescreen_maintitle")->caption=="Admin O'Neil",
-                "Public-company discovery did not open the administrator phone");
-    }
-    std::cout<<"Ordinary-company welcome/contact routing, native no-return page, selected catalogs, rollback and saved phone calling passed\n";
-}
 void previewMenu(Tour &t, const fs::path &pack, const std::string &address) {
     auto &desktop = *t.desktop;
     t.dial(address);
@@ -493,77 +383,61 @@ void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,
     }
     std::cout<<"InterNIC directory sources, filtering, native controls, discovery, direct dial, rollback and saved continuation passed\n";
 }
-void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
-    check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
-    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Company contacts",1024,768,0),SDL_DestroyWindow);check(bool(window));
-    std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
-    check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    directory(*renderer,root,data,base,font,restore);
-    publicCompanies(*renderer,root,data,base,font,restore);
-    if(restore) {
-        Fixture f(root,data,base,font,"persist",true);const auto before=f.record();
-        require(!f.game.state()->connected && f.game.state()->links.front()==adminPhone && f.game.state()->findHost(adminPhone)->display==1,
-            "Fresh process lost discovered link/reveal");
-        Tour t(*renderer,f);t.dial(adminPhone);
-        require(t.button("voicescreen_maintitle")->caption=="Admin O'Neil" && f.game.state()->randomSeed==decodeSessionRecord(before,f.game.state()->profile,*f.shared->content).randomSeed,
-            "Restored phone link did not enter selected call presentation");
-        std::cout<<"Fresh process retained contact facts and used the saved phone link\n";return;
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+         const fs::path &file, const std::string &selected, bool restore) {
+    using namespace HackerElite::Test::Scenario;
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    auto window = std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)>(
+        SDL_CreateWindow("Company contacts", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    auto renderer = std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)>(
+        SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    if (selected.empty()) {
+        directory(*renderer, root, data, base, font, restore);
+        if (!restore) {
+            Fixture f(root, data, base, font, "mechanism");
+            mechanism(f);
+        }
     }
-    {Fixture f(root,data,base,font,"mechanism");mechanism(f);}
-    for(const auto name:{"persist","legacy","shared","custom","bad"}) {
-        Fixture f(root,data,base,font,name);Tour t(*renderer,f);t.about();
-        if(std::string_view(name)=="bad") {
-            require(t.desktop->messages().visible() && t.desktop->buttons().get("menuscreen_maintitle") && !t.desktop->buttons().get("companyscreen_maintitle"),
-                "Failed contact preflight retired the bank menu");continue;
-        }
-        require(!f.game.remotePrincipal() && t.button("companyscreen_subtitle")->caption==(std::string_view(name)=="custom"?"Directory é":"Company data"),
-            "Company contacts added authority or ignored selected text");
-        require(t.button("companyscreen_admin")->caption=="Admin O'Neil", "Company admin name came from account records");
-        if(std::string_view(name)=="legacy") {
-            require(t.button("companyscreen_md")->caption=="Unlisted" && t.button("companyscreen_adminemail")->caption=="Unlisted" &&
-                t.button("companyscreen_admintel")->caption=="Unlisted" && !t.desktop->buttons().get("companyscreen_mdadd"),
-                "Unknown director did not preserve native coupled contact fallback");
-        } else require(t.button("companyscreen_mdemail")->caption=="M__Director@Fixture_Company.net" &&
-            t.button("companyscreen_adminemail")->caption=="Admin_O_Neil@Fixture_Company.net","Email normalization changed native bytes/case");
-        const auto oldAdmin=t.button("companyscreen_adminadd");
-        require(oldAdmin->bounds.x==285 && oldAdmin->bounds.y==211 && oldAdmin->bounds.w==13 && oldAdmin->bounds.h==13,
-            "Administrator Add geometry differs");
-        t.capture(root/(std::string(name)+".bmp"));
-        const auto before=f.record();
-        if(std::string_view(name)=="persist") {
-            const auto icon=root/"graphics/add_h.tif";std::ifstream in(icon,std::ios::binary);std::string bytes((std::istreambuf_iterator<char>(in)),{});in.close();
-            {std::ofstream out(icon,std::ios::binary|std::ios::trunc);out<<"invalid";}
-            t.click("companyscreen_adminadd");
-            require(t.desktop->messages().visible() && t.desktop->buttons().get("companyscreen_adminadd")==oldAdmin && f.record()==before,
-                "Failed Add preflight published a link/reveal or replaced the source");
-            {std::ofstream out(icon,std::ios::binary|std::ios::trunc);out.write(bytes.data(),bytes.size());}
-            t.click("msgbox_close");
-        }
-        t.click("companyscreen_adminadd");
-        const auto phone=std::string_view(name)=="shared"?directorPhone:adminPhone;
-        require(!t.desktop->buttons().get("companyscreen_adminadd") && f.game.state()->links.front()==phone && f.game.state()->findHost(phone)->display==1 &&
-            f.game.state()->randomSeed==decodeSessionRecord(before,f.game.state()->profile,*f.shared->content).randomSeed,
-            "Add did not publish prepend/reveal and retire only its control");
-        if(std::string_view(name)=="shared") {
-            sharedNumber(t, root / "addressbook");
-        }
-        t.key(SDLK_ESCAPE);require(bool(t.desktop->buttons().get("menuscreen_maintitle")),"Contact Escape did not return to bank menu");
-        if(std::string_view(name)=="persist") f.game.save(*f.shared->sessions,*f.shared->content);
-        auto back=f.game.prepareConnection({"127.0.0.1"},false,*f.shared->content);f.game.commitConnection(back);
-        const auto disconnected=f.record();
-        ButtonManager retired; const std::array retiredButtons{oldAdmin};
-        ButtonManager::Replacement attachment(retired, std::span<const std::shared_ptr<Button>>{});
-        attachment.attach(retiredButtons); attachment.commit(); retired.activate(oldAdmin->id()); t.advance(1);
-        require(f.record()==disconnected,"Retired contact callback published after disconnect");
+    const auto bytes = Detail::readFile(file, maxScriptSourceBytes);
+    const std::string script(bytes.begin(), bytes.end());
+    std::vector<std::string> cases;
+    bool matched = false;
+    ScriptProgram suite(script, "contact cases", {
+        {"scenario", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
+            const auto name = leaf(text(a[0]));
+            if (selected.empty() || name == selected) {
+                matched = true;
+                if (!restore || std::get<bool>(a[1])) cases.push_back(name);
+            }
+            return {};
+        }},
+    });
+    std::get<std::monostate>(suite.invoke("cases"));
+    if (!matched) throw std::runtime_error("Unknown contact scenario");
+    for (const auto &name : cases) {
+        std::cout << (restore ? "Restoring " : "Checking ") << name << std::endl;
+        Fixture f(root, data, base, font, name, restore);
+        contacts(*renderer, root, f, script, name, restore);
     }
-    std::cout<<"Bank About, native captions/bounds, independent Add controls, legacy fallback, failed preflight and persistence passed\n";
 }
-}
+} // namespace
 #ifdef _WIN32
-int wmain(int argc,wchar_t **argv) {
+int wmain(int argc, wchar_t *argv[]) {
 #else
-int main(int argc,char **argv) {
+int main(int argc, char *argv[]) {
 #endif
-    try{if(argc<5)return 2;run(argv[1],argv[2],argv[3],argv[4],argc>5);return 0;}
-    catch(const std::exception &e){std::cerr<<stage<<": "<<e.what()<<'\n';return 1;}
+    try {
+        if (argc != 7 && argc != 8) return 2;
+        run(argv[1], argv[2], argv[3], argv[4], argv[5], path(argv[6]), argc == 8);
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << stage << ": " << e.what() << '\n';
+        return 1;
+    }
 }

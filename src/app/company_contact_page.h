@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/game_entry.h"
 #include "app/remote_page_input.h"
 #include "game/game_session.h"
 #include "ui/message_box.h"
@@ -8,18 +9,19 @@
 namespace HackerElite {
 class CompanyContactPage final : public RemotePageInput {
 public:
-    static constexpr std::string_view target = "hacker-elite:company-contacts";
     struct Request { std::optional<CompanyContactRole> add; };
     struct AddButtons { std::array<bool, 2> visible; };
     // Shared services, renderer and session outlive this embedded page.
     CompanyContactPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
         MessageBox &messages, const GameSession &session, const SessionState &snapshot, std::uint32_t now,
-        std::optional<AddButtons> retainedButtons, const ContentSet *views);
+        std::optional<AddButtons> retainedButtons, const GameEntry::SelectView &select);
     ~CompanyContactPage() override;
     CompanyContactPage(const CompanyContactPage &) = delete;
     CompanyContactPage &operator=(const CompanyContactPage &) = delete;
     void start() noexcept;
     bool current() const;
+    std::string_view routeName() const;
+    TutorialRemotePage observation() const;
     void reload(const ContentSet &content, std::uint32_t now);
     bool animating() const override;
     std::optional<std::string> takeError();

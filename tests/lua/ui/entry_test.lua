@@ -3,6 +3,7 @@ local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
+    host.test("contacts", "hacker-elite:entry", "")
     host.test("phone", "hacker-elite:entry", "")
     host.test("voice", "hacker-elite:entry", "")
     host.test("cypher", "hacker-elite:entry", "")
@@ -63,13 +64,13 @@ end
 
 local protected = {"criminal", "bank", "mainframe", "lan-main-server", "lan-authentication"}
 
-local function check_form(route, target, collection, actions)
+local function check_form(route, target, collection, actions, escape)
     assert(host.lookup(route) == target, route)
     assert(host.collection() == collection and host.snapshot() == "" and host.parent() == "")
     for _, action in ipairs(actions) do
         assert(event(route, "action", action) == action)
     end
-    assert(event(route, "key", "Return") == "" and event(route, "key", "Escape") == "")
+    assert(event(route, "key", "Return") == "" and event(route, "key", "Escape") == (escape or ""))
     assert(host.observe(route, "form") == "none")
 end
 
@@ -79,6 +80,14 @@ local function challenges()
                    {"voice", "password", "cypher", "proceed"})
     end
     assert(host.lookup("internal.challenges") == "" and host.lookup("test.challenges") == "")
+    return nil
+end
+
+local function contacts()
+    local target = "hacker-elite:company-contacts"
+    check_form("company.contacts", target, "", {"director", "administrator"})
+    check_form("bank.contacts", target, "", {"director", "administrator", "back"}, "escape")
+    assert(event("bank.contacts", "key", "Escape", true) == "escape")
     return nil
 end
 
@@ -279,6 +288,6 @@ end
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
-    remote = remote, hardware = hardware, gateways = gateways,
+    contacts = contacts, remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

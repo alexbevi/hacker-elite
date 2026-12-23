@@ -31,6 +31,7 @@ template<class T>
 class Snapshots {
     std::vector<T> values;
 public:
+    const T &at(std::size_t id) const { return values.at(id - 1); }
     std::int64_t capture(T value) {
         auto it = std::ranges::find(values, value);
         if (it != values.end()) return it - values.begin() + 1;
@@ -186,6 +187,17 @@ struct DesktopInput {
                 if (axis == "w") return rect.w;
                 if (axis == "h") return rect.h;
                 throw std::invalid_argument("Unknown dimension");
+            }},
+            {"activate_retired", {Integer}, Nil, [this](Args a) -> ScriptValue {
+                const auto &old = controls.at(number(a[0]));
+                require(!desktop->buttons().contains(old), "Control is still active");
+                ButtonManager retired;
+                ButtonManager::Replacement attachment(retired, {});
+                const std::array buttons{old};
+                attachment.attach(buttons);
+                attachment.commit();
+                retired.activate(old->id());
+                return {};
             }},
             {"activate", {String}, Nil, [this](Args a) -> ScriptValue {
                 desktop->buttons().activate(text(a[0]));

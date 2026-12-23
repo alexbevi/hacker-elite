@@ -1825,7 +1825,8 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
     }
     ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        change ? change->state() : *_session->state(), now, retained, selectedView(CompanyContactPage::target));
+        change ? change->state() : *_session->state(), now, retained,
+        [this](std::string_view operation) { return selectedView(operation); });
     next->draw();
     if (change) _session->commitLinkDiscovery(*change, *_shared->content);
     clearRemote();
@@ -2469,7 +2470,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
             reload(*registration, AccountRegistrationPage::target);
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
-            reload(*contacts, CompanyContactPage::target);
+            reload(*contacts, contacts->routeName());
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
             reload(*phone, VoicePhonePage::operation);
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
@@ -4043,6 +4044,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = security->observation();
     } else if (const auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
         page = voice->observation();
+    } else if (const auto *contacts = _remotePage.get<CompanyContactPage>()) {
+        page = contacts->observation();
     } else if (const auto *phone = _remotePage.get<VoicePhonePage>()) {
         page = phone->tutorialObservation();
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||

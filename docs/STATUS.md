@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route company contacts through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve shared-number discovery and bank return across reload.
+- [Route public welcomes through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve reveal timing and the destination allowed for each site.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.
