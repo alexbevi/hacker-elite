@@ -504,13 +504,39 @@ Save/reopen retains levels and score, restores disconnected and recreates no
 grant. Known requirements skip initialization even under a replacement provider;
 subsequent review/finish use the active selection. These operations add no Lua
 hosts or saved fields. The satisfaction query above supplies a separate rule
-observation for status presentation. C++ owns the entry presentation below;
-the [purchased task](#decypher-task-and-current-page-publication) consumes the selected work rule.
+observation for the challenge list. The [purchased task](#decypher-task-and-current-page-publication)
+consumes the selected work rule.
+
+### High-security challenge view
+
+`hacker-elite:remote-challenges` selects a [Lua form](../../packs/hacker-elite/src/ui/screens/remote_challenges.lua)
+for criminal, bank, mainframe and LAN access. The [host](../../src/app/high_security_page.cpp)
+keeps the current connection, child proofs and publication checks. The view
+chooses titles, indicators, dimming, hit areas, tooltips and actions.
+It shares [remote titles and Proceed](../../packs/hacker-elite/src/ui/remote.lua)
+with other forms.
+
+- `open()` returns a nonempty state of at most 256 bytes.
+  `compose(state, address, initial, count, selected, changed, site, name, ...)`
+  receives the site (`criminal`, `bank`, `mainframe`, `lan-main-server` or
+  `lan-authentication`), computer name for criminal or company otherwise,
+  and up to three ordered pairs of kind and satisfied boolean. Each new
+  composition starts with `initial` true and no selection. Return `"form"`.
+- `handle(state, action, running)` may issue `command("challenge", kind)`
+  for an offered `password`, `cypher` or `voice`, or `command("proceed", "")`
+  to request the selected finish rule. Return the same state for a command
+  and an empty string for an unhandled action. A requested child must be
+  present even when a replacement supplies its own controls.
+- A denial with unchanged levels preserves the controls. If the rule edits
+  levels, prepare the replacement form against the candidate, then restore
+  the original registrations for the final authority check before publishing
+  the new controls. Failure keeps the old form and levels. [F5](runtime.md#development-reload) replaces only the
+  presentation. The accepted provider also handles subsequent child returns.
 
 ### Criminal entry presentation
 
 Desktop routes a canonical criminal role through RemoteComputerPage's welcome,
-HighSecurityPage's parent, UserID or cypher child, and the criminal menu. Names,
+the [challenge list](#high-security-challenge-view), UserID or cypher child, and the criminal menu. Names,
 addresses and computer types do not infer this role. The parent keeps selected
 requirement order and calls satisfied for each row. Status, row shading and menu
 permissions observe the active providers. They do not authorize operations.

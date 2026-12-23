@@ -150,7 +150,7 @@ identity. Use a view-only pack for a purely visual replacement.
 
 ### Private view modules
 
-Declare shared presentation code in the provider pack. For example, four
+Declare shared presentation code in the provider pack. For example, several
 screens use the [remote title resolver](../../packs/hacker-elite/src/ui/remote.lua).
 Here is the menu's part of the manifest.
 
@@ -188,7 +188,8 @@ returns one table. Keep per-screen state in the view's explicit state.
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
 to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [UserID](authentication.md#remote-userid-form), [remote computer menus](authentication.md#remote-computer-menus),
-[Security](security.md#remote-security-view), Help, News, both markets,
+[Security](security.md#remote-security-view), [challenge lists](software.md#high-security-challenge-view),
+Help, News, both markets,
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
@@ -239,7 +240,10 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `clipped-title`, `clipped-button`, `local-text`, `clipped-text` or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text` or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
+| `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
+| `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
+| `preload_image(name)` | Prepare a full-opacity TIFF from `graphics/` without drawing it. Uses the same image cache and limits as `image`. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |

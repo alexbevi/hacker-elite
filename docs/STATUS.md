@@ -22,9 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [high-security challenge list](../src/app/high_security_page.cpp)
-  to a pack view. Check [mainframe access](content/authentication.md#captured-mainframe-access),
-  child return, cancellation, stale grants and F5 before moving individual challenges.
+  loop. Next, move the [cypher child](../src/app/high_security_page.cpp) to
+  a pack view. Keep the grid and its [Decypher proof](content/software.md#decypher-task-and-current-page-publication)
+  native. Check F5 during active work, child return and the separate Uplink
+  administrator route without resetting the grid or granting access early.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

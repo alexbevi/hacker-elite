@@ -401,11 +401,11 @@ ButtonManager; no player-facing hide control is invented.
 
 ## Ownership and implementation order
 
-C++ owns canonical levels/score, child/parent navigation, transient grants and
-cells, task registration/lifetime, movement and checked publication. Lua owns
-configured requirements and permissions, aggregate/completion policy, work and
-variance. Rules emit semantic outcomes; no page indices, navigation or animation
-hosts belong in Lua. [world.high-security](../content/software.md#high-security-challenge-policy)
+C++ owns canonical levels and score, transient grants and cells, task
+registration and lifetime, movement and checked publication. The
+[challenge view](../content/software.md#high-security-challenge-view) owns
+parent layout and child selection. Lua rules own configured requirements,
+permissions, aggregate and completion policy, work and variance. [world.high-security](../content/software.md#high-security-challenge-policy)
 defines fresh initialization, returned-child review and final-aggregation
 candidates through the selected provider. The default script preserves option
 order, below-10 capture, one trace request per completed row, max/floor denial
@@ -413,10 +413,10 @@ and successful reset. C++ validates supported kinds, metadata, indices, phases
 and candidate ownership. No candidate changes a live computer or grants access.
 Parent Create 0x0809b8c0 selects accessdenied.tif for security 10 and
 accessgranted.tif otherwise. This numeric predicate is a game-rule observation;
-bitmap/caption choice is C++ presentation. Selected high-security-v3 therefore
+the Lua view chooses the bitmap or caption. Selected high-security-v3 therefore
 exports satisfied(kind,security) as a pure boolean query. The default shares
 the native predicate with its completed-row trace logic. Custom providers may
-change it without changing C++ presentation or rewriting stored levels.
+change it without editing the view or rewriting stored levels.
 The query exposes no domain hosts, grant or mutation. It is a standalone
 content API derived from this native use case, not an existing native script API.
 [world.authentication](../content/authentication.md#criminal-and-cypher-child-authority)

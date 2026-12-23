@@ -843,9 +843,7 @@ void Desktop::prepareHighSecurity(HighSecurityPage::Request action) {
             }
         } else {
             prepareNavigationPublication();
-            auto status = highSecurity->prepareStatus(change.state());
-            _session->commitHighSecurity(change);
-            highSecurity->publishStatus(std::move(status));
+            highSecurity->publishDenial(change, _now);
         }
         return;
     }
@@ -2277,7 +2275,8 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
         snapshot = &pending->change.state();
 
     auto next = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                   *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()));
+                                                   *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()),
+                                                   CypherGrid::Clock{}, _viewSources[HighSecurityPage::target].get());
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2644,6 +2643,12 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto &accepted = _viewSources[MissionContactPage::target];
             auto candidate = reloadViews();
             contact->reload(ViewSource(*_shared, *candidate), _now);
+            accepted = std::move(candidate);
+        } else if (auto *parent = _remotePage.get<HighSecurityPage>();
+                   parent && parent->kind() == HighSecurityPage::Kind::Parent) {
+            auto &accepted = _viewSources[HighSecurityPage::target];
+            auto candidate = reloadViews();
+            parent->reload(*candidate, _now);
             accepted = std::move(candidate);
         } else if (auto *menu = computer(); menu && !menu->viewTarget().empty()) {
             auto &accepted = _viewSources[menu->viewTarget()];
@@ -3431,6 +3436,8 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
     }
     consumeMenuRequest<FileServerPage>(RemoteMenuReturn::Files, "desktop.file-server", _fileFailure, now);
     consumeMenuRequest<SoftwareMarketPage>(RemoteMenuReturn::SoftwareMarket, "desktop.software-market", _marketFailure, now);
+    if (auto error = _remotePage.take(&HighSecurityPage::takeError))
+        record("desktop.challenges", *error);
     if (auto error = _remotePage.take(&RemoteComputerPage::takeError))
         record("desktop.remote-computer", *error);
     // Each request can replace the current page before the next request is read.
@@ -3961,8 +3968,8 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
     if (entryKind == RemoteComputerKind::Mainframe) {
         replace([&] {
             return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
-                                                      HighSecurityPage::Kind::Parent, _now,
-                                                      static_cast<std::uint32_t>(SDL_GetTicksNS()));
+                                                      HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{},
+                                                      _viewSources[HighSecurityPage::target].get());
         }, true);
         return;
     }

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/high_security_page.h"
+#include "app/view_list.h"
+#include "content/view_action.h"
 #include "game/high_security.h"
 #include "ui/button_background.h"
 #include <algorithm>
@@ -65,6 +67,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     };
     SDL_Renderer &renderer;
     const CatalogLoginData &shared;
+    const ContentSet &content;
     GameSession &session;
     ButtonManager &buttons;
     PublicServerControls controls;
@@ -87,17 +90,19 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     std::string company;
     std::string computer;
     std::vector<RemoteText> text;
-    std::vector<std::shared_ptr<Button>> rows, statuses;
-    std::array<std::unique_ptr<ImageTexture>, 5> textures;
-    HighSecurityStatus status;
+    std::array<std::unique_ptr<ImageTexture>, 3> textures;
+    std::vector<SessionSecurityChallenge> challenges;
+    std::unique_ptr<ViewList> view;
+    std::string page;
+    std::optional<std::string> error;
     std::unique_ptr<CypherGrid> grid;
     CypherGrid::Clock clock;
     std::optional<CypherTarget> target;
     std::optional<Request> request;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &g,
           const SessionState &snapshot, Kind mode, std::uint32_t time, std::uint32_t seed,
-          CypherGrid::Clock timer)
-        : renderer(r), shared(s), session(g), buttons(b),
+          CypherGrid::Clock timer, const ContentSet *views)
+        : renderer(r), shared(s), content(views ? *views : *s.content), session(g), buttons(b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), digits(r, s.assets->fonts.cascade(FontRole::Medium)),
           backgrounds(r, s.assets->theme), route(snapshot.route), revision(g.revision()), kind(mode),
@@ -124,13 +129,13 @@ struct HighSecurityPage::State : CypherTargetPresentation {
             throw std::logic_error("High-security page requires its configured connection");
         computer = facts->name;
         company = facts->company;
-        if (requirements) status.requirements = *requirements;
-        if (family == Family::Criminal && kind == Kind::Parent && std::ranges::any_of(status.requirements, [](const auto &value) {
+        if (requirements) challenges = *requirements;
+        if (family == Family::Criminal && kind == Kind::Parent && std::ranges::any_of(challenges, [](const auto &value) {
                 return value.kind == SecurityChallengeKind::Voice;
             }))
             throw std::logic_error("Voice challenge navigation is unavailable");
         if (kind != Kind::Parent) {
-            if (!g.cypherDifficulty() || (!administration && std::ranges::none_of(status.requirements, [](const auto &v) {
+            if (!g.cypherDifficulty() || (!administration && std::ranges::none_of(challenges, [](const auto &v) {
                     return v.kind == SecurityChallengeKind::Cypher;
                 })))
                 throw std::logic_error("Cypher page requires a configured cypher child");
@@ -139,8 +144,11 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         if (!clock)
             clock = [] { return static_cast<double>(SDL_GetTicksNS()) / 1000000.; };
     }
+    const auto &registrations() const {
+        return view ? view->registrations() : controls.registrations();
+    }
     bool registered() const {
-        return std::ranges::all_of(controls.registrations(),
+        return std::ranges::all_of(registrations(),
                                    [&](const auto &b) { return buttons.contains(b); });
     }
     bool attached() const {
@@ -205,95 +213,96 @@ struct HighSecurityPage::State : CypherTargetPresentation {
         textures[i] = std::make_unique<ImageTexture>(
             renderer, decodeTiff(shared.resources->read(std::string("graphics/") + name), name));
     }
-    HighSecurityStatus prepareStatus(const SessionState &snapshot) const {
-        const auto *requirements = session.highSecurityRequirements(snapshot);
-        if (kind != Kind::Parent || snapshot.route != route || !requirements ||
-            requirements->size() != status.requirements.size())
-            throw std::logic_error("Status preparation requires the current parent requirements");
-        HighSecurityStatus result;
-        result.requirements = *requirements;
-        for (unsigned i = 0; i < result.requirements.size(); ++i) {
-            const auto &r = result.requirements[i];
-            if (r.kind != status.requirements[i].kind)
-                throw std::logic_error("High-security requirement identity changed");
-            const bool satisfied = highSecuritySatisfied(*shared.content, r.kind, r.security);
-            auto caption = prepare(satisfied ? "high-security.granted" : "high-security.denied",
-                                   RemoteTextStyle::Button, {335, 140 + int(i) * 40, 100, 20});
-            result.satisfied.push_back(satisfied);
-            result.buttonCaptions.push_back(caption.text);
-            result.captions.push_back(std::move(caption));
+    std::string site() const {
+        switch (family) {
+        case Family::Criminal: return "criminal";
+        case Family::Bank: return "bank";
+        case Family::Mainframe: return "mainframe";
+        case Family::LanMainServer: return "lan-main-server";
+        case Family::LanAuthentication: return "lan-authentication";
         }
-        return result;
+        throw std::logic_error("Invalid challenge site");
     }
-    void build(const SessionState &snapshot) {
-        const std::string stem = kind == Kind::Parent ? "highsecurity" : "cypherscreen";
+    void select(const std::string &action) {
+        if (!active() || request || controls.messages().visible()) return;
+        try {
+            const std::array<ScriptValue, 3> args{page, action, session.state()->speed > 0};
+            const auto [next, command] = handleView(content, HighSecurityPage::target, args);
+            if (!command) {
+                if (!next.empty() && next != page) throw std::runtime_error("Unexpected challenge state");
+                return;
+            }
+            if (command->name == "proceed" && command->argument.empty()) {
+                request = Request::Proceed;
+                return;
+            }
+            const auto child = std::ranges::find_if(challenges, [&](const auto &row) {
+                return securityChallengeName(row.kind) == command->argument;
+            });
+            if (command->name != "challenge" || child == challenges.end())
+                throw std::runtime_error("Unavailable security challenge");
+            switch (child->kind) {
+            case SecurityChallengeKind::Password: request = Request::Password; break;
+            case SecurityChallengeKind::Voice: request = Request::Voice; break;
+            case SecurityChallengeKind::Cypher: request = Request::Cypher; break;
+            }
+        } catch (const std::exception &failure) {
+            error = failure.what();
+        }
+    }
+    void buildParent() {
+        page = content.invokeView(HighSecurityPage::target, "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid challenge view state");
+        view = std::make_unique<ViewList>(renderer, ViewSource(shared, content), buttons, controls.messages(),
+            std::string(HighSecurityPage::target), [weak = self](const std::string &action, int) {
+                if (auto owner = weak.lock()) owner->select(action);
+            }, [weak = self](Button &button) {
+                if (auto owner = weak.lock(); owner && owner->active())
+                    owner->buttons.hover(owner->buttons.get(button.id()), owner->now);
+            });
+        ViewList::Model model{int(challenges.size()), false, false, {}, {}};
+        model.layout = ViewList::Layout::Form;
+        model.extra = {site(), family == Family::Criminal ? computer : company};
+        for (const auto &row : challenges) {
+            model.extra.emplace_back(std::string(securityChallengeName(row.kind)));
+            model.extra.emplace_back(highSecuritySatisfied(*shared.content, row.kind, row.security));
+        }
+        view->compose(page, route.back(), model, now);
+    }
+    void build() {
+        if (kind == Kind::Parent) return buildParent();
         const auto title = (family == Family::LanMainServer || family == Family::LanAuthentication)
             ? lookup("high-security.title") :
             family == Family::Mainframe ? shared.content->catalogs().format(shared.locale,"hacker-elite:remote.company.title",{{"company",company}}) :
             family == Family::Bank?shared.content->catalogs().format(shared.locale,"hacker-elite:public-service.bank.title",{{"company",company}}):
             kind == Kind::AdministrationCypher ? lookup("title") :
             shared.content->catalogs().format(shared.locale, "hacker-elite:remote.criminal.title", {{"computer", computer}});
-        label(stem + "_maintitle", prepareRemoteText(shared.data, shared.assets->fonts, title,
+        label("cypherscreen_maintitle", prepareRemoteText(shared.data, shared.assets->fonts, title,
                                                      RemoteTextStyle::Title, {80, 60, 350, 25}, reference));
-        label(stem + "_subtitle", prepare(kind == Kind::Parent ? "high-security.subtitle" : "cypher.subtitle",
-                                          RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
-        if (kind == Kind::Parent) {
-            status = prepareStatus(snapshot);
-            if (prepare("high-security.denied", RemoteTextStyle::Button, {335, 140, 100, 20}).legacy)
-                texture(0, "accessdenied.tif");
-            if (prepare("high-security.granted", RemoteTextStyle::Button, {335, 140, 100, 20}).legacy)
-                texture(1, "accessgranted.tif");
-            for (unsigned i = 0; i < status.requirements.size(); ++i) {
-                const int y = 140 + int(i) * 40;
-                auto row = label("highsecurity_systemtitle " + std::to_string(i),
-                                 prepare(status.requirements[i].kind == SecurityChallengeKind::Password
-                                             ? "high-security.password"
-                                             : status.requirements[i].kind == SecurityChallengeKind::Voice?"high-security.voice":"high-security.cypher",
-                                         status.satisfied[i] ? RemoteTextStyle::DimmedMenuOption
-                                                             : RemoteTextStyle::MenuOption,
-                                         {40, y - 2, 290, 25}));
-                row->bounds = {30, y, 300, 25};
-                auto indicator =
-                    controls.add("highsecurity_systemstatus " + std::to_string(i), {335, y, 100, 20});
-                indicator->caption = status.buttonCaptions[i];
-                row->tooltip = indicator->tooltip = lookup("high-security.system.tooltip").message.text;
-                buttons.validateTooltip(row->tooltip);
-                const auto request = status.requirements[i].kind == SecurityChallengeKind::Password
-                                         ? Request::Password
-                                         : status.requirements[i].kind == SecurityChallengeKind::Voice?Request::Voice:Request::Cypher;
-                action(row, request);
-                action(indicator, request);
-                rows.push_back(row);
-                statuses.push_back(indicator);
-            }
-        } else {
-            auto b = controls.add("cypherscreen_cypher", gridBounds);
-            action(b, Request::Target);
-        }
-        auto proceed = label(stem + "_proceed", prepare("proceed", RemoteTextStyle::Button,
-                                                        kind == Kind::Parent ? SDL_Rect{335, 350, 80, 15}
-                                                                             : SDL_Rect{350, 380, 80, 15}));
+        label("cypherscreen_subtitle", prepare("cypher.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
+        action(controls.add("cypherscreen_cypher", gridBounds), Request::Target);
+        auto proceed = label("cypherscreen_proceed", prepare("proceed", RemoteTextStyle::Button, {350, 380, 80, 15}));
         proceed->tooltip = lookup("proceed.tooltip").message.text;
         buttons.validateTooltip(proceed->tooltip);
         action(proceed, Request::Proceed);
         if (text.back().legacy) {
-            texture(2, "proceed.tif");
-            texture(3, "proceed_h.tif");
-            texture(4, "proceed_c.tif");
+            texture(0, "proceed.tif");
+            texture(1, "proceed_h.tif");
+            texture(2, "proceed_c.tif");
         }
     }
 };
 HighSecurityPage::HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared,
                                    ButtonManager &buttons, MessageBox &messages, GameSession &session,
                                    const SessionState &snapshot, Kind kind, std::uint32_t now,
-                                   std::uint32_t uiSeed, CypherGrid::Clock clock)
+                                   std::uint32_t uiSeed, CypherGrid::Clock clock, const ContentSet *views)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, kind, now,
-                                     uiSeed, std::move(clock))) {
+                                     uiSeed, std::move(clock), views)) {
     _state->self = _state;
     _state->source = std::make_shared<State::Source>(_state);
     if (kind != Kind::Parent) _state->taskGrid = std::make_shared<State::Grid>(_state);
     ButtonManager::Replacement replacement(buttons, {});
-    _state->build(snapshot);
+    _state->build();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 HighSecurityPage::~HighSecurityPage() {
@@ -307,11 +316,12 @@ void HighSecurityPage::start() noexcept {
     _state->started = true;
 }
 HighSecurityPage::Kind HighSecurityPage::kind() const { return _state->kind; }
-bool HighSecurityPage::animating() const { return _state->active() && bool(_state->grid); }
+bool HighSecurityPage::animating() const { return _state->active() && (_state->grid || _state->view->animating()); }
 void HighSecurityPage::update(std::uint32_t now) {
     _state->now = now;
-    if (_state->active() && _state->grid)
-        _state->grid->update(_state->clock);
+    if (!_state->active()) return;
+    if (_state->view) _state->view->update(now);
+    else _state->grid->update(_state->clock);
 }
 std::optional<HighSecurityPage::Request> HighSecurityPage::takeRequest() {
     const auto value = std::exchange(_state->request, {});
@@ -334,24 +344,50 @@ void HighSecurityPage::lockCypher(unsigned count) {
     }
 }
 unsigned HighSecurityPage::unlocked() const { return _state->unlocked(); }
-HighSecurityStatus HighSecurityPage::prepareStatus(const SessionState &snapshot) const {
-    return _state->prepareStatus(snapshot);
+std::optional<std::string> HighSecurityPage::takeError() {
+    return std::exchange(_state->error, {});
 }
-void HighSecurityPage::publishStatus(HighSecurityStatus status) noexcept {
-    _state->status = std::move(status);
-    for (unsigned i = 0; i < _state->statuses.size(); ++i) {
-        _state->statuses[i]->caption.swap(_state->status.buttonCaptions[i]);
-        _state->text[2 + i].style =
-            _state->status.satisfied[i] ? RemoteTextStyle::DimmedMenuOption : RemoteTextStyle::MenuOption;
+void HighSecurityPage::reload(const ContentSet &content, std::uint32_t now) {
+    replaceParent(content, now, nullptr);
+}
+void HighSecurityPage::publishDenial(SessionHighSecurityChange &change, std::uint32_t now) {
+    replaceParent(_state->content, now, &change);
+}
+void HighSecurityPage::replaceParent(const ContentSet &content, std::uint32_t now, SessionHighSecurityChange *change) {
+    auto &s = *_state;
+    if (!s.view || !s.active() || s.controls.messages().visible() || (change && change->authentication()))
+        throw std::logic_error("Challenge refresh requires its current parent");
+    const auto &snapshot = change ? change->state() : *s.session.state();
+    const auto *requirements = s.session.highSecurityRequirements(snapshot);
+    if (snapshot.route != s.route || !requirements || !std::ranges::equal(s.challenges, *requirements, {},
+            &SessionSecurityChallenge::kind, &SessionSecurityChallenge::kind))
+        throw std::logic_error("High-security requirement identity changed");
+    if (change && *requirements == s.challenges) {
+        s.session.commitHighSecurity(*change);
+        return;
     }
+
+    const auto &previous = s.registrations();
+    ButtonManager::Replacement replacement(s.buttons, previous);
+    HighSecurityPage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session, snapshot,
+                          Kind::Parent, now, 0, {}, &content);
+    if (change) {
+        ButtonManager::Replacement source(s.buttons, next._state->registrations());
+        source.attach(previous);
+        s.session.commitHighSecurity(*change);
+    }
+    _state.swap(next._state);
+    start();
+    replacement.commit();
 }
 std::vector<std::shared_ptr<Button>> HighSecurityPage::registrations() const {
-    return _state->controls.registrations();
+    return _state->registrations();
 }
 void HighSecurityPage::draw() {
     auto &s = *_state;
     if (!s.registered() || (s.started && !s.current() && !s.retainedOnLan()))
         return;
+    if (s.view) return s.view->draw();
     const bool clipped = SDL_RenderClipEnabled(&s.renderer);
     SDL_Rect old{};
     check(SDL_GetRenderClipRect(&s.renderer, &old));
@@ -388,33 +424,12 @@ void HighSecurityPage::draw() {
             check(SDL_SetRenderDrawColor(&s.renderer, 255, 255, 255, 255));
             check(SDL_RenderRect(&s.renderer, &background));
         }
-    } else {
-        for (unsigned i = 0; i < s.rows.size(); ++i) {
-            const auto &part = s.text[2 + i];
-            const auto rect = s.rows[i]->bounds;
-            check(SDL_SetRenderClipRect(&s.renderer, &rect));
-            check(SDL_SetRenderDrawColor(&s.renderer, 0, 0, s.status.satisfied[i] ? 77 : 179, 255));
-            if (!s.status.satisfied[i])
-                check(SDL_SetRenderDrawColor(&s.renderer, 51, 51, 179, 255));
-            const SDL_FRect first{float(rect.x), float(rect.y + 9), float(rect.w), 2},
-                second{float(rect.x), float(rect.y + 14), float(rect.w), 2};
-            check(SDL_RenderFillRect(&s.renderer, &first));
-            check(SDL_RenderFillRect(&s.renderer, &second));
-            s.painter.draw(part);
-            const auto &caption = s.status.captions[i];
-            check(SDL_SetRenderClipRect(&s.renderer, &caption.bounds));
-            if (caption.legacy)
-                s.textures[s.status.satisfied[i] ? 1 : 0]->draw(caption.bounds.x, caption.bounds.y,
-                                                                ImageDrawMode::Opaque);
-            else
-                s.painter.draw(caption);
-        }
     }
     const auto &part = s.text.back();
-    const auto b = s.buttons.get(s.grid ? "cypherscreen_proceed" : "highsecurity_proceed");
+    const auto b = s.buttons.get("cypherscreen_proceed");
     check(SDL_SetRenderClipRect(&s.renderer, &b->bounds));
     if (part.legacy)
-        s.textures[2 + static_cast<unsigned>(s.buttons.state(b))]->draw(b->bounds.x, b->bounds.y,
+        s.textures[static_cast<unsigned>(s.buttons.state(b))]->draw(b->bounds.x, b->bounds.y,
                                                                         ImageDrawMode::Opaque);
     else {
         s.backgrounds.button(b->bounds, s.buttons.state(b));

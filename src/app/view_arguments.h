@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "scripts/program.h"
+#include <SDL3/SDL_rect.h>
 
 namespace HackerElite::ViewArguments {
 inline const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
@@ -11,4 +12,11 @@ inline int number(const ScriptValue &value, int minimum, int maximum) {
     return static_cast<int>(n);
 }
 
+inline SDL_Rect region(std::span<const ScriptValue> args) {
+    SDL_Rect area{number(args[0], 0, 1023), number(args[1], 0, 767),
+                  number(args[2], 1, 1024), number(args[3], 1, 768)};
+    if (area.x + area.w > 1024 || area.y + area.h > 768)
+        throw std::runtime_error("Region exceeds the canvas");
+    return area;
+}
 } // namespace HackerElite::ViewArguments

@@ -11,9 +11,7 @@ bool hasBankAdministration(const SessionState &state, std::string_view address) 
     return computer && computer->highSecurity && (state.findFinancialBank(address) ||
         (state.initializedWorld && state.initializedWorld->role(address) == InitializedComputerRole::PlayerBank));
 }
-namespace {
-constexpr std::string_view target = "hacker-elite:world.high-security";
-std::string_view kindName(SecurityChallengeKind kind) {
+std::string_view securityChallengeName(SecurityChallengeKind kind) {
     switch (kind) {
     case SecurityChallengeKind::Password: return "password";
     case SecurityChallengeKind::Cypher: return "cypher";
@@ -21,12 +19,14 @@ std::string_view kindName(SecurityChallengeKind kind) {
     }
     throw std::invalid_argument("Unknown high-security challenge kind");
 }
+namespace {
+constexpr std::string_view target = "hacker-elite:world.high-security";
 void require(bool value) { if (!value) throw std::runtime_error("Invalid high-security policy operation"); }
 void validate(std::span<const SessionSecurityChallenge> challenges) {
     if (challenges.size() > 3) throw std::invalid_argument("Too many high-security requirements");
     std::set<SecurityChallengeKind> kinds;
     for (const auto &challenge : challenges) {
-        (void)kindName(challenge.kind);
+        (void)securityChallengeName(challenge.kind);
         if (challenge.security < 0 || !kinds.emplace(challenge.kind).second)
             throw std::invalid_argument("Invalid high-security requirements");
     }
@@ -90,7 +90,7 @@ struct Query {
             return std::int64_t(challenges.size());
         }});
         hosts.push_back({"kind", {ScriptKind::Integer}, ScriptKind::String, [this](std::span<const ScriptValue> a) -> ScriptValue {
-            return std::string(kindName(challenges[index(a[0])].kind));
+            return std::string(securityChallengeName(challenges[index(a[0])].kind));
         }});
         hosts.push_back({"security", {ScriptKind::Integer}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
             return std::int64_t(challenges[index(a[0])].security);
@@ -161,7 +161,7 @@ HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const
                                      bool monitorRunning, ScriptCancellation cancellation) {
     validate(challenges);
     if (security < 0) throw std::invalid_argument("Invalid returned high-security level");
-    const auto kind = returnedChild ? std::string(kindName(*returnedChild)) : std::string{};
+    const auto kind = returnedChild ? std::string(securityChallengeName(*returnedChild)) : std::string{};
     Query query{Phase::Review, {challenges.begin(), challenges.end()}, returnedChild};
     const std::array<ScriptValue, 3> arguments{kind, std::int64_t(security), monitorRunning};
     query.run(content, "review", arguments, cancellation);
@@ -196,7 +196,7 @@ HighSecurityFinish finishHighSecurity(const ContentSet &content, std::span<const
 }
 bool highSecuritySatisfied(const ContentSet &content, SecurityChallengeKind kind, std::int32_t security,
                            ScriptCancellation cancellation) {
-    const auto name = std::string(kindName(kind));
+    const auto name = std::string(securityChallengeName(kind));
     if (security < 0) throw std::invalid_argument("Invalid high-security level");
     Query query{Phase::Satisfaction, {}, {}};
     const std::array<ScriptValue, 2> arguments{name, std::int64_t(security)};

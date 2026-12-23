@@ -12,12 +12,13 @@ from desktop import fixtures
 from effect_voices import wav
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     high = behavior_script(base, 'world.high-security').read_text()
-    for name in ['custom', 'bad-status', 'bad-menu', 'empty', 'voice']:
+    for name in ['custom', 'bad-status', 'bad-menu', 'empty', 'voice', 'adjust', 'bad-adjust']:
         folder = root / name
         m = gameplay_pack(folder)
         m['id'] = 'org.example.entry.' + name
@@ -33,6 +34,23 @@ def packs(root, base):
             source = source.replace('return security ~= 10',
                 'return kind=="password" and security==10 or kind=="cypher" and security~=10')
             source = source.replace('host.grant("Valid", security)', 'host.grant("Lua Verified", 2)')
+        elif name in ('adjust', 'bad-adjust'):
+            source = """
+return {
+  initialize = function()
+    host.require("password", 10)
+    host.require("cypher", 10)
+    return nil
+  end,
+  review = function() return nil end,
+  satisfied = function(kind, security) return security == 7 end,
+  finish = function()
+    host.level(0, 7)
+    host.deny()
+    return nil
+  end,
+}
+"""
         elif name == 'bad-status':
             source = source.replace('satisfied = satisfied,',
                 'satisfied = function(k,s) if k=="password" and s==4 then error("entry-private-marker") end return s~=10 end,')
@@ -50,6 +68,8 @@ def packs(root, base):
         messages = {'remote.criminal.high-security.granted':message('Ready é'),
                     'remote.criminal.high-security.denied':message('Pending')} if name=='custom' else {
                     'remote.criminal.menu.subtitle':message('\U0010ffff')} if name=='bad-menu' else {}
+        if name == 'bad-adjust':
+            messages = {'remote.criminal.high-security.granted': message('\U0010ffff')}
         if messages:
             m['requires'].append('translations-v1')
             m['translations']=[{'namespace':'hacker-elite','locale':'en','path':'locales/overrides.json','replaces':list(messages)}]
@@ -71,6 +91,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite criminal entry ') as temp:
         root=Path(temp);fixtures(root,base);packs(root,base)
         entry_assets(root)
+        reload_fixture(root, "checklist")
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         for mode in ['prepare','restart']:
             before={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-profiles') for p in folder.rglob('*') if p.is_file()}

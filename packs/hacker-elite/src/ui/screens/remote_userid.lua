@@ -31,18 +31,6 @@ local function panel(measured)
   host.region("useridscreen_code", 227, 236, 148, 15, "target", form .. "code.tooltip")
 end
 
-local function proceed(measured)
-  local label = form .. "proceed"
-  local tip = label .. ".tooltip"
-  if measured then
-    host.text("useridscreen_proceed", label, "button", 308, 280, 80, 15, "submit", tip)
-  else
-    host.image("useridscreen_proceed", "proceed.tif", "proceed_h.tif", "proceed_c.tif",
-               308, 280, 80, 15, 100, "submit", tip)
-    host.image_label(label)
-  end
-end
-
 local function shortcuts(count)
   if count == 0 then return end
   host.text("useridscreen_codestitle", form .. "known-codes", "clipped-text", 200, 310, 250, 15, "", "")
@@ -77,7 +65,7 @@ local function compose(state, address, initial, count, selected, changed, site, 
     host.text("useridscreen_subtitle", subtitle(site), "subtitle", 130, 110, 320, 20, "", "")
     panel(measured)
     host.field("useridscreen_message", 168, 280, 120, 15, "line")
-    proceed(measured)
+    remote.proceed("useridscreen_proceed", form .. "proceed", 308, 280, "submit", measured)
     host.inputs("useridscreen_name", "useridscreen_code", "useridscreen_proceed", pace)
     shortcuts(count)
   end

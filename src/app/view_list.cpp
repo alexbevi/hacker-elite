@@ -12,13 +12,6 @@ void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
 
-SDL_Rect region(Args args) {
-    SDL_Rect area{number(args[0], 0, 1023), number(args[1], 0, 767),
-                  number(args[2], 1, 1024), number(args[3], 1, 768)};
-    if (area.x + area.w > 1024 || area.y + area.h > 768)
-        throw std::runtime_error("Region exceeds the canvas");
-    return area;
-}
 } // namespace
 
 ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,

@@ -56,6 +56,14 @@ struct Tour {
         desktop.event(e, ++now);
         (void)desktop.takeSoundCommands();
     }
+    void reload(const fs::path &preview, const char *manifest) {
+        fs::copy_file(preview / manifest, preview / "manifest.json", fs::copy_options::overwrite_existing);
+        SDL_Event key{};
+        key.type = SDL_EVENT_KEY_DOWN;
+        key.key.windowID = SDL_GetWindowID(&window);
+        key.key.key = SDLK_F5;
+        desktop.event(key, ++now);
+    }
     void text(const char *id, const char *value) {
         click(id);
         SDL_Event e{};
@@ -141,8 +149,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto &name : (restart || !retail.empty())
                                 ? std::vector<std::string>{"default", "custom"}
-                                : std::vector<std::string>{"default", "custom", "bad-status", "bad-menu", "empty", "voice"}) {
+                                : std::vector<std::string>{"default", "custom", "bad-status", "bad-menu", "empty", "voice", "adjust", "bad-adjust"}) {
         const bool custom = name == "custom";
+        const bool preview = !restart && retail.empty() && name == "default";
+        const auto checklist = root / "checklist";
         const auto home = root / (name + "-profiles");
         if (!restart)
             fs::create_directory(home);
@@ -158,6 +168,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       utf8(font)};
         if (name != "default")
             args.insert(args.end(), {"--pack", utf8(root / name)});
+        if (preview) args.insert(args.end(), {"--pack", utf8(checklist), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &a : args)
             argv.push_back(a.data());
@@ -282,9 +293,50 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (restart)
             continue;
         const auto before = *session.state();
+        const auto prior = t.button("highsecurity_proceed");
         t.click("highsecurity_proceed");
-        require(session.state()->sameWorld(before) && !session.remotePrincipal(),
+        if (name == "bad-adjust") {
+            require(desktop->messages().visible() && desktop->buttons().contains(prior) &&
+                        session.state()->sameWorld(before) && !session.remoteIdentity(),
+                    "Failed status redraw published a custom denial");
+            continue;
+        }
+        if (name == "adjust") {
+            require(!desktop->buttons().contains(prior) && !session.remoteIdentity() &&
+                        session.state()->highSecurityHacks == before.highSecurityHacks &&
+                        session.state()->findComputer(Test::companyInternal)->highSecurity->front().security == 7 &&
+                        t.button("highsecurity_systemstatus 0")->caption == "Access granted" &&
+                        t.button("highsecurity_systemstatus 1")->caption == "Access denied",
+                    "Custom denial did not publish its changed row and level together");
+            continue;
+        }
+        require(desktop->buttons().contains(prior) && session.state()->sameWorld(before) && !session.remotePrincipal(),
                 "Incomplete parent granted access or changed requirements");
+        if (preview) {
+            const auto epoch = session.remoteAccessEpoch();
+            const auto row = t.button("highsecurity_systemtitle 0");
+            const auto status = t.button("highsecurity_systemstatus 0");
+            require(row->bounds.x == 30 && row->bounds.y == 140 && row->bounds.w == 300 &&
+                        row->bounds.h == 25 && !row->tooltip.empty() && row->tooltip == status->tooltip,
+                    "Challenge text moved its hit area or lost its tooltip");
+            t.reload(checklist, "replacement.json");
+            const auto review = t.button("review");
+            require(!desktop->buttons().contains(row) && !desktop->buttons().contains(status) &&
+                        review->caption == "Access denied", "Challenge replacement lost current status");
+            t.click("missing");
+            require(desktop->takeError().value_or("").find("Unavailable security challenge") != std::string::npos &&
+                        desktop->buttons().contains(review), "Replacement opened an unavailable child");
+            t.click("finish");
+            const auto denied = t.button("review");
+            require(denied->caption == "Access denied" && !session.remotePrincipal(),
+                    "Custom Proceed bypassed a missing challenge");
+            t.reload(checklist, "invalid.json");
+            require(desktop->takeError().value_or("").find("Rejected layout") != std::string::npos &&
+                        desktop->buttons().contains(denied) && !desktop->buttons().get("partial") &&
+                        session.state()->sameWorld(before) && session.remoteAccessEpoch() == epoch,
+                    "Invalid challenge reload disturbed the accepted page or authority");
+            t.click("msgbox_close");
+        }
         if (name == "default") {
             const auto launched = session.runInstalledSoftware("Password_Breaker", 1, *shared->content, "en");
             require(bool(launched), "Cannot launch purchased reveal task");
@@ -292,7 +344,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.advance(1);
             require(!desktop->buttons().get("passwordbreaker " + std::to_string(handle.instance)),
                     "Hidden task unexpectedly acquired a window before navigation");
-            t.click("highsecurity_systemtitle 0");
+            t.click(preview ? "review" : "highsecurity_systemtitle 0");
             require(bool(desktop->buttons().get("passwordbreaker " + std::to_string(handle.instance))),
                     "Remote transition did not reveal hidden tasks before dispatch");
             session.tasks()->remove(handle);
@@ -318,7 +370,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(session.remoteIdentity() && !session.remotePrincipal() &&
                     session.state()->findComputer(Test::companyInternal)->highSecurity->front().security == 4,
                 "UserID return bypassed the parent or lost its partial identity");
-        t.click("highsecurity_systemtitle 1");
+        if (preview) {
+            const auto accepted = t.button("review");
+            const auto returned = *session.state();
+            const auto epoch = session.remoteAccessEpoch();
+            require(accepted->caption == "Access granted", "Child return lost the replacement or satisfied row");
+            t.reload(checklist, "original.json");
+            require(!desktop->buttons().contains(accepted) && session.state()->sameWorld(returned) &&
+                        session.remoteAccessEpoch() == epoch && session.remoteIdentity() && !session.remotePrincipal() &&
+                        t.button("highsecurity_systemstatus 0")->caption == "Access granted",
+                    "Restoring the default page altered the partial identity");
+        }
+        t.click("highsecurity_systemstatus 1");
         auto *cypher = desktop->currentCypher();
         require(cypher && cypher->unlocked() == 420, "New cypher inherited cells or no view was installed");
         t.capture(root / (name + "-cypher-unlocked.bmp"));

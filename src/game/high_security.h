@@ -3,6 +3,7 @@
 #include "game/world_authentication.h"
 
 namespace HackerElite {
+std::string_view securityChallengeName(SecurityChallengeKind kind);
 struct HighSecurityReview {
     std::vector<SessionSecurityChallenge> challenges;
     unsigned traceRequests = 0;

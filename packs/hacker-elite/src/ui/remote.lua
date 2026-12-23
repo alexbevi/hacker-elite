@@ -14,4 +14,15 @@ local function title(site, name)
   return prefix .. (site == "test" and "internal" or site) .. ".title"
 end
 
-return { title = title, prefix = prefix, bank = bank }
+local function proceed(id, label, x, y, action, measured)
+  local tip = label .. ".tooltip"
+  if measured then
+    host.text(id, label, "button", x, y, 80, 15, action, tip)
+  else
+    host.image(id, "proceed.tif", "proceed_h.tif", "proceed_c.tif",
+               x, y, 80, 15, 100, action, tip)
+    host.image_label(label)
+  end
+end
+
+return { title = title, proceed = proceed, prefix = prefix, bank = bank }

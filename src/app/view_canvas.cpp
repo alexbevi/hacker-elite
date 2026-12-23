@@ -20,7 +20,7 @@ Style textStyle(const std::string &name) {
     if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
     if (name == "clipped-button") return Style::ClippedButton;
-    if (name == "button") return Style::Button;
+    if (name == "button" || name == "center") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");
 }
 
@@ -142,12 +142,31 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             auto &item = add(a, 3, 7);
             item.source = resolve ? resolve(a[1]) : lookup(string(a[1]));
             item.link = string(a[2]) == "link";
+            item.plain = string(a[2]) == "center";
             const auto style = textStyle(string(a[2]));
             if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
                 throw std::runtime_error("Body requires space inside its margins");
             item.text = prepareRemoteText(_shared.data, _shared.assets.fonts, *item.source, style,
                                           item.destination, !_localized);
             item.control->caption = item.text->text;
+            return {};
+        }},
+        {"hit_box", {Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().text || _items.back().duration || _items.back().hitBox)
+                throw std::runtime_error("Hit box requires a new static label");
+            _items.back().control->bounds = region(a);
+            _items.back().hitBox = true;
+            return {};
+        }},
+        {"underlay", {Integer, Integer, Integer, Integer, Integer, Integer, Integer}, Nil,
+         [this](Args a) -> ScriptValue {
+            if (_underlays.size() >= 256) throw std::runtime_error("Too many background rectangles");
+            const auto channel = [&](int i) { return static_cast<std::uint8_t>(number(a[i], 0, 255)); };
+            _underlays.emplace_back(region(a), Rgb{channel(4), channel(5), channel(6)});
+            return {};
+        }},
+        {"preload_image", {String}, Nil, [this](Args a) -> ScriptValue {
+            image(string(a[0]), 100);
             return {};
         }},
         {"image", {String, String, String, String, Integer, Integer, Integer, Integer, Integer, String, String}, Nil,
@@ -189,7 +208,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"slide", {Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
-            if (_items.empty() || _items.back().duration) throw std::runtime_error("Slide requires a new control");
+            if (_items.empty() || _items.back().duration || _items.back().hitBox) throw std::runtime_error("Slide requires a new control");
             auto &item = _items.back();
             item.origin = {number(a[0], -1024, 1024), number(a[1], -768, 768)};
             item.duration = number(a[2], 1, 60000);
@@ -300,8 +319,9 @@ void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state)
 }
 
 void ViewCanvas::render(bool complete) {
+    for (const auto &[bounds, color] : _underlays) fill(bounds, color);
     for (const auto &item : _items) {
-        const auto &bounds = complete ? item.destination : item.control->bounds;
+        const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
         if (bounds.x < 0 || bounds.y < 0) continue;
         const auto state = _controls.buttons().state(item.control);
         if (item.fill) {
@@ -313,7 +333,7 @@ void ViewCanvas::render(bool complete) {
             item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         }
         if (!item.text) continue;
-        if (item.text->style == Style::Button || item.text->style == Style::ClippedButton) {
+        if (!item.plain && (item.text->style == Style::Button || item.text->style == Style::ClippedButton)) {
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
             _backgrounds.button(bounds, state);
         }

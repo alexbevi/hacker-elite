@@ -214,7 +214,8 @@ Connect to the Test Machine and edit `remote_welcome.lua`, or continue
 to the [UserID form](content/authentication.md#remote-userid-form) and
 edit `remote_userid.lua`. A successful form reload clears both inputs.
 After login, edit `remote_menu.lua` on the main menu or `remote_security.lua`
-on the administrator Security page. To change title selection across all four,
+on the administrator Security page. For the high-security list, open a mainframe
+and edit `remote_challenges.lua`. To change shared title selection,
 edit the [shared helper](../packs/hacker-elite/src/ui/remote.lua).
 Other supported screens include
 Help, News, Software upgrades, Hardware upgrades, Gateway upgrades,
@@ -226,7 +227,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

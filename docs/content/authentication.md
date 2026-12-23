@@ -248,7 +248,7 @@ parity remain unverified.
 
 ### Bank administration and computer Logs
 
-Desktop routes public bank Administration to HighSecurityPage with captured
+Desktop routes public bank Administration to the [challenge list](software.md#high-security-challenge-view) with captured
 requirements. The bank must belong to the canonical financial cohort or the
 initialized Player-bank role and have known requirements. Unknown setup stays
 unavailable. Known arrays, including custom order/subsets and known-empty lists,
@@ -565,14 +565,14 @@ computers rotate admin/readwrite/readonly with the same native password draws.
 Reset publication preserves challenge levels and score, and invalidates exposed
 account identities. Existing fixed-address reset compatibility remains unchanged.
 [Checked parent/final publication](software.md#checked-high-security-publication) supplies
-the final authority boundary. Desktop and HighSecurityPage own the live entry
-and child/menu transitions.
+the final authority boundary. The [challenge view](software.md#high-security-challenge-view)
+selects a child or requests Proceed. Desktop publishes checked transitions.
 
 ### Captured mainframe access
 
 A canonical type-4 computer with known parent requirements opens directly on
-HighSecurityPage. Missing requirements remain unsupported; opening does not
-invent a gate from the type. The selected factory captures the native password
+the [challenge list](software.md#high-security-challenge-view). Opening
+requires saved or generated requirements, even for a known computer type. The selected factory captures the native password
 and voice requirements. Custom factories may change their order or provide a
 known empty list. Known cypher children use the existing checked controller.
 

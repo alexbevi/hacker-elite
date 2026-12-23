@@ -14,28 +14,7 @@ from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
-
-
-def reload_fixture(root, name):
-    pack = shutil.copytree(Path(__file__).parent / "fixtures/view-packs" / name, root / name)
-    manifest = json.loads((pack / "manifest.json").read_text())
-    write_json(pack / "replacement.json", manifest)
-    original = copy.deepcopy(manifest)
-    del original["views"][name]["replaces"]
-    write_json(pack / "manifest.json", original)
-    write_json(pack / "original.json", original)
-    manifest["views"][name]["script"] = "src/ui/screens/failed.lua"
-    write_json(pack / "invalid.json", manifest)
-    (pack / "src/ui/screens/failed.lua").write_text("""
-return {
-  open = function() return "invalid" end,
-  handle = function() return "" end,
-  compose = function()
-    host.shape("partial", "panel", 100, 110, 160, 40, "", "")
-    error("Rejected layout")
-  end
-}
-""")
+from view_fixture import reload_fixture
 
 
 def variants(root, base, test_machine=False):
