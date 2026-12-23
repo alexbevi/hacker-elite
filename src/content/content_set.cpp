@@ -37,10 +37,12 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
     std::map<std::string, const BehaviorDeclaration *, std::less<>> declarations;
     for (const auto &id : result._catalogs.order()) {
         const auto &pack = result._catalogs._packs.at(id);
+        for (const auto &[name, module] : pack._viewModules)
+            result._viewChunks.emplace(id + ":" + module.script, ScriptProgram::newSelectedChunk());
         for (const auto &[name, view] : pack._views) {
             const auto provider = id + ":" + name;
             result._views.emplace(provider, provider);
-            result._viewChunks.emplace(provider, ScriptProgram::newSelectedChunk());
+            result._viewChunks.emplace(id + ":" + view.file.script, ScriptProgram::newSelectedChunk());
             if (view.replaces.empty()) continue;
 
             const auto target = result._views.find(view.replaces);
@@ -122,15 +124,22 @@ std::string ContentSet::invokeView(std::string_view target, std::string_view ent
     try {
         ScriptLimits limits;
         if (entry == "compose") limits.hostCalls = 768;
-        ScriptProgram program(view.source, view.script, std::move(host), limits, {}, {std::string(target), provider},
-                              _viewChunks.at(provider).get());
+        const auto chunk = [&](const auto &file) { return _viewChunks.at(pack.identity().id + ":" + file.script).get(); };
+        std::vector<ScriptProgram::Module> modules;
+        modules.reserve(view.moduleOrder.size());
+        for (const auto &id : view.moduleOrder) {
+            const auto &file = pack._viewModules.at(id);
+            modules.push_back({id, file.script, file.source, file.imports, *chunk(file)});
+        }
+        ScriptProgram program(view.file.source, view.file.script, std::move(host), limits, {}, {std::string(target), provider},
+                              chunk(view.file), modules, view.file.imports);
         program.requireExports(exports);
         auto result = program.invoke(entry, arguments);
         if (auto value = std::get_if<std::string>(&result)) return std::move(*value);
         throw std::runtime_error("Expected one string result");
     } catch (const std::exception &error) {
         throw std::runtime_error("View '" + std::string(target) + "', provider '" + provider + "', " +
-                                 view.script + " " + std::string(entry) + ": " + error.what());
+                                 view.file.script + " " + std::string(entry) + ": " + error.what());
     }
 }
 

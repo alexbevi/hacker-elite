@@ -214,7 +214,9 @@ Connect to the Test Machine and edit `remote_welcome.lua`, or continue
 to the [UserID form](content/authentication.md#remote-userid-form) and
 edit `remote_userid.lua`. A successful form reload clears both inputs.
 After login, edit `remote_menu.lua` on the main menu or `remote_security.lua`
-on the administrator Security page. Other supported screens include
+on the administrator Security page. To change title selection across all four,
+edit the [shared helper](../packs/hacker-elite/src/ui/remote.lua).
+Other supported screens include
 Help, News, Software upgrades, Hardware upgrades, Gateway upgrades,
 Mission list, Contact, Rankings and the unlocked campaign report. Edit the Lua
 file in `src/ui/screens/` or a message in `locales/en.json`. Save it

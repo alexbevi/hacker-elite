@@ -150,7 +150,8 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
 
 ScriptProgram::ScriptProgram(std::string_view source, std::string name,
                              std::vector<ScriptHostFunction> host, ScriptLimits limits,
-                             ScriptCancellation cancellation, ScriptLogIdentity identity, SelectedChunk *selectedChunk)
+                             ScriptCancellation cancellation, ScriptLogIdentity identity, SelectedChunk *selectedChunk,
+                             std::span<const Module> modules, std::span<const std::string> imports)
     : _impl(std::make_unique<Impl>()) {
     if (source.size() > maxScriptSourceBytes) throw std::invalid_argument("Script source exceeds 1 MiB");
     if (name.empty() || name.size() > 256 || name.find_first_of(std::string_view("\0\r\n", 3)) != name.npos)
@@ -200,18 +201,34 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
     const HeLuaLimits budget{limits.heapBytes, limits.instructions, limits.hostCalls};
     HeLuaError error{};
     if (selectedChunk) {
-        std::call_once(selectedChunk->once, [&] {
-            selectedChunk->compiled.reset(he_lua_compile(source.data(), source.size(), chunk.c_str(),
-                limits.heapBytes, _impl.get(), Impl::stopped, &error));
-            if (!selectedChunk->compiled) {
-                logFailure(_impl->identity, _impl->name, "compile", "none", limits, error);
-                throw ScriptError(failureReason(error.reason), "Script '" + _impl->name + "' load: " + error.message);
-            }
-            HE_DEBUG(3, Debug::Component::Scripts, "Compiled script provider=%s script=%s",
-                     _impl->identity.provider.c_str(), _impl->name.c_str());
-        });
-        _impl->context.reset(he_lua_create_compiled(selectedChunk->compiled.get(), chunk.c_str(), budget,
-            bridge, &error));
+        std::vector<const char *> names;
+        auto count = imports.size();
+        for (const auto &module : modules) count += module.imports.size();
+        names.reserve(count);
+        const auto prepare = [&](SelectedChunk &cache, std::string_view text, const std::string &path,
+                                 const char *id, std::span<const std::string> dependencies) {
+            std::call_once(cache.once, [&] {
+                const auto filename = "@" + path;
+                cache.compiled.reset(he_lua_compile(text.data(), text.size(), filename.c_str(),
+                    limits.heapBytes, _impl.get(), Impl::stopped, &error));
+                if (!cache.compiled) {
+                    logFailure(_impl->identity, path, "compile", "none", limits, error);
+                    throw ScriptError(failureReason(error.reason), "Script '" + path + "' load: " + error.message);
+                }
+                HE_DEBUG(3, Debug::Component::Scripts, "Compiled script provider=%s script=%s",
+                         _impl->identity.provider.c_str(), path.c_str());
+            });
+            const auto start = names.size();
+            for (const auto &key : dependencies) names.push_back(key.c_str());
+            return HeLuaModule{id, cache.compiled.get(), dependencies.empty() ? nullptr : names.data() + start,
+                               dependencies.size()};
+        };
+        std::vector<HeLuaModule> files;
+        files.reserve(modules.size());
+        for (const auto &module : modules)
+            files.push_back(prepare(module.chunk, module.source, module.script, module.id.c_str(), module.imports));
+        const auto root = prepare(*selectedChunk, source, _impl->name, chunk.c_str(), imports);
+        _impl->context.reset(he_lua_create_compiled(&root, files.data(), files.size(), budget, bridge, &error));
     } else {
         _impl->context.reset(he_lua_create(source.data(), source.size(), chunk.c_str(), budget,
             bridge, &error));

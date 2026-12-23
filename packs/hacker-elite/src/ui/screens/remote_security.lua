@@ -1,21 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local remote = "hacker-elite:remote."
-local security = remote .. "security."
+local remote = (...).remote
+local security = remote.prefix .. "security."
 local analysis = "hacker-elite:desktop.connection-analysis."
 local devices = {"proxy", "firewall", "encrypter", "monitor"}
 local rows_per_column = 22
-
-local function title(site, name)
-  if site == "company" then
-    host.string_arg("company", name)
-    return host.format(remote .. "company.title")
-  end
-  if site == "criminal" then
-    host.string_arg("computer", name)
-    return host.format(remote .. "criminal.title")
-  end
-  return remote .. "internal.title"
-end
 
 local function status(index)
   if host.number(index, "bypassed") == 1 then return security .. "bypassed" end
@@ -48,7 +36,7 @@ local function device(index, compact, editable)
 end
 
 local function layout(site, name, count, editable)
-  host.text("securityscreen_maintitle", title(site, name), "title", 80, 60, 400, 25, "", "")
+  host.text("securityscreen_maintitle", remote.title(site, name), "title", 80, 60, 400, 25, "", "")
   host.text("securityscreen_subtitle", security .. "subtitle", "subtitle", 80, 80, 400, 20, "", "")
   if count == 0 then
     host.text("securityscreen_none", security .. "none", "clipped-text", 80, 125, 400, 20, "", "")

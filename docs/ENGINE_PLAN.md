@@ -52,7 +52,8 @@ as each domain moves. Keep its data, rules and migrations together. The
 application wires screens to commands. Screens own navigation and compose
 widgets. Widgets report actions without knowing game rules. Simulation
 modules must run without importing the application or UI.
-Expose only selectable behaviors and entry points through the manifest.
+Declare [private view modules](content/runtime.md#private-view-modules)
+separately from public replacement targets in the manifest.
 Keep tests and fixtures outside the installed pack. Test edits must leave
 gameplay identity unchanged. A selected rule replacement still contributes to it.
 
@@ -122,10 +123,10 @@ focus, cancellation and close tests still pass.
 
 ## Runtime changes as features need them
 
-**Pack composition.** Extend the [existing loader](content/runtime.md) with
-declared pack-local Lua modules. Resolve a bounded dependency graph with
-explicit replacements, budgets and diagnostics. Call shared Lua functions
-directly inside a domain. Reserve public exports for actual extension points.
+**Pack composition.** Extend [private view imports](content/runtime.md#private-view-modules)
+to a separate set of simulation modules when rules need shared code.
+Keep dependency graphs bounded and report the failing source. Call shared
+Lua functions directly inside a domain. Reserve public exports for actual extension points.
 Do not turn every helper, screen or new game event into an engine feature flag.
 
 **Two scopes.** Presentation receives read-only projections, local UI state

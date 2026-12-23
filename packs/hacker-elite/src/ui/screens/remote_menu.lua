@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local remote = "hacker-elite:remote."
+local remote = (...).remote
 local operations = {
   news = "news.read",
   missions = "missions.list",
@@ -47,23 +47,11 @@ local administration = {
 }
 local no_tips = {test = true, academic = true, ["social-security"] = true, criminal = true}
 
-local function title(site, company)
-  if site == "company" or site == "mainframe" then
-    host.string_arg("company", company)
-    return host.format(remote .. "company.title")
-  end
-  if site == "academic" or site == "criminal" then
-    host.string_arg("computer", company)
-    return host.format(remote .. site .. ".title")
-  end
-  return remote .. (site == "test" and "internal" or site) .. ".title"
-end
-
 local function keys(site, prefix, name)
   local key = prefix .. name
   if site == "lan-main-server" then
-    if name == "console" then key = remote .. "mainframe.menu.console" end
-    if name == "files" then return key .. ".label", remote .. "mainframe.menu.files.tooltip" end
+    if name == "console" then key = remote.prefix .. "mainframe.menu.console" end
+    if name == "files" then return key .. ".label", remote.prefix .. "mainframe.menu.files.tooltip" end
   end
   return key .. ".label", no_tips[site] and "" or key .. ".tooltip"
 end
@@ -115,8 +103,8 @@ local function handle(state, action)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, admin, company, reports)
-  local prefix = remote .. site .. (admin and ".admin." or ".menu.")
-  host.text("menuscreen_maintitle", title(site, company), "title", 80, 60, 350, 25, "", "")
+  local prefix = remote.prefix .. site .. (admin and ".admin." or ".menu.")
+  host.text("menuscreen_maintitle", remote.title(site, company), "title", 80, 60, 350, 25, "", "")
   host.text("menuscreen_subtitle", prefix .. "subtitle", "subtitle", 80, 80, 350, 20, "", "")
 
   local rows = menu_rows((admin and administration or menus)[site], reports)

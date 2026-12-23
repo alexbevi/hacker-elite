@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace HackerElite {
-const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v525";
+const std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v526";
 
 namespace {
 
@@ -1005,6 +1005,7 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const std::stri
         fail(context, "session-world-warm-up-v1 requires session-start-date-v1");
     requireGameplay({"starter-missions-v1"});
     const bool views = features.contains("views-v1");
+    if (!views && manifest.contains("view_modules")) fail(context, "view_modules requires views-v1");
     if (manifest.contains("views") != views) fail(context, "views and views-v1 require each other");
     for (const auto field : {"behaviors", "replacements"})
         if (manifest.contains(field) != gameplay) fail(context, "behaviors-v1 requires behaviors/replacements fields");
@@ -1030,7 +1031,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::size_t total = 0;
     const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
     const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views"});
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views", "view_modules"});
     version(manifest.at("format_version"), context);
     const auto features = readManifestFeatures(manifest, context);
     const bool translations = features.contains("translations-v1");
@@ -1187,16 +1188,67 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     }
     if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, paths, total);
     if (views) {
+        const auto readViewSource = [&](const Json &entry, const std::string &label) {
+            ViewSource file;
+            file.script = text(entry.at("script"), label + " script", 240);
+            if (!paths.insert(file.script).second) fail(label, "script path is already used by another file role");
+            if (entry.contains("imports")) {
+                const auto &imports = entry.at("imports");
+                if (!imports.is_array() || imports.size() > 16) fail(label, "expected at most 16 view imports");
+                for (const auto &item : imports) {
+                    auto name = text(item, label + " import", 128);
+                    if (!identifier(name, false)) fail(label, "invalid local view import '" + name + "'");
+                    if (std::ranges::find(file.imports, name) != file.imports.end())
+                        fail(label, "duplicate view import '" + name + "'");
+                    file.imports.push_back(std::move(name));
+                }
+            }
+            file.source = readScript(root, file.script, total, label);
+            return file;
+        };
+        if (manifest.contains("view_modules")) {
+            const auto &modules = manifest.at("view_modules");
+            if (!modules.is_object() || modules.size() > 64) fail(context, "expected at most 64 view modules");
+            for (const auto &[id, entry] : modules.items()) {
+                const auto label = context + " view module '" + id + "'";
+                if (!identifier(id, false)) fail(label, "invalid local view module id");
+                fields(entry, {"script"}, label, {"imports"});
+                pack._viewModules.emplace(id, readViewSource(entry, label));
+            }
+        }
+
+        const auto entriesInOrder = [&](const ViewSource &file) {
+            std::vector<std::string> order;
+            std::set<std::string> active, done;
+            const auto visit = [&](auto &self, const ViewSource &source) -> void {
+                for (const auto &name : source.imports) {
+                    if (done.contains(name)) continue;
+                    const auto found = pack._viewModules.find(name);
+                    if (found == pack._viewModules.end())
+                        fail(context + " " + source.script, "unknown view module '" + name + "'");
+                    if (!active.insert(name).second)
+                        fail(context + " " + source.script, "cyclic view import '" + name + "'");
+                    self(self, found->second);
+                    active.erase(name);
+                    done.insert(name);
+                    order.push_back(name);
+                }
+            };
+            visit(visit, file);
+            return order;
+        };
+        for (const auto &[id, module] : pack._viewModules) entriesInOrder(module);
+
         const auto &entries = manifest.at("views");
         if (!entries.is_object() || entries.empty() || entries.size() > 256)
             fail(context, "expected 1..256 view declarations");
         for (const auto &[id, entry] : entries.items()) {
             const auto label = context + " view '" + id + "'";
             if (!identifier(id, false)) fail(label, "invalid local view id");
-            fields(entry, {"script"}, label, {"replaces"});
+            fields(entry, {"script"}, label, {"replaces", "imports"});
             View view;
-            view.script = text(entry.at("script"), label + " script", 240);
-            if (!paths.insert(view.script).second) fail(label, "script path is already used by another file role");
+            view.file = readViewSource(entry, label);
+            view.moduleOrder = entriesInOrder(view.file);
             if (entry.contains("replaces")) {
                 view.replaces = text(entry.at("replaces"), label + " replaces", 257);
                 const auto colon = view.replaces.find(':');
@@ -1204,7 +1256,6 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
                     !identifier(view.replaces.substr(colon + 1), false))
                     fail(label, "view replacement must target a direct dependency");
             }
-            view.source = readScript(root, view.script, total, label);
             pack._views.emplace(id, std::move(view));
         }
     }

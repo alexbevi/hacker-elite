@@ -40,10 +40,17 @@ struct HeLuaError {
 };
 struct HeLuaContext;
 struct HeLuaChunk;
+struct HeLuaModule {
+    const char *name;
+    const struct HeLuaChunk *chunk;
+    const char *const *imports;
+    size_t import_count;
+};
 struct HeLuaChunk *he_lua_compile(const char *, size_t, const char *, size_t, void *, int (*)(void *), struct HeLuaError *);
 void he_lua_free_chunk(struct HeLuaChunk *);
 struct HeLuaContext *he_lua_create(const char *, size_t, const char *, struct HeLuaLimits, struct HeLuaHost, struct HeLuaError *);
-struct HeLuaContext *he_lua_create_compiled(const struct HeLuaChunk *, const char *, struct HeLuaLimits, struct HeLuaHost, struct HeLuaError *);
+struct HeLuaContext *he_lua_create_compiled(const struct HeLuaModule *root, const struct HeLuaModule *modules,
+        size_t module_count, struct HeLuaLimits, struct HeLuaHost, struct HeLuaError *);
 void he_lua_destroy(struct HeLuaContext *);
 int he_lua_invoke(struct HeLuaContext *, const char *, const struct HeLuaValue *, size_t, struct HeLuaValue *, struct HeLuaError *);
 int he_lua_require_exports(struct HeLuaContext *, const char *const *, size_t, struct HeLuaError *);

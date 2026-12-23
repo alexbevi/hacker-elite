@@ -22,10 +22,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, support [pack-local view modules](ENGINE_PLAN.md#runtime-changes-as-features-need-them)
-  so the remote welcome, UserID, menu and Security screens share the same
-  title resolver. Verify dependency errors, F5 and unchanged gameplay identity
-  for presentation edits before moving the high-security challenges.
+  loop. Next, move the [high-security challenge list](../src/app/high_security_page.cpp)
+  to a pack view. Check [mainframe access](content/authentication.md#captured-mainframe-access),
+  child return, cancellation, stale grants and F5 before moving individual challenges.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

@@ -47,8 +47,14 @@ private:
     friend class CatalogSet;
     friend class ContentSet;
     ContentPack() = default;
+    struct ViewSource {
+        std::string script, source;
+        std::vector<std::string> imports;
+    };
     struct View {
-        std::string script, source, replaces;
+        ViewSource file;
+        std::string replaces;
+        std::vector<std::string> moduleOrder;
     };
     struct Entry {
         std::string text;
@@ -68,6 +74,7 @@ private:
                             const MessageArguments *arguments = nullptr) const;
     PackIdentity _identity;
     std::optional<GameplayPack> _gameplay;
+    std::map<std::string, ViewSource, std::less<>> _viewModules;
     std::map<std::string, View, std::less<>> _views;
     std::map<std::string, std::map<std::string, Entry, std::less<>>, std::less<>> _catalogs;
     std::map<std::string, std::string, std::less<>> _dependencies;

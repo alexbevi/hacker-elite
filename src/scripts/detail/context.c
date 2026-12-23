@@ -30,6 +30,8 @@ struct HeLuaContext {
     const char *input, *mode, *name, *entry;
     size_t input_size, argument_count;
     struct HeLuaChunk *output;
+    const struct HeLuaModule *root, *modules;
+    size_t module_count;
     const struct HeLuaValue *arguments;
     const char *const *exports;
     size_t export_count;
@@ -144,6 +146,19 @@ static void remove_fields(lua_State *lua, const char *const *names) {
     for (; *names; ++names) { lua_pushnil(lua); lua_setfield(lua, -2, *names); }
 }
 
+static int push_imports(lua_State *lua, const struct HeLuaModule *file) {
+    size_t i;
+    if (!file || !file->import_count) return 0;
+    lua_createtable(lua, 0, (int)file->import_count);
+    for (i = 0; i < file->import_count; ++i) {
+        const char *key = file->imports[i];
+        lua_getfield(lua, 1, key);
+        if (!lua_istable(lua, -1)) return luaL_error(lua, "missing module '%s'", key);
+        lua_setfield(lua, -2, key);
+    }
+    return 1;
+}
+
 static int initialize(lua_State *lua) {
     struct HeLuaContext *context = context_of(lua);
     static const char *const base_removed[] = {"collectgarbage", "dofile", "load", "loadfile", "print", "warn",
@@ -162,9 +177,22 @@ static int initialize(lua_State *lua) {
         lua_setfield(lua, -2, context->host.names[i]);
     }
     lua_setglobal(lua, "host");
+    if (context->module_count) lua_createtable(lua, 0, (int)context->module_count);
+    for (i = 0; i < context->module_count; ++i) {
+        const struct HeLuaModule *file = &context->modules[i];
+        context->interruptible_load = 1;
+        if (luaL_loadbufferx(lua, file->chunk->data, file->chunk->size, file->name, "b") != LUA_OK)
+            return lua_error(lua);
+        context->interruptible_load = 0;
+        lua_call(lua, push_imports(lua, file), LUA_MULTRET);
+        if (lua_gettop(lua) != 2 || !lua_istable(lua, -1))
+            return luaL_error(lua, "module '%s' must return one exports table", file->name);
+        lua_setfield(lua, 1, file->name);
+    }
+    context->interruptible_load = context->mode[0] == 'b';
     if (luaL_loadbufferx(lua, context->input, context->input_size, context->name, context->mode) != LUA_OK) return lua_error(lua);
     context->interruptible_load = 0;
-    lua_call(lua, 0, 1);
+    lua_call(lua, push_imports(lua, context->root), 1);
     if (!lua_istable(lua, -1)) return luaL_error(lua, "source must return an exports table");
     context->module = luaL_ref(lua, LUA_REGISTRYINDEX);
     return 0;
@@ -296,26 +324,33 @@ static int require_exports(lua_State *lua) {
 }
 
 static struct HeLuaContext *create(const char *input, size_t size, const char *mode, const char *name,
+        const struct HeLuaModule *root, const struct HeLuaModule *modules, size_t module_count,
         struct HeLuaLimits limits, struct HeLuaHost host, struct HeLuaError *error) {
     struct HeLuaContext *context = calloc(1, sizeof(*context));
     if (!context) { set_error(error, HE_FAILURE_RUNTIME, "Cannot allocate Lua context"); return NULL; }
     context->limits = limits; context->host = host;
     context->input = input; context->input_size = size; context->mode = mode; context->name = name; context->loading = 1;
+    context->root = root;
+    context->modules = modules;
+    context->module_count = module_count;
     context->interruptible_load = mode[0] == 'b';
     if (!new_state(context, error)) { free(context); return NULL; }
     if (!protected_call(context, initialize, error)) { he_lua_destroy(context); return NULL; }
+    context->root = context->modules = NULL;
+    context->module_count = 0;
     context->input = NULL; context->name = NULL; context->loading = 0;
     return context;
 }
 
 struct HeLuaContext *he_lua_create(const char *source, size_t size, const char *name,
         struct HeLuaLimits limits, struct HeLuaHost host, struct HeLuaError *error) {
-    return create(source, size, "t", name, limits, host, error);
+    return create(source, size, "t", name, NULL, NULL, 0, limits, host, error);
 }
 
-struct HeLuaContext *he_lua_create_compiled(const struct HeLuaChunk *chunk, const char *name,
+struct HeLuaContext *he_lua_create_compiled(const struct HeLuaModule *root,
+        const struct HeLuaModule *modules, size_t module_count,
         struct HeLuaLimits limits, struct HeLuaHost host, struct HeLuaError *error) {
-    return create(chunk->data, chunk->size, "b", name, limits, host, error);
+    return create(root->chunk->data, root->chunk->size, "b", root->name, root, modules, module_count, limits, host, error);
 }
 
 void he_lua_destroy(struct HeLuaContext *context) {

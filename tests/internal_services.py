@@ -57,6 +57,14 @@ def variants(root, base, test_machine=False):
         write_json(root / "rankings-bad-caption/manifest.json", bad)
         reload_fixture(root, "podium")
         reload_fixture(root, "shortcuts")
+        for name, source in {
+            "move": "return { x = 137 }",
+            "invalid": "return {",
+            "multiple": "return {}, {}",
+            "side-effect": 'if host.shape then host.shape("early", "panel", 100, 110, 160, 40, "", "") end return { x = 137 }',
+            "loop": "while true do end",
+        }.items():
+            (root / "shortcuts" / f"{name}.lua").write_text(source)
         reload_fixture(root, "signin")
         reload_fixture(root, "switches")
     else:

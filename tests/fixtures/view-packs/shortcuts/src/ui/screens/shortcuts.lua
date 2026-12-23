@@ -1,4 +1,10 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local imports = ...
+local layout = imports.layout
+assert(imports.metrics == nil and require == nil)
+assert(layout.remote == imports.remote and not imports.remote.used)
+imports.remote.used = true
+
 local function open()
   return "shortcuts"
 end
@@ -17,9 +23,8 @@ end
 
 local function compose()
   assert(host.permitted("news.read") and not host.permitted("host.admin"))
-  local menu = "hacker-elite:remote.internal.menu."
-  host.text("read", menu .. "news.label", "button", 120, 130, 200, 32, "read", "")
-  host.text("forbidden", menu .. "admin.label", "button", 120, 170, 200, 32, "forbidden", "")
+  layout.button("read", "news.label", 130)
+  layout.button("forbidden", "admin.label", 170)
   return "form"
 end
 

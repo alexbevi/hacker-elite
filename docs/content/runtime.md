@@ -148,6 +148,41 @@ scripts and view-only packs stay outside the gameplay record. In a mixed
 pack, dependencies on other gameplay packs still count toward gameplay
 identity. Use a view-only pack for a purely visual replacement.
 
+### Private view modules
+
+Declare shared presentation code in the provider pack. For example, four
+screens use the [remote title resolver](../../packs/hacker-elite/src/ui/remote.lua).
+Here is the menu's part of the manifest.
+
+```json
+{
+  "view_modules": {
+    "remote": {"script": "src/ui/remote.lua"}
+  },
+  "views": {
+    "remote-menu": {"script": "src/ui/screens/remote_menu.lua", "imports": ["remote"]}
+  }
+}
+```
+
+Read the direct imports at file scope with `local remote = (...).remote`.
+Call `remote.title(site, name)` during composition, when host calls are
+available. A file without imports receives zero arguments. Each helper
+returns one table. Keep per-screen state in the view's explicit state.
+
+- A pack with `views-v1` can declare up to 64 private modules. Each module
+  or view can import up to 16 distinct local module IDs. Selection checks
+  all declarations for missing modules, cycles and source path conflicts.
+  The same source and pack byte limits apply.
+- Each call initializes the view's dependencies once in depth-first import
+  order, dependencies first. The files share one VM, globals, heap and
+  initialization instruction budget. The loader supplies only direct imports
+  to each file. It exposes no filesystem search or global `require`.
+  Only compiled code survives between calls.
+- A replacement view resolves imports within its own pack. Helpers have
+  no independent replacement target or gameplay entry point. As with
+  views, their declarations and source stay outside the gameplay digest.
+
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)

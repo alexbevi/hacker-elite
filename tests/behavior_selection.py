@@ -132,6 +132,56 @@ class BehaviorSelection(unittest.TestCase):
             self.assertEqual(selected[key], before[key])
         self.rejected("unknown behavior", mode=self.call(target))
 
+    def test_private_view_modules_do_not_change_gameplay(self):
+        manifest = self.root / "owner/manifest.json"
+        self.declare_view()
+        before = self.selected()
+        self.owner["views"]["guide"]["imports"] = ["layout"]
+        self.owner["view_modules"] = {"layout": {"script": "scripts/layout.lua"}}
+        write_json(manifest, self.owner)
+        script = self.root / "owner/scripts/layout.lua"
+        for source in ['error("module ran during discovery")', "return {x=42}"]:
+            script.write_text(source)
+            self.assertEqual(before, self.selected())
+        replacement = self.new_view_pack("custom-ui")
+        path = replacement / "manifest.json"
+        provider = json.loads(path.read_text())
+        provider["views"]["panel"]["imports"] = ["layout"]
+        write_json(path, provider)
+        self.rejected("unknown view module 'layout'", directories=[*self.directories, replacement])
+        script.write_bytes(b"\x1bLua")
+        self.rejected("Lua source")
+
+    def test_view_import_graph_is_bounded_and_pack_local(self):
+        manifest = self.root / "owner/manifest.json"
+        self.declare_view()
+        guide = self.owner["views"]["guide"]
+        modules = self.owner["view_modules"] = {}
+        for name in ["layout", "metrics"]:
+            modules[name] = {"script": f"scripts/{name}.lua"}
+            (self.root / "owner" / modules[name]["script"]).write_text("return {}")
+        for imports, reason in [
+            (["missing"], "unknown view module"),
+            (["custom:layout"], "invalid local view import"),
+            (["layout", "layout"], "duplicate view import"),
+            (["layout"] * 17, "at most 16"),
+            ("layout", "at most 16"),
+        ]:
+            guide["imports"] = imports
+            write_json(manifest, self.owner)
+            self.rejected(reason)
+        guide["imports"] = []
+        modules["layout"]["imports"] = ["metrics"]
+        modules["metrics"]["imports"] = ["layout"]
+        write_json(manifest, self.owner)
+        self.rejected("cyclic view import")
+        modules["metrics"] = {"script": guide["script"]}
+        write_json(manifest, self.owner)
+        self.rejected("another file role")
+        self.owner["view_modules"] = {f"m{i}": {} for i in range(65)}
+        write_json(manifest, self.owner)
+        self.rejected("at most 64")
+
     def test_view_replacements_require_a_unique_direct_target(self):
         self.declare_view()
         self.directories.append(self.new_view_pack("first"))

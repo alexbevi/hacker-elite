@@ -1,28 +1,13 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local remote = "hacker-elite:remote."
-local form = remote .. "internal.userid."
-local bank = "hacker-elite:public-service.bank."
+local remote = (...).remote
+local form = remote.prefix .. "internal.userid."
 local pace = 50
 local shortcut = "useridscreen_code "
 
-local function headings(site, name)
-  local prefix = remote .. site .. "."
-  local subtitle = prefix .. "userid.subtitle"
-  if site == "bank" then
-    host.string_arg("company", name)
-    return host.format(bank .. "title"), bank .. "userid.subtitle"
-  end
-  if site == "company" or site == "mainframe" or site == "files" then
-    if site == "files" then subtitle = prefix .. "subtitle" end
-    host.string_arg("company", name)
-    return host.format(remote .. "company.title"), subtitle
-  end
-  if site == "academic" or site == "criminal" then
-    host.string_arg("computer", name)
-    return host.format(prefix .. "title"), subtitle
-  end
-  if site == "test" then return remote .. "internal.title", subtitle end
-  return prefix .. "title", subtitle
+local function subtitle(site)
+  if site == "bank" then return remote.bank .. "userid.subtitle" end
+  if site == "files" then return remote.prefix .. "files.subtitle" end
+  return remote.prefix .. site .. ".userid.subtitle"
 end
 
 local function measured_panel()
@@ -88,9 +73,8 @@ end
 local function compose(state, address, initial, count, selected, changed, site, name, denied)
   if initial then
     local measured = measured_panel()
-    local title, subtitle = headings(site, name)
-    host.text("useridscreen_maintitle", title, "title", 130, 90, 320, 25, "", "")
-    host.text("useridscreen_subtitle", subtitle, "subtitle", 130, 110, 320, 20, "", "")
+    host.text("useridscreen_maintitle", remote.title(site, name), "title", 130, 90, 320, 25, "", "")
+    host.text("useridscreen_subtitle", subtitle(site), "subtitle", 130, 110, 320, 20, "", "")
     panel(measured)
     host.field("useridscreen_message", 168, 280, 120, 15, "line")
     proceed(measured)

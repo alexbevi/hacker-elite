@@ -1669,8 +1669,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto principal = *session.remotePrincipal();
             const auto epoch = session.remoteAccessEpoch();
             reload("replacement.json");
+            const auto original = desktop.buttons().get("read");
+            require(original && original->bounds.x == 120 && !desktop.buttons().contains(first),
+                    "Menu replacement retained old controls or lost module layout");
+            const auto editModule = [&](const char *source) {
+                fs::copy_file(preview / source, preview / "src/ui/metrics.lua", fs::copy_options::overwrite_existing);
+                key(SDLK_F5);
+            };
+            editModule("move.lua");
             const auto read = desktop.buttons().get("read");
-            require(read && !desktop.buttons().contains(first), "Menu replacement retained old controls");
+            require(read && read->bounds.x == 137 && !desktop.buttons().contains(original),
+                    "Module edit did not replace the active menu");
+            const auto rejectModule = [&](const char *source, const char *reason) {
+                editModule(source);
+                const auto error = desktop.takeError().value_or("");
+                require(error.find(reason) != std::string::npos && desktop.messages().visible() &&
+                            desktop.buttons().contains(read), ("Module failure did not preserve the menu: " + error).c_str());
+                click("msgbox_close");
+            };
+            rejectModule("invalid.lua", "metrics.lua");
+            rejectModule("multiple.lua", "one exports table");
+            rejectModule("side-effect.lua", "host calls require");
+            rejectModule("loop.lua", "instruction");
+            fs::copy_file(preview / "move.lua", preview / "src/ui/metrics.lua", fs::copy_options::overwrite_existing);
             key(SDLK_RETURN);
             require(!desktop.takeError() && !desktop.messages().visible() && desktop.buttons().contains(read),
                     "Consuming Return required an operation");

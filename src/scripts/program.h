@@ -59,9 +59,15 @@ private:
     friend class BehaviorInstance;
     friend class ContentSet;
     struct SelectedChunk;
+    struct Module {
+        const std::string &id, &script, &source;
+        std::span<const std::string> imports;
+        SelectedChunk &chunk;
+    };
     static std::shared_ptr<SelectedChunk> newSelectedChunk();
     ScriptProgram(std::string_view source, std::string name, std::vector<ScriptHostFunction> host,
-                  ScriptLimits limits, ScriptCancellation cancellation, ScriptLogIdentity identity, SelectedChunk *chunk);
+                  ScriptLimits limits, ScriptCancellation cancellation, ScriptLogIdentity identity, SelectedChunk *chunk,
+                  std::span<const Module> modules = {}, std::span<const std::string> imports = {});
 
     struct Impl;
     std::unique_ptr<Impl> _impl;
