@@ -87,7 +87,7 @@ provider failures or cancellation retire that rule owner. UI code must consume
 the result without duplicating the threshold. T12a1c retains one owner per
 prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
-The authenticated C++ page consumes this result; it never recomputes visibility.
+The [board view](#mission-board-presentation) receives only permitted fields.
 
 Body 8 introduced mission_board, retained in current body 28, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
@@ -222,13 +222,28 @@ These actions do not save automatically.
 
 ### Mission board presentation
 
-The Internal Services Mission list opens the board. C++ owns row registration, dates, captions/colors, scroll/selection, reveal and
-Exit/Escape navigation. Public details use formatSessionTextSelection, preserving
-producer authority, typed arguments/references and the actual resolved language
-for shaping. Stable BBmessage/bbs_* identities remain untranslated. UI labels,
-tooltips, encrypted/unknown captions, denial and unsupported feedback use the
-mission.board.ui.* catalog IDs recorded in the native evidence. New English text and
-pseudo translations do not change gameplay identity.
+Internal Services → Mission list opens the [Lua screen](../../packs/hacker-elite/src/ui/screens/mission_board.lua).
+Replace `hacker-elite:mission-board` through the [view API](runtime.md#view-execution).
+The screen owns layout, scrolling, actions, reveal timing and catalog choices.
+The [adapter](../../src/app/mission_board_page.cpp) retains selection by mission
+ID, checks session access and stages publication with the world change.
+
+- `handle(state, action, running, value, count, selected)` receives a one-based
+  slot or a zero-based scrollbar value and a boolean selection. On `refresh`,
+  return a valid state for the new count without issuing a command.
+  `inspect` takes a visible one-based offer index. `accept` and `contact`
+  act on the current selection. These two and `close` take an empty argument.
+- `compose(state, address, initial, count, selected, changed, rank, operation, outcome)`
+  returns `list`. Use the [list helpers](runtime.md#list-views). On inspection,
+  `changed` is true even for a repeat click. Read `minimum` and `date` as
+  numbers and `subject` as text. Row zero provides selected public `details`.
+  A hidden offer returns −1 for `minimum`, empty text references and no date.
+  Assigned instructions are never exposed. Session text keeps its original
+  catalog authority, typed arguments and resolved language.
+- Operation and outcome are empty during browsing. An `accept` or `contact`
+  result supplies the corresponding rule outcome. Only `unsupported` permits
+  one `host.alert(titleKey, bodyKey)`. The base view uses `mission.board.ui.*`
+  messages and keeps `BBmessage` and `bbs_*` identities independent of captions.
 
 The 1024x768 view retains native W=620, 26 slots, a separate scrollbar window
 size of twelve and 2000-ms details reveal. Localized action controls expand from

@@ -999,7 +999,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     else if (operation == RemoteOperation::PurchaseHardware && destination() == Destination::InternalServices)
         installHardwareMarket();
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
-        installBoard(_now);
+        installBoard();
     else if (operation == RemoteOperation::ReadNews && destination() == Destination::InternalServices)
         installView<NewsPage>();
     else if (operation == RemoteOperation::ReadHelp && destination() == Destination::InternalServices)
@@ -2531,12 +2531,8 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-void Desktop::installBoard(std::uint32_t now) {
-    prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<MissionBoardPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
-    next->draw();
-    replacement.publish(std::move(next));
+void Desktop::installBoard(bool reload) {
+    installView<MissionBoardPage>(reload, *_shared->content);
 }
 void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
     auto *board = _remotePage.get<MissionBoardPage>();
@@ -2575,7 +2571,10 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
 
         auto notifications = prepareWorldPresentation(change.state());
         ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-        auto next = std::make_unique<MissionBoardPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
+        const auto &accepted = _viewSources[MissionBoardPage::target];
+        const ViewSource source(*_shared, accepted ? *accepted : *_shared->content);
+        auto next = std::make_unique<MissionBoardPage>(*_renderer, source, _buttons, _messages, *_session, now,
+                                                       *_shared->content);
         next->publishWorld(change.state(), commitContact);
 
         clearRemote();
@@ -2588,7 +2587,7 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
         _boardFailure = true;
         if (!_session->missionContactActive() && live() && _session->state()->connected) {
             try {
-                installBoard(now);
+                installBoard();
             } catch (const std::exception &why) {
                 record("desktop.contact.retire", why.what());
             }
@@ -2633,6 +2632,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         else if (_remotePage.get<SoftwareMarketPage>()) installMarket(true);
         else if (_remotePage.get<HardwareMarketPage>()) installHardwareMarket(true);
         else if (_remotePage.get<GatewayCataloguePage>()) installGateways(true);
+        else if (_remotePage.get<MissionBoardPage>()) installBoard(true);
         else return false;
         _discardRelease = _pointerDown;
     } catch (const std::exception &error) {

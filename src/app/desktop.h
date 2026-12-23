@@ -290,7 +290,7 @@ private:
     void installStockQuotes();
     void installAccountRegistration(AccountRegistrationPage::Service kind,
                                     SessionAccountRegistration *change = nullptr);
-    void installBoard(std::uint32_t now);
+    void installBoard(bool reload = false);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
     template <typename Page, typename... Args>

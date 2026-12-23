@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "app/catalog_login_options.h"
+#include "app/view_source.h"
 #include "app/remote_page_input.h"
 #include "game/game_session.h"
 #include "ui/button_manager.h"
@@ -9,9 +9,10 @@
 namespace HackerElite {
 class MissionBoardPage final : public RemotePageInput {
   public:
+    static constexpr std::string_view target = "hacker-elite:mission-board";
     // Shared services, renderer and stable session outlive this embedded page.
-    MissionBoardPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                     MessageBox &messages, GameSession &session, std::uint32_t now);
+    MissionBoardPage(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
+                     MessageBox &messages, GameSession &session, std::uint32_t now, const ContentSet &rules);
     ~MissionBoardPage() override;
     MissionBoardPage(const MissionBoardPage &) = delete;
     MissionBoardPage &operator=(const MissionBoardPage &) = delete;

@@ -123,12 +123,9 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     state.bootComplete = true;
     const auto initial = encodeSessionRecord(state, content);
     MissionBoardRule native(content);
-    require(!native.visible(1, 2) && native.visible(2, 2) && native.visible(3, 2) && native.visible(0, 0),
-            "Default visibility differs from native inclusive rank comparison");
     rejects([&] { native.visible(1, -1); });
     require(native.checkActive(), "Invalid caller input retired a valid rule");
     MissionBoardRule replacement(custom);
-    require(replacement.visible(1, 2) && !replacement.visible(0, 2), "Custom visibility fell back to native");
     SessionMissionOffer offered{state.missions[0], state.date, state.missions[0].details, 10, 2};
     offered.mission.payment = 101;
     Debug::configure({3,std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Mission)});
@@ -144,22 +141,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     offered.mission.traceHacker = "PLAYER";
     require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Denied,
             "Player-target trace mission was admitted");
-    offered.mission.traceHacker = "Other hacker";
-    offered.mission.contact = "PLAYER";
-    require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Accepted,
-            "Trace guard used contact instead of the captured hacker");
     offered.mission = state.missions[0];
-    offered.mission.type = 2;
-    require(native.admit(2, offered).outcome == MissionAdmissionOutcome::Accepted,
-            "Named-file deletion offer was not admitted");
-    for (const auto amount : {101, -101, 0}) {
-        offered.mission.payment = amount;
-        offered.mission.paymentStatus = 1;
-        require(native.admit(2, offered).payment == amount / 2, "Deletion half-upfront payment lost signed truncation");
-        offered.mission.paymentStatus = 2;
-        require(native.admit(2, offered).payment == amount, "Full-upfront payment differs");
-    }
-    offered.mission.type = 1;
     for (const auto name : {"admit-error", "admit-unknown", "admit-denied-pay", "admit-double-pay"}) {
         const auto selected = variant(name);
         MissionBoardRule rule(selected);

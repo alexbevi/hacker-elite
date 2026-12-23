@@ -151,7 +151,7 @@ identity. Use a view-only pack for a purely visual replacement.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in Help, News, both markets and the Gateway Catalogue.
+to enable F5 in Help, News, both markets, the Gateway Catalogue and the Mission Board.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
 pack roots again and requires the running session's gameplay fingerprint.
 The open view starts from `open` so new providers can change their local
@@ -276,6 +276,11 @@ On initial composition call these after either list declaration.
 - `host.panel(id, x, y, width, height)` creates a bordered, wrapping text
   region. Width must exceed 20 pixels for the margins.
 
+For a list with permanent slots, call `host.fixed_window(size)` between
+`host.list` and `host.scrollbar`. This keeps vacant slots registered and
+clears the whole area between frames. The window controls the scroll limit
+and thumb size. It can be smaller than the number of slots.
+
 On every composition call `host.range` and submit one
 `host.record(slot, dimmed, colorA, colorB, border, framed)` per visible
 row in order. Two empty colors leave the background transparent. A framed
@@ -289,6 +294,14 @@ Allow up to 256 KiB of cells and formatted text per composition and up to 3,276,
 for a panel reveal (50 ms per byte at the 64 KiB caption limit).
 Omitting the display call preserves any reveal in progress. The renderer preflights the
 full caption, initial frame and rows before accepting a pending command.
+
+The [Mission Board](missions.md#mission-board-presentation) uses
+`host.pair(slot, shade, colorA, colorB, border, first, x1, second, x2)`
+in place of a record. Both references use the same 0–255 gray level.
+Offsets are relative to the row. The first caption paints last and both
+clip at the right edge of the row. `host.date(seconds, key)` formats a
+32-bit unsigned game date with hour, minute, day, month and year arguments
+and returns a text reference.
 
 To compose a localized message, set up to 16 distinct named arguments with
 `host.integer_arg(name, value)`, `host.string_arg(name, value)` or

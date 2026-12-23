@@ -138,36 +138,11 @@ mission descriptions/details and links, then calls CompanyUplink::CreateMission.
 The BBS view itself generates nothing. This recovery does not reproduce that
 world-generation algorithm or its RNG sequence.
 
-Current SessionState::missions and body-7 records contain assigned missions only.
-They have no company offer bank, creation date, public details, viewing threshold
-or automatic-accept threshold. Desktop still reports the menu action unavailable.
-Do not project the assigned test mission into the board or equate absent offer
-state with a verified native empty list.
-
-The implementation will separate three owners:
-
-- Selected Lua supplies supported offer data and viewing/acceptance decisions.
-  Fresh current-world content may explicitly initialize an empty supported bank,
-  with native startup generation remaining unsupported. Custom/authored offers
-  exercise the same API. Do not populate the default with fabricated jobs.
-- C++ owns the bounded available bank, stable mission identities, validated
-  candidates and persistence. Offer and assigned state stay separate; a future
-  transfer preserves identity. Allocation must also consider saved draft/queued
-  claim IDs so a retired mission cannot be reused. Codec inspection runs no Lua;
-  selected missing-state preparation must preserve known saved offers.
-- A C++ MissionBoardPage owns registration, scrolling/selection, localized
-  dates/text, reveal, colors, close and prepared Desktop handoff. It consumes
-  semantic visibility outcomes, not hardcoded gameplay thresholds. Canonical
-  `BBmessage`/`bbs_*` identities remain independent of translations.
-
-T12a1b must define and implement the offer-bank, selected data/visibility and save
-contract, including missing versus known-empty state. T12a1c then adds the real
-page and authenticated menu/return routes. Accept/Contact gameplay and recurring
-retail mission generation remain explicitly unsupported until separately
-implemented. No Lua navigation/presentation host is needed. Exact new signatures,
-schema version and qualified catalog IDs are not frozen by this recovery.
-Chapter-three progression must observe the published board page, not a click or
-dialog. T12a1 stays incomplete until that working route is checked.
+Body-7 records contain assigned missions only. An absent bank does not
+establish a native empty list. See the [saved bank](#selected-data-and-saved-bank)
+and [presentation contract](../content/missions.md#mission-board-presentation)
+for the standalone mapping. Chapter-three progression observes the published
+page, so a menu click or error dialog cannot establish success.
 
 ## Checks and limits
 
@@ -232,15 +207,11 @@ Checks on Intel macOS:
   decoded output and all bytes/mtimes; guarded source and sixteen retail archives
   remain unchanged. Current selection resolves sixteen providers.
 
-T12a1b is complete locally. T12a1c must bind live visibility to GameSession and
-add the actual authenticated C++ page. No board interaction, native generation,
-Accept/Contact, native runtime/raster/audio parity, physical-window acceptance,
-other OS or hosted CI result is established here. T5b and both full plans remain
-open.
-
 <a id="t12a1c-authenticated-c-page"></a>
 
-## Authenticated C++ page
+<a id="authenticated-c-page"></a>
+
+## Authenticated board page
 
 Fresh exact-program reads retain the reference identity/revision above.
 BBSScreenInterface::Create 0x0808b000 supplies the row/header/action geometry,
@@ -257,31 +228,10 @@ remote Escape slot only when Game::IsRunning 0x0805a590 is true. GameSpeed and
 SetGameSpeed 0x0805a580/0x0805a570 confirm that IsRunning tests positive game speed
 at the same field. Board Return remains unassigned.
 
-[MissionBoardPage](../../src/app/mission_board_page.cpp) owns controls, scrolling,
-selection, dates/colors, two-second CaptionReveal and native Exit/Escape return.
-[GameSession](../../src/game/game_session.cpp) retains the selected visibility
-owner prepared before publication. Its query requires the current Internal
-Services principal/ListMissions permission and a still-available stable ID.
-The page never compares ranks for permission; its rank delta is presentation only.
-C++ SessionText formatting can now return CatalogSelection metadata, preserving
-producer authority, typed arguments/references and resolved language for shaping.
-
-Desktop prepares text, controls and the first unpresented frame before replacing
-the authenticated menu. Errors retain that menu or the prior page, with a latched
-failure and usable Exit/Escape. Session/access epochs and weak callback owners
-prevent stale requests. Invalid/empty rows preserve selection. A removed offer
-clears details/selection rather than retargeting its old index; that stable-ID
-guard is a deliberate standalone difference. Localized action widths expand to
-124 pixels; reference English retains native 70-pixel controls.
-
-Accept/Contact with no selection do nothing. With a selection they report that
-those operations are not implemented, without world effects. The compact authored
-feedback fits the shared fixed dialog in the pseudo locale. New pseudo strings,
-including the earlier example, use the existing fixture/profile alphabet. A
-full-locale check caught the earlier inconsistent accents and oversized feedback.
-No Lua UX host, API/schema, provider, numeric patch, runtime/base version or body
-change is added. v118, sixteen providers and body 8 remain.
-
-No native execution, native raster/audio parity, Accept/Contact implementation,
-startup/recurring generation or physical/listening acceptance is implied.
-Chapter-three observations and the other Internal Services pages follow.
+The [pack view](../../packs/hacker-elite/src/ui/screens/mission_board.lua)
+uses the rank difference for brightness. The selected rule decides visibility.
+The [adapter](../../src/app/mission_board_page.cpp) preserves stable IDs across
+refreshes. Removing a selected job clears its details to avoid acting on a
+different job at the same index. Localized actions expand from 70 to 124 pixels.
+These are standalone adaptations. The [Desktop check](../../tests/mission_board_page.cpp)
+uses synthetic input and cannot establish exact retail raster or audio parity.

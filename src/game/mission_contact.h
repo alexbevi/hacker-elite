@@ -8,6 +8,7 @@ inline constexpr std::string_view missionContactTarget = "hacker-elite:missions.
 enum class MissionContactQuestion { MoneyReason, Target, Security, MoreMoney, HalfUpfront, AllUpfront, Agree, Refuse };
 enum class MissionContactOutcome { Eligible, CriminalRefusal, InsufficientRating, Answered, Agreed, Refused,
                                    Unavailable, Unsupported, Denied };
+std::string_view missionContactName(MissionContactOutcome value);
 struct MissionContactProgress {
     bool moneyRequested = false, upfrontRequested = false;
     bool operator==(const MissionContactProgress &) const = default;

@@ -11,6 +11,7 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
 SessionState prepareMissionContributions(const ContentSet &content, const SessionState &state,
                                          ScriptCancellation cancellation = {});
 enum class MissionAdmissionOutcome { Accepted, ContactRequired, InsufficientRating, Denied, Unsupported };
+std::string_view missionAdmissionName(MissionAdmissionOutcome value);
 struct MissionAdmission {
     MissionAdmissionOutcome outcome;
     std::optional<std::int32_t> payment;

@@ -85,6 +85,14 @@ if __name__ == "__main__":
         variants(root, base, examples)
         mission_pack(root / "contribution", "relay")
         if not retail:
+            jobs = root / "jobs"
+            shutil.copytree(repository / "tests/fixtures/view-packs/jobs", jobs)
+            manifest = jobs / "manifest.json"
+            shutil.copyfile(manifest, root / "replacement.json")
+            original = json.loads(manifest.read_text())
+            del original["views"]["jobs"]["replaces"]
+            write_json(manifest, original)
+            shutil.copyfile(manifest, root / "original.json")
             fixtures(root, base)
             for name, width, height in [
                 ("userid", 220, 120),

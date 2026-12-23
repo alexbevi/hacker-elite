@@ -410,6 +410,9 @@ const SessionState &SessionMissionAdmission::state() const {
     if (!_data) throw std::logic_error("Consumed mission admission");
     return _data->after;
 }
+std::string_view missionAdmissionName(MissionAdmissionOutcome value) {
+    return admissionOutcomes.at(static_cast<std::size_t>(value));
+}
 MissionAdmissionOutcome SessionMissionAdmission::outcome() const {
     if (!_data) throw std::logic_error("Consumed mission admission");
     return _data->outcome;
@@ -476,7 +479,7 @@ void GameSession::commitMissionAdmission(SessionMissionAdmission &admission) {
             _state->hosts[i].display = data.after.hosts[i].display;
     }
     HE_DEBUG(1, Debug::Component::Mission, "Mission admission published id=%u outcome=%s assigned=%zu offers=%zu balance-change=%lld",
-             data.id, admissionOutcomes[static_cast<std::size_t>(data.outcome)].data(), _state->missions.size(),
+             data.id, missionAdmissionName(data.outcome).data(), _state->missions.size(),
              _state->missionBoard->offers.size(), static_cast<long long>(_state->account.balance) - data.before.account.balance);
     admission._data.reset();
 }

@@ -60,6 +60,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
         {"handle", {String, String, Boolean}, String, handle},
         {"input", {String, String, Boolean, Integer, Integer}, String, handle},
+        {"list_input", {String, String, Boolean, Integer, Integer, Boolean}, String, handle},
         {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
         {"review", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer, Integer, String}, String, handle},
         {"choice", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handle},
@@ -73,7 +74,7 @@ struct RuleCalls {
     using Args = std::span<const ScriptValue>;
     struct Effect {
         std::string name;
-        ScriptValue input;
+        std::vector<ScriptValue> inputs;
     };
     std::deque<Effect> expected;
     std::map<std::string, std::map<std::string, bool>> flags;
@@ -93,9 +94,10 @@ struct RuleCalls {
         std::set<std::string> names;
         for (const auto &effect : expected) {
             if (!names.insert(effect.name).second) continue;
-            const auto kind = static_cast<ScriptKind>(effect.input.index());
-            hosts.push_back({effect.name, {kind}, Nil, [this, name = effect.name](Args args) -> ScriptValue {
-                if (expected.empty() || expected.front().name != name || expected.front().input != args[0])
+            std::vector<ScriptKind> signature;
+            for (const auto &input : effect.inputs) signature.push_back(static_cast<ScriptKind>(input.index()));
+            hosts.push_back({effect.name, std::move(signature), Nil, [this, name = effect.name](Args args) -> ScriptValue {
+                if (expected.empty() || expected.front().name != name || !std::ranges::equal(expected.front().inputs, args))
                     throw std::runtime_error("Unexpected rule call to " + name);
                 expected.pop_front();
                 return {};
@@ -114,11 +116,12 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
     using Args = RuleCalls::Args;
     RuleCalls calls;
     const auto expect = [&](Args args) -> ScriptValue {
-        calls.expected.push_back({std::get<std::string>(args[0]), args[1]});
+        calls.expected.push_back({std::get<std::string>(args[0]), std::vector<ScriptValue>(args.begin() + 1, args.end())});
         return {};
     };
     std::vector<ScriptHostFunction> operations{
         {"expect_integer", {String, Integer}, Nil, expect},
+        {"expect_integer_string", {String, Integer, String}, Nil, expect},
         {"expect_string", {String, String}, Nil, expect},
         {"stub_flag", {String, String, Boolean}, Nil, [&](Args args) -> ScriptValue {
             calls.flags[std::get<std::string>(args[0])][std::get<std::string>(args[1])] = std::get<bool>(args[2]);

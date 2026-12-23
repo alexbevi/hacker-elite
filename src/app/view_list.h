@@ -12,7 +12,7 @@ public:
         bool hasSelection, selectionChanged;
         std::function<bool(int)> selected;
         std::function<std::optional<CatalogSelection>(int, std::string_view)> cell;
-        std::function<int(int, std::string_view)> number{};
+        std::function<std::int64_t(int, std::string_view)> number{};
         std::vector<ScriptValue> extra{};
         std::vector<ScriptHostFunction> bindings{};
         std::function<void()> accept{};
@@ -99,7 +99,8 @@ private:
     std::shared_ptr<Button> _panel;
     std::unique_ptr<Panel> _body;
     std::unique_ptr<Reveal> _reveal;
-    int _count = 0, _offset = 0;
+    std::optional<SDL_Rect> _backdrop;
+    int _count = 0, _offset = 0, _window = 0;
     std::uint32_t _now = 0;
 };
 } // namespace HackerElite

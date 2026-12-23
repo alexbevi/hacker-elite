@@ -104,7 +104,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     };
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
     const bool dimmed = part.style == Style::DimmedMenuOption || part.style == Style::DimmedColumn;
-    const auto color = dimmed ? _dimmedText : part.style == Style::MiniTitle ? _titleText
+    const auto color = part.ink ? *part.ink : dimmed ? _dimmedText : part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
                           part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel)
                            ? Rgb{255, 255, 255}

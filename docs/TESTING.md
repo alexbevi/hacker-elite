@@ -139,8 +139,10 @@ bindings. Keep stateful integration and rendering checks with their engine owner
 For a rule that calls the host, set up its bindings before the first operation.
 Supply read-only answers with `host.stub_flag(name, key, boolean)`. A case can
 change an answer between calls. Queue effects before each operation with
-`host.expect_integer(name, value)` or `host.expect_string(name, value)`.
-Each takes one argument in the rule VM and returns nil. The runner checks
+`host.expect_integer(name, value)`, `host.expect_string(name, value)` or
+`host.expect_integer_string(name, amount, key)` for a two-argument operation
+such as [advance payment](../tests/lua/game/missions/board_test.lua).
+These operations return nil in the rule VM. The runner checks
 the order, arguments and number of effects. See the [market decisions](../tests/lua/game/software/market_test.lua)
 and [checkout order](../tests/lua/game/software/checkout_test.lua). Run
 `python3 tools/check.py lua-gameplay --case game/software/checkout.replacement`
@@ -159,6 +161,8 @@ For the [Hardware Market](../tests/lua/ui/screens/hardware_market_test.lua),
 use `host.browse(state, action, running, slot, count, selected, category)`.
 For the [Gateway Catalogue](../tests/lua/ui/screens/gateway_catalogue_test.lua),
 use `host.review(state, action, running, value, count, selected, offset, quote, balance, mode)`.
+For the [Mission Board](../tests/lua/ui/screens/mission_board_test.lua),
+use `host.list_input(state, action, running, value, count, selected)` with a boolean selection.
 The runner never submits the command. Try
 `python3 tools/check.py lua-gameplay --case ui/screens/software_market.checkout`.
 The [Desktop check](../tests/help_page.cpp) exercises rendering, publication
@@ -192,7 +196,7 @@ mkdir -p build/play/profiles build/play/preferences
   --profiles build/play/profiles --preferences build/play/preferences
 ```
 
-Open Help, News, Software upgrades, Hardware upgrades or Gateway upgrades
+Open Help, News, Software upgrades, Hardware upgrades, Gateway upgrades or Mission list
 in Internal Services. Edit the corresponding Lua file in
 `src/ui/screens/` under that pack or a message in `locales/en.json`. Save it
 and press **F5**. The screen opens at its initial state. A failed edit leaves
@@ -201,7 +205,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

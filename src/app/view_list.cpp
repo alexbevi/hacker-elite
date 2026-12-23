@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/view_list.h"
 #include "app/view_arguments.h"
+#include "game/game_date.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -41,6 +42,7 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
         const int pitch = number(a[3], 1, 768), h = number(a[4], 1, pitch), size = number(a[5], 1, 64);
         if (x + w > 1024 || y + pitch * (size - 1) + h > 768 || string(a[6]).size() > 128)
             throw std::runtime_error("Invalid list geometry or action");
+        _window = size;
         for (int i = 0; i < size; ++i) _bounds.push_back({x, y + i * pitch, w, h});
     };
     host.push_back({"list", {String, Integer, Integer, Integer, Integer, Integer, Integer, String}, Nil,
@@ -67,13 +69,21 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
             _keyed.emplace(Keyed{string(a[6]), {}, {}});
             return {};
         }});
+    host.push_back({"fixed_window", {Integer}, Nil, [this](Args a) -> ScriptValue {
+        if (_slots.empty() || _scroll || _backdrop) throw std::runtime_error("Expected a fixed list before its scrollbar");
+        _window = number(a[0], 1, int(_slots.size()));
+        const auto &first = _bounds.front();
+        const int pitch = _bounds.size() > 1 ? _bounds[1].y - first.y : first.h;
+        _backdrop = SDL_Rect{first.x, first.y, first.w, std::min(768 - first.y, pitch * int(_slots.size()))};
+        return {};
+    }});
     host.push_back({"scrollbar", {String, Integer, Integer, Integer, String, String, String, String}, Nil,
         [this, tips](Args a) -> ScriptValue {
             const int x = number(a[1], 0, 1009), y = number(a[2], 0, 737), h = number(a[3], 31, 768 - y);
             if (_scroll || _slots.empty() || string(a[4]).size() > 128)
                 throw std::runtime_error("Expected one scrollbar after list creation");
             _scroll = std::make_unique<ScrollBar>(_canvas._controls.buttons(), string(a[0]), SDL_Rect{x, y, 15, h},
-                static_cast<int>(_slots.size()), loadScrollBarImages(_canvas._shared.resources),
+                _window, loadScrollBarImages(_canvas._shared.resources),
                 [this, send = _dispatch, action = string(a[4])](int index) {
                     if (index == _offset) return;
                     syncScrollbar();
@@ -172,13 +182,35 @@ struct ViewList::Batch {
         }
         return rows.emplace_back(Row{{}, background, theme.color(string(a[4])).rgb(), {}});
     }
+    void countText(const CatalogSelection &value) {
+        tableBytes += value.message.text.size();
+        if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
+    }
+    void addPair(Args a) {
+        auto &row = addRow(a);
+        const auto shade = static_cast<std::uint8_t>(number(a[1], 0, 255));
+        const auto &area = list._bounds[rows.size() - 1];
+        const auto &shared = canvas._shared;
+        auto first = lookup(a[5]), second = lookup(a[7]);
+        countText(first);
+        countText(second);
+        row.caption = first.message.text + "    " + second.message.text;
+        const auto draw = [&](const CatalogSelection &value, const ScriptValue &start) {
+            const int x = number(start, 0, area.w - 1);
+            auto cell = prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::Column,
+                                          {area.x + x, area.y, area.w - x, area.h}, !canvas._localized);
+            cell.ink = Rgb{shade, shade, shade};
+            row.lines.push_back({std::move(cell), 255});
+        };
+        draw(second, a[8]);
+        draw(first, a[6]);
+    }
     CatalogSelection columnValue(int index, const Column &column) {
         const auto &shared = canvas._shared;
         auto value = column.format.empty() ? model.cell(index, column.field).value()
             : shared.content.viewText(canvas._target, shared.locale, column.format,
                 {{column.argument, std::int64_t(model.number(index, column.field))}});
-        tableBytes += value.message.text.size();
-        if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
+        countText(value);
         return value;
     }
     void addRecord(Args a) {
@@ -349,7 +381,7 @@ struct ViewList::Batch {
             if (offset >= 0 || list._bounds.empty() || number(a[0], 0, count) != count)
                 throw std::runtime_error("Expected one range matching the model");
             offset = number(a[1], 0, model.layout == Layout::Sheet ? 65536 :
-                            std::max(0, count - int(list._bounds.size())));
+                            std::max(0, count - list._window));
             return {};
         }});
         host.push_back({"cell", {Integer, String}, String, [this](Args a) {
@@ -375,6 +407,18 @@ struct ViewList::Batch {
                 const int index = model.layout != Layout::List && std::get<std::int64_t>(a[0]) == 0 ? 0 : visibleIndex(a[0]);
                 return std::int64_t(model.number(index, string(a[1])));
             }});
+            host.push_back({"date", {Integer, String}, String, [this](Args a) {
+                const auto seconds = std::get<std::int64_t>(a[0]);
+                if (seconds < 0 || seconds > UINT32_MAX) throw std::runtime_error("Invalid calendar time");
+                const auto date = GameDate(static_cast<std::uint32_t>(seconds)).fields();
+                const auto &shared = canvas._shared;
+                return retain(shared.content.viewText(canvas._target, shared.locale, string(a[1]),
+                    {{"hour", std::int64_t(date.hour)}, {"minute", std::int64_t(date.minute)},
+                     {"day", std::int64_t(date.day)}, {"month", std::int64_t(date.month)},
+                     {"year", std::int64_t(date.year)}}));
+            }});
+            host.push_back({"pair", {Integer, Integer, String, String, String, String, Integer, String, Integer}, Nil,
+                            [this](Args a) -> ScriptValue { addPair(a); return {}; }});
             host.push_back({"record", {Integer, Boolean, String, String, String, Boolean}, Nil,
                             [this](Args a) -> ScriptValue { addRecord(a); return {}; }});
         } else {
@@ -493,7 +537,7 @@ struct ViewList::Batch {
         }
         for (std::size_t i = 0; i < list._slots.size(); ++i) {
             auto &button = *list._slots[i];
-            button.bounds = model.layout == Layout::Sheet || i < rows.size() ? list._bounds[i] : SDL_Rect{-2, -2, 0, 0};
+            button.bounds = list._backdrop || model.layout == Layout::Sheet || i < rows.size() ? list._bounds[i] : SDL_Rect{-2, -2, 0, 0};
             if (i < rows.size()) button.caption.swap(rows[i].caption);
             else button.caption.clear();
         }
@@ -506,7 +550,7 @@ struct ViewList::Batch {
 };
 
 void ViewList::syncScrollbar() {
-    if (_scroll) _scroll->publishRange(_count, std::min(_offset, std::max(0, _count - int(_bounds.size()))));
+    if (_scroll) _scroll->publishRange(_count, std::min(_offset, std::max(0, _count - _window)));
 }
 
 void ViewList::compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now) {
@@ -602,6 +646,7 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
         check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
         check(SDL_RenderRect(&renderer, &frame));
     };
+    if (_backdrop) clear(*_backdrop);
     for (std::size_t i = 0; i < rows.size(); ++i) {
         const auto &row = rows[i];
         const auto bounds = _bounds[i];

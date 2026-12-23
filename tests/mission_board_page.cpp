@@ -63,6 +63,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         }
         if (test == "translated" || test == "bad-entry")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
+        const bool reload = retail.empty() && (test == "accept" || test == "locked");
+        if (reload) arguments.insert(arguments.end(), {"--pack", utf8(root / "jobs"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &value : arguments)
             argv.push_back(value.data());
@@ -97,7 +99,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                          desktop.takeError().value_or("no controller error"));
             return b;
         };
-        const auto click = [&](std::string_view id) {
+        const auto click = [&](std::string_view id, std::function<void()> whileHeld = {}) {
             const auto b = button(id);
             float x, y;
             check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &x, &y));
@@ -114,6 +116,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             e.button.x = x;
             e.button.y = y;
             desktop.event(e, ++now);
+            if (whileHeld) whileHeld();
             e.type = SDL_EVENT_MOUSE_BUTTON_UP;
             desktop.event(e, ++now);
         };
@@ -283,6 +286,44 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (button("bbs_details")->caption != expected)
                 throw std::runtime_error("Details got [" + button("bbs_details")->caption + "] expected [" + expected +
                                          "] error [" + desktop.takeError().value_or("none") + "]");
+            if (reload) {
+                const auto replace = [&](const char *manifest) {
+                    std::filesystem::copy_file(root / manifest, root / "jobs/manifest.json",
+                                               std::filesystem::copy_options::overwrite_existing);
+                    key(SDLK_F5, SDL_GetWindowID(window.get()));
+                };
+                if (!locked) {
+                    session.state()->uplinkRating = 3;
+                    session.state()->missionBoard->offers[0].mission.paymentStatus = 1;
+                    advance(1);
+                }
+                const auto before = snapshot();
+                const auto original = button("bbs_exit");
+                replace("replacement.json");
+                require(!desktop.buttons().contains(original) && button("job_0")->bounds.x == 40,
+                        "Board reload did not replace the original controls");
+                click("job_0");
+                const auto take = button("take");
+                if (locked) {
+                    require(button("brief")->caption.empty() && !desktop.messages().visible() &&
+                                button("job_0")->caption.find("Encrypted") != std::string::npos,
+                            "Replacement could read a restricted offer");
+                } else {
+                    require(button("brief")->caption == expected, "Replacement lost the public briefing");
+                    click("take");
+                    const auto error = desktop.takeError().value_or("no diagnostic");
+                    if (error.find("rejected admission preview") == error.npos)
+                        throw std::runtime_error("Unexpected admission error: " + error);
+                    require(desktop.messages().visible() && desktop.buttons().contains(take) &&
+                                !desktop.buttons().get("hud_mission 1"), "Rejected admission published controls");
+                    click("msgbox_close");
+                }
+                replace("original.json");
+                require(!desktop.buttons().contains(take) && snapshot() == before && diskSnapshot(home) == disk,
+                        "Reload or rejected admission changed world or disk state");
+                click("BBmessage 0");
+                advance(2000);
+            }
             if (test == "custom") {
                 auto pixels = frame();
                 check(SDL_SaveBMP(pixels.get(), utf8(root / "mission-board.bmp").c_str()));
@@ -472,8 +513,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (test == "custom") {
                 auto pixels = frame();
                 check(SDL_SaveBMP(pixels.get(), utf8(root / "mission-board.bmp").c_str()));
-                session.state()->missionBoard->offers.erase(session.state()->missionBoard->offers.begin());
-                click("BBmessage 0");
+                click("BBmessage 0", [&] {
+                    session.state()->missionBoard->offers.erase(session.state()->missionBoard->offers.begin());
+                    advance(1);
+                });
+                advance(2000);
                 require(button("bbs_details")->caption.empty(), "Stale offer click selected a replacement row");
                 click("BBmessage 0");
                 advance(2000);

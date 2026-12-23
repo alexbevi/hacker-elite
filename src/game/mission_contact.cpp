@@ -19,12 +19,14 @@ constexpr std::array<std::string_view,8> questions{
     "money-reason", "target", "security", "more-money", "half-upfront", "all-upfront", "agree", "refuse"};
 constexpr std::array<std::string_view,9> outcomes{
     "eligible","criminal-refusal","insufficient-rating","answered","agreed","refused","unavailable","unsupported","denied"};
-const char *name(MissionContactOutcome value) { return outcomes[static_cast<std::size_t>(value)].data(); }
 MissionContactOutcome outcome(const ScriptValue &value) {
     const auto found = std::ranges::find(outcomes,string(value));
     require(found != outcomes.end(), "Unknown Contact outcome");
     return static_cast<MissionContactOutcome>(found-outcomes.begin());
 }
+}
+std::string_view missionContactName(MissionContactOutcome value) {
+    return outcomes.at(static_cast<std::size_t>(value));
 }
 MissionContactRule::MissionContactRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
@@ -57,7 +59,7 @@ MissionContactOutcome MissionContactRule::eligible(unsigned rank, std::int32_t m
                     result == MissionContactOutcome::Denied), "Invalid Contact eligibility outcome");
         HE_DEBUG(2, Debug::Component::Mission,
                  "Contact eligibility evaluated candidate provider=%s outcome=%s rank=%u minimum=%d history-known=%u history-has-newline=%u",
-                 instance->provider().c_str(), name(result), rank, minimum, unsigned(convictions.has_value()),
+                 instance->provider().c_str(), missionContactName(result).data(), rank, minimum, unsigned(convictions.has_value()),
                  unsigned(convictions && convictions->find('\n') != std::string::npos));
         return result;
     } catch (...) {
@@ -177,7 +179,7 @@ MissionContactResult MissionContactRule::question(MissionContactQuestion questio
         HE_DEBUG(2, Debug::Component::Mission,
                  "Contact question evaluated candidate id=%u question=%s outcome=%s terms-provided=%u payment=%d status=%d "
                  "money-requested=%u upfront-requested=%u upfront-known=%u upfront=%d replies=%zu",
-                 mission.id, questions[index].data(), name(result.outcome), unsigned(result.terms.has_value()),
+                 mission.id, questions[index].data(), missionContactName(result.outcome).data(), unsigned(result.terms.has_value()),
                  result.terms ? result.terms->payment : mission.payment,
                  result.terms ? result.terms->status : mission.paymentStatus,
                  unsigned(result.terms ? result.terms->progress.moneyRequested : input.progress.moneyRequested),
@@ -236,7 +238,7 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     if (missingTerms)
         eligibility = MissionContactOutcome::Unsupported;
     HE_DEBUG(2, Debug::Component::Mission, "Contact opening evaluated candidate id=%u outcome=%s reason=%s",
-             id, name(eligibility), unsupported ? unsupported :
+             id, missionContactName(eligibility).data(), unsupported ? unsupported :
              missingTerms ? "missing-terms" : "selected-policy");
     auto opening = std::make_unique<MissionContactState>(MissionContactState{&content,_revision,_accessEpoch,id,
         found->mission.payment,found->mission.paymentStatus,eligibility,{},std::move(rule)});
@@ -322,7 +324,7 @@ void GameSession::commitMissionContact(SessionContactChange &change) {
     ++_contactEpoch;
     HE_DEBUG(1, Debug::Component::Mission,
              "Contact published id=%u action=%s outcome=%s conversation-active=%u assigned=%zu offers=%zu balance-change=%lld",
-             id, data.start ? "start" : questions[static_cast<std::size_t>(*data.question)].data(), name(data.result.outcome),
+             id, data.start ? "start" : questions[static_cast<std::size_t>(*data.question)].data(), missionContactName(data.result.outcome).data(),
              unsigned(_missionContact != nullptr), _state->missions.size(), _state->missionBoard->offers.size(),
              static_cast<long long>(_state->account.balance) - balance);
     change._data.reset();
