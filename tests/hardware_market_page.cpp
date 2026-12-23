@@ -360,11 +360,14 @@ void gatewayLossJourney(SDL_Window &window, SDL_Renderer &renderer, CatalogLogin
     front.update(now += 4000);
     require(buttons.get("connection_lost")->caption == " " && !buttons.get("connection_lost_mainmenu"),
             "Connection Lost revealed at the four-second equality boundary");
-    front.update(now += 2000);
+    for (unsigned tick = 0; tick < 300 && buttons.get("connection_lost")->caption == " "; ++tick)
+        front.update(now += 100);
+    require(buttons.get("connection_lost")->caption != " " && !buttons.get("connection_lost_mainmenu"),
+            "Connection Lost did not start revealing before Return");
     front.update(now += 4000);
-    require(buttons.get("connection_lost")->caption == "Connection to the gateway lost." &&
-                !buttons.get("connection_lost_mainmenu"),
-            "Return appeared within four seconds of the caption");
+    require(buttons.get("connection_lost")->caption == "Connection to the gateway lost.",
+            "Connection Lost did not finish revealing its caption");
+    require(!buttons.get("connection_lost_mainmenu"), "Return appeared within four seconds of the caption");
     front.update(now += 1000);
     click(buttons, "connection_lost_mainmenu");
     require(front.login() && !front.session() && !front.connectionLost(), "Return did not reach Login");

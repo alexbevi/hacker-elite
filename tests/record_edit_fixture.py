@@ -3,12 +3,13 @@
 import copy
 import json
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import gameplay_pack, no_offers
 
 
 def fixtures(root, base, *, target="records.academic-access", feature="academic-access-v1",
              private_marker="academic-edit-private-marker"):
     model = json.loads((base / 'manifest.json').read_text())
+    no_offers(root, model)
     sources = {'custom': 'return {permits=function(op,s,p) return "allowed" end}',
                'denied': 'return {permits=function(op,s,p) return "access-denied" end}',
                'proxy': 'return {permits=function(op,s,p) return "proxy-denied" end}',

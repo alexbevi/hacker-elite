@@ -79,8 +79,8 @@ void verify(const SessionState &state) {
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
     IcuData data(dataPath);
-    const auto content = ContentSet::load({base}, &data);
-    const auto selection = [&](std::string_view name) { return ContentSet::load({base, root / name}, &data); };
+    const auto content = ContentSet::load({base, root / "no-offers"}, &data);
+    const auto selection = [&](std::string_view name) { return ContentSet::load({base, root / "no-offers", root / name}, &data); };
     if (restart) {
         const auto replacement = selection("module");
         for (const auto name : {"saved","custom"}) {

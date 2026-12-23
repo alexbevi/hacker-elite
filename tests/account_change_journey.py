@@ -42,7 +42,7 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.' + name
         pack['dependencies'] = {'hacker-elite': model['version']}
-        pack['requires'].append('mission-generation-v21')
+        pack['requires'].extend(feature for feature in model['requires'] if feature.startswith('mission-generation-v'))
         declaration = copy.deepcopy(model['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'generate': declaration}
