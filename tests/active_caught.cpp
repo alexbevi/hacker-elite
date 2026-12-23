@@ -30,9 +30,9 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     SessionStorage storage(home);storage.save(state,content);
     auto opening=prepareSession(storage,content,profile,{}, {},nullptr,reader);GameSession game;game.publish(opening,content);
     auto &before=*game.state();
-    before.worldSchedule->events.clear();before.loanInterestNext=before.date+100000;
-    for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::NpcMissionDispatch})
-        before.worldSchedule->insert(kind,before.date+100000);
+    for (auto &event : before.worldSchedule->events)
+        event.date = before.date + 100000;
+    before.loanInterestNext = before.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
     const auto target=Test::npcTraceTarget;
     const auto password=*before.findComputer(target)->records.first("Name","admin")->field("Password");
     before.rememberCode({target,userIdAccessCode("admin",password)});
@@ -48,7 +48,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
         require(failed && encodeSessionRecord(before,content)==original && game.security() && game.security()->progress==progress && game.remotePrincipal(),
             "Late active failure published prefix, codes, trace retirement or legal requests");return;
     }
-    auto pending=scenario.action==31 ? game.prepareSecurity(SecurityEvent::Update) : game.prepareWorldUpdate();
+    auto pending = game.prepareWorldUpdate();
     const auto expected=pending.state();
     const bool disconnected=scenario.teardown==Teardown::Forced || (scenario.teardown==Teardown::Native && (scenario.action&1));
     require(pending.caught() && pending.dispatchesWorld() && pending.outcome()==(disconnected?SecurityCaughtOutcome::Disconnect:SecurityCaughtOutcome::None),

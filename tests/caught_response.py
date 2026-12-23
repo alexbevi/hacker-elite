@@ -39,15 +39,15 @@ def oracle(test, facts, variant='default'):
             if variant=='fine-repeat':amount=len(fines)+1;due=now+len(fines)+1
             if test.get('full_missions') or test.get('mission_exhausted') or next_id>=2**32 or test.get('no_banks') or test.get('empty_bank') or not 0<due<2**32:
                 return dict(error=True,reads=reads)
-            def draw(low,high):
+            def draw(count):
                 nonlocal seed
                 seed ^= seed >> 13
                 seed ^= (seed << 21) & 0xffffffff
                 seed ^= seed >> 11
-                return low+((seed*0xDEADBF03)&0xffffffff)%(high-low+1)
-            bank=draw(0,1)
-            account=([50,3,6] if bank==0 else [facts['current_account']])[draw(0,2 if bank==0 else 0)]
-            draw(0,95);draw(0,59)
+                return (((seed * 0xDEADBF03) & 0x7fffffff) * count) >> 31
+            bank=draw(2)
+            account=([50,3,6] if bank==0 else [facts['current_account']])[draw(3 if bank==0 else 1)]
+            draw(96);draw(60)
             if variant=='fine-custom':amount+=17;due+=60
             fines.append(dict(id=next_id,bank='10.20.30.41' if bank==0 else facts['current_bank'],account=account,
                 amount=amount,due=due,payer='Agent',offence='Lua offence Caught target' if custom else

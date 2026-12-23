@@ -693,9 +693,9 @@ void checkDuplicateBreach(const IcuData &data, const fs::path &base, const fs::p
         {"below-gate", 7, 2, false},
         {"first-incident", 8, 1, true},
         {"repeated-incident", 8, 2, true},
-        {"npc-roll-30", 8, 1, false, NpcDraws{110, 230799470}},
-        {"npc-roll-29", 8, 1, true, NpcDraws{69346, 639374079}},
-        {"npc-repeated-roll-29", 8, 2, true, NpcDraws{69346, 1710333371}},
+        {"npc-roll-30", 8, 1, false, NpcDraws{86, 180443222}},
+        {"npc-roll-29", 8, 1, true, NpcDraws{2296, 4099555125u}},
+        {"npc-repeated-roll-29", 8, 2, true, NpcDraws{2296, 1221887575}},
     };
     std::optional<SessionRandomState> admittedPlayerSeed;
     for (const auto &[profile, action, logPairs, admits, npcDraws] : cases) {

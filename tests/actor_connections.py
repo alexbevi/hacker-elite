@@ -6,11 +6,12 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import gameplay_pack, no_offers
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
+    no_offers(root, model)
     custom = 'host.connection(255,-2147483648);host.hop(host.host_address(0));host.hop(host.host_address(0));return nil'
     bodies = {
         'custom': custom, 'fill': custom, 'module': 'return nil', 'feature': custom,

@@ -125,7 +125,9 @@ def fixtures(root, base):
             if name == "board-trace-duplicate": body = body.replace('host.offer_financial_trace(id,50,"Élodie SMITH")', 'host.offer_financial_trace(id,50,"Élodie SMITH");host.offer_financial(id,50,"Balance")')
             if name == "board-trace-number": body = body.replace('id,50,"Élodie SMITH"', 'id,-2147483649,"Élodie SMITH"')
             if name == "board-trace-wrong-type": body = body.replace('host.offer(date,0,0,3,', 'host.offer(date,0,0,4,')
-        source = source.replace('host.bank(); return nil', body)
+        initialization = "  host.bank()\n  return nil"
+        assert source.count(initialization) == 1
+        source = source.replace(initialization, body)
         if name == "board-phase": source = 'host.offer_financial(1,50,"Balance")\n' + source
         if name == "board-trace-phase": source = 'host.offer_financial_trace(1,50,"Name")\n' + source
         (folder / "scripts/flow.lua").write_text(source)

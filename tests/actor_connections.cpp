@@ -132,12 +132,14 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root) {
     auto checkpoint=profile;checkpoint.stage=OnboardingProfile::Stage::GatewaySelected;
     require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),"Cannot create opening fixture");
     SessionStorage storage(home);auto input=state;input.generation=0;
-    const auto opening=prepareSession(storage,fill,profile,[&](ScriptCancellation){return input;});
+    const auto openingRules = ContentSet::load({base, root / "fill", root / "no-offers"}, &icu);
+    const auto opening=prepareSession(storage,openingRules,profile,[&](ScriptCancellation){return input;});
     require(opening.state()->population==filled.population && opening.state()->actorWorld==filled.actorWorld,"Opening omitted selected connection preparation");
-    auto stored=filled;stored.generation=0;storage.save(stored,fill);const auto record=storage.load(profile,fill)->record;
-    const auto reopened=prepareSession(storage,broken,profile,{});
+    auto stored=filled;stored.generation=0;storage.save(stored,openingRules);const auto record=storage.load(profile,openingRules)->record;
+    const auto savedRules = ContentSet::load({base, root / "module", root / "no-offers"}, &icu);
+    const auto reopened=prepareSession(storage,savedRules,profile,{});
     require(reopened.state()->population==filled.population && reopened.state()->actorWorld==filled.actorWorld &&
-        storage.load(profile,broken)->record==record,"Opening normalized known connections or ran changed preparation");
+        storage.load(profile,savedRules)->record==record,"Opening normalized known connections or ran changed preparation");
     std::cout<<"Selected connection births/history, native kind distinctions, scoped rollback, nested limits, factory/cohort/opening and saved reselection passed\n";
 }
 }

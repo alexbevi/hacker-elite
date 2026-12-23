@@ -41,7 +41,9 @@ def fixtures(root, base):
     host.mission_contact(1,111,own.."money",own.."target","")
 ''' + source[b:]
         else:
-            source = source.replace("initialize = function(next_id, date) host.bank(); return nil end,", f'''initialize = function(next_id,date)
+            initialization = "  host.bank()\n  return nil"
+            assert source.count(initialization) == 1
+            source = source.replace(initialization, f'''
       local own="{own}"
       host.bank()
       local id=host.offer(date,0,0,4,2,101,own.."employer","internal@Uplink.net",own.."description",own.."public",own.."details","128.185.0.4","","")
@@ -49,8 +51,7 @@ def fixtures(root, base):
       host.offer_text(id,"details","person","Zoë Person")
       host.offer_contact(id,111,own.."money",own.."target","")
       host.offer_link(id,"128.185.0.4")
-      return nil
-    end,''')
+      return nil''')
         (folder / "scripts/flow.lua").write_text(source)
         variants = {"missing-objective": source.replace('host.mission_record(1,"Zoë Person","University","Physics","Class 1")', '')
                     if kind == "initial" else source.replace('host.offer_record(id,"Zoë Person","University","Physics","Class 1")', '')}

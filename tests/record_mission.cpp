@@ -188,6 +188,7 @@ void offers(const ContentSet &content, const fs::path &root) {
     };
     Fixture f(content,root/"offers"); auto &s = f.session; auto &state = *s.state();
     state.missions.clear(); f.authenticate();
+    require(state.missionBoard && !state.missionBoard->offers.empty(), "Record fixture did not prepare its authored offer");
     const auto offered = state.missionBoard->offers.front().mission;
     const auto id = offered.id;
     auto start = s.prepareMissionContact(id,content);

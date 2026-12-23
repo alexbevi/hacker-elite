@@ -37,14 +37,9 @@ void run(const ContentSet &content,const fs::path &root) {
     mission.data=mission.displayFile="Fixture data";mission.difficulty=0;mission.links={Test::companyInternal};
     mission.details.arguments["target_file"]=mission.displayFile;mission.details.arguments["contact"]=mission.contact;
     baseline.missionBoard=SessionMissionBoard{4,{}};
-    baseline.loanInterestNext=4000000000u;baseline.worldSchedule.emplace();
-    baseline.worldSchedule->insert(WorldEventKind::LoanInterest,*baseline.loanInterestNext);
-    baseline.worldSchedule->missionDueEnabled=true;
-    baseline.worldSchedule->insert(WorldEventKind::MissionDueCheck,4000000001u);
-    baseline.worldSchedule->insert(WorldEventKind::MissionGeneration,4000000002u);
-    baseline.worldSchedule->insert(WorldEventKind::SecurityReset,4000000003u);
-    baseline.worldSchedule->insert(WorldEventKind::OfferExpiry,4000000004u);
-    if (baseline.npcWorld) baseline.worldSchedule->insert(WorldEventKind::NpcMissionDispatch,4000000005u);
+    for (auto &event : baseline.worldSchedule->events)
+        event.date = 4000000000u;
+    baseline.loanInterestNext = baseline.worldSchedule->firstDeadline(WorldEventKind::LoanInterest);
     Json cases;std::ifstream(root/"cases.json")>>cases;Json output=Json::array();bool failed=false;
     for(const auto &test:cases) {
         if(failed) {auto fresh=prepareSession(storage,content,profile,{});game.publish(fresh,content);failed=false;}

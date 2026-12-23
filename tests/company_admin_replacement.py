@@ -35,7 +35,7 @@ def reference(seed, actor='person', status=1, mailbox=False, other_status=0, mai
         state ^= state >> 13
         state ^= (state << 21) & 0xffffffff
         state ^= state >> 11
-        return ((state * 0xDEADBF03) & 0xffffffff) % count
+        return (((state * 0xDEADBF03) & 0x7fffffff) * count) >> 31
     if repair or status != 0:
         for company in reversed(preorder(COMPANIES)):
             owner = admins[company]
