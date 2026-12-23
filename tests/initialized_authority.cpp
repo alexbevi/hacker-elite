@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
+#include "game/computer_activity.h"
 #include "game/game_session.h"
 #include "game/initialized_computers.h"
 #include "game/session_creation.h"
@@ -148,14 +149,15 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(!f.session.securityComputer()->systems[0].enabled && !computer(state).security.systems[0].enabled &&
                 f.session.remotePrincipal() && f.session.permitsRemote(RemoteOperation::ListMissions),
             "Initialized flag publication detached security, credentials or permissions");
-    const auto seed = state.randomSeed;
     const auto reset = std::ranges::find(state.worldSchedule->events, WorldEventKind::SecurityReset, &WorldEvent::kind)->date;
     state.date = reset+1; state.worldNextUpdate=reset;
+    const auto activitySeed = prepareComputerActivity(content, state, state.randomSeed).randomSeed();
     auto sweep = f.session.prepareWorldUpdate();
-    require(sweep.lostLogins().empty() && sweep.state().randomSeed == seed &&
+    require(sweep.state().randomSeed == activitySeed, "Fixed-service reset changed RNG beyond computer activity");
+    require(sweep.lostLogins().empty() &&
                 sweep.state().findComputer("128.185.0.8")->records == bank &&
                 sweep.state().findComputer("128.185.0.8")->security.systems[0].enabled,
-            "Fixed-service breach reset rotated credentials, drew RNG or lost canonical re-enablement");
+            "Fixed-service breach reset rotated credentials or lost canonical re-enablement");
     f.session.commitSecurity(sweep);
     require(f.session.securityComputer()->systems[0].enabled && &computer(state).records == identity &&
                 computer(state).records == bank && f.session.remotePrincipal(), "Reset publication replaced bank identity or retired valid fixed-service access");
