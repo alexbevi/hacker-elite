@@ -317,8 +317,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const auto reason=formatSessionText(content,"en",saved->state.obituary->reason);
     require(reason.find("For refusing to pay a "+std::to_string(expected.at("amount").get<int>())+"c fine.")!=std::string::npos,
             "Fine obituary lost its earned fine amount");
-    t.now+=10000;t.front.update(t.now);t.now+=10000;t.front.update(t.now);
-    require(bool(t.buttons().get("disavowed_mainmenu")),"Fine Disavowed has no Return");
+    t.until([&]{return bool(t.buttons().get("disavowed_mainmenu"));}, "Fine Disavowed has no Return", 300);
     t.capture(root/(prefix+"-disavowed.bmp"));t.click("disavowed_mainmenu");
     require(t.front.login() && !t.front.disavowed(),"Fine Return did not reach Login");
     require(t.front.login()->input.replace("userid_name","Agent") && t.front.login()->input.replace("userid_code","unused"),"Fine report login failed");
