@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Fixed C++ boot presentation, translations and retired API checks."""
+"""Pack-selected boot presentation, translations and retired API checks."""
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,7 @@ def translation(root, entries, locale="en"):
 
 def fixtures(root):
     root.mkdir(parents=True,exist_ok=True)
+    shutil.copytree(Path(__file__).parent / "fixtures/view-packs/relay", root / "boot-relay")
     translation(root/"bad-start",{"boot.download":"\U0010ffff"})
     translation(root/"bad-package",{"boot.package.core":"\U0010ffff"})
     translation(root/"bad-check",{"boot.check.modem":"\U0010ffff"})
@@ -54,19 +56,31 @@ def verify_native_strings(base):
 
 def app_checks(app, root, data, base):
     from login_fixture import login_dataset
-    login_dataset(root,(Path(__file__).parent/"fixtures/pseudo-primary.ttf").read_bytes())
-    profiles=root/"active";preferences=root/"preferences";profiles.mkdir();preferences.mkdir()
-    (profiles/"Agent.usr").write_bytes(b"opaque\x00\xff")
-    before={p:(p.read_bytes(),p.stat().st_mtime_ns) for p in profiles.iterdir()}
-    args=[app,"--smoke-test","--login","macos",str(root),data,base,"--profiles",str(profiles),"--preferences",str(preferences),"--fallback",
-          str(Path(__file__).parent.resolve()/"fixtures/pseudo-fallback.ttf")]
-    result=subprocess.run(returning_agent_command(args),cwd=root,capture_output=True,text=True,timeout=40)
-    assert result.returncode==0 and not result.stderr,result.stderr
-    for name,expected in [("feature","gateway-boot-v1"),("sounds","gateway-boot-sounds-v1"),("target","session.boot")]:
-        result=subprocess.run(returning_agent_command(args+["--pack",str(root/("retired-"+name))]),cwd=root,capture_output=True,text=True,timeout=40)
-        assert result.returncode==1 and expected in result.stderr,result.stderr
-    assert before=={p:(p.read_bytes(),p.stat().st_mtime_ns) for p in profiles.iterdir()}
-    assert not list(preferences.iterdir())
+    login_dataset(root, (Path(__file__).parent / "fixtures/pseudo-primary.ttf").read_bytes())
+    profiles = root / "active"
+    preferences = root / "preferences"
+    profiles.mkdir()
+    preferences.mkdir()
+    (profiles / "Agent.usr").write_bytes(b"opaque\x00\xff")
+    args = returning_agent_command([
+        app, "--smoke-test", "--login", "macos", str(root), data, base,
+        "--profiles", str(profiles), "--preferences", str(preferences),
+        "--fallback", str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
+    ])
+
+    def snapshot():
+        return {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                for folder in (profiles, preferences) for p in folder.iterdir()}
+
+    before = snapshot()
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    assert snapshot() == before
+    for name, expected in [("feature", "gateway-boot-v1"), ("sounds", "gateway-boot-sounds-v1"), ("target", "session.boot")]:
+        result = subprocess.run(args + ["--pack", str(root / ("retired-" + name))],
+                                cwd=root, capture_output=True, text=True, timeout=40)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+        assert snapshot() == before
     print("App login startup/close and retired boot API rejection passed")
 
 

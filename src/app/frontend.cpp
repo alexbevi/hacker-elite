@@ -562,7 +562,7 @@ void Frontend::consumeConnection(std::uint32_t now) {
     if(_connection->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway connection failed\n",stderr);}
     if(_connection->takeReturnRequest()){enterLogin(now);return;}
     serviceSounds(_connection->takeSoundCommands());
-    if(_connection->takeGatewayCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);
+    if(_connection->takeCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);
 }
 void Frontend::completeConnection(std::uint32_t now) {
     const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
@@ -663,8 +663,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         stage = "finish the opening menus";
         _opening->finishOpeningMenus(profile, *_shared->content);
         std::unique_ptr<Desktop> desktop;
-        std::unique_ptr<GatewayBoot> boot;
-        std::unique_ptr<GatewayBootView> view;
+        std::unique_ptr<LoadingSequence> boot;
+        std::unique_ptr<LoadingSequenceView> view;
         const auto destinationStarted = SDL_GetTicks();
         stage = "prepare restored view";
         if (_opening->state()->bootComplete) {
@@ -672,11 +672,12 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             desktop = prepareRestoredDesktop(*_opening, now);
         } else {
             failure = "hacker-elite:session.open.boot-failed";
-            boot = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
-                                                _shared->assets->fonts, _shared->localized, now);
+            boot = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
+                _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(),
+                _shared->resourceVariant, LoadingSequenceKind::Boot);
             if (boot->takeError())
                 throw std::runtime_error("Boot could not initialize");
-            view = std::make_unique<GatewayBootView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+            view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, boot.get());
             view->draw(*boot);
         }
         HE_DEBUG(2, Debug::Component::Ui, "Login destination prepared elapsed-ms=%llu",
@@ -1376,7 +1377,7 @@ void Frontend::update(std::uint32_t now) {
         if (_loading->takeError()) {
             _failed = true; std::fprintf(stderr, "Hacker Elite: Initial loading failed\n");
         }
-        if(_loading->takePublicServerRequest())enterPublicForm(PublicServerForm::about, now);
+        if(_loading->takeCompletionRequest())enterPublicForm(PublicServerForm::about, now);
     }
     serviceMusic();
     serviceAutosave(now);

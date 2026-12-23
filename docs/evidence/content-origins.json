@@ -463,7 +463,8 @@
       }
     },
     "gateway-boot": {
-      "evidence": "docs/evidence/cpp-gateway-boot.md",
+      "evidence": "docs/evidence/gateway-boot.md",
+      "mapping": "gateway.startup selects hacker-elite:gateway-boot for the OS download and checks. The session owner persists completion.",
       "native": {
         "functions": {
           "ScriptLibrary::Script36": "0x08060500",

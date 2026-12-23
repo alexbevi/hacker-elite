@@ -198,7 +198,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(screen.takeError().has_value() && screen.messages.visible() && screen.takeSoundCommands().empty()
             && screen.text()==accepted && screen.buttons.get("dialler.number")==number && !screen.buttons.get("loading.start_link"),
             "Failed caption published partial scene/cue/dialler effects");
-        screen.update(100000); require(!screen.takePublicServerRequest() && screen.takeSoundCommands().empty(),"Failed controller continued or replayed cues");
+        screen.update(100000); require(!screen.takeCompletionRequest() && screen.takeSoundCommands().empty(),"Failed controller continued or replayed cues");
         screen.messages.close();screen.buttons.activate("onboarding_return");require(screen.takeReturnRequest(),"Failed controller disabled Return");
     }
     for (const auto prefix : {"graphics/analyser/nonsecure", "graphics/dialler/one_h"}) {
@@ -229,7 +229,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (const auto now : {3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U,6094U,6894U})screen.update(now);
         require(screen.text()=="Reprise" && !screen.takeError(),"French acknowledgement changed native flow");
         LoadingSequenceView view(*renderer,startup->assets->fonts,startup->assets->theme);view.draw(screen);check(SDL_RenderPresent(renderer.get()));
-        screen.update(6995);require(screen.takePublicServerRequest(),"Translated flow lost handoff");
+        screen.update(6995);require(screen.takeCompletionRequest(),"Translated flow lost handoff");
     }
     // Candidate preparation must retain the active Login/input owner on failure.
     {

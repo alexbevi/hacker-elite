@@ -9,9 +9,10 @@
 #include "ui/tooltip.h"
 #include "ui/loading_scene.h"
 #include "ui/phone_dialler.h"
+#include "ui/remote_text.h"
 
 namespace HackerElite {
-enum class LoadingSequenceKind { Initial, Gateway };
+enum class LoadingSequenceKind { Initial, Gateway, Boot };
 
 class LoadingSequence {
 public:
@@ -28,10 +29,11 @@ public:
     void cancel();
     bool animating() const;
     bool takeReturnRequest();
-    bool takePublicServerRequest();
+    // Rebase a preflighted sequence at publication before its first update.
+    void rebaseClock(std::uint32_t now) noexcept;
+    bool takeCompletionRequest();
     // Accepted commands only; cancellation/failure discards undrained requests.
     std::vector<SoundCommand> takeSoundCommands();
-    bool takeGatewayCompletionRequest();
     bool takeCompletionRetry();
     void reportCompletionFailure(std::string_view messageId, std::uint32_t now, std::string_view reference = {});
     void reportStartupFailure(std::string_view messageId, std::uint32_t now, std::string_view reference = {});
@@ -62,5 +64,6 @@ private:
     MessageBoxView _messages;
     LoadingSceneView _scene;
     PhoneDiallerView _dialler;
+    RemoteTextPainter _labels;
 };
 } // namespace HackerElite

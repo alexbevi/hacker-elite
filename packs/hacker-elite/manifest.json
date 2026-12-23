@@ -234,6 +234,7 @@
   },
   "views": {
     "initial-loading": { "script": "src/ui/screens/initial_loading.lua", "imports": ["connection"] },
+    "gateway-boot": { "script": "src/ui/screens/gateway_boot.lua", "imports": ["connection"] },
     "gateway-connection": { "script": "src/ui/screens/gateway_connection.lua", "imports": ["connection"] },
     "remote-cypher": { "script": "src/ui/screens/remote_cypher.lua", "imports": ["remote"] },
     "remote-challenges": { "script": "src/ui/screens/remote_challenges.lua", "imports": ["remote"] },

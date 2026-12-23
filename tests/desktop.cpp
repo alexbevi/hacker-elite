@@ -153,7 +153,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.session()->generation == 1,
                 "Boot did not retain its first saved session");
         require(frontend.animating(), "Immediate completion would stall the application event loop");
-        frontend.boot()->rebaseClock(Test::bootTime(1107));
     };
     const auto enter = [&](Frontend &frontend) {
         reachBoot(frontend);

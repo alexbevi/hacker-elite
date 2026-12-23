@@ -7,8 +7,7 @@
 
 namespace HackerElite::Test {
 // Place onboarding one connection duration earlier so destination tests keep
-// their clock epoch. Samples advance through uint32 rollover without rebasing
-// boot, autosave or the session clock.
+// their clock epoch through uint32 rollover.
 inline constexpr std::uint32_t gatewayConnectionDuration = 7345;
 inline constexpr std::uint32_t onboardingTime(std::uint32_t now) { return now-gatewayConnectionDuration; }
 
@@ -21,6 +20,9 @@ inline void finishGatewayConnection(Frontend &frontend, std::uint32_t started,
     if (!frontend.connection() || frontend.boot() || frontend.session())
         throw std::runtime_error("Gateway prelude published its destination before completion");
     if (beforeCompletion) beforeCompletion();
-    frontend.update(started+gatewayConnectionDuration);
+    const auto published = started + gatewayConnectionDuration;
+    frontend.update(published);
+    // The fixture clock stands still during synchronous world creation and saving.
+    if (auto boot = frontend.boot()) boot->rebaseClock(published);
 }
 } // namespace HackerElite::Test
