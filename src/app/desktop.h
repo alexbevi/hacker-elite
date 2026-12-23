@@ -25,7 +25,7 @@
 #include "ui/hud_header.h"
 #include "ui/hud_notifications.h"
 #include "ui/hud_toolbar.h"
-#include "ui/links.h"
+#include "app/link_source.h"
 #include "ui/memory_pane.h"
 #include "ui/status_pane.h"
 #include "ui/software_launcher.h"
@@ -244,7 +244,10 @@ private:
     };
     void installPublicService(std::uint32_t now);
     void installPublicService(std::uint32_t now, PublicServiceLanding landing);
-    void installRemoteLinks(const Links *previous = nullptr);
+    std::unique_ptr<FilteredList> prepareLinks(const SessionState &state, std::string_view operation = LinkSource::saved,
+                                               const ContentSet *views = nullptr, const FilteredList *previous = nullptr);
+    void installRemoteLinks();
+    void reloadLinks(FilteredList &previous);
     void installVoicePhone(Connection &connection);
     void installCompanyContacts(std::uint32_t now, std::optional<CompanyContactRole> role = {});
     struct CurrentRemotePage {};
@@ -399,7 +402,6 @@ private:
                 return false;
         }
     };
-    using LinksPage = PairedPage<Links, LinksView>;
     class ActiveRemotePage {
     public:
         ActiveRemotePage();
@@ -412,15 +414,6 @@ private:
         template <typename Page>
         Page &install(std::unique_ptr<Page> page) {
             return *_page.emplace<std::unique_ptr<Page>>(std::move(page));
-        }
-        template <typename Pair>
-        auto *controller() const {
-            const auto *page = std::get_if<Pair>(&_page);
-            return page ? page->controller.get() : nullptr;
-        }
-        template <typename Controller, typename View>
-        Controller &install(PairedPage<Controller, View> page) {
-            return *_page.emplace<PairedPage<Controller, View>>(std::move(page)).controller;
         }
         template <typename Page>
         std::unique_ptr<Page> take() {
@@ -474,7 +467,7 @@ private:
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,
                      std::unique_ptr<CompanyContactPage>, std::unique_ptr<RemoteComputerPage>,
-                     std::unique_ptr<PublicServicePage>, LinksPage, std::unique_ptr<BankMenu>,
+                     std::unique_ptr<PublicServicePage>, std::unique_ptr<FilteredList>, std::unique_ptr<BankMenu>,
                      std::unique_ptr<BankAccountPage>,
                      std::unique_ptr<Gateway>, std::unique_ptr<PublicPage>> _page;
     };
@@ -485,7 +478,7 @@ private:
     PublicPage *publicPage() const { return _remotePage.get<PublicPage>(); }
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
     PublicServicePage *publicService() const { return _remotePage.get<PublicServicePage>(); }
-    Links *linksPage() const { return _remotePage.controller<LinksPage>(); }
+    FilteredList *linksPage() const { return _remotePage.get<FilteredList>(); }
     BankMenu *bankMenu() const { return _remotePage.get<BankMenu>(); }
     BankAccountPage *bankAccount() const { return _remotePage.get<BankAccountPage>(); }
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;

@@ -8,14 +8,15 @@ authority checks fail.
 ## Ownership and publication
 
 Desktop owns shared input dispatch and overlays. It keeps the shared UI
-services and GameSession alive longer than Links, LinksView and RemoteView.
+services and GameSession alive longer than FilteredList, its Links source
+and RemoteView.
 The [record browser](../content/records.md#record-browser-view) uses a RemoteView
 snapshot so reloading its layout cannot repeat the access event.
 GameSession also outlives its single-use Records candidates.
 
-Links starts after Desktop preflights and publishes the destination. Its
-`start()` binds the published revision and access epoch with scalar updates,
-so activation requires neither allocation nor a Lua call. When a link removal
+Desktop preflights the selected Lua layout and draws the candidate list
+before publication. The source binds the published revision and access
+epoch without allocating or calling Lua. When a link removal
 changes the visible list, prepare the rows and captions first, then validate
 and commit the session change before swapping the rows and updating the
 scrollbar. This keeps a failed session commit from publishing the new list.

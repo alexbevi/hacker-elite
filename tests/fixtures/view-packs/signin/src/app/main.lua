@@ -7,6 +7,10 @@ local forms = {
 }
 
 local function open(operation)
+    if operation == "gateway.links" then
+        host.collection("links")
+        return "hacker-elite:links"
+    end
     if not forms[operation] then return "" end
     host.collection("codes")
     return forms[operation]
@@ -27,6 +31,7 @@ local function handle(operation, kind, action)
 end
 
 local function compose(operation, role)
+    if operation == "gateway.links" then return "none" end
     assert(forms[operation] and role == "form")
     return "user-id"
 end

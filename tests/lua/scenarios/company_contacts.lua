@@ -6,7 +6,7 @@ local back, title = "companyscreen_back", "companyscreen_maintitle"
 local menu, welcome = "menuscreen_maintitle", "messagescreen_click 1 " .. company
 
 local function cases()
-    for _, name in ipairs({"persist", "public-persist", "public-custom"}) do
+    for _, name in ipairs({"persist", "public-persist", "public-custom", "saved-links"}) do
         host.scenario(name, true)
     end
     for _, name in ipairs({"shared", "legacy", "custom", "bad", "public-preview",

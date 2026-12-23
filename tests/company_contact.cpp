@@ -40,7 +40,7 @@ struct Fixture {
         };
         if (name == "shared") preview("addressbook");
         if (name == "public-preview") preview("reception");
-        if (name == "directory-persist") preview("atlas");
+        if (name == "directory-persist" || name == "saved-links") preview("atlas");
         if (name == "directory-preview") preview("directory");
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
@@ -71,7 +71,8 @@ struct Fixture {
             if (name == "shared") s.population->people[1].phone = directorPhone;
             s.links.push_back(Test::companyInternal);
             if (name.starts_with("public-")) s.links.push_back(Test::companyPublic);
-            if (name.starts_with("directory-")) {
+            if (name.starts_with("directory-") || name == "saved-links") {
+                if (name == "saved-links") s.links.insert(s.links.begin(), "123.45.67.89");
                 s.initializedWorld->roles.emplace(InitializedComputerRole::InterNic,"458.615.48.651");
                 s.companyWorld->companies.push_back({"Government",{},{},0,0,0,0,false,"Unlisted","Unlisted"});
                 s.companyWorld->computers.push_back({"458.615.48.651","InterNIC","Government",{0,15,3,{}},0,true,true,{}});
@@ -86,6 +87,7 @@ struct Fixture {
                         computer.name="Directory case "+std::to_string(n);computer.running=n!=1;computer.externallyOpen=n!=0;
                         s.companyWorld->computers.push_back(std::move(computer));
                     }
+                    if (name == "saved-links") s.links.push_back(host.address);
                     s.hosts.push_back(std::move(host));
                 }
             }
@@ -338,7 +340,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto &name : cases) {
         std::cout << (restore ? "Restoring " : "Checking ") << name << std::endl;
         Fixture f(root, data, base, font, name, restore);
-        contacts(*renderer, root, f, script, name, restore);
+        if (name == "saved-links") {
+            const auto saved = Detail::readFile(file.parent_path() / "saved_links.lua", maxScriptSourceBytes);
+            contacts(*renderer, root, f, std::string(saved.begin(), saved.end()), name, restore);
+        } else contacts(*renderer, root, f, script, name, restore);
     }
 }
 } // namespace

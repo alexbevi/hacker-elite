@@ -260,7 +260,7 @@ establishes persistent recurring gameplay; transient tutorial checks alone do no
 
 <a id="l2b-link-permission-and-c-links-view"></a>
 
-## Link permission and C++ Links view
+## Saved Links and removal permission
 
 Target hacker-elite:world.link-policy requires behaviors-v1 and
 world-link-policy-v1. It declares null state_schema and exactly
@@ -288,11 +288,10 @@ cannot change links. Save-generation changes alone do not invalidate the session
 revision. Commit does not re-run Lua or remove a world host. Candidates are
 transient C++ values, not serialized objects or a new Lua userdata API.
 
-The [Lua layout](authentication.md#links-browser) selects the display-name
-filter and supplies row geometry, headings and controls. C++ still owns
-saved-list ordering, row and thumb offsets, scrolling, editing/IME, display
-cycling, connection requests and dialogs. Links prepares captions and tooltips before changing the
-world. For display changes, `GameSession::setHostDisplay` checks the revision,
+The [Lua browser](authentication.md#links-browser) selects layout, filtering
+mode, dialing, removal and the next display mode. The native list preserves
+saved order, scrolling, editing and IME state. It prepares row captions and
+tooltips before changing the world. For display changes, `GameSession::setHostDisplay` checks the revision,
 host address and previous mode before updating the host. The view then updates
 its row and control tooltip. Denial and failed preparation preserve live links
 and accepted rows. UI failure leaves the game rule active.

@@ -44,11 +44,11 @@ local function report(operation, target, snapshot, exit)
 end
 
 local function links()
-    for _, operation in ipairs({"internic.directory", "links.list"}) do
+    for _, operation in ipairs({"gateway.links", "internic.directory", "links.list"}) do
         assert(host.lookup(operation) == "hacker-elite:links")
         assert(host.collection() == "links" and host.snapshot() == "" and host.parent() == "")
         assert(host.observe(operation, "form") == "none")
-        assert(event(operation, "action", "link") == "link")
+        assert(event(operation, "action", "row") == "row")
         assert(event(operation, "key", "Escape") == "")
     end
     return nil

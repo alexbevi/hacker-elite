@@ -1619,41 +1619,45 @@ and lock state on disk intact.
 ### Links browser
 
 The [game entry](runtime.md#game-entry) requests the `links` collection for
-`internic.directory` and `links.list`. The selected
-[Links view](../../packs/hacker-elite/src/ui/screens/links.lua) returns a page
-from `open()`. Its `compose(page, source, height)` returns that page after
-declaring the layout. Sources are `directory`, `company` and `saved`.
-[Gateway Links](tutorial.md#l2b-link-permission-and-c-links-view) uses the
-same view directly for layout. A replacement of `hacker-elite:links` must
-support all three sources. Replace a route in the entry to change just one.
+`gateway.links` (saved), `internic.directory` (directory) and `links.list`
+(company). The selected [view](../../packs/hacker-elite/src/ui/screens/links.lua)
+returns a page from `open()`. Its `compose(page, source, height)` returns
+that page after declaring the layout. A replacement of `hacker-elite:links`
+must support all three sources. Replace one route to change just that source.
 
-- `host.rows(capacity, pitch, addressX, nameX, filter)` sets the visible
-  count, row spacing and text offsets within the link rectangle. The adapter
-  scans the captured list using `display-contains` or `canonical-prefix`.
-  Both fold ASCII case. Display names use the selected session catalog.
-- `host.box(role, x, y, width, height, key, tip)` declares each rectangle
-  once. Supply `title`, `subtitle`, `address`, `name`, `corner`, `scroll`,
-  `filter`, `input`, `link`, `action` and either `close` for remote pages or
-  `display` for saved links. The row roles (`link`, `action` and
-  `display`) repeat by pitch. Icon keys name TIFF stems under `graphics/`.
-  Text and tooltip keys accept qualified catalog IDs or default to
-  `hacker-elite`. Company titles receive the named `company` argument.
-- Remote `handle(page, action, stored)` receives the entry's mapped action
-  and whether the row is saved. The default maps `link` to `dial`, `action`
-  to `store` for missing links, and `filter` and `close` to themselves.
-  Commands have empty arguments. The host binds the clicked row to the
-  captured address and rechecks the session before publication.
+- `host.rows(capacity, pitch, keyX, nameX, filter, headers, hideMarked, legacyLimit, missingKey)`
+  sets visible count, spacing and text offsets. Filters use ASCII case folding
+  with `display-contains` on localized names or `canonical-prefix` on canonical
+  names. The flags keep headers visible below capacity and hide the action
+  for stored rows. The byte limit applies to legacy ASCII display only.
+  Missing hosts use the supplied catalog key and never match a nonempty filter.
+- `host.box(role, x, y, width, height, key, tip, id)` declares each control
+  once. Supply `title`, `subtitle`, `key`, `value`, `corner`, `scroll`, `filter`,
+  `input`, `row` and `action`. Remote pages add `close` and saved Links adds
+  `status`. The list repeats row, action and status boxes by pitch, appending
+  the zero-based slot to each ID. Icon keys name TIFF stems under `graphics/`.
+  Supply qualified catalog keys for text and tips. Company titles receive
+  the named `company` argument.
+- `host.status_icons(alternate, hiddenTip, normalTip, colouredTip)` supplies
+  the second image and the three tooltip keys. Mode zero hides the icon.
+- `handle(page, action, stored, source, display, available)` receives the
+  mapped role and current row facts. The view can request `dial`, `filter`,
+  remote `store` or `close`, or saved `remove` with an empty argument.
+  Saved `display` takes the next mode as a string from `"0"` to `"2"`.
+  The [adapter](../../src/app/link_source.cpp) checks the captured index,
+  address and session before publication. [Removal permission](tutorial.md#l2b-link-permission-and-c-links-view)
+  belongs to the selected game rule.
 
-F5 rebuilds the active remote route with its captured list, applied filter,
-editable draft, focus and separately clamped row and thumb offsets. A failed
-preview keeps the old controls and selection. A successful one retires their
-callbacks. The [Lua journeys](../../tests/lua/scenarios/remote_links.lua)
-exercise both callers and an independent two-row company layout.
+F5 rebuilds the active route with the applied filter, editable draft, focus
+and separate row and thumb offsets. Remote lists retain their opening snapshot.
+Failure keeps the old controls and selection. Success retires their callbacks.
+The [saved](../../tests/lua/scenarios/saved_links.lua) and
+[remote](../../tests/lua/scenarios/remote_links.lua) journeys cover all three
+routes and an independent two-row company layout.
 
 ### InterNIC directory
 
-[Links](../../src/ui/links.h) uses Source::Directory for InterNIC Browse/Search
-and Source::Saved for gateway Links. The directory captures listed SessionHosts
+The directory captures listed SessionHosts
 in canonical cohort order. Listed is independent of displayed, running, private,
 saved-link and canonical-computer facts. The native VLocation index order remains
 an explicit standalone adaptation. The [Links browser](#links-browser)

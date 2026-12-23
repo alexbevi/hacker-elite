@@ -1,8 +1,9 @@
-# Link permission, lookup and C++ Links view
+# Link permission, lookup and saved Links
 
 [WorldLinkPolicy](../../src/game/world_link_policy.cpp) selects permission;
 [GameSession](../../src/game/game_session.cpp) validates and commits saved-list
-changes; [Links](../../src/ui/links.cpp) owns presentation and navigation.
+changes. The [Lua browser](../content/authentication.md#links-browser) selects
+layout and actions.
 
 ## Native reference
 

@@ -1,10 +1,8 @@
 # Links filter and deletion ordering
 
-Historical mixed API; [L2b](world-link-policy.md) separates game-owned permission
-from C++ filtering/navigation and records current ownership.
-
-Read-only recovery established filter, delete, lowercase and control-creation
-contracts. The C++ Links view owns the filter/editor/scrollbar consumer.
+The [Links browser](../content/authentication.md#links-browser) selects
+layout and actions. The [removal rule](world-link-policy.md) decides whether
+the player can delete a saved address.
 
 ## Native identity
 
@@ -56,10 +54,10 @@ second runtime copy of them.
 
 ## Source adapters and implementation boundary
 
-The C++ Links view uses a per-instance offset, ordered full/filtered address arrays,
-ASCII lowercase/substring matching and the bounded ScrollBar adapter and the same two-filter
-then offset-restore sequence after deletion. Its drawing alternates gradients
-using visible slot plus offset. Its guard also requires more than two row slots.
+The [Lua browser](../content/authentication.md#links-browser) chooses the
+matching mode. The list keeps the ordered keys and filtered indices, clamps
+the scrollbar against the full and filtered counts after deletion and
+restores the row offset. Its drawing alternates gradients by slot plus offset.
 Desktop forwards events to the remote scrollbar before its pause check; Return
 reaches the remote only after that check. The live SDL consumer must establish
 its own editing, modal, pause and dispatch order rather than assume all keyboard
@@ -67,7 +65,7 @@ and pointer paths have the same gate.
 
 The recovered callbacks mutate their lists directly. Standalone candidate
 publication through ButtonManager::Replacement is a C++ ownership decision.
-M11b4b1 snapshots both ordered registries before detaching anything and validates
+The replacement snapshots both ordered registries before detaching anything and validates
 outgoing identities first. Rollback restores the registries; commit keeps candidate
 roles. Shared input owns text/IME/SDL lifetime; retire the old editor after preparation
 succeeds and before the replacement acquires focus. attach restores controls only;
@@ -77,11 +75,11 @@ reattached editable roles require explicit makeEditable registration.
 
 ## Links filter behavior
 
-[Links](../../src/ui/links.cpp) owns filtering, ordered iteration, viewport
-state, text preparation and input/view lifetime. [WorldLinkPolicy](world-link-policy.md)
-supplies the game permission; filtering and presentation expose no Lua UX API.
+[FilteredList](../../src/app/filtered_list.cpp) owns matching, ordered
+iteration, viewport state, text preparation and input lifetime.
+[WorldLinkPolicy](world-link-policy.md) supplies removal permission.
 
-Links retains separate applied/typed text, full/filtered address lists, row offset
+The list retains separate applied and typed text, row offset
 and thumb index. Each prepared row carries its saved index/address, rechecked at
 action/request consumption. Filtering and two-stage deletion refresh preserve the
 native order and the bounded scrollbar adapter's notification differences. Slots

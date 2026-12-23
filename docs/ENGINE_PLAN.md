@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route saved gateway Links through the pack entry.**
-Use the [shared layout](content/authentication.md#links-browser) for
-[saved bookmarks](content/tutorial.md#l2b-link-permission-and-c-links-view).
-Move delete, display cycling and dialing into Lua with focused Lua journeys
-for expired hosts, permission denial, filter refresh and F5. Preserve both
-remote browsers. Replace the Links-specific layout adapter and controller
-with shared list and input primitives, then verify the standalone engine.
+**Move the disconnection screen into the pack entry.**
+Have Lua select the message, lay out lost logins and route dismissal back to
+[saved Links](content/authentication.md#links-browser). Keep session teardown
+and connection publication checked. Exercise local and remote disconnects,
+lost access, failed preparation and F5 in a Lua desktop journey. Verify that
+dismissal cannot repeat the disconnect or leave old callbacks active.
 
 ## Delivery order
 

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
-#include "app/game_entry.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
 #include "game/plot.h"
@@ -475,22 +474,24 @@ void Desktop::showNavigationMessage(std::string_view key, MessageOwner owner) {
     else
         _messages.showError(message.title, message.body, _now);
 }
+std::unique_ptr<FilteredList> Desktop::prepareLinks(const SessionState &state, std::string_view operation,
+                                                    const ContentSet *views, const FilteredList *previous) {
+    auto list = LinkSource::prepare(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
+        _shared->locale, _shared->assets->fonts, _buttons, _messages, *_session, state, *_shared->resources,
+        768, _shared->localized, {}, operation, views ? views : selectedView(operation), previous);
+    list->draw();
+    return list;
+}
 void Desktop::installLinks(bool runTutorial) {
     if (linksPage())
         throw std::runtime_error("Links is already active");
-    auto controller = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
-                                         _shared->locale, _shared->assets->fonts, _buttons, _messages,
-                                         *_session, *_session->state(),
-                                         *_shared->resources, 768, _shared->localized);
-    auto view =
-        std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *controller);
-    view->draw(*controller);
+    auto next = prepareLinks(*_session->state());
     prepareNavigationPublication();
     installMap(false);
     if (runTutorial)
         startTutorial(_now);
     clearRemote();
-    auto &links = _remotePage.install(LinksPage{std::move(controller), std::move(view)});
+    auto &links = _remotePage.install(std::move(next));
     if (_started)
         links.start();
 }
@@ -1004,9 +1005,9 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
     switch (action) {
     case LinkList: {
         const auto *links = linksPage();
-        if (!links || links->source() == Links::Source::Saved)
+        if (!links || links->form().operation == LinkSource::saved)
             throw std::runtime_error("Remote Links close requires its current source");
-        if (links->source() == Links::Source::Directory) {
+        if (links->form().operation == LinkSource::directory) {
             installPublicService(_now);
         } else {
             installComputerMenu();
@@ -1175,7 +1176,7 @@ void Desktop::handleAction(LanNodePassword, FailureRoute &) {
 }
 void Desktop::handleAction(const LinkRequest &link, FailureRoute &) {
     requireReleasedLink(link);
-    if (destination(link.address) == Destination::Unavailable) {
+    if (destination(link.key) == Destination::Unavailable) {
         showNavigationMessage("desktop.destination.unavailable");
         return;
     }
@@ -1756,6 +1757,7 @@ bool Desktop::ActiveRemotePage::animating() const {
     return page && page->animating();
 }
 void Desktop::ActiveRemotePage::update(std::uint32_t now) {
+    if (get<FilteredList>()) return;
     std::visit([now](const auto &page) {
         if constexpr (requires { pageTarget(page)->update(now); })
             pageTarget(page)->update(now);
@@ -1772,7 +1774,7 @@ Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(con
     return page->event(event, now) ? handled : EventResult::Unhandled;
 }
 bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t now, bool enter, bool running, bool modal) {
-    if (auto *links = controller<LinksPage>())
+    if (auto *links = get<FilteredList>())
         links->event(event, now);
     else if (auto *computer = get<RemoteComputerPage>())
         computer->event(event, now);
@@ -1951,7 +1953,7 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
         (!connection && !stockInformation && !_remotePage.get<CompanyContactPage>() && !fromAuthentication &&
          !_remotePage.get<LogScreenPage>() && !fromRecords && !_remotePage.get<AccountRegistrationPage>() &&
          !(_remotePage.get<FileServerPage>() && landing.topic && destination() == Destination::PlotPersonal) &&
-         !(links && links->source()==Links::Source::Directory) &&
+         !(links && links->form().operation==LinkSource::directory) &&
          (!service || (!service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
          !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires its current source page");
@@ -1995,31 +1997,30 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-void Desktop::installRemoteLinks(const Links *previous) {
+void Desktop::reloadLinks(FilteredList &previous) {
+    const auto &operation = previous.form().operation;
+    auto &accepted = _viewSources[operation];
+    auto candidate = reloadViews();
+    const bool focus = previous.filterFocused();
+    ButtonManager::Replacement replacement(_buttons, previous.registrations());
+    auto next = prepareLinks(*_session->state(), operation, candidate.get(), &previous);
+    auto &list = _remotePage.install(std::move(next));
+    list.start();
+    replacement.commit();
+    if (focus) list.focusFilter();
+    accepted = std::move(candidate);
+}
+void Desktop::installRemoteLinks() {
     prepareNavigationPublication();
     const auto *menu = _remotePage.get<RemoteView>();
     auto *service = publicService();
-    const bool directory = previous ? previous->source() == Links::Source::Directory :
-        service && service->kind() == PublicServiceKind::InterNic && !service->isWelcome() && !service->isAdministration();
-    const bool company = previous ? previous->source() == Links::Source::Company :
-        menu && menu->destination() == RemoteRoute{RemoteMenu::Main} && destination() == Destination::CompanyInternal;
-    if (!live() || (!directory && !company) || (previous && previous != linksPage()))
-        throw std::logic_error("Remote Links requires its current menu or browser");
+    const bool directory = service && service->kind() == PublicServiceKind::InterNic &&
+        !service->isWelcome() && !service->isAdministration();
+    const bool company = menu && menu->destination() == RemoteRoute{RemoteMenu::Main} &&
+        destination() == Destination::CompanyInternal;
+    if (!live() || (!directory && !company))
+        throw std::logic_error("Remote Links requires its current menu");
 
-    const std::string operation = directory ? "internic.directory" : "links.list";
-    auto &accepted = _viewSources[operation];
-    auto candidate = previous ? reloadViews() : nullptr;
-    const auto *views = candidate ? candidate.get() : accepted.get();
-    GameEntry::Form form(views ? *views : *_shared->content, operation, "links", "Remote Links");
-    Links::Browser browser{form.content, form.target, form.page, form.observation,
-        [form = std::move(form)](std::string role, bool stored) -> std::string {
-            const auto result = form.dispatch({"action", std::move(role)}, stored);
-            if (!result.command) return {};
-            if (!result.command->argument.empty()) throw std::runtime_error("Unexpected Links command argument");
-            return result.command->name;
-        }};
-
-    const bool focus = previous && previous->filterFocused();
     auto removed = _remotePage.registrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -2031,23 +2032,15 @@ void Desktop::installRemoteLinks(const Links *previous) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
-    auto next = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
-        _shared->locale, _shared->assets->fonts, _buttons, _messages, *_session, *_session->state(),
-        *_shared->resources, 768, _shared->localized, ScriptCancellation{},
-        directory ? Links::Source::Directory : Links::Source::Company, std::move(browser), previous);
-    auto view = std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *next);
-    view->draw(*next);
+    auto next = prepareLinks(*_session->state(), directory ? LinkSource::directory : LinkSource::company);
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
     }
     _expandedActive = false;
     clearRemote();
-    auto &links = _remotePage.install(LinksPage{std::move(next), std::move(view)});
-    links.start();
+    _remotePage.install(std::move(next)).start();
     replacement.commit();
-    if (focus) links.focusFilter();
-    if (candidate) accepted = std::move(candidate);
 }
 const SessionAuthentication *Desktop::MenuLogin::grant() const {
     if (const auto *finish = std::get_if<PendingHighSecurityChange>(&source))
@@ -2471,8 +2464,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     try {
         if (const auto *view = _remotePage.get<RemoteView>()) {
             installRemoteView({.destination = view->destination(), .reload = view});
-        } else if (auto *links = linksPage(); links && links->source() != Links::Source::Saved) {
-            installRemoteLinks(links);
+        } else if (auto *links = linksPage()) {
+            reloadLinks(*links);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
             reload(*password, password->routeName());
         } else if (auto *service = publicService(); service && !service->routeName().empty()) {
@@ -2555,17 +2548,11 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
         _mapView->draw(*_map);
     }
     std::unique_ptr<PublicPage> nextPublic;
-    std::unique_ptr<Links> nextLinks;
-    std::unique_ptr<LinksView> nextLinksView;
+    std::unique_ptr<FilteredList> nextLinks;
     if (page == PublicNavigation::Links) {
         if (!connection || connection->candidate.connected)
             throw std::runtime_error("Gateway connection requires a disconnected candidate");
-        nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
-                                            _shared->locale, _shared->assets->fonts, _buttons, _messages, *_session,
-                                            connection->candidate, *_shared->resources, 768, _shared->localized);
-        nextLinksView =
-            std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *nextLinks);
-        nextLinksView->draw(*nextLinks);
+        nextLinks = prepareLinks(connection->candidate);
     } else
         nextPublic = preparePublic(page, now);
     // The old page and model survive all candidate/provider/renderer preparation.
@@ -2581,7 +2568,7 @@ void Desktop::installPublic(PublicNavigation page, std::uint32_t now, Connection
     _expandedActive = false;
     clearRemote();
     if (nextLinks) {
-        _remotePage.install(LinksPage{std::move(nextLinks), std::move(nextLinksView)}).start();
+        _remotePage.install(std::move(nextLinks)).start();
     } else {
         auto &page = _remotePage.install(std::move(nextPublic));
         if (page.menu)
@@ -2608,10 +2595,10 @@ void Desktop::installDial(const LinkRequest *link, std::optional<AccountIdentity
             throw std::runtime_error("Dial connection source changed before publication");
         if (link) {
             requireReleasedLink(*link);
-            if (destination(link->address) == Destination::Unavailable)
+            if (destination(link->key) == Destination::Unavailable)
                 throw std::runtime_error("Quick-link source changed before publication");
             mode = DialMode::Link;
-            target = link->address;
+            target = link->key;
         } else if (account) {
             if (!matchesAccount(*account))
                 throw std::runtime_error("Account source changed before publication");
@@ -4057,7 +4044,7 @@ TutorialObservation Desktop::tutorialObservation() const {
     } else if (const auto *console = _remotePage.get<ConsolePage>()) {
         page = console->observation();
     } else if (const auto *links = linksPage()) {
-        page = links->observation();
+        page = links->form().observation;
     } else if (const auto *view = _remotePage.get<RemoteView>()) {
         page = view->observation();
     } else if (const auto *password = _remotePage.get<PasswordScreenPage>()) {
@@ -4236,19 +4223,14 @@ void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now) {
             return;
         }
         const auto *links = linksPage();
-        if (!links || links->source() != Links::Source::Saved || _session->state()->links == preview.links) {
+        if (!links || links->form().operation != LinkSource::saved || _session->state()->links == preview.links) {
             commit();
             return;
         }
         ButtonManager::Replacement replacement(_buttons, links->registrations());
-        auto next = std::make_unique<Links>(
-            *_renderer, _shared->assets->theme, _shared->data, *_shared->content, _shared->locale,
-            _shared->assets->fonts, _buttons, _messages, *_session, preview, *_shared->resources, 768,
-            _shared->localized);
-        auto view = std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *next);
-        view->draw(*next);
+        auto next = prepareLinks(preview);
         commit();
-        _remotePage.install(LinksPage{std::move(next), std::move(view)}).start();
+        _remotePage.install(std::move(next)).start();
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     };
     _taskWindows.add(std::make_unique<IpLookupWindow>(

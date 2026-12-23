@@ -17,8 +17,17 @@ local sources = {
     },
 }
 
-local function label(role, key, x, y, width)
-    host.box(role, x, y, width, 15, key .. ".label", key .. ".tooltip")
+local prefix = "linksscreen_"
+local function text(key)
+    return "hacker-elite:" .. key
+end
+
+local function box(role, id, x, y, w, h, key, tip)
+    host.box(role, x, y, w, h, key or "", tip and text(tip) or "", prefix .. id)
+end
+
+local function label(role, id, key, x, y, width)
+    box(role, id, x, y, width, 15, text(key .. ".label"), key .. ".tooltip")
 end
 
 local function compose(page, source, height)
@@ -29,34 +38,44 @@ local function compose(page, source, height)
     local width = 375 * height // 480
     local bottom = capacity * pitch + 150
 
-    host.box("title", 80, 60, 350, 25, browser.title, "")
-    host.box("subtitle", 80, 80, 350, 20, browser.subtitle, "")
-    host.rows(capacity, pitch, 10, 120, browser.filter)
-    host.box("link", 30, 145, width, 14, "", "links.connect.tooltip")
+    box("title", "maintitle", 80, 60, 350, 25, text(browser.title))
+    box("subtitle", "subtitle", 80, 80, 350, 20, text(browser.subtitle))
+    host.rows(capacity, pitch, 10, 120, browser.filter, remote, remote, 63, text("links.expired"))
+    box("row", "link ", 30, 145, width, 14, nil, "links.connect.tooltip")
     if remote then
-        host.box("action", 15, 145, 13, 13, "add", "links.store.tooltip")
-        label("close", "links.close", width + 20, bottom, 45)
+        box("action", "addlink ", 15, 145, 13, 13, "add", "links.store.tooltip")
+        label("close", "close", "links.close", width + 20, bottom, 45)
     else
-        host.box("action", 15, 145, 13, 13, "close", "links.remove.tooltip")
-        host.box("display", width + 34, 145, 13, 13, "link", "")
+        box("action", "deletelink ", 15, 145, 13, 13, "close", "links.remove.tooltip")
+        box("status", "showlink ", width + 34, 145, 13, 13, "link")
+        host.status_icons("add", text("links.display.hidden.tooltip"), text("links.display.normal.tooltip"),
+                          text("links.display.coloured.tooltip"))
     end
 
-    label("address", "links.header.address", 15, 125, 135)
-    label("name", "links.header.name", 155, 125, width - 107)
-    host.box("corner", width + 50, 125, 15, 15, "", "")
-    host.box("scroll", width + 50, 145, 15, capacity * pitch, "", "")
-    label("filter", "links.filter", 15, bottom, 135)
-    host.box("input", 155, bottom, width - (remote and 140 or 90), 15, "", "links.filter.input.tooltip")
+    label("key", "iptitle", "links.header.address", 15, 125, 135)
+    label("value", "comptitle", "links.header.name", 155, 125, width - 107)
+    box("corner", "topright", width + 50, 125, 15, 15)
+    box("scroll", "scroll", width + 50, 145, 15, capacity * pitch)
+    label("filter", "filter", "links.filter", 15, bottom, 135)
+    box("input", "filtertext", 155, bottom, width - (remote and 140 or 90), 15, nil, "links.filter.input.tooltip")
     return page
 end
 
-local function handle(page, action, stored)
-    if action == "link" then
+local function handle(page, action, stored, source, display, available)
+    if action == "row" and available then
         host.command("dial", "")
-    elseif action == "action" and not stored then
+    elseif action == "filter" then
+        host.command("filter", "")
+    elseif source == "saved" then
+        if action == "action" then
+            host.command("remove", "")
+        elseif action == "status" and available then
+            host.command("display", tostring((display + 1) % 3))
+        end
+    elseif action == "action" and available and not stored then
         host.command("store", "")
-    elseif action == "close" or action == "filter" then
-        host.command(action, "")
+    elseif action == "close" then
+        host.command("close", "")
     end
     return page
 end

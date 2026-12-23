@@ -1,11 +1,8 @@
 # Prepared initial gateway Links
 
-Historical mixed API; [L2b](world-link-policy.md) separates game-owned permission
-from C++ filtering/navigation and records current ownership.
-
-M11a3b supplies native gateway type-2 saved rows below the filter/scroll threshold.
-Selected Lua owns protected deletion, display cycling and quick-connect intents.
-The component awaits real desktop composition and a dialler consumer.
+The [Links browser](../content/authentication.md#links-browser) selects
+layout and actions. The [removal rule](world-link-policy.md) decides whether
+the player can delete a saved address.
 
 ## Native identity
 
@@ -98,17 +95,11 @@ does not create a selectable map control.
 | LinksScreenInterface::CloseClick | 0x080a0150 | Follow the captured nonnegative next page on the same computer; InterNIC returns to public menu page 1. |
 | LinksScreenInterface::LinkDraw | 0x080a0e20 | Draw address and location name at row x+10/x+120 and y+10, alternating DarkPanel gradients. Hover adds PanelHighlightBorder. |
 
-The C++ Links controller now uses Source::Directory for type 1 and Source::Saved
-for gateway type 2, sharing filtering, row geometry, scrolling and rendering.
-Lua supplies listed/name facts through world content. C++ owns directory
-navigation, filtering and connection presentation. GameSession's checked
-SessionLinkDiscovery publisher now serves directory Add and company phones,
-retaining each caller's duplicate semantics. New directory links use native
-normal visibility; phone discovery retains the existing standalone adaptation
-that preserves colored visible markers. Captured world/revision/connection
-checks reject stale publication. No Lua UI behavior or VM/save change is added.
-The [directory contract](../content/authentication.md#internic-directory) owns
-the C++ API and four English links.directory/store/close catalog IDs.
+The [Lua browser](../content/authentication.md#links-browser) shares layout
+and filtering across saved and remote lists. GameSession checks directory
+Add and company phone discovery before publication. New directory links use
+native normal visibility. Phone discovery preserves colored visible markers.
+See the [directory contract](../content/authentication.md#internic-directory).
 
 The standalone does not preserve the complete native VLocation tree or startup
 insertion sequence. Its canonical cohort order must remain an explicit index
@@ -137,7 +128,7 @@ above at saved revision `1792877132011:57ded7a6:3`.
 | VLocationSpecial::GetOBJECTID | `0x0816f6f0` | Returns 9. The standard VLocation class returns 1 at `0x0816f6b0`. |
 | LinksScreenInterface::CreateScrollBarAndFilter / AddLinkClick / LinkClick / CloseClick | `0x0809eb90` / `0x080a08a0` / `0x080a1300` / `0x080a0150` | Shared address/name rows and remote Add, direct dial and Close behavior. Store skips an already owned address. |
 
-`Links::Source::Company` uses canonical computers in saved cohort order. This
+The company list uses canonical computers in saved cohort order. This
 is the same ordering adaptation as the InterNIC directory. Standalone LAN modem
 locations are excluded because they are special aliases without a canonical
 computer at that address. Other location-only entries do not participate in the
@@ -147,9 +138,10 @@ owns permissions and checked link discovery.
 
 ## Standalone ownership and content
 
-[Links](../../src/ui/links.h) borrows stable GameSession and shared controls,
-dialogs, fonts/content. Preparation preflights selected VM, captions/tooltips,
-names, nine close/link/add images and all registration conflicts. Candidate rows
+The [source](../../src/app/link_source.cpp) borrows GameSession. The
+[list](../../src/app/filtered_list.cpp) shares controls, dialogs and fonts.
+Preparation checks the selected view, captions, tooltips, names, requested
+images and control IDs. Candidate rows
 can draw but cannot act. Scalar-only start() binds the publication revision after
 destination preflight and successful publication. Live actions and consumed
 requests recheck revision, agent/gateway and clicked index/address. Stale rows
@@ -161,37 +153,16 @@ native bounds; Unicode names shape complete UTF-8, clip horizontally and retain
 vertical ink. Titles/tooltips are catalog-owned. Saved SessionText producer
 authority governs host names; resolved captions do not enter saved world facts.
 
-Selected desktop.links exports activate(action,address,display)->nil. Scoped
-request_connect/remove/set_display/show_message hosts stage one effect. Silence
-suppresses; errors discard all staged effects and disable the provider without
-fallback. Removal preflights the resulting rows before changing the live saved
-list; host/routes/codes/display remain unchanged. Display changes only the clicked
-host's flag after validating 0..2 and preparing feedback. Default Lua owns InterNIC
-protection and modulo-three cycling; a custom rule may intentionally differ.
-Neither mutation saves implicitly. Existing session fields carry explicit saves.
-
-Only the initial page class with count < capacity is supported. Threshold-sized
-lists reject before registration instead of truncating or silently omitting native
-filter/scroll controls. Other list types/store-link pages, filtering/scrollbar and
-expired hosts remain later navigation work. Expanded-map presence blocks actions;
-shared modals block pointer input. Quick-connect is an index/address-bearing intent,
-not a route mutation; the future desktop must provide a real prepared dialler or
-explicit unavailable feedback. No frontend desktop success is claimed here.
-
-Base 0.28.0/runtime v28 add desktop-links-v1. Preceding v27 gameplay records reject
-unchanged; API 1, wire formats and dependency/toolchain pins remain fixed.
-See [pack contract](../script-boundary.md#accepted-ownership) and
-[provenance](world-link-policy.md).
+The [saved Links contract](../content/tutorial.md#l2b-link-permission-and-c-links-view)
+defines removal permission and display publication. Neither change saves
+implicitly. Existing session fields carry explicit saves.
 
 ## Verification boundary
 
-Public tests use authored icons/fonts and temporary profiles. They check geometry,
-row/icon pixels, hover versus press, reserved slots, candidate isolation, default
-protected deletion/display cycling, selected replacement/suppression/failure,
-scoped mutations, explicit save round-trip, modal/cancellation ownership and
-publication freshness. A catalog-only long combining-name contribution exercises
-localization without changing gameplay identity.
-
-Native OpenGL/font parity, full language coverage, scrolling/filtering, actual
-connection/navigation, desktop entry, audio and gameplay remain unverified or
-pending. Configured CI does not establish Linux/Windows execution.
+Public tests use authored icons/fonts and temporary profiles. They check
+row and icon pixels, hover versus press, reserved slots, cancellation,
+stale requests and failed publication. A catalog-only long combining-name
+contribution exercises localization without changing gameplay identity.
+The [browser journeys](../content/authentication.md#links-browser) exercise
+filtering, scrolling, route changes and dialing. These checks leave native
+OpenGL and font parity, full language coverage and audio unverified.

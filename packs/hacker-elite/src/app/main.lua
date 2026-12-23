@@ -56,6 +56,7 @@ local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 
 local links = form("hacker-elite:links", "none", "links")
 local routes = {
+    ["gateway.links"] = links,
     ["internic.directory"] = links,
     ["links.list"] = links,
     ["records.read"] = {

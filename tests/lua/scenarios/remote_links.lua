@@ -24,7 +24,7 @@ local function reload(manifest)
     host.key("F5", false)
     local error = host.diagnostic()
     if manifest == "replacement" then
-        assert(host.contains(error, "Invalid Links geometry") and host.modal(), error)
+        assert(host.contains(error, "Invalid list geometry") and host.modal(), error)
         host.dismiss()
     else
         assert(error == "", error)

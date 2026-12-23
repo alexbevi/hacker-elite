@@ -1,8 +1,10 @@
 {
+  "src/app/filtered_list.cpp": {},
+  "src/app/filtered_list.h": {},
+  "src/app/link_source.cpp": {},
+  "src/app/link_source.h": {},
   "src/game/company_contacts.h": {},
   "src/game/host_records.cpp": {},
   "src/game/host_records.h": {},
-  "src/game/session_company_contacts.cpp": {},
-  "src/ui/links.cpp": {},
-  "src/ui/links.h": {}
+  "src/game/session_company_contacts.cpp": {}
 }

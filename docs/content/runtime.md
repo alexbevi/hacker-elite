@@ -260,7 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
-| `internic.directory`, `links.list` | [InterNIC and company Links](authentication.md#links-browser) | `host.collection("links")` |
+| `gateway.links`, `internic.directory`, `links.list` | [Saved and remote Links](authentication.md#links-browser) | `host.collection("links")` |
 | `records.read` | [Bank and company records](records.md#record-browser-view) | `host.snapshot("record")` |
 | `console.open` | [Console](security.md#console-view) | None |
 | `files.list` | [File Server](security.md#authorized-remote-file-server) | None |
@@ -362,7 +362,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [stock quotes](authentication.md#stock-market-quotes),
 [File Server](security.md#authorized-remote-file-server),
 [bank and company records](records.md#record-browser-view),
-[InterNIC and company Links](authentication.md#links-browser),
+[Saved and remote Links](authentication.md#links-browser),
 [computer Logs and statements](logs.md#remote-computer-logs), [Console](security.md#console-view),
 [transfers and loans](financial-world.md#customer-transfer-controls),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),

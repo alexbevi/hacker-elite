@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/links.h"
+#include "app/link_source.h"
 #include <algorithm>
 #include <array>
 #include "app/catalog_login_options.h"
@@ -122,7 +122,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         session.publish(opening, *shared.content, cancellation);
         session.state()->bootComplete = true;
     };
-    const auto input = [&](Links &links, ButtonManager &buttons, std::string_view id, Uint32 type, std::uint32_t now) {
+    const auto input = [&](FilteredList &links, ButtonManager &buttons, std::string_view id, Uint32 type, std::uint32_t now) {
         auto b = buttons.get(id);
         require(bool(b), "Missing Links control");
         SDL_Event e{};
@@ -144,14 +144,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     Theme theme;
     theme.load("NAME: Links fixture\nAUTHOR: Hacker Elite\nCOMMENT: Original fixture\nBackground 0.1 0.2 "
                "0.3\nDefaultText 1 1 1\nDarkPanelA 0.2 0.3 0.4\nDarkPanelB 0.4 0.5 0.6\nPanelHighlightBorder 1 0 1\n");
-    const auto draw = [&](LinksView &view, const Links &links) {
+    const auto browser = [&](const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+                             GameSession &session, const SessionState &initial, int height = 768,
+                             ScriptCancellation cancellation = {}) {
+        return LinkSource::prepare(*renderer, theme, shared.data, *shared.content, shared.locale, shared.assets->fonts,
+                                   buttons, messages, session, initial, *shared.resources, height, false,
+                                   std::move(cancellation));
+    };
+    const auto draw = [&](FilteredList &links) {
         check(SDL_SetRenderClipRect(renderer.get(), nullptr));
         check(SDL_SetRenderDrawColor(renderer.get(), 10, 20, 30, 255));
         check(SDL_RenderClear(renderer.get()));
         const SDL_Rect old{1, 2, 3, 4};
         check(SDL_SetRenderClipRect(renderer.get(), &old));
         check(SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_ADD));
-        view.draw(links);
+        links.draw();
         SDL_Rect after{};
         check(SDL_GetRenderClipRect(renderer.get(), &after));
         SDL_BlendMode blend;
@@ -194,18 +201,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             [](ScriptCancellation) -> SessionState { throw std::runtime_error("Unexpected creation"); });
         GameSession restored;
         restored.publish(opening, *shared->content);
-        const auto before = encodeSessionRecord(*restored.state(), *shared->content);
         require(restored.state()->links == model.links, "Restore lost expired bookmark");
 
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 480, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
-                    messages, restored, *restored.state(), *shared->resources, 480);
-        LinksView view(*renderer, shared->assets->fonts, theme, links);
+        auto linksList = browser(*shared, buttons, messages, restored, *restored.state(), 480);
+        auto &links = *linksList;
         links.start();
         links.update(1);
-        const auto frame = draw(view, links);
+        const auto frame = draw(links);
         const auto first = buttons.get("linksscreen_link 0");
         require(first->caption == expired, "Expired bookmark lost its raw address");
         const auto status = shared->content->catalogs().lookup("en", "hacker-elite:links.expired").message.text;
@@ -222,34 +227,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const int y = 155 + position.y + static_cast<int>(offset / glyph.width);
             require(same(pixel(frame, x, y), {255, 255, 255}), "Expired bookmark status did not render");
         }
-        input(links, buttons, "linksscreen_link 0", SDL_EVENT_MOUSE_MOTION, 2);
-        input(links, buttons, "linksscreen_showlink 0", SDL_EVENT_MOUSE_MOTION, 3);
-        buttons.activate("linksscreen_showlink 0");
-        buttons.activate("linksscreen_link 0");
-        require(!links.takeRequest() && !links.takeError() && !messages.visible() &&
-                    encodeSessionRecord(*restored.state(), *shared->content) == before,
-                "Expired bookmark entered the dialler, map, or an error path");
-
-        auto filter = buttons.get("linksscreen_filtertext");
-        filter->caption = "This link has expired";
-        buttons.activate("linksscreen_filter");
-        require(first->caption.empty() && !links.takeError(), "Name filter matched the expired status");
-        filter->caption.clear();
-        buttons.activate("linksscreen_filter");
-        require(first->caption == expired, "Clearing filter lost the expired bookmark");
-
-        auto expected = *restored.state();
-        expected.links.erase(expected.links.begin());
-        buttons.activate("linksscreen_deletelink 0");
-        const auto after = encodeSessionRecord(*restored.state(), *shared->content);
-        require(after == encodeSessionRecord(expected, *shared->content) && first->caption == expected.links.front(),
-                "Deleting an expired bookmark affected unrelated state or left a stale row");
-        restored.save(*shared->sessions, *shared->content);
-        const auto loaded = shared->sessions->load(model.profile, *shared->content);
-        expected.generation = restored.state()->generation;
-        require(loaded && encodeSessionRecord(loaded->state, *shared->content) ==
-                              encodeSessionRecord(expected, *shared->content),
-                "Expired bookmark deletion did not persist");
     }
 
     if (!filterOnly) {
@@ -353,14 +330,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 model.hosts.push_back(std::move(host));
             }
         };
-        const auto key = [&](Links &links, SDL_Keycode value) {
+        const auto key = [&](FilteredList &links, SDL_Keycode value) {
             SDL_Event event{};
             event.type = SDL_EVENT_KEY_DOWN;
             event.key.windowID = SDL_GetWindowID(window.get());
             event.key.key = value;
             links.event(event, 100);
         };
-        const auto type = [&](Links &links, const std::string &value) {
+        const auto type = [&](FilteredList &links, const std::string &value) {
             SDL_Event event{};
             event.type = SDL_EVENT_TEXT_INPUT;
             event.text.windowID = SDL_GetWindowID(window.get());
@@ -370,7 +347,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (event.type == SDL_EVENT_TEXT_INPUT)
                     links.event(event, 100);
         };
-        const auto edit = [&](Links &links, ButtonManager &buttons, const std::string &value) {
+        const auto edit = [&](FilteredList &links, ButtonManager &buttons, const std::string &value) {
             buttons.highlight(buttons.get("linksscreen_filtertext"));
             key(links, SDLK_ESCAPE);
             if (!value.empty())
@@ -390,15 +367,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
                                 768);
-            Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
-                        messages, session, model, *shared->resources, 768);
-            LinksView view(*renderer, shared->assets->fonts, theme, links);
+            auto linksList = browser(*shared, buttons, messages, session, model);
+            auto &links = *linksList;
             links.start();
             require(buttons.get("linksscreen_filter")->bounds.y == 645 &&
                         buttons.get("linksscreen_filtertext")->bounds.w == 510 &&
                         buttons.get("linksscreen_iptitle")->caption == "IP Address",
                     "Long Links geometry/catalog differs");
-            auto frame = draw(view, links);
+            auto frame = draw(links);
             require(same(pixel(frame, 155, 645), {255, 255, 255}), "Unfocused filter field lost its white border");
             for (unsigned i = 0; i < 4; ++i)
                 input(links, buttons, "scrolldown linksscreen_scroll", SDL_EVENT_MOUSE_BUTTON_UP, i);
@@ -428,9 +404,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             for (unsigned i = 0; i < 5; ++i)
                 buttons.activate("scrollup linksscreen_scroll");
             require(first(buttons) == model.links[4], "Long list did not scroll to its saved row");
-            auto before = draw(view, links);
+            auto before = draw(links);
             key(links, SDLK_RETURN);
-            auto after = draw(view, links);
+            auto after = draw(links);
             require(first(buttons) == model.links[0], "Empty filter did not reset row offset without focus");
             for (int y = 145; y < 640; ++y)
                 for (int x = 650; x < 665; ++x)
@@ -477,20 +453,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             buttons.activate("linksscreen_link 0");
             auto request = links.takeRequest();
             const auto found = std::ranges::find(model.links, selected[3]);
-            require(request && request->address == selected[3] &&
+            require(request && request->key == selected[3] &&
                         request->index == std::size_t(found - model.links.begin()),
                     "Filtered quick-connect used a visible index as its saved index");
             const auto display = model.findHost(selected[3])->display;
             buttons.activate("linksscreen_showlink 0");
             require(model.findHost(selected[3])->display == (display + 1) % 3,
                     "Filtered display action targeted another host");
-            edit(links, buttons, "InterNIC");
-            buttons.activate("linksscreen_filter");
-            const auto protectedState = encodeSessionRecord(model, *shared->content);
-            buttons.activate("linksscreen_deletelink 0");
-            require(first(buttons) == "458.615.48.651" &&
-                        encodeSessionRecord(model, *shared->content) == protectedState,
-                    "Filtered InterNIC row bypassed selected protection");
             for (const auto pattern : {"filter-35", "Uplink.*"}) {
                 edit(links, buttons, pattern);
                 key(links, SDLK_RETURN);
@@ -529,8 +498,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             ButtonManager buttons;
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), language,
                                 1024, 768);
-            Links links(*renderer, theme, shared->data, *shared->content, language, shared->assets->fonts, buttons,
-                        messages, session, *session.state(), *shared->resources, 768);
+            auto linksList = browser(*shared, buttons, messages, session, *session.state());
+            auto &links = *linksList;
             links.start();
             const auto original = first(buttons);
             const auto state = encodeSessionRecord(*session.state(), *shared->content);
@@ -552,8 +521,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             if (badName) host->name.key = "hacker-elite:missing.links.name";
             key(links, SDLK_RETURN);
             if (fallback) {
-                LinksView view(*renderer, shared->assets->fonts, theme, links);
-                draw(view, links);
+                draw(links);
                 require(buttons.get("linksscreen_filter")->caption ==
                                 shared->content->catalogs()
                                     .lookup(language, "hacker-elite:links.filter.label")
@@ -577,7 +545,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!SDL_TextInputActive(window.get()) && buttons.drawing().empty(),
                     "Filter teardown leaked input");
         }
-        std::cout << "C++ Links filter/scroll order, row identity, localization and failure isolation passed\n";
+        std::cout << "Links filter/scroll order, row identity, localization and failure isolation passed\n";
         return;
     }
     {
@@ -591,11 +559,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
-                    session, candidate, *shared->resources, 768);
+        auto linksList = browser(*shared, buttons, messages, session, candidate);
+        auto &links = *linksList;
         HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, [](unsigned) {},
                          sessionHudHeader(candidate), *shared->resources);
-        LinksView view(*renderer, shared->assets->fonts, theme, links);
         require(buttons.get("linksscreen_link 0")->caption == candidate.links[0] &&
                     buttons.get("linksscreen_link 32") && !buttons.get("linksscreen_link 33") &&
                     !buttons.get("linksscreen_filter") && !buttons.get("linksscreen_iptitle"),
@@ -604,12 +571,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(b->bounds.x == 30 && b->bounds.y == 145 && b->bounds.w == 600 && b->bounds.h == 14 &&
                     buttons.get("linksscreen_showlink 0")->bounds.x == 634,
                 "Native initial Links geometry differs");
-        draw(view, links);
+        draw(links);
         buttons.activate("linksscreen_deletelink 0");
         require(model.links.size() == 5 && !links.takeRequest(), "Prepared Links acted before start");
         links.start();
         links.update(0);
-        auto normal = draw(view, links);
+        auto normal = draw(links);
         require(same(pixel(normal, 31, 146), {98, 123, 149}) && same(pixel(normal, 31, 161), {55, 81, 106}),
                 "Alternating row gradients differ");
         require(buttons.get("linksscreen_link 0")->caption == model.links[0], "Started Links did not bind live list");
@@ -617,22 +584,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.tooltip() == "Connect to this computer" &&
                     buttons.getCurrentButton() == buttons.get("linksscreen_link 0"),
                 "Row hover lost catalog tooltip or current identity");
-        auto image = draw(view, links);
+        auto image = draw(links);
         require(same(pixel(image, 30, 145), {255, 0, 255}), "Hovered row lost highlight border");
         input(links, buttons, "linksscreen_link 0", SDL_EVENT_MOUSE_BUTTON_DOWN, 2);
-        image = draw(view, links);
+        image = draw(links);
         require(!same(pixel(image, 30, 145), {255, 0, 255}), "Pressed row retained hover border");
         input(links, buttons, "linksscreen_link 0", SDL_EVENT_MOUSE_BUTTON_UP, 3);
         SessionRandom random(model.randomSeed);
         random.draw(0, 10);
         model.randomSeed = random.state();
         auto request = links.takeRequest();
-        require(request && request->index == 0 && request->address == model.links[0] && !links.takeRequest() &&
+        require(request && request->index == 0 && request->key == model.links[0] && !links.takeRequest() &&
                     !model.connected,
                 "Quick-connect intent mutated connection or lost RNG-safe lifetime");
         buttons.highlight(buttons.get("hud_date"));
         input(links, buttons, "linksscreen_link 0", SDL_EVENT_MOUSE_BUTTON_DOWN, 4);
-        image = draw(view, links);
+        image = draw(links);
         require(!same(pixel(image, 30, 145), {255, 0, 255}), "Pressed-only row incorrectly drew hover border");
         input(links, buttons, "linksscreen_link 32", SDL_EVENT_MOUSE_MOTION, 5);
         input(links, buttons, "linksscreen_link 32", SDL_EVENT_MOUSE_BUTTON_DOWN, 6);
@@ -653,7 +620,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             find().display = value;
             links.update(10 + value);
             buttons.highlight(buttons.get("hud_date"));
-            image = draw(view, links);
+            image = draw(links);
             const Rgb expected = value == 0 ? theme.color("Background").rgb()
                                             : Rgb{static_cast<std::uint8_t>(value == 1 ? 100 : 170), 40, 50};
             require(same(pixel(image, 635, 146), expected), "Display state selected the wrong/visible icon");
@@ -693,7 +660,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     buttons.get("linksscreen_link 0")->caption == model.links[0] &&
                     buttons.get("linksscreen_link 4")->caption.empty(),
                 "Delete did not preserve host/routes/codes or reflow rows");
-        image = draw(view, links);
+        image = draw(links);
         require(same(pixel(image, 20, 206), theme.color("Background").rgb()), "Absent icon was not cleared");
         buttons.activate("linksscreen_link 0");
         std::swap(model.links[0], model.links[1]);
@@ -730,16 +697,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, "fr", 768, false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "fr", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
-        Links links(*renderer, theme, shared->data, *shared->content, "fr", shared->assets->fonts, buttons, messages,
-                    session, *session.state(), *shared->resources, 768, false, token);
-        LinksView view(*renderer, shared->assets->fonts, theme, links);
+        auto linksList = browser(*shared, buttons, messages, session, *session.state(), 768, token);
+        auto &links = *linksList;
         links.start();
         buttons.activate("linksscreen_link 0");
-        require(bool(links.takeRequest()), "Removal policy controlled C++ connect flow");
+        require(bool(links.takeRequest()), "Removal policy controlled connect flow");
         const auto beforeDisplay = session.state()->findHost(session.state()->links[0])->display;
         buttons.activate("linksscreen_showlink 0");
         require(session.state()->findHost(session.state()->links[0])->display == (beforeDisplay + 1) % 3,
-                "Removal policy controlled C++ display flow");
+                "Removal policy controlled display flow");
         const auto files = snapshot(root / "active");
         const auto before = encodeSessionRecord(*session.state(), *shared->content);
         const std::string name = variant;
@@ -757,7 +723,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             buttons.activate("linksscreen_deletelink 0");
             require(!messages.visible(), "Failed Links page retried");
         }
-        draw(view, links);
+        draw(links);
         require(snapshot(root / "active") == files, "Links action wrote profiles");
         links.cancel();
         if (name == "deny")
@@ -773,8 +739,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto collision = buttons.add("linksscreen_showlink 32", {0, 0, 1, 1});
         rejects([&] {
-            Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
-                        messages, session, *session.state(), *shared->resources, 768);
+            browser(*shared, buttons, messages, session, *session.state());
         });
         require(buttons.drawing().size() == 1 && buttons.contains(collision),
                 "Control collision changed registrations");
@@ -790,34 +755,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto arrow = root / "graphics/up_c.tif", parkedArrow = root / "parked-arrow.tif";
         fs::rename(arrow, parkedArrow);
         rejects([&] {
-            Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
-                        messages, session, unsupported, *shared->resources, 768);
+            browser(*shared, buttons, messages, session, unsupported);
         });
         require(buttons.drawing().empty() && !buttons.editable("linksscreen_filtertext"),
                 "Failed scrollbar preparation published controls or editable roles");
         fs::rename(parkedArrow, arrow);
         {
-            Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
-                        messages, session, unsupported, *shared->resources, 768);
-            LinksView view(*renderer, shared->assets->fonts, theme, links);
+            auto linksList = browser(*shared, buttons, messages, session, unsupported);
+            auto &links = *linksList;
             require(buttons.get("linksscreen_filter") && buttons.editable("linksscreen_filtertext"),
                     "Threshold did not prepare filter controls");
-            draw(view, links);
+            draw(links);
         }
         require(buttons.drawing().empty() && !buttons.editable("linksscreen_filtertext"),
                 "Threshold teardown retained controls or editable roles");
         const auto image = root / "graphics/add_c.tif", parked = root / "parked-links.tif";
         fs::rename(image, parked);
         rejects([&] {
-            Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
-                        messages, session, *session.state(), *shared->resources, 768);
+            browser(*shared, buttons, messages, session, *session.state());
         });
         require(buttons.drawing().empty(), "Missing icon leaked controls");
         fs::rename(parked, image);
         auto token = std::make_shared<std::atomic_bool>(false);
-        Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
-                    session, *session.state(), *shared->resources, 480, false, token);
-        LinksView view(*renderer, shared->assets->fonts, theme, links);
+        auto linksList = browser(*shared, buttons, messages, session, *session.state(), 480, token);
+        auto &links = *linksList;
         require(buttons.get("linksscreen_link 13") && !buttons.get("linksscreen_link 14") &&
                     buttons.get("linksscreen_link 0")->bounds.w == 375,
                 "480px geometry differs");
@@ -826,8 +787,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         token->store(true);
         require(!links.takeRequest(), "Cancellation retained pending connection");
         links.cancel();
-        Links broken(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
-                     session, *session.state(), *shared->resources, 480);
+        auto brokenList = browser(*shared, buttons, messages, session, *session.state(), 480);
+        auto &broken = *brokenList;
         broken.start();
         buttons.activate("linksscreen_link 0");
         const auto savedLinks = session.state()->links;
@@ -839,9 +800,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.activate("linksscreen_link 0");
         require(!broken.takeRequest() && !messages.visible(), "Failed Links refresh retried or fell back");
         broken.cancel();
-        Links current(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
-                      session, *session.state(), *shared->resources, 768);
-        LinksView currentView(*renderer, shared->assets->fonts, theme, current);
+        auto currentList = browser(*shared, buttons, messages, session, *session.state());
+        auto &current = *currentList;
         current.start();
         buttons.activate("linksscreen_link 0");
         auto opening =
@@ -852,7 +812,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.activate("linksscreen_link 0");
         session.publish(opening, *shared->content);
         require(!current.takeRequest(), "Same-agent republication retained old Links intent");
-        auto retired = draw(currentView, current);
+        auto retired = draw(current);
         require(same(pixel(retired, 31, 146), {10, 20, 30}), "Retired Links fell back to candidate");
         session.reset();
         buttons.activate("linksscreen_deletelink 0");
@@ -894,11 +854,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             rename(mission.target);
         }
         model.validate(*shared->content);
-        Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
-                    session, *session.state(), *shared->resources, 768);
-        LinksView view(*renderer, shared->assets->fonts, theme, links);
+        auto linksList = browser(*shared, buttons, messages, session, *session.state());
+        auto &links = *linksList;
         links.start();
-        auto localized = draw(view, links);
+        auto localized = draw(links);
         require(same(pixel(localized, 631, 151), {10, 20, 30}), "Localized name escaped horizontal clipping");
         require(buttons.get("linksscreen_link 0")->caption == unicodeAddress, "UTF-8 address changed in presentation");
         require(formatSessionText(*shared->content, "en", session.state()->findHost(session.state()->links[0])->name)
@@ -908,7 +867,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
     std::cout
-        << "C++ Links geometry/rendering/actions, selected removal and publication lifetime passed\n";
+        << "Links geometry/rendering/actions, selected removal and publication lifetime passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {
