@@ -34,16 +34,22 @@ struct SessionWorldUpdates::Worker {
     WorldUpdateId id{};
     Clock::time_point started;
 
-    // Only the queued job is shared with the worker.
+    // The mutex protects the queued job and shutdown flag.
     std::mutex mutex;
-    std::condition_variable_any wake;
+    std::condition_variable wake;
     std::optional<Job> queued;
-    std::jthread thread;
+    bool stopping = false;
+    std::thread thread;
 
-    Worker() : thread([this](std::stop_token stop) { run(stop); }) {}
+    Worker() : thread([this] { run(); }) {}
     ~Worker() {
         cancel();
-        thread.request_stop();
+        {
+            std::lock_guard lock(mutex);
+            stopping = true;
+        }
+        wake.notify_one();
+        thread.join();
     }
 
     void cancel() {
@@ -71,11 +77,11 @@ struct SessionWorldUpdates::Worker {
         return result.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
     }
 
-    void run(std::stop_token stop) {
+    void run() {
         for (;;) {
             std::unique_lock lock(mutex);
-            wake.wait(lock, stop, [this] { return queued.has_value(); });
-            if (stop.stop_requested())
+            wake.wait(lock, [this] { return stopping || queued.has_value(); });
+            if (stopping)
                 return;
             auto job = std::move(*queued);
             queued.reset();

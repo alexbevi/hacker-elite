@@ -70,9 +70,8 @@ bool ComputerActivity::addedComputers() const {
     return _shutdownWorld && _shutdownWorld->companyWorld->computers.size() > _observations.size();
 }
 
-void ComputerActivity::apply(SessionState &state) && noexcept {
+void ComputerActivity::apply(SessionState &state) && {
     if (_shutdownWorld) {
-        static_assert(std::is_nothrow_move_assignable_v<SessionState>);
         if (_shutdownWorld->connected == state.connected)
             _shutdownWorld->worldNextUpdate = state.worldNextUpdate;
         state = std::move(*_shutdownWorld);

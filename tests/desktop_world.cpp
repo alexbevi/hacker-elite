@@ -845,6 +845,12 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         require(inlineTick.has_value(), "Inline baseline did not prepare a tick");
         const auto expected = serial.preview(*inlineTick).state();
 
+        {
+            SessionWorldUpdates retired(f.session, WorldUpdateExecution::Background);
+            require(!retired.advance(1001) && retired.holdingClock(), "Worker did not start before retirement");
+        }
+        require(f.encoded() == accepted, "Destroying a pending worker published its proposal");
+
         SessionWorldUpdates cancelled(f.session, WorldUpdateExecution::Background);
         require(!cancelled.advance(1001) && cancelled.holdingClock(), "Worker did not capture the due tick");
         state.speed = 0;

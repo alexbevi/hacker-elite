@@ -32,7 +32,8 @@ public:
     bool addedComputers() const;
     SessionRandomState randomSeed() const { return _randomSeed; }
     bool current(const SessionState &state) const;
-    void apply(SessionState &state) && noexcept;
+    // The caller discards this private candidate if replacement fails.
+    void apply(SessionState &state) &&;
 
 private:
     friend ComputerActivity prepareComputerActivity(const ContentSet &, const SessionState &, SessionRandomState,
