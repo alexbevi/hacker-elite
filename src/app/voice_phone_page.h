@@ -3,25 +3,26 @@
 #include "app/catalog_login_options.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
-#include "ui/public_server_controls.h"
-#include "ui/remote_text.h"
-#include <functional>
+#include "ui/message_box.h"
 #include "ui/pane_presentation.h"
+#include <functional>
 
 namespace HackerElite {
 class VoicePhonePage final : public PanePresentation {
   public:
+    static constexpr std::string_view target = "hacker-elite:remote-phone";
     enum class Phase { Ringing, Connecting, Speaking, HungUp, Complete };
     using Clock = std::function<double()>;
     // Shared services and the session outlive this embedded page.
     VoicePhonePage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                    MessageBox &messages, const GameSession &session, const SessionState &snapshot,
-                   std::uint32_t uiSeed, Clock clock = {});
+                   std::uint32_t uiSeed, Clock clock = {}, const ContentSet *views = nullptr);
     ~VoicePhonePage() override;
     VoicePhonePage(const VoicePhonePage &) = delete;
     VoicePhonePage &operator=(const VoicePhonePage &) = delete;
     void start() noexcept;
-    void update();
+    void reload(const ContentSet &content, std::uint32_t now);
+    void update(std::uint32_t now = static_cast<std::uint32_t>(SDL_GetTicks()));
     void draw() override;
     bool animating() const override;
     Phase phase() const;

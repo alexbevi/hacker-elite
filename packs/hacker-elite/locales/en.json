@@ -479,6 +479,7 @@
     "remote.company-contact.back.tooltip": "Return to the main menu",
     "remote.phone.title": {"format": "icu-mf1", "text": "{person}", "arguments": {"person": "string"}},
     "remote.phone.subtitle": {"format": "icu-mf1", "text": "{address}", "arguments": {"address": "string"}},
+    "remote.phone.blank": " ",
     "remote.phone.ringing": "\nRinging...",
     "remote.phone.connected": "\n\nConnected\nVoice channel open\n",
     "remote.phone.lost": "\n\nConnection lost\n(Receiver hung up)",

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/voice_phone_page.h"
+#include "app/view_arguments.h"
+#include "app/view_list.h"
 #include "game/session_random.h"
 #include <algorithm>
 #include <array>
@@ -13,98 +15,121 @@ std::string_view destination(const SessionState &state) {
         throw std::invalid_argument("Voice phone requires a connected destination");
     return state.route.back();
 }
+bool soundPath(const std::string &path) {
+    return path.size() <= 128 && path.starts_with("sounds/") && path.ends_with(".wav") &&
+           path.find('.') == path.size() - 4 && path.find("//") == path.npos && !path.ends_with("/.wav") &&
+           path.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_-.") == path.npos;
+}
 } // namespace
 struct VoicePhonePage::State {
     struct Step {
         RemoteText text;
         Phase phase;
         std::string sound;
-        double delay;
+        int delay;
+    };
+    struct Display {
+        Display(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages)
+            : view(renderer, source, buttons, messages, std::string(target), [](const std::string &, int) {}) {}
+        ViewList view;
+        std::vector<Step> steps;
     };
     SDL_Renderer &renderer;
+    const CatalogLoginData &shared;
     const GameSession &session;
     ButtonManager &buttons;
-    PublicServerControls controls;
+    MessageBox &messages;
     RemoteTextPainter painter;
     VoicePhoneFacts facts;
     std::vector<std::string> route;
     std::uint64_t revision, connectionEpoch;
     Clock clock;
-    RemoteText title, subtitle, initial;
-    std::vector<Step> steps;
+    std::int64_t ringRoll, speechRoll;
+    std::unique_ptr<Display> display;
     std::vector<SoundCommand> sounds;
-    std::size_t next = 0;
+    std::size_t position = 0;
     bool started = false;
     double deadline;
     State(SDL_Renderer &renderer, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const GameSession &g,
           const SessionState &snapshot, std::uint32_t seed, Clock timer)
-        : renderer(renderer), session(g), buttons(b),
-          controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
+        : renderer(renderer), shared(s), session(g), buttons(b), messages(m),
           painter(renderer, s.assets->fonts, s.assets->theme),
           facts(prepareVoicePhone(*s.content, snapshot, destination(snapshot))), route(snapshot.route),
           revision(g.revision()), connectionEpoch(g.remoteAccessEpoch()), clock(std::move(timer)) {
         if (!clock)
             clock = [] { return double(SDL_GetTicksNS()) / 1000000.0; };
-        const bool reference = !s.localized && s.locale == "en";
-        const auto prepare = [&](const CatalogSelection &value, RemoteTextStyle style, SDL_Rect bounds) {
-            return prepareRemoteText(s.data, s.assets->fonts, value, style, bounds, reference);
-        };
-        const auto format = [&](std::string_view key, const MessageArguments &args) {
-            return s.content->catalogs().format(
-                s.locale, "hacker-elite:remote.phone." + std::string(key), args);
-        };
-        title = prepare(format("title", {{"person", facts.name}}), RemoteTextStyle::Title, {80, 60, 350, 25});
-        subtitle = prepare(format("subtitle", {{"address", facts.address}}), RemoteTextStyle::Subtitle,
-                           {80, 80, 350, 20});
-        CatalogSelection transcript{{" ", s.locale, false}, "hacker-elite", "hacker-elite"};
-        const auto body = [&] {
-            return prepare(transcript, RemoteTextStyle::LocalText, {40, 140, 300, 250});
-        };
-        initial = body();
-        const auto append = [&](std::string_view key) {
-            const auto fragment = s.content->catalogs().lookup(
-                s.locale, "hacker-elite:remote.phone." + std::string(key));
-            transcript.message.text += fragment.message.text;
-            if (fragment.provider != "hacker-elite")
-                transcript.provider = fragment.provider;
-        };
-        const auto step = [&](Phase phase, std::string sound, double delay) {
-            steps.push_back({body(), phase, std::move(sound), delay});
-        };
         SessionRandom random(seed);
-        const auto rings = (facts.answered ? 2 : 6) + random.draw(0, 2);
-        const auto speech = 3 + random.draw(0, 1);
-        for (int n = rings; n > 0; --n) {
-            append("ringing");
-            step(n > 1            ? Phase::Ringing
-                 : facts.answered ? Phase::Connecting
-                                  : Phase::HungUp,
-                 "sounds/ringout.wav", 2500);
+        ringRoll = random.draw(0, 2);
+        speechRoll = random.draw(0, 1);
+    }
+    bool follows(Phase previous, Phase phase) const {
+        switch (previous) {
+        case Phase::Ringing:
+            return phase == Phase::Ringing || phase == (facts.answered ? Phase::Connecting : Phase::HungUp);
+        case Phase::Connecting: return phase == Phase::Speaking;
+        case Phase::Speaking: return phase == Phase::Speaking || phase == Phase::HungUp;
+        case Phase::HungUp: return phase == Phase::Complete;
+        case Phase::Complete: return false;
         }
-        if (facts.answered) {
-            append("connected");
-            step(Phase::Speaking, "sounds/phonepickup.wav", 1500);
-            for (int n = speech - 1; n >= 0; --n)
-                step(n ? Phase::Speaking : Phase::HungUp,
-                     "sounds/analyser/hello" + std::to_string(facts.voice) + "_" +
-                         std::to_string(n > 2 ? n - 3 : n) + ".wav",
-                     2500);
-        }
-        append(facts.answered ? "lost" : "unanswered");
-        step(Phase::Complete, "sounds/phonepickup.wav", -1);
-        for (const auto &[id, value] :
-             std::array<std::pair<const char *, const RemoteText *>, 3>{{{"voicescreen_maintitle", &title},
-                                                                         {"voicescreen_subtitle", &subtitle},
-                                                                         {"voicescreen_text", &initial}}}) {
-            auto control = controls.add(id, value->bounds);
-            control->caption = value->text;
-            for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move})
-                control->on(action, {});
-        }
-        deadline = std::trunc(clock() + 1000);
+        return false;
+    }
+    void schedule(Display &next, const ContentSet &content, const std::string &page) {
+        using namespace ViewArguments;
+        using enum ScriptKind;
+        CatalogSelection transcript{{"", shared.locale, false}, "hacker-elite", "hacker-elite"};
+        auto &steps = next.steps;
+        const auto cue = [&](std::span<const ScriptValue> a) -> ScriptValue {
+            constexpr std::array<std::string_view, 5> names{"ringing", "connecting", "speaking", "hung-up", "complete"};
+            const auto it = std::ranges::find(names, string(a[0]));
+            if (it == names.end() || steps.size() >= maxSoundCommandsPerInvocation)
+                throw std::runtime_error("Invalid phone cue");
+            const auto phase = static_cast<Phase>(it - names.begin());
+            const auto &sound = string(a[2]);
+            const int delay = number(a[3], 0, 60000);
+            if ((phase == Phase::Complete) != (delay == 0) ||
+                (steps.empty() ? phase != Phase::Ringing || !sound.empty()
+                               : !follows(steps.back().phase, phase) || !soundPath(sound)))
+                throw std::runtime_error("Invalid phone sequence");
+
+            if (!string(a[1]).empty()) {
+                const auto fragment = content.viewText(target, shared.locale, string(a[1]));
+                transcript.message.text += fragment.message.text;
+                if (fragment.provider != "hacker-elite") transcript.provider = fragment.provider;
+            }
+            auto text = prepareRemoteText(shared.data, shared.assets->fonts, transcript, RemoteTextStyle::LocalText,
+                                          next.view.surfaceBounds(), !next.view.localized());
+            steps.push_back({std::move(text), phase, sound, delay});
+            return {};
+        };
+        const std::array<ScriptValue, 6> args{page, std::string("start"), facts.answered,
+                                             std::int64_t(facts.voice), ringRoll, speechRoll};
+        if (content.invokeView(target, "handle", args, {{"cue", {String, String, String, Integer}, Nil, cue}}) != page ||
+            steps.empty() || steps.back().phase != Phase::Complete)
+            throw std::runtime_error("Incomplete phone sequence");
+        if (display && !std::ranges::equal(steps, display->steps, [](const Step &a, const Step &b) {
+                return a.phase == b.phase && a.delay == b.delay;
+            }))
+            throw std::runtime_error("Changed phone timing requires a new call");
+    }
+    void build(const ContentSet &content, std::uint32_t now) {
+        const auto page = content.invokeView(target, "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid phone view state");
+        auto next = std::make_unique<Display>(renderer, ViewSource(shared, content), buttons, messages);
+        ViewList::Model form{0, false, false, {}, {}};
+        form.layout = ViewList::Layout::Form;
+        form.extra = {facts.name};
+        form.surface = [this, candidate = next.get()](SDL_Rect, ButtonState) {
+            if (!candidate->steps.empty()) painter.draw(candidate->steps.at(position).text);
+        };
+        next->view.compose(page, facts.address, form, now);
+        schedule(*next, content, page);
+        next->view.setSurfaceCaption(next->steps[position].text.text);
+        if (display) next->view.draw();
+        else deadline = std::trunc(clock() + next->steps.front().delay);
+        display = std::move(next);
     }
     bool registered() const {
-        return std::ranges::all_of(controls.registrations(),
+        return std::ranges::all_of(display->view.registrations(),
                                    [&](const auto &b) { return buttons.contains(b); });
     }
     bool current() const {
@@ -114,8 +139,13 @@ struct VoicePhonePage::State {
     }
 };
 VoicePhonePage::VoicePhonePage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
-                               const GameSession &g, const SessionState &snapshot, std::uint32_t seed, Clock timer)
-    : _state(std::make_unique<State>(r, s, b, m, g, snapshot, seed, std::move(timer))) {}
+                               const GameSession &g, const SessionState &snapshot, std::uint32_t seed, Clock timer,
+                               const ContentSet *views)
+    : _state(std::make_unique<State>(r, s, b, m, g, snapshot, seed, std::move(timer))) {
+    ButtonManager::Replacement replacement(b, {});
+    _state->build(views ? *views : *s.content, SDL_GetTicks());
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
 VoicePhonePage::~VoicePhonePage() = default;
 void VoicePhonePage::start() noexcept {
     if (_state->started)
@@ -123,43 +153,42 @@ void VoicePhonePage::start() noexcept {
     _state->connectionEpoch = _state->session.remoteAccessEpoch();
     _state->started = true;
 }
-void VoicePhonePage::update() {
+void VoicePhonePage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
-    if (!s.current() || s.deadline < 0 || !(s.deadline < s.clock()))
+    if (!s.current() || s.messages.visible()) throw std::logic_error("Phone reload requires an active call");
+    ButtonManager::Replacement replacement(s.buttons, registrations());
+    s.build(content, now);
+    replacement.commit();
+}
+void VoicePhonePage::update(std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.current()) return;
+    s.display->view.update(now);
+    if (s.deadline < 0 || !(s.deadline < s.clock()))
         return;
-    const auto &step = s.steps.at(s.next);
+    const auto &step = s.display->steps.at(s.position + 1);
     auto caption = step.text.text;
     SoundCommand sound = PlaySound{step.sound, 1};
     if (s.sounds.size() >= maxPendingSoundCommands)
         throw std::runtime_error("Voice phone sound queue is full");
     s.sounds.reserve(s.sounds.size() + 1);
-    const auto deadline = step.delay < 0 ? -1 : std::trunc(s.clock() + step.delay);
+    const auto deadline = step.delay == 0 ? -1 : std::trunc(s.clock() + step.delay);
     s.sounds.push_back(std::move(sound));
-    s.controls.registrations().back()->caption.swap(caption);
+    s.display->view.setSurfaceCaption(std::move(caption));
     s.deadline = deadline;
-    ++s.next;
+    ++s.position;
 }
 void VoicePhonePage::draw() {
     auto &s = *_state;
     if (!s.registered() || (s.started && !s.current()))
         return;
-    const bool clipped = SDL_RenderClipEnabled(&s.renderer);
-    SDL_Rect previous{};
-    if (!SDL_GetRenderClipRect(&s.renderer, &previous))
-        throw std::runtime_error(SDL_GetError());
-    struct Restore {
-        SDL_Renderer &renderer;
-        bool clipped;
-        SDL_Rect previous;
-        ~Restore() { SDL_SetRenderClipRect(&renderer, clipped ? &previous : nullptr); }
-    } restore{s.renderer, clipped, previous};
-    s.painter.draw(s.title);
-    s.painter.draw(s.subtitle);
-    s.painter.draw(s.next ? s.steps[s.next - 1].text : s.initial);
+    s.display->view.draw();
 }
-bool VoicePhonePage::animating() const { return _state->current() && _state->deadline >= 0; }
+bool VoicePhonePage::animating() const {
+    return _state->current() && (_state->deadline >= 0 || _state->display->view.animating());
+}
 VoicePhonePage::Phase VoicePhonePage::phase() const {
-    return _state->next ? _state->steps[_state->next - 1].phase : Phase::Ringing;
+    return _state->display->steps[_state->position].phase;
 }
 std::optional<VoicePhoneObservation> VoicePhonePage::observation() const {
     if (!_state->current()) return {};
@@ -171,7 +200,7 @@ std::optional<VoicePhoneObservation> VoicePhonePage::observation() const {
 }
 const VoicePhoneFacts &VoicePhonePage::facts() const { return _state->facts; }
 std::vector<std::shared_ptr<Button>> VoicePhonePage::registrations() const {
-    return _state->controls.registrations();
+    return _state->display->view.registrations();
 }
 std::vector<SoundCommand> VoicePhonePage::takeSoundCommands() {
     auto sounds = std::exchange(_state->sounds, {});

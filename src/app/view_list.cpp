@@ -40,6 +40,11 @@ SDL_Rect ViewList::surfaceBounds() const {
     return _canvas._surface->bounds;
 }
 
+void ViewList::setSurfaceCaption(std::string value) {
+    if (!_canvas._surface) throw std::logic_error("View has no drawing surface");
+    _canvas._surface->caption.swap(value);
+}
+
 bool ViewList::inputRegion(std::string_view id) const {
     return std::ranges::any_of(_canvas._items, [&](const auto &item) {
         return item.region && !item.duration && item.destination.w > 0 && item.destination.h > 0 &&

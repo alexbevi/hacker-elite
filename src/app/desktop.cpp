@@ -1973,7 +1973,8 @@ void Desktop::installVoicePhone(Connection &connection) {
     ButtonManager::Replacement replacement(_buttons, removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     auto next = std::make_unique<VoicePhonePage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        connection.candidate, static_cast<std::uint32_t>(SDL_GetTicksNS()));
+        connection.candidate, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoicePhonePage::Clock{},
+        _viewSources[VoicePhonePage::target].get());
     next->draw();
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
@@ -2653,6 +2654,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             accepted = std::move(candidate);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
             reload(*password, PasswordScreenPage::target);
+        } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
+            reload(*phone, VoicePhonePage::target);
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
             reload(*voice, VoiceAnalysisPage::target);
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {

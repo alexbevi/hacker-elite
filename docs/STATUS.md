@@ -22,10 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [phone screen](../src/app/voice_phone_page.cpp)
-  into a pack view. Check F5 while ringing and speaking. Preserve the
-  recording window, transcript progress and pending cues without replaying
-  audio or consuming extra random draws.
+  loop. Next, move [company contacts](content/authentication.md#company-contact-discovery)
+  into a pack view. Check bank and ordinary-company navigation, unlisted
+  contacts and F5 after adding one of two phone links. Keep link publication
+  atomic with the replacement controls.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

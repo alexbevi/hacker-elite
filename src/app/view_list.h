@@ -37,6 +37,7 @@ public:
     bool animating() const;
     bool inputRegion(std::string_view id) const;
     SDL_Rect surfaceBounds() const;
+    void setSurfaceCaption(std::string value);
     void setIndicator(bool enabled) noexcept;
     bool localized() const { return _canvas._localized; }
     bool queued() const { return !_queue.empty(); }

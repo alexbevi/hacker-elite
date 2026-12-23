@@ -191,7 +191,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [remote computer menus](authentication.md#remote-computer-menus),
 [Security](security.md#remote-security-view), [challenge lists](software.md#high-security-challenge-view),
 [cyphers](software.md#cypher-view), [voice challenges](authentication.md#voice-child-and-playback-publication),
-Help, News, both markets,
+[phone calls](authentication.md#voice-phone-calls), Help, News, both markets,
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled

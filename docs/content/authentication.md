@@ -100,13 +100,28 @@ The existing six-entry authentication and voice-identity APIs remain unchanged.
 The query adds no saved field or provider-state schema. The
 [runtime inventory](../runtime-inventory.md) records the current execution contract.
 
-C++ [VoicePhonePage](../../src/app/voice_phone_page.h) owns the call transcript,
-accurate-time deadlines, ring/speech counts, audio commands and control lifetime.
-Its presentation RNG chooses rings before speech count, including unanswered calls.
-One strictly overdue step runs per observation, retaining the absolute deadline
-when hidden. The last speech step exposes hangup before playing the final sample.
-The entire bounded transcript is shaped before connection publication. English
-`remote.phone.*` catalog IDs own the title/subtitle formats and appended messages.
+The selected [remote-phone view](../../packs/hacker-elite/src/ui/screens/remote_phone.lua)
+lays out the headings and a transcript surface. Its form receives the destination
+address and one extra argument, the person's name. The view selects the
+`remote.phone.*` messages, ring and speech counts, sample paths and delays.
+
+[VoicePhonePage](../../src/app/voice_phone_page.cpp) calls
+`handle(state, "start", answered, voice, ringRoll, speechRoll)` once per prepared
+view. Return the same state and emit up to 16 calls to
+`host.cue(phase, fragment, sound, delayMs)`. A nonempty fragment appends a
+qualified catalog message. The first cue is silent and starts in `ringing`.
+Later sounds use relative WAV paths under `sounds/`. Delays are 1–60,000 ms
+except for the terminal zero. Answered calls go from ringing to `connecting`
+and then `speaking`. Unanswered calls skip both. Each sequence ends with
+`hung-up` followed by `complete`. The default view signals hangup on the
+last speech sample, before playback.
+
+The adapter samples the presentation RNG once for rings (0–2), then speech
+(0–1), even for unanswered calls. It shapes the whole transcript before
+publishing the connection. Each update runs at most one strictly overdue cue.
+Hiding the page preserves its absolute deadline. F5 recomposes at the current
+position with the same draws, deadline and queued sounds. Changing the sequence
+of phases or delays requires a new call so the recorder keeps its window.
 
 Desktop quick links and map routes recognize canonical phone computers and use
 the existing selected connection/log pipeline. Failed answer or caption preparation

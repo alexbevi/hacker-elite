@@ -186,7 +186,7 @@ void policy(const CatalogLoginData &shared, const fs::path &base, const fs::path
     rejects([&] { prepareVoicePhone(content, missing, Test::companyInternal); });
 }
 void presentation(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
-                  const fs::path &root) {
+                  const fs::path &root, const fs::path &base) {
     auto connection = session.prepareConnection({"127.0.0.1", Test::companyPublic, Test::companyInternal},
                                                 true, *shared.content);
     session.commitConnection(connection);
@@ -313,6 +313,38 @@ void presentation(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSe
     page.update();
     require(page.takeSoundCommands().size() == 1 && page.phase() == Phase::Ringing,
             "Resumed phone drained overdue phases");
+    const auto translated = ContentSet::load({base, root / "text"}, &shared.data);
+    const auto broken = ContentSet::load({base, root / "bad-text"}, &shared.data);
+    const auto ringing = buttons.get("voicescreen_text");
+    now += 2000;
+    page.reload(translated, 1);
+    require(!buttons.contains(ringing) && buttons.get("voicescreen_text")->caption == " \nCalling é..." &&
+                page.takeSoundCommands().empty(), "Reload replayed a ring or lost transcript position");
+    now += 500;
+    page.update();
+    require(page.phase() == Phase::Ringing, "Reload moved the strict ring deadline");
+    now += .5;
+    page.update();
+    require(page.phase() == Phase::Connecting, "Reload restarted ringing or rerolled the call");
+    now += 2501;
+    page.update();
+    const auto speaking = page.observation();
+    const auto retained = buttons.get("voicescreen_text");
+    rejects([&] { page.reload(broken, 2); });
+    require(buttons.contains(retained) && retained->caption.ends_with("Answered\nVoice channel open\n"),
+            "Invalid terminal caption replaced the speaking call");
+    page.reload(*shared.content, 3);
+    auto pending = page.takeSoundCommands();
+    require(speaking && speaking->stage == VoicePhoneObservation::Stage::Speaking &&
+                page.observation() == speaking && pending.size() == 2 &&
+                std::get<PlaySound>(pending[0]).resource == "sounds/ringout.wav" &&
+                std::get<PlaySound>(pending[1]).resource == "sounds/phonepickup.wav" &&
+                page.takeSoundCommands().empty(), "Reload changed recording or lost pending cues");
+    now += 1500;
+    page.update();
+    auto speech = page.takeSoundCommands();
+    require(speech.size() == 1 && std::get<PlaySound>(speech.front()).resource == "sounds/analyser/hello2_0.wav",
+            "Reload reset the speech countdown or changed the first sample");
     auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared.content);
     session.commitConnection(disconnect);
     now += 100000;
@@ -348,6 +380,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       utf8(base), "--profiles", utf8(home), "--fallback", utf8(font)};
         if (std::string_view(name) != "default")
             args.insert(args.end(), {"--pack", utf8(root / name)});
+        else
+            args.insert(args.end(), {"--pack", utf8(root / "ringback"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -376,7 +410,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         if (std::string_view(name) == "default")
-            presentation(*renderer, *shared, session, root);
+            presentation(*renderer, *shared, session, root, base);
         if (std::string_view(name) == "custom" || std::string_view(name) == "text") {
             auto connection =
                 session.prepareConnection({"127.0.0.1", Test::companyInternal}, true, *shared->content);
@@ -436,6 +470,45 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                : nullptr;
         require(logs && !logs->entries().empty(), "Phone connection bypassed canonical access logging");
         t.capture(root / (std::string(name) + "-desktop.bmp"));
+        if (std::string_view(name) == "default") {
+            const auto reload = [&](const char *manifest) {
+                const auto pack = root / "ringback";
+                fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_F5;
+                desktop->event(event, ++t.now);
+            };
+            const auto call = t.button("voicescreen_text");
+            const auto world = *session.state();
+            reload("replacement.json");
+            require(desktop->takeError().value_or("").find("Changed phone timing") != std::string::npos &&
+                        desktop->messages().visible() && desktop->buttons().contains(call) &&
+                        !desktop->buttons().get("short_call"), "F5 accepted incompatible phone timing");
+            desktop->buttons().activate("msgbox_close");
+            {
+                const auto alternate = ContentSet::load({base, root / "ringback"}, &shared->data);
+                ButtonManager buttons;
+                MessageBox messages(shared->data, buttons, shared->assets->fonts, alternate.catalogs(), "en", 1024, 768);
+                double now = 0;
+                VoicePhonePage fresh(*renderer, *shared, buttons, messages, session, *session.state(), 1,
+                                     [&] { return now; }, &alternate);
+                fresh.start();
+                fresh.reload(alternate, 1000);
+                require(buttons.get("marker")->bounds.x == 10, "New phone animation did not start");
+                now = 101;
+                fresh.update(1200);
+                require(buttons.get("marker")->bounds.x == 60 &&
+                            buttons.get("short_call")->caption == " \nRinging..." &&
+                            fresh.phase() == VoicePhonePage::Phase::Connecting,
+                        "Fresh call ignored replacement layout, animation or timing");
+            }
+            reload("original.json");
+            require(!desktop->messages().visible() && !desktop->buttons().contains(call) &&
+                        t.button("voicescreen_text")->caption == call->caption && session.state()->sameWorld(world),
+                    "F5 failed to rebuild the live call in place");
+        }
         t.click("worldmap_connect");
         require(!session.state()->connected && !desktop->buttons().get("voicescreen_maintitle"),
                 "Global disconnect retained phone controls");

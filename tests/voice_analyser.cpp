@@ -236,6 +236,11 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
         now+=3000;phone->update(); tick();
     }
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Recording,"Real phone did not feed analyser");
+    const auto observation = phone->observation();
+    phone->reload(*shared.content, static_cast<std::uint32_t>(now));
+    tick();
+    require(phone->observation() == observation && f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Recording,
+            "Reload interrupted recording on the live phone");
     require(buttons.get(id("analyser_text"))->caption.empty(),"Caption change skipped its native reveal start");
     now+=2000;window->update(static_cast<std::uint32_t>(now),false);
     require(buttons.get(id("analyser_text"))->caption==(custom?"Capture de voix é...":"Recording voice pattern..."),"Selected recording caption not presented");

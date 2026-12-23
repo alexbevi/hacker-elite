@@ -44,33 +44,6 @@ std::vector<Case> discover(const std::string &source, const std::string &file) {
     return cases;
 }
 
-void runViewCase(const ContentSet &content, const Case &test, const std::string &source, const std::string &file) {
-    const auto &provider = content.views().at(test.target);
-    if (!test.fixture.empty() && !provider.starts_with(test.fixture + ":"))
-        throw std::runtime_error("Fixture did not replace " + test.target);
-
-    using enum ScriptKind;
-    using Args = std::span<const ScriptValue>;
-    ViewAction action;
-    const auto handle = [&](Args args) {
-        action = handleView(content, test.target, args);
-        return action.state;
-    };
-    ScriptProgram suite(source, file, {
-        {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
-        {"handle", {String, String, Boolean}, String, handle},
-        {"resolve", {String, String, Boolean, String}, String, handle},
-        {"input", {String, String, Boolean, Integer, Integer}, String, handle},
-        {"list_input", {String, String, Boolean, Integer, Integer, Boolean}, String, handle},
-        {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
-        {"review", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer, Integer, String}, String, handle},
-        {"choice", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handle},
-        {"command", {}, String, [&](Args) { return action.command ? action.command->name : ""; }},
-        {"argument", {}, String, [&](Args) { return action.command ? action.command->argument : ""; }},
-    });
-    invoke(suite, test.name);
-}
-
 struct RuleCalls {
     using Args = std::span<const ScriptValue>;
     struct Effect {
@@ -115,6 +88,44 @@ struct RuleCalls {
         return hosts;
     }
 };
+
+void runViewCase(const ContentSet &content, const Case &test, const std::string &source, const std::string &file) {
+    const auto &provider = content.views().at(test.target);
+    if (!test.fixture.empty() && !provider.starts_with(test.fixture + ":"))
+        throw std::runtime_error("Fixture did not replace " + test.target);
+
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    RuleCalls cues;
+    ViewAction action;
+    const auto handle = [&](Args args) {
+        action = handleView(content, test.target, args);
+        return action.state;
+    };
+    ScriptProgram suite(source, file, {
+        {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
+        {"handle", {String, String, Boolean}, String, handle},
+        {"resolve", {String, String, Boolean, String}, String, handle},
+        {"input", {String, String, Boolean, Integer, Integer}, String, handle},
+        {"list_input", {String, String, Boolean, Integer, Integer, Boolean}, String, handle},
+        {"browse", {String, String, Boolean, Integer, Integer, Integer, String}, String, handle},
+        {"review", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer, Integer, String}, String, handle},
+        {"choice", {String, String, Boolean, Integer, Integer, Integer, Integer, Integer}, String, handle},
+        {"expect_cue", {String, String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({"cue", {args.begin(), args.end()}});
+            return {};
+        }},
+        {"schedule", {String, String, Boolean, Integer, Integer, Integer}, String, [&](Args args) {
+            auto result = content.invokeView(test.target, "handle", args, cues.bindings());
+            cues.verify();
+            return result;
+        }},
+        {"command", {}, String, [&](Args) { return action.command ? action.command->name : ""; }},
+        {"argument", {}, String, [&](Args) { return action.command ? action.command->argument : ""; }},
+    });
+    invoke(suite, test.name);
+    cues.verify();
+}
 
 void runCase(const ContentSet &content, const Case &test, const std::string &source, const std::string &file) {
     const auto selected = content.behavior(test.target);

@@ -177,6 +177,9 @@ For the [Mission Board](../tests/lua/ui/screens/mission_board_test.lua),
 use `host.list_input(state, action, running, value, count, selected)` with a boolean selection.
 For [Contact](../tests/lua/ui/screens/mission_contact_test.lua), use
 `host.resolve(state, action, running, outcome)` to check questions and terminal navigation.
+For [phone calls](../tests/lua/ui/screens/remote_phone_test.lua), queue
+`host.expect_cue(phase, fragment, sound, delayMs)` in order, then invoke
+`host.schedule(state, "start", answered, voice, ringRoll, speechRoll)`.
 The runner never submits the command. Try
 `python3 tools/check.py lua-gameplay --case ui/screens/software_market.checkout`.
 The [Desktop check](../tests/help_page.cpp) exercises rendering, publication
@@ -223,6 +226,10 @@ while Decypher runs. Check that F5 preserves locked cells, countdown and work.
 During voice playback, edit [`remote_voice.lua`](../packs/hacker-elite/src/ui/screens/remote_voice.lua)
 and press F5. Check that the waveform and sentence continue and that a
 match still requires clicking Access.
+On a phone call, move the transcript in
+[`remote_phone.lua`](../packs/hacker-elite/src/ui/screens/remote_phone.lua)
+and press F5 while ringing and again while recording. Check that the transcript
+continues without repeated sounds. A changed delay should leave the old call running.
 To change shared title selection,
 edit the [shared helper](../packs/hacker-elite/src/ui/remote.lua).
 Other supported screens include
@@ -235,7 +242,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark
