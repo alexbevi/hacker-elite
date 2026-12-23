@@ -8,14 +8,14 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from session_security_reset import fixtures as reset_fixtures
 
 
 def fixtures(root, base):
     reset_fixtures(root, base)
     model = json.loads((base / "manifest.json").read_text())
-    source = (base / "scripts/mission_generation.lua").read_text()
+    source = behavior_script(base, "missions.generate").read_text()
     sources = {
         "breach-custom": source.replace('"trace-action") < 8', '"trace-action") < 0')
                                 .replace('host.hack_incident(target, 1)', 'host.hack_incident(target, 2)')

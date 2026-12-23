@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 TARGET = "org.hackerelite.base:missions.fine"
 
@@ -127,7 +127,7 @@ if __name__=="__main__":
         destinations=verify(cases,results)
         assert len(destinations)>=4,destinations
         model=json.loads((base/"manifest.json").read_text())
-        source=(base/"scripts/fine_generation.lua").read_text()
+        source=behavior_script(base, "missions.fine").read_text()
         def pack(name,script):
             path=root/name;manifest=gameplay_pack(path)
             manifest["id"]="org.example."+name

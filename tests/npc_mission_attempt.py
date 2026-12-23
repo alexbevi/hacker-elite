@@ -9,7 +9,7 @@ import sys
 import tempfile
 from archive_probe import archive
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 if __name__=="__main__":
     binary,data,base=map(lambda p:Path(p).resolve(),sys.argv[1:4])
@@ -23,12 +23,12 @@ if __name__=="__main__":
         d=copy.deepcopy(model['behaviors']['world.caught-legal']);d['script']='scripts/flow.lua'
         m['behaviors']={'legal':d};m['replacements']={'org.hackerelite.base:world.caught-legal':'legal'}
         write_json(root/'late/manifest.json',m)
-        source=(base/'scripts/caught_legal.lua').read_text().replace('return nil','error("npc-attempt-private")')
+        source=behavior_script(base, 'world.caught-legal').read_text().replace('return nil','error("npc-attempt-private")')
         (root/'late/scripts/flow.lua').write_text(source)
         for name,target,feature,source in [
-            ('suppressed','world.caught-immediate','caught-immediate-v2',(base/'scripts/world_security.lua').read_text().replace('return status == 0','return false')),
-            ('player','world.log-trace','log-trace-v2',(base/'scripts/log_trace.lua').read_text()),
-            ('forced','world.caught-response','caught-response-v3',(base/'scripts/caught_response.lua').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
+            ('suppressed','world.caught-immediate','caught-immediate-v2',behavior_script(base, 'world.caught-immediate').read_text().replace('return status == 0','return false')),
+            ('player','world.log-trace','log-trace-v2',behavior_script(base, 'world.log-trace').read_text()),
+            ('forced','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
             ('retained','missions.npc-attempt','npc-mission-attempt-v1','return {attempt=function()host.trace();return false end}'),
         ]:
             path=root/name;p=gameplay_pack(path);p['id']='org.example.'+name

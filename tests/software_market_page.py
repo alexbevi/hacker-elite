@@ -11,7 +11,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -59,7 +59,7 @@ def variants(root, base):
     manifest["behaviors"] = {"market": behavior}
     manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
     write_json(folder / "manifest.json", manifest)
-    source = (base / "scripts/software_market.lua").read_text()
+    source = behavior_script(base, "software.market").read_text()
     source = (
         source[: source.index("  purchase = function(")]
         + '  purchase=function() error("market test failure") end,\n}\n'
@@ -82,7 +82,7 @@ def variants(root, base):
         manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts").mkdir(exist_ok=True)
-        (folder / "scripts/flow.lua").write_text((base / "scripts/software_market.lua").read_text()
+        (folder / "scripts/flow.lua").write_text(behavior_script(base, "software.market").read_text()
             .replace("if price <= balance then", "if true then"))
 
     folder = root / "bypass-custom"
@@ -90,10 +90,11 @@ def variants(root, base):
     manifest["requires"].append("security-bypass-v1")
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     behavior = json.loads((base / "manifest.json").read_text())["behaviors"]["tasks.security-bypass"]
+    behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"bypass": behavior}
     manifest["replacements"] = {"org.hackerelite.base:tasks.security-bypass": "bypass"}
     write_json(folder / "manifest.json", manifest)
-    (folder / "scripts/security_bypass.lua").write_text(
+    (folder / behavior["script"]).write_text(
         "return {target=function(kind, device) if kind == device then return 1 end return 0 end}"
     )
 

@@ -13,7 +13,7 @@ from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from extended_float import rounded
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def widths():
@@ -95,7 +95,7 @@ if __name__ == "__main__":
                 "org.hackerelite.base:tasks.file-copier": "copier"
             }
             write_json(folder / "manifest.json", manifest)
-            source = (base / "scripts/file_copier.lua").read_text()
+            source = behavior_script(base, "tasks.file-copier").read_text()
             if event == "instant":
                 source = source.replace(
                     'completed, action = 0, "bind-source"',

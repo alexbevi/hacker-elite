@@ -8,13 +8,13 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from session_startup import fixtures as world_fixtures
 
 
 def fixtures(root, base):
     model = json.loads((base/'manifest.json').read_text())
-    default = (base/'scripts/criminal_edit.lua').read_text()
+    default = behavior_script(base, 'records.criminal-edit').read_text()
     wrap = lambda code: 'return {can_edit=function(s) return true end,change=function(a,s,p,k,h,c) '+code+' end}'
     sources = {
         'custom': wrap('host.publish("allowed",true,"Lua:"..a..":"..h..":"..c);return nil'),

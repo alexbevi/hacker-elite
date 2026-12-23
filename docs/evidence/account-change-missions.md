@@ -521,7 +521,7 @@ stay in [the mission plan](../MISSIONS_PLAN.md).
 ## Selected completion candidates
 
 [evaluateAccountChangeMission](../../src/game/account_change_mission.cpp) and
-[the default Lua query](../../packs/org.hackerelite.base/scripts/account_change_mission.lua)
+[the default Lua query](../../packs/hacker-elite/src/account_change_mission.lua)
 implement the recovered completion predicate independently of mail publication.
 C++ validates captured references, signed facts and complete bank values. It
 exposes originals with physical slots and nullable-field masks; Lua chooses

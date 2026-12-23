@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from security_reset import computer, reference
 
 WORDS = b'amber birch cedar dawn ember'
@@ -90,7 +90,7 @@ def oracle(test, facts, variant='default'):
 
 def fixtures(root, base):
     model = json.loads((base/'manifest.json').read_text())
-    native = (base/'scripts/caught_response.lua').read_text()
+    native = behavior_script(base, 'world.caught-response').read_text()
     warning = 'host.warning("org.example.caught-response:subject","org.example.caught-response:body")'
     scripts = {
         'custom': 'local n=0;return {respond=function(action,player,now) n=n+1;if n~=1 then error("retained VM") end;host.change_codes();'+warning+';if player then host.fine(321,now+123,"org.example.caught-response:offence") end;host.change_codes();return "prepared" end}',
@@ -125,7 +125,7 @@ def fixtures(root, base):
             'long':{'format':'icu-mf1','text':'x'*192+'{computer}','arguments':{'computer':'string'}}}})
         script=script.replace('return {respond=function','return {disconnect=function()return nil end,respond=function')
         (folder/'scripts/flow.lua').write_text(script)
-    reset=(base/'scripts/security_reset.lua').read_text()
+    reset=behavior_script(base, 'world.security-reset').read_text()
     for name, script in {
         'reset-custom': reset.replace('reset(i); return nil', 'host.password(i,host.account_index(i,"reader"),"Lua-reset");host.random(7,7);return nil'),
         'reset-error': reset.replace('host.enable_all(i)', 'host.enable_all(i);error("response-private-marker")'),
@@ -135,7 +135,7 @@ def fixtures(root, base):
         declaration=copy.deepcopy(model['behaviors']['world.security-reset']);declaration['script']='scripts/flow.lua'
         manifest['behaviors']={'reset':declaration};manifest['replacements']={'org.hackerelite.base:world.security-reset':'reset'}
         write_json(folder/'manifest.json',manifest);(folder/'scripts/flow.lua').write_text(script)
-    fine=(base/'scripts/fine_generation.lua').read_text()
+    fine=behavior_script(base, 'missions.fine').read_text()
     for name,script in {
         'fine-custom':fine,
         'fine-error':'return {generate=function()error("response-private-marker")end}',

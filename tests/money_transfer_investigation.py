@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from mission_generation import binary32
 from trace_admission import recipe, RANKS
 
@@ -129,7 +129,7 @@ if __name__ == "__main__":
             assert vector["actual"] == want, (case, vector["actual"], want)
         assert {"chance-29", "chance-30", "clamp", "difficulty-8", "difficulty-9"} <= coverage, coverage
         model = json.loads((base / "manifest.json").read_text())
-        source = (base / "scripts/mission_generation.lua").read_text()
+        source = behavior_script(base, "missions.generate").read_text()
         begin = source.index("local function money_transferred")
         mutations = {
             "custom": source[:begin] + source[begin:].replace('local prefix = "org.hackerelite.base:missions.trace.transfer."', 'payment = payment + 123\n    local prefix = "org.hackerelite.base:missions.trace.transfer."').replace('host.offer_priority(id, hacker == "PLAYER")', 'host.offer_priority(id, false)'),

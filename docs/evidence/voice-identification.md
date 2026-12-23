@@ -318,7 +318,7 @@ paid remove-computer journey.
 
 The [voice candidate contract](../content/authentication.md#voice-identification-candidates)
 maps the child identity decision to world.voice-identification and
-scripts/voice_identification.lua. C++ identifyVoice lives beside WorldAuthentication,
+src/voice_identification.lua. C++ identifyVoice lives beside WorldAuthentication,
 validates the canonical session and captures the company's optional administrator.
 Lua owns equality and the resulting identity/denial. Each query uses the selected
 ContentSet activation; custom account/password providers retain their six-entry API.

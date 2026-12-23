@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 
+from gameplay_pack_fixture import behavior_script
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
@@ -14,7 +15,7 @@ from tiff_probe import tiff
 
 def packs(root, base):
     model=json.loads((base/'manifest.json').read_text())
-    native=(base/'scripts/mission_contact.lua').read_text()
+    native=behavior_script(base, 'missions.contact').read_text()
     for name in ['custom','reply-error','provider-error','insufficient-rating','denied','unsupported']:
         folder=root/name;(folder/'scripts').mkdir(parents=True);(folder/'locales').mkdir()
         declaration=copy.deepcopy(model['behaviors']['missions.contact']);declaration['script']='scripts/contact.lua'

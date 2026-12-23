@@ -10,7 +10,7 @@ from pathlib import Path
 
 from catalog_fixture import write_json
 from desktop_world import fixtures as desktop_fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -31,7 +31,7 @@ def fixtures(root, base):
     assert "if skill > 6 then" in source
     (directory / declaration["script"]).write_text(source.replace("if skill > 6 then", "if skill > 100 then"))
 
-    dispatch = (base / "scripts/npc_mission_dispatch.lua").read_text()
+    dispatch = behavior_script(base, "missions.npc-dispatch").read_text()
     selected = """local m=(function() %s end)()
 m.choose_agent=function()return 1 end
 m.choose_mission=function(now,notified)

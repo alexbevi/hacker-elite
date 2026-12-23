@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 
+from gameplay_pack_fixture import behavior_script
 from mission_board import mission_pack
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
@@ -57,7 +58,7 @@ def variants(root, base, examples):
             manifest['behaviors']['expiry'] = declaration
             manifest['requires'].append('mission-expiry-v1')
             manifest['replacements']['org.hackerelite.base:missions.expire'] = 'expiry'
-            source = (base / 'scripts/mission_expiry.lua').read_text().replace('43200 * 60', '5').replace('10080 * 60', '5')
+            source = behavior_script(base, 'missions.expire').read_text().replace('43200 * 60', '5').replace('10080 * 60', '5')
             if name == 'expiry-error':
                 source = source.replace('return nil', 'error("expiry failure after removal")')
             (folder / declaration['script']).write_text(source)

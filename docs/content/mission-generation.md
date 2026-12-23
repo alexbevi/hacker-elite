@@ -24,7 +24,7 @@ without financial hosts. Retired generation features reject without fallback.
 
 ### Generation feature compatibility
 
-The base pack ships [v25 and the six command exports](../../packs/org.hackerelite.base/manifest.json).
+The base pack ships [v25 and the six command exports](../../packs/hacker-elite/manifest.json).
 The selected provider negotiates the highest declared supported feature, from
 v15 through v25. Host additions are cumulative. Versions below v15 are rejected
 as unknown pack features. The

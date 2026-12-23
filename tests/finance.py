@@ -12,7 +12,7 @@ from pathlib import Path
 from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
@@ -71,17 +71,17 @@ def fixtures(root, base):
                 'file_completed=function() return "declined" end,'
                 'money_transferred=function() return "declined" end,'
                 'computer_hacked=function() return "declined" end}')
-    original = (base / "scripts/player_financial.lua").read_text(encoding="utf-8")
+    original = behavior_script(base, "world.player-financial").read_text(encoding="utf-8")
     replacement("total", "world.player-financial", "player-financial-v1",
                 'local rule=(function() ' + original + ' end)(); '
                 'rule.balance=function() return 7777 end; return rule')
-    original = (base / "scripts/world_security.lua").read_text(encoding="utf-8")
+    original = behavior_script(base, "world.security").read_text(encoding="utf-8")
     replacement("rebind", "world.security", "world-security-v10",
                 'local rule=(function() ' + original + ' end)(); '
                 'local first; local describe=rule.describe; rule.describe=function(address,bank,...) '
                 'if first and first~=bank then error("rebind refused") end; '
                 'first=bank; return describe(address,bank,...) end; return rule')
-    original = (base / "scripts/world_authentication.lua").read_text(encoding="utf-8")
+    original = behavior_script(base, "world.authentication").read_text(encoding="utf-8")
     for name, operation, body in [
         ("permission-error", "permits", 'error("trusted permission refused")'),
         ("permission-denied", "permits", "return false"),

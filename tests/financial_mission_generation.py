@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from mission_generation import binary32, prepare_generation_resources
 
 WEIGHTS = {
@@ -154,7 +154,7 @@ def expected(case, date, initial_financial, coverage=None):
 
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
-    parent = (base / 'scripts/mission_generation.lua').read_text()
+    parent = behavior_script(base, 'missions.generate').read_text()
     start = parent.index('        if kind == 1 or kind == 2 then')
     end = parent.index('        elseif kind == 3 then', start)
     # Retain the default rank/employer/family draws; this matrix owns financial jobs.

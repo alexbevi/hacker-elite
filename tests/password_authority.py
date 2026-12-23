@@ -7,12 +7,12 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     model = json.loads((base/'manifest.json').read_text())
-    auth = (base/'scripts/world_authentication.lua').read_text()
+    auth = behavior_script(base, 'world.authentication').read_text()
     marker = 'if host.password_known() and code == host.password_code() then host.grant("Admin", 1)'
     prefix = 'password = function(code)'
     variants = {
@@ -28,13 +28,13 @@ def fixtures(root, base):
         'budget': auth.replace(prefix, prefix+' while true do end'),
         'signature': auth, 'schema': auth, 'feature': auth,
     }
-    logs = (base/'scripts/access_logs.lua').read_text()
+    logs = behavior_script(base, 'world.access-logs').read_text()
     variants.update({
         'custom-log': logs.replace('host.route_address(last - 1), 1, 0, host.password_text()',
                                    'host.route_address(last - 1), 42, 0, host.password_text()'),
         'log-error': logs.replace('password = password,', 'password = function() password();error("password-private-log") end,'),
         'log-scope': logs.replace('local function password()', 'local function password() host.login_text("password-private-input",1)'),
-        'no-security-event': (base/'scripts/world_security.lua').read_text().replace(
+        'no-security-event': behavior_script(base, 'world.security').read_text().replace(
             'local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)',
             'local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)\n'
             'if event=="login" or event=="systems-changed" then error("password-private-security") end'),

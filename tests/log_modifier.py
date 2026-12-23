@@ -7,11 +7,11 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def replacement(directory, base, edit):
-    source = (base / 'scripts/log_modifier.lua').read_text()
+    source = behavior_script(base, 'tasks.log-modifier').read_text()
     manifest = gameplay_pack(directory)
     model = json.loads((base / 'manifest.json').read_text())
     behavior = model['behaviors']['tasks.log-modifier']

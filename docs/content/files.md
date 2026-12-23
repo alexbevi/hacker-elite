@@ -86,7 +86,7 @@ supplies the later UI/payment/restart check for that family.
 
 The selected `session.initialize` provider owns this phase. Declare
 `session-initialize-v6` and match the exports in the
-[base manifest](../../packs/org.hackerelite.base/manifest.json).
+[base manifest](../../packs/hacker-elite/manifest.json).
 Failed custom initialization has no default fallback.
 
 The phased opening runs initialize_files after placing the fixed services and

@@ -8,12 +8,12 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    security = (base / 'scripts/world_security.lua').read_text()
+    security = behavior_script(base, 'world.security').read_text()
     emit = 'host.system(host.system_type(i), host.system_level(i), host.system_enabled(i), host.system_bypassed(i))'
     variants = {
         'suppressed': security.replace('elseif event == "trace-request" then begin_trace()',

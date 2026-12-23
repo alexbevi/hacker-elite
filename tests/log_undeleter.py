@@ -8,14 +8,14 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 sys.path.insert(0, str(Path(__file__).parent/'fixtures'))
 from log_undeleter_oracle import vectors
 
 
 def fixtures(root, base):
     model = json.loads((base/'manifest.json').read_text())
-    default = (base/'scripts/log_undeleter.lua').read_text()
+    default = behavior_script(base, 'tasks.log-undeleter').read_text()
     scripts = {
         'custom': default.replace('slot,60,0', 'slot,2,0'),
         'suppress': 'return {target=function() end,advance=function() host.publish(1,0,60,59,"unchanged");return nil end}',

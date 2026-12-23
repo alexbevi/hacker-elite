@@ -8,12 +8,12 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/file_deleter.lua').read_text()
+    default = behavior_script(base, 'tasks.file-deleter').read_text()
     scripts = {
         'custom': default.replace('size * 9', 'size * 2 + 1').replace('completed + units', 'completed + units * 3'),
         'suppress': 'return {required=function(s) return 0 end, advance=function(r,c,u) host.publish(0,false); return nil end}',

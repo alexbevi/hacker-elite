@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from catalog_fixture import write_json
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -57,13 +57,15 @@ def fixture(root, base):
         "devices": base_manifest["behaviors"]["gateway.devices"],
         "faith": base_manifest["behaviors"]["tasks.faith"],
     }
+    for name, declaration in manifest["behaviors"].items():
+        declaration["script"] = f"scripts/{name}.lua"
     manifest["replacements"] = {
         "org.hackerelite.base:hardware.market": "market",
         "org.hackerelite.base:gateway.devices": "devices",
         "org.hackerelite.base:tasks.faith": "faith",
     }
     write_json(custom / "manifest.json", manifest)
-    script = (base / "scripts/hardware_market.lua").read_text()
+    script = behavior_script(base, "hardware.market").read_text()
     script = script.replace("{60, 1000}", "{60, 777}")
     script = script.replace("date + 810 * 60, date + 840 * 60", "date + 60, date + 90")
     script = script.replace(
@@ -71,15 +73,15 @@ def fixture(root, base):
         '    for i = 301, 309 do host.offer("cpu", i, 100) end\n'
         "    return nil\nend\n\nlocal function order",
     )
-    (custom / "scripts/hardware_market.lua").write_text(script)
-    device_script = (base / "scripts/gateway_devices.lua").read_text()
-    (custom / "scripts/gateway_devices.lua").write_text(
+    behavior_script(custom, "market").write_text(script)
+    device_script = behavior_script(base, "gateway.devices").read_text()
+    behavior_script(custom, "devices").write_text(
         device_script.replace("return 1", "return 2")
         .replace(", 60, 1, 24", ", 80, 1, 24")
         .replace("elapsed > 10", "elapsed > 12")
     )
-    faith = (base / "scripts/faith.lua").read_text()
-    (custom / "scripts/faith.lua").write_text(faith.replace("version < revelation_version", "version + 0.5 < revelation_version"))
+    faith = behavior_script(base, "tasks.faith").read_text()
+    behavior_script(custom, "faith").write_text(faith.replace("version < revelation_version", "version + 0.5 < revelation_version"))
 
 
 if __name__ == "__main__":

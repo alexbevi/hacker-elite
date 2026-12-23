@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from fine_assignment import invoke
 from fixtures.fine_advance_balance import expected
 
@@ -48,8 +48,8 @@ def verify(case, value, payment, status, policy='default', override=None):
 if __name__ == '__main__':
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     model = json.loads((base/'manifest.json').read_text())
-    factory = (base/'scripts/fine_generation.lua').read_text()
-    assignment = (base/'scripts/fine_assignment.lua').read_text()
+    factory = behavior_script(base, 'missions.fine').read_text()
+    assignment = behavior_script(base, 'missions.fine-assignment').read_text()
     marker = '.. ".net", 0, -1, 0,'
     assert marker in factory
     with tempfile.TemporaryDirectory(prefix='he fine advance ') as directory:

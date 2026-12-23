@@ -11,7 +11,7 @@ import tempfile
 from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from links import scroll_images
 
 
@@ -35,7 +35,7 @@ if __name__ == "__main__":
         fixtures(root, base)
         scroll_images(root)
         model = json.loads((base / "manifest.json").read_text())
-        source = (base / "scripts/membership_fee.lua").read_text()
+        source = behavior_script(base, "world.membership-fee").read_text()
         custom = source.replace("charge(actor, 300", "charge(actor, 125").replace(
             "return date + month", "return date + month + 19")
         replacement(root / "membership-custom", model, custom)

@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+from gameplay_pack_fixture import behavior_script
 from all_theft_journey import model, prepare, run
 from catalog_fixture import write_json
 
@@ -20,7 +21,7 @@ def fixtures(root, base):
     manifest['requires'].append('all-deletion-generation-v1')
     manifest['behaviors'] = {'rule': declaration}
     manifest['replacements'] = {'org.hackerelite.base:missions.all-deletion-generation': 'rule'}
-    source = (base / 'scripts/mission_generation.lua').read_text()
+    source = behavior_script(base, 'missions.all-deletion-generation').read_text()
     start = source.index('local function all_deletion(')
     end = source.index('\nreturn {', start)
     body = source[start:end]

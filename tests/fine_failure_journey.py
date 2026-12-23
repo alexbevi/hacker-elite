@@ -10,7 +10,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from fine_journey import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -28,7 +28,7 @@ def prepare(root, base):
     write_json(isolated / 'manifest.json', manifest)
     (isolated / activity['script']).write_text('return {update=function() return nil end}\n')
 
-    native = (base / 'scripts/fine_expiry.lua').read_text()
+    native = behavior_script(base, 'missions.fine-expiry').read_text()
     for name, source in (
         ('fine-expiry-custom', native.replace('1440*60', '720*60')),
         ('fine-expiry-reselected', native.replace('1440*60', '360*60').replace(
@@ -57,7 +57,7 @@ def prepare(root, base):
     pack['behaviors'] = {'rule': declaration}
     pack['replacements'] = {'org.hackerelite.base:missions.fine-failure': 'rule'}
     write_json(folder / 'manifest.json', pack)
-    failure = (base / 'scripts/fine_failure.lua').read_text()
+    failure = behavior_script(base, 'missions.fine-failure').read_text()
     (folder / declaration['script']).write_text(failure.replace('now + 180 * 60', 'now + 181 * 60').replace(
         'now + 178 * 60', 'now + 179 * 60'))
     selected = root / 'fine-failure-reselected'

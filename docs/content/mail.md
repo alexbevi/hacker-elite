@@ -772,7 +772,7 @@ to localize displayed From and reply framing separately. If the raw fact remains
 unknown, existing failure feedback and an explicit diagnostic leave the reader
 and retained draft intact; Close/Delete remain available after dismissing it.
 
-The [base manifest](../../packs/org.hackerelite.base/manifest.json) declares all
+The [base manifest](../../packs/hacker-elite/manifest.json) declares all
 required initializer exports. Supported older worlds reopen under the active selection. See
 [Send admission](#send-admission) for how composed mail enters the queue.
 
@@ -802,7 +802,7 @@ catalog-driven and may differ from these raw facts.
 No clock, RNG, world-generation, mail or UI host is available. Activation/query
 errors, wrong result types, invalid UTF-8, overlong/NUL results, budget exhaustion
 and cancellation reject without fallback. VM locals are not persistent state.
-The query does not mutate state or write files. See the [base manifest](../../packs/org.hackerelite.base/manifest.json)
+The query does not mutate state or write files. See the [base manifest](../../packs/hacker-elite/manifest.json)
 for the complete initializer declaration.
 
 The existing message_sender boundary stays limited to initializer-owned messages.

@@ -7,6 +7,7 @@ import os
 import subprocess
 import tempfile
 
+from gameplay_pack_fixture import behavior_script
 from account_change_journey import difference, snapshot
 from remove_computer_generation import pack
 from tiff_probe import tiff
@@ -17,7 +18,7 @@ def fixtures(root, base):
     investigation_fixtures(root, base)
     for suffix in ['new', 'defcon']:
         (root / f'graphics/worldmaplarge_mask_{suffix}.tif').write_bytes(tiff(1, 1, 3, bytes([255] * 3)))
-    generation = (base / 'scripts/mission_generation.lua').read_text()
+    generation = behavior_script(base, 'missions.generate').read_text()
     first = generation.index('local function remove_user(')
     last = generation.index('\nlocal function computer_pool(', first)
     family = generation[first:last]

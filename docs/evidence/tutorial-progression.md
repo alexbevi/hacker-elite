@@ -46,7 +46,7 @@ arbitrary remaining mail actually be the original welcome message at 1.23.
 `org.hackerelite.base:tutorial.progression`, tutorial-progression-v1, the exact
 primitive advance export and lesson/suspend outcome hosts. [TutorialProgression](../../src/game/tutorial_progression.cpp)
 owns staging, selected-provider/catalog authority, cancellation and borrowed
-session revision. [Base Lua](../../packs/org.hackerelite.base/scripts/tutorial.lua)
+session revision. [Base Lua](../../packs/hacker-elite/src/tutorial.lua)
 owns policy. An opaque nonnegative int64 token carries transient rule state;
 C++ never decodes the default cursor/eligibility/latch packing. Outcome revision
 changes only when a semantic outcome is emitted. Failing invocations cannot

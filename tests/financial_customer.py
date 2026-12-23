@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import message, write_json
-from gameplay_pack_fixture import gameplay_pack, no_offers
+from gameplay_pack_fixture import behavior_script, gameplay_pack, no_offers
 from public_service_entry import prepare as public_assets
 from tiff_probe import tiff
 
@@ -52,7 +52,7 @@ host.financial_person(7,-4,0);return nil end}'''
                   'allow':'if operation=="bank.account.read" or operation=="bank.account.manage" or operation=="bank.statement.read" then return true end',
                   'statement-only':'if operation=="bank.account.read" then return false end',
                   'statement-denied':'if operation=="bank.statement.read" then return false end'}[name]
-            source=(base/'scripts/world_authentication.lua').read_text().replace('local threshold\n',body+'\n        local threshold\n')
+            source=behavior_script(base, 'world.authentication').read_text().replace('local threshold\n',body+'\n        local threshold\n')
             (folder/'scripts/authentication.lua').write_text(source)
         if name.startswith('bad-'):
             key={'bad-menu':'desktop.bank.menu.subtitle','bad-account':'desktop.bank.account.subtitle',

@@ -663,7 +663,7 @@ Integer and number arguments do not coerce into one another. Division by zero,
 nonfinite input and unrepresentable conversion fail through the selected rule.
 No numeric token or VM heap is serialized.
 
-Default [task_cpu_policy.lua](../../packs/org.hackerelite.base/scripts/task_cpu_policy.lua)
+Default [task_cpu_policy.lua](../../packs/hacker-elite/src/task_cpu_policy.lua)
 owns cycle eligibility/budget, add/remove redistribution, +/-0.2 change/clamping,
 deficit-only compensation and strict work dispatch/truncation. The numeric ledger
 fixes evaluation/store order, including multiplying actual_delta * other_priority before the negative

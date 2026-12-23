@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from fixtures.player_balance_change import expected
 
 TARGET='player.balance-change'
@@ -73,7 +73,7 @@ if __name__=='__main__':
         verify(focused,invoke(focused,decline),'decline')
         forced=pack('forced','local calls=0; return {changed=function(amount,balance) calls=calls+1; host.fine(17*calls,host.date()+60,"org.hackerelite.base:bank.overdraft.offence"); return nil end}')
         verify(focused,invoke(focused,forced),'forced')
-        source=(base/'scripts/fine_generation.lua').read_text().replace('host.fine(bank, account, amount, due, payer,',
+        source=behavior_script(base, 'missions.fine').read_text().replace('host.fine(bank, account, amount, due, payer,',
             'host.fine(bank, account, amount+17, due+60, payer .. " custom",')
         verify(focused,invoke(focused,pack('factory',source,'missions.fine')),'factory')
         advance=pack('advance','return {assign=function(payment,status) host.pay(1000,"org.hackerelite.base:mail.payment.description"); return nil end}','missions.fine-assignment')

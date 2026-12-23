@@ -10,7 +10,7 @@ import tempfile
 from catalog_fixture import write_json
 from criminal_record import reference as criminal
 from fixtures.internal_services import ConstructorRandom
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 PEOPLE = [('Zed Human', 0, 8), ('Ada Human', 21, 16), ('Zoë Human', 150, 1)]
 
@@ -56,7 +56,7 @@ def reference(seed, collide=False, short=False):
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/criminal_world.lua').read_text()
+    default = behavior_script(base, 'world.criminal').read_text()
     custom = '''local text="org.hackerelite.base:world.population.identity"
 local function f(n)
 host.world();host.company("Lua Justice Owner","","",0,0,0,0,false)

@@ -209,7 +209,7 @@ providers. V2 adds candidate-only delegation to the selected
 Both default behaviors share financial_world.lua; the account/history algorithm
 has one Lua implementation. Each record invocation uses a fresh bounded VM and
 the outer initializer shares its resource cache with delegated work.
-[Lua](../../packs/org.hackerelite.base/scripts/financial_world.lua) owns company
+[Lua](../../packs/hacker-elite/src/financial_world.lua) owns company
 names/token paths, cohort counts/order, placement, security, passwords, allocation
 draws/collisions, credit, cash/loan and seeded history. [C++](../../src/game/company_world.cpp)
 supplies candidate-only operations and validates complete canonical references.

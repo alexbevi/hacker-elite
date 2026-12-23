@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 MAX = 2**32-1
 
@@ -81,7 +81,7 @@ if __name__ == '__main__':
         for test, actual in zip(cases, invoke(binary, data, base, root, cases), strict=True):
             assert actual == oracle(test), (test, actual, oracle(test))
         model = json.loads((base/'manifest.json').read_text())
-        native = (base/'scripts/caught_legal.lua').read_text()
+        native = behavior_script(base, 'world.caught-legal').read_text()
         reason = 'org.hackerelite.base:caught.legal.person.reason'
         custom = '''local calls=0
 return {schedule=function(action,now,player)

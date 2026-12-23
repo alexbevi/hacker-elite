@@ -8,14 +8,14 @@ import sys
 import tempfile
 from all_deletion_completion import fixtures as completion_fixtures
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     completion_fixtures(root, base)
     model = json.loads((base / "manifest.json").read_text())
     generation_feature = next(feature for feature in model["requires"] if feature.startswith("mission-generation-v"))
-    generation = (base / "scripts/mission_generation.lua").read_text()
+    generation = behavior_script(base, "missions.generate").read_text()
     first, last = generation.index("    file_completed=function"), generation.index("    money_transferred=money_transferred")
     native = generation[first:last]
     for name in ["theft-custom", "theft-declined", "theft-error", "theft-late", "theft-caught-error", "theft-cache", "theft-admission"]:
@@ -32,11 +32,11 @@ def fixtures(root, base):
             manifest["replacements"]["org.hackerelite.base:" + target] = key
             (folder / declaration["script"]).write_text(script)
         if name == "theft-admission":
-            source = (base / "scripts/mission_board.lua").read_text()
+            source = behavior_script(base, "missions.board").read_text()
             assert source.count('host.pay(half,') == 1
             replace("missions.board", "mission-board-v6", source.replace('host.pay(half,', 'host.pay(17,', 1))
         elif name == "theft-cache":
-            source = (base / "scripts/world_mail.lua").read_text()
+            source = behavior_script(base, "world.mail").read_text()
             source = source.replace('outcome = host.theft_result(i)',
                 'outcome = host.theft_result(i); assert(host.theft_result(i) == outcome)', 1)
             replace("world.mail", "world-mail-v12", source)
@@ -45,7 +45,7 @@ def fixtures(root, base):
         elif name in ["theft-error", "theft-caught-error"]:
             replace("missions.all-file-theft", "all-file-theft-v1", 'return {evaluate=function() error("theft-private-marker") end}')
             if name == "theft-caught-error":
-                source = (base / "scripts/world_mail.lua").read_text()
+                source = behavior_script(base, "world.mail").read_text()
                 source = source.replace('  process = function(event)\n',
                     '  process = function(event)\n    if event == "recipient" then pcall(host.theft_result, 0); return "processed" end\n', 1)
                 replace("world.mail", "world-mail-v12", source)

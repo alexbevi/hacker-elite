@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base, examples):
@@ -32,7 +32,7 @@ def fixtures(root, base, examples):
         "advance-error": sample[:sample.index("    advance = function")] + '''
           advance=function() host.random31(); error("task-private-key") end,
         }''',
-        "remove-error": (base / "scripts/task_cpu_policy.lua").read_text(),
+        "remove-error": behavior_script(base, "tasks.cpu-policy").read_text(),
     }
     sources["work-cleanup-errors"] = sources["advance-error"]
     for name, source in sources.items():

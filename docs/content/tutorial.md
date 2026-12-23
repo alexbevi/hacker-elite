@@ -111,7 +111,7 @@ preserve the last accepted snapshot and retire the context. No default fallback
 or retry occurs. An explicit fresh context is required. Invalid typed caller
 events/observations reject before invocation without poisoning a valid context.
 
-Default [tutorial.lua](../../packs/org.hackerelite.base/scripts/tutorial.lua) owns
+Default [tutorial.lua](../../packs/hacker-elite/src/tutorial.lua) owns
 all 29 chapter-1 branches, including one transition per eligible Tick, inherited
 flags, Next latching, missing-mail/mission entry redirects and menu suspension.
 Native English comparisons map to stable initialized references

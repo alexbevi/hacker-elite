@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from fine_generation import expected as generated
 from security_reset import computer, reference
 
@@ -104,7 +104,7 @@ if __name__=='__main__':
     binary,data,base=map(lambda x:Path(x).resolve(),sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='he fine assignment é ') as directory:
         root=Path(directory);model=json.loads((base/'manifest.json').read_text())
-        source=(base/'scripts/fine_assignment.lua').read_text();factory_source=(base/'scripts/fine_generation.lua').read_text()
+        source=behavior_script(base, 'missions.fine-assignment').read_text();factory_source=behavior_script(base, 'missions.fine').read_text()
         def pack(name,script,response_script=None,factory=False):
             path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name.lower();m['dependencies']={'org.hackerelite.base':model['version']}
             key='world.caught-response' if response_script is not None else 'missions.fine' if factory else 'missions.fine-assignment'

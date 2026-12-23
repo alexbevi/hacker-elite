@@ -15,7 +15,7 @@ from fixtures.internal_services import ConstructorRandom, expected as constructo
 from fixtures.name_index import computer_pool, preorder
 from catalog_fixture import write_json
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -30,7 +30,7 @@ def prepare(root,base):
     (root/'data/wordlist.txt').write_text('alpha beta gamma\n')
     (root/'graphics/passwordscreen.tif').write_bytes(tiff(220, 110, 3, bytes([40, 20, 60]) * 220 * 110))
     (root/'graphics/software/lan.tif').write_bytes(tiff(20, 15, 3, bytes([30, 140, 180]) * 20 * 15))
-    model=json.loads((base/'manifest.json').read_text());original=(base/'scripts/mission_generation.lua').read_text()
+    model=json.loads((base/'manifest.json').read_text());original=behavior_script(base, 'missions.all-theft-generation').read_text()
     def rule(folder,target,feature,source):
         manifest=gameplay_pack(folder);manifest['id']='org.example.'+folder.name
         manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append(feature)

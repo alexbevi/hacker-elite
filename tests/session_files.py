@@ -8,11 +8,11 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
-    source = (base / "scripts/session_initialize.lua").read_text()
+    source = behavior_script(base, "session.initialize").read_text()
     manifest = json.loads((base / "manifest.json").read_text())
     first, last = source.index("  initialize_files = function()"), source.index("  message_sender = function(")
     bodies = {

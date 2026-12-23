@@ -9,7 +9,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from fixtures.internal_services import ConstructorRandom
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 WORDS = b'abcdefgh\r\nab\tpassword\nx\n'
 
@@ -160,7 +160,7 @@ def vectors():
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/security_reset.lua').read_text()
+    default = behavior_script(base, 'world.security-reset').read_text()
     custom = '''local function change()
 host.password(0,host.account_index(0,"reader"),"Lua β");host.enable(0,2);host.random(7,7);return nil end
 return {change_codes=change,check=function(i)return nil end,sweep=change,disconnect=function(c) host.lost_login(0);return change() end,

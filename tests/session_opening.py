@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 import session_storage as fixtures
+from gameplay_pack_fixture import behavior_script
 
 STORAGE, PROBE, PACK, DATA, BASE = (
     fixtures.STORAGE,
@@ -282,7 +283,7 @@ class SessionOpening(unittest.TestCase):
                          (body["state"]["date"], body["state"]["random_state"], 1))
         self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}, before)
         custom = self.root / "file-upgrade"
-        source = (BASE / "scripts/session_initialize.lua").read_text()
+        source = behavior_script(BASE, "session.initialize").read_text()
         source = source.replace("initialize = function()", 'initialize = function() error("must not initialize")')
         source = source.replace("deliver = function()", 'deliver = function() error("must not deliver")')
         fixture.pack(custom, source=source)

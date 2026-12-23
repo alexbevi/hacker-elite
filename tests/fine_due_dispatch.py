@@ -7,12 +7,12 @@ import sys
 import tempfile
 from pathlib import Path
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 binary, data, base = map(lambda value: Path(value).resolve(), sys.argv[1:4])
 model = json.loads((base / 'manifest.json').read_text())
-expiry = (base / 'scripts/fine_expiry.lua').read_text()
-failure = (base / 'scripts/fine_failure.lua').read_text()
+expiry = behavior_script(base, 'missions.fine-expiry').read_text()
+failure = behavior_script(base, 'missions.fine-failure').read_text()
 
 
 def invoke(root, name, cases, replacements=None):

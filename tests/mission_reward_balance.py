@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from fixtures.mission_reward_balance import expected
 
 
@@ -54,7 +54,7 @@ def check(binary, data, base, root, cases, variant, replacement=None):
 if __name__ == '__main__':
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     model = json.loads((base / 'manifest.json').read_text())
-    original = (base / 'scripts/world_mail.lua').read_text()
+    original = behavior_script(base, 'world.mail').read_text()
     with tempfile.TemporaryDirectory(prefix='hacker elite rewards ') as temporary:
         root = Path(temporary)
         cases = [dict(balance=balance, payment=payment, status=status) for balance, payment, status in

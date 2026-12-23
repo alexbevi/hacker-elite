@@ -8,12 +8,12 @@ import sys
 import tempfile
 import zipfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root,base):
     model=json.loads((base/'manifest.json').read_text())
-    original=(base/'scripts/password_breaker.lua').read_text()
+    original=behavior_script(base, 'tasks.password-breaker').read_text()
     raw='return start(secret, difficulty, locked)'
     variants={
         'custom':(Path(__file__).parent/'fixtures/rule-packs/org.example.password-breaker/scripts/password_breaker.lua').read_text(),
@@ -21,7 +21,7 @@ def fixtures(root,base):
         'password-missing':original.replace(raw,'return nil'),
         'password-duplicate':original.replace(raw,'start(secret, difficulty, locked);'+raw),
         'raw-signature':original,'raw-feature':original,'raw-schema':original,
-        'security-error':(base/'scripts/world_security.lua').read_text().replace(
+        'security-error':behavior_script(base, 'world.security').read_text().replace(
             'local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)',
             'local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)\n'
             'if event=="password-target" then error("raw-private-security") end'),

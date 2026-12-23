@@ -24,7 +24,7 @@ DefaultLaunch findDefaultLaunch(const std::filesystem::path &workingDirectory,
                                       baseDirectory / "../share/hacker-elite",
                                       baseDirectory / "../../../share/hacker-elite"}) {
         const auto icu = (root / "icu/icudt79l.dat").lexically_normal();
-        const auto pack = (root / "packs/org.hackerelite.base").lexically_normal();
+        const auto pack = (root / "packs/hacker-elite").lexically_normal();
         if (std::filesystem::is_regular_file(icu) && std::filesystem::is_regular_file(pack / "manifest.json"))
             return {data, std::filesystem::canonical(icu), std::filesystem::canonical(pack), variant};
     }

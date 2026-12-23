@@ -9,7 +9,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from fixtures.internal_services import ConstructorRandom
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from social_security_record import expected as social
 
 PEOPLE = [('Zed Human', 0), ('Ada Human', 21), ('Zoë Human', 150)]
@@ -49,7 +49,7 @@ def reference(seed, collide=False):
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/world_population.lua').read_text()
+    default = behavior_script(base, 'world.population').read_text()
     custom = '''local text="org.hackerelite.base:world.population.identity"
 local function social(n)
 host.world();host.company("Lua Civic Owner","","",0,0,0,0,false)

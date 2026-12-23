@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from mission_generation import Random
 from session_security_reset import fixtures as reset_fixtures
 
@@ -53,7 +53,7 @@ def fixtures(root, base):
             wrapped = source + ';' + wrapped
         pack(name, 'world.computer-destruction-news',
              [] if name == 'recovery-news-feature' else ['computer-destruction-news-v1'], wrapped)
-    reset = (base / 'scripts/security_reset.lua').read_text()
+    reset = behavior_script(base, 'world.security-reset').read_text()
     clean = 'host.recover_with_effects(i, clear_infection | acknowledge_deletion | report)'
     infected = 'host.recover_with_effects(i, clear_infection | acknowledge_deletion | untrack | notify)'
     assert reset.count(clean) == reset.count(infected) == 1

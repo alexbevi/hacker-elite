@@ -9,7 +9,7 @@ import tempfile
 
 from all_theft_dispatch import resource_fixtures
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from fixtures.remove_computer_generation import expected, captions, PAYMENT_STORE_VECTOR
 from fixtures.internal_services import ConstructorRandom
 
@@ -27,7 +27,7 @@ def pack(root, base, name, rules):
 
 
 def fixtures(root, base):
-    normal=(base/'scripts/mission_generation.lua').read_text()
+    normal=behavior_script(base, 'missions.generate').read_text()
     initial='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert normal.count(initial)==1
     live=normal.replace(initial,'initialize=function() return nil end')
@@ -61,7 +61,7 @@ def fixtures(root, base):
     }
     for name,source in variants.items():
         pack(root,base,name,[('missions.generate','mission-generation-v18' if name=='legacy' else 'mission-generation-v19',source)])
-    factory=(base/'scripts/company_world.lua').read_text();at=factory.rfind('    return address')
+    factory=behavior_script(base, 'world.central-mainframe').read_text();at=factory.rfind('    return address')
     assert at>=0
     pack(root,base,'factory-late',[('world.central-mainframe','central-mainframe-v1',factory[:at]+'    error("remove-generation-private")\n'+factory[at:])])
     manifest=json.loads((root/'factory-late/manifest.json').read_text());manifest['requires'].append('computer-revelation-v1')

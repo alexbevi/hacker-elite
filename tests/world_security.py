@@ -11,7 +11,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from extended_float import rounded
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from password_breaker import Random31
 
 
@@ -156,7 +156,7 @@ def fixtures(root, base):
         manifest = gameplay_pack(retired)
         manifest["requires"].append(feature)
         write_json(retired / "manifest.json", manifest)
-    source = (base / "scripts/world_security.lua").read_text()
+    source = behavior_script(base, "world.security").read_text()
     for name, script in {
         "saved-custom": source.replace("host.trace_speed()", "host.trace_speed() + 25", 1),
         "saved-index": source.replace("host.system_type(i)", "host.system_type(64)", 1),

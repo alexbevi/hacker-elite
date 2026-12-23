@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 MAX=2**32-1
 TARGET='org.hackerelite.base:missions.fine-failure'
@@ -57,7 +57,7 @@ def invoke(binary,data,base,root,cases,replacement=None,mode=None,reject=None):
 if __name__=='__main__':
     binary,data,base=[Path(p).resolve() for p in sys.argv[1:4]]
     with tempfile.TemporaryDirectory(prefix='he fine consequences ') as folder:
-        root=Path(folder);model=json.loads((base/'manifest.json').read_text());native=(base/'scripts/fine_failure.lua').read_text()
+        root=Path(folder);model=json.loads((base/'manifest.json').read_text());native=behavior_script(base, 'missions.fine-failure').read_text()
         def pack(name,script,edit=None):
             path=root/name;manifest=gameplay_pack(path);manifest['id']='org.example.fine-failure'
             manifest['requires']+=['fine-failure-v1','messageformat-v1']

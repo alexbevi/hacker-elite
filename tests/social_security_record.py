@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from mission_generation import Random
 
 
@@ -37,7 +37,7 @@ def vectors():
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/social_security_record.lua').read_text()
+    default = behavior_script(base, 'records.social-security').read_text()
     sources = {
         'custom': '''local function f(n,a)
 host.field("Name",n);host.field("Personal Status","Lua status "..tostring(a));

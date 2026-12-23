@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 OUTCOMES=['unchanged','admitted','busy','empty','unsupported','removing','shifting','modified','compacted','finished','disconnected','lost-slot']
 
@@ -134,7 +134,7 @@ def vectors():
 
 def fixtures(root,base):
     model=json.loads((base/'manifest.json').read_text())
-    default=(base/'scripts/log_deleter.lua').read_text()
+    default=behavior_script(base, 'tasks.log-deleter').read_text()
     scripts={
         'custom':default.replace('slot,60,0','slot,2,0').replace('"Unknown"','"Replacement"'),
         'suppress':'return {target=function() return nil end,advance=function() host.publish(1,0,0,1,1,0,"unchanged");return nil end}',

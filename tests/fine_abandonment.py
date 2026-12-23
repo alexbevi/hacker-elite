@@ -7,11 +7,11 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 binary,data,base=map(lambda value:Path(value).resolve(),sys.argv[1:4])
 model=json.loads((base/'manifest.json').read_text())
-mail=(base/'scripts/world_mail.lua').read_text();failure=(base/'scripts/fine_failure.lua').read_text()
+mail=behavior_script(base, 'world.mail').read_text();failure=behavior_script(base, 'missions.fine-failure').read_text()
 BODY='You have chosen not to pay a fine. As such, legal proceedings will begin against you shortly.\n\nYou are advised to seek legal assistance.'
 
 

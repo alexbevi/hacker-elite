@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from gameplay_pack_fixture import behavior_script
 from behavior_fixture import gameplay_pack
 from catalog_fixture import write_json
 
@@ -39,7 +40,7 @@ def vectors():
 
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
-    original = (base / "scripts/high_security.lua").read_text()
+    original = behavior_script(base, "world.high-security").read_text()
     custom = """return {
 initialize=function(family,known) host.require("cypher",27);host.require("password",3);return nil end,
 review=function(child,security,monitor)

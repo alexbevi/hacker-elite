@@ -13,7 +13,7 @@ from zipfile import ZipFile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -71,7 +71,7 @@ def variants(root, base):
     manifest["replacements"] = {"org.hackerelite.base:world.authentication": "accounts"}
     write_json(folder / "manifest.json", manifest)
     source = (
-        (base / "scripts/world_authentication.lua")
+        behavior_script(base, "world.authentication")
         .read_text()
         .replace(
             "permits = function(address, name, security, operation)",
@@ -93,7 +93,7 @@ def variants(root, base):
     expiry["script"] = "scripts/expiry.lua"
     manifest["behaviors"]["expiry"] = expiry
     manifest["replacements"]["org.hackerelite.base:missions.expire"] = "expiry"
-    source = (base / "scripts/mission_expiry.lua").read_text()
+    source = behavior_script(base, "missions.expire").read_text()
     (folder / "scripts/expiry.lua").write_text(source.replace(
         "host.expire_news(now - 43200 * 60, true)", "host.expire_news(now - 90 * 86400, true)"
     ))
@@ -111,7 +111,7 @@ def variants(root, base):
     messages["messages"].update({"scene-headline": "New report", "scene-details": "New article text"})
     write_json(catalog, messages)
     write_json(folder / "manifest.json", manifest)
-    rule = (base / "scripts/recent_hacks.lua").read_text()
+    rule = behavior_script(base, "world.recent-hacks").read_text()
     (folder / "scripts/flow.lua").write_text(rule.replace(
         "recent - quarter", "recent"
     ))

@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def replacement(root, base, source, **changes):
@@ -27,7 +27,7 @@ if __name__ == '__main__':
     binary,data,base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite player financial ') as directory:
         root = Path(directory)
-        default = (base/'scripts/player_financial.lua').read_text()
+        default = behavior_script(base, 'world.player-financial').read_text()
         replacement(root/'reverse',base,'''return {
 prepare=function(new)
  for i=host.account_count()-1,0,-1 do host.link(i) end

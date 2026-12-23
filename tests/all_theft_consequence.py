@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 HEADLINES = {
     'SCIENTIFIC':'Gigaquads of scientific data copied by hacker',
@@ -58,7 +58,7 @@ def draw(seed):
 
 def fixtures(root,base):
     model=json.loads((base/'manifest.json').read_text())
-    source=(base/'scripts/mission_generation.lua').read_text()
+    source=behavior_script(base, 'missions.generate').read_text()
     start,end=source.index('    file_completed=function'),source.index('    money_transferred=money_transferred')
     valid='return "declined"'
     bodies={

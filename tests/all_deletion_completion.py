@@ -9,7 +9,7 @@ import tempfile
 
 from archive_probe import archive
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
@@ -23,7 +23,7 @@ def fixtures(root, base):
         (dataset / f"{name}.dat").write_bytes(archive(entries))
     model = json.loads((base / "manifest.json").read_text())
     generation = next(feature for feature in model["requires"] if feature.startswith("mission-generation-v"))
-    source = (base / "scripts/mission_generation.lua").read_text()
+    source = behavior_script(base, "missions.generate").read_text()
     start, end = source.index("    file_completed=function"), source.index("    money_transferred=money_transferred")
     scripts = {
         "all-custom": source.replace('host.offer_priority(id, hacker == "PLAYER")', 'host.offer_priority(id, false)'),
@@ -49,7 +49,7 @@ def fixtures(root, base):
             deletion["script"] = "scripts/deletion.lua"
             manifest["behaviors"]["deletion"] = deletion
             manifest["replacements"]["org.hackerelite.base:missions.file-delete"] = "deletion"
-            (folder / "scripts/deletion.lua").write_text((base / "scripts/file_delete_mission.lua").read_text()
+            (folder / "scripts/deletion.lua").write_text(behavior_script(base, "missions.file-delete").read_text()
                 .replace('(kind == 3 or kind == 6)', 'kind == 42'))
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)

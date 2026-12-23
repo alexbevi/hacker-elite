@@ -1715,7 +1715,7 @@ inventory below starts with the original creation phases. Later phases add
 [gateway files](files.md#gateway-file-bank-contract),
 [raw senders](mail.md#raw-sender-facts) and [opening delivery](#opening-delivery).
 For replacements, use the active
-[base manifest](../../packs/org.hackerelite.base/manifest.json) for the feature
+[base manifest](../../packs/hacker-elite/manifest.json) for the feature
 and export declarations, and [save compatibility](#saves-and-compatibility) for
 restore policy.
 

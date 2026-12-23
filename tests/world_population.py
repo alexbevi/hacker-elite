@@ -12,7 +12,7 @@ from academic_record import expected as academic
 from catalog_fixture import write_json
 from extended_float import rounded
 from fixtures.internal_services import ConstructorRandom
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def reference(seed):
@@ -108,7 +108,7 @@ def reference(seed):
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/world_population.lua').read_text()
+    default = behavior_script(base, 'world.population').read_text()
     custom = """local text='org.hackerelite.base:world.population.identity'
 return {initialize=function(registered)
 host.world();host.company('Lua Academy','','',0,0,0,0,false)

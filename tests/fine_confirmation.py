@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 TARGET="org.hackerelite.base:missions.fine-payment"
 OFFENCE="Captured offence é {bank} 'quoted' %s"
@@ -105,7 +105,7 @@ if __name__=="__main__":
     with tempfile.TemporaryDirectory(prefix="fine confirmation é ") as directory:
         root=Path(directory);actual=invoke(binary,data,base,root,cases)
         for row,result in zip(cases,actual,strict=True):verify(row,result,expected(row))
-        model=json.loads((base/"manifest.json").read_text());source=(base/"scripts/fine_payment.lua").read_text()
+        model=json.loads((base/"manifest.json").read_text());source=behavior_script(base, "missions.fine-payment").read_text()
         def pack(name,script,instructions=2000000):
             path=root/name;manifest=gameplay_pack(path);manifest["id"]="org.example."+name
             manifest["dependencies"]={"org.hackerelite.base":model["version"]};manifest["requires"].append("fine-payment-v1")

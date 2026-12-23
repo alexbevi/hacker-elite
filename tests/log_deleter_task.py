@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 if __name__=='__main__':
     binary,data,base=(Path(p).resolve() for p in sys.argv[1:4])
@@ -29,7 +29,7 @@ if __name__=='__main__':
             declaration=copy.deepcopy(model['behaviors']['tasks.log-deleter']);declaration['script']='scripts/flow.lua'
             pack['behaviors']={'deleter':declaration};pack['replacements']={'org.hackerelite.base:tasks.log-deleter':'deleter'}
             write_json(root/'custom/manifest.json',pack)
-            source=(base/'scripts/log_deleter.lua').read_text().replace('slot,60,0','slot,2,0').replace('"Unknown"','"Alternate"')
+            source=behavior_script(base, 'tasks.log-deleter').read_text().replace('slot,60,0','slot,2,0').replace('"Unknown"','"Alternate"')
             (root/'custom/scripts/flow.lua').write_text(source)
             gameplay_pack(root/'current-custom')
             write_json(root/'current-custom/manifest.json',pack)

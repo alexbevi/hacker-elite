@@ -274,7 +274,7 @@ result for this checkpoint.
 [SocialSecurityRecordRule](../../src/game/social_security_record.h) now prepares
 ordinary and registered field/RNG candidates through selected
 org.hackerelite.base:records.social-security. The
-[default script](../../packs/org.hackerelite.base/scripts/social_security_record.lua)
+[default script](../../packs/hacker-elite/src/social_security_record.lua)
 follows GenerateRecord_SocialSecurity 0x08153260 and GenerateRecords_Player
 0x08153720 above. Exact-path Ghidra reads rechecked their signatures/revision and
 the imported SHA-256; the program retains revision 1792877132011:770c9b27:4 with
@@ -691,7 +691,7 @@ social-security-page-contract and hacker-elite. These selected checks passed:
 ```sh
 ctest --preset dev -R '^academic-page-contract$' --output-on-failure
 ctest --preset dev -R '^(configured-input-contract|login-input-contract)$' --output-on-failure
-SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/social_security_page.py build/dev/social-security-page-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --capture /tmp/he-social-ui-captures --retail /Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game
+SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/social_security_page.py build/dev/social-security-page-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/hacker-elite --capture /tmp/he-social-ui-captures --retail /Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game
 ```
 
 base-catalog-contract and gameplay-pack-probe also passed in the earlier combined

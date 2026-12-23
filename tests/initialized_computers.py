@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from security_reset import WORDS, computer, reference
 
 
@@ -21,7 +21,7 @@ def fixtures(root, base):
     manifest['requires'].extend(['company-administrators-v2', 'company-admin-replacement-v1', 'mission-generation-v15'])
     manifest['behaviors'], manifest['replacements'] = {}, {}
     # The initialized-computer fixture supplies credentials without an ordinary mission world.
-    generation = (base / 'scripts/mission_generation.lua').read_text()
+    generation = behavior_script(base, 'missions.generate').read_text()
     opening = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert generation.count(opening) == 1
     for name, target, source in [
@@ -42,7 +42,7 @@ return nil end}"""),
         manifest['replacements']['org.hackerelite.base:' + target] = name
         (folder / declaration['script']).write_text(source)
     write_json(folder / 'manifest.json', manifest)
-    default = (base / "scripts/initialized_computers.lua").read_text()
+    default = behavior_script(base, "world.initialized-computers").read_text()
     custom = """local function f(new_world)
  host.company("Lua Company", "", "", 7, 3, -2, 4, false)
  host.computer("127.0.0.1", "Lua Home", "Lua Company", 0, 0, 0, 0, true, true, false)

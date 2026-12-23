@@ -12,7 +12,7 @@ import tempfile
 from account_change_journey import snapshot, difference
 from catalog_fixture import write_json
 from fixtures.remove_computer_generation import expected
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
 
@@ -30,7 +30,7 @@ def fixtures(root, base):
     for suffix in ['new', 'defcon']:
         (root / f'graphics/worldmaplarge_mask_{suffix}.tif').write_bytes(tiff(1, 1, 3, bytes([255, 255, 255])))
     model = json.loads((base / 'manifest.json').read_text())
-    native = (base / 'scripts/mission_generation.lua').read_text()
+    native = behavior_script(base, 'missions.generate').read_text()
     marker = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert native.count(marker) == 1
     native = native.replace(marker, 'initialize=function() return nil end')
@@ -59,7 +59,7 @@ def fixtures(root, base):
             manifest['requires'].append('console-operations-v1')
             manifest['behaviors']['console'] = declaration
             manifest['replacements']['org.hackerelite.base:world.console'] = 'console'
-            console = (base / 'scripts/console.lua').read_text()
+            console = behavior_script(base, 'world.console').read_text()
             marker = 'if directory == "usr" then host.format_files()'
             assert console.count(marker) == 1
             (folder / 'scripts/console.lua').write_text(console.replace(marker, 'if directory == "usr" then return false'))

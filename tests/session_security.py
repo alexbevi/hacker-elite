@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def rule(root, base, target, feature, source, identifier="org.example.flow"):
@@ -29,7 +29,7 @@ def rule(root, base, target, feature, source, identifier="org.example.flow"):
 
 
 def fixtures(root, base):
-    auth = (base / "scripts/world_authentication.lua").read_text()
+    auth = behavior_script(base, "world.authentication").read_text()
     marker = (
         "authenticate = function(address, name, code, registered_name, registered_code)"
     )
@@ -64,7 +64,7 @@ def fixtures(root, base):
         "world-authentication-v10",
         accounts,
     )
-    security = (base / "scripts/world_security.lua").read_text()
+    security = behavior_script(base, "world.security").read_text()
     start = security.index("local function variance(base)")
     end = security.index("local function running_system", start)
     practice = security[:start] + "local function variance(base) return 90 end\n\n" + security[end:]

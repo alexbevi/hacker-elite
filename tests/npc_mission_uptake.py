@@ -10,7 +10,7 @@ import tempfile
 from archive_probe import archive
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -25,8 +25,8 @@ def fixtures(root, base):
         entries = data if name == 'data' else [('graphics/worldmaplarge_mask_defcon.tif', tiff(1, 1, 3, bytes([255, 255, 255])))] if name == 'graphics' else []
         (dataset / (name + '.dat')).write_bytes(archive(entries))
     model = json.loads((base / 'manifest.json').read_text())
-    dispatch = (base / 'scripts/npc_mission_dispatch.lua').read_text()
-    assignment = (base / 'scripts/npc_mission_assignment.lua').read_text()
+    dispatch = behavior_script(base, 'missions.npc-dispatch').read_text()
+    assignment = behavior_script(base, 'missions.npc-assignment').read_text()
 
     def wrap(body):
         return 'local m=(function() ' + dispatch + ' end)();' + body + ';return m'

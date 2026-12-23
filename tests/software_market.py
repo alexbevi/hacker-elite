@@ -8,11 +8,11 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
-    original = (base / "scripts/software_market.lua").read_text()
+    original = behavior_script(base, "software.market").read_text()
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
     variants = {
         "bad-size": original.replace("size = 2", "size = -1", 1),

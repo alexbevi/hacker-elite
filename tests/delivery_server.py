@@ -10,7 +10,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from ordinary_target import variants
 from tiff_probe import tiff
 
@@ -18,11 +18,11 @@ from tiff_probe import tiff
 def replacements(root,base):
     model=json.loads((base/"manifest.json").read_text())
     for name,target,feature,source in [
-        ("denied","world.authentication","world-authentication-v10",(base/"scripts/world_authentication.lua").read_text().replace(
+        ("denied","world.authentication","world-authentication-v10",behavior_script(base, "world.authentication").read_text().replace(
             'if role == "file-server" then return operation == "files.list" end','if role == "file-server" then return false end')),
-        ("custom-log","world.access-logs","access-logs-v5",(base/"scripts/access_logs.lua").read_text().replace(
+        ("custom-log","world.access-logs","access-logs-v5",behavior_script(base, "world.access-logs").read_text().replace(
             'host.route_address(last - 1), 1, 0, host.file_server_text()','host.route_address(last - 1), 42, 0, host.file_server_text()')),
-        ("log-error","world.access-logs","access-logs-v5",(base/"scripts/access_logs.lua").read_text().replace(
+        ("log-error","world.access-logs","access-logs-v5",behavior_script(base, "world.access-logs").read_text().replace(
             'file_server = file_server,','file_server = function() file_server();error("delivery-private-log") end,')),
     ]:
         folder=root/("delivery-"+name);manifest=gameplay_pack(folder)

@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 SOURCE, TARGET = "192.0.2.1", "192.0.2.3"
 
@@ -311,7 +311,7 @@ def providers(root, base):
     scripts["step-attempt-host"] = 'return {step=function() host.person_count();return nil end}'
     scripts["attempt-load-host"] = 'host.person_count();return {attempt=function() return nil end,step=function() return nil end}'
     scripts.update({name: scripts["custom"] for name in ("signature", "attempt-signature", "attribute-signature", "missing-attribute", "missing-attempt", "missing-export", "extra-export", "schema", "missing-feature", "old-feature")})
-    native = (base / "scripts/log_trace.lua").read_text()
+    native = behavior_script(base, "world.log-trace").read_text()
     attribute_scripts = {
         "attribute-custom": 'return 1',
         "attribute-last": 'return host.person_count()-1',

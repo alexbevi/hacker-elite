@@ -8,13 +8,13 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def providers(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    authentication = (base / 'scripts/world_authentication.lua').read_text()
-    security = (base / 'scripts/world_security.lua').read_text()
+    authentication = behavior_script(base, 'world.authentication').read_text()
+    security = behavior_script(base, 'world.security').read_text()
     sources = {
         'module-error': ('world.initialized-computers', 'initialized-computers-v3', 'error("Retired initializer must stay inactive")'),
         'connection-roles': ('world.authentication', 'world-authentication-v10', authentication.replace(

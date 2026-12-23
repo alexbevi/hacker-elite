@@ -9,7 +9,7 @@ import tempfile
 
 from archive_probe import archive
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from security_reset import computer, reference, WORDS
 
 
@@ -23,8 +23,8 @@ def fixtures(root, base):
                    ('data/gatewaydefs.txt', gateway)] if name == 'data' else []
         (dataset / f'{name}.dat').write_bytes(archive(entries))
     model = json.loads((base / 'manifest.json').read_text())
-    reset = (base / 'scripts/security_reset.lua').read_text()
-    security = (base / 'scripts/world_security.lua').read_text()
+    reset = behavior_script(base, 'world.security-reset').read_text()
+    security = behavior_script(base, 'world.security').read_text()
     custom = '''local function f(lost)
 host.password(1,host.account_index(1,"reader"),"Lua reset β");host.enable(1,1)
 if lost then host.lost_login(1) end;host.random(7,7);return nil end

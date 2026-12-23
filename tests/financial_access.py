@@ -8,12 +8,12 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/world_authentication.lua').read_text()
+    default = behavior_script(base, 'world.authentication').read_text()
     for name, body in {'allow': 'true', 'deny': 'false', 'error': 'error("bank-access-private-marker")'}.items():
         source = default.replace('local threshold\n', f'if operation == "bank.account.read" or operation == "bank.statement.read" then return {body} end\n        local threshold\n')
         write_pack(root / name, model, source)

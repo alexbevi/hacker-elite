@@ -11,7 +11,7 @@ from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from criminal_entry import entry_assets
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -36,7 +36,7 @@ def rule_packs(root,base):
             manifest['requires'].append('world-security-v10')
             d=copy.deepcopy(model['behaviors']['world.security']);d['script']='scripts/security.lua'
             manifest['behaviors']['security']=d;manifest['replacements']['org.hackerelite.base:world.security']='security'
-            source=(base/'scripts/world_security.lua').read_text();old='elseif event == "trace-request" then begin_trace()'
+            source=behavior_script(base, 'world.security').read_text();old='elseif event == "trace-request" then begin_trace()'
             assert old in source
             (folder/'scripts/security.lua').write_text(source.replace(old,'elseif event == "trace-request" then host.random31(); begin_trace()'))
         if name=='custom':

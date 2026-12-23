@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import copy
+from gameplay_pack_fixture import behavior_script
 from fractions import Fraction
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ import tempfile
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    source = (base / 'scripts/mission_contact_facts.lua').read_text()
+    source = behavior_script(base, 'missions.contact-facts').read_text()
     custom = '''return {
 convictions=function() return "Accès\\nTamper\\r\\n" end,
 mission=function()

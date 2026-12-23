@@ -10,14 +10,14 @@ from pathlib import Path
 
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
         "bank.loan-interest"
     ]
-    original = (base / "scripts/bank_loan_interest.lua").read_text()
+    original = behavior_script(base, "bank.loan-interest").read_text()
     charge = 'host.charge(0,5,"org.hackerelite.base:loan-interest.subject","org.hackerelite.base:loan-interest.body");'
     schedule = "host.schedule(deadline+2592000);"
     bodies = {

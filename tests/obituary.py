@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 ERROR = {"error": True}
 FIELDS = ("balance", "uplink", "neuromancer", "special_missions", "lives_ruined", "systems_destroyed",
@@ -74,7 +74,7 @@ if __name__ == "__main__":
         for test, actual in zip(cases, invoke(binary, data, base, root, cases), strict=True):
             assert actual == oracle(test), (test, actual, oracle(test))
         model = json.loads((base/"manifest.json").read_text())
-        native = (base/"scripts/obituary.lua").read_text()
+        native = behavior_script(base, "world.obituary").read_text()
         custom = '''local calls=0
         return {evaluate=function()
           calls=calls+1;if calls~=1 then error("retained VM") end

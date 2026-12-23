@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def expected(before, custom=False):
@@ -73,7 +73,7 @@ if __name__ == "__main__":
             want = {"error": True} if case.get("cancelled") else expected(result["before"])
             assert result["actual"] == want, (case, result["actual"], want)
         model = json.loads((base / "manifest.json").read_text())
-        source = (base / "scripts/actor_world.lua").read_text()
+        source = behavior_script(base, "world.actors").read_text()
         custom = '''return {prepare=function()
           if not host.order_known() then
             host.append_actor(0)

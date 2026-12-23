@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from gameplay_pack_fixture import behavior_script
 from map_handoff import fixtures as desktop_fixtures
 
 
@@ -40,7 +41,7 @@ def fixtures(root, base):
     pack["replacements"] = {"org.hackerelite.base:world.security-reset": "reset"}
     write_json(directory / "manifest.json", pack)
     (directory / "scripts").mkdir()
-    source = (base / "scripts/security_reset.lua").read_text()
+    source = behavior_script(base, "world.security-reset").read_text()
     start = source.index("local function disconnect(cursor)")
     end = source.index("return {sweep=", start)
     source = source[:start] + '''local function disconnect(cursor)

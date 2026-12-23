@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from session_security_reset import fixtures
 
 
@@ -49,7 +49,7 @@ def run(binary, data, base):
         manifest['behaviors'] = {'logs': declaration}
         manifest['replacements'] = {'org.hackerelite.base:world.access-logs': 'logs'}
         write_json(legacy / 'manifest.json', manifest)
-        (legacy / 'scripts/flow.lua').write_text((base / 'scripts/access_logs.lua').read_text())
+        (legacy / 'scripts/flow.lua').write_text(behavior_script(base, 'world.access-logs').read_text())
         cases, expected = [], []
 
         def add(case, outcome=None, files=False, logs=False, stopped=False):

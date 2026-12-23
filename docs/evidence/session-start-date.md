@@ -808,7 +808,7 @@ state.
 `Game::NewGame` calls `PlotGenerator::Initialise` at `0x081514f0`
 after `LoadDynamics` returns. The replay follows the compiled company
 and terminal constructors with the same resource and world inputs.
-The bundled [company rule](../../packs/org.hackerelite.base/scripts/company_world.lua)
+The bundled [company rule](../../packs/hacker-elite/src/company_world.lua)
 uses the same order through `preparePlotCompanies`.
 
 | Phase | Native entry | Draw at return | Portable RNG state |
@@ -10955,7 +10955,7 @@ fallback to a base rule, live model, filesystem write or automatic retry. Future
 session creation must pass the generator after its earlier world draws and publish
 both returned values only with the fully validated candidate.
 
-Base [session_start_date.lua](../../packs/org.hackerelite.base/scripts/session_start_date.lua)
+Base [session_start_date.lua](../../packs/hacker-elite/src/session_start_date.lua)
 owns dates, daily/hour/minute rules and termination. C++ has no duplicate warmup
 constants or loop. No display strings are added; the existing calendar catalogs
 remain presentation-only. Custom providers can change policy through exactly the

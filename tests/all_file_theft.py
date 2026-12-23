@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from password_breaker import e
 
 SUFFIXES = dict(SCIENTIFIC=b'rsrch', RESEARCH=b'rsrch', CORPORATE=b'corp', CUSTOMER=b'custmr', SOFTWARE=b'softw')
@@ -136,7 +136,7 @@ def references():
 
 def fixtures(root,base):
     manifest=json.loads((base/'manifest.json').read_text())
-    default=(base/'scripts/all_file_theft.lua').read_text()
+    default=behavior_script(base, 'missions.all-file-theft').read_text()
     scripts={
         'custom':'return "completed"', 'partial':'host.payment(-17);return "partial"',
         'fresh':'n=n+1;host.payment(n);return "partial"',

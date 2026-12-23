@@ -218,7 +218,7 @@
   "replacements": {},
   "behaviors": {
     "world.public-bank": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "create": {
           "function": "public_bank",
@@ -234,7 +234,7 @@
       }
     },
     "world.internal-services": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "create": {
           "function": "internal_services",
@@ -252,7 +252,7 @@
       }
     },
     "world.file-server": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "create": {
           "function": "file_server",
@@ -265,7 +265,7 @@
       "state_schema": null
     },
     "session.start-date": {
-      "script": "scripts/session_start_date.lua",
+      "script": "src/session_start_date.lua",
       "exports": {
         "choose": {
           "function": "choose",
@@ -289,7 +289,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 512}
     },
     "world.gateway-locations": {
-      "script": "scripts/gateway_locations.lua",
+      "script": "src/gateway_locations.lua",
       "exports": {
         "coordinate": {
           "function": "coordinate",
@@ -304,7 +304,7 @@
       "state_schema": null
     },
     "session.registration": {
-      "script": "scripts/initialized_computers.lua",
+      "script": "src/initialized_computers.lua",
       "exports": {
         "register": {
           "function": "register",
@@ -315,7 +315,7 @@
       "state_schema": null
     },
     "session.initialize": {
-      "script": "scripts/session_initialize.lua",
+      "script": "src/session_initialize.lua",
       "exports": {
         "initialize_files": {
           "function": "initialize_files",
@@ -357,7 +357,7 @@
       }
     },
     "session.clock": {
-      "script": "scripts/session_clock.lua",
+      "script": "src/session_clock.lua",
       "exports": {
         "advance": {
           "function": "advance",
@@ -373,7 +373,7 @@
       "state_schema": null
     },
     "bank.transfer": {
-      "script": "scripts/bank_transfer.lua",
+      "script": "src/bank_transfer.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -393,7 +393,7 @@
       }
     },
     "tools.ip-probe": {
-      "script": "scripts/ip_probe.lua",
+      "script": "src/ip_probe.lua",
       "state_schema": null,
       "exports": {
         "delay": {"function": "delay", "arguments": ["integer"], "result": "integer"},
@@ -402,7 +402,7 @@
       }
     },
     "files.defrag": {
-      "script": "scripts/defrag.lua",
+      "script": "src/defrag.lua",
       "state_schema": null,
       "exports": {
         "required": {"function": "required", "arguments": ["integer"], "result": "integer"},
@@ -410,7 +410,7 @@
       }
     },
     "security.device-toggle": {
-      "script": "scripts/security_device_toggle.lua",
+      "script": "src/security_device_toggle.lua",
       "state_schema": null,
       "exports": {
         "decide": {
@@ -421,7 +421,7 @@
       }
     },
     "bank.loan-borrowing": {
-      "script": "scripts/bank_loan_borrowing.lua",
+      "script": "src/bank_loan_borrowing.lua",
       "state_schema": null,
       "exports": {
         "available": {
@@ -437,7 +437,7 @@
       }
     },
     "bank.loan-repayment": {
-      "script": "scripts/bank_loan_repayment.lua",
+      "script": "src/bank_loan_repayment.lua",
       "state_schema": null,
       "exports": {
         "allows": {
@@ -453,7 +453,7 @@
       }
     },
     "bank.loan-terms": {
-      "script": "scripts/bank_loan_terms.lua",
+      "script": "src/bank_loan_terms.lua",
       "state_schema": null,
       "exports": {
         "annual_rate": {
@@ -466,7 +466,7 @@
       }
     },
     "world.link-policy": {
-      "script": "scripts/world_link_policy.lua",
+      "script": "src/world_link_policy.lua",
       "state_schema": null,
       "exports": {
         "can_remove": {
@@ -479,7 +479,7 @@
       }
     },
     "tutorial.progression": {
-      "script": "scripts/tutorial.lua",
+      "script": "src/tutorial.lua",
       "state_schema": null,
       "exports": {
         "advance": {
@@ -502,7 +502,7 @@
       }
     },
     "tasks.cpu-policy": {
-      "script": "scripts/task_cpu_policy.lua",
+      "script": "src/task_cpu_policy.lua",
       "state_schema": null,
       "exports": {
         "allocate": {
@@ -541,7 +541,7 @@
       }
     },
     "world.authentication": {
-      "script": "scripts/world_authentication.lua",
+      "script": "src/world_authentication.lua",
       "state_schema": null,
       "limits": {
         "heap_bytes": 8388608,
@@ -609,14 +609,14 @@
       }
     },
     "software.market-price": {
-      "script": "scripts/software_market_price.lua",
+      "script": "src/software_market_price.lua",
       "state_schema": null,
       "exports": {
         "price": { "function": "price", "arguments": ["string", "integer", "integer"], "result": "integer" }
       }
     },
     "software.market": {
-      "script": "scripts/software_market.lua",
+      "script": "src/software_market.lua",
       "state_schema": null,
       "exports": {
         "catalogue": {
@@ -657,7 +657,7 @@
       }
     },
     "tasks.dictionary-hacker": {
-      "script": "scripts/dictionary_hacker.lua",
+      "script": "src/dictionary_hacker.lua",
       "state_schema": null,
       "exports": {
         "batch": {
@@ -673,7 +673,7 @@
       }
     },
     "tasks.password-breaker": {
-      "script": "scripts/password_breaker.lua",
+      "script": "src/password_breaker.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -718,7 +718,7 @@
       "state_schema": null
     },
     "world.security": {
-      "script": "scripts/world_security.lua",
+      "script": "src/world_security.lua",
       "exports": {
         "describe": {
           "function": "describe",
@@ -772,7 +772,7 @@
       "state_schema": null
     },
     "tasks.file-deleter": {
-      "script": "scripts/file_deleter.lua",
+      "script": "src/file_deleter.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -799,7 +799,7 @@
       "state_schema": null
     },
     "tasks.faith": {
-      "script": "scripts/faith.lua",
+      "script": "src/faith.lua",
       "exports": {
         "tick": {"function": "tick", "arguments": ["number", "number"], "result": "string"}
       },
@@ -807,7 +807,7 @@
       "limits": {"heap_bytes": 1048576, "instructions": 20000, "host_calls": 16}
     },
     "tasks.file-copier": {
-      "script": "scripts/file_copier.lua",
+      "script": "src/file_copier.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -828,7 +828,7 @@
       "state_schema": null
     },
     "missions.all-file-theft": {
-      "script": "scripts/all_file_theft.lua",
+      "script": "src/all_file_theft.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -849,7 +849,7 @@
       }
     },
     "missions.file-copy": {
-      "script": "scripts/file_mission.lua",
+      "script": "src/file_mission.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -874,7 +874,7 @@
       "state_schema": null
     },
     "world.mail": {
-      "script": "scripts/world_mail.lua",
+      "script": "src/world_mail.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -916,7 +916,7 @@
       }
     },
     "missions.board": {
-      "script": "scripts/mission_board.lua",
+      "script": "src/mission_board.lua",
       "state_schema": null,
       "exports": {
         "initialize": {
@@ -956,7 +956,7 @@
       }
     },
     "hardware.market": {
-      "script": "scripts/hardware_market.lua",
+      "script": "src/hardware_market.lua",
       "exports": {
         "catalogue": {
           "function": "catalogue",
@@ -1000,7 +1000,7 @@
       }
     },
     "gateway.exchange": {
-      "script": "scripts/gateway_exchange.lua",
+      "script": "src/gateway_exchange.lua",
       "exports": {
         "order": {
           "function": "order",
@@ -1033,7 +1033,7 @@
       "state_schema": null
     },
     "tasks.security-bypass": {
-      "script": "scripts/security_bypass.lua",
+      "script": "src/security_bypass.lua",
       "exports": {
         "target": {"function": "target", "arguments": ["integer", "integer", "integer", "number"], "result": "integer"}
       },
@@ -1041,7 +1041,7 @@
       "limits": {"instructions": 20000, "host_calls": 32, "heap_bytes": 1048576}
     },
     "gateway.devices": {
-      "script": "scripts/gateway_devices.lua",
+      "script": "src/gateway_devices.lua",
       "exports": {
         "motion": {"function": "motion", "arguments": ["integer", "integer"], "result": "integer"},
         "destruct": {"function": "destruct", "arguments": ["boolean"], "result": "boolean"},
@@ -1051,7 +1051,7 @@
       "limits": {"instructions": 20000, "host_calls": 32, "heap_bytes": 1048576}
     },
     "gateway.catalogue": {
-      "script": "scripts/gateway_catalogue.lua",
+      "script": "src/gateway_catalogue.lua",
       "exports": {
         "catalogue": {
           "function": "catalogue",
@@ -1075,7 +1075,7 @@
       }
     },
     "bank.loan-interest": {
-      "script": "scripts/bank_loan_interest.lua",
+      "script": "src/bank_loan_interest.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -1100,7 +1100,7 @@
       }
     },
     "world.company-factory": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "create": {
           "function": "create_company",
@@ -1116,7 +1116,7 @@
       }
     },
     "world.companies": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -1132,7 +1132,7 @@
       }
     },
     "world.lan-locks": {
-      "script": "scripts/lan_locks.lua",
+      "script": "src/lan_locks.lua",
       "exports": {
         "apply": {
           "function": "apply",
@@ -1143,7 +1143,7 @@
       "state_schema": null
     },
     "world.lan-isolation": {
-      "script": "scripts/lan_locks.lua",
+      "script": "src/lan_locks.lua",
       "exports": {
         "apply": {
           "function": "isolate",
@@ -1154,7 +1154,7 @@
       "state_schema": null
     },
     "world.lan-radio": {
-      "script": "scripts/lan_radio.lua",
+      "script": "src/lan_radio.lua",
       "exports": {
         "select_receiver": {
           "function": "select_receiver",
@@ -1165,7 +1165,7 @@
       "state_schema": null
     },
     "world.lan-pursuit": {
-      "script": "scripts/npc_mission_dispatch.lua",
+      "script": "src/npc_mission_dispatch.lua",
       "state_schema": null,
       "exports": {
         "advance": {
@@ -1182,7 +1182,7 @@
       "limits": {"heap_bytes": 524288, "instructions": 20000, "host_calls": 1024}
     },
     "missions.lan-investigation": {
-      "script": "scripts/mission_generation.lua",
+      "script": "src/mission_generation.lua",
       "state_schema": null,
       "exports": {
         "lan_caught": {
@@ -1194,7 +1194,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536}
     },
     "missions.starter": {
-      "script": "scripts/mission_generation.lua",
+      "script": "src/mission_generation.lua",
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 1000000, "host_calls": 65536},
       "exports": {
@@ -1206,7 +1206,7 @@
       }
     },
     "missions.generate": {
-      "script": "scripts/mission_generation.lua",
+      "script": "src/mission_generation.lua",
       "state_schema": null,
       "exports": {
         "initialize": {
@@ -1268,7 +1268,7 @@
       }
     },
     "missions.expire": {
-      "script": "scripts/mission_expiry.lua",
+      "script": "src/mission_expiry.lua",
       "exports": {
         "expire": {
           "function": "expire",
@@ -1294,7 +1294,7 @@
       }
     },
     "missions.contact-facts": {
-      "script": "scripts/mission_contact_facts.lua",
+      "script": "src/mission_contact_facts.lua",
       "exports": {
         "mission": {
           "function": "mission",
@@ -1310,7 +1310,7 @@
       "state_schema": null
     },
     "missions.contact": {
-      "script": "scripts/mission_contact.lua",
+      "script": "src/mission_contact.lua",
       "state_schema": null,
       "exports": {
         "eligible": {
@@ -1340,7 +1340,7 @@
       }
     },
     "missions.file-delete": {
-      "script": "scripts/file_delete_mission.lua",
+      "script": "src/file_delete_mission.lua",
       "limits": {
         "heap_bytes": 8388608,
         "instructions": 1000000,
@@ -1367,7 +1367,7 @@
       "state_schema": null
     },
     "tasks.decrypter": {
-      "script": "scripts/decrypter.lua",
+      "script": "src/decrypter.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -1396,7 +1396,7 @@
       "state_schema": null
     },
     "records.academic": {
-      "script": "scripts/academic_record.lua",
+      "script": "src/academic_record.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -1422,7 +1422,7 @@
       "state_schema": null
     },
     "world.population": {
-      "script": "scripts/world_population.lua",
+      "script": "src/world_population.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -1447,7 +1447,7 @@
       "state_schema": null
     },
     "records.academic-access": {
-      "script": "scripts/academic_access.lua",
+      "script": "src/academic_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -1467,7 +1467,7 @@
       "state_schema": null
     },
     "records.social-security-access": {
-      "script": "scripts/social_security_access.lua",
+      "script": "src/social_security_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -1487,7 +1487,7 @@
       "state_schema": null
     },
     "missions.record-change": {
-      "script": "scripts/record_change_mission.lua",
+      "script": "src/record_change_mission.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -1512,7 +1512,7 @@
       "state_schema": null
     },
     "records.social-security": {
-      "script": "scripts/social_security_record.lua",
+      "script": "src/social_security_record.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -1538,7 +1538,7 @@
       "state_schema": null
     },
     "tasks.proxy-disable": {
-      "script": "scripts/proxy_disable.lua",
+      "script": "src/proxy_disable.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -1568,14 +1568,14 @@
       "state_schema": null
     },
     "world.company-stock": {
-      "script": "scripts/company_stock.lua",
+      "script": "src/company_stock.lua",
       "exports": {
         "grow": {"function": "grow", "arguments": ["integer", "integer", "integer", "integer"], "result": "integer"}
       },
       "state_schema": null
     },
     "world.company-growth": {
-      "script": "scripts/company_stock.lua",
+      "script": "src/company_stock.lua",
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
         "advance": {"function": "advance", "arguments": ["integer"], "result": "integer"}
@@ -1583,7 +1583,7 @@
       "state_schema": null
     },
     "world.membership-fee": {
-      "script": "scripts/membership_fee.lua",
+      "script": "src/membership_fee.lua",
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
         "collect": {"function": "collect", "arguments": ["integer"], "result": "nil"}
@@ -1591,7 +1591,7 @@
       "state_schema": null
     },
     "world.computer-activity": {
-      "script": "scripts/computer_activity.lua",
+      "script": "src/computer_activity.lua",
       "exports": {
         "update": {"function": "update", "arguments": ["integer", "integer"], "result": "nil"}
       },
@@ -1599,7 +1599,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 8192}
     },
     "world.recent-hacks": {
-      "script": "scripts/recent_hacks.lua",
+      "script": "src/recent_hacks.lua",
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "integer", "integer", "integer", "boolean"], "result": "integer"},
         "update": {"function": "update", "arguments": ["integer", "integer", "integer", "integer"], "result": "nil"}
@@ -1607,7 +1607,7 @@
       "state_schema": null
     },
     "world.security-reset": {
-      "script": "scripts/security_reset.lua",
+      "script": "src/security_reset.lua",
       "exports": {
         "sweep": {
           "function": "sweep",
@@ -1652,7 +1652,7 @@
       "state_schema": null
     },
     "world.initialized-computers": {
-      "script": "scripts/initialized_computers.lua",
+      "script": "src/initialized_computers.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -1682,7 +1682,7 @@
       "state_schema": null
     },
     "world.protovision": {
-      "script": "scripts/initialized_computers.lua",
+      "script": "src/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_protovision", "arguments": [], "result": "nil" }
       },
@@ -1690,7 +1690,7 @@
       "state_schema": null
     },
     "world.protovision-completion": {
-      "script": "scripts/protovision.lua",
+      "script": "src/protovision.lua",
       "exports": {
         "finish": { "function": "finish", "arguments": ["boolean"], "result": "nil" }
       },
@@ -1698,7 +1698,7 @@
       "state_schema": null
     },
     "world.introversion": {
-      "script": "scripts/initialized_computers.lua",
+      "script": "src/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_introversion", "arguments": [], "result": "string" }
       },
@@ -1706,7 +1706,7 @@
       "state_schema": null
     },
     "world.fixed-notices": {
-      "script": "scripts/initialized_computers.lua",
+      "script": "src/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_notice", "arguments": ["string"], "result": "string" }
       },
@@ -1714,7 +1714,7 @@
       "state_schema": null
     },
     "world.stock-market": {
-      "script": "scripts/initialized_computers.lua",
+      "script": "src/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_market", "arguments": [], "result": "string" }
       },
@@ -1722,7 +1722,7 @@
       "state_schema": null
     },
     "world.bank-account-opening": {
-      "script": "scripts/bank_account_opening.lua",
+      "script": "src/bank_account_opening.lua",
       "exports": {
         "register": { "function": "register", "arguments": ["string", "string", "string"], "result": "boolean" }
       },
@@ -1730,7 +1730,7 @@
       "state_schema": null
     },
     "world.stock-market-registration": {
-      "script": "scripts/stock_market.lua",
+      "script": "src/stock_market.lua",
       "exports": {
         "register": { "function": "register", "arguments": ["string", "string", "string"], "result": "boolean" }
       },
@@ -1738,7 +1738,7 @@
       "state_schema": null
     },
     "world.stock-market-trade": {
-      "script": "scripts/stock_market.lua",
+      "script": "src/stock_market.lua",
       "exports": {
         "trade": { "function": "trade", "arguments": ["boolean", "integer", "integer", "integer"], "result": "string" }
       },
@@ -1746,7 +1746,7 @@
       "state_schema": null
     },
     "records.criminal": {
-      "script": "scripts/criminal_record.lua",
+      "script": "src/criminal_record.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -1773,7 +1773,7 @@
       "state_schema": null
     },
     "world.criminal": {
-      "script": "scripts/criminal_world.lua",
+      "script": "src/criminal_world.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -1791,7 +1791,7 @@
       "state_schema": null
     },
     "world.high-security": {
-      "script": "scripts/high_security.lua",
+      "script": "src/high_security.lua",
       "state_schema": null,
       "exports": {
         "initialize": {
@@ -1832,7 +1832,7 @@
       }
     },
     "tasks.decypher": {
-      "script": "scripts/decypher.lua",
+      "script": "src/decypher.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -1862,7 +1862,7 @@
       "state_schema": null
     },
     "world.agent-rankings": {
-      "script": "scripts/agent_rankings.lua",
+      "script": "src/agent_rankings.lua",
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},
       "exports": {
@@ -1870,7 +1870,7 @@
       }
     },
     "records.criminal-arrest": {
-      "script": "scripts/criminal_arrest.lua",
+      "script": "src/criminal_arrest.lua",
       "state_schema": null,
       "exports": {
         "visible": {"function": "visible", "arguments": ["integer"], "result": "boolean"},
@@ -1882,7 +1882,7 @@
       }
     },
     "records.criminal-edit": {
-      "script": "scripts/criminal_edit.lua",
+      "script": "src/criminal_edit.lua",
       "exports": {
         "change": {
           "function": "change",
@@ -1912,7 +1912,7 @@
       "state_schema": null
     },
     "world.financial": {
-      "script": "scripts/financial_world.lua",
+      "script": "src/financial_world.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -1931,7 +1931,7 @@
       "state_schema": null
     },
     "missions.financial-query": {
-      "script": "scripts/financial_mission.lua",
+      "script": "src/financial_mission.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -1951,7 +1951,7 @@
       "state_schema": null
     },
     "world.access-logs": {
-      "script": "scripts/access_logs.lua",
+      "script": "src/access_logs.lua",
       "exports": {
         "prepare": {
           "function": "prepare",
@@ -2022,7 +2022,7 @@
       }
     },
     "tasks.log-deleter": {
-      "script": "scripts/log_deleter.lua",
+      "script": "src/log_deleter.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -2050,7 +2050,7 @@
       "state_schema": null
     },
     "world.log-trace": {
-      "script": "scripts/log_trace.lua",
+      "script": "src/log_trace.lua",
       "exports": {
         "step": {
           "function": "step",
@@ -2089,7 +2089,7 @@
       "state_schema": null
     },
     "missions.npc-dispatch": {
-      "script": "scripts/npc_mission_dispatch.lua",
+      "script": "src/npc_mission_dispatch.lua",
       "state_schema": null,
       "exports": {
         "choose_agent": {
@@ -2130,7 +2130,7 @@
       }
     },
     "missions.account-change": {
-      "script": "scripts/account_change_mission.lua",
+      "script": "src/account_change_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -2154,7 +2154,7 @@
       }
     },
     "bank.transfer-access": {
-      "script": "scripts/bank_transfer_access.lua",
+      "script": "src/bank_transfer_access.lua",
       "state_schema": null,
       "exports": {
         "permits": {
@@ -2169,7 +2169,7 @@
       }
     },
     "world.actors": {
-      "script": "scripts/actor_world.lua",
+      "script": "src/actor_world.lua",
       "state_schema": null,
       "exports": {
         "prepare": {
@@ -2185,7 +2185,7 @@
       }
     },
     "world.gateway-seizure": {
-      "script": "scripts/gateway_seizure.lua",
+      "script": "src/gateway_seizure.lua",
       "state_schema": null,
       "exports": {
         "warning": {
@@ -2208,7 +2208,7 @@
       }
     },
     "records.financial": {
-      "script": "scripts/financial_world.lua",
+      "script": "src/financial_world.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -2228,7 +2228,7 @@
       "state_schema": null
     },
     "world.person-factory": {
-      "script": "scripts/world_population.lua",
+      "script": "src/world_population.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -2246,7 +2246,7 @@
       "state_schema": null
     },
     "world.obituary": {
-      "script": "scripts/obituary.lua",
+      "script": "src/obituary.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -2262,7 +2262,7 @@
       }
     },
     "world.company-administrators": {
-      "script": "scripts/company_administrators.lua",
+      "script": "src/company_administrators.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -2278,7 +2278,7 @@
       "state_schema": null
     },
     "world.player-runtime": {
-      "script": "scripts/player_runtime.lua",
+      "script": "src/player_runtime.lua",
       "state_schema": null,
       "exports": {
         "prepare": {
@@ -2296,7 +2296,7 @@
       }
     },
     "world.company-admin-replacement": {
-      "script": "scripts/company_administrators.lua",
+      "script": "src/company_administrators.lua",
       "exports": {
         "replace": {
           "function": "replace",
@@ -2320,7 +2320,7 @@
       "state_schema": null
     },
     "world.voice-phone": {
-      "script": "scripts/voice_phone.lua",
+      "script": "src/voice_phone.lua",
       "exports": {
         "answer": {
           "function": "answer",
@@ -2333,7 +2333,7 @@
       "state_schema": null
     },
     "world.voice-identification": {
-      "script": "scripts/voice_identification.lua",
+      "script": "src/voice_identification.lua",
       "exports": {
         "authenticate": {
           "function": "authenticate",
@@ -2346,7 +2346,7 @@
       "state_schema": null
     },
     "world.player-financial": {
-      "script": "scripts/player_financial.lua",
+      "script": "src/player_financial.lua",
       "state_schema": null,
       "exports": {
         "prepare": {
@@ -2369,7 +2369,7 @@
       }
     },
     "world.actor-ratings": {
-      "script": "scripts/world_mail.lua",
+      "script": "src/world_mail.lua",
       "exports": {
         "create": {
           "function": "actor_ratings_create",
@@ -2401,7 +2401,7 @@
       }
     },
     "world.incoming-mail": {
-      "script": "scripts/incoming_mail.lua",
+      "script": "src/incoming_mail.lua",
       "exports": {
         "prepare": {
           "function": "prepare",
@@ -2432,7 +2432,7 @@
       }
     },
     "world.rating-change": {
-      "script": "scripts/world_mail.lua",
+      "script": "src/world_mail.lua",
       "exports": {
         "change": {
           "function": "rating_change",
@@ -2452,7 +2452,7 @@
       }
     },
     "world.caught-immediate": {
-      "script": "scripts/world_security.lua",
+      "script": "src/world_security.lua",
       "exports": {
         "prepare": {
           "function": "caught_immediate",
@@ -2481,7 +2481,7 @@
       }
     },
     "tasks.voice-transfer": {
-      "script": "scripts/voice_transfer.lua",
+      "script": "src/voice_transfer.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -2505,7 +2505,7 @@
       "state_schema": null
     },
     "world.actor-connections": {
-      "script": "scripts/actor_connections.lua",
+      "script": "src/actor_connections.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -2536,7 +2536,7 @@
       }
     },
     "world.person-legal": {
-      "script": "scripts/person_legal.lua",
+      "script": "src/person_legal.lua",
       "exports": {
         "prepare": {
           "function": "prepare",
@@ -2566,7 +2566,7 @@
       }
     },
     "world.caught-legal": {
-      "script": "scripts/caught_legal.lua",
+      "script": "src/caught_legal.lua",
       "exports": {
         "schedule": {
           "function": "schedule",
@@ -2586,7 +2586,7 @@
       "state_schema": null
     },
     "world.caught-response": {
-      "script": "scripts/caught_response.lua",
+      "script": "src/caught_response.lua",
       "exports": {
         "respond": {
           "function": "respond",
@@ -2614,7 +2614,7 @@
       }
     },
     "missions.fine": {
-      "script": "scripts/fine_generation.lua",
+      "script": "src/fine_generation.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -2634,7 +2634,7 @@
       "state_schema": null
     },
     "missions.fine-payment": {
-      "script": "scripts/fine_payment.lua",
+      "script": "src/fine_payment.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -2653,7 +2653,7 @@
       }
     },
     "missions.fine-assignment": {
-      "script": "scripts/fine_assignment.lua",
+      "script": "src/fine_assignment.lua",
       "exports": {
         "assign": {
           "function": "assign",
@@ -2672,7 +2672,7 @@
       }
     },
     "missions.fine-failure": {
-      "script": "scripts/fine_failure.lua",
+      "script": "src/fine_failure.lua",
       "exports": {
         "schedule": {
           "function": "schedule",
@@ -2692,7 +2692,7 @@
       }
     },
     "missions.fine-expiry": {
-      "script": "scripts/fine_expiry.lua",
+      "script": "src/fine_expiry.lua",
       "exports": {
         "check": {
           "function": "check",
@@ -2726,7 +2726,7 @@
       }
     },
     "bank.robbery": {
-      "script": "scripts/bank_robbery.lua",
+      "script": "src/bank_robbery.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -2748,7 +2748,7 @@
       }
     },
     "bank.robbery-admission": {
-      "script": "scripts/bank_robbery_admission.lua",
+      "script": "src/bank_robbery_admission.lua",
       "exports": {
         "admit": {
           "function": "admit",
@@ -2764,7 +2764,7 @@
       }
     },
     "bank.robbery-outcome": {
-      "script": "scripts/bank_robbery_outcome.lua",
+      "script": "src/bank_robbery_outcome.lua",
       "exports": {
         "resolve": {
           "function": "resolve",
@@ -2780,7 +2780,7 @@
       }
     },
     "missions.all-theft-generation": {
-      "script": "scripts/mission_generation.lua",
+      "script": "src/mission_generation.lua",
       "exports": {
         "create": {
           "function": "all_theft",
@@ -2800,7 +2800,7 @@
       }
     },
     "player.balance-change": {
-      "script": "scripts/player_balance_change.lua",
+      "script": "src/player_balance_change.lua",
       "exports": {
         "changed": {
           "function": "changed",
@@ -2819,7 +2819,7 @@
       }
     },
     "tasks.lan-probe": {
-      "script": "scripts/lan_probe.lua",
+      "script": "src/lan_probe.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -2840,7 +2840,7 @@
       "state_schema": null
     },
     "tasks.lan-spoof": {
-      "script": "scripts/lan_spoof.lua",
+      "script": "src/lan_spoof.lua",
       "exports": {
         "required": {"function": "required", "arguments": [], "result": "integer"},
         "succeeds": {"function": "succeeds", "arguments": ["number", "integer"], "result": "boolean"}
@@ -2848,7 +2848,7 @@
       "state_schema": null
     },
     "tasks.lan-force": {
-      "script": "scripts/lan_force.lua",
+      "script": "src/lan_force.lua",
       "exports": {
         "required": {"function": "required", "arguments": [], "result": "integer"},
         "advance": {"function": "advance", "arguments": ["integer", "integer", "integer", "number"], "result": "integer"},
@@ -2857,7 +2857,7 @@
       "state_schema": null
     },
     "tasks.lan-scan": {
-      "script": "scripts/lan_scan.lua",
+      "script": "src/lan_scan.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -2878,7 +2878,7 @@
       "state_schema": null
     },
     "tasks.firewall-disable": {
-      "script": "scripts/firewall_disable.lua",
+      "script": "src/firewall_disable.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -2908,7 +2908,7 @@
       "state_schema": null
     },
     "missions.npc-assignment": {
-      "script": "scripts/npc_mission_assignment.lua",
+      "script": "src/npc_mission_assignment.lua",
       "exports": {
         "assign": {
           "function": "assign",
@@ -2927,7 +2927,7 @@
       "state_schema": null
     },
     "missions.all-deletion-generation": {
-      "script": "scripts/mission_generation.lua",
+      "script": "src/mission_generation.lua",
       "exports": {
         "create": {
           "function": "all_deletion",
@@ -2947,7 +2947,7 @@
       }
     },
     "world.npc-connection": {
-      "script": "scripts/npc_connection.lua",
+      "script": "src/npc_connection.lua",
       "exports": {
         "establish": {
           "function": "establish",
@@ -2966,7 +2966,7 @@
       "state_schema": null
     },
     "missions.npc-attempt": {
-      "script": "scripts/npc_mission_attempt.lua",
+      "script": "src/npc_mission_attempt.lua",
       "exports": {
         "attempt": {
           "function": "attempt",
@@ -2985,7 +2985,7 @@
       "state_schema": null
     },
     "world.all-deletion-news": {
-      "script": "scripts/all_deletion_news.lua",
+      "script": "src/all_deletion_news.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -3005,7 +3005,7 @@
       }
     },
     "records.bank-access": {
-      "script": "scripts/bank_record_access.lua",
+      "script": "src/bank_record_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -3025,7 +3025,7 @@
       "state_schema": null
     },
     "records.company-access": {
-      "script": "scripts/bank_record_access.lua",
+      "script": "src/bank_record_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -3045,7 +3045,7 @@
       "state_schema": null
     },
     "missions.remove-computer": {
-      "script": "scripts/remove_computer_mission.lua",
+      "script": "src/remove_computer_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -3063,7 +3063,7 @@
       }
     },
     "missions.remove-user": {
-      "script": "scripts/remove_user_mission.lua",
+      "script": "src/remove_user_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -3081,7 +3081,7 @@
       }
     },
     "missions.frame-user": {
-      "script": "scripts/frame_user_mission.lua",
+      "script": "src/frame_user_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -3097,7 +3097,7 @@
       }
     },
     "missions.trace-user": {
-      "script": "scripts/trace_user_mission.lua",
+      "script": "src/trace_user_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -3118,7 +3118,7 @@
       }
     },
     "tasks.log-undeleter": {
-      "script": "scripts/log_undeleter.lua",
+      "script": "src/log_undeleter.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -3146,7 +3146,7 @@
       "state_schema": null
     },
     "tasks.log-modifier": {
-      "script": "scripts/log_modifier.lua",
+      "script": "src/log_modifier.lua",
       "exports": {
         "commit": {
           "function": "commit",
@@ -3175,7 +3175,7 @@
       }
     },
     "world.computer-destruction-news": {
-      "script": "scripts/computer_destruction_news.lua",
+      "script": "src/computer_destruction_news.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -3195,7 +3195,7 @@
       }
     },
     "world.console": {
-      "script": "scripts/console.lua",
+      "script": "src/console.lua",
       "exports": {
         "delete": {
           "function": "delete",
@@ -3227,7 +3227,7 @@
       }
     },
     "world.authored-lan": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "create": {
           "function": "authored_lan",
@@ -3249,14 +3249,14 @@
       }
     },
     "world.plot-opening": {
-      "script": "scripts/plot.lua",
+      "script": "src/plot.lua",
       "exports": {
         "initialize": {"function": "initialize", "arguments": [], "result": "nil"}
       },
       "state_schema": null
     },
     "world.plot-companies": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "initialize": {"function": "plot_companies", "arguments": [], "result": "nil"}
       },
@@ -3268,28 +3268,28 @@
       }
     },
     "world.agent-directory-launch": {
-      "script": "scripts/agent_directory_launch.lua",
+      "script": "src/agent_directory_launch.lua",
       "exports": {
         "open": {"function": "open", "arguments": ["integer"], "result": "nil"}
       },
       "state_schema": null
     },
     "world.plot-scene-admission": {
-      "script": "scripts/plot_scene.lua",
+      "script": "src/plot_scene.lua",
       "exports": {
         "admits": {"function": "admits", "arguments": ["integer", "integer"], "result": "boolean"}
       },
       "state_schema": null
     },
     "world.plot-site-visit": {
-      "script": "scripts/plot_scene.lua",
+      "script": "src/plot_scene.lua",
       "exports": {
         "visits": {"function": "visits", "arguments": ["string"], "result": "boolean"}
       },
       "state_schema": null
     },
     "world.plot-scene": {
-      "script": "scripts/plot_scene.lua",
+      "script": "src/plot_scene.lua",
       "exports": {
         "run": {"function": "run", "arguments": ["integer", "integer", "integer"], "result": "nil"}
       },
@@ -3301,7 +3301,7 @@
       }
     },
     "world.plot-reply": {
-      "script": "scripts/plot_delivery_reply.lua",
+      "script": "src/plot_delivery_reply.lua",
       "exports": {
         "handle": {"function": "handle", "arguments": ["integer", "string", "string"], "result": "boolean"}
       },
@@ -3313,14 +3313,14 @@
       }
     },
     "world.plot-recovery": {
-      "script": "scripts/plot.lua",
+      "script": "src/plot.lua",
       "exports": {
         "recover": {"function": "recover", "arguments": ["integer", "string", "number", "integer"], "result": "nil"}
       },
       "state_schema": null
     },
     "world.plot-transmission": {
-      "script": "scripts/plot_transmission.lua",
+      "script": "src/plot_transmission.lua",
       "exports": {
         "spread": {"function": "spread", "arguments": ["integer"], "result": "nil"},
         "choose": {"function": "choose", "arguments": ["integer"], "result": "integer", "optional": true}
@@ -3333,21 +3333,21 @@
       }
     },
     "world.plot-outbreak": {
-      "script": "scripts/plot.lua",
+      "script": "src/plot.lua",
       "exports": {
         "observe": {"function": "observe", "arguments": ["integer", "string", "integer", "integer"], "result": "nil"}
       },
       "state_schema": null
     },
     "world.plot-program": {
-      "script": "scripts/plot.lua",
+      "script": "src/plot.lua",
       "exports": {
         "execute": {"function": "execute", "arguments": ["integer", "string", "string", "number", "integer"], "result": "nil"}
       },
       "state_schema": null
     },
     "world.lan": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "create": {
           "function": "lan_computer",
@@ -3365,7 +3365,7 @@
       }
     },
     "world.central-mainframe": {
-      "script": "scripts/company_world.lua",
+      "script": "src/company_world.lua",
       "exports": {
         "create": {
           "function": "central_mainframe",

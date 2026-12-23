@@ -12,7 +12,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tutorial_observation_fixture import observation_pack
 from tiff_probe import tiff
 
@@ -50,14 +50,14 @@ def variants(root, base):
         "org.hackerelite.base:world.authentication": "authentication"
     }
     write_json(folder / "manifest.json", manifest)
-    auth = (base / "scripts/world_authentication.lua").read_text()
+    auth = behavior_script(base, "world.authentication").read_text()
     auth = auth.replace(
         "        local threshold",
         '        if operation=="files.list" then return false end\n        local threshold',
         1,
     )
     (folder / "scripts/flow.lua").write_text(auth)
-    source = (base / "scripts/world_security.lua").read_text()
+    source = behavior_script(base, "world.security").read_text()
     for name in ["firewall", "override", "permission-error"]:
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -89,7 +89,7 @@ def variants(root, base):
 
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["world.access-logs"]
     declaration["script"] = "scripts/flow.lua"
-    source = (base / "scripts/access_logs.lua").read_text()
+    source = behavior_script(base, "world.access-logs").read_text()
     for scenario, formatter in [("entry-log-error", "file_server_text"), ("row-log-error", "file_row_text")]:
         folder = root / scenario
         manifest = gameplay_pack(folder)

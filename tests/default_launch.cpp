@@ -42,9 +42,9 @@ void run(const fs::path &root) {
     }
     const auto shared = prefix / "share/hacker-elite";
     fs::create_directories(shared / "icu");
-    fs::create_directories(shared / "packs/org.hackerelite.base");
+    fs::create_directories(shared / "packs/hacker-elite");
     std::ofstream(shared / "icu/icudt79l.dat").put('x');
-    std::ofstream(shared / "packs/org.hackerelite.base/manifest.json").put('x');
+    std::ofstream(shared / "packs/hacker-elite/manifest.json").put('x');
     for (const auto &base : {prefix, prefix / "bin", prefix / "Debug",
                              prefix / "hacker-elite.app/Contents/Resources"}) {
         const auto launch = findDefaultLaunch(cwd, base);

@@ -186,7 +186,7 @@ never cancels the session rule. Fixed owner/number, button identities and borrow
 callback lifetimes stay independent of translated text.
 
 Find current rule declarations in the
-[base manifest](../../packs/org.hackerelite.base/manifest.json).
+[base manifest](../../packs/hacker-elite/manifest.json).
 
 ## Current-account loan repayment
 

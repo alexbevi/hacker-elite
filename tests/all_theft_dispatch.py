@@ -9,13 +9,13 @@ import tempfile
 from all_theft_generation import fixtures as child_fixtures
 from archive_probe import archive
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
 def fixtures(root, base, name):
     model = json.loads((base / "manifest.json").read_text())
-    native = (base / "scripts/mission_generation.lua").read_text()
+    native = behavior_script(base, "missions.generate").read_text()
     marker = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert marker in native
     source = native.replace(marker, 'initialize=function() return nil end')

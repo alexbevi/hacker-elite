@@ -28,7 +28,8 @@ a checkpoint with a fresh selection. Never patch closures in a running world.
 
 Each pack owns its Lua source under `packs/<pack-id>/src/`. Launch with the
 pack root containing `manifest.json`. Keep the English catalog beside `src/`.
-The base game will use `hacker-elite` for both the directory and public ID.
+The base game lives in `packs/hacker-elite/`. Its public ID is still
+`org.hackerelite.base` until the save reader can migrate it.
 
 ```text
 packs/hacker-elite/
@@ -61,25 +62,17 @@ gameplay identity unchanged. A selected replacement still contributes to it.
 
 ## Pack rename and save compatibility
 
-Make the rename after the edit-loop baseline and before moving individual
-domains. Capture synthetic profiles, save slots and quicksaves with the old
-build first. Keep those inputs independent of the new writer.
+Use synthetic profiles, save slots and quicksaves captured with the old
+build as inputs independent of the new writer.
 
-1. **Move the tree.** Move `packs/org.hackerelite.base/scripts/` to
-   `packs/hacker-elite/src/` with its filenames intact. Move the manifest,
-   catalog and pack README to the new pack root. Update relative paths,
-   [staging and installation](../CMakeLists.txt), [launch discovery](../src/app/default_launch.cpp),
-   [workflow paths](../.github/workflows/build.yml), fixtures and links.
-   Verify source, staged and installed launches from clean destinations.
-   A changed script path already changes the diagnostic gameplay digest.
-2. **Switch the public namespace with the legacy reader.** Set the manifest
-   ID to `hacker-elite` at version `0.1.0`. Update dependencies, translation
-   namespaces, replacement targets, provider lookups, qualified catalog keys
-   and campaign ownership together. For example, the new rule ID is
-   `hacker-elite:bank.loan-terms`. Keep local names and signatures stable.
-   Update pack authoring guidance and bundled test providers. Diagnose stale
-   external dependencies explicitly. Reserve the old ID against reuse once
-   the rename ships. Do not install two base packs.
+**Switch the public namespace with the legacy reader.** Set the manifest
+ID to `hacker-elite` at version `0.1.0`. Update dependencies, translation
+namespaces, replacement targets, provider lookups, qualified catalog keys
+and campaign ownership together. For example, the new rule ID is
+`hacker-elite:bank.loan-terms`. Keep local names and signatures stable.
+Update pack authoring guidance and bundled test providers. Diagnose stale
+external dependencies explicitly. Reserve the old ID against reuse once
+the rename ships. Do not install two base packs.
 
 For existing saves, verify the original checksum and [profile identity](../src/profiles/standalone_onboarding.cpp)
 before conversion. Preserve the captured selection and digest as historical
@@ -249,7 +242,7 @@ existing controllers. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| 1. [Pack rename](#pack-rename-and-save-compatibility) | Move the source tree, then switch the public ID and verify existing saves across restart. |
+| 1. [Pack rename](#pack-rename-and-save-compatibility) | Switch the public ID and verify existing saves across restart. |
 | 2. Lua source and tests | Move loan terms first. Prove the focused Lua case and full group detect a wrong rate. Add a second test file with the same runner binary and no build changes. |
 | 3. Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
 | 4. News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |

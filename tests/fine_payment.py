@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 TARGET='org.hackerelite.base:missions.fine-payment'
 
@@ -106,7 +106,7 @@ if __name__=='__main__':
             assert actual['reads']==expected['reads'],(index,test,actual,expected)
             if test.get('cancelled') or test.get('cancel_destination'):assert actual.get('failure')==4,actual
             if test.get('typed_error'):assert actual.get('failure')==2,actual
-        model=json.loads((base/'manifest.json').read_text());native=(base/'scripts/fine_payment.lua').read_text()
+        model=json.loads((base/'manifest.json').read_text());native=behavior_script(base, 'missions.fine-payment').read_text()
         def pack(name,script,edit=None):
             path=root/name;manifest=gameplay_pack(path);manifest['id']='org.example.'+name
             manifest['dependencies']={'org.hackerelite.base':model['version']};manifest['requires'].append('fine-payment-v1')

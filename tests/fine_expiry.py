@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 TARGET='org.hackerelite.base:missions.fine-expiry'
 
@@ -73,7 +73,7 @@ if __name__=='__main__':
         cases += [dict(missions=[dict(due=1),dict(due=1)],capacity=254),dict(missions=[],unknown_gateway=True),dict(missions=[dict(due=100000)],unknown_gateway=True),
             dict(missions=[dict(due=1)],now=2**32-1),dict(missions=[dict(due=1)]*128)]
         for row,result in zip(cases,invoke(binary,data,base,root,cases),strict=True):verify(row,result,expected(row))
-        model=json.loads((base/'manifest.json').read_text());native=(base/'scripts/fine_expiry.lua').read_text()
+        model=json.loads((base/'manifest.json').read_text());native=behavior_script(base, 'missions.fine-expiry').read_text()
         def pack(name,script,failure=None,**limits):
             path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'org.hackerelite.base':model['version']};m['requires']+=['fine-expiry-v2','fine-failure-v1']
             d=copy.deepcopy(model['behaviors']['missions.fine-expiry']);d['script']='scripts/flow.lua';d['limits'].update(limits)
@@ -114,7 +114,7 @@ if __name__=='__main__':
             actual=invoke(binary,data,base,root,[row],limited)[0]
             assert actual.get('failure')==(2 if label=='heap' else 3),(label,actual)
         # The expiry replacement and independently selected child can both alter policy.
-        failed=(base/'scripts/fine_failure.lua').read_text()
+        failed=behavior_script(base, 'missions.fine-failure').read_text()
         shifted=pack('expiry-shifted',native,failed.replace('now + 180 * 60','now + 181 * 60').replace('now + 178 * 60','now + 179 * 60'))
         row=dict(missions=[dict(due=1),dict(due=1)])
         wanted=expected(row)

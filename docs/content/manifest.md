@@ -23,7 +23,7 @@ from intentional custom changes.
 
 ## Structure and manifest
 
-Each pack has a root `manifest.json`. See the [base pack](../../packs/org.hackerelite.base/manifest.json)
+Each pack has a root `manifest.json`. See the [base pack](../../packs/hacker-elite/manifest.json)
 for a complete example. Paths use `/` and stay within the pack root.
 Declare [translations and dependencies](catalogs.md#implemented-m4b-translation-selection)
 and [behavior providers](runtime.md#implemented-m5b1-behavior-candidates)

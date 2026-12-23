@@ -10,7 +10,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
 
@@ -41,7 +41,7 @@ def variants(root, base, test_machine=False):
         pack["behaviors"] = {"rankings": rule}
         pack["replacements"] = {"org.hackerelite.base:world.agent-rankings": "rankings"}
         write_json(folder / "manifest.json", pack)
-        source = (base / "scripts/agent_rankings.lua").read_text()
+        source = behavior_script(base, "world.agent-rankings").read_text()
         source = source.replace("index * 3 + host.draw(20) + 1", "77")
         (folder / "scripts/rankings.lua").write_text(source)
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
@@ -57,7 +57,7 @@ def variants(root, base, test_machine=False):
     rule=copy.deepcopy(model["behaviors"]["tasks.log-undeleter"]);rule["script"]="scripts/recovery.lua"
     recovery["behaviors"]={"recovery":rule};recovery["replacements"]={"org.hackerelite.base:tasks.log-undeleter":"recovery"}
     write_json(root/"logs-undeleter-custom/manifest.json",recovery)
-    (root/"logs-undeleter-custom/scripts/recovery.lua").write_text((base/"scripts/log_undeleter.lua").read_text().replace("slot,60,0","slot,2,0"))
+    (root/"logs-undeleter-custom/scripts/recovery.lua").write_text(behavior_script(base, "tasks.log-undeleter").read_text().replace("slot,60,0","slot,2,0"))
     manifest["dependencies"]={"org.hackerelite.base":model["version"]}
     write_json(root / "logs-entry-failure/manifest.json",manifest)
     manifest=gameplay_pack(root / "logs-denied")
@@ -68,7 +68,7 @@ def variants(root, base, test_machine=False):
     manifest["behaviors"]={"authentication":declaration}
     manifest["replacements"]={"org.hackerelite.base:world.authentication":"authentication"}
     write_json(root / "logs-denied/manifest.json",manifest)
-    source=(base / "scripts/world_authentication.lua").read_text()
+    source=behavior_script(base, "world.authentication").read_text()
     source=source.replace("        local threshold",'        if operation=="logs.read" then return false end\n        local threshold',1)
     (root / "logs-denied/scripts/flow.lua").write_text(source)
     for name in ("connection-custom", "connection-error"):
@@ -80,7 +80,7 @@ def variants(root, base, test_machine=False):
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"authentication": declaration}
         manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
-        source = (base / "scripts/world_authentication.lua").read_text()
+        source = behavior_script(base, "world.authentication").read_text()
         marker = 'if not running then return "offline" end'
         source = source.replace(marker, 'if true then return "allowed" end' if name == "connection-custom" else 'error("connection failed")')
         write_json(folder / "manifest.json", manifest)
@@ -98,7 +98,7 @@ def variants(root, base, test_machine=False):
     manifest["behaviors"]={"authentication":declaration}
     manifest["replacements"]={"org.hackerelite.base:world.authentication":"authentication"}
     write_json(folder / "manifest.json",manifest)
-    source=(base / "scripts/world_authentication.lua").read_text().replace(
+    source=behavior_script(base, "world.authentication").read_text().replace(
         'if host.cypher_known() and unlocked == 0 then host.grant("Admin", 1)',
         'if host.computer_role()=="uplink-internal" and host.cypher_difficulty()==300 and unlocked==17 then host.grant("Lua Admin",1)')
     (folder / "scripts/flow.lua").write_text(source)
@@ -111,7 +111,7 @@ def variants(root, base, test_machine=False):
         manifest["dependencies"]={"org.hackerelite.base":model["version"]}
         write_json(root / name / "manifest.json",manifest)
     site = "remote.test." if test_machine else "remote.internal."
-    security = (base / "scripts/world_security.lua").read_text()
+    security = behavior_script(base, "world.security").read_text()
     start = security.index("local function variance(base)")
     end = security.index("local function running_system", start)
     practice = security[:start] + "local function variance(base) return 90 end\n\n" + security[end:]

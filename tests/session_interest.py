@@ -11,7 +11,7 @@ from pathlib import Path
 from bank_loan_interest import fixtures as interest_fixtures
 from catalog_fixture import write_json
 from computer_name import fixtures as name_fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
@@ -19,7 +19,7 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
-    security = (base / "scripts/world_security.lua").read_text()
+    security = behavior_script(base, "world.security").read_text()
     for name, logic in {
         "idle-gate": "if calls % 2 == 0 then return now + calls end; return next_update",
         "idle-error": 'if calls == 2 then error("idle failed") end; return next_update',

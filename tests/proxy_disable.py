@@ -16,7 +16,7 @@ def fixtures(root, base, firewall=False):
     title = 'firewall' if firewall else 'proxy'
     target,feature='tasks.'+title+'-disable',title+'-disable-v1'
     formula='count * (stage == "analyze" and 40 or 80)' if firewall else 'count * (stage == "analyze" and 50 or 100)'
-    default = (base / ('scripts/'+title+'_disable.lua')).read_text()
+    default = (base / model["behaviors"][target]["script"]).read_text()
     custom = '''return {required=function(s,n) return n*3 end,
 advance=function(s,r,c,u,v)
 host.disable(0);host.publish(c+u*2,s=="analyze" and "ready" or "failed",true);return nil end}'''

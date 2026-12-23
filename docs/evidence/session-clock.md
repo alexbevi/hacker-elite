@@ -103,7 +103,7 @@ existing body. Invalid dates and duplicate insertion IDs still reject.
 
 ## Pack and ownership mapping
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/session_clock.lua) implements
+[Default Lua](../../packs/hacker-elite/src/session_clock.lua) implements
 `org.hackerelite.base:session.clock` through session-clock-v2. It owns the
 pace/pause and event-head decisions. Its scoped step host declares a candidate;
 C++ validates and publishes it. It owns no display strings. Custom providers

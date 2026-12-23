@@ -11,7 +11,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from extended_float import rounded
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def expected(seed, age):
@@ -105,7 +105,7 @@ def vectors():
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/academic_record.lua').read_text()
+    default = behavior_script(base, 'records.academic').read_text()
     custom = '''local function fields(n,a)
 host.field("Name",n);host.field("IQ","Lua-owned IQ");host.field("Other","Qualification "..tostring(a));
 host.field("Extra", "Résumé\\r\\n");host.field("Empty", "");host.random(7,7);return nil

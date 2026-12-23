@@ -15,7 +15,7 @@ from gateway_boot import fixtures as boot_fixtures
 from gateway_connection import fixtures as connection_fixtures
 from tiff_probe import tiff
 from gateway_fixture import write_gateway_catalog
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from catalog_fixture import write_json
 
 
@@ -335,7 +335,7 @@ if __name__ == "__main__":
                                     "org.hackerelite.base:world.plot-companies": "plot",
                                     "org.hackerelite.base:world.plot-opening": "plot-opening"}
         write_json(pack / "manifest.json", manifest)
-        source = (Path(base) / "scripts/company_world.lua").read_text()
+        source = behavior_script(Path(base), "world.authored-lan").read_text()
         native = 'host.computer(address, name, company, identity, identity, x, y, true, 1, false, 0x40, 5, 9, 0, true, true)'
         assert source.count(native) == 1
         arc = 'plot_company("ARC", 2, 50, -100, 8, 600)'

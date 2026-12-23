@@ -3,6 +3,7 @@
 import argparse
 import json
 import tempfile
+from gameplay_pack_fixture import behavior_script
 from functools import partial
 from pathlib import Path
 
@@ -19,7 +20,7 @@ def fixtures(root, base):
     investigation_fixtures(root, base)
     for name, color in [("accessdenied", [140, 0, 0]), ("accessgranted", [0, 140, 0])]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(100, 20, 3, bytes(color) * 2000))
-    generation = (base / "scripts/mission_generation.lua").read_text()
+    generation = behavior_script(base, "missions.generate").read_text()
     manifest = json.loads((base / "manifest.json").read_text())
     feature, = (item for item in manifest["requires"] if item.startswith("mission-generation-v"))
     first = generation.index("local function frame_user(")
@@ -28,7 +29,7 @@ def fixtures(root, base):
     quote = "    local quoted = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100"
     assert family.count(quote) == 1
     generation = generation[:first] + family.replace(quote, "    local quoted = 777") + generation[last:]
-    modifier = (base / "scripts/log_modifier.lua").read_text()
+    modifier = behavior_script(base, "tasks.log-modifier").read_text()
     assert modifier.count("return 50") == 1
     pack(root, base, "frame-journey-custom", [
         ("missions.generate", feature, generation),

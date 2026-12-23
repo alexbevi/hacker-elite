@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from obituary_screen import fixtures
 from tiff_probe import tiff
 
@@ -35,7 +35,7 @@ if __name__ == '__main__':
             manifest['replacements']={'org.hackerelite.base:world.gateway-seizure':'seizure'}
             write_json(folder/'manifest.json',manifest)
             (folder/'scripts/flow.lua').write_text(source)
-        mail_source=(base/'scripts/world_mail.lua').read_text()
+        mail_source=behavior_script(base, 'world.mail').read_text()
         for name,command in {
             'custom':'host.ratings(77,-9,6,4,11);return "processed"',
             'error':'host.ratings(77,-9,6,4,11);error("private-seizure-error")',

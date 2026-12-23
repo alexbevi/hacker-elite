@@ -8,7 +8,7 @@ import sys
 import tempfile
 from catalog_fixture import write_json
 from criminal_world import fixtures as criminal_fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from session_startup import fixtures as startup_fixtures
 
 binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix='hacker élite criminal opening ') as di
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'facts': declaration}
     manifest['replacements'] = {'org.hackerelite.base:missions.contact-facts': 'facts'}
-    source = (base/'scripts/mission_contact_facts.lua').read_text()
+    source = behavior_script(base, 'missions.contact-facts').read_text()
     original = 'convictions = function() return "None" end'
     assert original in source
     (folder/'scripts/flow.lua').write_text(source.replace(original,

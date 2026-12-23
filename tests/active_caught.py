@@ -9,7 +9,7 @@ import sys
 import tempfile
 from archive_probe import archive
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 if __name__=='__main__':
     binary,data,base=map(lambda p:Path(p).resolve(),sys.argv[1:])
@@ -20,11 +20,11 @@ if __name__=='__main__':
             (dataset/(name+'.dat')).write_bytes(archive(entries))
         model=json.loads((base/'manifest.json').read_text())
         for name,target,feature,source in [
-            ('projected','world.security','world-security-v10',(base/'scripts/world_security.lua').read_text().replace('host.computer(host.computer_type(), host.trace_speed(), host.trace_action())','host.computer(host.computer_type(), host.trace_speed(), 1)')),
-            ('no-admission','world.caught-immediate','caught-immediate-v2',(base/'scripts/world_security.lua').read_text().replace('return status == 0','return false')),
-            ('omitted','world.caught-response','caught-response-v3',(base/'scripts/caught_response.lua').read_text().replace('if action & 1 ~= 0 and host.target_matches() then host.disconnect() end','if false then host.disconnect() end')),
-            ('forced','world.caught-response','caught-response-v3',(base/'scripts/caught_response.lua').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
-            ('late','world.caught-legal','caught-legal-v1',(base/'scripts/caught_legal.lua').read_text().replace('return nil','error("active-caught-private")')),
+            ('projected','world.security','world-security-v10',behavior_script(base, 'world.security').read_text().replace('host.computer(host.computer_type(), host.trace_speed(), host.trace_action())','host.computer(host.computer_type(), host.trace_speed(), 1)')),
+            ('no-admission','world.caught-immediate','caught-immediate-v2',behavior_script(base, 'world.security').read_text().replace('return status == 0','return false')),
+            ('omitted','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then host.disconnect() end','if false then host.disconnect() end')),
+            ('forced','world.caught-response','caught-response-v3',behavior_script(base, 'world.caught-response').read_text().replace('if action & 1 ~= 0 and host.target_matches() then','if host.target_matches() then')),
+            ('late','world.caught-legal','caught-legal-v1',behavior_script(base, 'world.caught-legal').read_text().replace('return nil','error("active-caught-private")')),
         ]:
             path=root/name;m=gameplay_pack(path);m['id']='org.example.active-'+name
             m['requires'].append(feature);m['dependencies']={'org.hackerelite.base':model['version']}

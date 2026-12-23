@@ -8,13 +8,13 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    mail = (base / 'scripts/world_mail.lua').read_text()
-    generation = (base / 'scripts/mission_generation.lua').read_text()
+    mail = behavior_script(base, 'world.mail').read_text()
+    generation = behavior_script(base, 'missions.generate').read_text()
     initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,'
     assert generation.count(initial) == 1
     generation = generation.replace(initial, 'initialize=function() return nil end,')
@@ -57,11 +57,11 @@ def fixtures(root, base):
         if name == 'legacy':
             replace('world.mail', 'world-mail-v12', mail)
         if name == 'admit-custom':
-            board = (base / 'scripts/mission_board.lua').read_text()
+            board = behavior_script(base, 'missions.board').read_text()
             assert board.count('host.pay(half,') == 1
             replace('missions.board', 'mission-board-v6', board.replace('host.pay(half,', 'host.pay(17,'))
         if name == 'contact-custom':
-            contact = (base / 'scripts/mission_contact.lua').read_text()
+            contact = behavior_script(base, 'missions.contact').read_text()
             assert contact.count('payment = maximum') == 1
             replace('missions.contact', 'mission-contact-v2', contact.replace('payment = maximum', 'payment = payment + 222'))
         write_json(folder / 'manifest.json', pack)

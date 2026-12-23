@@ -11,7 +11,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -21,10 +21,11 @@ def variants(root, base):
     manifest["requires"].append("gateway-exchange-v1")
     manifest["dependencies"] = {"org.hackerelite.base": "0.1.0"}
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.exchange"]
+    declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"exchange": declaration}
     manifest["replacements"] = {"org.hackerelite.base:gateway.exchange": "exchange"}
     write_json(folder / "manifest.json", manifest)
-    (folder / "scripts/gateway_exchange.lua").write_text(
+    (folder / declaration["script"]).write_text(
         "return {order=function() return -2 end, install=function() return nil end}"
     )
     for name, entries in {
@@ -52,10 +53,11 @@ def variants(root, base):
         declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
             "gateway.catalogue"
         ]
+        declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"gateway": declaration}
         manifest["replacements"] = {"org.hackerelite.base:gateway.catalogue": "gateway"}
         write_json(folder / "manifest.json", manifest)
-        script = (base / "scripts/gateway_catalogue.lua").read_text()
+        script = behavior_script(base, "gateway.catalogue").read_text()
         if name == "rule-error":
             start = script.index("  quote = function(")
             script = (
@@ -101,7 +103,7 @@ return {
                 + offer
                 + "; return nil end,quote=function() return 0 end}"
             )
-        (folder / "scripts/gateway_catalogue.lua").write_text(script)
+        (folder / declaration["script"]).write_text(script)
 
 
 def resources(root, ledger, extra=False):

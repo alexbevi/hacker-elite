@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 from catalog_fixture import message, write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from onboarding_profile import canonical, record, standalone
 from tiff_probe import tiff
 
@@ -55,7 +55,7 @@ def pack(root, source=None, custom_values=False):
         "gateway-locations-v1",
         "session-start-date-v1",
     ]
-    init = (BASE / "scripts/session_initialize.lua").read_text()
+    init = behavior_script(BASE, "session.initialize").read_text()
     if custom_values:
         init = init.replace('return "Uplink public access system"', 'return "practice@example"')
         init = init.replace("host.cpu(60)", "host.cpu(90)").replace(
@@ -406,7 +406,7 @@ class SessionCreation(unittest.TestCase):
 
     def test_initializer_can_remember_distinct_accounts_at_one_host(self):
         custom = self.root / "multiple-account-codes"
-        source = (BASE / "scripts/session_initialize.lua").read_text().replace(
+        source = behavior_script(BASE, "session.initialize").read_text().replace(
             'host.code(internal, "agent")',
             'host.code(internal, "agent"); host.code(bank, "agent")',
         )
@@ -419,7 +419,7 @@ class SessionCreation(unittest.TestCase):
 
     def test_selected_initializer_owns_full_file_metadata(self):
         custom = self.root / "custom-files"
-        source = (BASE / "scripts/session_initialize.lua").read_text()
+        source = behavior_script(BASE, "session.initialize").read_text()
         source = source.replace('"File_Copier", 2, 1, 0, 0, 1.0, 1, 14',
                                 '"Custom data", 1, 2, 4, 1, 1.25, 0, 10')
         pack(custom, source=source)
@@ -435,7 +435,7 @@ class SessionCreation(unittest.TestCase):
 
     def test_initializer_can_assign_a_named_deletion_mission(self):
         custom = self.root / "deletion-assignment"
-        source = (BASE / "scripts/session_initialize.lua").read_text().replace(
+        source = behavior_script(BASE, "session.initialize").read_text().replace(
             "host.mission(1, 1, 1, 0,", "host.mission(1, 2, 1, 0,")
         pack(custom, source=source)
         checkpoint(self.profiles, [BASE, custom])
@@ -446,7 +446,7 @@ class SessionCreation(unittest.TestCase):
     def test_provider_errors_discard_the_complete_candidate(self):
         custom = self.root / "custom"
         manifest = pack(custom)
-        source = (BASE / "scripts/session_initialize.lua").read_text()
+        source = behavior_script(BASE, "session.initialize").read_text()
         cases = [
             (source.replace("host.stats(21, 1, 5, 10, 1)", ""), "omitted"),
             (

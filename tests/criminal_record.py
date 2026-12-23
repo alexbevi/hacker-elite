@@ -11,7 +11,7 @@ import tempfile
 
 from catalog_fixture import write_json
 from extended_float import rounded
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 ORDINARY = {0: 'Murder', 1: 'Armed Robbery', 2: 'Robbery', 3: 'Petty theft',
     8: 'Disturbing the peace', 9: 'Reckless driving', 10: 'Man-slaughter', 11: 'G-B-H', 12: 'Rape'}
@@ -92,7 +92,7 @@ def vectors():
 
 def fixtures(root, base):
     model = json.loads((base/'manifest.json').read_text())
-    original = (base/'scripts/criminal_record.lua').read_text()
+    original = behavior_script(base, 'records.criminal').read_text()
     sources = {
         'custom': '''local function f(n,a,r)
 host.field("Name",n);host.field("Convictions","Lua "..tostring(a).."/"..tostring(r));

@@ -108,7 +108,7 @@ The standalone model now retains that distinction:
 - [SessionFinancialWorld::validate](../../src/game/session_financial.cpp) requires a unique Account Number mapping
   between password records and financial entries, independently of Name.
 - [SessionComputer::accounts](../../src/game/session_state.cpp) permits duplicate credential Names only on TYPE 8.
-  The [default authentication helper](../../packs/org.hackerelite.base/scripts/world_authentication.lua)
+  The [default authentication helper](../../packs/hacker-elite/src/world_authentication.lua)
   scans for the first joint Name/Password match; credential discovery retains
   first-Name lookup. Its 1,024-host-call budget covers all 256 credential rows.
 - [GameSession::readRemoteBankAccount](../../src/game/game_session.cpp) normalizes the principal's semicolons,

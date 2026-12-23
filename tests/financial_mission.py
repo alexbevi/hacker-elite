@@ -8,12 +8,12 @@ import sys
 import tempfile
 
 from catalog_fixture import message, write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
-    default = (base / "scripts/financial_mission.lua").read_text()
+    default = behavior_script(base, "missions.financial-query").read_text()
     # Claim fixtures have no retail land mask. Opening generation has separate coverage.
     folder = root / "opening"
     pack = gameplay_pack(folder)
@@ -24,7 +24,7 @@ def fixtures(root, base):
     declaration["script"] = "scripts/flow.lua"
     pack["behaviors"] = {"generation": declaration}
     pack["replacements"] = {"org.hackerelite.base:missions.generate": "generation"}
-    generation = (base / "scripts/mission_generation.lua").read_text()
+    generation = behavior_script(base, "missions.generate").read_text()
     initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,'
     assert generation.count(initial) == 1
     (folder / declaration["script"]).write_text(generation.replace(initial, 'initialize=function() return nil end,'))
@@ -83,7 +83,7 @@ def fixtures(root, base):
     pack["behaviors"] = {"mail": declaration}
     pack["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
     write_json(folder / "manifest.json", pack)
-    source = (base / "scripts/world_mail.lua").read_text()
+    source = behavior_script(base, "world.mail").read_text()
     assert source.count('local amount, body = payment, "completed.full"') == 1
     (folder / "scripts/flow.lua").write_text(source.replace('local amount, body = payment, "completed.full"',
         'local amount, body = payment + 17, "completed.full"'))
@@ -104,7 +104,7 @@ def fixtures(root, base):
         write_json(folder / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
             "employer": message("Fixture Company"), "description": message("Financial claim"),
             "details": {"text": "Send to {contact}", "format": "icu-mf1", "arguments": {"contact": "string"}}, "public": message("Financial offer")}})
-        source = (base / "scripts/mission_board.lua").read_text()
+        source = behavior_script(base, "missions.board").read_text()
         body = '''host.bank()
         for _,mode in ipairs({"Balance","Loan"}) do
           local id=host.offer(date,0,0,3,5,101,"org.example.flow:employer","contact@Fixture", "org.example.flow:description","org.example.flow:public","org.example.flow:details","10.20.30.41","","")

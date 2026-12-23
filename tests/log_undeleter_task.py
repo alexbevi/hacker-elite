@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
@@ -28,7 +28,7 @@ def fixtures(root, base):
         rule=copy.deepcopy(model['behaviors']['tasks.log-undeleter']);rule['script']='scripts/recovery.lua'
         pack['behaviors']={'recovery':rule};pack['replacements']={'org.hackerelite.base:tasks.log-undeleter':'recovery'}
         write_json(root/name/'manifest.json',pack)
-        source=(base/'scripts/log_undeleter.lua').read_text().replace('slot,60,0','slot,2,0')
+        source=behavior_script(base, 'tasks.log-undeleter').read_text().replace('slot,60,0','slot,2,0')
         if name=='rule-error':
             source=source.replace('local s,outcome=state(),"unchanged"',
                 'host.restore();host.publish(2,0,60,60,"restored");error("recovery-private-marker");local s,outcome=state(),"unchanged"')

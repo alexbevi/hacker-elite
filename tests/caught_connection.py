@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 PUBLIC="10.20.30.40"
 TARGET="10.20.30.99"
@@ -68,7 +68,7 @@ if __name__=="__main__":
             want=expected(test,result["before"])
             assert (result.get("after")==want if want is not None else result.get("error")),(test,result)
             if test.get("cancelled"):assert result.get("failure")==4,result
-        model=json.loads((base/"manifest.json").read_text());source=(base/"scripts/caught_response.lua").read_text()
+        model=json.loads((base/"manifest.json").read_text());source=behavior_script(base, "world.caught-response").read_text()
         for name,script in {
             "custom":source.replace('action & 1 ~= 0 and ',' '),
             "late":source.replace('host.disconnect() end','host.disconnect();error("connection-private-marker") end'),
@@ -96,7 +96,7 @@ if __name__=="__main__":
         selected=[dict(action=0,actor='person'),dict(action=0,actor='person',route=[PUBLIC,'10.20.30.41'])]
         for test,result in zip(selected,invoke(binary,data,base,root,selected,'forced'),strict=True):
             assert (result.get('error') if test.get('route') else result.get('after')==expected(test,result['before'],True)),(test,result)
-        logs=(base/"scripts/access_logs.lua").read_text()
+        logs=behavior_script(base, "world.access-logs").read_text()
         for name,body,failure in [
             ("log-late",'local result=old(tracing,traced);error("connection-private-marker")',0),
             ("log-budget",'while true do end',1),

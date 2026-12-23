@@ -12,7 +12,7 @@ from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as desktop_fixtures
 from links import scroll_images
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
@@ -66,7 +66,7 @@ def fixtures(root, base):
     declaration=copy.deepcopy(manifest['behaviors']['world.mail']);declaration['script']='scripts/reward.lua'
     pack['behaviors']={'mail':declaration};pack['replacements']={'org.hackerelite.base:world.mail':'mail'}
     write_json(folder/'manifest.json',pack)
-    source=(base/'scripts/world_mail.lua').read_text();start=source.index('  process = function(event)')
+    source=behavior_script(base, 'world.mail').read_text();start=source.index('  process = function(event)')
     (folder/'scripts/reward.lua').write_text(source[:start]+'''  process=function(event)
     assert(event=="recipient")
     host.pay(-1,prefix .. "payment.description"); host.complete(0)

@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack, no_offers
+from gameplay_pack_fixture import behavior_script, gameplay_pack, no_offers
 
 
 def fixtures(root, base):
@@ -27,14 +27,14 @@ def fixtures(root, base):
         'feature': 'return {permits=function() return "allowed" end}',
         'signature': 'return {permits=function() return "allowed" end}',
         'schema': 'return {permits=function() return "allowed" end}',
-        'bypass': (base / 'scripts/world_security.lua').read_text().replace(
+        'bypass': behavior_script(base, 'world.security').read_text().replace(
             'host.system_enabled(i), host.system_bypassed(i))',
             'host.system_enabled(i), host.system_type(i)==1 or host.system_bypassed(i))'),
         'security-error': re.sub(r'(local function evaluate\([^\n]*\)\n)',
             r'\1    if event=="end-trace" then error("transfer-access-private") end\n',
-            (base / 'scripts/world_security.lua').read_text(), count=1),
+            behavior_script(base, 'world.security').read_text(), count=1),
         'settlement-error': 'return {evaluate=function() error("transfer-access-private") end}',
-        'no-manage': (base / 'scripts/world_authentication.lua').read_text().replace(
+        'no-manage': behavior_script(base, 'world.authentication').read_text().replace(
             'local threshold\n', 'if operation=="bank.account.manage" then return false end\n        local threshold\n'),
     }.items():
         folder = root / name

@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from archive_probe import archive
 from tiff_probe import tiff
 
@@ -42,7 +42,7 @@ if __name__ == "__main__":
         generation['script'] = 'scripts/generation.lua'
         closed['behaviors']['generation'] = generation
         closed['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
-        source = (base / 'scripts/mission_generation.lua').read_text()
+        source = behavior_script(base, 'missions.generate').read_text()
         initial = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
         assert source.count(initial) == 1
         (root / 'closed-admin/scripts/generation.lua').write_text(
@@ -59,7 +59,7 @@ return nil end}''')
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-world-vectors.json", root / "vectors.json")
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-stock-vectors.json", root / "stock.json")
         original = (example / "scripts/companies.lua").read_text()
-        default = (base / "scripts/company_world.lua").read_text()
+        default = behavior_script(base, "world.companies").read_text()
         # These fixtures remove individual calls from the ordinary initializer.
         before_plot, plot_and_opening = default.split("local function plot_officer()", 1)
         opening = "local function initialize()"

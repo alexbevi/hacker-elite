@@ -12,7 +12,7 @@ import zipfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -186,7 +186,7 @@ def prepare(root, base):
             namespace='org.hackerelite.base', locale='en', messages={key: message('Selected panel é' if name == 'password-panel' else 'invalid\ncaption')}, replaces=[key])
         catalog['dependencies']['org.hackerelite.base'] = model['version']
         write_json(root / name / 'manifest.json', catalog)
-    original = (base / 'scripts/world_authentication.lua').read_text()
+    original = behavior_script(base, 'world.authentication').read_text()
     for name in ['password-custom', 'password-denied', 'password-error']:
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -222,7 +222,7 @@ def prepare(root, base):
     manifest['behaviors'] = {'rule': declaration}
     manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
     write_json(folder / 'manifest.json', manifest)
-    (folder / 'scripts/flow.lua').write_text((base / 'scripts/initialized_computers.lua').read_text().replace('"Uplink"', '"Lua Uplink"'))
+    (folder / 'scripts/flow.lua').write_text(behavior_script(base, 'world.initialized-computers').read_text().replace('"Uplink"', '"Lua Uplink"'))
     folder = root / 'private-bank'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
@@ -232,7 +232,7 @@ def prepare(root, base):
     manifest['behaviors'] = {'rule': declaration}
     manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule'}
     write_json(folder / 'manifest.json', manifest)
-    source = (base / 'scripts/world_authentication.lua').read_text()
+    source = behavior_script(base, 'world.authentication').read_text()
     marker = 'if not running then return "offline" end'
     assert source.count(marker) == 1
     (folder / 'scripts/flow.lua').write_text(source.replace(marker,
@@ -398,7 +398,7 @@ def topical_service_entry(command, root, base, site, operation, secret):
     manifest['behaviors'] = {'access': authentication}
     manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'access'}
     write_json(folder / 'manifest.json', manifest)
-    source = (base / 'scripts/world_authentication.lua').read_text()
+    source = behavior_script(base, 'world.authentication').read_text()
     marker = '        local threshold\n'
     assert source.count(marker) == 1
     (folder / 'scripts/access.lua').write_text(source.replace(marker,
@@ -538,7 +538,7 @@ if __name__ == '__main__':
             manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule',
                                         'org.hackerelite.base:world.stock-market': 'market'}
             write_json(folder / 'manifest.json', manifest)
-            source = (base / 'scripts/world_authentication.lua').read_text()
+            source = behavior_script(base, 'world.authentication').read_text()
             marker = '        local threshold\n'
             assert source.count(marker) == 1
             (folder / 'scripts/flow.lua').write_text(source.replace(marker,

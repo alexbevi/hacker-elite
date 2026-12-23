@@ -295,7 +295,7 @@ targets build. Selected checks:
 ```sh
 cmake --build --preset dev --target session-record-contract hacker-elite-session-probe hacker-elite-pack-probe hacker-elite-session-storage-probe session-mail-contract company-world-contract world-authentication-contract hacker-elite
 ctest --preset dev -R '^(session-record-contract|session-record-probe|session-storage-probe|session-mail-contract|company-world-contract|world-authentication-contract)$' --output-on-failure
-python3 tests/session_storage.py build/dev/hacker-elite-session-storage-probe build/dev/hacker-elite-session-probe build/dev/hacker-elite-pack-probe build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base SessionStorage.test_population_survives_fresh_process_saves
+python3 tests/session_storage.py build/dev/hacker-elite-session-storage-probe build/dev/hacker-elite-session-probe build/dev/hacker-elite-pack-probe build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/hacker-elite SessionStorage.test_population_survives_fresh_process_saves
 ```
 
 All six selected owner/CLI checks pass. Record checks distinguish unknown/empty,
@@ -841,7 +841,7 @@ GetRecordFromName 0x0811d8f0, MakeSafeField 0x0811ca20, LowerCaseString 0x0804fe
 and Person::Update 0x08163a20 recovered in MS8c4a. No native execution or Ghidra
 mutation was performed.
 
-The new [missions.record-change provider](../../packs/org.hackerelite.base/scripts/record_change_mission.lua)
+The new [missions.record-change provider](../../packs/hacker-elite/src/record_change_mission.lua)
 owns exact recipient/contact admission, the case-sensitive captured-description
 substring, semicolon-to-period correction and ASCII-only field/fragment folding.
 It requires both substrings without imposing order, adjacency or non-overlap.
@@ -1195,7 +1195,7 @@ three exports, null state schema, numeric patches and body 17. The public
 [generation API](../content/mission-generation.md#initial-ordinary-mission-generation) defines
 the new observation and candidate operations independently of native layouts.
 
-[mission_generation.lua](../../packs/org.hackerelite.base/scripts/mission_generation.lua)
+[mission_generation.lua](../../packs/hacker-elite/src/mission_generation.lua)
 owns the outer record-family draw, all four academic subtypes, case-sensitive
 bank-order filters, player exclusion, subject/qualification pools, native
 extended/binary32 conversions, Contact terms and date/order policy. It does not
@@ -1302,7 +1302,7 @@ ctest --preset dev -R '^(mission-journey-contract|deletion-mission-journey-contr
 The corrected encrypted custom scenario used:
 
 ```sh
-env SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/mission_journey.py build/dev/mission-journey-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --encrypted --scenario encrypted-custom
+env SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/mission_journey.py build/dev/mission-journey-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/hacker-elite --encrypted --scenario encrypted-custom
 ```
 
 Across existing tests, 85 files contain only exact dependency/feature revisions.
@@ -1394,7 +1394,7 @@ The selected macOS commands are:
 ```sh
 cmake --build --preset dev --target mission-journey-contract
 ctest --preset dev -R '^academic-mission-journey-contract$' --output-on-failure
-env SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/mission_journey.py build/dev/mission-journey-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --scenario default
+env SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/mission_journey.py build/dev/mission-journey-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/hacker-elite --scenario default
 ```
 
 The registered academic check covers both scenarios, their fresh processes and

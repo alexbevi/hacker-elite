@@ -1930,7 +1930,7 @@ VLocation constructors `0x08170000`/`0x081700e0`, paired with SetListed
 `0x0816f670` and SetDisplayed `0x0816f680`, start new locations listed and
 displayed. The public/internal generators do not override those defaults.
 
-[company_world.lua](../../packs/org.hackerelite.base/scripts/company_world.lua)
+[company_world.lua](../../packs/hacker-elite/src/company_world.lua)
 owns the supported population, resource paths, token pools/reload/composition,
 numeric choices, security thresholds, credentials and empty-bank capacity.
 [prepareCompanyWorld](../../src/game/company_world.cpp) owns isolated candidate

@@ -7,12 +7,12 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     manifest = json.loads((base / "manifest.json").read_text())
-    source = (base / "scripts/access_logs.lua").read_text()
+    source = behavior_script(base, "world.access-logs").read_text()
     marker = source[source.rfind("return {"):].strip()
     assert source.count(marker) == 1
     for name, script in {

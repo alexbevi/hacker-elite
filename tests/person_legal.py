@@ -8,7 +8,7 @@ import sys
 import tempfile
 from archive_probe import archive
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 HEADLINES = {
@@ -81,7 +81,7 @@ def packs(root, base):
             members.append(('graphics/worldmaplarge_mask_defcon.tif', tiff(1, 1, 3, bytes([255] * 3))))
         (dataset / (name + '.dat')).write_bytes(archive(members))
     model = json.loads((base/'manifest.json').read_text())
-    native = (base/'scripts/person_legal.lua').read_text()
+    native = behavior_script(base, 'world.person-legal').read_text()
     custom = '''local calls=0
 local function once() calls=calls+1;if calls~=1 then error('retained legal VM') end end
 return {prepare=function(fresh) once();host.capture_news();return nil end,

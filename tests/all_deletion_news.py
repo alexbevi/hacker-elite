@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from session_security_reset import fixtures as reset_fixtures
 from security_reset import reference, computer
 from mission_generation import Random
@@ -75,7 +75,7 @@ def fixtures(root, base):
     manifest['behaviors'] = {'counter': declaration}
     manifest['replacements'] = {'org.hackerelite.base:missions.generate': 'counter'}
     write_json(folder / 'manifest.json', manifest)
-    counter = (base / 'scripts/mission_generation.lua').read_text()
+    counter = behavior_script(base, 'missions.generate').read_text()
     assert 'host.hack_incident(target, 1)' in counter
     (folder / declaration['script']).write_text(counter.replace('host.hack_incident(target, 1)', 'host.hack_incident(target, 2)'))
     cases = [dict(category=category, recent=recent, company=company)

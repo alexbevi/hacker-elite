@@ -1,10 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import copy
+import json
 
 from catalog_fixture import message, write_json
 
 SOURCE = "-- Original fixture é\nreturn {run=function(x) return x+1 end}\n"
+
+
+def behavior_script(root, behavior):
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    return root / manifest["behaviors"][behavior]["script"]
 
 
 def gameplay_pack(root):

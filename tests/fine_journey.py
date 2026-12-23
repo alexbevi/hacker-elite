@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from mission_journey import prepare
 
 
@@ -21,7 +21,7 @@ def fixtures(root, base):
          'computer_hacked=function()return "declined" end,money_transferred=function()return "declined" end,'
          'file_completed=function()return "declined" end}'),
         ('fine-custom', 'world.caught-response', 'caught-response-v3',
-         (base / 'scripts/caught_response.lua').read_text().replace('host.fine(amount, due,', 'host.fine(777, due,')),
+         behavior_script(base, 'world.caught-response').read_text().replace('host.fine(amount, due,', 'host.fine(777, due,')),
         ('fine-payment-unpaid', 'missions.fine-payment', 'fine-payment-v1',
          'return {evaluate=function(payer,amount) return "unpaid" end}'),
         ('fine-payment-paid', 'missions.fine-payment', 'fine-payment-v1',

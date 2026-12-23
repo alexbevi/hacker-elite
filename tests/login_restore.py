@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from onboarding_profile import record
 from session_startup import fixtures as startup_fixtures
 from tiff_probe import tiff
@@ -29,7 +29,7 @@ def fixtures(root, base):
         manifest["behaviors"] = {"clock": {"script": "scripts/flow.lua", "state_schema": schema,
             "exports": {"advance": {"function": "advance", "arguments": ["integer"] * 4, "result": "nil"}}}}
         manifest["replacements"] = {"org.hackerelite.base:session.clock": "clock"}
-        (target / "scripts/flow.lua").write_text("-- Identity/state fixture\n" + (base / "scripts/session_clock.lua").read_text(), encoding="utf-8")
+        (target / "scripts/flow.lua").write_text("-- Identity/state fixture\n" + behavior_script(base, "session.clock").read_text(), encoding="utf-8")
         write_json(target / "manifest.json", manifest)
     from navigation_fixture import translations
     translations(root, base, "restore-desktop-", [

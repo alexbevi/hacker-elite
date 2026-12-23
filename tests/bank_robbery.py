@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 TARGET = 'org.hackerelite.base:bank.robbery'
 
@@ -137,7 +137,7 @@ if __name__ == '__main__':
         raw = dict(source_bank='same-bank', destination_bank='same-bank', source_account='012', destination_account='12',
                    amount=-1, source='missing')
         assert invoke(binary, data, base, root, [raw], custom) == [dict(outcome='unsupported', reads=[0, 1])]
-        source = (base / 'scripts/bank_robbery.lua').read_text()
+        source = behavior_script(base, 'bank.robbery').read_text()
         for name, script in [
             ('module', 'host.account_state(0);' + source),
             ('module-contains', 'host.contains("x","x");' + source),

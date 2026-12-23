@@ -12,7 +12,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -64,7 +64,7 @@ return nil end}""")
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": declaration}
     manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
-    source = (base / "scripts/world_authentication.lua").read_text().replace("        local threshold\n",
+    source = behavior_script(base, "world.authentication").read_text().replace("        local threshold\n",
         '        if operation == "files.list" then return false end\n        local threshold\n')
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text(source)
@@ -95,7 +95,7 @@ return nil end}""")
         selected["dependencies"]["org.hackerelite.base"] = json.loads((base / "manifest.json").read_text())["version"]
         gameplay_pack(folder)
         write_json(folder / "manifest.json", selected)
-        source = (base / "scripts/world_authentication.lua").read_text().replace("        local threshold\n",
+        source = behavior_script(base, "world.authentication").read_text().replace("        local threshold\n",
             f'        if operation == "{operation}" then return false end\n        local threshold\n')
         (folder / "scripts/flow.lua").write_text(source)
     for name, key in (("bad-menu", "remote.company.menu.subtitle"), ("bad-files", "remote.company.files.subtitle"),

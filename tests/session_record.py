@@ -13,6 +13,7 @@ import zlib
 from pathlib import Path
 
 import session_creation as fixture
+from gameplay_pack_fixture import behavior_script
 from catalog_fixture import write_json
 
 PROBE, PACK, DATA, BASE = fixture.PROBE, fixture.PACK, fixture.DATA, fixture.BASE
@@ -2005,7 +2006,7 @@ class SessionRecord(unittest.TestCase):
         self.assertEqual(
             localized["messages"][0]["subject"]["rendered"], "Translated welcome"
         )
-        script = changed / "scripts/session_initialize.lua"
+        script = behavior_script(changed, "session.initialize")
         script.write_text(
             script.read_text(encoding="utf-8") + "\n-- changed gameplay bytes\n",
             encoding="utf-8",

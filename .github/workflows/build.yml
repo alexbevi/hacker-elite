@@ -104,12 +104,12 @@ jobs:
           session_name = "hacker-elite-session-probe.exe" if os.name == "nt" else "hacker-elite-session-probe"
           session_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / session_name
           session_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_start_date.py"
-          session_base = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
+          session_base = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "hacker-elite"
           subprocess.run([sys.executable, str(session_checks), str(session_probe), str(icu_data), str(session_base)], check=True, timeout=180)
           date_name = "hacker-elite-date-probe.exe" if os.name == "nt" else "hacker-elite-date-probe"
           date_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / date_name
           date_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "game_date.py"
-          date_base = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
+          date_base = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "hacker-elite"
           subprocess.run([sys.executable, str(date_checks), str(date_probe), str(icu_data), str(date_base)], check=True, timeout=120)
           formatted = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_format.py"
           subprocess.run([sys.executable, str(formatted), str(catalog_probe), str(icu_data)], check=True, timeout=180)
@@ -128,7 +128,7 @@ jobs:
           fallbacks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fallback_probe.py"
           subprocess.run([sys.executable, str(fallbacks), str(shape_probe), str(icu_data)], check=True, timeout=45)
           base_catalog = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "base_catalog.py"
-          base_pack = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
+          base_pack = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "hacker-elite"
           native_inventory = base_catalog.parent / "fixtures" / "login-strings.json"
           subprocess.run([sys.executable, str(base_catalog), str(catalog_probe), str(icu_data), str(base_pack), str(native_inventory)], check=True, timeout=90)
           login_window = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_login.py"
@@ -488,5 +488,5 @@ jobs:
           SDL_AUDIO_DRIVER: dummy
         run: |
           xvfb-run -a "$INSTALL_PREFIX/bin/hacker-elite" --smoke-test
-          xvfb-run -a python "$GITHUB_WORKSPACE/tests/login_help.py" "$INSTALL_PREFIX/bin/hacker-elite" "$INSTALL_PREFIX/share/hacker-elite/icu/icudt79l.dat" "$INSTALL_PREFIX/share/hacker-elite/packs/org.hackerelite.base"
-          xvfb-run -a python "$GITHUB_WORKSPACE/tests/login_help.py" "$INSTALL_PREFIX/bin/hacker-elite" "$INSTALL_PREFIX/share/hacker-elite/icu/icudt79l.dat" "$INSTALL_PREFIX/share/hacker-elite/packs/org.hackerelite.base" --contract "$GITHUB_WORKSPACE/build/$BUILD_PRESET/login-help-contract"
+          xvfb-run -a python "$GITHUB_WORKSPACE/tests/login_help.py" "$INSTALL_PREFIX/bin/hacker-elite" "$INSTALL_PREFIX/share/hacker-elite/icu/icudt79l.dat" "$INSTALL_PREFIX/share/hacker-elite/packs/hacker-elite"
+          xvfb-run -a python "$GITHUB_WORKSPACE/tests/login_help.py" "$INSTALL_PREFIX/bin/hacker-elite" "$INSTALL_PREFIX/share/hacker-elite/icu/icudt79l.dat" "$INSTALL_PREFIX/share/hacker-elite/packs/hacker-elite" --contract "$GITHUB_WORKSPACE/build/$BUILD_PRESET/login-help-contract"

@@ -10,13 +10,13 @@ import tempfile
 from catalog_fixture import message, write_json
 from desktop import fixtures
 from effect_voices import wav
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    high = (base / 'scripts/high_security.lua').read_text()
+    high = behavior_script(base, 'world.high-security').read_text()
     for name in ['custom', 'bad-status', 'bad-menu', 'empty', 'voice']:
         folder = root / name
         m = gameplay_pack(folder)
@@ -45,7 +45,7 @@ def packs(root, base):
             m['requires'].append('world-authentication-v10')
             d=copy.deepcopy(model['behaviors']['world.authentication']);d['script']='scripts/auth.lua'
             m['behaviors']['auth']=d;m['replacements']['org.hackerelite.base:world.authentication']='auth'
-            (folder/'scripts/auth.lua').write_text((base/'scripts/world_authentication.lua').read_text().replace(
+            (folder/'scripts/auth.lua').write_text(behavior_script(base, 'world.authentication').read_text().replace(
                 '["records.read"]=10, ["logs.read"]=1','["records.read"]=10, ["logs.read"]=4'))
         messages = {'remote.criminal.high-security.granted':message('Ready é'),
                     'remote.criminal.high-security.denied':message('Pending')} if name=='custom' else {

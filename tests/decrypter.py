@@ -8,12 +8,12 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
-    default = (base / 'scripts/decrypter.lua').read_text()
+    default = behavior_script(base, 'tasks.decrypter').read_text()
     scripts = {
         'custom': default.replace('size * 90', 'size * 3').replace('version >= encrypted', 'version + 2 >= encrypted'),
         'suppress': 'return {required=function(s) return 0 end, advance=function(r,c,u,v,e) host.publish(c,"progress"); return nil end}',

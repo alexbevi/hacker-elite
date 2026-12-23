@@ -208,7 +208,7 @@ Opening and selecting rows use the same File Server callbacks as other hosts.
 
 The constructor gives the computer a 100-slot bank and places the Agent
 Directory reader before nine encrypted data parts. It skips part 4.
-The [selected opening provider](../../packs/org.hackerelite.base/scripts/session_initialize.lua)
+The [selected opening provider](../../packs/hacker-elite/src/session_initialize.lua)
 already prepares these records. This was a static check of the configured route,
 shared callbacks and initial bank.
 

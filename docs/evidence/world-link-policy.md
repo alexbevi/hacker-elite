@@ -31,7 +31,7 @@ injection remain outside this slice.
 
 ## Rule and validated operation
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/world_link_policy.lua)
+[Default Lua](../../packs/hacker-elite/src/world_link_policy.lua)
 denies only InterNIC. Target org.hackerelite.base:world.link-policy requires
 world-link-policy-v1 and has null state_schema with exactly
 can_remove(address:string) -> boolean. Input is a nonempty single line of at most

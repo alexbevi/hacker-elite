@@ -11,7 +11,7 @@ import tempfile
 
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
 
@@ -183,7 +183,7 @@ if __name__ == '__main__':
             run('lan-log-server-restore')
             assert {path: path.read_bytes() for path in profiles.iterdir() if path.is_file()} == saved
             run('lan-log-server-rollback')
-            authentication = (base / 'scripts/world_authentication.lua').read_text()
+            authentication = behavior_script(base, 'world.authentication').read_text()
             allow_logs = 'threshold = operation == "logs.read" and 1 or nil'
             assert authentication.count(allow_logs) == 1
             replacement(root, base, 'lan-log-server-denied', [
@@ -308,7 +308,7 @@ if __name__ == '__main__':
                 assert result.returncode == 0, result.stderr
             sys.exit(0)
         model = json.loads((base / 'manifest.json').read_text())
-        constructor = (base / 'scripts/company_world.lua').read_text()
+        constructor = behavior_script(base, 'world.central-mainframe').read_text()
         start = constructor.index('local function central_mainframe(company)')
         mainframe = constructor[start:]
         marker = 'host.challenge(address, "password", 10)\n    host.challenge(address, "voice", 10)'
@@ -319,7 +319,7 @@ if __name__ == '__main__':
             ('world.voice-identification', 'voice-identification-v1',
              'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",2) else host.deny() end;return nil end}'),
         ])
-        high = (base / 'scripts/high_security.lua').read_text()
+        high = behavior_script(base, 'world.high-security').read_text()
         replacement(root, base, 'review-error', [('world.high-security', 'high-security-v3', high.replace(
             'review = function(returned_kind, security, monitor_running)',
             'review = function(returned_kind, security, monitor_running) host.level(0,1);error("mainframe-private-marker")'))])
@@ -455,8 +455,8 @@ if __name__ == '__main__':
             assert {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in saved} == saved
             sys.exit(0)
         if '--lan-pursuit' in sys.argv:
-            script = (base / 'scripts/npc_mission_dispatch.lua').read_text()
-            security = (base / 'scripts/world_security.lua').read_text().replace(
+            script = behavior_script(base, 'world.lan-pursuit').read_text()
+            security = behavior_script(base, 'world.security').read_text().replace(
                 '    local count, size, caught',
                 '    assert(event ~= "monitor-update" and event ~= "trace-update")\n'
                 '    local count, size, caught')

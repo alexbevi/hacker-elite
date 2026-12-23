@@ -12,7 +12,7 @@ from archive_probe import archive
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 
 
@@ -142,8 +142,8 @@ def fixtures(root, base):
     (root / 'ui').mkdir()
     desktop_fixtures(root / 'ui', base)
     model = json.loads((base / 'manifest.json').read_text())
-    attempt = (base / 'scripts/npc_mission_attempt.lua').read_text()
-    connection = (base / 'scripts/npc_connection.lua').read_text()
+    attempt = behavior_script(base, 'missions.npc-attempt').read_text()
+    connection = behavior_script(base, 'world.npc-connection').read_text()
 
     def late(target, export, marker):
         source = (base / model['behaviors'][target]['script']).read_text()

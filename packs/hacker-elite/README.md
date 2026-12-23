@@ -4,7 +4,7 @@
 catalog. C++ owns UI/UX flow, presentation timing, decoding and storage.
 
 - `manifest.json` declares identity, dependencies, features and behavior exports.
-- `scripts/` implements the selected rules.
+- `src/` implements the selected rules.
 - `locales/en.json` owns display text and named formatting arguments.
 - `licenses/` in an installed pack contains the project notices and license.
 

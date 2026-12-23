@@ -8,13 +8,13 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from fixtures.internal_services import expected, ConstructorRandom
 
 
 def fixtures(root, base):
     model = json.loads((base/'manifest.json').read_text())
-    default = (base/'scripts/company_world.lua').read_text()
+    default = behavior_script(base, 'world.internal-services').read_text()
     computer = 'host.computer("77.8.9.10",company .. " Internal Services Machine",company,"org.hackerelite.base:world.computer.internal","org.hackerelite.base:world.company.name",10,20,true,1,true,2,15,3,45,true,true);'
     bodies = {
         'custom': computer + '''host.bank("77.8.9.10",3)

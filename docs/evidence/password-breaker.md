@@ -212,7 +212,7 @@ are durable world data, while active cracking state is dropped on restore.
 ## Standalone mapping and delivered prerequisite
 
 T8a2 declares `org.hackerelite.base:tasks.password-breaker` and
-scripts/password_breaker.lua under password-breaker-v1, base 0.105.0/runtime v105.
+src/password_breaker.lua under password-breaker-v1, base 0.105.0/runtime v105.
 [The public API](../content/tasks.md#password-breaker-rule) defines the selected
 rule, separate from these native function names. PasswordBreakerRule stages
 progress and copied RNG; it does not own a live task or publish discovered codes.

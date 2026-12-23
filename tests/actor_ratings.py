@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
@@ -37,7 +37,7 @@ def fixtures(root, base):
             generation['script'] = 'scripts/generation.lua'
             manifest['behaviors']['generation'] = generation
             manifest['replacements']['org.hackerelite.base:missions.generate'] = 'generation'
-            source = (base / 'scripts/mission_generation.lua').read_text()
+            source = behavior_script(base, 'missions.generate').read_text()
             initialize = 'initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
             assert source.count(initialize) == 1
             (folder / generation['script']).write_text(source.replace(initialize, 'initialize=function() return nil end'))

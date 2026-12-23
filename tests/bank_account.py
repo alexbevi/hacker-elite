@@ -14,13 +14,13 @@ from pathlib import Path
 from bank import fixtures as bank_fixtures
 from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
     bank_fixtures(root, base)
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["bank.loan-terms"]
-    source = (base / "scripts/bank_loan_terms.lua").read_text()
+    source = behavior_script(base, "bank.loan-terms").read_text()
     variants = {
         "signed": "return {annual_rate=function(loan) return loan == -7 and 23 or 29 end}",
         "first-error": 'return {annual_rate=function() error("private-loan-error") end}',

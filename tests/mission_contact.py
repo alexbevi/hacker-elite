@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import copy
 import json
+from gameplay_pack_fixture import behavior_script
 from pathlib import Path
 import subprocess
 import sys
@@ -15,7 +16,7 @@ def draw(seed):
 
 
 def fixtures(root, base):
-    native = (base/'scripts/mission_contact.lua').read_text()
+    native = behavior_script(base, 'missions.contact').read_text()
     custom = '''return {eligible=function() return "eligible" end,question=function(question)
 host.terms(322,1,false,false)
 host.reply("org.example.contact:changed");host.reply_integer("payment",322)

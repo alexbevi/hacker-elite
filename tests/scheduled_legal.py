@@ -9,7 +9,7 @@ import tempfile
 from person_legal import packs
 from session_startup import fixtures
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 if __name__ == '__main__':
     binary, data, base = [Path(p).resolve() for p in sys.argv[1:4]]
@@ -27,7 +27,7 @@ if __name__ == '__main__':
         manifest['behaviors'] = {'security': declaration}
         manifest['replacements'] = {'org.hackerelite.base:world.security': 'security'}
         write_json(folder / 'manifest.json', manifest)
-        source = (base / 'scripts/world_security.lua').read_text().replace(
+        source = behavior_script(base, 'world.security').read_text().replace(
             'local function describe(address, bank)',
             'local function describe(address, bank)\n'
             '    if host.has_computer() and host.computer_type()==16 then error("legal-private-marker") end', 1)

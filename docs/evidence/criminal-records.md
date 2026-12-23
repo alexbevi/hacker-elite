@@ -480,7 +480,7 @@ of the supplied saved generation in its expectation. After correcting that
 expectation, its named rerun passes both phases:
 
 ```sh
-SDL_AUDIO_DRIVER=dummy /usr/local/bin/python3 tests/session_storage.py build/dev/hacker-elite-session-storage-probe build/dev/hacker-elite-session-probe build/dev/hacker-elite-pack-probe build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base SessionStorage.test_criminal_preparation_unknown_and_known_absent_survive
+SDL_AUDIO_DRIVER=dummy /usr/local/bin/python3 tests/session_storage.py build/dev/hacker-elite-session-storage-probe build/dev/hacker-elite-session-probe build/dev/hacker-elite-pack-probe build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/hacker-elite SessionStorage.test_criminal_preparation_unknown_and_known_absent_survive
 ```
 
 The remaining passing checks were not repeated. Python syntax, new local links

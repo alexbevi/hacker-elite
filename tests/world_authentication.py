@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
@@ -66,13 +66,13 @@ def fixtures(root, base):
         if name == "module-error":
             source = 'error("authentication module failed")'
         if name.startswith("connection-"):
-            source = (base / "scripts/world_authentication.lua").read_text()
+            source = behavior_script(base, "world.authentication").read_text()
             body = {'connection-custom': 'if source_address == "10.20.30.40" and company == source_company then return "offline" end',
                     'connection-invalid': 'return "invented"', 'connection-error': 'error("private data")',
                     'connection-host': 'host.account_code(0)'}[name]
             source = source.replace('if not running then return "offline" end', 'do ' + body + ' end\n        if not running then return "offline" end')
         if name.startswith("canonical-"):
-            source = (base / "scripts/world_authentication.lua").read_text()
+            source = behavior_script(base, "world.authentication").read_text()
             if name == "canonical-custom":
                 source = source.replace("host.account_security(i)", "9").replace("host.login_difficulty()", "host.login_difficulty() + 5")
             elif name == "canonical-index":

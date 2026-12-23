@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from mission_generation import binary32
 
 NOW = 1300000
@@ -238,7 +238,7 @@ def fixtures(root, base):
             generation["script"] = "scripts/generation.lua"
             manifest["behaviors"]["generation"] = generation
             manifest["replacements"]["org.hackerelite.base:missions.generate"] = "generation"
-            original = (base / "scripts/mission_generation.lua").read_text()
+            original = behavior_script(base, "missions.generate").read_text()
             (folder / "scripts/generation.lua").write_text('local m=(function() ' + original + ' end)();m.initialize=function()return nil end;return m')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)

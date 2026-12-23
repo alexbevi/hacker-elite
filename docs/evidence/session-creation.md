@@ -38,7 +38,7 @@ remains later hardware-inspection work, without inventing a fallback definition.
 
 ## One shared location mapping
 
-[gateway_locations.lua](../../packs/org.hackerelite.base/scripts/gateway_locations.lua)
+[gateway_locations.lua](../../packs/hacker-elite/src/gateway_locations.lua)
 now owns both native coordinate arrays. The map's original arrays are removed;
 its default rule requests coordinates through a narrow host operation. The
 [resolver](../../src/game/gateway_locations.h) validates the selected pure-query

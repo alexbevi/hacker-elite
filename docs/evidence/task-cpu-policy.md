@@ -72,7 +72,7 @@ candidates. Four context hosts read priorities or stage cycle/priority/work
 outcomes. Ten numeric hosts expose expiring integer references to finite extended
 values through [ScriptExtendedMath](../../src/scripts/extended_math.h).
 
-The [default script](../../packs/org.hackerelite.base/scripts/task_cpu_policy.lua)
+The [default script](../../packs/hacker-elite/src/task_cpu_policy.lua)
 owns cadence, budget, +/-0.2 adjustment, add/remove redistribution, compensation
 and work eligibility/count. It emits explicit nil after each complete outcome.
 Input rows remain immutable during invocation; allocation preserves existing

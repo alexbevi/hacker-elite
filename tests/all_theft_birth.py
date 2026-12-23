@@ -8,7 +8,7 @@ import sys
 import tempfile
 from all_theft_dispatch import resource_fixtures as resources
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from fixtures.all_theft_birth import expected,selection
 from fixtures.internal_services import ConstructorRandom
 
@@ -16,7 +16,7 @@ from fixtures.internal_services import ConstructorRandom
 def fixtures(root,base,case):
     resources(root,'native')
     model=json.loads((base/'manifest.json').read_text())
-    source=(base/'scripts/mission_generation.lua').read_text()
+    source=behavior_script(base, 'missions.generate').read_text()
     initial='initialize=function(date, rank) return attempts(date, rank, 20, true, "") end'
     assert source.count(initial)==1
     source=source.replace(initial,'initialize=function() return nil end')
@@ -42,7 +42,7 @@ def fixtures(root,base,case):
         write_json(folder/'manifest.json',manifest)
     pack(root/'parent',[('missions.generate','mission-generation-v15' if case.get('legacy') else 'mission-generation-v24',source)])
     if case.get('factory'):
-        original=(base/'scripts/company_world.lua').read_text()
+        original=behavior_script(base, 'world.internal-services').read_text()
         marker='    host.account(address, "admin", password_word(passwords), 1)\n    return address'
         assert original.count(marker)==1
         body=('return {internal_services=function(company) host.random(0,999);'

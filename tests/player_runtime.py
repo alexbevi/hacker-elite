@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def case(**changes):
@@ -66,7 +66,7 @@ if __name__ == "__main__":
           host.set("definition_value",host.definition_available() and host.definition_value() or 999)
           return nil
         end}'''
-        native = (base/"scripts/player_runtime.lua").read_text()
+        native = behavior_script(base, "world.player-runtime").read_text()
         scripts = {
             "custom": custom,
             "empty": 'return {prepare=function() return nil end}',

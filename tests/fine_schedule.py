@@ -7,13 +7,13 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 if __name__=='__main__':
     binary,data,base=map(lambda p:Path(p).resolve(),sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='he fine phase é ') as directory:
         root=Path(directory);model=json.loads((base/'manifest.json').read_text())
-        expiry=(base/'scripts/fine_expiry.lua').read_text();failure=(base/'scripts/fine_failure.lua').read_text()
+        expiry=behavior_script(base, 'missions.fine-expiry').read_text();failure=behavior_script(base, 'missions.fine-failure').read_text()
         def pack(name,flow=None,failed=None,**limits):
             path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'org.hackerelite.base':model['version']}
             m['requires']+=['fine-expiry-v2','fine-failure-v1'];m['behaviors']={};m['replacements']={}

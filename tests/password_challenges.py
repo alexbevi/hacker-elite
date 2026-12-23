@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from security_reset import WORDS
 
 
@@ -82,7 +82,7 @@ def fixtures(root, base):
             'password_challenges=function(n) '+body+';return '+('1' if name=='return' else 'nil')+' end}')
         if name == 'module-host':source = 'host.password_kind(0);'+source
         (folder/'scripts/flow.lua').write_text(source)
-    initializer = (base/'scripts/initialized_computers.lua').read_text()
+    initializer = behavior_script(base, 'world.initialized-computers').read_text()
     inter_nic = 'host.password_challenge(internic, challenge("internic"))'
     bank = 'host.password_challenge(bank, challenge("bank"))'
     for name, script in {

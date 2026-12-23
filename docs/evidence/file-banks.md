@@ -171,7 +171,7 @@ At standalone commit 1fc518f:
 | Current owner | Gap to replace |
 | --- | --- |
 | [SessionSoftware/SessionGateway](../../src/game/session_state.h) | Title, size, start slot and version only; no sparse indices, instance IDs, type/category/encryption/compression or remote banks. |
-| [Session creation](../../src/game/session_creation.cpp) and [default Lua](../../packs/org.hackerelite.base/scripts/session_initialize.lua) | software(title,slot,size,version) cannot declare the full recovered value. |
+| [Session creation](../../src/game/session_creation.cpp) and [default Lua](../../packs/hacker-elite/src/session_initialize.lua) | software(title,slot,size,version) cannot declare the full recovered value. |
 | [Session record](../../src/game/session_record.cpp) | HESESS01/body version 1 requires the old software array and integer draft attachment; strict fields make a silent schema change invalid. |
 | [Memory](../../src/ui/memory_pane.cpp), [launcher](../../src/ui/software_launcher.cpp), [task admission](../../src/game/game_session.cpp) | Read the software-only model; the launcher infers three categories through temporary C++ metadata. |
 | [Composer](../../src/ui/mail_composer.cpp) | Orders by memory slot, retains a slot instead of Data, and clears missing-title selection. Those source adapters differ from native behavior. |

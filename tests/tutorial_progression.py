@@ -9,13 +9,13 @@ import tempfile
 
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tutorial_observation_fixture import observation_pack
 
 
 def fixtures(root, base):
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["tutorial.progression"]
-    source = (base / "scripts/tutorial.lua").read_text()
+    source = behavior_script(base, "tutorial.progression").read_text()
     start = 'host.lesson("org.example.flow:lesson", "org.hackerelite.base:tutorial.desktop.welcome.prompt", true); host.hint("tutorial-body")'
     variants = {
         "file-zero": "host.file_title(0); return 1",

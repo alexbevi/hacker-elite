@@ -106,7 +106,7 @@ also validate the exact original ELF identity and file-backed literal bytes:
 
 ```sh
 ctest --preset dev -R '^base-catalog'
-python3 tests/base_catalog.py out/dev/bin/hacker-elite-catalog-probe out/dev/share/hacker-elite/icu/icudt79l.dat packs/org.hackerelite.base tests/fixtures/login-strings.json --native-binary /path/to/uplink.bin.x86
+python3 tests/base_catalog.py out/dev/bin/hacker-elite-catalog-probe out/dev/share/hacker-elite/icu/icudt79l.dat packs/hacker-elite tests/fixtures/login-strings.json --native-binary /path/to/uplink.bin.x86
 ```
 
 Normal tests need no retail executable, Ghidra or an external engine. Installation carries

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from password_breaker import Random31, e, variance
 
 
@@ -65,7 +65,7 @@ def references():
 
 def fixtures(root, base):
     manifest = json.loads((base/'manifest.json').read_text())
-    default = (base/'scripts/decypher.lua').read_text()
+    default = behavior_script(base, 'tasks.decypher').read_text()
     normal_target = 'host.required(d,m); return nil'
     normal_work = 'host.publish(c,"progress",l); return nil'
     wrap = lambda target, work: ('return {target=function(d,m) '+target+

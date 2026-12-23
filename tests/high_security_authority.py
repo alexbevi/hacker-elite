@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from archive_probe import archive
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from gateway_fixture import write_gateway_catalog
 from security_reset import WORDS, computer, reference
 
@@ -20,7 +20,7 @@ def fixtures(root, base):
     for name in ["data", "graphics", "loading", "sounds", "music", "fonts"]:
         (dataset / (name + ".dat")).write_bytes(archive([("data/wordlist.txt", WORDS)] if name == "data" else []))
     model = json.loads((base / "manifest.json").read_text())
-    original = (base / "scripts/world_authentication.lua").read_text()
+    original = behavior_script(base, "world.authentication").read_text()
     normal = 'if host.cypher_known() and unlocked == 0 then host.grant("Admin", 1)'
     sources = {
         "custom": original.replace(normal, 'if host.criminal_known() and host.computer_role()=="criminal" and host.cypher_difficulty()==37 and unlocked==17 then host.grant("Lua Cypher é",4)')
@@ -61,7 +61,7 @@ def fixtures(root, base):
     gameplay_pack(folder)
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text("return {satisfied=function(k,s)return s~=10 end,initialize=function(k)while true do end end,review=function(c,s,m)return nil end,finish=function()host.deny();return nil end}")
-    high = (base / "scripts/high_security.lua").read_text()
+    high = behavior_script(base, "world.high-security").read_text()
     high_sources = {
         "high-denied": 'return {initialize=function(k)return nil end,review=function(c,s,m)return nil end,finish=function()host.level(0,7);host.deny();return nil end}',
         "high-review-error": high.replace('review = function(returned_kind, security, monitor_running)', 'review = function(returned_kind, security, monitor_running) host.level(0,3);error("high-authority-private-marker")'),
@@ -86,7 +86,7 @@ def fixtures(root, base):
     trace_manifest["behaviors"] = {"security": trace_declaration}
     trace_manifest["replacements"] = {"org.hackerelite.base:world.security": "security"}
     write_json(folder / "manifest.json", trace_manifest)
-    (folder / "scripts/flow.lua").write_text((base / "scripts/world_security.lua").read_text().replace(
+    (folder / "scripts/flow.lua").write_text(behavior_script(base, "world.security").read_text().replace(
         'elseif event == "trace-request" then begin_trace()',
         'elseif event == "trace-request" then begin_trace(); deadline=deadline+host.random31()%17').replace(
         'elseif event == "systems-changed" then',
@@ -96,7 +96,7 @@ def fixtures(root, base):
     order_manifest = copy.deepcopy(trace_manifest)
     order_manifest["id"] = "org.example.return"
     write_json(folder / "manifest.json", order_manifest)
-    (folder / "scripts/flow.lua").write_text((base / "scripts/world_security.lua").read_text().replace(
+    (folder / "scripts/flow.lua").write_text(behavior_script(base, "world.security").read_text().replace(
         'elseif event == "trace-request" then begin_trace()',
         'elseif event == "trace-request" then begin_trace();deadline=(deadline*3+host.random31()%17+31)%4294967296').replace(
         'elseif event == "login" then',

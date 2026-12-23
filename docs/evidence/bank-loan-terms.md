@@ -59,7 +59,7 @@ transaction boundary. C++ rejects results outside standalone save bounds.
 
 ## Game rule and view boundary
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) owns only
+[Default Lua](../../packs/hacker-elite/src/bank_loan_terms.lua) owns only
 the recovered loan-rate thresholds. Target org.hackerelite.base:bank.loan-terms
 requires bank-loan-terms-v1 and declares null state_schema with exactly
 annual_rate(integer) -> integer. No hosts, catalogs, clock or RNG are exposed.

@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import message, write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
 
@@ -23,7 +23,7 @@ def packs(root, base):
     manifest["behaviors"] = {}
     manifest["replacements"] = {}
     for target, source in {
-        "world.high-security": (base / "scripts/high_security.lua").read_text().replace(
+        "world.high-security": behavior_script(base, "world.high-security").read_text().replace(
             'host.require("password", 10)\n        if family == "bank" then host.require("voice", 10) end',
             'if family == "bank" then host.require("voice", 10) end\n        host.require("password", 10)'),
         "world.voice-identification": 'return {authenticate=function(name) if name=="Speaker" then host.grant("Lua voice",7) else host.deny() end;return nil end}',
@@ -52,7 +52,7 @@ def packs(root, base):
     manifest["behaviors"] = {"authentication": declaration}
     manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
     write_json(folder / "manifest.json", manifest)
-    source = (base / "scripts/world_authentication.lua").read_text().replace(
+    source = behavior_script(base, "world.authentication").read_text().replace(
         "permits = function(address, name, security, operation)",
         'permits = function(address, name, security, operation)\n        if operation == "logs.read" then return false end')
     (folder / "scripts/flow.lua").write_text(source)
@@ -65,7 +65,7 @@ def packs(root, base):
     manifest["behaviors"] = {"parent": declaration}
     manifest["replacements"] = {"org.hackerelite.base:world.high-security": "parent"}
     write_json(folder / "manifest.json", manifest)
-    source = (base / "scripts/high_security.lua").read_text().replace(
+    source = behavior_script(base, "world.high-security").read_text().replace(
         "satisfied = satisfied,",
         'satisfied = function(kind,security) if security ~= 10 then error("bank-private-marker") end; return false end,')
     (folder / "scripts/flow.lua").write_text(source)
@@ -87,20 +87,20 @@ def packs(root, base):
         manifest["replacements"] = {}
         if name == "records-denied":
             target, feature = "world.authentication", "world-authentication-v10"
-            source = (base / "scripts/world_authentication.lua").read_text().replace(
+            source = behavior_script(base, "world.authentication").read_text().replace(
                 "permits = function(address, name, security, operation)",
                 'permits = function(address, name, security, operation)\n        if operation == "records.read" then return false end')
         elif name in ("record-log-error", "commit-log-error"):
             target, feature = "world.access-logs", "access-logs-v5"
             operation = "records" if name == "record-log-error" else "record_commit"
-            source = (base / "scripts/access_logs.lua").read_text()
+            source = behavior_script(base, "world.access-logs").read_text()
             marker = f"{operation} = {operation}"
             replacement = f'{operation} = function(...) {operation}(...); error("bank-private-marker") end'
             assert marker in source
             source = source.replace(marker, replacement)
         else:
             target, feature = "records.bank-access", "bank-record-access-v1"
-            source = 'return {permits=function(operation,security,proxy) return "allowed" end}' if name == "allow-proxy" else (base / "scripts/bank_record_access.lua").read_text()
+            source = 'return {permits=function(operation,security,proxy) return "allowed" end}' if name == "allow-proxy" else behavior_script(base, "records.bank-access").read_text()
         manifest["requires"].append(feature)
         declaration = copy.deepcopy(model["behaviors"][target]); declaration["script"] = "scripts/flow.lua"
         if target == "world.access-logs":

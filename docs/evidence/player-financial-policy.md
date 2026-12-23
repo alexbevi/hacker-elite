@@ -45,7 +45,7 @@ account when link history is unknown. A replacement may choose a different total
 or reorder the complete reference list; those are custom rules, not native parity.
 
 The [C++ owner](../../src/game/player_financial.h) and
-[default script](../../packs/org.hackerelite.base/scripts/player_financial.lua)
+[default script](../../packs/hacker-elite/src/player_financial.lua)
 use the same public selection path described in the
 [canonical policy contract](../content/financial-world.md#selected-player-links-and-balance). Account observations always read the captured
 input, including after private writes. A write identifies an existing Player-owned

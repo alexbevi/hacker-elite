@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 
+from gameplay_pack_fixture import behavior_script
 from catalog_fixture import write_json
 from mission_board import mission_pack
 
@@ -32,7 +33,7 @@ def timed_pack(timed):
 def fixtures(root, base):
     timed_pack(root / "timed")
     model = json.loads((base / 'manifest.json').read_text())
-    native = (base / 'scripts/mission_expiry.lua').read_text()
+    native = behavior_script(base, 'missions.expire').read_text()
     custom = (native.replace('host.expire_logs(now - 57600 * 60)', 'host.expire_logs(now - 86400)')
               .replace('host.expire_news(now - 43200 * 60, true)', 'host.expire_news(now - 2 * 86400, false)')
               .replace('(), 2, -1', '(), 1, -1').replace('43200 * 60', '5').replace('10080 * 60', '7'))

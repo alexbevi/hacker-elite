@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from desktop import fixtures
+from gameplay_pack_fixture import behavior_script
 from tiff_probe import tiff
 from catalog_selection_fixture import translation_fixture
 from catalog_fixture import write_json, replace_text
@@ -76,7 +77,7 @@ def financial_live_rule(source):
 
 
 def financial_query(base, marker):
-    source = (base/'scripts/financial_mission.lua').read_text()
+    source = behavior_script(base, 'missions.financial-query').read_text()
     line = '        if host.contains(body, tostring(value)) then return "completed" end'
     assert line in source
     source = source.replace(line,

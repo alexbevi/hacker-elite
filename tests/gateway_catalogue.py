@@ -8,11 +8,11 @@ import sys
 import tempfile
 
 from catalog_fixture import message, write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 
 def fixtures(root, base):
-    original = (base / "scripts/gateway_catalogue.lua").read_text()
+    original = behavior_script(base, "gateway.catalogue").read_text()
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["gateway.catalogue"]
     prefix = "org.hackerelite.base:gateway.catalogue.definition.alpha."
     offer = f'host.offer(1, "{prefix}name", "{prefix}description")'

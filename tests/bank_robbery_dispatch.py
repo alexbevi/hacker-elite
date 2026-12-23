@@ -6,12 +6,12 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 
 if __name__ == '__main__':
     binary,data,base = (Path(p).resolve() for p in sys.argv[1:4])
     model=json.loads((base/'manifest.json').read_text())
-    mail=(base/'scripts/world_mail.lua').read_text().replace('process = function(event)',
+    mail=behavior_script(base, 'world.mail').read_text().replace('process = function(event)',
         'process = function(event) do host.ratings(900,-16,13,4,13);return "processed" end',1)
     with tempfile.TemporaryDirectory(prefix='he robbery dispatch ') as directory:
         root=Path(directory)
