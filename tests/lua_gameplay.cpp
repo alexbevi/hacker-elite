@@ -142,6 +142,13 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"expect_integer", {String, Integer}, Nil, cues.expect()},
         {"expect_integers", {String, Integer, Integer}, Nil, cues.expect()},
         {"expect_string_integer", {String, String, Integer}, Nil, cues.expect()},
+        {"expect_strings", {String, String, String}, Nil, cues.expect()},
+        {"expect_label", {String, String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
+        {"expect_format", {String, String, String, String, Integer, Boolean}, Nil, cues.expect()},
+        {"expect_width", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            cues.expected.push_back({"width", {args[0]}, args[1]});
+            return {};
+        }},
         {"expect_position", {String, String, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_bound", {String, String, Integer}, Nil, [&](Args args) -> ScriptValue {
             cues.expected.push_back({"bound", {args[0], args[1]}, args[2]});

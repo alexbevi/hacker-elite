@@ -11,6 +11,7 @@
   "lua": "5.5",
   "views": {
     "broken": {"script": "src/ui/screens/broken.lua", "replaces": "hacker-elite:initial-loading"},
+    "progress": {"script": "src/ui/screens/progress.lua", "replaces": "hacker-elite:gateway-boot"},
     "relay": {"script": "src/ui/screens/relay.lua", "replaces": "hacker-elite:gateway-connection"}
   },
   "provenance": {

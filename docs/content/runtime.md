@@ -264,7 +264,7 @@ one data source for the authorized operation.
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
 | `public-server.registration` | [Agent registration](#agent-registration) | None |
-| `onboarding.connect`, `gateway.connect` | [Connection sequences](#connection-sequences) | None |
+| `onboarding.connect`, `gateway.connect`, `gateway.startup` | [Connection sequences](#connection-sequences) | None |
 | `gateway.select` | [Nearest gateway](#nearest-gateway) | None |
 | `gateway.selected` | [Gateway explanation](#gateway-explanation) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
@@ -433,10 +433,13 @@ advancing the checkpoint. See [failure and retry behavior](../evidence/gateway-e
 
 ### Connection sequences
 
-The entry resolves `onboarding.connect` for [New User](../../packs/hacker-elite/src/ui/screens/initial_loading.lua)
-and `gateway.connect` for [Done](../../packs/hacker-elite/src/ui/screens/gateway_connection.lua).
-Each view imports the [connection widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
-for shared diagram geometry, digit scanning and sound choices. Replacements
+The entry resolves `onboarding.connect` for [New User](../../packs/hacker-elite/src/ui/screens/initial_loading.lua),
+`gateway.connect` for [Done](../../packs/hacker-elite/src/ui/screens/gateway_connection.lua)
+and `gateway.startup` for [boot](../../packs/hacker-elite/src/ui/screens/gateway_boot.lua)
+when the session has not completed boot. The separate `gateway.boot` route
+selects the Started dialog on the desktop. The views share the
+[connection widget](../../packs/hacker-elite/src/ui/widgets/connection.lua)
+for scheduling, with diagram and dialling helpers for the first two. Replacements
 use the same bindings. Relaunch with the edited source pack to pick up changes.
 F5 does not replace a sequence in flight.
 
@@ -449,8 +452,9 @@ F5 does not replace a sequence in flight.
   deadline, before sampling movement. A delayed frame starts the next wait
   at the actual dispatch time. Return an empty string without a timer to
   hold the scene. Call `host.finish()` and return an empty string to request
-  the authorized destination, About for initial loading or checked gateway
-  completion for a selected profile. The view cannot write the checkpoint.
+  the authorized destination. Initial loading opens About, connection requests
+  the connected checkpoint and boot requests the checked desktop handoff.
+  The view cannot write a checkpoint or session.
 - `host.preload_image(path)` and `host.image(id, path, x, y, w, h)` select a
   relative TIFF under `graphics/`. The host clips natural-size images and
   limits a sequence to 16 images and 16 MiB decoded. Use `host.link(id, x, y, w, 4)`
@@ -459,20 +463,35 @@ F5 does not replace a sequence in flight.
   for IDs of 1–64 bytes.
 - Read `host.bound(id, field)` with `x`, `y`, `w` or `h`. Use
   `host.move(id, x, y, ms)`, `host.remove(id)` and `host.send_back(id)`.
-  `host.caption(key, ms)` reveals one scoped catalog message per step.
+  On the two connection screens `host.caption(key, ms)` reveals one scoped
+  catalog message per step in the footer.
   Move and reveal durations range from 1 through 2147483647 ms.
 - `host.preload_keypad()` prepares the shared keypad without displaying it.
   Use `host.keypad(x, y)`, `host.highlight(prefix, digit)` and
   `host.hide_keypad()`. The prefix is printable ASCII, at most 63 bytes,
   and the highlighted key is 1–9. `host.cache(name)` and `host.play(name, percent)`
   take relative WAV names under `sounds/`. Gain ranges from 0 through 100.
+- `host.label(id, key, x, y, w, h)` adds a passive panel label. Use a scoped
+  catalog key or an empty string or single space for a blank. Replace the
+  caption with `host.set_label(id, key)`. Use
+  `host.format_label(id, key, argument, integer, tooltip)` for one named
+  integer. A true final argument updates the tooltip instead of the caption.
+- `host.progress(id, tooltipKey, x, y, w, h, ms)` grows one bar from zero
+  to its target width over 1–2147483647 ms. `host.width(id)` reads its
+  integer width before the current frame advances. Panel rectangles must
+  fit the canvas. Up to 64 labels and the bar use distinct script identifiers
+  outside the status, Return, Retry and `msgbox_` controls.
+- `host.show_panel(false)` hides the panel. Boot prepares the download
+  controls this way before the first save. The bar starts on first display
+  with `host.show_panel(true)`. `host.clear_panel()` resets the panel.
 
-The [host](../../src/ui/loading_sequence.cpp) stages scene, caption, keypad,
+The [host](../../src/ui/loading_sequence.cpp) stages scene, panel, caption, keypad,
 timer, sounds and completion together. A rejected call discards pending
 effects and stops movement. Return remains available. C++ still owns the
 status and recovery controls, keypad drawing, texture lifetime and storage.
-See [initial loading](../evidence/initial-loading.md) and
-[gateway movement](../evidence/gateway-connection.md) for native ordering.
+See [initial loading](../evidence/initial-loading.md),
+[gateway movement](../evidence/gateway-connection.md) and
+[boot](../evidence/gateway-boot.md) for native ordering.
 
 ### Gateway dialogs
 

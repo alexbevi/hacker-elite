@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the gateway boot sequence into Lua.**
-Use the [download and system check evidence](evidence/gateway-boot.md) for
-progress sampling, package bands, row placement, sounds and the final delay.
-Reuse the [connection sequence](content/runtime.md#connection-sequences) timer
-and staged effects where they fit. Keep save publication and retries in the host.
-Check cancellation, preflight failure, a fresh session and a completed restore.
-Retire the phase switch in [GatewayBoot](../src/ui/gateway_boot.cpp).
+**Move login screen composition into Lua.**
+Use the [login layout evidence](evidence/catalog-login-preview.md) to move
+the [control layout](../src/ui/login_controls.cpp), catalog choices and art
+selection into a pack view. Share the resulting layout between drawing and hit
+testing. Keep credential buffers, IME, profile storage and renderer resources
+in the host. Check native and localized bounds, focus, a replacement layout,
+and both New User and restore paths.
 
 ## Delivery order
 

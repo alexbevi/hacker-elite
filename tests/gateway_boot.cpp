@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "ui/gateway_boot.h"
+#include "ui/loading_sequence.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
-#include <fstream>
+#include <cstdlib>
 #include <iostream>
 
 namespace {
@@ -37,12 +37,22 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    GatewayBootView view(*renderer, fonts, theme);
+    LoadingSequenceView view(*renderer, fonts, theme);
     const auto page = [&](const ContentSet &content, std::string locale = "en", std::uint32_t now = 1000,
                           ScriptCancellation token = {}) {
-        return std::make_unique<GatewayBoot>(data, content, std::move(locale), fonts, false, now, std::move(token));
+        return std::make_unique<LoadingSequence>(data, content, std::move(locale), fonts, false, now, std::move(token),
+            nullptr, ResourceVariant::WindowsLinux, LoadingSequenceKind::Boot);
     };
-    const auto draw = [&](const GatewayBoot &screen) {
+    const auto capture = [&](const LoadingSequence &screen, const std::string &name) {
+        if (const auto directory = std::getenv("HACKER_ELITE_CAPTURE_DIR")) {
+            view.draw(screen);
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> frame(
+                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(frame));
+            check(SDL_SaveBMP(frame.get(), (fs::path(directory) / (name + ".bmp")).string().c_str()));
+        }
+    };
+    const auto draw = [&](const LoadingSequence &screen) {
         view.draw(screen);
         const auto visible = [&](SDL_Rect area) {
             std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
@@ -81,8 +91,10 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
             throw std::runtime_error("Default start: " + *failure);
         require(boot->animating() && !boot->buttons.get("downloadingUOS"), "Boot was not initially blank");
         boot->update(1100);
+        capture(*boot, "blank");
         require(!boot->buttons.get("downloadingUOS"), "Initial timer fired at equality");
         boot->update(1101);
+        capture(*boot, "start");
         auto bar = boot->buttons.get("downloadingUOS");
         require(bar && bar->bounds.x == 190 && bar->bounds.y == 210 && bar->bounds.w == 0 && bar->bounds.h == 15,
                 "Native initial bar changed");
@@ -99,11 +111,13 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
         boot->event(*renderer, enter);
         require(!boot->takeCompletionRequest(), "Return skipped boot");
         boot->update(6101);
+        capture(*boot, "late");
         require(bar == boot->buttons.get("downloadingUOS") && bar->bounds.w == 200 &&
                     boot->buttons.get("downloadingUOS_prog")->caption == "0 %" &&
                     boot->buttons.get("downloadingUOS_current")->caption == "Downloading Core services",
                 "Late frame caught up or sampled the new width");
         boot->update(6202);
+        capture(*boot, "complete");
         require(boot->buttons.get("downloadingUOS_prog")->caption == "100 %" &&
                     boot->buttons.get("downloadingUOS_current")->caption == "Downloading Core services",
                 "Completion changed the retained package");
@@ -130,6 +144,7 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
                         "Previous check acknowledgement changed");
             }
             require(!boot->takeCompletionRequest(), "Completion skipped check rows");
+            capture(*boot, "row-" + std::to_string(i));
             draw(*boot);
         }
         require(boot->buttons.get("syscheckUOS_12")->caption == "Installing Task-Manager you can read fast...",
@@ -149,18 +164,9 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     }
     {
         auto boot = page(defaults);
-        unsigned packages = 0;
-        std::string previous;
-        for (std::uint32_t now = 1000; now < 12000; ++now) {
-            boot->update(now);
-            if (const auto current = boot->buttons.get("downloadingUOS_current");
-                current && current->caption != " " && current->caption != previous) {
-                previous = current->caption;
-                ++packages;
-            }
-        }
-        require(packages == 18 && previous == "Downloading Site connect package" && boot->takeCompletionRequest(),
-                "Regular frames skipped native package bands");
+        for (std::uint32_t now = 1000; now <= 3601; ++now) boot->update(now);
+        require(boot->buttons.get("downloadingUOS")->bounds.w == 99, "Halfway width lost float truncation");
+        capture(*boot, "half");
     }
     {
         auto boot = page(defaults, "en", 0xfffffff0u);
@@ -172,6 +178,8 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     {
         auto boot = page(defaults);
         boot->rebaseClock(2000);
+        boot->update(1999);
+        require(!boot->buttons.get("downloadingUOS"), "A stale tick advanced the prepared boot screen");
         boot->update(2100);
         require(!boot->buttons.get("downloadingUOS"), "Prepared boot timer was backdated across session publication");
         boot->update(2101);
@@ -180,11 +188,35 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     }
     const auto load = [&](const char *name) { return ContentSet::load({base, root / name}, &data); };
     {
+        const auto content = load("boot-relay");
+        require(content.sha256() == defaults.sha256(), "Boot presentation changed gameplay identity");
+        auto fast = page(content);
+        auto broken = page(content);
+        require(!fast->takeError() && fast->buttons.get("ready") && !fast->buttons.get("downloadingUOS"),
+                "Replacement did not select an independent layout");
+        fast->update(1050);
+        require(fast->buttons.get("meter")->bounds.w == 100 && !fast->takeCompletionRequest(),
+                "Replacement progress or deadline changed");
+        fast->update(1051);
+        require(fast->takeCompletionRequest() && !fast->buttons.get("meter") && !fast->buttons.get("ready"),
+                "Replacement did not finish and clear its panel");
+        fast->cancel();
+
+        broken->update(1051);
+        require(broken->takeError() && broken->buttons.get("meter")->bounds.w == 0 && broken->buttons.get("ready") &&
+                    !broken->takeCompletionRequest() && broken->takeSoundCommands().empty(),
+                "Reserved ID collision published staged panel changes, sound or completion");
+        broken->messages.close();
+        broken->buttons.activate("onboarding_return");
+        require(broken->takeReturnRequest(), "Rejected panel displaced Return");
+    }
+    {
         const auto content=load("custom");
         require(content.sha256()==defaults.sha256(),"Translation changed gameplay identity");
         auto boot=page(content,"fr");fs::remove_all(root/"custom");
         boot->update(1101);require(boot->buttons.get("downloadingUOS_title")->caption=="Écran","French first frame or retained catalog failed");draw(*boot);
         boot->update(6101);boot->update(6202);
+        capture(*boot, "translated");
         require(boot->buttons.get("downloadingUOS_prog")->caption=="100%","Translated typed percentage was bypassed");
         boot->update(6703);
         require(boot->buttons.get("syscheckUOS_0")->caption=="Vérification" && !boot->takeError(),"French check row changed fixed flow");draw(*boot);
@@ -205,8 +237,14 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
         boot->messages.close();boot->buttons.activate("onboarding_return");require(boot->takeReturnRequest(),"Late failure disabled Return");draw(*boot);
     }
     for (const auto name : {"bad-start","retired-feature","retired-sounds","retired-target"}) {
-        bool rejected=false;try { const auto content=load(name);auto boot=page(content); }
-        catch (const std::exception &) { rejected=true; }
+        bool rejected = false;
+        try {
+            const auto content = load(name);
+            auto boot = page(content);
+            rejected = boot->takeError().has_value();
+        } catch (const std::exception &) {
+            rejected = true;
+        }
         require(rejected,"Unusable first frame or retired API was accepted");
     }
     {
@@ -235,7 +273,7 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "C++ gateway boot timing, drawing, translations, failure and cancellation passed\n";
+    std::cout << "Lua gateway boot timing, drawing, translations, failure and cancellation passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

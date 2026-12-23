@@ -13,7 +13,6 @@
 #include "app/makers_screen.h"
 #include "app/disavowed_screen.h"
 #include "ui/loading_sequence.h"
-#include "ui/gateway_boot.h"
 #include "game/game_session.h"
 #include "app/public_server_form.h"
 #include <functional>
@@ -56,7 +55,7 @@ public:
     PublicServerForm *gateway() const { return publicForm(PublicServerForm::gateway); }
     PublicServerForm *explanation() const { return publicForm(PublicServerForm::selected); }
     LoadingSequence *connection() const { return _connection.get(); }
-    GatewayBoot *boot() const { return _boot.get(); }
+    LoadingSequence *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
     MakersScreen *makers() const { return _makers.get(); }
     ObituaryScreen *obituary() const { return _obituary.get(); }
@@ -168,8 +167,8 @@ private:
     std::optional<TerminalRecovery> _terminalRecovery;
     bool _retryDesktop = false;
     std::optional<OnboardingProfile> _restoreProfile;
-    std::unique_ptr<GatewayBoot> _boot;
-    std::unique_ptr<GatewayBootView> _bootView;
+    std::unique_ptr<LoadingSequence> _boot;
+    std::unique_ptr<LoadingSequenceView> _bootView;
     std::unique_ptr<LoginScreen> _login;
     std::unique_ptr<OptionsScreen> _options;
     enum class ExplanationResponse { Retry, Login };

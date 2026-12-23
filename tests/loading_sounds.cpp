@@ -91,7 +91,7 @@ void sequence(CatalogLoginData &shared) {
     advance(6094, "ringout");
     advance(6994);
     advance(6995, "phonepickup");
-    require(screen->takePublicServerRequest(), "Pickup lost handoff");
+    require(screen->takeCompletionRequest(), "Pickup lost handoff");
     require(screen->takeSoundCommands().empty(), "Drained cue replayed");
     auto late = make(*shared.content);
     late->takeSoundCommands();

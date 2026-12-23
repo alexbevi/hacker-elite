@@ -70,7 +70,8 @@ void sequences(CatalogLoginData &shared) {
                                                  LoadingSequenceKind::Gateway);
     };
     const auto boot = [&](const ContentSet &content, ScriptCancellation token = {}) {
-        return std::make_unique<GatewayBoot>(shared.data, content, "en", shared.assets->fonts, false, 0, token);
+        return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, token,
+            shared.resources.get(), shared.resourceVariant, LoadingSequenceKind::Boot);
     };
     {
         auto screen = connection(*shared.content);
@@ -103,7 +104,7 @@ void sequences(CatalogLoginData &shared) {
         advance(3844);
         advance(7344);
         advance(7345);
-        require(screen->takeGatewayCompletionRequest(), "Silent gateway completion missing");
+        require(screen->takeCompletionRequest(), "Silent gateway completion missing");
     }
     for (const bool exact640 : {false, true}) {
         auto screen = connection(*shared.content);

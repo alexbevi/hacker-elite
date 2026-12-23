@@ -28,13 +28,14 @@ absolute path, creates no root and never chooses a HOME/default directory.
 SessionOpening and the transient boot/view owners. Shared resources, selected
 content and fonts outlive them; screens are destroyed before the session.
 
-After checked checkpoint publication, the accepted connection freezes its VM,
-timers and caption/movement. It keeps its scene and Return until:
+After checkpoint publication, the accepted connection stops timers,
+caption reveal and movement. It keeps its scene and Return through these steps.
 
 1. Preparation loads compatible saved state, or only on absence loads the saved
    variant's mask, acquires randomness and runs selected creation/date/delivery.
-2. Frontend retains that complete preparation, constructs the selected boot/view
-   and draws the initial frame into the unpresented buffer to prepare its textures.
+2. Frontend retains the preparation and constructs the selected boot view or,
+   for completed saves, the desktop. It draws into the unpresented buffer to
+   prepare textures.
 3. GameSession rechecks restored state or saves the retained new model. Failure
    preserves preparation/live ownership and the preceding connection.
 4. Success transfers prebuilt owners without allocation or Lua calls. UI timers and
@@ -53,30 +54,15 @@ reported without treating the saved model as failed.
 
 Return prepares login first, then releases pending/active state and boot/connection
 owners; failed login preparation retains them. Destruction writes nothing. Saved
-records remain available. The frontend consumes one boot intent but keeps rows,
-generation and bootComplete=false while reporting the unsupported desktop boundary.
-A saved bootComplete record stays unchanged and unpublished until its destination
-exists. This slice therefore does not complete M8/M9 or M7c3 restoration routing.
+records remain available. On boot completion, Frontend prepares Desktop from
+a completed copy and saves before switching screens. Failure retains the rows
+and offers a retry without running boot again.
 
 ## Content mapping and checks
 
-Boot remains `org.hackerelite.base:session.boot` through gateway-boot-v1, using the
-same selected hosts for base/custom providers. Existing creation providers remain
-unchanged. Lifecycle/persistence guards stay in C++; no second boot rule or new Lua
-capability is introduced. Authored feedback uses session.open.* and session.boot.*
-base/en-xa catalogs with [provenance](content-origins.json).
-Base 0.21.0/runtime v21, API 1, Lua/numeric patches, both wire versions and pinned
-toolchains/dependencies remain fixed. Catalog-only additions keep gameplay identity.
-
-Synthetic frontend journeys check first-save-before-boot, one initial delivery,
-missing-mask/no-storage retry, a real POSIX partial first write with retained
-candidate retry after mask removal, failed selected boot preparation/abandonment,
-read-only restore with missing mask, preserved booted-state rejection, UTF-8 agents,
-custom French boot, one-time pending feedback and Return ownership. Existing
-connection checks now expect retained startup retry after checkpoint completion.
-The boot contract independently checks rebasing across publication.
-
-CI runs the built harness against installed
-base/ICU; the harness is not installed as a product. Windows excludes POSIX resource-
-limit injection. This does not establish native raster/audio/gameplay parity.
-Clock advancement, autosave/logoff, desktop completion and audio remain separate.
+The [boot view](gateway-boot.md) uses the selected
+[sequence bindings](../content/runtime.md#connection-sequences). Frontend
+owns persistence and uses the `session.open.*` and `session.boot.*` messages.
+[Startup checks](../../tests/session_startup.cpp) cover candidate preparation,
+first save, failure recovery and Return. [Gateway sound checks](../../tests/gateway_sounds.cpp)
+cover completion retry and the direct desktop path for completed saves.

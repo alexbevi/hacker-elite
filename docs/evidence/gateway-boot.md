@@ -1,11 +1,4 @@
-# Selected gateway boot
-
-Historical implementation record: L1c9 moves boot into C++
-and retires its Lua API. Earlier versioned contracts remain below.
-
-M9c2a implements one scoped OS download/check screen and its completion intent.
-Frontend startup/session publication and bootComplete persistence/retry follow in
-M9c2b. This split checks recovered presentation independently of storage handoff.
+# Gateway boot
 
 ## Native evidence
 
@@ -31,69 +24,39 @@ Fresh decompilation establishes these reachable steps:
 | EclUpdateAllAnimations, 0x08178a20 | Apply truncated elapsed-time displacement before completion, snap to target at completion. Animation updates follow timers through idle. |
 
 Script40 disassembly at 0x0805ff83..0x0805ffad confirms width*100/200 with an x87
-control-word change to truncation. Width/2 is equivalent for this 0..200 integer
+control-word change at 0x0805ff9e and FISTP at 0x0805ffa7 for truncation. Width/2 is equivalent for this 0..200 integer
 bar. The global-communications band is 60..74%; the late-frame test intentionally
 jumps from the first sample to 100% and keeps that earlier package caption.
 Original capitalization and spelling are preserved, including the literal hardware
 claims, Kernel Initilisation and Task-Manager you can read fast. They do not read
 or change actual session hardware.
 
-## Source and standalone mapping
+## Standalone mapping
 
-C++ owns boot timers, bar/check geometry and Return to login. Movement uses
-binary32 velocity with truncated displacement. Session open/save and Desktop
-publication remain separate checked boundaries.
+The [boot view](../../packs/hacker-elite/src/ui/screens/gateway_boot.lua)
+chooses the controls, delays, package bands, check order, acknowledgements
+and [sounds](gateway-sounds.md). The English `boot.*` messages preserve
+the [native strings](../../tests/fixtures/gateway-boot-strings.json).
+The percent message takes a named integer.
 
-[GatewayBoot](../../src/ui/gateway_boot.h) owns a transient selected behavior, timer,
-presentation, controls and messages. Fonts/content outlive it; view caches borrow
-renderer/fonts. the former session.boot module
-is selected through ContentSet exactly like replacements. It owns recovered delay,
-threshold and row policy; `boot.*` catalogs own the wording. C++ owns bounded hosts,
-geometry, formatting/layout, resize mechanism and scoped callback lifetime. New Text
-presentation preserves the small-font native baseline/default text colour.
+The [sequence host](../content/runtime.md#connection-sequences) validates
+the initial layout while hidden. The [panel](../../src/ui/sequence_panel.cpp)
+starts resizing on first display. The timer sees the previous integer width
+before the host advances it using a binary32 rate and truncated displacement.
+A rejected step stops the timer and resize, retains the preceding frame and
+keeps Return available.
 
-The [public API](../script-boundary.md#accepted-ownership) stages one
-presentation or completion effect per exported invocation, plus an optional wait.
-Preparation resolves authorized selected-provider/dependency text, checks typed
-percent formatting and localized layout before publication. Invalid scripts/results
-or host requests discard staged changes and stop timer/resize, keeping the preceding
-accepted frame, error feedback and Return. There is no default fallback. Blank
-captions are structural spaces, not a second player-string path. Custom providers
-may suppress or replace the sequence through the same hosts.
+The view requests completion once. [Frontend](session-startup.md) retains
+the rows until the desktop is prepared and the session save succeeds.
+Only the completion flag persists. An unfinished session restarts boot and
+a completed restore bypasses it. The view has no session or filesystem access.
 
-Completion freezes work and emits one intent, retaining the check rows. The screen
-has no GameSession pointer or filesystem capability. It cannot set bootComplete,
-rerun initial delivery or advance RNG/date. The session owner must persist its
-checked completion before releasing the screen. No phase is serialized. Unfinished
-boot will restart on later selection once frontend routing is integrated.
+## Checks
 
-Base 0.21.0/runtime v21 identify the added behavior/host contract. Script API 1,
-Lua 5.5.1 and its numeric patches, toolchains/dependencies and both wire formats
-are unchanged. Gameplay fingerprints change, so v20 checkpoints fail compatibility
-until an explicit migration exists. Catalog-only changes remain compatible.
-The pack inventory
-records native strings and the integer percent-pattern adaptation.
-
-## Verification boundary
-
-Focused synthetic checks cover strict/equality/wrapping deadlines, previous-frame
-sampling, all eighteen package bands, late-frame retention, fourteen rows and
-prior-row OK order, final delays and a one-time completion intent. They render
-through SDL with an original font and exercise custom French keys/typed formatting,
-suppressed defaults, host/feature/export failures, invocation budgets, invalid
-layout/glyphs, staged rollback, Return and cancellation. Session/open/storage checks
-remain independent prerequisites. Tests read no retail assets or personal saves.
-
-CI also runs this contract against installed
-base/ICU data using its built harness; that harness is not installed as a product.
-Configured Linux/GCC and Windows/MSVC jobs are not execution results. This slice
-establishes selected presentation, not native raster/audio/runtime parity, completed
-onboarding startup or desktop gameplay. done.wav is intentionally pending M10;
-there is no fabricated audio-success callback or extra audio owner.
-
-## Additional native disassembly
-
-Script40 sets x87 rounding bits 0xc at 0x0805ff9e and uses FISTP at
-0x0805ffa7 before reading percent at 0x0805ffad. Width*100/200 truncation equals
-width/2 over the retained 0..200 bar. Hardware claims are caption text, not reads
-or mutations of session hardware.
+[Lua cases](../../tests/lua/ui/screens/gateway_boot_test.lua) check package
+boundaries and row, cue and delay order. The [SDL contract](../../tests/gateway_boot.cpp)
+checks strict and wrapping deadlines, rebasing, rendering, translated messages,
+late samples, replacement views, rollback and cancellation.
+[Frontend checks](../../tests/gateway_sounds.cpp) cover first publication,
+retry and completed restore. Synthetic fixtures cannot establish retail
+rendering or audible output.

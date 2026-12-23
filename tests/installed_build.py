@@ -226,7 +226,7 @@ gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selec
 subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
 connection_contract = contract_dir / ("gateway-connection-contract.exe" if os.name == "nt" else "gateway-connection-contract")
 assert (base_pack / "src/ui/screens/gateway_connection.lua").is_file()
-assert not (base_pack / "scripts" / "gateway_boot.lua").exists()
+assert (base_pack / "src/ui/screens/gateway_boot.lua").is_file()
 assert not (base_pack / "scripts" / "desktop_header.lua").exists()
 assert not (base_pack / "scripts" / "desktop_toolbar.lua").exists()
 assert not (base_pack / "scripts" / "desktop_notifications.lua").exists()

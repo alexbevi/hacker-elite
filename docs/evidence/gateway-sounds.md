@@ -1,8 +1,8 @@
 # Gateway and boot sounds
 
 The [gateway view](../../packs/hacker-elite/src/ui/screens/gateway_connection.lua)
-requests connection sounds. [Gateway boot](gateway-boot.md) still owns the
-subsequent system-check cues in C++.
+requests connection sounds. The [boot view](../../packs/hacker-elite/src/ui/screens/gateway_boot.lua)
+requests one cue per [system check](gateway-boot.md).
 
 ## Native and source evidence
 
