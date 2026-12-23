@@ -45,7 +45,7 @@ LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const Catal
       input(window, renderer, shared.data, assets.fonts, controls.buttons, controls.messages,
             shared.content->catalogs(), assets.theme, shared.locale, help.scene().referenceEnglish()),
       exit(controls.buttons),
-      actions(shared.data, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages),
+      actions(shared.data, *shared.content, shared.locale, help.scene(), controls),
       loading(shared.content->catalogs(), shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),
       roster(shared.data, assets.fonts, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages,
              input, shared.profiles ? shared.profiles->list() : ProfileListing{}, help.scene()),

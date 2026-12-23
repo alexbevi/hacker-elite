@@ -1,0 +1,15 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function open(operation)
+    assert(operation == "login")
+    return "hacker-elite:login"
+end
+
+local function handle(operation, kind, action, x, y, repeated, extra)
+    assert(operation == "login" and kind == "action")
+    assert(x == 0 and y == 0 and not repeated and extra == nil)
+    if action == "preferences" then return "settings" end
+    if action == "blocked" then return "" end
+    return action
+end
+
+return {open = open, handle = handle, compose = function() return "none" end}

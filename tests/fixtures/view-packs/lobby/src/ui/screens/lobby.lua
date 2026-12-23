@@ -16,10 +16,38 @@ local function compose()
         host.area(id, "button", "", 220, 30 + 40 * i, 180, 22)
         host.fill(id, "PasswordBoxBackground", "DefaultText", 0, false)
     end
+    host.bind("newgame", "preferences")
+    host.bind("newgame_text", "preferences")
+    host.bind("userid_proceed", "signup")
+    host.bind("options", "invalid")
+    host.bind("options_text", "invalid")
+    host.area("extra", "button", "", 60, 300, 100, 20)
+    host.bind("extra", "ignore")
+    host.area("broken", "button", "", 60, 350, 100, 20)
+    host.bind("broken", "twice")
+    host.area("silent", "button", "", 60, 400, 100, 20)
+    host.bind("silent", "blocked")
     host.area("prompt", "passive", "", 220, 10, 200, 30)
     host.text("prompt", "prompt", "small", "start", "DefaultText", 0, 10, 15)
     host.roster("hacker-elite:login.roster.agent-tooltip", 600, 250, 210, 20, 35)
     return ""
 end
 
-return {open = open, compose = compose, handle = function() return "" end}
+local function handle(state, action, unexpected)
+    assert(state == "ready" and unexpected == nil)
+    if action == "settings" then
+        host.command("options", "")
+    elseif action == "signup" then
+        host.command("new-user", "")
+    elseif action == "invalid" then
+        host.command("unknown", "clear-tooltip")
+    elseif action == "twice" then
+        host.command("options", "clear-tooltip")
+        host.command("restore", "")
+    else
+        assert(action == "ignore")
+    end
+    return state
+end
+
+return {open = open, compose = compose, handle = handle}

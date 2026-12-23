@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "ui/message_box.h"
+#include "ui/login_controls.h"
 
 namespace HackerElite {
 
@@ -11,23 +11,19 @@ struct LoginRequest {
     LoginDestination destination;
     std::string username;
 };
-struct LoginActionError {
-    LoginDestination destination;
-    std::string detail;
-};
 
 class LoginActions {
 public:
-    // Owner thread. Controls/messages outlive this adapter; selected text is copied.
-    LoginActions(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
-                 ButtonManager &buttons, MessageBox &messages);
+    // The selected content and live controls outlive the callbacks.
+    LoginActions(const IcuData &data, const ContentSet &content, std::string_view locale,
+                 const CatalogLogin &scene, LoginControls &controls);
     ~LoginActions();
     LoginActions(const LoginActions &) = delete;
     LoginActions &operator=(const LoginActions &) = delete;
     // Owns its Name snapshot. Taking clears the single pending slot.
     std::optional<LoginRequest> takeRequest();
     // Validation diagnostics stay out of automatic logs/UI.
-    std::optional<LoginActionError> takeError();
+    std::optional<std::string> takeError();
     void cancel();
 
 private:

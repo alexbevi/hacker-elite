@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move login navigation into Lua.**
-Have the [login view](content/runtime.md#login-screen) select destinations for
-Proceed, New User and Options. Follow the [navigation evidence](evidence/login-navigation.md).
-Keep credential capture, request validation and cancellation in
-[LoginActions](../src/ui/login_actions.cpp). Check icon and label clicks, Return,
-restore, a replacement route and stale callbacks after leaving the screen.
+**Route login Exit through the selected view.**
+Use the same [login actions](content/runtime.md#login-screen) for the Exit icon
+and label. Preserve [immediate close after dispatch](evidence/login-exit.md)
+and keep SDL window close and resource teardown in the host. Check both
+controls, replacement and suppression, duplicate activation and cancellation.
+Retire the separate [Exit controller](../src/ui/login_exit.cpp).
 
 ## Delivery order
 

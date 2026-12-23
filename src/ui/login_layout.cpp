@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/catalog_login.h"
 #include "app/view_arguments.h"
-#include "content/view_route.h"
+#include "app/game_entry.h"
 #include "i18n/text_buffer.h"
 
 #include <algorithm>
@@ -50,15 +50,13 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
     using Args = std::span<const ScriptValue>;
     using enum ScriptKind;
     using namespace ViewArguments;
-    const auto route = lookupView(content, "hacker-elite:entry", "login");
-    if (route.target.empty() || !route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
-        throw std::invalid_argument("Expected a standalone login view");
+    _target = GameEntry::formTarget(content, "login", "", "Login");
 
     struct Message { std::string key; CatalogSelection selected; };
     std::map<std::string, Message> messages;
-    const auto lookup = [&](const std::string &key) { return content.viewText(route.target, locale, key); };
+    const auto lookup = [&](const std::string &key) { return content.viewText(_target, locale, key); };
     std::string reveal;
-    const auto start = content.invokeView(route.target, "open", {}, {
+    const auto start = content.invokeView(_target, "open", {}, {
         {"message", {String, String}, Nil, [&](Args a) -> ScriptValue {
             const auto &slot = string(a[0]);
             const auto &key = string(a[1]);
@@ -88,17 +86,27 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
     _helpOffsets = TextBuffer(data, _shownHelp).byteOffsets();
 
     const std::array<ScriptValue, 1> args{_referenceEnglish};
-    const auto result = content.invokeView(route.target, "compose", args, {
+    const auto result = content.invokeView(_target, "compose", args, {
         {"area", {String, String, String, Integer, Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             const auto &id = string(a[0]);
             if (!scriptIdentifier(id) || id.starts_with("msgbox_") || _areas.size() == 48 ||
                 std::ranges::find(_areas, id, &Area::id) != _areas.end())
                 throw std::invalid_argument("Invalid or duplicate login area");
-            Area item{id, region(a.subspan(3)), mode(string(a[1])), {}, {}, {}, {}};
+            Area item{id, region(a.subspan(3)), mode(string(a[1])), {}, {}, {}, {}, {}};
             if (!string(a[2]).empty()) item.tooltip = lookup(string(a[2])).message.text;
             if (item.mode == Area::Mode::Button && messages.contains(id))
                 item.caption = messages.at(id).selected.message.text;
             _areas.push_back(std::move(item));
+            return {};
+        }},
+        {"bind", {String, String}, Nil, [&](Args a) -> ScriptValue {
+            auto &item = area(string(a[0]));
+            const auto &action = string(a[1]);
+            if (item.mode != Area::Mode::Button || !item.action.empty() || !scriptIdentifier(action) ||
+                item.id == "userid_name" || item.id == "userid_code" || item.id == "retireagent" ||
+                item.id == "retireagent_text" || item.id == "exitgame" || item.id == "exitgame_text")
+                throw std::invalid_argument("Invalid login action binding");
+            item.action = action;
             return {};
         }},
         {"image", {String, String, String, String}, Nil, [&](Args a) -> ScriptValue {
@@ -135,7 +143,7 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
             return {};
         }},
     });
-    if (!result.empty() || !_helpIndex || !_rows.stride)
+    if (!result.empty() || !_helpIndex || !_rows.stride || area("userid_proceed").action.empty())
         throw std::invalid_argument("Incomplete login layout");
     for (const auto id : {"userid_name", "userid_code"}) {
         const auto &field = area(id);

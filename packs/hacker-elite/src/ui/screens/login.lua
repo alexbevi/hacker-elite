@@ -2,9 +2,9 @@
 local login = {}
 local prefix = "hacker-elite:login."
 local sidebar = {
-    {id = "newgame", key = "new-user", art = "newgame", offset = 95, width = 100},
+    {id = "newgame", action = "register", key = "new-user", art = "newgame", offset = 95, width = 100},
     {id = "retireagent", key = "retire", art = "loadgame", offset = 68, width = 50},
-    {id = "options", key = "options", art = "options", offset = 81, width = 80},
+    {id = "options", action = "settings", key = "options", art = "options", offset = 81, width = 80},
     {id = "exitgame", key = "exit", art = "exitgame", offset = 45, width = 50},
 }
 
@@ -43,6 +43,10 @@ local function menu(reference)
             host.area(id, "button", label, 960 - item.offset, y + 5, item.width, 20)
         else
             host.area(id, "button", label, 700, y, 248, 32)
+        end
+        if item.action then
+            host.bind(item.id, item.action)
+            host.bind(id, item.action)
         end
         host.text(id, id, "large", "right", "TitleText", 0, 15, 0)
     end
@@ -95,6 +99,7 @@ end
 function login.compose(reference)
     menu(reference)
     credentials(reference)
+    host.bind("userid_proceed", "submit")
     instructions(reference)
     if not reference then
         panel_label("heading", "heading", "medium", "center", 374, 434, 276, 28)
@@ -107,8 +112,15 @@ function login.compose(reference)
     return ""
 end
 
-function login.handle()
-    return ""
+function login.handle(state, action)
+    if action == "submit" then
+        host.command("restore", "")
+    elseif action == "settings" then
+        host.command("options", "")
+    elseif action == "register" then
+        host.command("new-user", "clear-tooltip")
+    end
+    return state
 end
 
 return login

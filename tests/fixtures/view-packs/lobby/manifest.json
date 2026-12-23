@@ -15,6 +15,10 @@
   "script_api": 1,
   "lua": "5.5",
   "views": {
+    "entry": {
+      "script": "src/app/main.lua",
+      "replaces": "hacker-elite:entry"
+    },
     "lobby": {
       "script": "src/ui/screens/lobby.lua",
       "replaces": "hacker-elite:login"

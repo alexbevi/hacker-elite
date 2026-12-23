@@ -28,7 +28,7 @@ public:
         std::string id;
         SDL_Rect bounds;
         enum class Mode { Button, Passive, Paint } mode;
-        std::string caption, tooltip;
+        std::string caption, tooltip, action;
         std::array<std::string, 3> images;
         std::optional<Fill> fill;
     };
@@ -41,6 +41,7 @@ public:
     bool referenceEnglish() const { return _referenceEnglish; }
     const std::vector<TextBox> &boxes() const { return _boxes; }
     const std::vector<Area> &areas() const { return _areas; }
+    const std::string &target() const { return _target; }
     const LoginRows &rows() const { return _rows; }
 
 private:
@@ -58,6 +59,7 @@ private:
     IcuData _data;
     const FontSet *_fonts;
     bool _referenceEnglish;
+    std::string _target;
     std::vector<Area> _areas;
     LoginRows _rows{};
     std::vector<Caption> _captions;

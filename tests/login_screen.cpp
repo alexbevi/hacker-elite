@@ -34,14 +34,17 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
     const auto point = [](Args args) {
         return SDL_Point{static_cast<int>(std::get<std::int64_t>(args[0])), static_cast<int>(std::get<std::int64_t>(args[1]))};
     };
+    const auto key = [&](SDL_Keycode code) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(&window);
+        event.key.key = code;
+        screen.input.event(event);
+    };
     const auto bytes = Detail::readFile(root / "login.lua", 65536);
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "login.lua", {
         {"tab", {}, String, [&](Args) {
-            SDL_Event tab{};
-            tab.type = SDL_EVENT_KEY_DOWN;
-            tab.key.windowID = SDL_GetWindowID(&window);
-            tab.key.key = SDLK_TAB;
-            screen.input.event(tab);
+            key(SDLK_TAB);
             return buttons.highlighted() ? buttons.highlighted()->id() : "";
         }},
         {"help", {Integer}, String, [&](Args a) {
@@ -52,14 +55,32 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
             const auto button = buttons.findAt(point(a));
             return button ? button->id() : "";
         }},
-        {"click", {Integer, Integer}, String, [&](Args a) -> std::string {
+        {"click", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             const auto p = point(a);
             buttons.pointer(PointerAction::Up, p.x, p.y);
+            return {};
+        }},
+        {"enter", {}, Nil, [&](Args) -> ScriptValue {
+            key(SDLK_RETURN);
+            return {};
+        }},
+        {"take", {}, String, [&](Args) -> std::string {
             const auto action = screen.actions.takeRequest();
             if (!action) return "";
-            if (action->destination == LoginDestination::NewUser) return "new";
-            if (action->destination == LoginDestination::Load) return "load";
+            if (action->destination == LoginDestination::NewUser) return "new-user";
+            if (action->destination == LoginDestination::Load) return "restore";
             return "options";
+        }},
+        {"set_tooltip", {String}, Nil, [&](Args a) -> ScriptValue {
+            buttons.requestTooltip(std::get<std::string>(a[0]), 0);
+            return {};
+        }},
+        {"tooltip", {}, String, [&](Args) { return buttons.tooltip(); }},
+        {"failed", {}, Boolean, [&](Args) {
+            const bool failed = screen.actions.takeError().has_value();
+            require(failed == screen.controls.messages.visible(), "Navigation error and dialog disagree");
+            if (failed) screen.controls.messages.close();
+            return failed;
         }},
         {"pixel", {Integer, Integer}, Integer, [&](Args a) {
             screen.draw(0);
@@ -129,13 +150,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     catch (const std::exception &error) { rejected = std::string_view(error.what()).find("ui.action.failed.title") != std::string_view::npos; }
     require(rejected && SDL_TextInputActive(window.get()) && !screen->controls.messages.visible(), "Failed construction damaged the current screen");
     bad.content = std::make_unique<ContentSet>(ContentSet::load({base, root / "broken-lobby"}, &startup->data));
-    rejected = false;
-    try { LoginScreen invalid(*window, *renderer, bad, 11000); }
-    catch (const std::exception &error) {
-        rejected = std::string_view(error.what()).find("Invalid or duplicate login area") != std::string_view::npos;
+    for (bool localized : {false, true}) {
+        bad.localized = localized;
+        const auto expected = localized ? "Invalid login action binding" : "Invalid or duplicate login area";
+        rejected = false;
+        try { LoginScreen invalid(*window, *renderer, bad, 11000); }
+        catch (const std::exception &error) {
+            rejected = std::string_view(error.what()).find(expected) != std::string_view::npos;
+        }
+        require(rejected && SDL_TextInputActive(window.get()) && !screen->controls.messages.visible(),
+                "Reserved control accepted or previous login damaged");
     }
-    require(rejected && SDL_TextInputActive(window.get()) && !screen->controls.messages.visible(),
-            "Reserved dialog ID accepted or previous login damaged");
     screen->controls.buttons.activate("userid_proceed");
     require(screen->actions.takeRequest()->destination == LoginDestination::Load, "Current screen callbacks failed after rejected construction");
     screen->draw(0); check(SDL_RenderPresent(renderer.get())); screen.reset();

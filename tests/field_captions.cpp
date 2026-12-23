@@ -55,7 +55,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     const auto id = SDL_GetWindowID(window.get());
     const auto makeInput = [&](bool referenceEnglish = true) { return std::make_unique<LoginInput>(*window, *renderer, data, assets.fonts, buttons, controls.messages,
         content.catalogs(), assets.theme, "en", referenceEnglish); };
-    auto input = makeInput(); LoginActions actions(data, content.catalogs(), "en", buttons, controls.messages);
+    auto input = makeInput(); LoginActions actions(data, content, "en", scene, controls);
     auto name = buttons.get("userid_name"), code = buttons.get("userid_code");
     require(input->replace("userid_name", "old") && input->replace("userid_code", "old"), "Initial values failed");
     auto captions = input->animateFields("Agent", "PASSWORD", 50, 100);

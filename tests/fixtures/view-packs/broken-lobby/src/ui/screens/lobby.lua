@@ -5,8 +5,13 @@ local function open()
     return "ready"
 end
 
-local function compose()
-    host.area("msgbox_yes", "button", "", 60, 50, 32, 32)
+local function compose(reference)
+    if reference then
+        host.area("msgbox_yes", "button", "", 60, 50, 32, 32)
+    else
+        host.area("userid_code", "button", "", 60, 50, 100, 32)
+        host.bind("userid_code", "submit")
+    end
     return ""
 end
 

@@ -312,10 +312,10 @@ Closing the view releases the snapshot.
   (`action`) or SDL key name (`key`) to the selected view's action. Coordinates
   are zero. Only repeated keydowns set `repeated` to true. Row clicks and
   scrolls keep their numeric value when the entry maps the action. An archive change sends the action `refresh`.
-  Return an empty string to pass the event on. On UserID, password, challenge
+  Return an empty string to pass the event on. On login, UserID, password, challenge
   list, cypher, voice and Console forms the entry receives only bound control
   actions. Text and IME composition stay in the input controller. Return
-  activates the submit control on UserID and Console and inserts a newline
+  activates the submit control on login, UserID and Console and inserts a newline
   in a focused single password field.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.
@@ -330,8 +330,8 @@ reload leaves the old view live.
 ### Login screen
 
 The entry route `login` selects [hacker-elite:login](../../packs/hacker-elite/src/ui/screens/login.lua).
-Relaunch to pick up edits. Each screen resolves its layout once. Neither call
-receives credentials, profile names or paths.
+Relaunch to pick up edits. Each screen resolves its layout once. Lua receives no
+credentials, profile names or paths.
 
 - `open()` declares `host.message(slot, qualifiedKey)` and one
   `host.reveal(slot, msPerGrapheme, referenceLines)`, then returns `"ready"`.
@@ -353,10 +353,24 @@ receives credentials, profile names or paths.
   font role or a smaller one and `start`, `center` or `right` alignment.
   Declare up to 48 each of areas, messages and captions.
 - `host.roster(tooltipKey, x, y, w, h, stride)` supplies the first row and
-  vertical step for both rendering and input. C++ owns the directory snapshot,
-  field editing and navigation. Keep buttons `userid_name`, `userid_code`,
-  `userid_proceed`, and both icon and `_text` buttons for `newgame`,
-  `retireagent`, `options` and `exitgame`.
+  vertical step for both rendering and input. C++ owns the directory snapshot
+  and field editing.
+- During composition, `host.bind(id, action)` assigns one action identifier
+  to an existing button. Several buttons can share an action. Bind
+  `userid_proceed` for both pointer release and Return. Leave the fields
+  `userid_name` and `userid_code` and the icon and `_text` pairs for
+  `retireagent` and `exitgame` to their host controllers.
+- The entry maps the bound action before the view receives
+  `handle("ready", action)`. Return the same state and issue at most one
+  `host.command(destination, effect)`. Destinations are `restore`, `new-user`
+  and `options`. Use `""` for no effect or `"clear-tooltip"` to dismiss the
+  current tooltip with the accepted request. Only restore snapshots Name.
+
+The latest accepted request wins until the frontend consumes it. An empty
+entry action or a handler without a command leaves the request alone.
+A failed action keeps the previous request, shows a catalog error and disables
+that action across its bindings for the screen's lifetime. See the
+[native navigation contract](../evidence/login-navigation.md).
 
 See the [replacement view](../../tests/fixtures/view-packs/lobby/src/ui/screens/lobby.lua)
 and [reference layout](../evidence/catalog-login-preview.md).

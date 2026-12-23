@@ -16,6 +16,8 @@ void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 LoginRequest take(LoginActions &actions) {
     auto request = actions.takeRequest();
     require(request.has_value(), "Expected a committed login request");
+    require(request->destination == LoginDestination::Load || request->username.empty(),
+            "A non-restore request captured Name");
     return std::move(*request);
 }
 template<class F> void rejects(F action, std::string_view expected) {
@@ -35,7 +37,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginControls controls(data, assets.fonts, defaults.catalogs(), "en", scene); auto &buttons = controls.buttons;
     auto name = buttons.get("userid_name"), code = buttons.get("userid_code");
     {
-        LoginActions actions(data, defaults.catalogs(), "en", buttons, controls.messages);
+        LoginActions actions(data, defaults, "en", scene, controls);
         name->caption = "A\u0301gent"; code->caption = std::string(1, '\xff');
         buttons.activate("userid_proceed"); name->caption = "later";
         auto request = actions.takeRequest();
@@ -45,34 +47,24 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         require(take(actions).username.empty(), "Default Proceed rejected an empty Name");
         name->caption = std::string(300, 'x'); buttons.activate("userid_proceed");
         require(take(actions).username == name->caption, "Name was silently truncated to the native fixed buffer");
-        for (const auto id : {"options", "options_text"}) {
-            buttons.requestTooltip("keep", 0); buttons.activate(id); request = actions.takeRequest();
-            require(request && request->destination == LoginDestination::Options && request->username.empty() && buttons.tooltip() == "keep", "Options changed Name/tooltip or lost a binding");
-        }
-        for (const auto id : {"newgame", "newgame_text"}) {
-            buttons.requestTooltip("clear me", 0); buttons.activate(id); request = actions.takeRequest();
-            require(request && request->destination == LoginDestination::NewUser && request->username.empty() && buttons.tooltip().empty(), "New User did not clear tooltip/share its label action");
-        }
-        buttons.activate("userid_proceed"); buttons.activate("options");
-        require(take(actions).destination == LoginDestination::Options, "New navigation did not replace the single pending slot");
         buttons.activate("userid_proceed"); actions.cancel(); buttons.activate("newgame");
         require(!actions.takeRequest(), "Cancellation preserved/published navigation");
     }
     buttons.activate("options");
-    auto old = std::make_unique<LoginActions>(data, defaults.catalogs(), "en", buttons, controls.messages);
-    const auto missingCatalogs = CatalogSet::load({root / "missing-catalogs"}, &data);
-    rejects([&] { LoginActions invalid(data, missingCatalogs, "en", buttons, controls.messages); }, "no owned namespace");
+    auto old = std::make_unique<LoginActions>(data, defaults, "en", scene, controls);
+    const auto missingCatalogs = ContentSet::load({root / "missing-catalogs"}, &data);
+    rejects([&] { LoginActions invalid(data, missingCatalogs, "en", scene, controls); }, "no owned namespace");
     buttons.activate("options");
     require(take(*old).destination == LoginDestination::Options, "Failed catalog preparation replaced existing callbacks");
-    LoginActions current(data, defaults.catalogs(), "en", buttons, controls.messages); old.reset();
+    LoginActions current(data, defaults, "en", scene, controls); old.reset();
     buttons.activate("options"); require(current.takeRequest().has_value(), "Old teardown removed newer callbacks"); current.cancel();
     for (const auto &[invalid, diagnostic] : std::vector<std::pair<std::string, std::string>>{
         {std::string("a\0b", 3), "NUL"}, {std::string(1, '\xff'), "UTF-8"}}) {
-        LoginActions actions(data, defaults.catalogs(), "en", buttons, controls.messages);
+        LoginActions actions(data, defaults, "en", scene, controls);
         buttons.activate("options"); name->caption = invalid;
         buttons.activate("userid_proceed");
         const auto error = actions.takeError();
-        require(error && error->destination == LoginDestination::Load && error->detail.find(diagnostic) != std::string::npos
+        require(error && error->find(diagnostic) != std::string::npos
                 && controls.messages.visible(), "Invalid Name lost its validation feedback");
         require(take(actions).destination == LoginDestination::Options && !actions.takeError(), "Invalid Name replaced an accepted request or repeated its error");
         controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
@@ -93,7 +85,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite login actions", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
     LoginInput input(*window, *renderer, data, assets.fonts, buttons, controls.messages, defaults.catalogs(), assets.theme, "en", true);
-    LoginActions actions(data, defaults.catalogs(), "en", buttons, controls.messages);
+    LoginActions actions(data, defaults, "en", scene, controls);
     const auto bounds = buttons.get("options")->bounds;
     SDL_Event release{}; release.type = SDL_EVENT_MOUSE_BUTTON_UP;
     release.button.windowID = SDL_GetWindowID(window.get()); release.button.button = SDL_BUTTON_LEFT;
@@ -101,7 +93,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                                        &release.button.x, &release.button.y));
     check(SDL_PushEvent(&release)); bool delivered = false;
     while (SDL_PollEvent(&release)) if (release.type == SDL_EVENT_MOUSE_BUTTON_UP) { input.event(release); delivered = true; }
-    require(delivered && take(actions).destination == LoginDestination::Options, "Queued SDL release bypassed C++ Options");
+    require(delivered && take(actions).destination == LoginDestination::Options, "Queued SDL release bypassed Options");
     require(input.replace("userid_name", ""), "Could not clear Name");
     SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.windowID = SDL_GetWindowID(window.get()); key.key.key = SDLK_RETURN;
     const auto enter = [&] {
@@ -121,7 +113,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); messages.draw(controls.messages); check(SDL_RenderPresent(renderer.get()));
     controls.messages.close();
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "C++ navigation, owned Name, validation, Return and cancellation passed\n";
+    std::cout << "Selected navigation, owned Name, validation, Return and cancellation passed\n";
 }
 }
 int main(int argc, char *argv[]) {

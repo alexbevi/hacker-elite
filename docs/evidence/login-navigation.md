@@ -1,7 +1,6 @@
 # Selected login navigation requests
 
-This record covers native Proceed, New User and Options routing. C++ owns the current
-controller. The selected UI API below is historical.
+This record covers native Proceed, New User and Options routing.
 
 ## Native contract
 
@@ -23,17 +22,18 @@ Invalid UTF-8/NUL fails explicitly; it is never truncated or logged.
 
 ## Content mapping
 
-[LoginActions](../../src/ui/login_actions.cpp) binds Proceed, New User and
-Options. Proceed captures the visible Name. New User clears the tooltip.
-Frontend consumes the request after input dispatch and owns the destination.
-Cancellation invalidates retained callbacks. A field or preparation error
-leaves Login available and shows the catalog-owned error.
+The [login view](../content/runtime.md#login-screen) binds both control pairs
+and the submit button. It requests tooltip dismissal only for New User.
+[LoginActions](../../src/ui/login_actions.cpp) checks the command, captures Name
+for restore and owns the pending request until frontend dispatch.
+Cancellation invalidates retained callbacks.
 
 See [Options](audio-settings.md#options-screen) and
 [startup routing](startup-routing.md) for their separate policies.
 
 ## Checks and limits
 
-[Login action checks](../../tests/login_actions.cpp) exercise request routing
-with authored controls. Queued SDL input does not establish physical input or
-native interactive parity.
+The [Lua journey](../../tests/lua/scenarios/login.lua) checks routing, tooltip
+effects and rejected replacement commands. [Host checks](../../tests/login_actions.cpp)
+cover Name validation, callback lifetime and SDL event delivery.
+Queued SDL input does not establish physical input or native interactive parity.

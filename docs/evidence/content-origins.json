@@ -2715,7 +2715,7 @@
         "new_user": "LoginInterface::NewGameClick 0x080ec110",
         "options": "LoginInterface::OptionsClick 0x080eaf00"
       },
-      "adaptation": "C++ owns Name-only Proceed, New User tooltip clear and Options requests through one pending slot. Full validated UTF-8 Name replaces the native 255-byte assertion; Code is ignored. Catalog-only error/unavailable feedback remains independent of Lua providers."
+      "adaptation": "The login view binds Proceed, New User and Options, chooses destinations and requests tooltip dismissal for New User. The host snapshots validated UTF-8 Name only for restore, ignores Code and owns one cancellable request."
     },
     "login-restore": {
       "evidence": "docs/evidence/login-restore.md",
