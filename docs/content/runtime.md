@@ -260,6 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `records.read` | [Bank and company records](records.md#record-browser-view) | `host.snapshot("record")` |
 | `console.open` | [Console](security.md#console-view) | None |
 | `files.list` | [File Server](security.md#authorized-remote-file-server) | None |
 | `logs.read`, `bank.statement.read` | [Computer logs and statements](logs.md#remote-computer-logs) | None |
@@ -290,8 +291,8 @@ The board alone can open `missions.contact` for an admitted offer.
 This route uses the parent grant and keeps its own F5 selection.
 The form receives button actions and ignores Return and Escape.
 
-Collections supply live rows. For snapshots, F5 keeps the rows captured
-on entry, rejects a change of source and never repeats entry effects.
+Collections supply live rows. For snapshots, F5 keeps the current selection,
+rejects a change of source and never repeats entry effects.
 Closing the view releases the snapshot.
 
 - `handle(operation, kind, key, x, y, repeated)` maps a bound control
@@ -359,6 +360,7 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [account registration](authentication.md#account-registration-view),
 [stock quotes](authentication.md#stock-market-quotes),
 [File Server](security.md#authorized-remote-file-server),
+[bank and company records](records.md#record-browser-view),
 [computer Logs and statements](logs.md#remote-computer-logs), [Console](security.md#console-view),
 [transfers and loans](financial-world.md#customer-transfer-controls),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
@@ -418,7 +420,7 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button) or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |

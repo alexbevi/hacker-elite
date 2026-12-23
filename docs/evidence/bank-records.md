@@ -147,14 +147,15 @@ entry/Commit writers, empty Commit, cancellation and stale publication preserve
 the accepted world. Prepared worlds agree with diagnostics disabled/enabled.
 
 [RecordFields](../../src/game/record_bank.h) retains no historical field-tree
-insertion order. HostRecordView therefore displays existing Name, Account Number,
+insertion order. The [Lua browser](../../packs/hacker-elite/src/ui/screens/host_records.lua)
+therefore displays existing Name, Account Number,
 Password and Security fields first, then extra keys in map order. This matches
 default bank creation without inventing saved tree history. It preserves stored
 record order, IDs, unknown fields and raw financial facts. Known labels use
 catalogs independently of protocol keys, as required by the standalone boundary.
 
-C++ HostRecordPage owns navigation, noneditable values, catalog lookup,
-scoped references, preflight, lifetime and checked publication. Selected rules
+The [shared record view](../content/records.md#record-browser-view) maps
+the native controls to read-only cells and checked commands. Selected rules
 own commit permission and access-log production. The bank-administration scope
 protects read and commit operations, including against a numerically permitted
 customer principal. Both semantic events use the existing access-log owner. Candidate

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "voice_scenario.h"
+#include "record_scenario.h"
 #include "file_bank_fixture.h"
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
@@ -50,6 +51,8 @@ struct Fixture {
                                       path(base), "--profiles", path(home), "--fallback", path(font)};
         if (name != "default" && name != "guards" && name != "empty-records")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (name == "default")
+            args.insert(args.end(), {"--pack", path(root / "ledger"), "--dev-pack", path(base)});
         if (custom) args.insert(args.end(), {"--pack", path(root / "waveform"), "--dev-pack", path(base)});
         std::vector<char *> argv;
         for (auto &a : args)
@@ -275,113 +278,54 @@ void records(Tour &t, const fs::path &root, bool save) {
     auto &f = t.f;
     const auto &content = *f.shared->content;
     const auto snapshot = *f.session.state();
-    const auto bank = snapshot.findComputer(Test::companyInternal)->records;
-    const auto logCount = snapshot.findComputer(Test::companyInternal)->logs->entries().size();
     const auto principal = *f.session.remotePrincipal();
     const auto speed = f.session.state()->speed;
     f.session.state()->speed = 0;
-    t.click("menuscreentext 0 17 " + std::string(Test::companyInternal));
-    const auto logs = [&]() -> const auto & { return *f.session.state()->findComputer(Test::companyInternal)->logs; };
-    const auto paired = [&](std::string_view description) {
-        const auto &pair = logs().entries().back();
-        require(pair.visible && pair.original && *pair.visible == *pair.original && pair.visible->type == 1 &&
-                    pair.visible->suspicious == 0 && pair.visible->source == "127.0.0.1" &&
-                    pair.visible->owner == "PLAYER" && pair.visible->data[0] == description &&
-                    !pair.visible->data[1] && !pair.visible->data[2],
-                "Record evidence lost its native paired fields or used record data");
-    };
-    require(t.button("recordscreen_subtitle")->caption == "Bank accounts" &&
-                t.button("recordscreen_title 0")->caption == "Name" &&
-                t.button("recordscreen_title 1")->caption == "Account Number" &&
-                t.button("recordscreen_title 2")->caption == "Password" &&
-                t.button("recordscreen_title 3")->caption == "Security" &&
-                t.button("recordscreen_value 0")->caption == "Other owner" &&
-                t.button("recordscreen_value 1")->caption == "3" && logs().entries().size() == logCount+1 &&
-                f.session.state()->findComputer(Test::companyInternal)->records == bank,
-            "Record entry changed storage, enumerated financial order or lost owner projection/default fields");
-    paired("Accessed logs");
-    t.click("recordscreen_scrollleft");
-    require(t.button("recordscreen_value 1")->caption == "3", "Record Prev wrapped at ordinal zero");
-    t.click("recordscreen_scrollright");
-    require(t.button("recordscreen_value 0")->caption == "Speaker" &&
-                t.button("recordscreen_value 1")->caption == "50" && logs().entries().size() == logCount+1,
-            "Record Next did not use inherited bank order or wrote browse evidence");
-    const auto visible = t.button("recordscreen_value 0");
-    t.click(visible->id()); t.text("Must not edit");
-    for (const auto key : {SDLK_RETURN,SDLK_ESCAPE}) {
-        SDL_Event e{}; e.type=SDL_EVENT_KEY_DOWN; e.key.key=key;
-        e.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&t.renderer));
-        t.desktop.event(e,++f.now);
-    }
-    require(t.desktop.buttons().contains(visible) && visible->caption == "Speaker" &&
-                f.session.state()->findComputer(Test::companyInternal)->records == bank,
-            "Record values became editable or inherited an unsupported Enter/Escape action");
-    capture(t.renderer,t.desktop,root/(f.custom?"bank-records-custom.bmp":"bank-records.bmp"));
-    auto source = *f.session.remoteHostRecord(1);
-    Debug::configure({});
-    auto first = f.session.prepareHostRecordCommit(source,content);
-    Debug::configure({3,std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
-    auto traced = f.session.prepareHostRecordCommit(source,content);
-    require(encodeSessionRecord(*first.state(),content) == encodeSessionRecord(*traced.state(),content),
-            "Record diagnostics changed a prepared record/log world");
-    auto cancelled = std::make_shared<std::atomic_bool>(false);
-    auto pending = f.session.prepareHostRecordCommit(source,content,cancelled);
-    cancelled->store(true);
-    const auto before = f.record();
-    rejects([&] { f.session.commitHostRecords(pending,content); });
-    require(f.record() == before, "Cancelled record candidate published part of its world");
-    t.click("recordscreen_commit");
-    if (f.custom) {
-        require(t.desktop.messages().visible() && f.session.state()->findComputer(Test::companyInternal)->records == bank &&
-                    logs().entries().size() == logCount+1,
-                "Selected bank Commit denial changed records or appended a success log");
-        t.desktop.messages().close();
-    } else {
-        const auto *renamed = f.session.state()->findComputer(Test::companyInternal)->records.first("Name","Speaker");
-        require(!t.desktop.messages().visible() &&
-                    renamed && renamed->field("Account Number") && *renamed->field("Account Number") == "50",
-                "Commit did not retain the projected owner as the login Name");
-        paired("Changed Record #1");
-        const auto accepted = f.record();
-        rejects([&] { f.session.commitHostRecords(first,content); });
-        require(f.record() == accepted, "A stale record candidate published records or logs");
-        t.click("recordscreen_commit");
-        paired("Changed Record #1");
-    }
-    t.click("recordscreen_scrollright");
-    require(t.button("recordscreen_value 1")->caption == "6", "Record Next lost ordinal two");
-    t.click("recordscreen_commit");
-    if (f.custom) t.desktop.messages().close(); else paired("Changed Record #2");
-    t.click("recordscreen_scrollright");
-    require(t.button("recordscreen_value 0")->caption == "Detached record" &&
-                t.button("recordscreen_title 1")->caption == "Memo" &&
-                t.button("recordscreen_value 1")->caption == "First line\nSecond line" &&
-                t.button("recordscreen_value 1")->bounds.h == 30,
-            "Record browser skipped a noncredential row, invented an owner or lost stored newline height");
-    t.click("recordscreen_scrollright");
-    require(t.button("recordscreen_value 0")->caption == "Detached record", "Record Next wrapped at the final ordinal");
-    require(f.session.state()->financial == snapshot.financial && f.session.state()->account == snapshot.account &&
-                f.session.state()->randomSeed == snapshot.randomSeed && *f.session.remotePrincipal() == principal,
-            "Record browsing/Commit changed money, account history, RNG or administrator authority");
-    if (save) {
-        const auto home = root/(f.custom?"custom-records":"default-records"); fs::create_directory(home);
-        auto captured = *f.session.state(); captured.generation = 0;
-        auto profile = captured.profile;
-        profile.stage = OnboardingProfile::Stage::GatewaySelected;
-        const OnboardingProfiles profiles(home);
-        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
-                "Cannot create record continuation checkpoint");
-        SessionStorage(home).save(captured,content);
-    }
-    t.click("recordscreen_click 16 " + std::string(Test::companyInternal)); t.frames(12);
-    require(t.desktop.buttons().get("menuscreentext 0 17 " + std::string(Test::companyInternal)) &&
-                !t.desktop.buttons().get("recordscreen_commit"), "Record Close did not return to bank administration");
-    const auto unchanged = f.record();
-    { ButtonManager::Replacement old(t.desktop.buttons(),{}); const std::array retired{visible}; old.attach(retired); old.commit(); }
-    t.desktop.buttons().activate(visible->id()); t.desktop.update(f.now);
-    require(f.record() == unchanged && !t.desktop.buttons().get("recordscreen_commit"),
-            "Retired record callbacks acted after Close");
-    t.desktop.buttons().remove(visible); f.session.state()->speed = speed;
+    std::optional<SessionHostRecords> first;
+    Test::Scenario::DesktopInput input{&t.renderer, SDL_GetRenderWindow(&t.renderer), &t.desktop, f.now, {}};
+    using Test::Scenario::Args;
+    Test::recordScenario(input, *f.shared, f.session, root, f.custom ? "custom" : "default", {
+        {"prepare_commit", {}, ScriptKind::Nil, [&](Args) -> ScriptValue {
+            const auto source = f.session.remoteHostRecord(1).value();
+            Debug::configure({});
+            first.emplace(f.session.prepareHostRecordCommit(source, content));
+            Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
+            auto traced = f.session.prepareHostRecordCommit(source, content);
+            require(encodeSessionRecord(*first->state(), content) == encodeSessionRecord(*traced.state(), content),
+                    "Record diagnostics changed a prepared record/log world");
+            auto cancelled = std::make_shared<std::atomic_bool>(false);
+            auto pending = f.session.prepareHostRecordCommit(source, content, cancelled);
+            cancelled->store(true);
+            const auto before = f.record();
+            rejects([&] { f.session.commitHostRecords(pending, content); });
+            require(f.record() == before, "Cancelled record candidate published part of its world");
+            return {};
+        }},
+        {"reject_stale", {}, ScriptKind::Nil, [&](Args) -> ScriptValue {
+            const auto accepted = f.record();
+            rejects([&] { f.session.commitHostRecords(first.value(), content); });
+            require(f.record() == accepted, "A stale record candidate published records or logs");
+            return {};
+        }},
+        {"checkpoint", {}, ScriptKind::Nil, [&](Args) -> ScriptValue {
+            require(f.session.state()->financial == snapshot.financial && f.session.state()->account == snapshot.account &&
+                        f.session.state()->randomSeed == snapshot.randomSeed && *f.session.remotePrincipal() == principal,
+                    "Record Commit changed money, account history, RNG or administrator authority");
+            if (!save) return {};
+            const auto home = root / (f.custom ? "custom-records" : "default-records");
+            fs::create_directory(home);
+            auto captured = *f.session.state();
+            captured.generation = 0;
+            auto profile = captured.profile;
+            profile.stage = OnboardingProfile::Stage::GatewaySelected;
+            const OnboardingProfiles profiles(home);
+            require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+                    "Cannot create record continuation checkpoint");
+            SessionStorage(home).save(captured, content);
+            return {};
+        }},
+    });
+    f.session.state()->speed = speed;
 }
 void journey(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool restore) {
     stage = f.custom ? "custom journey" : restore ? "restored journey" : "default journey";
@@ -530,53 +474,11 @@ void denied(Fixture &f, SDL_Renderer &renderer) {
     require(t.desktop.buttons().contains(row) && !t.desktop.buttons().get("logscreen_close") && f.record() == before,
             "Dimmed bank Logs row invoked a denied operation");
 }
-void recordFailure(Fixture &f, SDL_Renderer &renderer, std::string_view mode) {
+void recordFailure(Fixture &f, SDL_Renderer &renderer, const fs::path &root, const std::string &mode) {
     Tour t(f,renderer); t.connect(); t.parent(); t.click("highsecurity_proceed"); t.frames(12);
     f.session.state()->speed = 0;
-    const auto menu = t.button("menuscreentext 0 17 " + std::string(Test::companyInternal));
-    const auto before = f.record();
-    if (mode == "records-denied") {
-        require(!f.session.permitsRemote(RemoteOperation::ReadRecords) && f.session.permitsRemote(RemoteOperation::ReadLogs),
-                "Record permission was coupled to bank Logs");
-        t.desktop.buttons().activate(menu->id()); t.desktop.update(f.now);
-        require(t.desktop.buttons().contains(menu) && !t.desktop.buttons().get("recordscreen_commit") && f.record() == before,
-                "Denied record row retained an active callback");
-        return;
-    }
-    if (mode == "bad-records" || mode == "record-log-error") {
-        t.desktop.buttons().activate(menu->id()); t.desktop.update(f.now);
-        require(t.desktop.takeError().has_value() && t.desktop.messages().visible() &&
-                    t.desktop.buttons().contains(menu) && !t.desktop.buttons().get("recordscreen_commit") &&
-                    f.session.remotePrincipal() && f.record() == before,
-                "Failed record entry published evidence or replaced the current menu/authority");
-        return;
-    }
-    t.click(menu->id());
-    const auto shown = t.button("recordscreen_commit");
-    const auto entered = f.record();
-    if (mode == "empty-records") {
-        require(!t.desktop.buttons().get("recordscreen_value 0"), "Empty bank fabricated a record");
-        t.click("recordscreen_scrollleft"); t.click("recordscreen_scrollright");
-    }
-    if (mode == "commit-log-error" || mode == "empty-records") {
-        t.desktop.buttons().activate(shown->id()); t.desktop.update(f.now);
-        require(t.desktop.takeError().has_value() && t.desktop.messages().visible() &&
-                    t.desktop.buttons().contains(shown) && f.session.remotePrincipal() && f.record() == entered,
-                "Failed record Commit published records, logs or authentication facts");
-        return;
-    }
-    t.click(shown->id());
-    const auto &bank = f.session.state()->findComputer(Test::companyInternal)->records;
-    if (mode == "proxy-records") {
-        require(t.desktop.messages().visible() && f.record() == entered, "Proxy refusal changed records/logs");
-        for (unsigned i=0; i<100 && t.desktop.messages().animating(); ++i) t.frame();
-        require(t.desktop.messages().text() == "Denied access by Proxy Server", "Proxy refusal lost its native reason");
-    } else {
-        require(!t.desktop.messages().visible() && bank.entries()[0].field("Name") &&
-                    *bank.entries()[0].field("Name") == "Other owner" && f.record() != entered &&
-                    f.session.permitsRemote(RemoteOperation::ReadRecords),
-                "Selected Commit permission could not allow the live Proxy case");
-    }
+    Test::Scenario::DesktopInput input{&renderer, SDL_GetRenderWindow(&renderer), &t.desktop, f.now, {}};
+    Test::recordScenario(input, *f.shared, f.session, root, mode);
 }
 void restoreRecords(const fs::path &root,const fs::path &dataPath,const fs::path &base) {
     const IcuData data(dataPath);
@@ -607,7 +509,8 @@ void restoreRecords(const fs::path &root,const fs::path &dataPath,const fs::path
     }
     std::cout << "Saved accepted/denied record Commits retained exact facts and required new customer authorization\n";
 }
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool restore) {
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+         bool restore, std::string_view selected) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -626,43 +529,31 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         journey(f, *renderer, root, true);
         return;
     }
-    {
-        Fixture f(root, data, base, font, "default");
-        journey(f, *renderer, root, false);
+    for (const std::string name : {"default", "custom", "bad-parent", "bad-final", "guards", "denied",
+                                  "records-denied", "bad-records", "record-log-error", "commit-log-error",
+                                  "proxy-records", "allow-proxy", "empty-records"}) {
+        if (!selected.empty() && name != selected) continue;
+        Fixture f(root, data, base, font, name);
+        if (name == "default" || name == "custom") journey(f, *renderer, root, false);
+        else if (name == "bad-parent" || name == "bad-final") failures(f, *renderer, name == "bad-parent");
+        else if (name == "guards") guards(f, *renderer);
+        else if (name == "denied") denied(f, *renderer);
+        else recordFailure(f, *renderer, root, name);
+        if (!selected.empty()) {
+            std::cout << "Bank administration " << name << " passed\n";
+            return;
+        }
     }
-    {
-        Fixture f(root, data, base, font, "custom");
-        journey(f, *renderer, root, false);
-    }
-    {
-        Fixture f(root, data, base, font, "bad-parent");
-        failures(f, *renderer, true);
-    }
-    {
-        Fixture f(root, data, base, font, "bad-final");
-        failures(f, *renderer, false);
-    }
-    {
-        Fixture f(root, data, base, font, "guards");
-        guards(f, *renderer);
-    }
-    {
-        Fixture f(root, data, base, font, "denied");
-        denied(f, *renderer);
-    }
-    for (const auto *name : {"records-denied","bad-records","record-log-error","commit-log-error","proxy-records","allow-proxy","empty-records"}) {
-        Fixture f(root,data,base,font,name); recordFailure(f,*renderer,name);
-    }
+    require(selected.empty(), "Unknown bank administration case");
     std::cout << "Default/custom bank password, voice, cypher, final authority, computer Logs and saved continuation "
                  "passed\n";
 }
 } // namespace
 int main(int argc, char *argv[]) {
     try {
-        if (argc != 5 && argc != 6)
-            return 2;
+        if (argc != 5 && argc != 6 && !(argc == 7 && std::string_view(argv[5]) == "--case" && *argv[6])) return 2;
         if (argc == 6 && std::string_view(argv[5]) == "records-restore") restoreRecords(argv[1],argv[2],argv[3]);
-        else run(argv[1], argv[2], argv[3], argv[4], argc == 6);
+        else run(argv[1], argv[2], argv[3], argv[4], argc == 6, argc == 7 ? argv[6] : "");
         return 0;
     } catch (const std::exception &e) {
         std::cerr << stage << ": " << e.what() << '\n';

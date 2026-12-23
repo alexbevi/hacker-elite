@@ -55,6 +55,12 @@ local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigat
 local logs = list("hacker-elite:remote-logs", nil, "other", escape_only)
 
 local routes = {
+    ["records.read"] = {
+        view = "hacker-elite:host-records",
+        snapshot = "record",
+        keys = {},
+        observations = { form = "other" },
+    },
     ["console.open"] = form("hacker-elite:remote-console", "none"),
     ["files.list"] = list("hacker-elite:remote-files", nil, "file-server", escape_only),
     ["logs.read"] = logs,

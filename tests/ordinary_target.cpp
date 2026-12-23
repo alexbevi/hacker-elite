@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "record_scenario.h"
 #include "game/company_world.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -26,7 +26,7 @@ auto storedFiles(const fs::path &root) {
         files[entry.path().filename()] = {Detail::readFile(entry.path(), maxSessionRecordBytes), entry.last_write_time()};
     return files;
 }
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, std::string_view selected) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit { ~Quit() { SDL_Quit(); } } quit;
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
@@ -36,9 +36,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    bool matched = false;
     for (const std::string scenario : {"copy", "reader", "private", "trusted", "offline", "bad-files",
                                        "missing-bank", "admin-deletion", "admin-toggle", "admin-toggle-proxy", "admin-toggle-custom",
                                        "host-pages", "host-pages-custom"}) {
+        if (!selected.empty() && scenario != selected) continue;
+        matched = true;
         std::cout << "Checking ordinary target " << scenario << std::endl;
         const auto home = root / (scenario + "-profiles");
         fs::create_directory(home);
@@ -50,6 +53,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scenario == "bad-files" || scenario == "reader" ||
             scenario == "host-pages-custom" || scenario == "admin-toggle-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (scenario == "host-pages")
+            args.insert(args.end(), {"--pack", utf8(root / "ledger"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args) argv.push_back(arg.data());
         auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
@@ -291,7 +296,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             continue;
         }
         const auto filesRow = "menuscreentext 0 2 " + std::string(target);
-        const auto recordsRow = "menuscreentext 1 4 " + std::string(target);
         const auto linksRow = "menuscreentext 2 6 " + std::string(target);
         if (scenario == "reader") {
             click("menuscreentext 3 7 " + std::string(target));
@@ -300,45 +304,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (scenario.starts_with("host-pages")) {
             const auto principal = *session.remotePrincipal();
             const auto route = session.state()->route;
-            const auto &computer = *session.state()->findComputer(target);
-            const auto originalRecords = computer.records;
-            const auto logCount = computer.logs->entries().size();
-            const auto paired = [&](std::string_view entry) {
-                const auto &pair = computer.logs->entries().back();
-                return pair.visible && pair.visible == pair.original && pair.visible->type == 1 &&
-                    pair.visible->source == route.front() && pair.visible->data[0] == entry;
-            };
-            click(recordsRow);
-            require(button("recordscreen_maintitle")->caption == "Example {Labs}" &&
-                    button("recordscreen_subtitle")->caption == "Records" &&
-                    button("recordscreen_title 0")->caption == "Name" && button("recordscreen_value 0")->caption == "admin" &&
-                    button("recordscreen_title 1")->caption == "Password" &&
-                    button("recordscreen_value 1")->caption == "fixture-password" &&
-                    button("recordscreen_title 2")->caption == "Security" &&
-                    computer.logs->entries().size() == logCount + 1 && paired("Accessed logs"),
-                "Company Records did not open its own data with paired access evidence");
-            click("recordscreen_scrollleft");
-            require(button("recordscreen_value 0")->caption == "admin", "Company Records wrapped at the first record");
-            click("recordscreen_scrollright");
-            require(button("recordscreen_value 0")->caption == "reader" &&
-                    computer.logs->entries().size() == logCount + 1, "Company Records Next changed the bank or wrote evidence");
-            click("recordscreen_value 0");
-            type("Uncommitted input");
-            require(button("recordscreen_value 0")->caption == "reader", "Company record value became editable");
-            click("recordscreen_commit");
-            if (scenario == "host-pages-custom") {
-                require(desktop->messages().visible() && computer.logs->entries().size() == logCount + 1,
-                    "Selected company Commit denial published evidence");
-                click("msgbox_close");
-            } else {
-                require(!desktop->messages().visible() && computer.logs->entries().size() == logCount + 2 &&
-                        paired("Changed Record #1"), "Company Commit missed its selected record evidence");
-            }
-            require(computer.records == originalRecords, "Company Commit changed a noneditable record");
-            click(std::string("recordscreen_click 1 ") + target);
-            advance(1000);
-            require(!desktop->buttons().get("recordscreen_subtitle") && session.remotePrincipal() &&
-                    *session.remotePrincipal() == principal, "Company Records Close lost its authenticated menu");
+            Test::Scenario::DesktopInput input{renderer.get(), window.get(), desktop.get(), now, {}};
+            const auto speed = session.state()->speed;
+            session.state()->speed = 0;
+            Test::recordScenario(input, *shared, session, root, scenario);
+            session.state()->speed = speed;
             const auto beforeLinks = *session.state();
             click(linksRow);
             require(button("linksscreen_maintitle")->caption == "Example {Labs}" &&
@@ -425,12 +395,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     !session.remotePrincipal() && session.tasks()->snapshot().empty(), "Restore lost ordinary copy or retained transient access");
         }
     }
+    require(matched, "Unknown ordinary target case");
 }
 }
 int main(int argc, char **argv) {
     try {
-        if (argc != 5) throw std::invalid_argument("Expected ROOT DATA BASE FONT");
-        run(fs::path(argv[1]), fs::path(argv[2]), fs::path(argv[3]), fs::path(argv[4]));
+        if (argc != 5 && !(argc == 7 && std::string_view(argv[5]) == "--case" && *argv[6])) return 2;
+        run(argv[1], argv[2], argv[3], argv[4], argc == 7 ? argv[6] : "");
         return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

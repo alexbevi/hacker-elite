@@ -11,9 +11,12 @@ namespace HackerElite {
 class RemoteSnapshot {
 public:
     RemoteSnapshot(std::string_view source, RemoteOperation operation, GameSession &session,
-                   const RemoteSnapshot *previous);
-    ViewList::Model model(const ViewSource &view) const;
-    void commit(GameSession &session);
+                   const ContentSet &rules, const RemoteSnapshot *previous);
+    ViewList::Model model(const ViewSource &view, const std::string &target, ViewList &list) const;
+    void arguments(std::vector<ScriptValue> &args) const;
+    void commitEntry(GameSession &session, const ContentSet &rules);
+    RemoteSnapshot browse(GameSession &session, const std::string &argument) const;
+    void commitRecord(GameSession &session, const ContentSet &rules, ViewList &list, std::uint32_t now);
 
 private:
     struct Version {
@@ -21,8 +24,13 @@ private:
         std::optional<float> value;
     };
     using Versions = std::vector<Version>;
-    std::variant<Versions, AgentRankings> _rows;
+    explicit RemoteSnapshot(HostRecordView record) : _rows(std::move(record)) {}
+    std::variant<Versions, AgentRankings, HostRecordView> _rows;
     std::optional<SessionRankings> _pending;
+    std::optional<SessionHostRecords> _entry;
+
+    static ViewList::Model recordModel(const HostRecordView &record, const ViewSource &view,
+                                       const std::string &target, ViewList &list);
 
     static ViewList::Model versionsModel(const Versions &rows, const ViewSource &view);
     static ViewList::Model rankingsModel(const AgentRankings &standings);

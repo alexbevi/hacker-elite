@@ -19,7 +19,7 @@ Style textStyle(const std::string &name) {
     if (name == "option") return Style::MenuOption;
     if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
-    if (name == "clipped-body" || name == "clipped-row") return Style::ClippedBody;
+    if (name == "clipped-body" || name == "clipped-row" || name == "wrapped-link") return Style::ClippedBody;
     if (name == "clipped-button" || name == "column-header") return Style::ClippedButton;
     if (name == "button" || name == "center" || name == "panel-label") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");
@@ -143,7 +143,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             auto &item = add(a, 3, 7);
             item.source = resolve ? resolve(a[1]) : lookup(string(a[1]));
             const auto &name = string(a[2]);
-            item.link = name == "link";
+            item.link = name == "link" || name == "wrapped-link";
             if (name == "panel-label") item.shape = Shape::PanelLabel;
             item.button = name == "column-header" || name == "button" || name == "clipped-button" || name == "clipped-row";
             const auto style = textStyle(name);

@@ -241,6 +241,7 @@
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
     "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description", "remote_list"] },
     "remote-files": { "script": "src/ui/screens/remote_files.lua", "imports": ["remote", "remote_list"] },
+    "host-records": { "script": "src/ui/screens/host_records.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },
     "account-registration": { "script": "src/ui/screens/account_registration.lua" },

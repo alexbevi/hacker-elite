@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import entry_fixture, reload_fixture
+from view_fixture import record_scenario, entry_fixture, reload_fixture
 
 
 def variants(root, base):
@@ -115,6 +115,7 @@ if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite ordinary target ") as directory:
         root = Path(directory)
+        record_scenario(root)
         fixtures(root, base)
         variants(root, base)
         (root / "data").mkdir(exist_ok=True)
@@ -138,12 +139,12 @@ if __name__ == "__main__":
             missing["views"]["routes"]["script"] = "src/app/shop.lua"
             write_json(shortcuts / "missing.json", missing)
             command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios/company_menu.lua"])
-            if "--case" in sys.argv:
-                command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])
+        if "--case" in sys.argv:
+            command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])
         result = subprocess.run(command,
             cwd=root, env=environment, capture_output=True, text=True, timeout=240, check=False)
         print(result.stdout, end="")
         assert all(secret not in result.stdout + result.stderr for secret in
-                   ("scenario-private-key", "fixture-password", "ordinary-ui-agent-code", "read-code", "limited-code", "Uncommitted input"))
+                   ("scenario-private-key", "fixture-password", "ordinary-ui-agent-code", "read-code", "limited-code", "Must not edit"))
         if result.returncode:
             raise RuntimeError(result.stderr)

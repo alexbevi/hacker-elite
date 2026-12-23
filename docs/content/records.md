@@ -899,7 +899,8 @@ the actor's status and publishes the news item.
 
 ### Bank administration records
 
-The bank-administration menu opens C++ [HostRecordPage](../../src/app/host_record_page.h).
+View All Accounts opens the [shared record browser](#record-browser-view)
+from bank administration.
 The existing selected world.authentication permission records.read defaults to
 security <=10 on banks. C++ additionally requires the complete bank-administration
 scope: customer logins and password/voice/cypher children cannot read or commit
@@ -949,16 +950,38 @@ An allowed no-op Commit still writes its evidence. Browse/Close do not log.
 The [access-log contract](logs.md#selected-access-log-writes) owns both event APIs
 and their strings. No financial owner, balance, loan, account log, principal,
 security grant, RNG or clock is changed by Commit. Accepted Name rewrites and
-paired logs use the existing body-58 fields; pure restore creates no transient
-page or grant. Runtime v264 records the added Lua surface; base remains 0.1.0.
+paired logs use existing save fields. Restore creates no transient page or grant.
 [Native findings and checks](../evidence/bank-records.md) describe the bank route.
+
+### Record browser view
+
+For bank administration and ordinary companies, the [game entry](runtime.md#game-entry)
+routes `records.read` to [host-records](../../packs/hacker-elite/src/ui/screens/host_records.lua)
+with `host.snapshot("record")`. The [adapter](../../src/app/remote_rows.cpp)
+retains one session-created record. Opening prepares the access log once.
+F5 keeps the displayed values and ordinal, including the original values
+needed for a stale Commit check. A failed composition preserves the old controls.
+
+- `open()` returns the form state. `handle(state, action, running, ordinal, total)`
+  may issue `browse` with a zero-based decimal ordinal, `commit` or `close`.
+  The latter two require an empty argument. Commit accepts no field data.
+- `compose(state, address, initial, fields, selected, changed, title, company, ordinal, total)`
+  returns `form`. Each new selection gets a fresh layout. An empty bank has
+  zero fields and zero records. `company` distinguishes company and bank headings.
+- Field indices run from one to `fields` in saved map order.
+  `host.value(i, "key", 0)` returns the protocol key, `host.number(i, "lines")`
+  counts lines in the stored value and `host.cell(i, formatKey)` returns a
+  text reference formatted with the displayed `value`. The screen chooses
+  [field order](../adr/0001-links-and-records-publication.md#saved-record-field-order),
+  labels and cell bounds. Register `host.feedback(reason, titleKey, bodyKey)`
+  for both `proxy` and `access` refusals.
 
 ### Company host records
 
 The authenticated type-2 Internal Services menu opens the shared
-[HostRecordPage](../../src/app/host_record_page.h) through the selected
-`records.read` operation. The title uses `remote.company.title`, the subtitle
-uses `remote.company.records.subtitle`, and Close returns to company menu page
+[record browser](#record-browser-view) through `records.read`. The title uses
+`remote.company.title`, the subtitle uses `remote.company.records.subtitle`,
+and Close returns to company menu page
 1 with the same connection and grant. Prev/Next browse the connected host's
 canonical record bank. Company names and values come from the stored fields.
 The bank-only financial-owner projection does not apply.
@@ -970,8 +993,7 @@ noneditable, so an allowed default company Commit preserves their values
 and publishes the corresponding paired record log through the existing
 `world.access-logs` rule. Entering Records publishes its paired access event.
 Browse and Close have no record or access-log effect. Publication shares the
-bank browser's world, selection, access and security guards. No save fields
-or VM operations are added.
+bank browser's world, selection, access and security guards.
 [Native evidence](../evidence/bank-records.md#company-record-screen) covers page
 identity, field controls and access logs.
 

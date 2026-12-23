@@ -55,12 +55,17 @@ struct RemoteView::State final : RemotePanels {
           branch(std::move(child)), target(view.target), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
+        const bool records = operation && *operation == RemoteOperation::ReadRecords;
+        if (records && (view.snapshot != "record" || branch.open))
+            throw std::runtime_error("Expected a record snapshot");
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
-            state->route.size() < 2 || (operation && !devices && !state->isInternalServices(state->route.back())) ||
-            (operation && !game.permitsRemote(*operation)))
-            throw std::logic_error(devices ? "Security requires current administrator access" :
-                                             "Remote view requires current Internal Services access");
+            state->route.size() < 2 || (operation && !devices && !records && !state->isInternalServices(state->route.back())) ||
+            (operation && !game.permitsRemote(*operation))) {
+            if (records) throw std::logic_error("Host records require current records permission");
+            if (devices) throw std::logic_error("Security requires current administrator access");
+            throw std::logic_error("Remote view requires current Internal Services access");
+        }
 
         if (devices) {
             if (view.parent == "administration") parent = RemoteMenu::Administration;
@@ -103,7 +108,7 @@ struct RemoteView::State final : RemotePanels {
             return;
         }
         if (wantsSnapshot)
-            snapshot.emplace(view.snapshot, *operation, game, previous ? &previous->snapshot.value() : nullptr);
+            snapshot.emplace(view.snapshot, *operation, game, shared.content, previous ? &previous->snapshot.value() : nullptr);
         if (!view.collection.empty())
             rows = RemoteRows::open(view.collection, *operation, game, shared, target, *this, std::move(purchases), sounds);
     }
@@ -263,9 +268,9 @@ struct RemoteView::State final : RemotePanels {
                 if (snapshot || branch.open) observation = observe("form");
                 else observation = observe(rows->selector() ? "selector" : "list");
                 frame = makeList(0, snapshot || rows->tracksHover());
-                rootFrame = frame;
+                if (rows) rootFrame = frame;
             }
-            if (snapshot) frame->compose(nextPage, route.back(), snapshot->model(shared), now);
+            if (snapshot) frame->compose(nextPage, route.back(), snapshot->model(shared, target, *frame), now);
             else rows->compose(*frame, nextPage, route.back(), now, command);
             page = std::move(nextPage);
             return;
@@ -297,6 +302,21 @@ struct RemoteView::State final : RemotePanels {
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
 
+    void dispatchSnapshot(const ViewCommand &command) {
+        if (command.name == "browse") {
+            auto candidate = snapshot->browse(*session, command.argument);
+            replacePanel("form", false, Interaction::Reset, [&](ViewList &list) {
+                list.compose(page, route.back(), candidate.model(shared, target, list), now);
+                list.draw();
+            });
+            snapshot.emplace(std::move(candidate));
+        } else if (command.name == "commit" && command.argument.empty()) {
+            snapshot->commitRecord(*session, shared.content, *frame, now);
+        } else {
+            throw std::runtime_error("Unknown data view command");
+        }
+    }
+
     bool dispatch(const Engine::Input &input, std::uint64_t token, int value = 0, bool repeated = false) {
         if (token != generation || !interactive()) return false;
         const bool refresh = rows && input.kind == "action" && input.key == "refresh";
@@ -308,6 +328,7 @@ struct RemoteView::State final : RemotePanels {
                 if (!branch.open) args.emplace_back(std::int64_t(value));
                 rows->arguments(args);
             }
+            if (snapshot) snapshot->arguments(args);
             auto [next, command] = handleView(shared.content, target, args);
             if (command) {
                 request.reset();
@@ -323,7 +344,7 @@ struct RemoteView::State final : RemotePanels {
                 } else if (rows) {
                     prepare(page, &*command);
                 } else if (snapshot) {
-                    throw std::runtime_error("Unknown data view command");
+                    dispatchSnapshot(*command);
                 } else {
                     request.emplace(prepareRemoteCommand(*session, command->name, std::move(command->argument)));
                     requestFrame = token;
@@ -370,7 +391,7 @@ RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager 
 }
 RemoteView::~RemoteView() = default;
 void RemoteView::commitEntry() {
-    if (_state->snapshot) _state->snapshot->commit(*_state->session);
+    if (_state->snapshot) _state->snapshot->commitEntry(*_state->session, _state->shared.content);
 }
 void RemoteView::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s = *_state;

@@ -1,8 +1,6 @@
 # Record screens and Internal Services
 
-The bank's View All Accounts uses C++ HostRecordPage and the
-[bank record contract](records.md#bank-administration-records), including
-noneditable values, owner projection, ordinal browsing and checked Commit/logs.
+View All Accounts uses the [bank record browser](records.md#bank-administration-records).
 
 [Content pack contracts](../CONTENT_PACKS.md)
 

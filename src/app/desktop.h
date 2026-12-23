@@ -52,7 +52,6 @@
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"
 #include "app/public_service_page.h"
-#include "app/host_record_page.h"
 #include "app/stock_market_page.h"
 #include "app/account_registration_page.h"
 #include "app/password_screen_page.h"
@@ -166,7 +165,7 @@ private:
     struct VoiceAccess {};
     struct OpenUserId {};
     enum class RemoteMenuReturn {
-        LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
+        LinkList, StockQuotes, Files, Logs, Console, Criminal, Academic, SocialSecurity,
         View
     };
     using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
@@ -470,7 +469,7 @@ private:
                      std::unique_ptr<FileServerPage>,
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
                      std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
-                     std::unique_ptr<HostRecordPage>, std::unique_ptr<StockMarketPage>,
+                     std::unique_ptr<StockMarketPage>,
                      std::unique_ptr<AccountRegistrationPage>, std::unique_ptr<BankTransferPage>,
                      std::unique_ptr<HighSecurityPage>, std::unique_ptr<PasswordScreenPage>,
                      std::unique_ptr<VoiceAnalysisPage>, std::unique_ptr<VoicePhonePage>,

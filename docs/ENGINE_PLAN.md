@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the shared record browser into Lua.**
-Route `records.read` for [bank administration](content/records.md#bank-administration-records)
-and [company records](content/records.md#company-host-records) through the
-game entry. Share layout and browsing controls. Preserve the selected record,
-access checks and read-only fields across F5. Test both callers, failed reload,
-Proxy denial and single publication of entry and commit logs in Lua.
-Verify the standalone engine.
+**Move remote Links into Lua.**
+Share the browser layout and actions for the
+[InterNIC directory](content/authentication.md#internic-directory) and
+[company locations](content/authentication.md#ordinary-target-interface).
+Keep their different filters, discovery rules and return destinations.
+Preserve the filter, focus and scroll position across F5. Check both callers,
+failed reload, Store and direct dial in Lua. Keep saved gateway Links working
+and verify the standalone engine.
 
 ## Delivery order
 

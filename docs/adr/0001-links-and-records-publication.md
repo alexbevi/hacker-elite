@@ -8,7 +8,9 @@ authority checks fail.
 ## Ownership and publication
 
 Desktop owns shared input dispatch and overlays. It keeps the shared UI
-services and GameSession alive longer than Links, LinksView, and HostRecordPage.
+services and GameSession alive longer than Links, LinksView and RemoteView.
+The [record browser](../content/records.md#record-browser-view) uses a RemoteView
+snapshot so reloading its layout cannot repeat the access event.
 GameSession also outlives its single-use Records candidates.
 
 Links starts after Desktop preflights and publishes the destination. Its

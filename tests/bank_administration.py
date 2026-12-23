@@ -12,7 +12,7 @@ from catalog_fixture import message, write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from public_service_entry import prepare
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import record_scenario, reload_fixture
 
 
 def packs(root, base):
@@ -145,6 +145,7 @@ if __name__ == "__main__":
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite bank administration ") as directory:
         root = Path(directory)
+        record_scenario(root)
         prepare(root, base)
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/voice.lua", root / "voice.lua")
         packs(root, base)
@@ -158,7 +159,10 @@ if __name__ == "__main__":
                 (root / f"graphics/{name}{suffix}.tif").write_bytes(
                     tiff(width, height, 3, bytes([50, 80 + index * 50, 130]) * width * height))
         font = Path(__file__).parent / "fixtures/calendar-fallback.ttf"
-        for mode in ([], ["restore"], ["records-restore"]):
+        modes = ([], ["restore"], ["records-restore"])
+        if "--case" in sys.argv:
+            modes = (["--case", sys.argv[sys.argv.index("--case") + 1]],)
+        for mode in modes:
             before = {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for home in root.glob("*-records") for p in home.iterdir() if p.is_file()}
             result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *mode],
                                     capture_output=True, text=True, timeout=300)

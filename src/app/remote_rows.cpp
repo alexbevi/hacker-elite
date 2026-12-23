@@ -7,9 +7,16 @@
 
 namespace HackerElite {
 RemoteSnapshot::RemoteSnapshot(std::string_view source, RemoteOperation operation, GameSession &session,
-                               const RemoteSnapshot *previous) {
+                               const ContentSet &rules, const RemoteSnapshot *previous) {
     const auto &state = *session.state();
-    if (source == "rankings" && operation == RemoteOperation::ReadRankings) {
+    if (source == "record" && operation == RemoteOperation::ReadRecords) {
+        if (previous) {
+            _rows = std::get<HostRecordView>(previous->_rows);
+        } else {
+            _entry.emplace(session.prepareHostRecords(rules));
+            _rows = _entry->view();
+        }
+    } else if (source == "rankings" && operation == RemoteOperation::ReadRankings) {
         if (previous) {
             _rows = std::get<AgentRankings>(previous->_rows);
         } else {
@@ -30,16 +37,77 @@ RemoteSnapshot::RemoteSnapshot(std::string_view source, RemoteOperation operatio
     }
 }
 
-void RemoteSnapshot::commit(GameSession &session) {
-    if (!_pending) return;
-    session.commitRankings(*_pending);
-    _pending.reset();
+void RemoteSnapshot::commitEntry(GameSession &session, const ContentSet &rules) {
+    if (_entry) {
+        session.commitHostRecords(*_entry, rules);
+        _entry.reset();
+    }
+    if (_pending) {
+        session.commitRankings(*_pending);
+        _pending.reset();
+    }
 }
 
-ViewList::Model RemoteSnapshot::model(const ViewSource &view) const {
+void RemoteSnapshot::arguments(std::vector<ScriptValue> &args) const {
+    if (const auto *record = std::get_if<HostRecordView>(&_rows)) {
+        args.emplace_back(std::int64_t(record->ordinal()));
+        args.emplace_back(std::int64_t(record->count()));
+    }
+}
+
+RemoteSnapshot RemoteSnapshot::browse(GameSession &session, const std::string &argument) const {
+    const auto *record = std::get_if<HostRecordView>(&_rows);
+    std::size_t ordinal = 0;
+    const auto end = argument.data() + argument.size();
+    const auto parsed = std::from_chars(argument.data(), end, ordinal);
+    if (!record || parsed.ec != std::errc{} || parsed.ptr != end || ordinal >= record->count())
+        throw std::runtime_error("Invalid record ordinal");
+    auto next = session.remoteHostRecord(ordinal);
+    if (!next) throw std::runtime_error("Host record browse authority changed");
+    return RemoteSnapshot(std::move(*next));
+}
+
+void RemoteSnapshot::commitRecord(GameSession &session, const ContentSet &rules, ViewList &list, std::uint32_t now) {
+    auto *record = std::get_if<HostRecordView>(&_rows);
+    if (!record) throw std::runtime_error("Expected a record snapshot");
+    auto change = session.prepareHostRecordCommit(*record, rules);
+    if (change.outcome() != RecordEditAccess::Allowed) {
+        list.showFeedback(change.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "access", now);
+        return;
+    }
+    auto accepted = change.view();
+    list.draw();
+    session.commitHostRecords(change, rules);
+    *record = std::move(accepted);
+}
+
+ViewList::Model RemoteSnapshot::model(const ViewSource &view, const std::string &target, ViewList &list) const {
+    if (const auto *record = std::get_if<HostRecordView>(&_rows)) return recordModel(*record, view, target, list);
     const auto *versions = std::get_if<Versions>(&_rows);
     auto model = versions ? versionsModel(*versions, view) : rankingsModel(std::get<AgentRankings>(_rows));
     model.layout = ViewList::Layout::Form;
+    return model;
+}
+
+ViewList::Model RemoteSnapshot::recordModel(const HostRecordView &record, const ViewSource &view,
+                                            const std::string &target, ViewList &list) {
+    const auto &fields = record.fields();
+    ViewList::Model model{
+        int(fields.size()), false, false, [](int) { return false; },
+        [&](int i, std::string_view format) {
+            return view.content.viewText(target, view.locale, format, {{"value", fields.at(i - 1).value}});
+        },
+        [&](int i, std::string_view field) {
+            if (field != "lines") throw std::runtime_error("Unknown record field measure");
+            return fields.at(i - 1).lines;
+        }};
+    model.value = [&](int i, std::string_view field, int part) {
+        if (field != "key" || part) throw std::runtime_error("Unknown record field property");
+        return fields.at(i - 1).key;
+    };
+    model.layout = ViewList::Layout::Form;
+    model.extra = {record.title(), record.isCompany(), std::int64_t(record.ordinal()), std::int64_t(record.count())};
+    model.bindings.push_back(list.feedbackBinding());
     return model;
 }
 

@@ -7,6 +7,11 @@ import shutil
 from catalog_fixture import write_json
 
 
+def record_scenario(root):
+    reload_fixture(root, "ledger", routing=True)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/host_records.lua", root / "host_records.lua")
+
+
 def bank_scenario(root):
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/bank_menu.lua", root / "bank_menu.lua")
 

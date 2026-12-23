@@ -1017,18 +1017,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
             throw std::runtime_error("Stock quotes return requires its current connection");
         installComputerMenu();
         return;
-    case HostRecords:
-        if (!_remotePage.get<HostRecordPage>() || !connected())
-            throw std::runtime_error("Host records return requires its current connection");
-        if (destination() == Destination::BankPublic) {
-            installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
-                                        .administration = serviceAdministrationAccess()});
-        } else if (destination() == Destination::CompanyInternal) {
-            installComputerMenu();
-        } else {
-            throw std::runtime_error("Host records return requires a company or bank menu");
-        }
-        return;
     case Files: {
         const auto *files = _remotePage.get<FileServerPage>();
         if (destination() == Destination::InternalServices) {
@@ -1067,7 +1055,11 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         const auto *view = _remotePage.get<RemoteView>();
         if (!connected() || !view) throw std::logic_error("Remote view requires its current connection");
         if (view->stopsOnError()) failure = FailureRoute::Desktop;
-        installComputerMenu(view->parentMenu());
+        if (destination() == Destination::BankPublic && view->destination() == RemoteRoute{RemoteOperation::ReadRecords})
+            installPublicService(_now, {.entry = PublicServicePage::Entry::Administration,
+                                        .administration = serviceAdministrationAccess()});
+        else
+            installComputerMenu(view->parentMenu());
         return;
     }
     }
@@ -1951,9 +1943,12 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
     const auto *passwordScreen = _remotePage.get<PasswordScreenPage>();
     const auto *highSecurity = _remotePage.get<HighSecurityPage>();
     const bool fromAuthentication = passwordScreen || highSecurity;
+    const auto *view = _remotePage.get<RemoteView>();
+    const bool fromRecords = view && view->destination() == RemoteRoute{RemoteOperation::ReadRecords} &&
+                             destination() == Destination::BankPublic;
     if (!live() ||
         (!connection && !stockInformation && !_remotePage.get<CompanyContactPage>() && !fromAuthentication &&
-         !_remotePage.get<LogScreenPage>() && !_remotePage.get<HostRecordPage>() && !_remotePage.get<AccountRegistrationPage>() &&
+         !_remotePage.get<LogScreenPage>() && !fromRecords && !_remotePage.get<AccountRegistrationPage>() &&
          !(_remotePage.get<FileServerPage>() && landing.topic && destination() == Destination::PlotPersonal) &&
          !(links && links->source()==Links::Source::Directory) &&
          (!service || (!service->isWelcome() && !service->isAdministration() && !landing.topic)) &&
@@ -2274,6 +2269,11 @@ void Desktop::installConsole(std::uint32_t now, const RetainedLanMenuChoice *cho
     replacement.publish(std::move(next));
 }
 void Desktop::installRecords(std::uint32_t now) {
+    if (destination() == Destination::BankPublic || destination() == Destination::CompanyInternal) {
+        if (!installRemoteView({.destination = RemoteOperation::ReadRecords}))
+            throw std::runtime_error("No record browser registered");
+        return;
+    }
     prepareNavigationPublication();
     auto removed=_remotePage.registrations();
     const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
@@ -2284,13 +2284,7 @@ void Desktop::installRecords(std::uint32_t now) {
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     std::unique_ptr<CriminalRecordPage> criminal;
     std::unique_ptr<PersonRecordPage> next;
-    std::unique_ptr<HostRecordPage> host;
-    std::optional<SessionHostRecords> change;
-    if (destination()==Destination::BankPublic || destination()==Destination::CompanyInternal) {
-        change.emplace(_session->prepareHostRecords(*_shared->content));
-        host=std::make_unique<HostRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,change->view(),now);
-        host->draw();
-    } else if (destination()==Destination::Criminal) {
+    if (destination()==Destination::Criminal) {
         criminal=std::make_unique<CriminalRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
         criminal->draw();
     } else {
@@ -2299,12 +2293,10 @@ void Desktop::installRecords(std::uint32_t now) {
             destination()==Destination::SocialSecurity?_socialScanTick:_academicScanTick);
         next->draw();
     }
-    if (change) _session->commitHostRecords(*change,*_shared->content);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote();
-    if (host) _remotePage.install(std::move(host)).start();
-    else if (criminal) _remotePage.install(std::move(criminal)).start();
+    if (criminal) _remotePage.install(std::move(criminal)).start();
     else _remotePage.install(std::move(next)).start();
     _attachTaskViews=true;
     replacement.commit();
@@ -2422,7 +2414,7 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     else if (transition && transition->publish) transition->publish();
     else next->commitEntry();
     replacement.publish(std::move(next));
-    if (menu && !previous) _attachTaskViews = true;
+    if (!previous && (menu || target == RemoteRoute{RemoteOperation::ReadRecords})) _attachTaskViews = true;
     if (notifications) _notifications->publishChange(*notifications);
     if (candidate) accepted = std::move(candidate);
     return true;
@@ -3210,7 +3202,6 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
             request(records->kind() == PersonRecordKind::Academic ? RemoteMenuReturn::Academic :
                                                                     RemoteMenuReturn::SocialSecurity, now);
     }
-    consumeMenuRequest<HostRecordPage>(RemoteMenuReturn::HostRecords, "desktop.host-records", _fileFailure, now);
     consumeMenuRequest<StockMarketPage>(RemoteMenuReturn::StockQuotes, "desktop.stock-market", _fileFailure, now);
     if (auto error = _remotePage.take(&AccountRegistrationPage::takeError)) {
         record("desktop.account-registration", *error);
@@ -4061,7 +4052,7 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = quotes->observation();
     } else if (const auto *logs = _remotePage.get<LogScreenPage>()) {
         page = logs->observation();
-    } else if (publicPage() || _remotePage.get<HostRecordPage>()) {
+    } else if (publicPage()) {
         page = TutorialRemotePage::Other;
     }
     const auto attachment = composer() ? composer()->draft().attachment : std::nullopt;

@@ -440,6 +440,13 @@ On Account, edit a field position in
 and press F5 between polls. Check the new position, unchanged account and
 balance, and the original refresh deadline. The default financial customer
 scenario changes the underlying balance to make an early poll visible.
+For [bank and company records](../tests/lua/scenarios/host_records.lua), run
+`python3 tools/check.py bank-administration-contract --case default` or
+`python3 tools/check.py ordinary-target-contract --case host-pages`.
+Both reject a broken layout, then load a [replacement entry](../tests/fixtures/view-packs/ledger/src/app/main.lua)
+that maps F9 to Next. Check that returning to the original view keeps the
+selection and leaves the access log unchanged. The bank cases `proxy-records`
+and `empty-records` exercise refusal and failed Commit.
 In Console, run `cd sys`, submit `dir` and start typing another command.
 Move the prompt in [the layout](../packs/hacker-elite/src/ui/screens/remote_console.lua)
 and press F5. Check the draft, focus and unbroken sequence of output.

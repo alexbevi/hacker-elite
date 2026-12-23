@@ -4,7 +4,6 @@
 #include "game/access_log_rule.h"
 #include "debug/log.h"
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <type_traits>
 
@@ -62,14 +61,10 @@ HostRecordView GameSession::captureHostRecord(const SessionState &state, const S
         if (parsed.ec == std::errc{} && parsed.ptr == key->data() + key->size() && *key == std::to_string(number))
             account = state.financialAccount({computer.address, number});
     }
-    const auto field = [&](const std::string &key, const std::string &value) {
+    for (const auto &[key, value] : record.fields) {
         result._fields.push_back({key, key == "Name" && account ? std::string(account->owner) : value,
                                   1 + int(std::ranges::count(value, '\n'))});
-    };
-    constexpr std::array order{"Name", "Account Number", "Password", "Security"};
-    for (const auto *key : order) if (const auto *value = record.field(key)) field(key, *value);
-    for (const auto &[key, value] : record.fields)
-        if (std::ranges::find(order, key) == order.end()) field(key, value);
+    }
     return result;
 }
 std::optional<HostRecordView> GameSession::remoteHostRecord(std::size_t ordinal) {
