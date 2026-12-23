@@ -74,6 +74,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
 
     ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
+    if (!_display) form.images = _model.retainedImages;
     form.extra = _model.extra;
     InputConfiguration config;
     bool configured = false;
@@ -103,8 +104,12 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
             _shared.assets->fonts, _buttons, _messages, content.catalogs(), _shared.assets->theme,
             _shared.locale, !next->view->localized(), std::move(config));
     }
-    next->view->update(now);
+    next->view->update(now, _animateButtons);
     next->draw();
+    if (_model.retainedImages) {
+        auto images = next->view->images();
+        *_model.retainedImages = std::move(images);
+    }
     return next;
 }
 
@@ -142,7 +147,10 @@ void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);
 }
 void ViewForm::draw() { _display->draw(); }
-void ViewForm::update(std::uint32_t now) { _display->view->update(now); }
+void ViewForm::update(std::uint32_t now, bool animateButtons) {
+    _animateButtons = animateButtons;
+    _display->view->update(now, animateButtons);
+}
 bool ViewForm::animating() const {
     return _display->view->animating() || (input() && input()->animating());
 }

@@ -228,6 +228,7 @@
     "menu": { "script": "src/ui/widgets/menu.lua" },
     "gateway_dialog": { "script": "src/ui/widgets/gateway_dialog.lua" },
     "gateway_notice": { "script": "src/ui/widgets/gateway_notice.lua", "imports": ["welcome"] },
+    "public_server": { "script": "src/ui/widgets/public_server.lua" },
     "welcome": { "script": "src/ui/widgets/welcome.lua" }
   },
   "views": {
@@ -239,7 +240,8 @@
     "remote-voice": { "script": "src/ui/screens/remote_voice.lua", "imports": ["remote"] },
     "remote-password": { "script": "src/ui/screens/remote_password.lua", "imports": ["remote"] },
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
-    "public-server-about": { "script": "src/ui/screens/public_server_about.lua", "imports": ["welcome"] },
+    "public-server-about": { "script": "src/ui/screens/public_server_about.lua", "imports": ["public_server", "welcome"] },
+    "public-server-menu": { "script": "src/ui/screens/public_server_menu.lua", "imports": ["public_server", "menu"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
     "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description", "remote_list"] },

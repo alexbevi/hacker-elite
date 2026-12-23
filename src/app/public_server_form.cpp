@@ -12,12 +12,13 @@ ButtonManager &prepareButtons(PublicServerControls &controls, const CatalogLogin
 } // namespace
 
 PublicServerForm::PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
-                                   std::uint32_t now, PublicServerPageHost host)
+                                   std::uint32_t now, PublicServerPageHost host, std::string operation,
+                                   ViewCanvas::Images *images)
     : _renderer(renderer), _shared(shared),
       _controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale,
                 shared.localized, host),
       buttons(prepareButtons(_controls, shared)), messages(_controls.messages()),
-      form(renderer, shared, content, buttons, messages, {operation, "", {!_controls.embedded()}, {}, now},
+      form(renderer, shared, content, buttons, messages, {std::move(operation), "", {!_controls.embedded()}, {}, now, {}, images},
            [this](ViewForm::Event event) { _event = std::move(event); }) {
     if (!_controls.embedded()) {
         _tooltips.emplace(renderer, shared.assets->fonts, shared.assets->theme);
@@ -59,7 +60,11 @@ std::optional<PublicServerForm::Destination> PublicServerForm::takeRequest(bool 
         const auto command = form.handle(*event, {running, !_controls.embedded()}).command;
         if (!command) return {};
         if (command->name == "open") {
-            if (command->argument == "public-server.menu") return Destination::Menu;
+            if (form.operation() == about && command->argument == menu) return Destination::Menu;
+            if (form.operation() == menu) {
+                if (command->argument == about) return Destination::About;
+                if (command->argument == "public-server.membership") return Destination::Membership;
+            }
             if (command->argument == "login" && !_controls.embedded()) return Destination::Login;
         }
         throw std::runtime_error("Invalid public server destination");
@@ -69,9 +74,9 @@ std::optional<PublicServerForm::Destination> PublicServerForm::takeRequest(bool 
     }
 }
 
-void PublicServerForm::update(std::uint32_t now) {
+void PublicServerForm::update(std::uint32_t now, bool animateButtons) {
     try {
-        form.update(now);
+        form.update(now, animateButtons);
     } catch (const std::exception &error) {
         fail(error, now);
     }

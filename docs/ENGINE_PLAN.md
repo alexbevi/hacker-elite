@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Uplink public server menu into the pack entry.**
-Share the [two-option menu](evidence/public-server-menu.md) across onboarding
-and live connections. Let Lua select the art, labels, movement and destinations.
-Check both icon and label clicks, disabled animation, missing art, Return to
-login and F5 during movement. Preserve the previous page on preparation
-failure. Retire the dedicated C++ menu renderer.
+**Move the public server Membership page into the pack entry.**
+Use the public server form for the [membership description](evidence/public-server-membership.md)
+in onboarding and live sessions. Move the text, button layout, Cancel and
+Continue to Lua. Preserve pause and keyboard behavior, fresh menu movement
+on Cancel, and the separate registration hosts. Check F5, failed preparation
+and Return to login. Retire the C++ Membership renderer.
 
 ## Delivery order
 

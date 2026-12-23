@@ -19,7 +19,7 @@
 #include "ui/gateway_boot.h"
 #include "game/game_session.h"
 #include "app/public_server_form.h"
-#include "ui/public_server_menu.h"
+#include <map>
 #include "ui/public_server_membership.h"
 #include <functional>
 #include <future>
@@ -57,7 +57,7 @@ public:
     OptionsScreen *options() const { return _options.get(); }
     LoadingSequence *loading() const { return _loading.get(); }
     PublicServerForm *about() const;
-    PublicServerMenu *publicMenu() const;
+    PublicServerForm *publicMenu() const;
     PublicServerMembership *membership() const;
     NearestGateway *gateway() const { return _gateway.get(); }
     GatewayExplanation *explanation() const { return _explanation.get(); }
@@ -127,10 +127,8 @@ private:
     void enterLoading(std::uint32_t now);
     void enterLogin(std::uint32_t now);
     void prepareOpeningMenus(std::uint32_t now);
-    void enterAbout(std::uint32_t now);
-    void consumeAbout(std::uint32_t now);
-    void enterMenu(std::uint32_t now);
-    void consumeMenu(std::uint32_t now);
+    PublicServerForm *publicForm() const;
+    void enterPublicForm(const std::string &operation, std::uint32_t now);
     void enterMembership(std::uint32_t now);
     void consumeMembership(std::uint32_t now);
     void consumePublicScreen(std::uint32_t now);
@@ -196,18 +194,16 @@ private:
     std::unique_ptr<LoadingSequenceView> _connectionView;
     std::unique_ptr<LoadingSequence> _loading;
     std::unique_ptr<LoadingSequenceView> _loadingView;
-    template <typename Controller, typename View>
-    struct PublicScreen {
-        std::unique_ptr<Controller> controller;
-        std::unique_ptr<View> view;
-    };
-    std::unique_ptr<const ContentSet> _aboutViews;
-    struct AboutScreen {
+    std::map<std::string, std::unique_ptr<const ContentSet>> _publicViews;
+    ViewCanvas::Images _menuImages;
+    struct FormScreen {
         std::unique_ptr<PublicServerForm> controller;
     };
-    using MenuScreen = PublicScreen<PublicServerMenu, PublicServerMenuView>;
-    using MembershipScreen = PublicScreen<PublicServerMembership, PublicServerMembershipView>;
-    std::variant<std::monostate, AboutScreen, MenuScreen, MembershipScreen> _publicScreen;
+    struct MembershipScreen {
+        std::unique_ptr<PublicServerMembership> controller;
+        std::unique_ptr<PublicServerMembershipView> view;
+    };
+    std::variant<std::monostate, FormScreen, MembershipScreen> _publicScreen;
 
     bool hasPublicScreen() const { return !std::holds_alternative<std::monostate>(_publicScreen); }
 
@@ -222,7 +218,6 @@ private:
         }, _publicScreen);
     }
 
-    std::shared_ptr<const PublicServerMenuImages> _menuImages;
     bool _close = false, _failed = false;
 };
 } // namespace HackerElite

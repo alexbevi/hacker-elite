@@ -123,17 +123,16 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),std::string_view(variant)=="membership-glyph"?"fr":"en",false,{},{},{},std::move(resources),ResourceVariant::MacOS};
         Frontend frontend(*window,*renderer,candidate,Test::initialTime(0));release(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));
         release(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);
-        const auto menuIcon=frontend.publicMenu()->buttons.get("publicserver_icon0");auto images=frontend.publicMenu()->images();const std::weak_ptr<const PublicServerMenuImages> retainedImages=images;
+        const auto menuIcon=frontend.publicMenu()->buttons.get("publicserver_icon0");
         release(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);
         if(std::string_view(variant)=="default"){
             require(frontend.membership() && !frontend.publicMenu() && !frontend.failed() && !frontend.animating(),"Membership did not replace menu with immediate text");frontend.draw(0);check(SDL_RenderPresent(renderer.get()));
             const auto graphics=root/"graphics";const auto parked=root/"graphics-parked";fs::rename(graphics,parked);
             release(frontend,frontend.membership()->buttons.get("publicserver_cancel")->bounds,1105);
-            require(frontend.publicMenu() && !frontend.membership() && !frontend.failed() && frontend.publicMenu()->images()==images && frontend.publicMenu()->buttons.get("publicserver_icon0")!=menuIcon && frontend.publicMenu()->buttons.get("publicserver_icon0")->bounds.x==-350,"Cancel reread menu art or retained old controls/movement");
+            require(frontend.publicMenu() && !frontend.membership() && !frontend.failed() && frontend.publicMenu()->buttons.get("publicserver_icon0")!=menuIcon && frontend.publicMenu()->buttons.get("publicserver_icon0")->bounds.x==-350,"Cancel reread menu art or retained old controls/movement");
             frontend.draw(0);check(SDL_RenderPresent(renderer.get()));fs::rename(parked,graphics);
             frontend.update(2105);release(frontend,frontend.publicMenu()->buttons.get("publicserver_icon1")->bounds,2106);require(frontend.membership(),"Menu icon did not reenter membership");
             release(frontend,frontend.membership()->buttons.get("onboarding_return")->bounds,2107);require(frontend.login() && !frontend.membership() && frontend.login()->controls.buttons.get("userid_name")->caption.empty(),"Membership Return retained old state");
-            images.reset();require(retainedImages.expired(),"Return to login retained the onboarding image bundle");
         }else if(std::string_view(variant)=="registration"){
             require(frontend.membership() && !frontend.registration(),"Membership redirected during construction");
             release(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);

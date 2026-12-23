@@ -27,6 +27,7 @@ public:
         std::function<std::string(int, std::string_view, int)> value{};
         bool windowRelative = false;
         bool resetPanel = false;
+        const ViewCanvas::Images *images = nullptr;
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -45,13 +46,14 @@ public:
         _canvas._controls.showError(title, body, now);
     }
     void event(const SDL_Event &event);
-    void update(std::uint32_t now);
+    void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
     bool inputRegion(std::string_view id) const;
     SDL_Rect slotBounds(int slot) const { return _bounds.at(slot - 1); }
     SDL_Rect surfaceBounds() const;
     void setSurfaceCaption(std::string value);
     void setIndicator(bool enabled) noexcept;
+    const ViewCanvas::Images &images() const { return _canvas._images; }
     bool localized() const { return _canvas._localized; }
     bool queued() const { return !_queue.empty(); }
     int capacity() const { return int(_bounds.size()); }

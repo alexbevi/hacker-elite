@@ -19,6 +19,7 @@ public:
         std::vector<Editor> editors;
         std::uint32_t start;
         std::vector<std::string> items{};
+        ViewCanvas::Images *retainedImages = nullptr;
     };
     struct Event {
         Engine::Input input;
@@ -41,7 +42,7 @@ public:
     Result handle(const Event &event, std::vector<ScriptValue> extra) const;
     void show(const std::string &reason, std::uint32_t now);
     void draw();
-    void update(std::uint32_t now);
+    void update(std::uint32_t now, bool animateButtons = true);
     bool animating() const;
     TutorialRemotePage observation() const;
     std::string_view operation() const { return _model.operation; }
@@ -62,6 +63,7 @@ private:
     MessageBox &_messages;
     Model _model;
     Dispatch _dispatch;
+    bool _animateButtons = true;
     std::shared_ptr<Display> _display;
 };
 } // namespace HackerElite

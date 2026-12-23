@@ -10,6 +10,10 @@
 namespace HackerElite {
 class ViewCanvas {
 public:
+    struct Images {
+        std::map<std::pair<std::string, int>, std::shared_ptr<const ImageTexture>> textures;
+        std::size_t bytes = 0;
+    };
     using Surface = std::function<void(SDL_Rect, ButtonState)>;
     using Bind = std::function<void(const std::shared_ptr<Button> &, std::string)>;
     ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
@@ -17,7 +21,7 @@ public:
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
     void draw(bool complete = false, const std::function<void()> &overlay = {});
-    void update(std::uint32_t now);
+    void update(std::uint32_t now, bool animateButtons = true);
     bool animating(std::uint32_t now) const;
     void showError(const std::string &title, const std::string &body, std::uint32_t now) {
         _controls.showError(lookup(title), lookup(body), now);
@@ -71,8 +75,7 @@ private:
     std::uint32_t _started;
     Bind _bind;
     bool _localized;
-    std::map<std::pair<std::string, int>, std::unique_ptr<ImageTexture>> _images;
-    std::size_t _imageBytes = 0;
+    Images _images;
     std::vector<std::pair<SDL_Rect, Rgb>> _underlays;
     struct Path {
         Rgb color;

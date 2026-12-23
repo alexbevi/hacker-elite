@@ -14,6 +14,7 @@ from gameplay_pack_fixture import gameplay_pack
 from login_fixture import login_dataset, returning_agent_command
 from public_server_about import fixtures as about_fixtures
 from public_server_menu_fixture import menu_images
+from view_fixture import reload_fixture
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -70,6 +71,7 @@ def fixtures(root, base=None):
     retired_menu(root / "menu-retired-feature", True)
     retired_menu(root / "menu-retired-target")
     if base is not None:
+        reload_fixture(root, "server-menu")
         shutil.copytree(base, root / "missing-menu-base")
         for path in (root / "missing-menu-base/locales").glob("*.json"):
             catalog = json.loads(path.read_text())

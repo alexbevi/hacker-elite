@@ -77,15 +77,13 @@ page survives failures; failed dial/completion never repairs a route or fabricat
 success. The completed keypad retires after routing. A custom redial's new owner
 survives the preceding completion and waits for a later update.
 
-Public pages reuse their existing selected onboarding.public-server-* providers,
-text, geometry, animations and images. Embedded providers require transient state,
-desktop-public-server-v1 and a successful initial present effect. PublicServerControls
-borrows Desktop's manager/dialogs; standalone wrappers still own them and retain
-onboarding Return. Scoped registrations include offscreen menu controls. Embedded
-views do not clear the canvas, dispatch shared input twice or update/draw shared
-overlays. Page-owned dialogs retire with the page; unrelated Desktop dialogs survive
-remote replacement. Menu CPU images are retained after the first accepted menu.
-This lazy load differs from source Desktop's eager image preparation.
+[About](public-server-about.md) and the [menu](public-server-menu.md) use
+the same pack forms as onboarding. Embedded pages borrow Desktop controls
+and dialogs, omit the onboarding exit and leave the HUD intact. Retiring
+a page removes its own controls, including offscreen rows. Unrelated
+dialogs survive. Desktop loads menu art on first use. If menu preparation
+fails after connection, the previous page can retry without redialling.
+The dial failure policy above applies to connection transitions.
 
 Header/caption publication does not advance the clock again. Agent, generation/
 revision, date, speed, RNG, live hop order and savedRoute retain their owners. No

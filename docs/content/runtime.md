@@ -261,6 +261,7 @@ one data source for the authorized operation.
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
+| `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
 | `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
@@ -339,6 +340,23 @@ gameplay fingerprint with the startup selection and retains accepted About
 edits until returning to login. Desktop keeps its own selection. Neither
 path repeats the opening or dial. See [native timing and handoff](../evidence/public-server-about.md).
 
+### Uplink public server menu
+
+The [menu](../../packs/hacker-elite/src/ui/screens/public_server_menu.lua)
+shares the [About form](#uplink-public-server-about) arguments and onboarding
+exit. Its two rows bind both the icon and label to one action. The form can
+request `open` with `public-server.about` or `public-server.membership`.
+Both actions work during movement and pause. The default menu ignores
+Return, keypad Enter and Escape.
+
+The [menu widget](../../packs/hacker-elite/src/ui/widgets/menu.lua) selects
+the three icon states and starts the two rows together. With button animation
+disabled, the first update places both rows at their destinations. Reentry
+reuses accepted art and starts fresh movement. F5 loads the selected images
+again and keeps the original movement start time. About and the menu retain
+independent view selections. If preparation fails the previous screen remains
+usable. See [timing and image lifetime](../evidence/public-server-menu.md).
+
 ### Gateway dialogs
 
 A fresh boot opens `gateway.boot` and an ordinary restore opens
@@ -402,7 +420,7 @@ returns one table. Keep per-screen state in the view's explicit state.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [Uplink About](#uplink-public-server-about),
+to enable F5 in [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
 [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-company-bank-and-internic-entry),
 [public menus](authentication.md#public-service-menus),

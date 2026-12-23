@@ -37,7 +37,6 @@
 #include "app/public_server_form.h"
 #include "app/view_reload.h"
 #include "ui/public_server_membership.h"
-#include "ui/public_server_menu.h"
 #include "ui/tooltip.h"
 #include "ui/task_windows.h"
 #include "ui/tutorial_daemon.h"
@@ -471,6 +470,7 @@ private:
     };
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _viewSources;
     ViewReload _reload;
+    ViewCanvas::Images _menuImages;
     ActiveRemotePage _remotePage;
     PublicPage *publicPage() const { return _remotePage.get<PublicPage>(); }
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }
@@ -482,7 +482,6 @@ private:
     std::optional<AccountIdentity> _dialAccount, _bankAccess;
     std::shared_ptr<BankCustomerAccess> _bankCustomer;
     DialMode _dialMode = DialMode::Map;
-    std::shared_ptr<const PublicServerMenuImages> _menuImages;
     std::unique_ptr<DesktopDialler> _dialler;
     std::string _dialTarget;
     bool _finishingDial = false;

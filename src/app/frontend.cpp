@@ -352,8 +352,8 @@ void Frontend::enterLogin(std::uint32_t now) {
         _loadingView.reset();
         _loading.reset();
         _publicScreen.emplace<std::monostate>();
-        _aboutViews.reset();
-        _menuImages.reset();
+        _publicViews.clear();
+        _menuImages = {};
         _login = std::move(next);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=login");
         persistPreference(StartupTransition::ReturnToLogin);
@@ -376,14 +376,19 @@ void Frontend::prepareOpeningMenus(std::uint32_t now) {
         HE_DEBUG(2, Debug::Component::World, "Opening world preparation deferred to connection");
     }
 }
-PublicServerForm *Frontend::about() const {
-    const auto *screen = std::get_if<AboutScreen>(&_publicScreen);
+PublicServerForm *Frontend::publicForm() const {
+    const auto *screen = std::get_if<FormScreen>(&_publicScreen);
     return screen ? screen->controller.get() : nullptr;
 }
 
-PublicServerMenu *Frontend::publicMenu() const {
-    const auto *screen = std::get_if<MenuScreen>(&_publicScreen);
-    return screen ? screen->controller.get() : nullptr;
+PublicServerForm *Frontend::about() const {
+    auto *page = publicForm();
+    return page && page->form.operation() == PublicServerForm::about ? page : nullptr;
+}
+
+PublicServerForm *Frontend::publicMenu() const {
+    auto *page = publicForm();
+    return page && page->form.operation() == PublicServerForm::menu ? page : nullptr;
 }
 
 PublicServerMembership *Frontend::membership() const {
@@ -391,53 +396,22 @@ PublicServerMembership *Frontend::membership() const {
     return screen ? screen->controller.get() : nullptr;
 }
 
-void Frontend::enterAbout(std::uint32_t now) {
+void Frontend::enterPublicForm(const std::string &operation, std::uint32_t now) {
     try {
-        const auto &content = _aboutViews ? *_aboutViews : *_shared->content;
-        auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, content, now);
+        const auto &accepted = _publicViews[operation];
+        auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, accepted ? *accepted : *_shared->content,
+            now, PublicServerPageHost{}, operation, operation == PublicServerForm::menu ? &_menuImages : nullptr);
         if (_loading) prepareOpeningMenus(now);
         _loadingView.reset();
         _loading.reset();
-        _publicScreen.emplace<AboutScreen>(AboutScreen{std::move(next)});
-        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=about");
-    }catch(const std::exception &){
-        _failed=true;std::fputs("Hacker Elite: About page could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body"),now);
-    }
-}
-void Frontend::consumeAbout(std::uint32_t now){
-    auto *page = about();
-    const auto request = page->takeRequest(true, now);
-    if (page->takeError()) {
+        _publicScreen.emplace<FormScreen>(FormScreen{std::move(next)});
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=%s", operation.c_str());
+    } catch (const std::exception &) {
         _failed = true;
-        std::fputs("Hacker Elite: About page failed\n", stderr);
-    }
-    if (request == PublicServerForm::Destination::Login) enterLogin(now);
-    else if (request == PublicServerForm::Destination::Menu) enterMenu(now);
-}
-void Frontend::enterMenu(std::uint32_t now) {
-    try {
-        auto next=std::make_unique<PublicServerMenu>(_shared->data,_shared->content->catalogs(),_shared->locale,_shared->assets->fonts,
-            _shared->localized,now,_shared->resources.get(),_menuImages);
-        if(next->takeError())throw std::runtime_error("Menu preparation failed");
-        auto view=std::make_unique<PublicServerMenuView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
-        _menuImages=next->images();
-        _publicScreen.emplace<MenuScreen>(MenuScreen{std::move(next), std::move(view)});
-        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=menu");
-    } catch(const std::exception &) {
-        _failed=true;std::fputs("Hacker Elite: Menu page could not initialize\n",stderr);
-        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:ui.action.failed.body"),now);
-    }
-}
-void Frontend::consumeMenu(std::uint32_t now) {
-    auto *page = publicMenu();
-    if(page->takeError()){_failed=true;std::fputs("Hacker Elite: Menu page failed\n",stderr);}
-    if(page->takeReturnRequest()){enterLogin(now);return;}
-    if(const auto request=page->takeRequest()) {
-        if(*request==PublicServerDestination::About)enterAbout(now);
-        else enterMembership(now);
+        std::fprintf(stderr, "Hacker Elite: Could not prepare %s\n", operation.c_str());
+        const auto &catalogs = _shared->content->catalogs();
+        activeMessages().showError(catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+                                   catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.body"), now);
     }
 }
 ButtonManager &Frontend::activeButtons() {
@@ -493,17 +467,26 @@ void Frontend::consumeMembership(std::uint32_t now) {
     if(page->takeError()){_failed=true;std::fputs("Hacker Elite: Membership page failed\n",stderr);}
     if(page->takeReturnRequest()){enterLogin(now);return;}
     if(const auto request=page->takeRequest()) {
-        if(*request==MembershipDestination::Menu)enterMenu(now);
+        if(*request==MembershipDestination::Menu)enterPublicForm(PublicServerForm::menu, now);
         else enterRegistration(now);
     }
 }
 void Frontend::consumePublicScreen(std::uint32_t now) {
-    if (membership())
-        consumeMembership(now);
-    else if (publicMenu())
-        consumeMenu(now);
-    else
-        consumeAbout(now);
+    if (membership()) return consumeMembership(now);
+    auto *page = publicForm();
+    const auto request = page->takeRequest(true, now);
+    if (page->takeError()) {
+        _failed = true;
+        std::fputs("Hacker Elite: Public server action failed\n", stderr);
+    }
+    if (!request) return;
+    using enum PublicServerForm::Destination;
+    switch (*request) {
+    case Login: enterLogin(now); break;
+    case About: enterPublicForm(PublicServerForm::about, now); break;
+    case Menu: enterPublicForm(PublicServerForm::menu, now); break;
+    case Membership: enterMembership(now); break;
+    }
 }
 
 void Frontend::enterRegistration(std::uint32_t now) {
@@ -1352,8 +1335,9 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_gateway) {_gateway->event(*_renderer,event,now);consumeGateway(now);return;}
     if (_registration) {_registration->event(event,now);consumeRegistration(now);return;}
     if (hasPublicScreen()) {
-        if (auto *page = about(); page && !_shared->developmentPacks.empty() &&
-            page->developmentInput(event, SDL_GetWindowID(_window), now, _aboutViews))
+        if (auto *page = publicForm(); page && !_shared->developmentPacks.empty() &&
+            page->developmentInput(event, SDL_GetWindowID(_window), now,
+                                   _publicViews.at(std::string(page->form.operation()))))
             return;
         visitPublicScreen([this, &event, now](const auto &screen) { screen.controller->event(*_renderer, event, now); });
         consumePublicScreen(now);
@@ -1440,7 +1424,7 @@ void Frontend::update(std::uint32_t now) {
     else if(_registration){_registration->update(now);consumeRegistration(now);}
     else if (hasPublicScreen()) {
         visitPublicScreen([this, now](const auto &screen) {
-            if constexpr (std::is_same_v<std::decay_t<decltype(screen)>, MenuScreen>)
+            if constexpr (std::is_same_v<std::decay_t<decltype(screen)>, FormScreen>)
                 screen.controller->update(now, _optionsPreferences.buttonAnimation);
             else
                 screen.controller->update(now);
@@ -1453,7 +1437,7 @@ void Frontend::update(std::uint32_t now) {
         if (_loading->takeError()) {
             _failed = true; std::fprintf(stderr, "Hacker Elite: Initial loading failed\n");
         }
-        if(_loading->takePublicServerRequest())enterAbout(now);
+        if(_loading->takePublicServerRequest())enterPublicForm(PublicServerForm::about, now);
     }
     serviceMusic();
     serviceAutosave(now);
@@ -1473,7 +1457,7 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else if (_login) _login->draw(unixSeconds);
     else if (_loading) _loadingView->draw(*_loading);
     else visitPublicScreen([](const auto &screen) {
-        if constexpr (std::is_same_v<std::decay_t<decltype(screen)>, AboutScreen>)
+        if constexpr (std::is_same_v<std::decay_t<decltype(screen)>, FormScreen>)
             screen.controller->draw();
         else
             screen.view->draw(*screen.controller);

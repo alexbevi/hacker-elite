@@ -218,6 +218,8 @@ local function challenges()
 end
 
 local function public_services()
+    check_form("public-server.menu", "hacker-elite:public-server-menu", "", {"about", "register", "back"})
+    assert(event("public-server.menu", "key", "Keypad Enter") == "")
     for _, site in ipairs({"company", "internic", "stock-market"}) do
         local route = site .. ".public-welcome"
         assert(host.lookup(route) == "hacker-elite:public-welcome")

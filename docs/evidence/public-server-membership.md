@@ -41,9 +41,8 @@ localized values use measured Unicode layout/fallback within the same regions.
 
 ## Source and standalone mapping
 
-Frontend retains accepted CPU menu images across an onboarding visit. Each
-replacement page has fresh controls, movement and textures; successful Return
-to login releases the bundle. Failure publishes no replacement image bundle.
+Cancel returns to the [menu](public-server-menu.md#source-and-standalone-mapping)
+with fresh controls and movement. Its textures survive the visit.
 
 The source maps Continue to a post-dispatch registration-form request. That form
 remains M8b4. Later source autosave/logoff/error and field-limit changes are outside
@@ -83,8 +82,7 @@ tooltip failures. Candidate failures preserve the menu; owner cancellation drops
 pending intents. Disposable profiles and retirement stay unchanged.
 
 The controller returns from membership while the graphics directory is removed,
-checking shared image identity, fresh controls and restarted movement. A weak owner
-check confirms the onboarding image bundle is released on Return to login. Loading
+checking art reuse, fresh controls and restarted movement. Loading
 regressions now reach membership, Cancel/reentry and pending registration. The app
 driver confirms unused membership modules do not execute during ordinary login.
 

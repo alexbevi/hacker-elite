@@ -24,76 +24,61 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto &defaults=*startup->content;
-    const auto page=[&](const ContentSet &content,std::string locale,std::uint32_t now) {
-        return std::make_unique<PublicServerMenu>(startup->data,content.catalogs(),std::move(locale),startup->assets->fonts,false,now,startup->resources.get());
+    const auto page = [&](const ContentSet &content, std::string locale, std::uint32_t now,
+                          PublicServerPageHost host = {}) {
+        startup->locale = std::move(locale);
+        return std::make_unique<PublicServerForm>(*renderer, *startup, content, now, host, PublicServerForm::menu);
     };
-    const auto key=[&](PublicServerMenu &menu,SDL_Keycode code){SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(window.get());event.key.key=code;menu.event(*renderer,event,1001);};
     {
-        auto menu=page(defaults,"en",100);
-        PublicServerMenuView view(*renderer,startup->assets->fonts,startup->assets->theme,*menu);
-        require(!menu->takeError() && menu->animating(),"Default menu failed to start");
-        const auto title=menu->buttons.get("publicserver_maintitle"),subtitle=menu->buttons.get("publicserver_subtitle");
-        require(title && title->caption=="Uplink" && title->bounds.x==80 && title->bounds.y==60 && title->bounds.w==350 && title->bounds.h==25,"Menu main title changed");
-        require(subtitle && subtitle->caption=="Public server Main Menu" && subtitle->bounds.y==80,"Menu subtitle changed");
-        auto first=menu->buttons.get("publicserver_icon0"),second=menu->buttons.get("publicserver_option1");
-        require(first->bounds.x==-350 && first->bounds.y==120 && first->bounds.w==16 && first->bounds.h==16,"Icon did not begin offscreen");
-        require(second->bounds.x==-300 && second->bounds.y==145 && second->bounds.w==300 && second->bounds.h==32,"Label did not begin offscreen");
-        require(first->tooltip=="Find out who we are and what we do" && second->caption=="Register as an Agent" && second->tooltip=="Click to register yourself as a new Uplink Agent","Native option strings changed");
-        view.draw(*menu);check(SDL_RenderPresent(renderer.get()));
-        menu->update(350);require(first->bounds.x==-126 && first->bounds.y==124 && second->bounds.x==-191 && second->bounds.y==147,"Movement lost float-rate truncation or common start time");
-        menu->buttons.activate("publicserver_icon1");require(menu->takeRequest()==PublicServerDestination::Membership,"Movement incorrectly guarded navigation");
-        menu->update(600);require(first->bounds.x==100 && first->bounds.y==130 && second->bounds.x==-81 && menu->animating(),"First arrival waited for the second row");
-        menu->update(1100);require(second->bounds.x==140 && second->bounds.y==155 && !menu->animating(),"Second arrival missed 1000 milliseconds");
-        for(auto code:{SDLK_RETURN,SDLK_KP_ENTER,SDLK_ESCAPE})key(*menu,code);
-        require(!menu->takeRequest(),"Keyboard invented a menu action");
-        for(int i=0;i<2;++i)for(const auto prefix:{"publicserver_icon","publicserver_option"}){
-            menu->buttons.activate(std::string(prefix)+std::to_string(i));
-            require(menu->takeRequest()==(i==0?PublicServerDestination::About:PublicServerDestination::Membership),"Icon and label disagreed on destination");
-        }
-        {
-            view.draw(*menu);const SDL_Rect region{101,131,1,1};
-            std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixel(SDL_RenderReadPixels(renderer.get(),&region),SDL_DestroySurface);check(bool(pixel));
-            std::uint8_t r,g,b,a;check(SDL_ReadSurfacePixel(pixel.get(),0,0,&r,&g,&b,&a));
-            require(r==40 && g==60 && b==80,"Normal menu icon selected wrong bitmap or blended its RGB");
-        }
-        for(auto action:{PointerAction::Move,PointerAction::Down,PointerAction::Up}){
-            menu->buttons.pointer(action,105,135);view.draw(*menu);
-            const SDL_Rect region{101,131,1,1};
-            std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixel(SDL_RenderReadPixels(renderer.get(),&region),SDL_DestroySurface);check(bool(pixel));
-            std::uint8_t r,g,b,a;check(SDL_ReadSurfacePixel(pixel.get(),0,0,&r,&g,&b,&a));
-            const bool pressed=action==PointerAction::Down;
-            require(r==(pressed?160:80) && g==(pressed?60:120) && b==(pressed?40:160),"Menu icon selected wrong bitmap or blended its RGB");
-        }
-        menu->cancel();menu->buttons.activate("publicserver_icon0");menu->update(5000);
-        require(!menu->takeRequest() && !menu->animating() && !menu->buttons.get("publicserver_icon0"),"Cancelled menu retained controls/work");
+        auto menu = page(defaults, "en", 0xffffff00U);
+        menu->update(244);
+        require(menu->buttons.get("publicserver_icon0")->bounds.x == 100 && menu->animating(),
+                "Menu movement failed uint32 wrap");
+        menu->update(744);
+        require(!menu->animating(), "Wrapped menu movement did not finish");
+
+        const auto checkIcon = [&](int red, int green, int blue) {
+            menu->draw();
+            const SDL_Rect region{101, 131, 1, 1};
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixel(
+                SDL_RenderReadPixels(renderer.get(), &region), SDL_DestroySurface);
+            check(bool(pixel));
+            std::uint8_t r, g, b, a;
+            check(SDL_ReadSurfacePixel(pixel.get(), 0, 0, &r, &g, &b, &a));
+            require(r == red && g == green && b == blue, "Menu icon selected wrong bitmap or blended its RGB");
+        };
+        checkIcon(40, 60, 80);
+        menu->buttons.pointer(PointerAction::Move, 105, 135);
+        checkIcon(80, 120, 160);
+        menu->buttons.pointer(PointerAction::Down, 105, 135);
+        checkIcon(160, 60, 40);
+        menu->buttons.pointer(PointerAction::Up, 105, 135);
+        checkIcon(80, 120, 160);
     }
     {
-        auto menu=page(defaults,"en",0xffffff00U);menu->update(244);require(menu->buttons.get("publicserver_icon0")->bounds.x==100 && menu->animating(),"Menu movement failed uint32 wrap");
-        menu->update(744);require(!menu->animating(),"Wrapped menu movement did not finish");
+        auto menu = page(defaults, "fr", 100);
+        menu->update(101, false);
+        require(!menu->animating() && menu->buttons.get("publicserver_icon0")->bounds.x == 100 &&
+                menu->buttons.get("publicserver_option1")->bounds.x == 140, "Disabled movement left rows offscreen");
+        menu->update(102);
+        require(!menu->animating(), "Enabling animations restarted a finished slide");
+        menu->draw();
+        check(SDL_RenderPresent(renderer.get()));
     }
     {
-        const auto content=ContentSet::load({base,root/"menu-translation"},&startup->data);
-        require(content.sha256()==defaults.sha256(),"Menu translation changed gameplay identity");
-        auto menu=page(content,"fr",0);
-        PublicServerMenuView view(*renderer,startup->assets->fonts,startup->assets->theme,*menu);
-        if (const auto error=menu->takeError())throw std::runtime_error("French menu preparation: "+*error);
-        require(menu->buttons.get("publicserver_maintitle")->caption=="Serveur"
-            && menu->buttons.get("publicserver_option0")->caption=="Retour"
-            && menu->buttons.get("publicserver_icon0")->tooltip=="Informations","French menu catalogs were bypassed");
-        menu->update(500);require(menu->buttons.get("publicserver_icon0")->bounds.x==100 && menu->animating(),"Translation changed first arrival timing");
-        menu->update(1000);require(!menu->animating(),"Translation changed second arrival timing");
-        menu->buttons.activate("publicserver_option0");require(menu->takeRequest()==PublicServerDestination::About,"Translation changed C++ About routing");
-        menu->buttons.activate("publicserver_option1");require(menu->takeRequest()==PublicServerDestination::Membership,"Translation changed C++ membership routing");
-        view.draw(*menu);check(SDL_RenderPresent(renderer.get()));
-    }
-    for(const auto variant:{"menu-layout","menu-glyph","menu-tooltip-glyph","missing-menu-base"}){
-        const auto content=ContentSet::load(std::string_view(variant)=="missing-menu-base"
-            ? std::vector<fs::path>{root/variant} : std::vector<fs::path>{base,root/variant},&startup->data);
-        auto menu=page(content,"fr",0);
-        require(menu->takeError() && !menu->buttons.get("publicserver_icon0") && menu->messages.visible(),"Rejected menu text published controls or lost feedback");
-        PublicServerMenuView view(*renderer,startup->assets->fonts,startup->assets->theme,*menu);
-        view.draw(*menu);check(SDL_RenderPresent(renderer.get()));
-        menu->buttons.activate("onboarding_return");require(menu->takeReturnRequest() && !menu->takeRequest(),"Preparation failure disabled Return or navigated");
+        const auto content = ContentSet::load({base, root / "menu-translation"}, &startup->data);
+        require(content.sha256() == defaults.sha256(), "Menu translation changed gameplay identity");
+        auto menu = page(content, "fr", 0);
+        require(menu->buttons.get("publicserver_maintitle")->caption == "Serveur" &&
+                menu->buttons.get("publicserver_option0")->caption == "Retour" &&
+                menu->buttons.get("publicserver_icon0")->tooltip == "Informations", "French catalogs were bypassed");
+        menu->update(500);
+        require(menu->buttons.get("publicserver_icon0")->bounds.x == 100 && menu->animating(),
+                "Translation changed first arrival timing");
+        menu->update(1000);
+        require(!menu->animating(), "Translation changed second arrival timing");
+        menu->draw();
+        check(SDL_RenderPresent(renderer.get()));
     }
     for(const auto variant:{"menu-retired-feature","menu-retired-target"}){
         bool rejected=false;
@@ -103,13 +88,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(rejected,"Retired menu API was accepted");
     }
     {
-        auto menu=page(defaults,"fr",0);
-        PublicServerMenuView view(*renderer,startup->assets->fonts,startup->assets->theme,*menu);menu->update(1000);view.draw(*menu);check(SDL_RenderPresent(renderer.get()));
-        require(!menu->takeError(),"Fallback menu layout/draw failed");menu->buttons.activate("publicserver_icon0");menu->cancel();
-        require(!menu->takeRequest() && !menu->animating(),"Owner cancellation delivered pending navigation");
-    }
-    {
-        auto previous=page(defaults,"en",0);auto images=previous->images();previous.reset();
         ButtonManager controls;
         MessageBox messages(startup->data,controls,startup->assets->fonts,defaults.catalogs(),"en",1024,768);
         controls.enableTooltips(startup->data,startup->assets->fonts,"en",768,true);
@@ -118,16 +96,23 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                       defaults.catalogs().lookup("en","hacker-elite:ui.action.failed.body"),0);
         const auto modal=controls.get("msgbox_title");
         {
-            PublicServerMenu menu(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,0,nullptr,controls,messages,images);
-            require(menu.images()==images && menu.buttons.get("onboarding_return")==sibling && menu.registrations().size()==6,"Embedded menu changed image/control ownership");
-            menu.update(1000);menu.buttons.activate("publicserver_option0");require(menu.takeRequest()==PublicServerDestination::About,"Embedded menu lost C++ routing");
+            auto menu = page(defaults, "en", 0, {&controls, &messages});
+            require(controls.get("onboarding_return") == sibling && menu->form.registrations().size() == 6,
+                    "Embedded menu changed control ownership");
         }
-        require(controls.get("onboarding_return")==sibling && controls.get("msgbox_title")==modal && !controls.get("publicserver_icon0"),"Menu teardown removed foreign state or retained rows");
-        const auto broken=ContentSet::load({base,root/"menu-glyph"},&startup->data);
-        bool rejected=false;
-        try{PublicServerMenu menu(startup->data,broken.catalogs(),"fr",startup->assets->fonts,false,0,nullptr,controls,messages,images);}
-        catch(const std::exception &){rejected=true;}
-        require(rejected && controls.get("onboarding_return")==sibling && controls.get("msgbox_title")==modal && !controls.get("publicserver_option0"),"Rejected embedded menu published controls or changed foreign state");
+        require(controls.get("onboarding_return") == sibling && controls.get("msgbox_title") == modal &&
+                !controls.get("publicserver_icon0"), "Menu teardown removed foreign state or retained rows");
+        for (const auto variant : {"menu-layout", "menu-glyph", "menu-tooltip-glyph"}) {
+            const auto broken = ContentSet::load({base, root / variant}, &startup->data);
+            bool rejected = false;
+            try {
+                page(broken, "fr", 0, {&controls, &messages});
+            } catch (const std::exception &) {
+                rejected = true;
+            }
+            require(rejected && controls.get("onboarding_return") == sibling && controls.get("msgbox_title") == modal &&
+                    !controls.get("publicserver_option0"), "Rejected menu changed shared state");
+        }
         messages.close();
     }
     const auto release=[&](Frontend &frontend,SDL_Rect bounds,std::uint32_t now){
@@ -142,15 +127,50 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),std::string_view(variant)=="menu-glyph"?"fr":"en",false,{},{},{},std::move(resources),ResourceVariant::MacOS};
+        candidate.developmentPacks = {base, root / "server-menu"};
         Frontend frontend(*window,*renderer,candidate,Test::initialTime(0));release(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));
         auto old=frontend.about()->buttons.get("publicserver_message");release(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);
         if(std::string_view(variant)=="default"){
             require(frontend.publicMenu() && !frontend.about() && !frontend.failed(),"Menu candidate did not replace About");
+            frontend.update(352);
+            auto *menu = frontend.publicMenu();
+            const auto icon = menu->buttons.get("publicserver_icon0");
+            const auto reload = [&](const char *manifest) {
+                const auto pack = root / "server-menu";
+                fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = SDLK_F5;
+                frontend.event(event, 352);
+                require(frontend.publicMenu() == menu, "Reload left the public menu");
+            };
+            reload("invalid.json");
+            require(menu->messages.visible() && menu->buttons.get("publicserver_icon0") == icon &&
+                    !menu->buttons.get("partial"), "Failed menu reload lost the moving row");
+            menu->messages.close();
+            reload("replacement.json");
+            require(menu->buttons.get("preview_exit") && !menu->buttons.get("publicserver_icon0"),
+                    "Onboarding did not select the replacement menu");
+            reload("original.json");
+            require(menu->buttons.get("publicserver_icon0")->bounds.x == icon->bounds.x,
+                    "Menu reload restarted movement");
             frontend.update(1102);release(frontend,frontend.publicMenu()->buttons.get("publicserver_option0")->bounds,1103);
             require(frontend.about() && !frontend.publicMenu() && frontend.about()->buttons.get("publicserver_message")->caption.empty(),"Menu About navigation retained old caption/movement");
             SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(window.get());event.key.key=SDLK_RETURN;frontend.event(event,1104);
             require(frontend.publicMenu() && frontend.publicMenu()->buttons.get("publicserver_icon0")->bounds.x==-350,"Menu reentry did not restart movement");
-            release(frontend,frontend.publicMenu()->buttons.get("onboarding_return")->bounds,1105);require(frontend.login() && !frontend.publicMenu(),"Return during movement did not restore login");
+            release(frontend, frontend.publicMenu()->buttons.get("onboarding_return")->bounds, 1105);
+            require(frontend.login() && !frontend.publicMenu(), "Return during movement did not restore login");
+
+            const auto normal = root / "graphics/menuscreenoption.tif";
+            fs::rename(normal, root / "parked.tif");
+            release(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 1200);
+            Test::finishInitialLoading(frontend, 1200);
+            require(frontend.about(), "New onboarding visit did not reach About");
+            release(frontend, frontend.about()->buttons.get("publicserver_ok")->bounds, 8200);
+            fs::rename(root / "parked.tif", normal);
+            require(frontend.about() && frontend.about()->messages.visible() && !frontend.publicMenu(),
+                    "A new onboarding visit reused the previous menu art");
         }else{
             require(frontend.about() && !frontend.publicMenu() && frontend.failed() && frontend.about()->buttons.get("publicserver_message")==old && frontend.about()->messages.visible(),"Rejected menu candidate replaced About");
             frontend.about()->messages.close();release(frontend,frontend.about()->buttons.get("onboarding_return")->bounds,103);require(frontend.login(),"Failed candidate trapped the player");
@@ -160,13 +180,19 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto path=root/"graphics"/name;const auto bytes=Detail::readFile(path,Detail::maxResourceBytes);
         for(bool corrupt:{false,true}){
             fs::remove(path);if(corrupt){std::ofstream out(path);out<<"broken";}
-            auto menu=page(defaults,"en",0);require(menu->takeError().has_value() && !menu->buttons.get("publicserver_icon0"),"Missing/corrupt menu art published a partial page");
+            bool rejected = false;
+            try {
+                page(defaults, "en", 0);
+            } catch (const std::exception &) {
+                rejected = true;
+            }
+            require(rejected, "Missing or corrupt menu art passed preparation");
             std::ofstream out(path,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
         }
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && fs::is_empty(root/"retired"),"Menu navigation changed profiles");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
-    std::cout<<"C++ public-server menu movement, state rendering, catalogs, navigation and lifetime contracts passed\n";
+    std::cout<<"Public server menu rendering, catalogs, reload and handoff passed\n";
 }
 }
 int main(int argc,char *argv[]){

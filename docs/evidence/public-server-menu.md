@@ -1,11 +1,7 @@
 # Public-server menu
 
-This record covers public-server menu geometry, movement and navigation. C++ owns the
-current menu.
-
-M8b2 replaces the About page's pending destination with two moving public-server
-options. About navigation works. Membership remains M8b3 and reports its pending
-destination explicitly. No profile, world/session, preference or audio work is added.
+The [pack menu](../content/runtime.md#uplink-public-server-menu) serves
+onboarding and live connections to the Uplink public server.
 
 ## Native evidence
 
@@ -30,7 +26,7 @@ wrap-safe millisecond clock. Tests use supplied times, not a native runtime trac
 For row i=0/1, icon starts at -350,120+30i,16x16 and label at
 -300,115+30i,300x32. Destinations are 100,130+30i and 140,125+30i. Both icon and
 label invoke the same option immediately on release. The source page has no
-Enter/keypad Enter/Escape action on the menu; engine Return remains its extension.
+Enter/keypad Enter/Escape action on the menu; onboarding adds a separate Return control.
 Other computer menus, inaccessible options and security filtering are outside this slice.
 
 ## Source and standalone mapping
@@ -40,45 +36,24 @@ drawing uses opaque RGB and the control clip. Controls with a negative top-left
 are suppressed. Reference menu labels are unclipped; Unicode labels use measured
 regions.
 
-[PublicServerMenu](../../src/ui/public_server_menu.h) owns controls, movements,
-selected VM and tooltip/dialog work. Images load only when selected presentation
-requests them; unused menu modules do not execute during login. The candidate
-model and initial textures prepare before About replacement. Failures retain
-About with common feedback and Return. Removing either page cancels its work;
-reentry creates fresh About reveal or menu movement. Input callbacks finish before
-replacement. Start intents are consumed on a later event/update pass, bounding redirects
-without recursive construction. No source Interface hierarchy or World is imported.
-
-About/menu share [RemoteText](../../src/ui/remote_text.h) preparation and rendering.
-The extraction preserves About's reference/Unicode behavior. C++ owns fixed
-two-row presentation; selected default Lua owns text IDs, durations and action
-policy. The default `activate` maps `about` to About and `register` to membership.
-Custom providers use the same catalog scoping, activation and staged-effect path.
-One successful explicit nil publishes a page, destination or scoped message.
-Errors discard candidates, stop VM/movement and retain accepted controls without
-default fallback. Owner cancellation suppresses pending intents.
-
-Base `0.12.0`/runtime v12 add `public-server-menu-v1`, a behavior/script, five native
-catalog entries and authored membership feedback. Prior temporary menu feedback
-is removed. Lua/numeric patches, script API 1 and dependency/toolchain pins stay
-fixed. No persistent schema is added. The
-[pack guide](../script-boundary.md#accepted-ownership) defines the API.
+[ViewCanvas](../../src/app/view_canvas.cpp) prepares all three textures
+before publication. Onboarding and Desktop each retain their own accepted
+menu textures for the current renderer. Returning to login releases the
+onboarding cache. Failed reloads keep the previous textures, controls and
+movement. The old `public-server-menu-v1` API stays retired.
 
 ## Checks and limits
 
-The menu contract covers native captions/tooltips/geometry, concurrent and wrapped
-movement, fractional truncation, keyboard suppression, icon/label routing,
-bitmap state pixels, cancellation, fresh page replacement and Return during
-movement. Custom cases cover French/pseudo catalogs, retained source/VM state,
-suppression, scoped messages, start requests, result/budget/host/metadata failures,
-layout/glyph/tooltip rejection and staged rollback. Missing/corrupt images cannot
-publish a partial menu. The app driver checks lazy module/art access during login.
-Loading and About controller checks now reach the real menu, reenter About and
-report pending membership. Disposable profile bytes and retirement stay unchanged.
+The [connected journey](../../tests/lua/scenarios/public_server.lua) checks
+the native rows, float truncation, arrival times, icon and label actions,
+reload during movement and a missing image followed by retry.
+The [menu contract](../../tests/public_server_menu.cpp) checks the three
+bitmap states, clock wrap, disabled movement, localization, rejected
+candidates, onboarding exit and cache lifetime. [Membership](public-server-membership.md)
+checks menu reentry while the graphics directory is unavailable.
 
-These checks do not establish original-executable raster/timing or audible parity,
-whole-language typography, membership/registration completion, world generation,
-persistence or other-platform execution. Retail assets/captures remain outside Git.
+These checks use synthetic assets and supplied times. They cannot establish
+retail raster or timing parity.
 
 ## Additional native disassembly
 

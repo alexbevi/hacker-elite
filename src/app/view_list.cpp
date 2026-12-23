@@ -767,6 +767,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     if (initial) {
         _now = now;
         _layout = model.layout;
+        if (model.images) _canvas._images = *model.images;
         _canvas._started = now;
         host = _canvas.bindings([&batch](const auto &ref) { return batch.lookup(ref); });
         layoutBindings(host);
@@ -834,9 +835,9 @@ void ViewList::event(const SDL_Event &event) {
     if (_document) _document->event(event);
 }
 
-void ViewList::update(std::uint32_t now) {
+void ViewList::update(std::uint32_t now, bool animateButtons) {
     _now = now;
-    _canvas.update(now);
+    _canvas.update(now, animateButtons);
     for (auto &[id, field] : _fields) {
         if (!field.content || !field.content->caption.active()) continue;
         auto &content = *field.content;

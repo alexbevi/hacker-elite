@@ -3,6 +3,7 @@ local server = "234.773.0.666"
 local message, ok = "publicserver_message", "publicserver_ok"
 
 local function cases()
+    host.scenario("menu", "en", "", "", "server-menu", 12345, false)
     host.scenario("about", "en", "", "", "about", 12345, false)
     return nil
 end
@@ -27,7 +28,8 @@ local function connect()
 end
 
 local function bounds(id, x, y, width, height)
-    assert(host.bounds(id, "x") == x and host.bounds(id, "y") == y, id)
+    local left, top = host.bounds(id, "x"), host.bounds(id, "y")
+    assert(left == x and top == y, id .. " expected " .. x .. "," .. y .. " got " .. left .. "," .. top)
     assert(host.bounds(id, "w") == width and host.bounds(id, "h") == height, id)
 end
 
@@ -55,8 +57,70 @@ local function reload(name)
     end
 end
 
-local function run()
+local function menu()
+    local icon, option = "publicserver_icon0", "publicserver_option1"
+    host.set("speed", 0)
+    local epoch, world, disk = host.fact("access"), host.record(), host.disk()
+    local previous = host.control(ok)
+    host.graphic("menuscreenoption_c.tif", false)
+    click(ok)
+    assert(host.modal() and host.diagnostic() ~= "")
+    assert(host.control(ok) == previous and not host.exists(icon))
+    host.dismiss()
+    host.graphic("menuscreenoption_c.tif", true)
+    click(ok)
+    assert(not host.exists("onboarding_return"))
+    bounds("publicserver_maintitle", 80, 60, 350, 25)
+    bounds("publicserver_subtitle", 80, 80, 350, 20)
+    assert(host.caption("publicserver_maintitle") == "Uplink")
+    assert(host.caption("publicserver_subtitle") == "Public server Main Menu")
+    bounds(icon, -350, 120, 16, 16)
+    bounds(option, -300, 145, 300, 32)
+    assert(host.tooltip(icon) == "Find out who we are and what we do")
+    assert(host.caption(option) == "Register as an Agent")
+    assert(host.tooltip(option) == "Click to register yourself as a new Uplink Agent")
+
+    host.tick(250)
+    bounds(icon, -126, 124, 16, 16)
+    bounds(option, -191, 147, 300, 32)
+    local old = host.control(icon)
+    reload("invalid")
+    assert(host.control(icon) == old)
+    reload("replacement")
+    host.activate_retired(old)
+    assert(host.exists("preview_about") and not host.exists(message))
+    reload("original")
+    assert(host.control(icon) ~= old)
+    -- Each F5 advances the input clock by one millisecond.
+    bounds(icon, -123, 125, 16, 16)
+    host.tick(247)
+    bounds(icon, 100, 130, 16, 16)
+    bounds(option, -81, 149, 300, 32)
+    host.tick(500)
+    bounds(option, 140, 155, 300, 32)
+    click(icon)
+    assert(host.exists(message))
+    host.graphic("menuscreenoption.tif", false)
+    click(ok)
+    host.tick(1000)
+    click(option)
+    assert(host.exists("publicserver_cancel"))
+    click("publicserver_cancel")
+    host.tick(1000)
+    click("publicserver_icon1")
+    click("publicserver_cancel")
+    host.tick(500)
+    click("publicserver_option0")
+    host.graphic("menuscreenoption.tif", true)
+    assert(host.exists(message) and host.diagnostic() == "")
+    assert(host.fact("access") == epoch and host.hop(1) == server)
+    assert(host.record() == world and host.disk() == disk)
+    return nil
+end
+
+local function run(name)
     connect()
+    if name == "menu" then return menu() end
     layout()
     host.set("speed", 0)
     local epoch, world, disk = host.fact("access"), host.record(), host.disk()

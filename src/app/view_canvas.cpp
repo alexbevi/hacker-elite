@@ -93,18 +93,18 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
 
 const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
     const auto key = std::pair{name, opacity};
-    if (const auto it = _images.find(key); it != _images.end()) return it->second.get();
-    if (_images.size() >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
+    if (const auto it = _images.textures.find(key); it != _images.textures.end()) return it->second.get();
+    if (_images.textures.size() >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
         name.starts_with('/') || name.find("//") != name.npos || name.find("/.") != name.npos ||
         name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-/") != name.npos)
         throw std::runtime_error("Invalid view image or image budget exceeded");
     const auto path = "graphics/" + name;
     auto decoded = decodeTiff(_shared.resources.read(path), path);
-    _imageBytes += decoded.rgba.size();
-    if (_imageBytes > 16 * 1024 * 1024) throw std::runtime_error("View image budget exceeded");
+    _images.bytes += decoded.rgba.size();
+    if (_images.bytes > 16 * 1024 * 1024) throw std::runtime_error("View image budget exceeded");
     decoded.setAlpha(float(opacity) / 100.0f);
-    auto texture = std::make_unique<ImageTexture>(_renderer, decoded);
-    return _images.emplace(key, std::move(texture)).first->second.get();
+    auto texture = std::make_shared<ImageTexture>(_renderer, decoded);
+    return _images.textures.emplace(key, std::move(texture)).first->second.get();
 }
 
 std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelection(const ScriptValue &)> resolve) {
@@ -292,10 +292,14 @@ void ViewCanvas::showPrefix(Item &item) {
     item.shown = std::move(shown);
 }
 
-void ViewCanvas::update(std::uint32_t now) {
+void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
     const auto elapsed = now - _started;
-    if (elapsed >= 0x80000000U) return;
     for (auto &item : _items) {
+        if (!animateButtons && item.duration) {
+            item.control->bounds = item.destination;
+            item.duration = 0;
+        }
+        if (elapsed >= 0x80000000U) continue;
         if (item.duration) {
             const auto position = [&](int from, int to) {
                 if (elapsed >= item.duration) return to;

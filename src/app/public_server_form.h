@@ -21,18 +21,20 @@ class PublicServerForm {
     void fail(const std::exception &error, std::uint32_t now);
 
 public:
-    static constexpr auto operation = "public-server.about";
-    enum class Destination { Menu, Login };
+    static constexpr auto about = "public-server.about";
+    static constexpr auto menu = "public-server.menu";
+    enum class Destination { About, Menu, Membership, Login };
 
     PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
-                     std::uint32_t now, PublicServerPageHost host = {});
+                     std::uint32_t now, PublicServerPageHost host = {}, std::string operation = about,
+                     ViewCanvas::Images *images = nullptr);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window, std::uint32_t now,
                           std::unique_ptr<const ContentSet> &accepted);
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t) {
         if (messages.visible()) buttons.event(renderer, event);
         else form.event(event);
     }
-    void update(std::uint32_t now);
+    void update(std::uint32_t now, bool animateButtons = true);
     void draw();
     bool animating() const;
     std::optional<Destination> takeRequest(bool running, std::uint32_t now);
