@@ -958,7 +958,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
         return;
     }
 
-    if (destination() == Destination::InternalServices) {
+    if (destination() == Destination::InternalServices || destination() == Destination::CompanyInternal) {
         _sounds.stage(PlaySound{"sounds/login.wav", .25f});
         installRemoteView({.login = &*authentication});
         return;
@@ -2052,12 +2052,12 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
 }
 void Desktop::installRemoteLinks() {
     prepareNavigationPublication();
-    auto *menu = computer();
+    const auto *menu = _remotePage.get<RemoteView>();
     auto *service = publicService();
     const bool directory = service && service->kind() == PublicServiceKind::InterNic &&
         !service->isWelcome() && !service->isAdministration();
-    const bool company = menu && !menu->isWelcome() && !menu->isUserId() &&
-        !menu->isAdministration() && destination() == Destination::CompanyInternal;
+    const bool company = menu && menu->destination() == RemoteRoute{RemoteMenu::Main} &&
+        destination() == Destination::CompanyInternal;
     if (!live() || (!directory && !company))
         throw std::logic_error("Remote Links publication requires the InterNIC or company Internal Services menu");
     auto removed=_remotePage.registrations();
@@ -2089,7 +2089,7 @@ RemoteMenuAccess Desktop::remoteMenuAccess(RemoteComputerPage::Entry entry) {
     return access;
 }
 void Desktop::installComputerMenu(RemoteComputerPage::Entry entry) {
-    if (destination() == Destination::InternalServices) {
+    if (destination() == Destination::InternalServices || destination() == Destination::CompanyInternal) {
         const auto menu = entry == RemoteComputerPage::Entry::Administration ? RemoteMenu::Administration : RemoteMenu::Main;
         installRemoteView({.destination = menu});
         return;
@@ -2467,6 +2467,8 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     const bool menu = std::holds_alternative<RemoteMenu>(target);
     if (previous) branch = previous->branch();
     if (transition) branch = transition->branch;
+    if (menu && destination() == Destination::CompanyInternal)
+        branch.name = target == RemoteRoute{RemoteMenu::Main} ? "company.menu" : "company.admin";
     auto &accepted = _viewSources[RemoteView::routeName(target, branch.name)];
     auto candidate = previous ? reloadViews() : nullptr;
     const auto &source = candidate ? candidate : accepted;

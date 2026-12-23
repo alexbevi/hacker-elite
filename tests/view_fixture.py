@@ -7,7 +7,7 @@ import shutil
 from catalog_fixture import write_json
 
 
-def reload_fixture(root, name):
+def reload_fixture(root, name, *, routing=False):
     pack = shutil.copytree(Path(__file__).parent / "fixtures/view-packs" / name, root / name)
     manifest = json.loads((pack / "manifest.json").read_text())
     write_json(pack / "replacement.json", manifest)
@@ -15,6 +15,9 @@ def reload_fixture(root, name):
     del original["views"][name]["replaces"]
     write_json(pack / "manifest.json", original)
     write_json(pack / "original.json", original)
+    if routing:
+        original["views"]["routes"] = {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"}
+        write_json(pack / "routing.json", original)
     manifest["views"][name]["script"] = "src/ui/screens/failed.lua"
     write_json(pack / "invalid.json", manifest)
     (pack / "src/ui/screens/failed.lua").write_text("""

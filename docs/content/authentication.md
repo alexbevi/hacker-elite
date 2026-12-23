@@ -1760,8 +1760,8 @@ request a [device toggle](security.md#administrator-device-toggles).
 Close returns to the Admin menu. The Global Criminal Database exposes the
 same page from its main menu under `host.admin`.
 Console uses the shared [command interface](../../src/app/console_page.h).
-RemoteComputerPage captures the grant epoch for this submenu, so replacement
-authentication with the same principal still retires its actions.
+[RemoteView](../../src/app/remote_view.cpp) captures the grant epoch for both
+menus. Authenticating the same principal again retires the old actions.
 
 View logs opens the shared LogScreenPage over the canonical computer bank.
 Its title is the company name, rather than the computer's longer raw name.
@@ -1933,7 +1933,8 @@ without reconnecting.
 
 The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
 targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
-selects the Internal Services main menu and administrator submenu.
+selects the main and administrator menus for Internal Services and company
+computers. Each of the four routes keeps its own accepted reload selection.
 [RemoteComputerPage](../../src/app/remote_computer.cpp) uses the same
 provider for other computers.
 
@@ -1949,8 +1950,11 @@ The menu has no list records. It receives these extra inputs.
 - `reports` counts [campaign entries](services.md#campaign-program-version-report)
   on the Internal Services main menu. All other menus receive zero.
 
-During composition, `host.permitted(operation)` reads the page's prepared
-permissions. Missing and denied operations return false. The base view dims
+During composition, `host.permitted(operation)` checks the pending login or
+current grant. Entry menus cache each result for that composition and
+accept only operations requested and allowed there. On company computers
+Logs and Console require the administrator submenu. Missing and denied
+operations return false. The base view dims
 the icon and label and omits both actions for a denied operation. It binds
 an enabled pair to the same action. `handle(state, action, running)` requests
 `host.command("select", operation)` or, on a submenu, `host.command("close", "")`.

@@ -14,6 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def variants(root, base):
@@ -126,11 +127,17 @@ if __name__ == "__main__":
             capture = Path(sys.argv[sys.argv.index("--capture") + 1]).resolve()
             capture.mkdir(parents=True, exist_ok=True)
             environment["HE_ORDINARY_TARGET_CAPTURE"] = str(capture)
-        result = subprocess.run([str(binary), directory, str(data), str(base),
-            str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
+        tests = Path(__file__).resolve().parent
+        command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf"]
+        if "--menus" in sys.argv:
+            reload_fixture(root, "shortcuts", routing=True)
+            command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios/company_menu.lua"])
+            if "--case" in sys.argv:
+                command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])
+        result = subprocess.run(command,
             cwd=root, env=environment, capture_output=True, text=True, timeout=240, check=False)
         print(result.stdout, end="")
-        assert all(secret not in result.stderr for secret in
-                   ("fixture-password", "ordinary-ui-agent-code", "read-code", "limited-code", "Uncommitted input"))
+        assert all(secret not in result.stdout + result.stderr for secret in
+                   ("scenario-private-key", "fixture-password", "ordinary-ui-agent-code", "read-code", "limited-code", "Uncommitted input"))
         if result.returncode:
             raise RuntimeError(result.stderr)

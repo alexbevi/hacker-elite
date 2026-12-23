@@ -36,6 +36,8 @@ end
 local function menu()
     check_menu("internal.menu", "versions")
     check_menu("internal.admin", "exit")
+    check_menu("company.menu", "records")
+    check_menu("company.admin", "console")
     return nil
 end
 

@@ -1,21 +1,25 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local menus = {
+    ["internal.menu"] = {view = "shortcuts:shortcuts", space = "read"},
+    ["internal.admin"] = {view = "shortcuts:shortcuts", space = "audit", escape = "exit"},
+    ["company.menu"] = {view = "hacker-elite:remote-menu", space = "admin"},
+    ["company.admin"] = {view = "hacker-elite:remote-menu", space = "logs", escape = "exit"},
+}
+
 local function open(route)
-    assert(route == "internal.menu" or route == "internal.admin")
     host.collection("operations")
-    return "shortcuts:shortcuts"
+    return menus[route].view
 end
 
 local function handle(route, kind, key)
-    assert(route == "internal.menu" or route == "internal.admin")
-    if route == "internal.admin" and kind == "key" and key == "Escape" then return "exit" end
-    if kind == "key" and key == "Space" then
-        return route == "internal.admin" and "audit" or "read"
-    end
+    if kind ~= "key" then return "" end
+    if key == "Escape" then return menus[route].escape or "" end
+    if key == "Space" then return menus[route].space end
     return ""
 end
 
 local function compose(route, role)
-    assert((route == "internal.menu" or route == "internal.admin") and role == "form")
+    assert(menus[route] and role == "form")
     return "main-menu"
 end
 

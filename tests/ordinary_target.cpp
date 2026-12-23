@@ -36,10 +36,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    for (const std::string scenario : {"copy", "reader", "limited", "custom-denial", "private", "trusted",
-                                       "offline", "bad-menu", "bad-files", "missing-bank", "admin", "admin-denied",
-                                       "admin-logs-denied", "admin-bad-menu", "admin-bad-logs", "admin-stale", "admin-deletion",
-                                       "admin-toggle", "admin-toggle-proxy", "admin-toggle-custom",
+    for (const std::string scenario : {"copy", "reader", "private", "trusted", "offline", "bad-files",
+                                       "missing-bank", "admin-deletion", "admin-toggle", "admin-toggle-proxy", "admin-toggle-custom",
                                        "host-pages", "host-pages-custom"}) {
         std::cout << "Checking ordinary target " << scenario << std::endl;
         const auto home = root / (scenario + "-profiles");
@@ -49,9 +47,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<std::string> args{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
             "--profiles", utf8(home), "--fallback", utf8(font), "--pack", utf8(root / population),
             "--pack", utf8(root / "ordinary-administrators")};
-        if (scenario == "custom-denial" || scenario == "bad-menu" || scenario == "bad-files" || scenario == "reader" ||
-            scenario == "admin-denied" || scenario == "admin-logs-denied" || scenario == "admin-bad-menu" ||
-            scenario == "admin-bad-logs" || scenario == "host-pages-custom" || scenario == "admin-toggle-custom")
+        if (scenario == "bad-files" || scenario == "reader" ||
+            scenario == "host-pages-custom" || scenario == "admin-toggle-custom")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         std::vector<char *> argv;
         for (auto &arg : args) argv.push_back(arg.data());
@@ -210,81 +207,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         } else {
             const bool reader = scenario == "reader" || scenario == "host-pages-custom";
             click("useridscreen_name");
-            type(reader ? "reader" : scenario == "limited" ? "limited" : "admin");
+            type(reader ? "reader" : "admin");
             click("useridscreen_code");
-            type(reader ? "read-code" : scenario == "limited" ? "limited-code" : "fixture-password");
+            type(reader ? "read-code" : "fixture-password");
         }
         click("useridscreen_proceed");
-        if (scenario == "bad-menu") {
-            require(!session.remotePrincipal() && desktop->messages().visible() && desktop->buttons().get("useridscreen_name"),
-                    "Failed ordinary menu preparation published a grant or removed UserID");
-            continue;
-        }
-        const std::array pages{2, 4, 6, 7};
-        for (unsigned i = 0; i < pages.size(); ++i) {
-            const auto id = "menuscreentext " + std::to_string(i) + " " + std::to_string(pages[i]) + " " + target;
+        for (int row = 0; row < 4; ++row) {
             advance(249);
-            require(button(id)->bounds.x < 140, "Ordinary menu row arrived before its native boundary");
             advance(1);
-            require(button(id)->bounds.x == 140, "Ordinary menu row missed its native 250ms boundary");
         }
-        require(session.remotePrincipal() && button("menuscreen_maintitle")->caption == "Example {Labs}" &&
-                button("menuscreen_subtitle")->caption == "Internal Services Main Menu" &&
-                !desktop->buttons().get("menuscreentext 4 8 " + std::string(target)),
-                "Ordinary menu used Uplink's service capabilities");
+        require(session.remotePrincipal(), "Company login failed");
         capture("menu");
-        for (unsigned i = 0; i < pages.size(); ++i) {
-            const auto row = button("menuscreentext " + std::to_string(i) + " " + std::to_string(pages[i]) + " " + target);
-            require(row->bounds.x == 140 && row->bounds.y == 125 + int(i) * 30, "Ordinary menu motion or row identity differs");
-        }
         if (scenario.starts_with("admin")) {
-            const auto main = button("menuscreentext 3 7 " + std::string(target));
             const auto principal = *session.remotePrincipal();
-            const auto before = encodeSessionRecord(*session.state(), *shared->content);
-            auto expected = *session.state();
-            const auto disk = storedFiles(home);
-            click(main->id());
-            if (scenario == "admin-denied" || scenario == "admin-bad-menu") {
-                require(desktop->buttons().get(main->id()) == main &&
-                    desktop->messages().visible() == (scenario == "admin-bad-menu") &&
-                    encodeSessionRecord(*session.state(), *shared->content) == before && *session.remotePrincipal() == principal,
-                    "Denied/failed administration entry replaced its menu or changed authority/world");
-                continue;
-            }
-            const std::array adminPages{3, 5, 8, 1};
-            for (unsigned i = 0; i < adminPages.size(); ++i) {
-                const auto id = "menuscreentext " + std::to_string(i) + " " + std::to_string(adminPages[i]) + " " + target;
-                advance(249); require(button(id)->bounds.x < 140, "Admin row arrived before its native boundary");
-                advance(1); require(button(id)->bounds.x == 140, "Admin row missed its native boundary");
-            }
-            require(!desktop->buttons().contains(main) && button("menuscreen_subtitle")->caption == "Admin menu" &&
-                button("menuscreen_maintitle")->caption == "Example {Labs}" &&
-                button("menuscreentext 0 3 " + std::string(target))->caption == "View logs",
-                "Company administration used the wrong menu/title or retained its main callbacks");
-            const auto logs = button("menuscreentext 0 3 " + std::string(target));
-            if (scenario == "admin-stale") {
-                ButtonManager staleButtons;
-                MessageBox staleMessages(shared->data, staleButtons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-                RemoteComputerPage stale(*renderer, *shared, staleButtons, staleMessages, session, *session.state(), now,
-                    RemoteMenuAccess{principal, {true, true, true}}, RemoteComputerPage::Entry::Administration);
-                stale.start();
-                auto renewal = session.prepareAuthentication("admin", "fixture-password");
-                require(bool(renewal), "Cannot renew the same admin principal"); session.commitAuthentication(*renewal);
-                const auto renewed = encodeSessionRecord(*session.state(), *shared->content);
-                staleButtons.activate(logs->id());
-                require(!stale.takeRequest() && encodeSessionRecord(*session.state(), *shared->content) == renewed,
-                    "An old admin view acted through a replacement grant with the same principal");
-                continue;
-            }
-            click("menuscreentext 1 5 " + std::string(target));
-            require(!desktop->messages().visible() && !desktop->buttons().contains(logs) &&
-                        button("securityscreen_systemtitle 0")->caption == "Monitor" &&
-                        button("securityscreen_systemlevel 0")->caption == "level 1" &&
-                        button("securityscreen_systemstatus 0")->caption == "Enabled" &&
-                        encodeSessionRecord(*session.state(), *shared->content) == before &&
-                        *session.remotePrincipal() == principal,
-                    "Security did not show the canonical monitor level or changed authority/world");
+            click("menuscreentext 3 7 " + std::string(target));
+            advance(1000);
             if (scenario.starts_with("admin-toggle")) {
+                const auto before = encodeSessionRecord(*session.state(), *shared->content);
+                click("menuscreentext 1 5 " + std::string(target));
                 const auto status = button("securityscreen_systemstatus 0");
                 if (scenario != "admin-toggle") {
                     click(status->id());
@@ -321,53 +261,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(*session.remotePrincipal() == principal, "Device toggle changed the authenticated grant");
                 continue;
             }
-            const auto level = button("securityscreen_systemlevel 0");
-            click("securityscreen_close");
+            auto expected = *session.state();
+            const auto disk = storedFiles(home);
+            click("menuscreentext 0 3 " + std::string(target));
+            const auto original = *session.state()->findComputer(target)->logs;
+            const auto task = launch(3, "Log_Deleter");
+            click("logscreen_log 0");
+            for (unsigned i = 0; i < 100 && session.logDeleter(task) && session.logDeleter(task)->slot != -1; ++i) advance(100);
+            const auto &bank = *session.state()->findComputer(target)->logs;
+            auto pairs = original.entries();
+            pairs.back().visible = AccessLog{pairs.back().visible->date, "Unknown", " ", -1, 0, {}};
+            const auto edited = AccessLogBank::restore(pairs);
+            std::ranges::find(expected.companyWorld->computers, std::string(target), &SessionComputer::address)->logs = edited;
+            require(session.logDeleter(task) && session.logDeleter(task)->slot == -1 &&
+                bank == edited && session.state()->sameWorld(expected) &&
+                button("logscreen_log 0")->caption.ends_with("[Log Deleted]"), "Company admin route failed live log deletion");
+            SDL_Event drop{}; drop.type = SDL_EVENT_MOUSE_BUTTON_UP; drop.button.windowID = SDL_GetWindowID(window.get());
+            drop.button.button = SDL_BUTTON_RIGHT; desktop->event(drop, ++now);
+            click("logdeleter_close " + std::to_string(task.instance));
+            click("logscreen_close");
             advance(1000);
-            const auto returnedLogs = button(logs->id());
-            require(!desktop->buttons().contains(level) && returnedLogs != logs &&
-                        button("menuscreen_subtitle")->caption == "Admin menu",
-                    "Security did not return to the administrative menu");
-            click(returnedLogs->id());
-            if (scenario == "admin-logs-denied" || scenario == "admin-bad-logs") {
-                require(desktop->buttons().get(logs->id()) == returnedLogs &&
-                    desktop->messages().visible() == (scenario == "admin-bad-logs") &&
-                    encodeSessionRecord(*session.state(), *shared->content) == before,
-                    "Denied/failed Logs entry replaced administration or changed evidence");
-                continue;
-            }
-            require(button("logscreen_maintitle")->caption == "Example {Labs}" &&
-                button("logscreen_subtitle")->caption == "Access Logs" && !desktop->buttons().contains(returnedLogs),
-                "Company Logs used the computer name or retained admin callbacks");
-            if (scenario == "admin-deletion") {
-                const auto original = *session.state()->findComputer(target)->logs;
-                const auto task = launch(3, "Log_Deleter");
-                click("logscreen_log 0");
-                for (unsigned i = 0; i < 100 && session.logDeleter(task) && session.logDeleter(task)->slot != -1; ++i) advance(100);
-                const auto &bank = *session.state()->findComputer(target)->logs;
-                auto pairs = original.entries();
-                pairs.back().visible = AccessLog{pairs.back().visible->date, "Unknown", " ", -1, 0, {}};
-                const auto edited = AccessLogBank::restore(pairs);
-                std::ranges::find(expected.companyWorld->computers, std::string(target), &SessionComputer::address)->logs = edited;
-                require(session.logDeleter(task) && session.logDeleter(task)->slot == -1 &&
-                    bank == edited && session.state()->sameWorld(expected) &&
-                    button("logscreen_log 0")->caption.ends_with("[Log Deleted]"), "Company admin route failed live log deletion");
-                SDL_Event drop{}; drop.type = SDL_EVENT_MOUSE_BUTTON_UP; drop.button.windowID = SDL_GetWindowID(window.get());
-                drop.button.button = SDL_BUTTON_RIGHT; desktop->event(drop, ++now);
-                click("logdeleter_close " + std::to_string(task.instance));
-            }
-            for (unsigned turn = 0; turn < 2; ++turn) {
-                if (!turn) click("logscreen_close");
-                else {
-                    SDL_Event escape{}; escape.type = SDL_EVENT_KEY_DOWN; escape.key.key = SDLK_ESCAPE;
-                    escape.key.windowID = SDL_GetWindowID(window.get()); desktop->event(escape, ++now);
-                }
-                advance(1000);
-                require(button("menuscreen_subtitle")->caption == "Admin menu" && session.remotePrincipal() &&
-                    *session.remotePrincipal() == principal, "Logs Close/Escape returned to the wrong menu or lost the grant");
-                if (!turn) click("menuscreentext 0 3 " + std::string(target));
-            }
-            click("menuscreentext 3 1 " + std::string(target)); advance(1000);
+            require(session.remotePrincipal() && *session.remotePrincipal() == principal,
+                    "Log deletion lost the administrator grant");
+            click("menuscreentext 3 1 " + std::string(target));
+            advance(1000);
             require(button("menuscreen_subtitle")->caption == "Internal Services Main Menu" &&
                 session.state()->sameWorld(expected) &&
                 storedFiles(home) == disk && !desktop->takeError(), "Admin navigation changed evidence/storage or lost its parent menu");
@@ -376,20 +293,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto filesRow = "menuscreentext 0 2 " + std::string(target);
         const auto recordsRow = "menuscreentext 1 4 " + std::string(target);
         const auto linksRow = "menuscreentext 2 6 " + std::string(target);
-        if (scenario == "limited" || scenario == "custom-denial") {
-            require(!session.permitsRemote(RemoteOperation::ListFiles), "Selected ordinary file denial was ignored");
-            const auto row = button(filesRow);
-            click(filesRow);
-            require(desktop->buttons().get(filesRow) == row && !desktop->messages().visible() &&
-                    !desktop->buttons().get("fileserverscreen_file 0"), "Denied ordinary row remained clickable");
-            if (scenario == "limited") {
-                click(recordsRow);
-                click(linksRow);
-                require(!desktop->messages().visible() && !desktop->buttons().get("recordscreen_subtitle") &&
-                        !desktop->buttons().get("linksscreen_close"), "Limited account opened Records or Links");
-            }
-            continue;
-        }
         if (scenario == "reader") {
             click("menuscreentext 3 7 " + std::string(target));
             require(!desktop->messages().visible(), "Ordinary reader's disabled Admin row retained callbacks");

@@ -31,16 +31,17 @@ shared window or lifecycle. The UI scenarios use synthetic resources.
 
 ### Remote entry and other controllers
 
-ordinary-target-contract also owns company administration entry and its existing
-selected permissions. Its named admin scenarios cover row identities/timing,
-company titles, denied entry/Logs, failed menu/Logs preflight, grant-epoch
-retirement, live log deletion and Close/Escape/Exit without implicit writes.
-The fixture supplies a synthetic initialization wordlist and keeps population
-and financial preparation explicitly empty to isolate ordinary computer access.
-Build ordinary-target-contract and run its same-named CTest. Changes to the
-shared RemoteComputerPage/Desktop navigation also select internal-services-contract,
-remote-logs-contract and log-deleter-ui-contract; text additions select
-base-catalog-contract. InterNIC/bank administration challenges remain unsupported.
+company-menu-contract runs the [Lua company journeys](../../tests/lua/scenarios/company_menu.lua)
+through desktop-scenario. Use `python3 tools/check.py company-menu-contract --case menu-reload`
+for independent main and administrator menu reloads. The group also checks
+timing, titles, custom denial, failed publication, grant replacement and
+return from Security and Logs. Pair ordinary-target-contract for Files,
+Records, Links, live log deletion and device changes, and console-page-contract
+for Console return. Both company fixtures use a synthetic wordlist and empty
+population and financial inputs.
+Shared navigation changes also select internal-services-contract,
+remote-logs-contract and log-deleter-ui-contract. Text additions select
+base-catalog-contract.
 
 uplink-administration-contract reuses Internal Services for admin/member entry,
 420-cell native gating, live installed Decypher, custom cypher authorization,
@@ -51,7 +52,7 @@ also exercise F5 and rollback on both the submenu and Security page.
 Pair high-security-authority-contract for scoped full
 versus child proofs, initialized-computers-contract/initialized-authority-contract
 for missing-only metadata and opening, world-authentication-contract for thresholds,
-and ordinary-target-contract for shared company submenu navigation. Pack/catalog
+and company-menu-contract for shared company submenu navigation. Pack/catalog
 changes also select gameplay-pack-contract and base-catalog-contract. These are
 synthetic macOS checks, not native execution or physical-input parity.
 

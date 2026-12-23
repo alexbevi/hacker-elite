@@ -15,10 +15,6 @@ constexpr std::array testOperations{RemoteOperation::ListFiles, RemoteOperation:
                                     RemoteOperation::OpenConsole};
 constexpr std::array recordOperations{RemoteOperation::ReadRecords, RemoteOperation::ReadLogs};
 constexpr std::array criminalOperations{RemoteOperation::ReadRecords,RemoteOperation::ReadLogs,RemoteOperation::AdministerHost};
-constexpr std::array companyOperations{RemoteOperation::ListFiles, RemoteOperation::ReadRecords,
-                                       RemoteOperation::ListLinks, RemoteOperation::AdministerHost};
-constexpr std::array companyAdminOperations{RemoteOperation::ReadLogs, RemoteOperation::AdministerHost,
-                                           RemoteOperation::OpenConsole};
 } // namespace
 std::string remoteSiteName(RemoteComputerKind kind) {
     using enum RemoteComputerKind;
@@ -77,7 +73,6 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
     if (kind == RemoteComputerKind::StockMarket) return stockOperations;
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
     if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return testOperations;
-    if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
     if (kind == RemoteComputerKind::Criminal) return criminalOperations;
     if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) return recordOperations;
     throw std::invalid_argument("Unsupported remote computer");
@@ -85,7 +80,6 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
 std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind) {
     static constexpr std::array stockAdminOperations{RemoteOperation::ReadLogs};
     if (kind == RemoteComputerKind::StockMarket) return stockAdminOperations;
-    if (kind == RemoteComputerKind::CompanyInternal) return companyAdminOperations;
     throw std::logic_error("Computer has no administration menu");
 }
 struct RemoteComputerPage::State : PasswordTargetPresentation {

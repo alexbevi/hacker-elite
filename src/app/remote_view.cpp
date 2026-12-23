@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_view.h"
 #include "app/remote_rows.h"
+#include "app/remote_computer.h"
 #include "content/view_action.h"
 #include <algorithm>
 #include <utility>
@@ -24,6 +25,7 @@ struct RemoteView::State final : RemotePanels {
     std::optional<RemoteMenu> parent;
     std::optional<RemoteOperation> selection;
     std::map<RemoteOperation, bool> permissions;
+    bool companyMenu = false;
     std::size_t reports = 0;
     RemoteBranch branch;
     std::string target;
@@ -46,8 +48,12 @@ struct RemoteView::State final : RemotePanels {
         const auto *operation = std::get_if<RemoteOperation>(&destination);
         const bool devices = branch.open && operation && *operation == RemoteOperation::AdministerHost;
         const auto *state = game.state();
+        companyMenu = !operation && state && connectedRemoteComputerKind(game, *state) == RemoteComputerKind::CompanyInternal;
+        if (companyMenu && destination == RemoteRoute{RemoteMenu::Administration} &&
+            !game.permitsRemote(RemoteOperation::AdministerHost))
+            throw std::logic_error("Company administration requires current administrator access");
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
-            state->route.size() < 2 || (!devices && !state->isInternalServices(state->route.back())) ||
+            state->route.size() < 2 || (!devices && !companyMenu && !state->isInternalServices(state->route.back())) ||
             (operation && !game.permitsRemote(*operation)))
             throw std::logic_error(devices ? "Security requires current administrator access" :
                                              "Remote view requires current Internal Services access");
@@ -184,7 +190,8 @@ struct RemoteView::State final : RemotePanels {
     void prepareMenu(const SessionState &world, const SessionAuthentication *login,
                      const std::function<void()> &publish = {}) {
         const bool admin = std::get<RemoteMenu>(destination) == RemoteMenu::Administration;
-        const auto count = admin ? 0 : world.campaignVersionReportEntries();
+        const auto count = admin || companyMenu ? 0 : world.campaignVersionReportEntries();
+        const auto *computer = companyMenu ? world.findComputer(route.back()) : nullptr;
         auto state = initial();
         const auto tag = observe("form");
         const auto token = nextToken();
@@ -193,10 +200,13 @@ struct RemoteView::State final : RemotePanels {
         std::map<RemoteOperation, bool> allowed;
         ViewList::Model model{0, false, false, {}, {}};
         model.layout = ViewList::Layout::Form;
-        model.extra = {std::string("internal"), admin, std::string{}, std::int64_t(count)};
+        model.extra = {std::string(companyMenu ? "company" : "internal"), admin,
+                       computer ? computer->company : std::string{}, std::int64_t(count)};
         model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [&](auto args) {
             const auto op = remoteOperation(std::get<std::string>(args[0]));
             if (!op || (*op == RemoteOperation::ReadCampaignVersions && !count)) return false;
+            if (companyMenu && !admin && (*op == RemoteOperation::ReadLogs || *op == RemoteOperation::OpenConsole))
+                return false;
             auto [item, fresh] = allowed.try_emplace(*op);
             if (fresh) item->second = login ? session->permitsRemote(*login, *op) : session->permitsRemote(*op);
             return item->second;
@@ -306,9 +316,10 @@ struct RemoteView::State final : RemotePanels {
     }
 };
 std::string_view RemoteView::routeName(RemoteRoute destination, std::string_view branch) {
+    if (!branch.empty()) return branch;
     if (const auto *menu = std::get_if<RemoteMenu>(&destination))
         return *menu == RemoteMenu::Main ? "internal.menu" : "internal.admin";
-    return branch.empty() ? remoteOperationName(std::get<RemoteOperation>(destination)) : branch;
+    return remoteOperationName(std::get<RemoteOperation>(destination));
 }
 ViewRoute RemoteView::lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch) {
     return lookupView(content, entry, routeName(destination, branch));
@@ -336,7 +347,7 @@ void RemoteView::commitEntry() {
 }
 void RemoteView::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
     auto &s = *_state;
-    if (s.destination == RemoteRoute{RemoteMenu::Main} && s.reports != preview.campaignVersionReportEntries()) {
+    if (!s.companyMenu && s.destination == RemoteRoute{RemoteMenu::Main} && s.reports != preview.campaignVersionReportEntries()) {
         if (!s.current()) throw std::logic_error("Cannot refresh a stale menu");
         return s.prepareMenu(preview, nullptr, publish);
     }

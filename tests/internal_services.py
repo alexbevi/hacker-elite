@@ -35,12 +35,8 @@ def variants(root, base, test_machine=False):
         bad["dependencies"] = {"hacker-elite": model["version"]}
         write_json(root / "rankings-bad-caption/manifest.json", bad)
         reload_fixture(root, "podium")
-        for name in ("shortcuts", "switches"):
-            reload_fixture(root, name)
-            pack = root / name
-            routing = json.loads((pack / "original.json").read_text())
-            routing["views"]["routes"] = {"script": "src/app/main.lua", "replaces": "hacker-elite:entry"}
-            write_json(pack / "routing.json", routing)
+        reload_fixture(root, "shortcuts", routing=True)
+        reload_fixture(root, "switches", routing=True)
         switches = root / "switches"
         bad_route = json.loads((switches / "routing.json").read_text())
         bad_route["views"]["routes"]["script"] = "src/app/missing.lua"

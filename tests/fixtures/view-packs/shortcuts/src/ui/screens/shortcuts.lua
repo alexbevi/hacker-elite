@@ -26,6 +26,12 @@ local function handle(state, action)
 end
 
 local function compose(state, address, initial, count, selected, changed, site, admin, name, reports)
+  if site == "company" then
+    assert(not admin and reports == 0 and name == "Example {Labs}")
+    assert(host.permitted("host.admin") and not host.permitted("logs.read") and not host.permitted("console.open"))
+    layout.button("audit", "admin.label", 130)
+    return "form"
+  end
   if admin then
     assert(site == "internal" and reports == 0 and host.permitted("logs.read"))
     layout.button("audit", "admin.label", 130)

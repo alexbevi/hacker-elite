@@ -374,17 +374,12 @@ these transitions. MenuScreenInterface::Create 0x080a4830 and
 ClickMenuScreenOption 0x080a5060 supply the existing shared geometry, permission
 dimming and icon/text dispatch; four rows arrive at 250 ms intervals.
 
-Standalone RemoteComputerPage::Entry::Administration reuses that C++ mechanism.
-Existing selected host.admin/logs.read/console.open outcomes control entry and
-child operations; no Lua surface or game-state field is added. Exit is UI return,
-not an additional capability grant. The submenu captures the current grant epoch,
-including replacement by an equal principal. Desktop preflights menu/Logs return
-before replacing callbacks. Failed entry leaves the preceding page and world;
-Security and Console remain explicit unsupported destinations. The live log tool
-uses the same physical-row dispatch and publication as direct Logs entries.
-ordinary-target-contract covers default/custom denial, failed menu/Logs preflight,
-retired grant actions, Close/Escape/Exit, title/row timing and live deletion without
-implicit storage writes. These are synthetic macOS checks, not native execution.
+The [company menu contract](../content/authentication.md#ordinary-target-interface)
+maps these pages to the current standalone routes. The
+[Lua journeys](../../tests/lua/scenarios/company_menu.lua) check the row
+timing, grant lifetime and return path on synthetic computers. The
+[log deletion check](../../tests/ordinary_target.cpp) also compares the
+physical records and storage. These checks do not execute the native game.
 
 ## Uplink administration
 

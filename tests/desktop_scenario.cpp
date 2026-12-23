@@ -2,6 +2,7 @@
 #include "app/desktop.h"
 #include "debug/session_encoding.h"
 #include "game/access_codes.h"
+#include "game/company_world.h"
 #include "game/session_creation.h"
 #include "i18n/text_buffer.h"
 #include "profiles/onboarding_identity.h"
@@ -377,6 +378,16 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             return *site->logs;
         };
         host.insert(host.end(), {
+            {"company_world", {String}, Nil, [&](Args a) -> ScriptValue {
+                CompanyWorldSource resources{
+                    [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
+                    [&](std::string_view name) { return shared->resources->read(name); }};
+                world().population.emplace();
+                world().financial.emplace();
+                world() = prepareCompanyWorld(content, world(), resources);
+                world().links.push_back(text(a[0]));
+                return {};
+            }},
             {"internal_service", {String, String, String}, Nil, [&](Args a) -> ScriptValue {
                 const auto &address = text(a[0]);
                 const auto &agent = profile.registration;

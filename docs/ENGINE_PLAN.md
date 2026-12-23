@@ -185,14 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the [company main and administrator menus](content/authentication.md#ordinary-target-interface)
-to the [game entry](content/runtime.md#game-entry).** Share the Internal Services
-menu path, including permission preview at login and independent F5 reload.
-Remove both company operation lists from [RemoteComputerPage](../src/app/remote_computer.cpp).
-Preserve the company title, denied rows, stale grant handling and the return
-menu for Files, Records, Links, Logs, Security and Console. Move the affected
-[company journeys](../tests/ordinary_target.cpp) to the [Lua desktop runner](TESTING.md#gameplay-tests-in-lua).
-Check failed publication, replacement, child return and the standalone engine.
+**Move the [Test Machine menu](content/authentication.md#test-machine-presentation)
+to the [game entry](content/runtime.md#game-entry).** Reuse the service menu
+path for login, keyboard input and return from Files, Logs and Console.
+Preserve the 333/666/999 ms row arrivals, empty tooltips and selected denial.
+Move the [menu journeys](../tests/internal_services.cpp) to the
+[Lua desktop runner](TESTING.md#gameplay-tests-in-lua). Verify grant
+replacement, failed publication, independent F5 reload and the standalone
+engine. Keep the shared mainframe and LAN operations until those menus move.
 
 ## Delivery order
 
