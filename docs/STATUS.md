@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route the bank account overview through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve the selected account, pending refresh and loan permissions on reload.
+- [Route transfer and loan forms through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve edits and focus across reload and apply each payment once.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

@@ -224,9 +224,11 @@ load and play a sample. Run all three with
 Run `python3 tools/check.py financial-customer-contract --case deny` to check
 [customer menu routing](../tests/lua/scenarios/bank_menu.lua) across F5,
 including a replacement that opens statements with Space. Use `--case default`
-for account polling, transfer edits and fresh-process restore. Run
-`python3 tools/check.py bank-contract bank-account-opening-contract` for
-the Finance and registration routes into the same menu.
+for account polling, transfer edits and fresh-process restore. Use
+`--case current`, `--case repay-only` or `--case borrow-only` for overview
+shortcuts with both loan providers or just one. Run
+`python3 tools/check.py bank-contract bank-account-contract bank-account-opening-contract`
+for Finance, paused input, failed overview entry and registration.
 
 Run `python3 tools/check.py public-service-entry-contract stock-market-browsing-contract`
 for [public welcomes and menus](../tests/lua/scenarios/public_services.lua).

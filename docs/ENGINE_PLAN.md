@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route the bank account overview through the game entry.**
-Select the [overview](content/banking.md#account-overview) for Finance and
-customer accounts. Map Close, Escape and loan actions in Lua. Preserve the
-selected account, pending refresh and independent loan permissions across F5.
-Check paused input, polling deadlines and return to the customer menu in the
-[bank journeys](../tests/lua/scenarios/bank_menu.lua). Verify the standalone engine.
+**Route transfers and loan forms through the game entry.**
+Select the [payment view](content/financial-world.md#customer-transfer-controls)
+and map actions for transfers, repayment and borrowing in Lua. Preserve field
+focus, edits, access checks and result timing across F5. Test cancellation,
+return to management and single settlement in Lua. Verify the standalone engine.
 
 ## Delivery order
 

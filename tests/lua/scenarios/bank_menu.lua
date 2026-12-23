@@ -2,6 +2,9 @@
 local title, account, statement = "bank_maintitle", "bank_option0", "bank_option1"
 local transfer, done = "bank_option2", "bank_option4"
 local owner, close = "accountscreen_accountname", "accountscreen_close"
+local balance, loan = "accountscreen_balance", "accountscreen_loan"
+local source, amount = "s_accno_value -1 -1", "amount_value 0 0"
+local back, scroll = "logscreen_close", "scrolldown logscreen_scroll"
 local user, code, proceed = "useridscreen_name", "useridscreen_code", "useridscreen_proceed"
 
 local function click(id)
@@ -33,7 +36,67 @@ local function manage(bank)
     assert(host.caption("useridscreen_subtitle") == "Log in" and host.caption(user) == "")
 end
 
-local function legacy(unavailable, expected_owner)
+local function deadline(seconds)
+    return (host.time() // 1000 + seconds) * 1000
+end
+
+local function rejected_overview(conflict)
+    click("okbutton 0 0 127.0.0.1")
+    tick(1000)
+    click("hud_finance")
+    click("finance_account 0")
+    for i = 1, 64 do
+        if not host.exists("dialler.number") then break end
+        tick(110)
+    end
+    tick(1000)
+    local menu = host.control(title)
+    local subtitle = "accountscreen_subtitle"
+    if conflict then host.reserve(subtitle) end
+    local foreign = conflict and host.control(subtitle)
+    click(account)
+    assert(host.control(title) == menu and host.connected() and not host.exists(close))
+    assert(host.modal() and host.diagnostic() ~= "")
+    if conflict then assert(host.control(subtitle) == foreign) end
+    return nil
+end
+
+local function check_heading()
+    local background = host.rgb(20, 60)
+    assert(host.different_pixels(80, 60, 350, 25, background) > 0)
+end
+
+local function finance_polls(initial)
+    local function check_rate(expected)
+        assert(host.caption("accountscreen_loanrate") == host.amount("apr", "rate", expected))
+    end
+    local original = host.amount("balance", "balance", initial)
+    assert(host.caption(balance) == original)
+    check_rate(20)
+
+    local due = deadline(6)
+    local changed = -2147483647
+    host.set_money(changed, 3001)
+    tick(due - host.time() - 1)
+    assert(host.caption(balance) == original)
+    host.pause(true)
+    tick(1)
+    key("Escape")
+    assert(host.caption(balance) == original and host.exists(close))
+    host.pause(false)
+    tick(0)
+    assert(host.caption(balance) == host.amount("balance", "balance", changed))
+    check_rate(40)
+
+    for _, sample in ipairs({{0, 20}, {7001, 70}, {2147483647, 100}}) do
+        host.set_money(changed, sample[1])
+        tick(6000)
+        assert(host.caption(loan) == host.amount("loan", "loan", sample[1]))
+        check_rate(sample[2])
+    end
+end
+
+local function legacy(unavailable, expected_owner, initial, escape)
     local menu = host.control(title)
     local local_pane = host.control("finance_title")
     for i = 1, 4 do
@@ -49,6 +112,26 @@ local function legacy(unavailable, expected_owner)
     assert(host.connected() and host.control("finance_title") == local_pane)
     assert(host.caption(owner) == expected_owner and host.bounds(owner, "w") == 200)
     assert(host.bounds("accountscreen_accountnumber", "x") == 190)
+    finance_polls(initial)
+    local overview = host.control(close)
+    assert(host.show_dialog())
+    key("Escape")
+    assert(host.control(close) == overview)
+    host.dismiss()
+    host.key("Escape", true)
+    assert(host.control(close) == overview)
+    check_heading()
+    if escape then key("Escape") else click(close) end
+    assert(not host.exists(close) and host.exists(title) and host.connected())
+    assert(host.control("finance_title") == local_pane)
+    tick(1000)
+    check_heading()
+    local returned = host.control(title)
+    click("finance_title")
+    assert(not host.exists("finance_title") and host.control(title) == returned)
+    click("worldmap_smallmap")
+    click("worldmap_connect")
+    assert(not host.connected() and not host.exists(title))
     return nil
 end
 
@@ -73,10 +156,6 @@ local function opened(bank, number, password, holder, custom, restore)
     assert(host.exists(account) and host.principal() == grant and host.owner() == holder)
     return nil
 end
-
-local balance, loan = "accountscreen_balance", "accountscreen_loan"
-local source, amount = "s_accno_value -1 -1", "amount_value 0 0"
-local back, scroll = "logscreen_close", "scrolldown logscreen_scroll"
 
 local function connect(bank, link, company)
     click("linksscreen_link " .. link)
@@ -211,10 +290,6 @@ local function check_transfer(bank, number, grant, restart)
     assert(host.exists(transfer) and host.principal() == grant and host.record() == before)
 end
 
-local function deadline(seconds)
-    return (host.time() // 1000 + seconds) * 1000
-end
-
 local function preview_account(number, grant)
     local before, old, due = host.record(), host.caption(balance), deadline(6)
     tick(2500)
@@ -330,6 +405,47 @@ local function leave(grant)
     home()
 end
 
+local function loan_shortcuts(grant, repay, borrow)
+    local before = host.record()
+    local function check_offers()
+        assert(host.exists("loan-repayment-open") == repay)
+        assert(host.exists("loan-borrowing-open") == borrow)
+        assert(host.principal() == grant and host.record() == before)
+    end
+
+    local function check_loan(shortcut, mode, offered)
+        local overview = host.control("back")
+        key(shortcut)
+        if not offered then
+            assert(host.control("back") == overview and not host.modal())
+            return
+        end
+        assert(host.exists("loan-" .. mode .. "-amount"), host.diagnostic())
+        click("loan-" .. mode .. "-cancel")
+        wait()
+        click(account)
+        check_offers()
+    end
+
+    click(account)
+    check_offers()
+    assert(host.exists(close))
+    reload("balance", "routing")
+    local routed = host.control("back")
+    assert(not host.exists(close) and host.caption("amount") == "" .. host.balance())
+    check_offers()
+    click("back")
+    key("Escape")
+    host.key("R", true)
+    assert(host.control("back") == routed)
+    check_loan("R", "repayment", repay)
+    check_loan("B", "borrowing", borrow)
+    host.select_manifest("balance", "original")
+    key("Space")
+    wait()
+    assert(host.exists(account) and host.principal() == grant and host.record() == before)
+end
+
 local function visit_account(name, restart, bank, number, company, grant, save)
     local option, before = host.control(account), host.record()
     click(account)
@@ -406,9 +522,12 @@ local function customer(name, restart, bank, number, link, company, login, passw
     if name == "deny" then preview_menu(grant) end
     wait()
     if name == "default" then check_transfer(bank, number, grant, restart) end
-    if name == "statement-only" or name == "current" then
-        assert(host.exists(account))
-        if name == "statement-only" then assert(not host.has_account()) end
+    if name == "current" or name == "repay-only" or name == "borrow-only" then
+        if name == "current" then check_statement(name, bank, company, grant) end
+        loan_shortcuts(grant, name ~= "borrow-only", name ~= "repay-only")
+        home()
+    elseif name == "statement-only" then
+        assert(host.exists(account) and not host.has_account())
         check_statement(name, bank, company, grant)
         home()
     else
@@ -417,4 +536,7 @@ local function customer(name, restart, bank, number, link, company, login, passw
     return nil
 end
 
-return { legacy = legacy, opened = opened, customer = customer }
+return {
+    legacy = legacy, rejected_overview = rejected_overview,
+    opened = opened, customer = customer,
+}

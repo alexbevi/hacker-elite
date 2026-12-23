@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_account.h"
+#include "app/game_entry.h"
 #include "app/view_arguments.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include <algorithm>
 #include <utility>
 
 namespace HackerElite {
 struct BankAccountPage::Display {
-    const ContentSet &content;
-    std::string page;
+    GameEntry::Form form;
     std::unique_ptr<ViewList> view;
 
-    explicit Display(const ContentSet &content) : content(content), page(content.invokeView(target, "open", {}, {})) {
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid account view state");
-    }
+    explicit Display(const ContentSet &content) : form(content, operation, "", "Account overview") {}
 };
 
 BankAccountPage::BankAccountPage(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
@@ -79,7 +76,7 @@ std::uint32_t BankAccountPage::compose(Display &display, Amounts amounts, std::u
     std::uint32_t interval = 0;
     ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
-    const auto bank = formatSessionText(display.content, _source.locale, _bank);
+    const auto bank = formatSessionText(display.form.content, _source.locale, _bank);
     form.extra = {bank, _owner, std::int64_t(_account.number), std::int64_t(amounts.balance),
                   std::int64_t(amounts.loan), std::int64_t(amounts.rate), _repay, _borrow};
     form.bindings.push_back({"refresh_after", {ScriptKind::Integer}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
@@ -90,16 +87,16 @@ std::uint32_t BankAccountPage::compose(Display &display, Amounts amounts, std::u
     form.accept = [&] {
         if (!interval || !live()) throw std::runtime_error("Account refresh missing or cancelled");
     };
-    display.view->compose(display.page, _account.bank, form, now);
+    display.view->compose(display.form.page, _account.bank, form, now);
     return interval;
 }
 
 std::shared_ptr<BankAccountPage::Display> BankAccountPage::prepare(const ContentSet &content, std::uint32_t now) {
     auto next = std::make_shared<Display>(content);
     ViewSource source(_source.data, content, _source.assets, _source.resources, _source.locale, _source.localized);
-    next->view = std::make_unique<ViewList>(_renderer, source, _buttons, _messages, std::string(target),
+    next->view = std::make_unique<ViewList>(_renderer, source, _buttons, _messages, next->form.target,
         [this, weak = std::weak_ptr(next)](const std::string &action, int) {
-            if (weak.lock()) activate(action);
+            if (weak.lock()) activate({"action", action});
         });
     const auto interval = compose(*next, _amounts, now);
     if (!_display) _interval = interval;
@@ -136,17 +133,13 @@ void BankAccountPage::advance(std::uint32_t now) {
     }
 }
 
-void BankAccountPage::activate(const std::string &action) {
+bool BankAccountPage::activate(const Engine::Input &input, bool repeated) {
     const auto *model = live();
-    if (!model || _failed || _request || _messages.visible()) return;
+    if (!model || _failed || _request || _messages.visible()) return false;
     try {
         if (!registered()) throw std::runtime_error("Account registrations changed");
-        const std::array<ScriptValue, 5> args{_display->page, action, model->speed > 0, _repay, _borrow};
-        const auto [next, command] = handleView(_display->content, target, args);
-        if (!command) {
-            if (!next.empty() && next != _display->page) throw std::runtime_error("Unexpected account state");
-            return;
-        }
+        const auto [next, command] = _display->form.dispatch(input, model->speed > 0, repeated, _repay, _borrow);
+        if (!command) return !next.empty();
         if (!command->argument.empty()) throw std::runtime_error("Unexpected account argument");
         if (command->name == "menu") _request = BankAction::ReturnToMenu;
         else if (command->name == "repay" && _repay) _request = BankAction::Repay;
@@ -155,9 +148,15 @@ void BankAccountPage::activate(const std::string &action) {
     } catch (const std::exception &failure) {
         fail(failure);
     }
+    return true;
 }
 
-void BankAccountPage::escape() { activate("escape"); }
+TutorialRemotePage BankAccountPage::observation() const { return _display->form.observation; }
+bool BankAccountPage::event(const SDL_Event &event) {
+    return event.type == SDL_EVENT_KEY_DOWN &&
+           event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&_renderer)) &&
+           activate({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
+}
 std::optional<BankAction> BankAccountPage::takeRequest() {
     return live() ? std::exchange(_request, {}) : std::nullopt;
 }

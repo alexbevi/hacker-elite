@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "bank_scenario.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -119,18 +119,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.links = {model.account.bank, "234.773.0.666"};
         model.validate(content);
     };
-    const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
-        auto b = desktop.buttons().get(id);
-        if (!b)
-            throw std::runtime_error("Missing bank control: " + std::string(id));
-        SDL_Event e{};
-        e.type = SDL_EVENT_MOUSE_BUTTON_UP;
-        e.button.windowID = SDL_GetWindowID(window.get());
-        e.button.button = SDL_BUTTON_LEFT;
-        check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &e.button.x,
-                                            &e.button.y));
-        desktop.event(e, now);
-    };
     for (const auto variant : {"custom", "default-negative", "signed", "translation", "first-error", "later-error", "bad-title", "bad-tip",
                                "bad-apr", "conflict", "cancel", "foreign"}) {
         const bool conflict = variant == std::string_view("conflict"), cancel = variant == std::string_view("cancel");
@@ -204,13 +192,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 account->advance(13000);
                 require(buttons.get("accountscreen_balance")->caption == old && !account->takeError(13000),
                         "Failed account page retried");
-                account->escape();
+                buttons.activate("accountscreen_close");
                 require(!account->takeRequest(), "Failed account page leaked close intent");
                 if (!foreignChange) rejects([&] { session.bankLoanRate(0); });
             } else {
                 require(buttons.get("accountscreen_balance")->caption == "777", "Account poll did not publish snapshot");
-                account->escape();
-                require(account->takeRequest() == BankAction::ReturnToMenu, "Account Escape did not request the menu");
+                buttons.activate("accountscreen_close");
+                require(account->takeRequest() == BankAction::ReturnToMenu, "Account Close did not request the menu");
             }
             auto retired = buttons.get("accountscreen_close");
             account.reset();
@@ -235,30 +223,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         desktop.start(0);
-        click(desktop, "okbutton 0 0 127.0.0.1", 1);
-        desktop.update(1000);
-        click(desktop, "hud_finance", 1001);
-        click(desktop, "finance_account 0", 1002);
-        std::uint32_t now = 1100;
-        for (unsigned i = 0; i < 64 && desktop.buttons().get("dialler.number"); ++i) {
-            now = 1100 + i * 110;
-            desktop.update(now);
-            desktop.takeSoundCommands();
-        }
-        desktop.update(now + 1000);
-        now += 1000;
-        const auto old = desktop.buttons().get("bank_maintitle");
-        require(bool(old), "Navigation fixture did not reach bank menu");
-        std::shared_ptr<Button> foreign;
-        if (conflict)
-            foreign = desktop.buttons().add("accountscreen_subtitle", {1, 700, 2, 2});
-        click(desktop, "bank_option0", now + 1);
-        require(desktop.buttons().get("bank_maintitle") == old && !desktop.buttons().get("accountscreen_close") &&
-                    model.connected,
-                "Failed account preparation replaced the menu/connection");
-        require(desktop.messages().visible() && desktop.takeError(), "Failed account preparation did not report failure");
-        if (foreign)
-            require(desktop.buttons().contains(foreign), "Page rollback removed foreign control");
+        std::uint32_t now = 0;
+        Test::Scenario::BankScenario(*renderer, desktop, now, session, *shared, root)
+            .run("rejected_overview", {conflict});
         require(snapshot(root / "active") == files, "Bank page attempt changed storage");
     }
     std::cout << "Account polling, selected rules/catalogs, rollback and lifetime contracts passed\n";

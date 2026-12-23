@@ -180,9 +180,14 @@ public activation/evaluation path as base content.
 
 ### Account overview
 
-The [account view](../../packs/hacker-elite/src/ui/screens/bank_account.lua)
-targets `hacker-elite:bank-account`. Its [form](runtime.md#sheets-and-forms)
-receives eight extra arguments in order. `bank` and `owner` are display strings.
+Finance and authenticated customer accounts request `bank.account-overview`.
+The [game entry](runtime.md#game-entry) selects the
+[account view](../../packs/hacker-elite/src/ui/screens/bank_account.lua)
+(`hacker-elite:bank-account`), forwards control actions, maps Escape to
+`escape` and reports `other` to the tutorial.
+
+The [form](runtime.md#sheets-and-forms) receives eight extra arguments in order.
+`bank` and `owner` are display strings.
 `number`, `balance`, `loan` and `rate` are integers. `repay` and `borrow` say
 which loan forms the customer can open. The view chooses layout, catalog
 patterns, tooltips and controls. `handle(state, action, running, repay, borrow)`
@@ -196,10 +201,12 @@ strictly-greater-than-five check. While running, the first due update takes
 one fresh balance and loan snapshot, evaluates the selected APR and starts
 the next interval from that poll. The account identity stays fixed.
 
-F5 recomposes the accepted snapshot without querying terms or moving the
-pending deadline. The next successful poll adopts the new interval. A failed
-reload leaves the old view active. Failed entry publishes no controls. A
-failed poll retains the displayed values and stops updates and actions.
+F5 resolves the entry and recomposes the accepted snapshot. New shortcuts
+can request only the loan actions offered on entry. Reload preserves the
+account and pending deadline without querying terms. The next successful poll
+adopts the new interval. A failed reload leaves the old view active. Failed
+entry publishes no controls. A failed poll retains the displayed values and
+stops updates and actions.
 A view failure leaves the session's loan rule alone.
 
 ## Current-account loan repayment

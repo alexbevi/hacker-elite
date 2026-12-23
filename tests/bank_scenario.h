@@ -22,6 +22,16 @@ public:
              std::vector<ScriptHostFunction> extra = {}) {
         auto host = input.bindings(shared.assets->theme, root, "");
         host.insert(host.end(), {
+            {"time", {}, Integer, [this](Args) { return std::int64_t(input.now); }},
+            {"pause", {Boolean}, Nil, [this](Args a) -> ScriptValue {
+                session.state()->speed = std::get<bool>(a[0]) ? 0 : 1;
+                return {};
+            }},
+            {"different_pixels", {Integer, Integer, Integer, Integer, Integer}, Integer, [this](Args a) {
+                return input.count(a, [&](int r, int g, int b) {
+                    return ((r << 16) | (g << 8) | b) != number(a[4]);
+                });
+            }},
             {"connected", {}, Boolean, [this](Args) { return session.state()->connected; }},
             {"principal", {}, Integer, [this](Args) -> std::int64_t {
                 const auto *current = session.remotePrincipal();

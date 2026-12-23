@@ -7,7 +7,7 @@
 namespace HackerElite {
 class BankAccountPage final : public PanePresentation {
 public:
-    static constexpr std::string_view target = "hacker-elite:bank-account";
+    static constexpr std::string_view operation = "bank.account-overview";
     BankAccountPage(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                     GameSession &session, std::uint32_t now, std::optional<FinancialAccountReference> remote = {},
                     ScriptCancellation cancellation = {}, const ContentSet *views = nullptr);
@@ -15,7 +15,8 @@ public:
     BankAccountPage &operator=(const BankAccountPage &) = delete;
     void reload(const ContentSet &content, std::uint32_t now);
     void advance(std::uint32_t now);
-    void escape();
+    TutorialRemotePage observation() const;
+    bool event(const SDL_Event &event);
     std::optional<BankAction> takeRequest();
     std::optional<std::string> takeError(std::uint32_t now);
     void draw() override;
@@ -31,7 +32,7 @@ private:
     Amounts read();
     std::uint32_t compose(Display &display, Amounts amounts, std::uint32_t now);
     std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now);
-    void activate(const std::string &action);
+    bool activate(const Engine::Input &input, bool repeated = false);
     void fail(const std::exception &failure);
 
     SDL_Renderer &_renderer;

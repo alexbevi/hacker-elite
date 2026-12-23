@@ -51,12 +51,12 @@ but cannot change money or persist state.
 ## Verification boundaries
 
 [Account checks](../../tests/bank_account.cpp) cover selected terms, translation,
-poll failure, cancellation and foreign controls. [Bank flow](../../tests/bank.cpp)
-exercises dialling, management, OK, Escape, immediate and paused polling,
-the strict deadline, APR boundaries and English/en-xa painting.
-[Customer checks](../../tests/lua/scenarios/bank_menu.lua) change the balance between
-polls and reload both invalid and replacement views. The replacement requests
-a shorter interval to distinguish the pending deadline from the following one.
+poll failure, cancellation and foreign controls. [Finance](../../tests/bank.cpp)
+drives the dial. The [Lua journeys](../../tests/lua/scenarios/bank_menu.lua)
+check OK, Escape, paused input and polling, failed entry and loan shortcuts.
+They change the balance between polls and reload both invalid and replacement
+views. The replacement requests a shorter interval to distinguish the
+pending deadline from the following one.
 
 These synthetic checks do not establish native interactive, raster, physical
 input or audible parity. The custom 17% APR differs deliberately from native.

@@ -1485,7 +1485,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
             remote = snapshot->reference;
         }
         account = std::make_unique<BankAccountPage>(*_renderer, ViewSource(shared, *shared.content), _buttons,
-            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(BankAccountPage::target));
+            _messages, *_session, now, remote, ScriptCancellation{}, selectedView(BankAccountPage::operation));
     } else {
         menu = prepareBankMenu(*_session->state()->findHost(address), now,
                                customer ? customerMenuAccess(customer) : BankMenuAccess{});
@@ -1785,6 +1785,8 @@ bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t 
         computer->event(event, now);
     else if (auto *quotes = get<StockMarketPage>())
         quotes->event(event, now);
+    else if (auto *account = get<BankAccountPage>())
+        return account->event(event);
     else if (auto *registration = get<AccountRegistrationPage>())
         registration->event(event);
     else if (auto *page = get<PublicPage>(); page && page->registration && !modal) {
@@ -2455,7 +2457,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
             reload(*bank, BankMenu::operation);
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
-            reload(*account, BankAccountPage::target);
+            reload(*account, BankAccountPage::operation);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
             reload(*form, BankTransferPage::target);
         } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
@@ -3474,13 +3476,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         compose->setEventTime(now);
         if (!enter && compose->event(event)) { consume(now); serviceErrors(now); return; }
     }
-    if (auto *account = bankAccount(); event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
-        account && !_messages.visible()) {
-        account->escape();
-        consume(now);
-        serviceErrors(now);
-        return;
-    }
     if (auto *page = publicPage(); enter && page && (page->about || page->membership) && !_messages.visible()) {
         if (_session->state()->speed) {
             page->enter(*_renderer, event, now);
@@ -4053,7 +4048,9 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = phone->tutorialObservation();
     } else if (const auto *bank = bankMenu()) {
         page = bank->observation();
-    } else if (publicPage() || bankAccount() || _remotePage.get<LogScreenPage>() ||
+    } else if (const auto *account = bankAccount()) {
+        page = account->observation();
+    } else if (publicPage() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>()) {
         page = TutorialRemotePage::Other;

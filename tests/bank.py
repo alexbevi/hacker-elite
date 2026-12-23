@@ -21,6 +21,7 @@ from view_fixture import bank_scenario
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    bank_scenario(root)
     dialler_images(root)
     menu_images(root)
     originals = json.loads((base / "locales/en.json").read_text())["messages"]
@@ -72,7 +73,6 @@ if __name__ == "__main__":
     contract, data, base = (str(Path(x).resolve()) for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite bank ") as directory:
         fixtures(Path(directory), Path(base))
-        bank_scenario(Path(directory))
         result = subprocess.run(
             [
                 contract,

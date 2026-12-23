@@ -106,9 +106,9 @@ Lua view displays default/custom negative-loan rates. Authenticated customer
 polling retains an INT32_MIN loan and 20% APR without changing Finance money.
 Translation resolution, actual text/tooltip preparation
 failures, foreign registrations and first/later rule errors retain rollback and
-scoped lifetime. [Bank flow](../../tests/bank.cpp) retains dial/menu/overview,
-OK/Escape/dialog guards, immediate/strict/paused polls, all APR boundaries and
-English/en-xa painting. Public fixtures contain no retail assets.
+scoped lifetime. The [bank journeys](../../tests/lua/scenarios/bank_menu.lua)
+check APR display across tiers and the [account overview](bank-account.md)
+polling deadline. Public fixtures contain no retail assets.
 
 Synthetic rule/view checks do not establish multi-account interest dispatch,
 native save import, physical input/IME, audible output or native gameplay parity.

@@ -32,8 +32,7 @@ struct Fixture {
     FinancialAccountReference target;
     std::uint32_t now = 0;
     Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
-            const std::string &name, bool restart) {
-        const auto home = root / (name + "-profiles");
+            const fs::path &home, const std::string &name, bool restart) {
         fs::create_directory(home);
         const auto retail = std::getenv("HE_BANK_RETAIL");
         std::vector<std::string> args{"test",     "--login",    "macos",    path(retail ? fs::path(retail) : root),   path(data),
@@ -43,7 +42,8 @@ struct Fixture {
             args.insert(args.end(), {"--pack", path(root / name)});
         if (name == "default" && !restart)
             args.insert(args.end(), {"--pack", path(root / "balance"), "--pack", path(root / "remit"), "--dev-pack", path(base)});
-        if (name == "current") args.insert(args.end(), {"--dev-pack", path(base)});
+        if (name == "current")
+            args.insert(args.end(), {"--pack", path(root / "balance"), "--dev-pack", path(base)});
         if (name == "deny")
             args.insert(args.end(), {"--pack", path(root / "teller"), "--dev-pack", path(base)});
         if (std::getenv("HE_BANK_TRACE"))
@@ -203,7 +203,6 @@ void customer(SDL_Renderer &renderer, Fixture &f, const fs::path &root, const st
             const auto &route = f.session.state()->route;
             return route.empty() ? std::string{} : route.back();
         }},
-        {"time", {}, Integer, [&](Args) { return std::int64_t(f.now); }},
         {"highlighted", {String}, Boolean, [&](Args a) {
             const auto button = desktop.buttons().get(text(a[0]));
             return button && desktop.buttons().highlighted() == button;
@@ -308,14 +307,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto cases = restart ? std::vector<std::string>{"default", "custom", "named"}
                                : std::vector<std::string>{"default", "custom",   "deny",       "limited",
                                                           "allow",   "bad-menu", "bad-account", "statement-only",
-                                                          "statement-denied", "bad-statement", "current", "named"};
+                                                          "statement-denied", "bad-statement", "current", "named",
+                                                          "repay-only", "borrow-only"};
     unsigned checked = 0;
     for (const auto &name : cases) {
         if (const auto selected = std::getenv("HE_BANK_SCENARIO"); selected && name != selected) continue;
         ++checked;
         stage = name;
-        Fixture f(root, data, base, font, name, restart);
-        if (!restart && name != "current") seedStatement(f);
+        const bool singleLoan = name == "repay-only" || name == "borrow-only";
+        const auto pack = singleLoan ? "current" : name;
+        Fixture f(root, data, singleLoan ? root / name : base, font, root / (name + "-profiles"), pack, restart);
+        if (!restart && pack != "current") seedStatement(f);
         const auto initial = *f.session.state();
         customer(*renderer, f, root, name, restart, initial);
     }

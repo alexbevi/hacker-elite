@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local menus = (...).remote_menus
+local escape_only = { Escape = "escape" }
 local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
 
 local function report(view, source)
@@ -59,10 +60,11 @@ local routes = {
     ["stock-market.public-menu"] = public_menu,
     ["bank.public-menu"] = public_menu,
     ["bank.customer-menu"] = form("hacker-elite:bank-menu", "other"),
+    ["bank.account-overview"] = form("hacker-elite:bank-account", "other", nil, escape_only),
     ["internic.public-admin"] = public_menu,
     ["bank.public-admin"] = public_menu,
     ["company.contacts"] = form("hacker-elite:company-contacts", "none"),
-    ["bank.contacts"] = form("hacker-elite:company-contacts", "none", nil, { Escape = "escape" }),
+    ["bank.contacts"] = form("hacker-elite:company-contacts", "none", nil, escape_only),
     ["phone.call"] = form("hacker-elite:remote-phone", "none"),
     ["internal.cypher"] = cypher,
     ["internal.security"] = security("administration"),
@@ -87,7 +89,7 @@ local routes = {
     ["hardware.purchase"] = {
         view = "hacker-elite:hardware-market",
         collection = "hardware",
-        keys = { Escape = "escape" },
+        keys = escape_only,
         ignore_repeat = true,
         observations = { selector = "none", list = "none" },
     },

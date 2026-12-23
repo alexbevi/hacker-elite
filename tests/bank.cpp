@@ -4,7 +4,6 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
-#include <array>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -108,11 +107,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         check(bool(p));
         check(SDL_RenderPresent(renderer.get()));
         return p;
-    };
-    const auto color = [&](SDL_Surface *surface, int x, int y) {
-        Uint8 r, g, b, a;
-        check(SDL_ReadSurfacePixel(surface, x, y, &r, &g, &b, &a));
-        return std::array{r, g, b};
     };
     const auto finish = [&](Desktop &desktop, std::uint32_t start) {
         std::uint32_t now = start;
@@ -238,103 +232,34 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             ready = finish(desktop, ready + 110);
             title = desktop.buttons().get("bank_maintitle");
             require(title && title != previous && !desktop.buttons().contains(previous) &&
-                        !desktop.messages().visible(),
-                    "Bank replacement retained its old message or removed the "
-                    "replacement page");
+                        desktop.buttons().get("finance_title") == local && !desktop.messages().visible(),
+                    "Bank redial lost the Finance pane or failed to replace the previous menu and dialog");
         }
         const auto &catalogs = shared->content->catalogs();
         const auto unavailable = catalogs.lookup(locale, "hacker-elite:desktop.bank.unavailable.title");
         const auto owner = catalogs.format(locale, "hacker-elite:desktop.bank.account.owner",
                                            {{"owner", model.profile.registration.name}});
-        Test::Scenario::BankScenario(*renderer, desktop, ready, session, *shared, root)
-            .run("legacy", {unavailable.message.text, owner.message.text});
-        require(desktop.buttons().get("finance_title") == local, "Account navigation replaced the local pane");
-        const auto expected = [&](std::string key, std::string arg, std::int64_t value) {
-            return shared->content
-                ->catalogs().format(locale,
-                         "hacker-elite:desktop.bank.account." + key, {{std::move(arg), value}})
-                .message.text;
-        };
-        require(desktop.buttons().get("accountscreen_balance")->caption ==
-                        expected("balance", "balance", model.account.balance) &&
-                    desktop.buttons().get("accountscreen_loanrate")->caption == expected("apr", "rate", 20),
-                "Account page did not poll at creation");
-        const auto balance = desktop.buttons().get("accountscreen_balance");
-        const auto baseline = balance->caption;
-        const auto firstSecond = ready / 1000;
-        model.account.balance = -2147483647;
-        desktop.update(firstSecond * 1000 + 5999);
-        require(balance->caption == baseline, "Account polled at the inclusive five-second boundary");
-        model.speed = 0;
-        desktop.update(firstSecond * 1000 + 6000);
-        require(balance->caption == baseline, "Pause advanced the bank account poll");
-        model.speed = 1;
-        desktop.update(firstSecond * 1000 + 6000);
-        require(balance->caption == expected("balance", "balance", model.account.balance),
-                "Account missed strict poll");
-        ready = firstSecond * 1000 + 6000;
-        for (const auto [loan, rate] : std::array<std::pair<std::int32_t, int>, 8>{{{0, 20},
-                                                                                    {3000, 20},
-                                                                                    {3001, 40},
-                                                                                    {7000, 40},
-                                                                                    {7001, 70},
-                                                                                    {10000, 70},
-                                                                                    {10001, 100},
-                                                                                    {2147483647, 100}}}) {
-            model.account.loan = loan;
-            ready += 6000;
-            desktop.update(ready);
-            require(desktop.buttons().get("accountscreen_loan")->caption == expected("loan", "loan", loan) &&
-                        desktop.buttons().get("accountscreen_loanrate")->caption ==
-                            expected("apr", "rate", rate),
-                    "Account loan/APR threshold differs");
-        }
-        SDL_Event blockedEscape{};
-        blockedEscape.type = SDL_EVENT_KEY_DOWN;
-        blockedEscape.key.key = SDLK_ESCAPE;
-        desktop.messages().show(
-            shared->content->catalogs().lookup(locale, "hacker-elite:desktop.bank.unavailable.title"),
-            shared->content->catalogs().lookup(locale, "hacker-elite:desktop.bank.unavailable.body"),
-            ready);
-        desktop.event(blockedEscape, ready);
-        require(bool(desktop.buttons().get("accountscreen_close")), "Escape routed through an active dialog");
-        desktop.messages().close();
-        const auto overview = desktop.buttons().get("accountscreen_maintitle");
-        auto accountFrame = frame(desktop);
-        const auto accountBackground = color(accountFrame.get(), 20, 60);
-        bool accountInk = false;
-        for (int y = 60; y < 85; ++y)
-            for (int x = 80; x < 430; ++x)
-                accountInk = accountInk || color(accountFrame.get(), x, y) != accountBackground;
-        require(accountInk, "Desktop cleared the prepared account view");
-        if (locale == std::string_view("en"))
-            click(desktop, "accountscreen_close", ++ready);
-        else {
-            SDL_Event e{};
-            e.type = SDL_EVENT_KEY_DOWN;
-            e.key.key = SDLK_ESCAPE;
-            desktop.event(e, ++ready);
-        }
-        require(!desktop.buttons().contains(overview) && desktop.buttons().get("bank_maintitle") &&
-                    desktop.buttons().get("finance_title") == local && model.connected,
-                "OK/Escape lost the account grant or local pane");
-        desktop.update(ready + 1000);
-        ready += 1000;
-        title = desktop.buttons().get("bank_maintitle");
-        auto painted = frame(desktop);
-        const auto background = color(painted.get(), 20, 60);
-        bool ink = false;
-        for (int y = 60; y < 85; ++y)
-            for (int x = 80; x < 430; ++x)
-                ink = ink || color(painted.get(), x, y) != background;
-        require(ink, "Desktop cleared the bank view after its preparation draw");
-        click(desktop, "finance_title", ready + 100);
-        require(!desktop.buttons().get("finance_title") && desktop.buttons().get("bank_maintitle") == title,
-                "Local close retired bank remote");
-        click(desktop, "worldmap_smallmap", ready + 101);
-        click(desktop, "worldmap_connect", ready + 102);
-        require(!model.connected && !desktop.buttons().get("bank_maintitle"),
-                "Disconnection retained the bank page");
+        using Test::Scenario::Args;
+        using Test::Scenario::BankScenario;
+        using Test::Scenario::number;
+        using Test::Scenario::text;
+        using enum ScriptKind;
+        BankScenario(*renderer, desktop, ready, session, *shared, root)
+            .run("legacy", {unavailable.message.text, owner.message.text, std::int64_t(model.account.balance), expanded}, {
+                {"amount", {String, String, Integer}, String, [&](Args a) {
+                    return catalogs.format(locale, "hacker-elite:desktop.bank.account." + text(a[0]),
+                                           {{text(a[1]), number(a[2])}}).message.text;
+                }},
+                {"set_money", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                    model.account.balance = number(a[0]);
+                    model.account.loan = number(a[1]);
+                    return {};
+                }},
+                {"show_dialog", {}, Boolean, [&](Args) {
+                    return desktop.messages().show(unavailable,
+                        catalogs.lookup(locale, "hacker-elite:desktop.bank.unavailable.body"), ready);
+                }},
+            });
         require(snapshot(root / "active") == files, "Read-only bank navigation wrote session/profile files");
     }
     for (const bool changeAgent : {false, true}) {

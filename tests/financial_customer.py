@@ -20,7 +20,7 @@ def fixtures(root, base):
     public_assets(root, base)
     bank_scenario(root)
     reload_fixture(root, "teller", routing=True)
-    reload_fixture(root, "balance")
+    reload_fixture(root, "balance", routing=True)
     reload_fixture(root, "remit")
     (root/'graphics/software/log.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
     (root / 'data').mkdir(exist_ok=True)
@@ -33,6 +33,11 @@ def fixtures(root, base):
         (root / f'graphics/close{suffix}.tif').write_bytes(tiff(13,13,3,bytes([30,60,90])*169))
     model=json.loads((base/'manifest.json').read_text())
     no_offers(root, model)
+    for case, missing in (("repay-only", "borrowing"), ("borrow-only", "repayment")):
+        folder = shutil.copytree(base, root / case)
+        selected = copy.deepcopy(model)
+        del selected["behaviors"]["bank.loan-" + missing]
+        write_json(folder / "manifest.json", selected)
     rule='''return {initialize=function(n,initial)
 host.world();host.reference_current()
 local t="hacker-elite:world.population.identity"
@@ -87,7 +92,7 @@ if __name__=='__main__':
             flag = '--case' if '--case' in sys.argv else '--scenario'
             scenario=sys.argv[sys.argv.index(flag)+1]
             assert scenario in ('default','custom','deny','limited','allow','bad-menu','bad-account',
-                                'statement-only','statement-denied','bad-statement','current','named')
+                                'statement-only','statement-denied','bad-statement','current','named','repay-only','borrow-only')
             environment['HE_BANK_SCENARIO']=scenario
         if '--retail' in sys.argv:
             environment['HE_BANK_RETAIL']=str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve(strict=True))
