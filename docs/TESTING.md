@@ -5,6 +5,9 @@ state the owning contract, the selected commands and what each command proves.
 Use the local macOS host. The [platform policy](../ARCHITECTURE.md#development-verification)
 also applies to acceptance work.
 
+The [Lua test migration](ENGINE_PLAN.md#gameplay-tests-in-lua) describes
+which assertions move with each gameplay domain and which stay in the engine.
+
 ## Select the checks
 
 | Change | Starting scope | Expand when |

@@ -40,6 +40,81 @@ reload visibly and keep the last accepted view. No duplicate cues or actions.
 For simulation code, its dependencies or schema changes, restore the session from
 a checkpoint with a fresh selection. Never patch closures in a running world.
 
+## Lua source layout
+
+Keep one editable source tree in the base pack. Group code by what a game
+author changes. The target layout below shows representative files.
+
+```text
+packs/org.hackerelite.base/
+  manifest.json
+  locales/en.json
+  scripts/
+    app/main.lua
+    game/bank/loan_terms.lua
+    game/bank/loan_interest.lua
+    game/missions/generation.lua
+    ui/screens/help.lua
+    ui/screens/news.lua
+    ui/widgets/list.lua
+tests/
+  lua/
+    game/bank/loan_terms_test.lua
+    game/bank/loan_interest_test.lua
+    ui/screens/help_test.lua
+  fixtures/
+```
+
+Keep data, rules and migrations with their domain. Keep screen state and
+routing out of simulation modules. Share a helper within its domain first.
+Expose only selectable behaviors and entry points through the manifest.
+Keep tests and fixtures outside the installed pack. Test edits must leave
+gameplay identity unchanged. A selected replacement still contributes to it.
+
+Move one family at a time, starting with loan terms. Keep public behavior IDs,
+exports and save keys stable. The [loader](../src/content/content_pack.cpp)
+already accepts nested paths and includes them in gameplay identity. Expect a
+new diagnostic digest after a move. Verify selection, replacement, old-save
+restore and unchanged results. Check [staging and installation](../CMakeLists.txt)
+for stale copies. Update the [inventory](runtime-inventory.md) and direct links.
+Resolve fixture sources through the selected declaration where needed. Replace
+source-text substitutions with explicit test providers as each family moves.
+
+## Gameplay tests in Lua
+
+Build one headless runner against the engine's pinned Lua runtime. Keep the
+runner generic. Lua owns the inputs, actions and expected results. Adding a
+case or suite should require only a test file. Use a separate test context to
+invoke production exports through [normal selection and activation](content/runtime.md).
+Keep test helpers out of production VMs and give each case fresh state.
+
+- **Rule tests** call a selected export with small inputs and independent
+  expected values. No window, world generation or retail data for a pure rule.
+- **Scenario tests** start from a synthetic state with a fixed clock and seed.
+  Drive real commands and advance time. Assert accepted facts, event order,
+  notifications, rollback and continuation after restore. Keep gameplay
+  assertions in Lua as the corresponding operations become available.
+- **Engine checks** retain C++ coverage for binding errors, limits, exact
+  arithmetic primitives, cancellation, lifetime, codecs and rendering.
+  Keep process restart and end-to-end UI checks. Python can still prepare
+  external fixtures and orchestrate processes.
+
+Discover `*_test.lua` files under `tests/lua` in stable order at run time.
+Register one case-selectable CTest group with [the existing helper](TESTING.md#build-and-run-a-focused-selection).
+Support direct execution of the built runner for the edit loop. A named case
+and the full group must run the same code. Reject an empty selection and
+report the case, source location and failed expectation. Editing or adding a
+Lua test must work without reconfiguring CMake, compiling or staging files.
+
+**First transfer.** Move the ten [loan rate vectors](../tests/bank_account.cpp)
+and [custom rate](../tests/fixtures/rule-packs/org.example.loan-terms/manifest.json)
+expectations into Lua. Preserve the [independent thresholds](evidence/bank-loan-terms.md).
+Check that changing the 3,000 boundary in a disposable pack fails the focused
+case and the group. Restore it and compare both suites before removing only
+the duplicated C++ assertions. Keep signed argument transport, rejection,
+cancellation and account presentation in `bank-account-contract`. Repeat this
+split for [interest](../tests/bank_loan_interest.cpp) and later game domains.
+
 ## Event pump and dispatch
 
 Keep the blocking wait, SDL queue, thread affinity, window lifetime, device
@@ -151,14 +226,16 @@ existing controllers. Keep gameplay providers free of presentation capabilities.
 | Checkpoint | Observable acceptance |
 | --- | --- |
 | 1. Source pack | Complete the edit loop above. Compare each subsequent pack-only variation against its own fixed engine build. |
-| 2. Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
-| 3. News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
-| 4. Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
-| 5. Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
-| 6. Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
-| 7. Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
-| 8. World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
+| 2. Lua source and tests | Move loan terms first. Prove the focused Lua case and full group detect a wrong rate. Add a second test file with the same runner binary and no build changes. |
+| 3. Help | Move the [29-page graph](../src/app/help_page.cpp), layout, resources, routing and reveal into Lua. Send only a document ID. Verify eligibility and access outside the view. Exercise all pages, modal input, stale controls, forged IDs, full inbox and saved receipts with `help-page-contract`. |
+| 4. News | Compose scrolling rows, selection and reveal with the same primitives. Change the layout and routing in a replacement pack with no new screen-specific C++ binding. Run `news-reader-contract`. Then prove presentation reload and failed reload recovery. |
+| 5. Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
+| 6. Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
+| 7. Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
+| 8. Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |
+| 9. World | Move task and world dispatch, generation, security, finance, missions and campaign by domain. Compare saved facts, RNG, event order and outcomes against existing replays. Move game feature prerequisites and schema definitions out of the engine loader. |
 
+For each family, move the source and its gameplay assertions together.
 Delete the displaced controller, handler and adapter as each owner moves.
 Use the [runtime inventory](runtime-inventory.md) to find remaining owners and
 [focused checks](TESTING.md). Preserve native evidence and default/custom
