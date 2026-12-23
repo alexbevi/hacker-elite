@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "app/game_entry.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include "ui/login_input.h"
+#include <variant>
 
 namespace HackerElite {
 class ViewForm {
@@ -12,8 +13,10 @@ public:
         bool password = false;
         std::optional<std::string> initial{};
     };
+    struct Route { std::string_view operation; };
+    using Source = std::variant<std::string_view, Route>;
     struct Model {
-        std::string_view target;
+        Source source;
         std::string address;
         std::vector<ScriptValue> extra;
         std::vector<Editor> editors;
@@ -33,6 +36,7 @@ public:
     void draw();
     void update(std::uint32_t now);
     bool animating() const;
+    TutorialRemotePage observation() const;
     const ContentSet &content() const;
     const std::string &placeholder() const;
     const std::shared_ptr<Button> &field(const std::string &role) const;

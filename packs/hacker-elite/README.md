@@ -1,10 +1,12 @@
 # Base content pack
 
-`hacker-elite` supplies the default Lua game rules/data and the English
-catalog. C++ owns UI/UX flow, presentation timing, decoding and storage.
+`hacker-elite` supplies the default game rules, data, screens and English
+catalog. [The game entry](src/app/main.lua) selects views and maps input
+for [migrated screens](../../docs/content/runtime.md#game-entry).
 
 - `manifest.json` declares identity, dependencies, features and behavior exports.
-- `src/` implements the selected rules.
+- `src/game/` groups rules by domain, including [banking](src/game/bank/).
+- `src/ui/` contains screens and shared widgets.
 - `locales/en.json` owns display text and named formatting arguments.
 - `licenses/` in an installed pack contains the project notices and license.
 

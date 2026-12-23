@@ -1470,7 +1470,7 @@ void Desktop::installBankPage(BankAction action, std::uint32_t now) {
         if (action != BankAction::Transfer)
             loan = action == BankAction::Borrow ? LoanOperation::Borrow : LoanOperation::Repay;
         transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now, loan,
-                                                       selectedView(BankTransferPage::target));
+                                                       selectedView(BankTransferPage::operation));
     } else if (action == BankAction::Statement) {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
@@ -2459,7 +2459,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
             reload(*account, BankAccountPage::operation);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
-            reload(*form, BankTransferPage::target);
+            reload(*form, BankTransferPage::operation);
         } else if (auto *logs = _remotePage.get<LogScreenPage>()) {
             reload(*logs, LogScreenPage::target);
         } else if (auto *files = _remotePage.get<FileServerPage>()) {
@@ -4050,9 +4050,11 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = bank->observation();
     } else if (const auto *account = bankAccount()) {
         page = account->observation();
+    } else if (const auto *payment = _remotePage.get<BankTransferPage>()) {
+        page = payment->observation();
     } else if (publicPage() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
-               _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>()) {
+               _remotePage.get<AccountRegistrationPage>()) {
         page = TutorialRemotePage::Other;
     }
     const auto attachment = composer() ? composer()->draft().attachment : std::nullopt;

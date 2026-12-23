@@ -38,8 +38,8 @@ registry. Both applications use the same bounded VM,
 starts in Frontend and owns its existing session format. The Lua
 [game entry](docs/content/runtime.md#game-entry) chooses whether a remote
 connection starts with a welcome or UserID. It also selects public welcomes and
-menus, bank customer menus and account overviews, password forms, challenge
-lists, cypher grids, voice challenges, phone calls, company contacts,
+menus, bank customer menus, account overviews, payment forms, password forms,
+challenge lists, cypher grids, voice challenges, phone calls, company contacts,
 authenticated service menus, Security and Internal Services views.
 The [shared adapter](src/app/game_entry.h) checks each form's data request
 and passes control actions and tutorial observations.

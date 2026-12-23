@@ -258,6 +258,7 @@ one data source for the authorized operation.
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `bank.payment` | [Transfers, repayments and borrowing](financial-world.md#customer-transfer-controls) | None |
 | `company.contacts`, `bank.contacts` | [Company contacts](authentication.md#company-contact-discovery) | None |
 | `phone.call` | [Phone call](authentication.md#voice-phone-calls) | None |
 | `bank.voice`, `mainframe.voice`, `lan-main-server.voice`, `computer.voice` | [Voice challenge](authentication.md#voice-child-and-playback-publication) | None |

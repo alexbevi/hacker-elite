@@ -230,6 +230,12 @@ shortcuts with both loan providers or just one. Run
 `python3 tools/check.py bank-contract bank-account-contract bank-account-opening-contract`
 for Finance, paused input, failed overview entry and registration.
 
+Run `python3 tools/check.py bank-transfer-page-contract --case default` for
+[transfer editing and single settlement](../tests/lua/scenarios/bank_payment.lua).
+Use `--case repayment` for stale quotes, `--case borrowing` for restored credit
+or `--case persist` for a saved transfer reopened with a different access rule.
+See the [payment checks](testing/recipes.md#financial-claims) for capture options.
+
 Run `python3 tools/check.py public-service-entry-contract stock-market-browsing-contract`
 for [public welcomes and menus](../tests/lua/scenarios/public_services.lua).
 For live routing changes, use

@@ -60,6 +60,7 @@ local routes = {
     ["stock-market.public-menu"] = public_menu,
     ["bank.public-menu"] = public_menu,
     ["bank.customer-menu"] = form("hacker-elite:bank-menu", "other"),
+    ["bank.payment"] = form("hacker-elite:bank-transfer", "other", nil, navigation),
     ["bank.account-overview"] = form("hacker-elite:bank-account", "other", nil, escape_only),
     ["internic.public-admin"] = public_menu,
     ["bank.public-admin"] = public_menu,

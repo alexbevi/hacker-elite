@@ -6,16 +6,17 @@
 
 namespace HackerElite {
 struct ViewForm::Display {
-    const ContentSet &content;
-    std::string page, placeholder;
+    GameEntry::Form form;
+    std::string placeholder;
     std::unique_ptr<ViewList> view;
     std::unique_ptr<LoginInput> input;
     std::map<std::string, std::shared_ptr<Button>> fields;
 
-    Display(const ContentSet &content, std::string_view target)
-        : content(content), page(content.invokeView(target, "open", {}, {})) {
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
-    }
+    Display(const ContentSet &content, const Source &source)
+        : form(std::holds_alternative<Route>(source)
+            ? GameEntry::Form(content, std::get<Route>(source).operation, "", "Editable form")
+            : GameEntry::Form(content, std::get<std::string_view>(source))) {}
+
     void draw() {
         view->draw();
         if (input) input->draw(std::time(nullptr));
@@ -56,7 +57,7 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
             if (configured) throw std::runtime_error("Duplicate input configuration");
             configured = true;
             if (!string(args[0]).empty())
-                display.placeholder = display.content.viewText(_model.target, _shared.locale, string(args[0])).message.text;
+                display.placeholder = display.form.content.viewText(display.form.target, _shared.locale, string(args[0])).message.text;
             config.submit = string(args[1]);
             if (config.submit.empty()) config.returnAction = InputReturnAction::Newline;
             return {};
@@ -67,9 +68,9 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
 
 std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
                                                      std::vector<ScriptHostFunction> extra) {
-    auto next = std::make_shared<Display>(content, _model.target);
+    auto next = std::make_shared<Display>(content, _model.source);
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
-        std::string(_model.target), [this, weak = std::weak_ptr(next)](const std::string &action, int) {
+        next->form.target, [this, weak = std::weak_ptr(next)](const std::string &action, int) {
             if (weak.lock()) _dispatch(action);
         });
 
@@ -80,7 +81,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     bool configured = false;
     if (!_model.editors.empty()) form.bindings = bindings(*next, config, configured);
     form.bindings.insert(form.bindings.end(), extra.begin(), extra.end());
-    next->view->compose(next->page, _model.address, form, _model.start);
+    next->view->compose(next->form.page, _model.address, form, _model.start);
     if (!_model.editors.empty()) {
         if (!configured || next->fields.size() != _model.editors.size())
             throw std::runtime_error("Incomplete form inputs");
@@ -116,10 +117,8 @@ void ViewForm::reload(const ContentSet &content, std::uint32_t now) {
 }
 
 std::optional<ViewCommand> ViewForm::handle(const std::string &action, std::vector<ScriptValue> extra) const {
-    extra.insert(extra.begin(), {_display->page, action});
-    auto [state, command] = handleView(content(), _model.target, extra);
-    if (!state.empty() && state != _display->page) throw std::runtime_error("Unexpected form state");
-    return command;
+    extra.insert(extra.begin(), {_display->form.page, action});
+    return _display->form.submit(extra).command;
 }
 void ViewForm::show(const std::string &reason, std::uint32_t now) {
     _display->view->showFeedback(reason, now);
@@ -129,7 +128,8 @@ void ViewForm::update(std::uint32_t now) { _display->view->update(now); }
 bool ViewForm::animating() const {
     return _display->view->animating() || (input() && input()->animating());
 }
-const ContentSet &ViewForm::content() const { return _display->content; }
+TutorialRemotePage ViewForm::observation() const { return _display->form.observation; }
+const ContentSet &ViewForm::content() const { return _display->form.content; }
 const std::string &ViewForm::placeholder() const { return _display->placeholder; }
 const std::shared_ptr<Button> &ViewForm::field(const std::string &role) const { return _display->fields.at(role); }
 const std::vector<std::shared_ptr<Button>> &ViewForm::registrations() const { return _display->view->registrations(); }

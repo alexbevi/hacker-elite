@@ -3,6 +3,7 @@
 import copy
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,7 @@ from financial_customer import fixtures as customer_fixtures
 
 def fixtures(root, base):
     customer_fixtures(root, base)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/bank_payment.lua", root / "bank_payment.lua")
     model = json.loads((base / 'manifest.json').read_text())
     for name in ['allow', 'deny', 'missing', 'bad-success', 'bad-failure']:
         folder = root / ('transfer-' + name)
@@ -74,7 +76,11 @@ if __name__ == '__main__':
             capture = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve(); capture.mkdir(parents=True, exist_ok=True)
             environment['HE_TRANSFER_CAPTURE'] = str(capture)
         command = [str(binary), str(root), str(data), str(base), str(Path(__file__).parent / 'fixtures/calendar-fallback.ttf')]
-        for suffix in [[], ['restore']]:
+        selected = sys.argv[sys.argv.index('--case') + 1] if '--case' in sys.argv else None
+        if selected:
+            environment["HE_PAYMENT_CASE"] = selected
+        phases = [[], ['restore']] if selected in (None, "persist", "borrowing") else [[]]
+        for suffix in phases:
             before = {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns) for home in root.glob('*-profiles') for p in home.glob('*') if p.is_file()}
             result = subprocess.run([*command, *suffix], env=environment, capture_output=True, text=True, timeout=180)
             print(result.stdout, end='', flush=True)

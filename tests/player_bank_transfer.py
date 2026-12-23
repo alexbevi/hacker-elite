@@ -77,7 +77,8 @@ if __name__=='__main__':
             ('admission-budget','bank.robbery-admission','return {admit=function()while true do end end}'),
         ]:
             pack=root/name;manifest=gameplay_pack(pack)
-            manifest['dependencies']={'hacker-elite':model['version']};manifest['requires']=copy.deepcopy(model['requires'])
+            manifest['dependencies'] = {'hacker-elite': model['version']}
+            manifest['requires'].append('bank-transfer-v1' if target == 'bank.transfer' else 'bank-robbery-admission-v1')
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/rule.lua'
             (pack/declaration['script']).write_text(source);manifest['behaviors']={'rule':declaration}
             manifest['replacements']={'hacker-elite:'+target:'rule'};write_json(pack/'manifest.json',manifest)

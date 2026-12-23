@@ -284,8 +284,17 @@ local function check_transfer(bank, number, grant, restart)
     if not restart then
         preview_transfer()
         assert(host.principal() == grant and host.record() == before)
+        reload("remit", "routing")
+        assert(host.highlighted("review-source") and host.caption("review-amount") == "175")
+        local editor = host.control("review-source")
+        click("leave-review")
+        host.key("F9", true)
+        assert(host.control("review-source") == editor)
+        key("F9")
+        host.select_manifest("remit", "original")
+    else
+        click("cancel 3 -1 " .. bank)
     end
-    click("cancel 3 -1 " .. bank)
     wait()
     assert(host.exists(transfer) and host.principal() == grant and host.record() == before)
 end
@@ -429,6 +438,17 @@ local function loan_shortcuts(grant, repay, borrow)
 
     click(account)
     check_offers()
+    if repay then
+        click("loan-repayment-open")
+        host.pause(true)
+        click("loan-repayment-cancel")
+        assert(host.exists("loan-repayment-amount"))
+        host.pause(false)
+        click("loan-repayment-cancel")
+        wait()
+        click(account)
+        check_offers()
+    end
     assert(host.exists(close))
     reload("balance", "routing")
     local routed = host.control("back")

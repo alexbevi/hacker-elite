@@ -730,7 +730,7 @@ gameplay remains unfinished. Current execution identity is recorded in the
 [Native order](../evidence/financial-missions.md#player-bank-transfer-attempts),
 [owner/attempt oracle](../../tests/player_bank_transfer.py),
 [authority](../../tests/bank_transfer_access.cpp),
-[controller/slot checks](../../tests/bank_transfer_page.cpp).
+[payment and restore checks](../../tests/lua/scenarios/bank_payment.lua).
 
 ### Selected bank robbery evidence
 
@@ -1035,10 +1035,15 @@ unchanged during inspection.
 
 ### Customer transfer controls
 
-The [payment view](../../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
-targets `hacker-elite:bank-transfer`. It presents transfers and the
-[loan forms](banking.md#current-account-loan-repayment). The selected access,
-settlement and credit providers decide which requests succeed.
+Transfers and [loan forms](banking.md#current-account-loan-repayment) request
+`bank.payment`. The [game entry](runtime.md#game-entry) selects the
+[payment view](../../packs/hacker-elite/src/ui/screens/bank_transfer.lua)
+(`hacker-elite:bank-transfer`) and reports `other` to the tutorial. The selected
+access, settlement and credit providers decide which requests succeed.
+
+The editor handles typing, composition and field shortcuts first. The entry
+forwards control actions, maps unhandled Return and Keypad Enter to `return`
+and Escape to `escape`. The view acknowledges results on `return`.
 
 The [form](runtime.md#sheets-and-forms) receives the bank address and seven
 extra arguments in order. `mode` is `transfer`, `repayment` or `borrowing`.
@@ -1061,8 +1066,9 @@ decimal amount. `invalid`, `placeholder` (transfer only) and `menu` take an
 empty argument. Cancel and result acknowledgment return to management on the
 same grant. The default transfer result reveals over 2000 UI milliseconds.
 
-F5 keeps the original quote. A pending command prevents replacement.
-Reloading a result never repeats settlement.
+F5 resolves the operation again and retains the original quote, edits and
+focused field. A pending command prevents replacement. Results keep the
+original reveal deadline and never repeat settlement.
 
 The [adapter](../../src/app/bank_transfer_page.cpp) keeps exact protocol
 prefixes of 23 bytes for destination bank and 15 for account keys. The

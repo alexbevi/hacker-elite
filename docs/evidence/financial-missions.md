@@ -954,7 +954,7 @@ kinds, self transfers, signed arithmetic, exact unresolved keys, Player/NPC acto
 identity, pre-refusal admission, custom child rules, first/second append bounds,
 queue limits, cancellation and private codec continuation. Existing settlement,
 [session authority](../../tests/bank_transfer_access.cpp) and
-[controller checks](../../tests/bank_transfer_page.cpp) cover scoped publication,
+[payment checks](../../tests/lua/scenarios/bank_payment.lua) cover scoped publication,
 primary-account receipts/attempts and failed success/failure presentation.
 Additional-account opening and complete type-7 paid
 gameplay remain unfinished. Synthetic local checks do not establish physical

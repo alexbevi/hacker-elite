@@ -91,7 +91,7 @@ struct BankTransferPage::State {
     }
 
     std::unique_ptr<ViewForm> prepare(const ContentSet &content, const Presentation &stage) {
-        ViewForm::Model model{target, customer.reference.bank,
+        ViewForm::Model model{ViewForm::Route{operation}, customer.reference.bank,
             {mode(), stage.phase, customer.company, std::int64_t(customer.balance),
              std::int64_t(stage.principal), available, std::int64_t(stage.paid)}, {}, stage.start};
         if (stage.phase == "edit") {
@@ -100,7 +100,7 @@ struct BankTransferPage::State {
                                   {"destination-bank"}, {"destination-account"}, {"amount"}};
         }
         auto next = std::make_unique<ViewForm>(renderer, shared, content, buttons, messages, std::move(model),
-            [this](const std::string &action) { activate(action); });
+            [this](const std::string &action) { activate({"action", action}); });
         if (!scope()) throw std::logic_error("Payment form retired during presentation preflight");
         return next;
     }
@@ -139,13 +139,16 @@ struct BankTransferPage::State {
         frame->show(outcome == Unsupported ? "unsupported" : "access", now);
     }
 
-    void activate(const std::string &action) {
-        if (!interactive()) return;
+    bool activate(const Engine::Input &input, bool repeated = false) {
+        if (!interactive()) return false;
         try {
+            const auto action = GameEntry::handle(frame->content(), operation, input, repeated);
+            if (action.empty()) return false;
             resolve(action);
         } catch (const std::exception &failure) {
             error = failure.what();
         }
+        return true;
     }
 
     void resolve(const std::string &action) {
@@ -191,6 +194,7 @@ BankTransferPage::BankTransferPage(SDL_Renderer &renderer, const CatalogLoginDat
 }
 BankTransferPage::~BankTransferPage() = default;
 void BankTransferPage::start() noexcept { _state->started = true; }
+TutorialRemotePage BankTransferPage::observation() const { return _state->frame->observation(); }
 
 void BankTransferPage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
@@ -203,11 +207,9 @@ bool BankTransferPage::event(const SDL_Event &event, std::uint32_t) {
     if (!s.started || !s.current() || s.returning) return false;
     if (s.request) return true;
     if (s.frame->input() && s.frame->input()->event(event)) return true;
-    if (!s.interactive() || event.type != SDL_EVENT_KEY_DOWN ||
-        event.key.windowID != SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer))) return false;
-    const bool enter = event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER;
-    if (!s.frame->input() && enter) s.activate("return");
-    return enter || event.key.key == SDLK_ESCAPE;
+    return event.type == SDL_EVENT_KEY_DOWN &&
+           event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) &&
+           s.activate({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
 }
 
 void BankTransferPage::update(std::uint32_t now) {

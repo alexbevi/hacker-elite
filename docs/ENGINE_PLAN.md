@@ -185,11 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route transfers and loan forms through the game entry.**
-Select the [payment view](content/financial-world.md#customer-transfer-controls)
-and map actions for transfers, repayment and borrowing in Lua. Preserve field
-focus, edits, access checks and result timing across F5. Test cancellation,
-return to management and single settlement in Lua. Verify the standalone engine.
+**Route account registration through the game entry.**
+Select the [registration view](content/authentication.md#account-registration-view)
+for banks and the stock market. Map actions in Lua. Keep passwords private,
+retain edits and focus across F5, and preserve the grant on confirmation.
+Test rejected forms, cancellation, single submission and restore in Lua.
+Verify the standalone engine.
 
 ## Delivery order
 

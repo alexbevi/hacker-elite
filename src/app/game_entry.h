@@ -47,10 +47,21 @@ struct Form {
         : Form(source(fallback, select, name), name, collection, label) {}
 
     Form(const ContentSet &views, std::string_view name, std::string_view collection, std::string_view label)
-        : content(views), operation(name),
-          target(formTarget(content, operation, collection, label)),
-          page(content.invokeView(target, "open", {}, {})), observation(observe(content, operation, "form")) {
+        : Form(views, formTarget(views, name, collection, label)) {
+        operation = name;
+        observation = observe(content, operation, "form");
+    }
+
+    Form(const ContentSet &views, std::string_view view)
+        : content(views), target(view), page(content.invokeView(target, "open", {}, {})),
+          observation(TutorialRemotePage::None) {
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
+    }
+
+    ViewAction submit(std::span<const ScriptValue> args) const {
+        auto result = handleView(content, target, args);
+        if (!result.state.empty() && result.state != page) throw std::runtime_error("Unexpected form state");
+        return result;
     }
 
     template<class... Extra>
@@ -58,9 +69,7 @@ struct Form {
         const auto action = handle(content, operation, input, repeated);
         if (action.empty()) return {};
         const std::array<ScriptValue, 3 + sizeof...(Extra)> args{page, action, flag, extra...};
-        auto result = handleView(content, target, args);
-        if (!result.state.empty() && result.state != page) throw std::runtime_error("Unexpected form state");
-        return result;
+        return submit(args);
     }
 
   private:
