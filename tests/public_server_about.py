@@ -14,6 +14,7 @@ from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset, returning_agent_command
 from public_server_menu_fixture import menu_images
+from view_fixture import reload_fixture
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -33,6 +34,7 @@ def fixtures(root, base=None):
     for name, feature in [("about-retired-feature", True), ("about-retired-target", False)]:
         retired_about(root / name, feature)
     if base is not None:
+        reload_fixture(root, "about")
         shutil.copytree(base, root / "missing-base")
     for path in (root / "missing-base/locales").glob("*.json"):
         catalog = json.loads(path.read_text())

@@ -22,8 +22,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite About",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto key=[&](PublicServerAbout &page,SDL_Keycode code,std::uint32_t now,SDL_WindowID id=0){
-        SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=id?id:SDL_GetWindowID(window.get());event.key.key=code;page.event(*renderer,event,now);
+    const auto key = [&](Frontend &frontend, SDL_Keycode code, std::uint32_t now, SDL_WindowID id = 0) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = id ? id : SDL_GetWindowID(window.get());
+        event.key.key = code;
+        frontend.event(event, now);
     };
     const auto release=[&](Frontend &menu,SDL_Rect bounds,std::uint32_t now){
         SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;
@@ -32,44 +36,37 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(delivered,"Queued release did not reach frontend");
     };
     const auto &defaults=*startup->content;
-    const auto body=defaults.catalogs().lookup("en","hacker-elite:public-server.about.body").message.text;
-    {
-        PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,100);
-        PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);
-        require(page.text().empty() && page.animating(),"About did not start with an empty animated message");
-        auto title=page.buttons.get("publicserver_maintitle"), subtitle=page.buttons.get("publicserver_subtitle"), message=page.buttons.get("publicserver_message"), ok=page.buttons.get("publicserver_ok");
-        require(title && title->caption=="Uplink" && title->bounds.x==80 && title->bounds.y==60 && title->bounds.w==350 && title->bounds.h==25,"Native main heading changed");
-        require(subtitle && subtitle->caption=="About us" && subtitle->bounds.y==80 && subtitle->bounds.h==20,"Native subtitle changed");
-        require(message && message->bounds.x==50 && message->bounds.y==120 && message->bounds.w==400 && message->bounds.h==245,"Native message geometry changed");
-        require(ok && ok->caption=="OK" && ok->tooltip=="OK" && ok->bounds.x==300 && ok->bounds.y==370 && ok->bounds.w==40 && ok->bounds.h==20,"Native OK geometry/caption changed");
-        key(page,SDLK_RETURN,101,SDL_GetWindowID(window.get())+1);key(page,SDLK_ESCAPE,101);require(!page.takeMenuRequest(),"Foreign-window input or Escape navigated");
-        key(page,SDLK_RETURN,101);require(page.takeMenuRequest() && page.animating(),"Return waited for caption completion");
-        page.update(1100);require(!page.text().empty() && body.starts_with(page.text()) && page.text()!=body,"About did not reveal an intermediate prefix");
-        page.update(2100);require(page.text()==body && !page.animating() && !page.takeError(),"About did not complete at 2000 ms");
-        view.draw(page);check(SDL_RenderPresent(renderer.get()));
-        page.buttons.pointer(PointerAction::Down,310,380);page.buttons.pointer(PointerAction::Up,310,380);require(page.takeMenuRequest(),"OK lost release-position navigation");
-        key(page,SDLK_KP_ENTER,2101);require(page.takeMenuRequest(),"Keypad Enter lost native navigation");
-        page.cancel();key(page,SDLK_RETURN,2102);page.update(5000);require(!page.takeMenuRequest() && !page.animating() && !page.buttons.get("publicserver_message"),"Cancelled page retained work/input");
+    startup->locale = "fr";
+    for (const auto variant : {"translation", "fallback", "layout", "glyph", "tooltip-glyph"}) {
+        const std::string_view name = variant;
+        const bool translated = name == "translation";
+        const auto content = ContentSet::load(name == "fallback" ? std::vector<fs::path>{base}
+                                                                : std::vector<fs::path>{base, root / variant}, &startup->data);
+        require(content.sha256() == defaults.sha256(), "About translation changed gameplay identity");
+        if (!translated && name != "fallback") {
+            bool rejected = false;
+            try {
+                PublicServerForm page(*renderer, *startup, content, 0);
+            } catch (const std::exception &) {
+                rejected = true;
+            }
+            require(rejected, "Invalid About text passed preparation");
+            continue;
+        }
+        PublicServerForm page(*renderer, *startup, content, 0);
+        const auto message = page.buttons.get("publicserver_message");
+        page.update(1000);
+        if (translated) {
+            require(page.buttons.get("publicserver_maintitle")->caption == "Page FR", "French catalog ignored");
+            require(message->caption == "A\u0301", "About reveal split a grapheme or changed duration");
+        }
+        page.update(2000);
+        require(!message->caption.empty() && !page.takeError(), "About layout or fallback failed");
+        if (translated) require(message->caption == "A\u0301V", "Translated reveal failed");
+        page.draw();
+        check(SDL_RenderPresent(renderer.get()));
     }
-    {
-        const auto content=ContentSet::load({base,root/"translation"},&startup->data);
-        require(content.sha256()==defaults.sha256(),"About translation changed gameplay identity");
-        PublicServerAbout page(startup->data,content.catalogs(),"fr",startup->assets->fonts,false,0);
-        PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);
-        require(page.buttons.get("publicserver_maintitle")->caption=="Page FR","French catalog contribution was bypassed");
-        page.update(1000);require(page.text()=="A\u0301","About reveal split a grapheme or changed duration");
-        page.update(2000);require(page.text()=="A\u0301V" && !page.takeError(),"Translated About layout/reveal failed");
-        key(page,SDLK_RETURN,2001);require(page.takeMenuRequest(),"Translation changed C++ navigation");
-        view.draw(page);check(SDL_RenderPresent(renderer.get()));
-    }
-    for(const auto variant:{"layout","glyph","tooltip-glyph","missing-base"}){
-        const auto content=ContentSet::load(std::string_view(variant)=="missing-base"
-            ? std::vector<fs::path>{root/variant} : std::vector<fs::path>{base,root/variant},&startup->data);
-        PublicServerAbout page(startup->data,content.catalogs(),"fr",startup->assets->fonts,false,0);
-        require(page.takeError() && !page.buttons.get("publicserver_ok") && page.messages.visible(),"Invalid About text published controls or lost feedback");
-        key(page,SDLK_RETURN,1);require(!page.takeMenuRequest(),"Failed page still navigated");
-        page.buttons.activate("onboarding_return");require(page.takeReturnRequest(),"Text preparation failure disabled Return");
-    }
+    startup->locale = "en";
     for(const auto variant:{"about-retired-feature","about-retired-target"}){
         bool rejected=false;
         try{ContentSet::load({base,root/variant},&startup->data);}catch(const std::exception &error){
@@ -91,23 +88,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         }
         require(controls.get("msgbox_title")==modal,"Rejected page dialog claimed another owner's box");
         {
-            PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,0,controls,messages);
-            require(page.buttons.get("onboarding_return")==sibling && page.registrations().size()==4,"Embedded About changed shared ownership");
-            page.update(2000);require(page.text()==body && !page.takeError(),"Embedded About failed");
+            PublicServerForm page(*renderer, *startup, defaults, 0, {&controls, &messages});
+            require(page.buttons.get("onboarding_return") == sibling && page.form.registrations().size() == 4,
+                    "Embedded About changed shared ownership");
         }
-        require(controls.get("onboarding_return")==sibling && controls.get("msgbox_title")==modal
-            && !controls.get("publicserver_ok"),"About teardown removed foreign controls/dialog or retained rows");
-        messages.close();
-    }
-    {
-        PublicServerAbout page(startup->data,defaults.catalogs(),"fr",startup->assets->fonts,false,0);
-        PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);page.update(2000);
-        require(!page.text().empty() && !page.takeError(),"Fallback About failed glyph/layout/reveal checks");view.draw(page);check(SDL_RenderPresent(renderer.get()));
-    }
-    {
-        PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,0);
-        key(page,SDLK_RETURN,1);page.cancel();page.update(5000);
-        require(!page.takeMenuRequest() && !page.animating() && page.text().empty(),"Owner cancellation delivered a pending request or caption");
+        require(controls.get("onboarding_return") == sibling && controls.get("msgbox_title") == modal &&
+                !controls.get("publicserver_ok"), "About teardown removed foreign controls or retained rows");
     }
     for(const auto variant:{"default","missing-base"}){
         std::vector<fs::path> paths{base};
@@ -116,16 +102,49 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
         CatalogLoginData candidate{startup->data, std::make_unique<const ContentSet>(ContentSet::load(paths, &startup->data)),
                                    std::move(assets), "en", false, {}, {}, {}, std::move(resources), ResourceVariant::MacOS};
-        Frontend menu(*window,*renderer,candidate,Test::initialTime(0));
+        candidate.developmentPacks = {base, root / "about"};
+        candidate.onboarding.emplace(root / "active");
+        candidate.sessions.emplace(root / "active");
+        int openings = 0;
+        Frontend menu(*window, *renderer, candidate, Test::initialTime(0), &SessionStorage::save, [&] {
+            ++openings;
+            return SessionRandom::fromLinuxSeed(12345);
+        });
         release(menu,menu.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));
         require(menu.loading() && !menu.about(),"Handoff replaced screen inside the action callback");
         release(menu,{300,370,40,20},Test::initialTime(100));require(menu.loading() && !menu.about(),"Queued input advanced before the update handoff");
         const auto old=menu.loading()->buttons.get("firsttimeloading_text");Test::finishInitialLoading(menu,Test::initialTime(100));
         if(std::string_view(variant)=="default"){
             require(menu.about() && !menu.loading() && !menu.about()->buttons.get("firsttimeloading_text") && !menu.about()->messages.visible() && !menu.failed(),"Selected handoff did not replace loading after update");
-            menu.draw(0);check(SDL_RenderPresent(renderer.get()));
-            release(menu,menu.about()->buttons.get("publicserver_ok")->bounds,102);require(menu.publicMenu() && !menu.about(),"About did not enter the public-server menu");
-            release(menu,menu.publicMenu()->buttons.get("onboarding_return")->bounds,103);require(menu.login() && !menu.publicMenu() && menu.login()->controls.buttons.get("userid_name")->caption.empty(),"About Return did not create fresh login");
+            auto *page = menu.about();
+            auto message = page->buttons.get("publicserver_message");
+            require(message->caption.empty() && page->animating(), "About did not start at an empty caption");
+            key(menu, SDLK_RETURN, 102, SDL_GetWindowID(window.get()) + 1);
+            key(menu, SDLK_ESCAPE, 102);
+            require(menu.about() == page, "Foreign-window input or Escape navigated");
+            menu.update(1101);
+            const auto partial = message->caption;
+            const auto reload = [&](const char *name) {
+                const auto path = root / "about";
+                fs::copy_file(path / name, path / "manifest.json", fs::copy_options::overwrite_existing);
+                key(menu, SDLK_F5, 1101);
+                require(menu.about() == page && openings == 1, "Reload repeated startup or replaced the host");
+            };
+            reload("invalid.json");
+            require(page->messages.visible() && page->buttons.get("publicserver_message") == message &&
+                    !page->buttons.get("partial"), "Failed reload discarded the live page");
+            page->messages.close();
+            reload("replacement.json");
+            require(page->buttons.get("onboarding_preview") && !page->buttons.get("publicserver_ok"),
+                    "Reload did not select the onboarding replacement");
+            reload("original.json");
+            require(!partial.empty() && page->buttons.get("publicserver_message")->caption == partial,
+                    "Reload reset the caption");
+            menu.draw(0);
+            check(SDL_RenderPresent(renderer.get()));
+            key(menu, SDLK_KP_ENTER, 1102);
+            require(menu.publicMenu() && !menu.about(), "Keypad Enter waited for reveal completion");
+            release(menu,menu.publicMenu()->buttons.get("onboarding_return")->bounds,1103);require(menu.login() && !menu.publicMenu() && menu.login()->controls.buttons.get("userid_name")->caption.empty(),"About Return did not create fresh login");
         }else{
             require(menu.loading() && !menu.about() && menu.failed() && menu.loading()->buttons.get("firsttimeloading_text")==old && menu.loading()->messages.visible(),"Failed candidate/handoff discarded loading or called default About");
             menu.loading()->messages.close();release(menu,menu.loading()->buttons.get("onboarding_return")->bounds,102);require(menu.login() && !menu.loading(),"Failed destination trapped the player");
@@ -133,7 +152,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && fs::is_empty(root/"retired"),"About navigation changed profiles");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
-    std::cout<<"C++ About handoff, native presentation/reveal, catalogs and shared lifetime contracts passed\n";
+    std::cout<<"About handoff, reload, catalogs and shared lifetime contracts passed\n";
 }
 }
 int main(int argc,char *argv[]){

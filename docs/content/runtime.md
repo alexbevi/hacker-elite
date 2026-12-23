@@ -260,6 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
 | `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
@@ -318,6 +319,25 @@ the grant before running the [selected screen](#view-execution). Only the
 screen can query or submit commands. F5 resolves the operation again and
 retains the last accepted selection per operation. A missing route during
 reload leaves the old view live.
+
+### Uplink public server About
+
+The [About form](../../packs/hacker-elite/src/ui/screens/public_server_about.lua)
+serves both the first connection after New User and the live Uplink public
+server. The entry maps Return and keypad Enter to `return`. The form receives
+an empty address and a final `onboarding` boolean after the standard form
+arguments. Only onboarding shows the control for returning to login.
+
+`handle(page, action, running, onboarding)` can request
+`host.command("open", "public-server.menu")` immediately. The default view
+accepts `ok` even when paused and requires `running` for `return`. Only
+onboarding can request `open` with `login`. The host checks the active
+connection before publishing a live destination.
+
+F5 keeps the original reveal start time. Onboarding compares the new
+gameplay fingerprint with the startup selection and retains accepted About
+edits until returning to login. Desktop keeps its own selection. Neither
+path repeats the opening or dial. See [native timing and handoff](../evidence/public-server-about.md).
 
 ### Gateway dialogs
 
@@ -382,7 +402,8 @@ returns one table. Keep per-screen state in the view's explicit state.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
+to enable F5 in [Uplink About](#uplink-public-server-about),
+[remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-company-bank-and-internic-entry),
 [public menus](authentication.md#public-service-menus),
 [customer bank menus](authentication.md#customer-bank-pages),

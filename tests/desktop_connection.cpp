@@ -654,8 +654,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.show(title, body, 0);
         const auto modal = controls.get("msgbox_title");
         {
-            PublicServerAbout about(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, false, 0, controls,
-                                    messages);
+            PublicServerForm about(*renderer, *shared, *shared->content, 0, {&controls, &messages});
             require(about.buttons.get("onboarding_return") == sibling, "Embedded page replaced foreign Return");
         }
         require(controls.contains(sibling) && controls.get("msgbox_title") == modal,

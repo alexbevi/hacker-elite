@@ -105,7 +105,7 @@ subprocess.run([sys.executable, str(loading_checks), str(executable), str(icu_da
 assert not (base_pack / "scripts" / "initial_loading.lua").exists()
 intro_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "initial_loading.py"
 subprocess.run([sys.executable, str(intro_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
-assert not (base_pack / "scripts" / "public_server_about.lua").exists()
+assert (base_pack / "src/ui/screens/public_server_about.lua").is_file()
 about_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "public_server_about.py"
 subprocess.run([sys.executable, str(about_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
 assert not (base_pack / "scripts" / "public_server_menu.lua").exists()

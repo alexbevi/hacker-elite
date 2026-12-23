@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Uplink public server About page into the pack entry.**
-Share one [About page](evidence/public-server-about.md) between first-time
-onboarding and live Desktop connections. Lua selects the text, layout, reveal
-and transition to the public menu. Keep the entry and connection checks in
-their hosts. Check early dismissal, pause, failed preparation and F5 without
-repeating world creation or the connection. Retire the old About renderer.
+**Move the Uplink public server menu into the pack entry.**
+Share the [two-option menu](evidence/public-server-menu.md) across onboarding
+and live connections. Let Lua select the art, labels, movement and destinations.
+Check both icon and label clicks, disabled animation, missing art, Return to
+login and F5 during movement. Preserve the previous page on preparation
+failure. Retire the dedicated C++ menu renderer.
 
 ## Delivery order
 

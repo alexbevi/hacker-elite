@@ -239,6 +239,7 @@
     "remote-voice": { "script": "src/ui/screens/remote_voice.lua", "imports": ["remote"] },
     "remote-password": { "script": "src/ui/screens/remote_password.lua", "imports": ["remote"] },
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
+    "public-server-about": { "script": "src/ui/screens/public_server_about.lua", "imports": ["welcome"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
     "remote-logs": { "script": "src/ui/screens/remote_logs.lua", "imports": ["log_description", "remote_list"] },

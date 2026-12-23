@@ -34,7 +34,8 @@
 #include "ui/mission_pane.h"
 #include "ui/pane_presentation.h"
 #include "ui/mail_composer.h"
-#include "ui/public_server_about.h"
+#include "app/public_server_form.h"
+#include "app/view_reload.h"
 #include "ui/public_server_membership.h"
 #include "ui/public_server_menu.h"
 #include "ui/tooltip.h"
@@ -469,7 +470,7 @@ private:
                      std::unique_ptr<GatewayForm>, std::unique_ptr<PublicPage>> _page;
     };
     std::map<std::string, std::unique_ptr<const ContentSet>, std::less<>> _viewSources;
-    bool _pointerDown = false, _discardRelease = false;
+    ViewReload _reload;
     ActiveRemotePage _remotePage;
     PublicPage *publicPage() const { return _remotePage.get<PublicPage>(); }
     RemoteComputerPage *computer() const { return _remotePage.get<RemoteComputerPage>(); }

@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function draw(address, message, button)
-  host.text("messagescreen_maintitle", message.title, "title", 80, 60, 350, 25, "", "")
-  host.text("messagescreen_subtitle", message.subtitle, "subtitle", 80, 80, 350, 20, "", "")
-  host.text("messagescreen_message", message.body, "body", 50, 120, 400, 245, "", "")
+  local prefix = message.prefix or "messagescreen_"
+  host.text(prefix .. "maintitle", message.title, "title", 80, 60, 350, 25, "", "")
+  host.text(prefix .. "subtitle", message.subtitle, "subtitle", 80, 80, 350, 20, "", "")
+  host.text(prefix .. "message", message.body, "body", 50, 120, 400, 245, "", "")
   host.reveal(2000)
 
   local x = 320 - button.width // 2

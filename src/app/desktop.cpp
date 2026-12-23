@@ -120,17 +120,16 @@ struct Desktop::Connection {
     Destination destination = Destination::Unavailable;
 };
 struct Desktop::PublicPage final : PanePresentation {
-    std::unique_ptr<PublicServerAbout> about;
+    std::unique_ptr<PublicServerForm> about;
     std::unique_ptr<PublicServerMenu> menu;
     std::unique_ptr<PublicServerMembership> membership;
     std::unique_ptr<PublicRegistrationForm> registration;
-    std::unique_ptr<PublicServerAboutView> aboutView;
     std::unique_ptr<PublicServerMenuView> menuView;
     std::unique_ptr<PublicServerMembershipView> membershipView;
     std::vector<std::shared_ptr<Button>> registrations() const override {
         if (registration)
             return registration->controls.registrations();
-        return about ? about->registrations() : menu ? menu->registrations() : membership->registrations();
+        return about ? about->form.registrations() : menu ? menu->registrations() : membership->registrations();
     }
     void update(std::uint32_t now, bool animateButtons) {
         if (about)
@@ -142,7 +141,7 @@ struct Desktop::PublicPage final : PanePresentation {
     }
     void draw() override {
         if (about)
-            aboutView->draw(*about);
+            about->draw();
         else if (menu)
             menuView->draw(*menu);
         else if (membership)
@@ -155,7 +154,8 @@ struct Desktop::PublicPage final : PanePresentation {
             registration->controls.showError(title, body, now);
             return;
         }
-        auto *controls = about ? about->_controls.get() : menu ? menu->_controls.get() : membership->_controls.get();
+        if (about) return about->show(title, body, now);
+        auto *controls = menu ? menu->_controls.get() : membership->_controls.get();
         controls->show(title, body, now);
     }
     bool animating() const override {
@@ -168,10 +168,10 @@ struct Desktop::PublicPage final : PanePresentation {
             return {};
         return about ? about->takeError() : menu ? menu->takeError() : membership->takeError();
     }
-    std::optional<PublicNavigation> takeRequest() {
+    std::optional<PublicNavigation> takeRequest(bool running, std::uint32_t now) {
         if (registration && registration->takeSubmit())
             return PublicNavigation::SubmitRegistration;
-        if (about && about->takeMenuRequest())
+        if (about && about->takeRequest(running, now) == PublicServerForm::Destination::Menu)
             return PublicNavigation::Menu;
         if (menu)
             if (auto request = menu->takeRequest())
@@ -180,12 +180,6 @@ struct Desktop::PublicPage final : PanePresentation {
             if (auto request = membership->takeRequest())
                 return *request == MembershipDestination::Menu ? PublicNavigation::Menu : PublicNavigation::Registration;
         return {};
-    }
-    void enter(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
-        if (about)
-            about->event(renderer, event, now);
-        else if (membership)
-            membership->event(renderer, event, now);
     }
 };
 Desktop::Entry Desktop::restoredEntry(const SessionOpening &opening) {
@@ -2351,15 +2345,10 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
 }
 
 bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
-    if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
-        event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT) {
-        _pointerDown = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
-        if (std::exchange(_discardRelease, false) && !_pointerDown) return true;
-    }
-    if (event.type != SDL_EVENT_KEY_DOWN || event.key.windowID != window || event.key.key != SDLK_F5 ||
-        event.key.repeat || _messages.visible() || _expandedActive)
-        return false;
-    if (_pointerDown && std::ranges::none_of(_remotePage.registrations(), [&](const auto &button) {
+    const auto action = _reload.input(event, window);
+    if (action == ViewReload::Action::Discard) return true;
+    if (action != ViewReload::Action::Reload || _messages.visible() || _expandedActive) return false;
+    if (_reload.pointerDown() && std::ranges::none_of(_remotePage.registrations(), [&](const auto &button) {
             return _buttons.state(button) == ButtonState::Pressed;
         }))
         return false;
@@ -2375,6 +2364,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             installRemoteView({.destination = view->destination(), .reload = view});
         } else if (auto *gateway = _remotePage.get<GatewayForm>()) {
             reload(gateway->form, gateway->form.operation());
+        } else if (auto *page = publicPage(); page && page->about) {
+            reload(page->about->form, PublicServerForm::operation);
         } else if (auto *links = linksPage()) {
             reloadLinks(*links);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
@@ -2408,7 +2399,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *menu = computer()) {
             reload(*menu, menu->routeName());
         } else return false;
-        _discardRelease = _pointerDown;
+        _reload.published();
     } catch (const std::exception &error) {
         record("desktop.reload", error.what());
         const auto &catalogs = _shared->content->catalogs();
@@ -2424,9 +2415,9 @@ std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(PublicNavigation pag
     const auto &fonts = shared.assets->fonts;
     const auto &theme = shared.assets->theme;
     if (page == PublicNavigation::About) {
-        next->about = std::make_unique<PublicServerAbout>(shared.data, shared.content->catalogs(), shared.locale, fonts,
-                                                          shared.localized, now, _buttons, _messages);
-        next->aboutView = std::make_unique<PublicServerAboutView>(*_renderer, fonts, theme);
+        const auto *views = selectedView(PublicServerForm::operation);
+        next->about = std::make_unique<PublicServerForm>(*_renderer, shared, views ? *views : *shared.content, now,
+                                                         PublicServerPageHost{&_buttons, &_messages});
     } else if (page == PublicNavigation::Menu) {
         next->menu = std::make_unique<PublicServerMenu>(shared.data, shared.content->catalogs(), shared.locale, fonts,
                                                         shared.localized, now, shared.resources.get(), _buttons,
@@ -3185,10 +3176,10 @@ void Desktop::consume(std::uint32_t now) {
             request(RemoteMenuReturn::LinkList, now);
     }
     if (auto *page = publicPage()) {
+        const auto action = page->takeRequest(_session->state()->speed, now);
         if (auto error = page->takeError())
             record("public-server", *error);
-        if (auto action = page->takeRequest())
-            request(*action, now);
+        if (action) request(*action, now);
     }
     if (_software) {
         _software->raise();
@@ -3284,17 +3275,22 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         compose->setEventTime(now);
         if (!enter && compose->event(event)) { consume(now); serviceErrors(now); return; }
     }
-    if (auto *page = publicPage(); enter && page && (page->about || page->membership) && !_messages.visible()) {
-        if (_session->state()->speed) {
-            page->enter(*_renderer, event, now);
+    if (event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
+        auto *page = publicPage();
+        auto *gateway = _remotePage.get<GatewayForm>();
+        if ((page && page->about) || gateway) {
+            auto &form = gateway ? gateway->form : page->about->form;
+            form.event(event);
             consume(now);
+            return;
         }
-        return;
-    }
-    if (auto *gateway = _remotePage.get<GatewayForm>(); gateway && event.type == SDL_EVENT_KEY_DOWN && !_messages.visible()) {
-        gateway->form.event(event);
-        consume(now);
-        return;
+        if (enter && page && page->membership) {
+            if (_session->state()->speed) {
+                page->membership->event(*_renderer, event, now);
+                consume(now);
+            }
+            return;
+        }
     }
     if (auto *menu = computer(); menu && enter && !_messages.visible()) {
         menu->event(event,now); consume(now); serviceErrors(now); return;

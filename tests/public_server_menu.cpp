@@ -147,7 +147,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if(std::string_view(variant)=="default"){
             require(frontend.publicMenu() && !frontend.about() && !frontend.failed(),"Menu candidate did not replace About");
             frontend.update(1102);release(frontend,frontend.publicMenu()->buttons.get("publicserver_option0")->bounds,1103);
-            require(frontend.about() && !frontend.publicMenu() && frontend.about()->text().empty(),"Menu About navigation retained old caption/movement");
+            require(frontend.about() && !frontend.publicMenu() && frontend.about()->buttons.get("publicserver_message")->caption.empty(),"Menu About navigation retained old caption/movement");
             SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(window.get());event.key.key=SDLK_RETURN;frontend.event(event,1104);
             require(frontend.publicMenu() && frontend.publicMenu()->buttons.get("publicserver_icon0")->bounds.x==-350,"Menu reentry did not restart movement");
             release(frontend,frontend.publicMenu()->buttons.get("onboarding_return")->bounds,1105);require(frontend.login() && !frontend.publicMenu(),"Return during movement did not restore login");

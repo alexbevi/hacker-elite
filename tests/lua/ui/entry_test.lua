@@ -45,8 +45,7 @@ local function report(operation, target, snapshot, exit)
     assert(host.observe(operation, "form") == "main-menu")
 end
 
-local function check_gateway(name, view, enter)
-    local operation = "gateway." .. name
+local function check_dialog(operation, view, enter)
     assert(host.lookup(operation) == "hacker-elite:" .. view)
     assert(host.collection() == "" and host.snapshot() == "" and host.parent() == "")
     assert(host.observe(operation, "form") == "none")
@@ -57,16 +56,17 @@ local function check_gateway(name, view, enter)
 end
 
 local function gateway_dialogs()
-    check_gateway("boot", "gateway-started", "")
-    check_gateway("setup", "gateway-setup", "")
-    check_gateway("restore", "gateway-login", "")
+    check_dialog("public-server.about", "public-server-about", "return")
+    check_dialog("gateway.boot", "gateway-started", "")
+    check_dialog("gateway.setup", "gateway-setup", "")
+    check_dialog("gateway.restore", "gateway-login", "")
     return nil
 end
 
 local function gateway_notices()
-    check_gateway("disconnected", "disconnected", "return")
-    check_gateway("connection-failure", "connection-failure", "return")
-    check_gateway("upgrade", "gateway-upgrade", "return")
+    check_dialog("gateway.disconnected", "disconnected", "return")
+    check_dialog("gateway.connection-failure", "connection-failure", "return")
+    check_dialog("gateway.upgrade", "gateway-upgrade", "return")
     return nil
 end
 

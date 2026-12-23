@@ -18,7 +18,7 @@
 #include "ui/gateway_explanation.h"
 #include "ui/gateway_boot.h"
 #include "game/game_session.h"
-#include "ui/public_server_about.h"
+#include "app/public_server_form.h"
 #include "ui/public_server_menu.h"
 #include "ui/public_server_membership.h"
 #include <functional>
@@ -56,7 +56,7 @@ public:
     LoginScreen *login() const { return _login.get(); }
     OptionsScreen *options() const { return _options.get(); }
     LoadingSequence *loading() const { return _loading.get(); }
-    PublicServerAbout *about() const;
+    PublicServerForm *about() const;
     PublicServerMenu *publicMenu() const;
     PublicServerMembership *membership() const;
     NearestGateway *gateway() const { return _gateway.get(); }
@@ -201,7 +201,10 @@ private:
         std::unique_ptr<Controller> controller;
         std::unique_ptr<View> view;
     };
-    using AboutScreen = PublicScreen<PublicServerAbout, PublicServerAboutView>;
+    std::unique_ptr<const ContentSet> _aboutViews;
+    struct AboutScreen {
+        std::unique_ptr<PublicServerForm> controller;
+    };
     using MenuScreen = PublicScreen<PublicServerMenu, PublicServerMenuView>;
     using MembershipScreen = PublicScreen<PublicServerMembership, PublicServerMembershipView>;
     std::variant<std::monostate, AboutScreen, MenuScreen, MembershipScreen> _publicScreen;

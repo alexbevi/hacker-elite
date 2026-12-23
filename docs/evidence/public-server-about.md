@@ -1,12 +1,7 @@
 # Public-server About page and acknowledgement handoff
 
-This record covers the public-server About page, its embedded lifetime and its handoff.
-The selected presentation API below is historical.
-
-M8b1 opens the first public-server page after acknowledgement and supplies its
-native title/body/OK presentation through selected Lua/catalogs. The next menu
-destination remains explicit unavailable feedback until M8b2. No world, profile,
-first-time preference or audio operation is added.
+The [pack view](../content/runtime.md#uplink-public-server-about) shares the
+generated About page across onboarding and live connections.
 
 ## Native evidence
 
@@ -34,75 +29,37 @@ No Ghidra mutation was made. The retail executable hash matches this identity.
 The extracted About body matches the generator string byte for byte: 541 ASCII
 bytes, including paragraph breaks and double spaces. `Uplink`, `About us` and
 `OK`/its identical tooltip are also native values. These become five qualified
-catalog entries, with translator context and authored pseudo-locale text.
+catalog entries. Translation fixtures exercise non-English rendering.
 The body retains native text-button wrapping, x+10/y+10 baseline and 15-pixel line
 step through the existing verified text renderer. Font roles reuse the pinned
 7/8/12-point startup set; no new rasterizer or font family is introduced.
 
 ## Source and standalone mapping
 
-The onboarding destination is a UI-only About page, not native Script32 world
-generation. Destination preparation completes before removing loading. Failure
-retains loading and Return with explicit feedback; it does not retry each frame.
+[Frontend](../../src/app/frontend.cpp) prepares the About page before retiring
+the loading screen. Queued input during loading cannot acknowledge the new
+page. A failed handoff retains loading, feedback and the route back to login.
+Opening world preparation has its own lifetime. Reloading the view never
+invokes Script32 or starts another opening.
 
-The source preloads all three menu images before first showing About. Standalone
-About consumes none of them, so those reads are deferred to M8b2's actual menu
-consumer. This changes the failure boundary for missing menu art deliberately;
-it does not claim that menu loading has already migrated. No source Interface/
-RemoteInterface hierarchy, World/Computer model or Common services are copied.
+The source preloads all three menu images before showing About. Standalone
+defers these reads to the [menu](public-server-menu.md), so missing art leaves
+About available. On a [live connection](desktop-connection.md) the page
+borrows Desktop controls and dialogs, preserves the HUD and omits the
+onboarding exit. Pause gates Enter while the caption and pointer remain active.
 
-[Frontend](../../src/app/frontend.h) owns login, loading or About plus its view.
-The loading behavior's new `request_public_server` host stages one owned intent
-per invocation. Explicit successful nil commits it; failed calls commit no new
-intent, and owner cancellation discards pending intents. Input callbacks return before replacement. Queued
-input handled before handoff is not replayed into About. Return to login uses
-the existing source extension, reinitializing fields/help/roster without writes.
-
-[PublicServerAbout](../../src/ui/public_server_about.h) owns one selected VM,
-controls, caption and dialog/tooltip state. C++ supplies fixed page geometry and
-rendering; default Lua chooses scoped catalog IDs, 2000-ms reveal and menu policy.
-Its exact start/activate exports stage one present, menu intent or message per
-call. Preparation validates text/glyph/layout and tooltip presentation before
-page publication. Tooltip validation registers no bar and starts no animation.
-Failed calls discard staged effects, stop the VM/caption and preserve accepted
-visible content with common feedback. No custom failure runs default policy.
-
-Reference English keeps native rectangles/fonts/colors/baselines. Other catalogs
-use measured Unicode layout/fallback and whole-grapheme reveal, rejecting unusable
-regions. Body prefixes retain their selected provider/locale and full-layout
-baseline rather than performing new catalog lookup. The view clears its whole
-canvas, draws no old scene or login art and retains its renderer/font lifetimes.
-
-Mouse-up, Return and keypad Enter invoke selected activate, even while revealing.
-Escape has no action. Default activate requests the next menu; the current
-consumer shows authored `public-server.menu.unavailable` and keeps About usable.
-This temporary destination feedback is not native behavior or successful menu
-navigation. The engine-owned Return control stays available after provider errors.
-
-Base `0.11.0`/runtime v11 add the handoff/About features, behavior/script and six
-catalog IDs. Lua/numeric patches, script API 1 and dependency/toolchain pins are
-unchanged. No persistent state schema is added. The
-[pack guide](../script-boundary.md#accepted-ownership) records exact
-exports, hosts, scope/range limits, suppression and compatibility contracts.
+The [welcome widget](../../packs/hacker-elite/src/ui/widgets/welcome.lua)
+uses the native rectangles and timing above. [ViewCanvas](../../src/app/view_canvas.cpp)
+prepares the whole body and keeps its baseline during grapheme-safe reveal.
+Retiring the form removes its controls and prevents later dispatch.
 
 ## Checks and limits
 
-The loading/controller contract now reaches About after strict acknowledgement
-equality, checks its blank/intermediate/full body, early Return, OK and fresh
-login. The new About contract checks native geometry/text, 2000-ms completion,
-foreign-window keys, Escape, Return/keypad Enter, release-position OK and owner
-cancellation. It proves that pre-handoff queued input is not replayed and failed
-candidate preparation retains loading without calling default About.
+The [runtime inventory](../runtime-inventory.md) links the action, onboarding
+and connected checks. The [loading journey](../../tests/initial_loading.cpp)
+also checks the acknowledgement boundary, partial and complete captions,
+early dismissal and reentry. The obsolete `public-server-about-v1` feature
+and `onboarding.public-server-about` behavior stay retired.
 
-Custom checks cover French catalogs, combining graphemes, frozen script source,
-retained VM state, suppression, late presentation/callbacks, scoped messages,
-module/metadata/host/result/budget/layout/glyph/tooltip errors and staged rollback.
-Failed actions retain accepted text and deliver no menu intent. Failed/duplicate
-loading handoffs deliver no destination. Pseudo-locale presentation/reveal/drawing
-and unchanged disposable profile bytes are checked. The app driver separately
-proves that an unused About module does not execute during ordinary login.
-
-These checks do not establish original-runtime raster/timing parity, audible
-behavior, whole-language typography, native world generation, menu/registration
-completion, profile persistence or other-platform execution. Retail assets and
-captures remain outside Git.
+Synthetic fonts and software frames check standalone behavior. They cannot
+establish retail raster parity, audible output or full language coverage.
