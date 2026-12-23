@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route the bank customer menu through the game entry.**
-Select the [customer menu](content/authentication.md#customer-bank-pages)
-after login, registration and Finance dialling. Map actions in Lua. Keep
-the current account and grant across reload, reject unavailable commands
-and verify returns from account details and statements. Move these journeys
-to [Lua](TESTING.md#gameplay-tests-in-lua) and check the standalone engine.
+**Route the bank account overview through the game entry.**
+Select the [overview](content/banking.md#account-overview) for Finance and
+customer accounts. Map Close, Escape and loan actions in Lua. Preserve the
+selected account, pending refresh and independent loan permissions across F5.
+Check paused input, polling deadlines and return to the customer menu in the
+[bank journeys](../tests/lua/scenarios/bank_menu.lua). Verify the standalone engine.
 
 ## Delivery order
 

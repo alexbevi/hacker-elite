@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/game_entry.h"
+#include "app/remote_page_input.h"
 #include "game/session_state.h"
 #include "ui/message_box.h"
-#include "ui/pane_presentation.h"
 #include <functional>
 
 namespace HackerElite {
@@ -12,14 +13,16 @@ struct BankMenuAccess {
     bool readAccount = true, manageAccount = true, readStatement = true;
     std::function<bool()> current;
 };
-class BankMenu final : public PanePresentation {
+class BankMenu final : public RemotePageInput {
 public:
-    static constexpr std::string_view target = "hacker-elite:bank-menu";
+    static constexpr std::string_view operation = "bank.customer-menu";
     BankMenu(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
              const SessionHost &bank, std::uint32_t now, BankMenuAccess access = {}, const ContentSet *views = nullptr);
     BankMenu(const BankMenu &) = delete;
     BankMenu &operator=(const BankMenu &) = delete;
     void start() noexcept;
+    TutorialRemotePage observation() const;
+    bool event(const SDL_Event &event, std::uint32_t now) override;
     void reload(const ContentSet &content, std::uint32_t now);
     void update(std::uint32_t now);
     void draw() override;

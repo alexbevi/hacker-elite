@@ -3,6 +3,7 @@ local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
+    host.test("customer_menu", "hacker-elite:entry", "")
     host.test("public_services", "hacker-elite:entry", "")
     host.test("contacts", "hacker-elite:entry", "")
     host.test("phone", "hacker-elite:entry", "")
@@ -65,14 +66,20 @@ end
 
 local protected = {"criminal", "bank", "mainframe", "lan-main-server", "lan-authentication"}
 
-local function check_form(route, target, collection, actions, escape)
+local function check_form(route, target, collection, actions, escape, observation)
     assert(host.lookup(route) == target, route)
     assert(host.collection() == collection and host.snapshot() == "" and host.parent() == "")
     for _, action in ipairs(actions) do
         assert(event(route, "action", action) == action)
     end
     assert(event(route, "key", "Return") == "" and event(route, "key", "Escape") == (escape or ""))
-    assert(host.observe(route, "form") == "none")
+    assert(host.observe(route, "form") == (observation or "none"))
+end
+
+local function customer_menu()
+    check_form("bank.customer-menu", "hacker-elite:bank-menu", "",
+               {"account", "statement", "transfer", "loans", "done"}, nil, "other")
+    return nil
 end
 
 local function challenges()
@@ -312,6 +319,6 @@ end
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
     menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
-    public_services = public_services, contacts = contacts, remote = remote, hardware = hardware, gateways = gateways,
-    missions = missions, market = market, shop = shop,
+    customer_menu = customer_menu, public_services = public_services, contacts = contacts, remote = remote,
+    hardware = hardware, gateways = gateways, missions = missions, market = market, shop = shop,
 }

@@ -221,6 +221,13 @@ with the runner and [uses the current session](../tests/voice_scenario.h) to
 load and play a sample. Run all three with
 `python3 tools/check.py bank-administration-contract mainframe-access-contract lan-main-server-contract`.
 
+Run `python3 tools/check.py financial-customer-contract --case deny` to check
+[customer menu routing](../tests/lua/scenarios/bank_menu.lua) across F5,
+including a replacement that opens statements with Space. Use `--case default`
+for account polling, transfer edits and fresh-process restore. Run
+`python3 tools/check.py bank-contract bank-account-opening-contract` for
+the Finance and registration routes into the same menu.
+
 Run `python3 tools/check.py public-service-entry-contract stock-market-browsing-contract`
 for [public welcomes and menus](../tests/lua/scenarios/public_services.lua).
 For live routing changes, use

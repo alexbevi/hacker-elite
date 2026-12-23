@@ -71,7 +71,7 @@ remain independent.
 identity, map lifetime and foreign-control rollback. They use
 [custom packs](../../tests/bank.py) for catalog overrides and failed preparation.
 A frame check verifies that the heading survives the Desktop clear/draw pass.
-[Customer checks](../../tests/financial_customer.cpp) exercise replacement during
+[Customer checks](../../tests/lua/scenarios/bank_menu.lua) exercise replacement during
 motion, denial, rollback and statement return. [Frontend checks](../../tests/desktop.cpp) drive the
 real financial row, dial completion, shared command consumption and bank handoff.
 

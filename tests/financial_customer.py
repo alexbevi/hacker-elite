@@ -4,6 +4,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,12 +13,13 @@ from catalog_fixture import message, write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack, no_offers
 from public_service_entry import prepare as public_assets
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import bank_scenario, reload_fixture
 
 
 def fixtures(root, base):
     public_assets(root, base)
-    reload_fixture(root, "teller")
+    bank_scenario(root)
+    reload_fixture(root, "teller", routing=True)
     reload_fixture(root, "balance")
     reload_fixture(root, "remit")
     (root/'graphics/software/log.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
@@ -81,15 +83,16 @@ if __name__=='__main__':
         root=Path(directory);fixtures(root,base)
         environment=os.environ.copy()
         if '--trace-logging' in sys.argv:environment['HE_BANK_TRACE']='1'
-        if '--scenario' in sys.argv:
-            scenario=sys.argv[sys.argv.index('--scenario')+1]
+        if '--scenario' in sys.argv or '--case' in sys.argv:
+            flag = '--case' if '--case' in sys.argv else '--scenario'
+            scenario=sys.argv[sys.argv.index(flag)+1]
             assert scenario in ('default','custom','deny','limited','allow','bad-menu','bad-account',
                                 'statement-only','statement-denied','bad-statement','current','named')
             environment['HE_BANK_SCENARIO']=scenario
         if '--retail' in sys.argv:
             environment['HE_BANK_RETAIL']=str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve(strict=True))
         if '--capture' in sys.argv:
-            capture=Path(sys.argv[sys.argv.index('--capture')+1]).resolve();capture.mkdir(parents=True,exist_ok=True);environment['HE_BANK_CAPTURE']=str(capture)
+            capture=Path(sys.argv[sys.argv.index('--capture')+1]).resolve();capture.mkdir(parents=True,exist_ok=True)
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         phases=[[],['restart']] if environment.get('HE_BANK_SCENARIO','default') in ('default','custom','named') else [[]]
         for suffix in phases:
@@ -99,3 +102,6 @@ if __name__=='__main__':
             assert 'customer-private-key' not in result.stdout+result.stderr
             assert result.returncode==0,result.stderr
             if suffix:assert before=={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for home in root.glob('*-profiles') for p in home.glob('*') if p.is_file()},'Customer UI wrote saved profiles'
+        if '--capture' in sys.argv:
+            for frame in root.glob('*.bmp'):
+                shutil.copyfile(frame, capture / frame.name)

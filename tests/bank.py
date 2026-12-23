@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check account dial, C++ menu ownership and failed publication."""
+"""Check account dial, Lua menu navigation and failed publication."""
 
 import copy
 import json
@@ -16,6 +16,7 @@ from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images
 from map_handoff import fixtures as desktop_fixtures
 from public_server_menu_fixture import menu_images
+from view_fixture import bank_scenario
 
 
 def fixtures(root, base):
@@ -71,6 +72,7 @@ if __name__ == "__main__":
     contract, data, base = (str(Path(x).resolve()) for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite bank ") as directory:
         fixtures(Path(directory), Path(base))
+        bank_scenario(Path(directory))
         result = subprocess.run(
             [
                 contract,

@@ -7,6 +7,10 @@ import shutil
 from catalog_fixture import write_json
 
 
+def bank_scenario(root):
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/bank_menu.lua", root / "bank_menu.lua")
+
+
 def reload_fixture(root, name, *, routing=False):
     pack = shutil.copytree(Path(__file__).parent / "fixtures/view-packs" / name, root / name)
     manifest = json.loads((pack / "manifest.json").read_text())

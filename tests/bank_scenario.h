@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "desktop_input.h"
+#include "resources/detail.h"
+
+namespace HackerElite::Test::Scenario {
+class BankScenario {
+    DesktopInput input;
+    GameSession &session;
+    const CatalogLoginData &shared;
+    const std::filesystem::path &root;
+    Snapshots<RemotePrincipal> principals;
+    Snapshots<std::vector<std::uint8_t>> records;
+
+public:
+    BankScenario(SDL_Renderer &renderer, Desktop &desktop, std::uint32_t &now, GameSession &game,
+                 const CatalogLoginData &login, const std::filesystem::path &files)
+        : input{&renderer, SDL_GetRenderWindow(&renderer), &desktop, now, {}},
+          session(game), shared(login), root(files) {}
+
+    void run(std::string_view entry, std::initializer_list<ScriptValue> args,
+             std::vector<ScriptHostFunction> extra = {}) {
+        auto host = input.bindings(shared.assets->theme, root, "");
+        host.insert(host.end(), {
+            {"connected", {}, Boolean, [this](Args) { return session.state()->connected; }},
+            {"principal", {}, Integer, [this](Args) -> std::int64_t {
+                const auto *current = session.remotePrincipal();
+                return current ? principals.capture(*current) : 0;
+            }},
+            {"login", {}, String, [this](Args) {
+                const auto *current = session.remotePrincipal();
+                return current ? current->name : std::string{};
+            }},
+            {"security", {}, Integer, [this](Args) -> std::int64_t {
+                const auto *current = session.remotePrincipal();
+                return current ? current->security : -1;
+            }},
+            {"has_account", {}, Boolean, [this](Args) { return session.remoteBankAccount().has_value(); }},
+            {"owner", {}, String, [this](Args) { return session.remoteBankAccount().value().owner; }},
+            {"balance", {}, Integer, [this](Args) { return std::int64_t(session.remoteBankAccount().value().balance); }},
+            {"loan", {}, Integer, [this](Args) { return std::int64_t(session.remoteBankAccount().value().loan); }},
+            {"record", {}, Integer, [this](Args) {
+                return records.capture(encodeSessionRecord(*session.state(), *shared.content));
+            }},
+        });
+        host.insert(host.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+        const auto bytes = Detail::readFile(root / "bank_menu.lua", maxScriptSourceBytes);
+        ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "bank menu", std::move(host),
+                            {.instructions = 500000, .hostCalls = 32768});
+        std::get<std::monostate>(suite.invoke(entry, args));
+    }
+};
+} // namespace HackerElite::Test::Scenario

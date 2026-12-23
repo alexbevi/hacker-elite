@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "bank_scenario.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -242,37 +242,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Bank replacement retained its old message or removed the "
                     "replacement page");
         }
-        for (unsigned i = 1; i < 5; ++i) {
-            const auto b = desktop.buttons().get("bank_option" + std::to_string(i));
-            require(b && b->bounds.x == 140 && b->bounds.y == 125 + static_cast<int>(i) * 30,
-                    "Bank menu movement geometry differs");
-            click(desktop, i % 2 ? "bank_icon" + std::to_string(i) : "bank_option" + std::to_string(i),
-                  ready + 1 + i);
-            if (!desktop.messages().visible() || desktop.buttons().get("bank_maintitle") != title || !model.connected) {
-                const auto error = desktop.takeError();
-                throw std::runtime_error("Unsupported bank choice [" + std::string(locale) + ", row " +
-                    std::to_string(i) + "]: " + error.value_or("Missing feedback or changed page/connection"));
-            }
-            require(desktop.buttons().get("msgbox_title")->caption ==
-                        shared->content->catalogs().lookup(locale, "hacker-elite:desktop.bank.unavailable.title").message.text,
-                    "Bank choice showed generic failure instead of bank-scoped feedback");
-            desktop.messages().close();
-        }
-        click(desktop, "bank_option0", ready + 20);
-        if (auto why = desktop.takeError())
-            throw std::runtime_error("Account page preparation [" + std::string(locale) + "]: " + *why);
-        require(!desktop.buttons().get("bank_maintitle") && desktop.buttons().get("accountscreen_close") &&
-                    desktop.buttons().get("finance_title") == local && model.connected,
-                "View Account did not replace only the bank remote");
-        require(desktop.buttons().get("accountscreen_accountname")->caption ==
-                        shared->content
-                            ->catalogs().format(locale,
-                                     "hacker-elite:desktop.bank.account.owner",
-                                     {{"owner", model.profile.registration.name}})
-                            .message.text &&
-                    desktop.buttons().get("accountscreen_accountnumber")->bounds.x == 190 &&
-                    desktop.buttons().get("accountscreen_accountname")->bounds.w == 200,
-                "Account page confused human owner, number or native bounds");
+        const auto &catalogs = shared->content->catalogs();
+        const auto unavailable = catalogs.lookup(locale, "hacker-elite:desktop.bank.unavailable.title");
+        const auto owner = catalogs.format(locale, "hacker-elite:desktop.bank.account.owner",
+                                           {{"owner", model.profile.registration.name}});
+        Test::Scenario::BankScenario(*renderer, desktop, ready, session, *shared, root)
+            .run("legacy", {unavailable.message.text, owner.message.text});
+        require(desktop.buttons().get("finance_title") == local, "Account navigation replaced the local pane");
         const auto expected = [&](std::string key, std::string arg, std::int64_t value) {
             return shared->content
                 ->catalogs().format(locale,
@@ -285,7 +261,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Account page did not poll at creation");
         const auto balance = desktop.buttons().get("accountscreen_balance");
         const auto baseline = balance->caption;
-        const auto firstSecond = (ready + 20) / 1000;
+        const auto firstSecond = ready / 1000;
         model.account.balance = -2147483647;
         desktop.update(firstSecond * 1000 + 5999);
         require(balance->caption == baseline, "Account polled at the inclusive five-second boundary");

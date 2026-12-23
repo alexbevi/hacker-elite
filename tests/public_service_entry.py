@@ -14,7 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import reload_fixture
+from view_fixture import bank_scenario, reload_fixture
 
 
 def entry_assets(root):
@@ -591,6 +591,7 @@ if __name__ == '__main__':
             manifest["views"]["enroll"]["script"] = "src/ui/screens/unmasked.lua"
             write_json(pack / "unmasked.json", manifest)
         if '--bank-opening' in sys.argv:
+            bank_scenario(root)
             folder = root / 'bank-opening-custom'
             manifest = gameplay_pack(folder)
             model = json.loads((base / 'manifest.json').read_text())

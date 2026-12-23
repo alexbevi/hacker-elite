@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "desktop_input.h"
+#include "bank_scenario.h"
 #include "debug/log.h"
 #include "app/public_service_page.h"
 #include "stock_market_fixture.h"
@@ -1521,7 +1521,6 @@ void bankOpeningJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
     session.state()->worldNextUpdate = session.state()->date + 1000;
     const std::string bank = Test::companyInternal;
     const auto open = "menuscreentext 1 4 " + bank;
-    const auto manage = "menuscreentext 2 2 " + bank;
     const std::string holder = custom ? "Alternate holding" : "Reserve Fund";
     const auto password = "reserve-bank-fixture-password";
     const auto enter = [&](const std::string &id, std::string_view value) {
@@ -1585,23 +1584,10 @@ void bankOpeningJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
         require(reopened.sameWorld(selected) && reopened.account.number == number && reopened.account.bank == bank &&
                 reopened.findFinancialBank(bank)->find(number)->holder == holder &&
                 reopened.financialAccount(ref)->owner == holder, "Switching to the opened account lost its holder");
-        t.click("bank_registration_continue");
-    } else {
-        const auto &ref = session.state()->financial->playerAccounts->back();
-        t.click(manage);
-        enter("useridscreen_name", std::to_string(ref.number));
-        enter("useridscreen_code", password);
-        t.click("useridscreen_proceed");
     }
-    t.wait(12);
-    const auto account = session.remoteBankAccount();
-    require(account && account->owner == holder && account->balance == (custom ? 75 : 0) &&
-            account->loan == (custom ? 4 : 0) && session.remotePrincipal()->security == 3 &&
-            t.desktop.buttons().get("bank_option0"), "Opened account did not sign into the correct customer menu");
-    t.click("bank_option0");
-    t.wait(12);
-    require(t.button("accountscreen_accountname")->caption == holder,
-            "Account overview used the Player handle or numeric login as holder");
+    const auto &ref = session.state()->financial->playerAccounts->back();
+    Test::Scenario::BankScenario(renderer, t.desktop, f.now, session, *f.shared, root)
+        .run("opened", {bank, std::to_string(ref.number), std::string(password), holder, custom, restore});
     t.home();
     if (restore) return;
 

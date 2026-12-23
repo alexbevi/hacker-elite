@@ -256,6 +256,7 @@ one data source for the authorized operation.
 | `criminal.challenges`, `bank.challenges`, `mainframe.challenges`, `lan-main-server.challenges`, `lan-authentication.challenges` | [Challenge list](software.md#high-security-challenge-view) | `host.collection("challenges")` |
 | `company.public-welcome`, `internic.public-welcome`, `stock-market.public-welcome` | [Public welcomes](authentication.md#public-company-bank-and-internic-entry) | None |
 | `bank.public-menu`, `internic.public-menu`, `stock-market.public-menu`, `bank.public-admin`, `internic.public-admin` | [Public service menus](authentication.md#public-service-menus) | None |
+| `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `company.contacts`, `bank.contacts` | [Company contacts](authentication.md#company-contact-discovery) | None |
 | `phone.call` | [Phone call](authentication.md#voice-phone-calls) | None |
 | `bank.voice`, `mainframe.voice`, `lan-main-server.voice`, `computer.voice` | [Voice challenge](authentication.md#voice-child-and-playback-publication) | None |

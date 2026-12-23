@@ -54,7 +54,7 @@ but cannot change money or persist state.
 poll failure, cancellation and foreign controls. [Bank flow](../../tests/bank.cpp)
 exercises dialling, management, OK, Escape, immediate and paused polling,
 the strict deadline, APR boundaries and English/en-xa painting.
-[Customer checks](../../tests/financial_customer.cpp) change the balance between
+[Customer checks](../../tests/lua/scenarios/bank_menu.lua) change the balance between
 polls and reload both invalid and replacement views. The replacement requests
 a shorter interval to distinguish the pending deadline from the following one.
 

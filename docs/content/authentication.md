@@ -433,9 +433,14 @@ with subtitle `hacker-elite:public-service.bank.userid.subtitle`. The password
 task can target the stored customer Name using selected credentials, work and
 security rules. Discovering a password supplies no grant.
 
-The [customer menu](../../packs/hacker-elite/src/ui/screens/bank_menu.lua)
-targets `hacker-elite:bank-menu`. Login, account creation and Finance dialling
-prepare the same [form](runtime.md#sheets-and-forms) with five extra arguments.
+Login, account creation and Finance dialling all request `bank.customer-menu`.
+The [game entry](runtime.md#game-entry) selects the
+[customer menu](../../packs/hacker-elite/src/ui/screens/bank_menu.lua)
+(`hacker-elite:bank-menu`), forwards control actions, leaves keys unbound and
+reports `other` to the tutorial. A replacement entry can map keys to actions
+under the same permissions.
+
+The [form](runtime.md#sheets-and-forms) takes five extra arguments.
 `bank` is the formatted host owner. `customer` distinguishes authenticated
 access from the legacy Finance route. `manage`, `account` and `statement`
 carry the three selected permissions. Login preflights the menu before

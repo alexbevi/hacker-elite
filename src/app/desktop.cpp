@@ -1381,7 +1381,7 @@ BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAcc
 }
 std::unique_ptr<BankMenu> Desktop::prepareBankMenu(const SessionHost &bank, std::uint32_t now, BankMenuAccess access) {
     return std::make_unique<BankMenu>(*_renderer, *_shared, _buttons, _messages, bank, now, std::move(access),
-                                      selectedView(BankMenu::target));
+                                      selectedView(BankMenu::operation));
 }
 void Desktop::installCustomerBank(std::uint32_t now, SessionAuthentication *authentication) {
     prepareNavigationPublication();
@@ -2453,7 +2453,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *service = publicService(); service && !service->routeName().empty()) {
             reload(*service, service->routeName());
         } else if (auto *bank = bankMenu(); bank && bankAvailable()) {
-            reload(*bank, BankMenu::target);
+            reload(*bank, BankMenu::operation);
         } else if (auto *account = bankAccount(); account && bankAvailable()) {
             reload(*account, BankAccountPage::target);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
@@ -4051,7 +4051,9 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = service->observation();
     } else if (const auto *phone = _remotePage.get<VoicePhonePage>()) {
         page = phone->tutorialObservation();
-    } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
+    } else if (const auto *bank = bankMenu()) {
+        page = bank->observation();
+    } else if (publicPage() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>()) {
         page = TutorialRemotePage::Other;

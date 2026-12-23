@@ -1,24 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/bank_menu.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include <algorithm>
 #include <utility>
 
 namespace HackerElite {
 struct BankMenu::State {
     BankMenu &menu;
-    const ContentSet &content;
-    std::string page;
+    GameEntry::Form form;
     std::unique_ptr<ViewList> view;
     std::optional<BankAction> request;
     std::optional<std::string> error;
     bool started = false, failed = false;
 
     State(BankMenu &menu, const ContentSet &content)
-        : menu(menu), content(content), page(content.invokeView(target, "open", {}, {})) {
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid bank menu state");
-    }
+        : menu(menu), form(content, operation, "", "Customer menu") {}
     bool current() const {
         return !menu._access.current || menu._access.current();
     }
@@ -39,18 +35,18 @@ struct BankMenu::State {
         }
         throw std::runtime_error("Invalid bank menu destination");
     }
-    void activate(const std::string &action) {
-        if (!live() || menu._messages.visible() || request) return;
+    bool activate(const Engine::Input &input, bool repeated = false) {
+        if (!live() || menu._messages.visible() || request) return false;
         try {
             const auto &access = menu._access;
-            const std::array<ScriptValue, 6> args{page, action, bool(access.current), access.manageAccount,
-                                                 access.readAccount, access.readStatement};
-            const auto [next, command] = handleView(content, target, args);
-            if (command) request = resolve(*command);
-            else if (!next.empty() && next != page) throw std::runtime_error("Unexpected bank menu state");
+            const auto [next, command] = form.dispatch(input, bool(access.current), repeated, access.manageAccount,
+                                                       access.readAccount, access.readStatement);
+            if (!command) return !next.empty();
+            request = resolve(*command);
         } catch (const std::exception &failure) {
             error = failure.what();
         }
+        return true;
     }
 };
 
@@ -66,20 +62,26 @@ BankMenu::BankMenu(SDL_Renderer &renderer, const CatalogLoginData &shared, Butto
 std::shared_ptr<BankMenu::State> BankMenu::prepare(const ContentSet &content, std::uint32_t now) {
     auto next = std::make_shared<State>(*this, content);
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
-        std::string(target), [weak = std::weak_ptr(next)](const std::string &action, int) {
-            if (auto state = weak.lock()) state->activate(action);
+        next->form.target, [weak = std::weak_ptr(next)](const std::string &action, int) {
+            if (auto state = weak.lock()) state->activate({"action", action});
         });
     ViewList::Model form{0, false, false, {}, {}};
     form.layout = ViewList::Layout::Form;
     form.extra = {formatSessionText(content, _shared.locale, _owner), bool(_access.current), _access.manageAccount,
                   _access.readAccount, _access.readStatement};
-    next->view->compose(next->page, _address, form, _start);
+    next->view->compose(next->form.page, _address, form, _start);
     next->view->update(now);
     next->view->draw();
     return next;
 }
 
 void BankMenu::start() noexcept { _state->started = true; }
+TutorialRemotePage BankMenu::observation() const { return _state->form.observation; }
+bool BankMenu::event(const SDL_Event &event, std::uint32_t) {
+    return event.type == SDL_EVENT_KEY_DOWN &&
+           event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&_renderer)) &&
+           _state->activate({"key", SDL_GetKeyName(event.key.key)}, event.key.repeat);
+}
 void BankMenu::reload(const ContentSet &content, std::uint32_t now) {
     if (!_state->live() || _messages.visible() || _state->request)
         throw std::logic_error("Bank menu is unavailable");

@@ -58,6 +58,7 @@ local routes = {
     ["internic.public-menu"] = public_menu,
     ["stock-market.public-menu"] = public_menu,
     ["bank.public-menu"] = public_menu,
+    ["bank.customer-menu"] = form("hacker-elite:bank-menu", "other"),
     ["internic.public-admin"] = public_menu,
     ["bank.public-admin"] = public_menu,
     ["company.contacts"] = form("hacker-elite:company-contacts", "none"),
