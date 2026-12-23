@@ -1637,13 +1637,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto restored = shared->sessions->load(profile, *shared->content);
             require(restored && restored->state.randomSeed == beforeLeader,
                     "Save/reload lost the post-Rankings random stream");
-            auto stale = session.prepareRankings();
+            key(SDLK_ESCAPE);
+            desktop.update(now += 1100);
+            require(desktop.buttons().get(menu) && session.remoteAccessEpoch() == epoch,
+                    "Rankings Escape lost the authenticated menu");
+
+            session.state()->mail->uplinkScore = -10;
+            const auto operation = RemoteOperation::ReadRankings;
+            ButtonManager::Replacement previewControls(desktop.buttons(), {});
+            RemoteView stale(*renderer, {*shared, *shared->content}, desktop.buttons(), desktop.messages(),
+                             session, now, operation, RemoteView::lookup(*shared->content, operation));
+            require(session.state()->randomSeed == beforeLeader, "Preparing Rankings committed a random draw");
             SessionRandom later(beforeLeader);
+            later.draw(0, INT32_MAX);
             later.draw(0, INT32_MAX);
             session.state()->randomSeed = later.state();
             bool rejected = false;
             try {
-                session.commitRankings(stale);
+                stale.commitEntry();
             } catch (const std::logic_error &) {
                 rejected = true;
             }

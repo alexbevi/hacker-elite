@@ -20,6 +20,7 @@ class RemoteView final : public RemotePageInput {
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;
+    void commitEntry();
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);

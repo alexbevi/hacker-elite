@@ -5,32 +5,73 @@
 #include <charconv>
 
 namespace HackerElite {
-RemoteSnapshot::RemoteSnapshot(std::string_view source, RemoteOperation operation, const SessionState &state,
+RemoteSnapshot::RemoteSnapshot(std::string_view source, RemoteOperation operation, GameSession &session,
                                const RemoteSnapshot *previous) {
-    if (source != "campaign.versions" || operation != RemoteOperation::ReadCampaignVersions ||
-        !state.hasCampaignVersionReport())
+    const auto &state = *session.state();
+    if (source == "rankings" && operation == RemoteOperation::ReadRankings) {
+        if (previous) {
+            _rows = std::get<AgentRankings>(previous->_rows);
+        } else {
+            _pending.emplace(session.prepareRankings());
+            _rows = _pending->standings();
+        }
+    } else if (source == "campaign.versions" && operation == RemoteOperation::ReadCampaignVersions &&
+               state.hasCampaignVersionReport()) {
+        auto &versions = std::get<Versions>(_rows);
+        if (previous) {
+            versions = std::get<Versions>(previous->_rows);
+        } else {
+            for (const auto &row : state.campaignVersionReport)
+                versions.push_back({row.label, state.campaignProgramVersion(row.program)});
+        }
+    } else {
         throw std::invalid_argument("Snapshot unavailable for this operation");
-    if (previous) {
-        _versions = previous->_versions;
-        return;
     }
-    for (const auto &row : state.campaignVersionReport)
-        _versions.push_back({row.label, state.campaignProgramVersion(row.program)});
+}
+
+void RemoteSnapshot::commit(GameSession &session) {
+    if (!_pending) return;
+    session.commitRankings(*_pending);
+    _pending.reset();
 }
 
 ViewList::Model RemoteSnapshot::model(const ViewSource &view) const {
-    ViewList::Model model{
-        int(_versions.size()), false, false, [](int) { return false; },
-        [this, &view](int i, std::string_view field) {
-            if (field != "label") throw std::runtime_error("Unknown program text field");
-            return formatSessionTextSelection(view.content, view.locale, _versions.at(i - 1).label);
-        }};
-    model.decimal = [this](int i, std::string_view field) {
-        if (field != "version") throw std::runtime_error("Unknown program decimal field");
-        return _versions.at(i - 1).value;
-    };
+    const auto *versions = std::get_if<Versions>(&_rows);
+    auto model = versions ? versionsModel(*versions, view) : rankingsModel(std::get<AgentRankings>(_rows));
     model.layout = ViewList::Layout::Form;
     return model;
+}
+
+ViewList::Model RemoteSnapshot::versionsModel(const Versions &rows, const ViewSource &view) {
+    ViewList::Model model{
+        int(rows.size()), false, false, [](int) { return false; },
+        [&rows, &view](int i, std::string_view field) {
+            if (field != "label") throw std::runtime_error("Unknown program text field");
+            return formatSessionTextSelection(view.content, view.locale, rows.at(i - 1).label);
+        }};
+    model.decimal = [&rows](int i, std::string_view field) {
+        if (field != "version") throw std::runtime_error("Unknown program decimal field");
+        return rows.at(i - 1).value;
+    };
+    return model;
+}
+
+ViewList::Model RemoteSnapshot::rankingsModel(const AgentRankings &standings) {
+    const auto row = [&standings](int i) -> const AgentRankingRow & {
+        return i ? standings.leaders.at(i - 1) : standings.outsidePlayer.value();
+    };
+    return {
+        int(standings.leaders.size()), standings.outsidePlayer.has_value(), false,
+        [row](int i) { return row(i).player; },
+        [row](int i, std::string_view field) -> std::optional<CatalogSelection> {
+            if (field != "handle") throw std::runtime_error("Unknown Rankings text field");
+            return CatalogSelection{{row(i).handle, "en", false}, {}, {}};
+        },
+        [row](int i, std::string_view field) {
+            if (field == "rank") return row(i).rank;
+            if (field == "status") return row(i).status.value_or(-1);
+            throw std::runtime_error("Unknown Rankings number field");
+        }};
 }
 
 RemoteRows::RemoteRows(std::string_view collection, RemoteOperation operation, const GameSession &session,

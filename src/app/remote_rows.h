@@ -3,20 +3,27 @@
 #include "app/view_list.h"
 #include "game/game_session.h"
 #include <map>
+#include <variant>
 
 namespace HackerElite {
 class RemoteSnapshot {
 public:
-    RemoteSnapshot(std::string_view source, RemoteOperation operation, const SessionState &state,
+    RemoteSnapshot(std::string_view source, RemoteOperation operation, GameSession &session,
                    const RemoteSnapshot *previous);
     ViewList::Model model(const ViewSource &view) const;
+    void commit(GameSession &session);
 
 private:
     struct Version {
         SessionText label;
         std::optional<float> value;
     };
-    std::vector<Version> _versions;
+    using Versions = std::vector<Version>;
+    std::variant<Versions, AgentRankings> _rows;
+    std::optional<SessionRankings> _pending;
+
+    static ViewList::Model versionsModel(const Versions &rows, const ViewSource &view);
+    static ViewList::Model rankingsModel(const AgentRankings &standings);
 };
 
 class RemoteRows {

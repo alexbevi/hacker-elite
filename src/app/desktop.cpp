@@ -906,7 +906,7 @@ void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
             installComputer(_now);
         }
     } else if (action == RemotePageRequest::MainMenu &&
-               (menu->isAdministration() || menu->isSecurity() || menu->isRankings())) {
+               (menu->isAdministration() || menu->isSecurity())) {
         const bool returnToAdmin = menu->isSecurity() &&
             (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices);
         const auto entry = returnToAdmin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
@@ -992,10 +992,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installHardwareMarket();
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
         installBoard();
-    else if (operation == RemoteOperation::ReadRankings &&
-             menu->isMainMenu() && destination() == Destination::InternalServices) {
-        installComputerMenu(RemoteComputerPage::Entry::Rankings);
-    } else if (operation == RemoteOperation::ExchangeGateway &&
+    else if (operation == RemoteOperation::ExchangeGateway &&
              destination() == Destination::InternalServices)
         installGateways();
     else if (operation == RemoteOperation::ListFiles &&
@@ -2155,15 +2152,6 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    std::optional<SessionRankings> rankings;
-    std::optional<AgentRankings> standings;
-    if (entry == RemoteComputerPage::Entry::Rankings) {
-        if (!fromMenu || !menu->isMainMenu())
-            throw std::logic_error("Report requires the current authenticated menu");
-        access->grantEpoch = _session->remoteAccessEpoch();
-        rankings.emplace(_session->prepareRankings());
-        standings = rankings->standings();
-    }
     const auto *snapshot = _session->state();
     if (connection)
         snapshot = &connection->candidate;
@@ -2172,15 +2160,8 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
 
     const auto &views = _viewSources[RemoteComputerPage::targetFor(entry, access.has_value())];
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, access, entry, std::move(standings), views.get());
+                                                     *snapshot, now, access, entry, views.get());
     next->draw();
-    if (rankings) {
-        const auto *principal = _session->remotePrincipal();
-        if (!live() || !principal || access->principal != *principal ||
-            access->grantEpoch != _session->remoteAccessEpoch())
-            throw std::logic_error("Report changed before publication");
-        _session->commitRankings(*rankings);
-    }
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
@@ -2554,6 +2535,10 @@ void Desktop::publishView(const ContentSet &content, Args &&...args) {
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this);
     auto next = std::make_unique<Page>(*_renderer, view, _buttons, _messages, *_session, _now, std::forward<Args>(args)...);
+    if constexpr (requires { next->commitEntry(); }) {
+        if (!live()) throw std::logic_error("Session changed before view publication");
+        next->commitEntry();
+    }
     replacement.publish(std::move(next));
 }
 
@@ -3973,7 +3958,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
                 : std::optional{remoteMenuAccess(RemoteComputerPage::Entry::UserId, &after)};
             return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                          _now, std::move(access), RemoteComputerPage::Entry::UserId,
-                                                         std::nullopt, _viewSources[RemoteComputerPage::menuTarget].get());
+                                                         _viewSources[RemoteComputerPage::menuTarget].get());
         });
         return;
     }

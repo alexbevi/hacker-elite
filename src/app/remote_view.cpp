@@ -54,7 +54,7 @@ struct RemoteView::State {
                 throw std::runtime_error("Cannot change a snapshot during reload");
         }
         if (wantsSnapshot)
-            snapshot.emplace(view.snapshot, operation, *state, previous ? &previous->snapshot.value() : nullptr);
+            snapshot.emplace(view.snapshot, operation, game, previous ? &previous->snapshot.value() : nullptr);
         if (!view.collection.empty()) rows.emplace(view.collection, operation, game, shared);
     }
     bool scope() const {
@@ -187,6 +187,9 @@ RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager 
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 RemoteView::~RemoteView() = default;
+void RemoteView::commitEntry() {
+    if (_state->snapshot) _state->snapshot->commit(*_state->session);
+}
 void RemoteView::start() noexcept { _state->started = true; }
 bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;

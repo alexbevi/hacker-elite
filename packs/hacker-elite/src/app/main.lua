@@ -1,12 +1,18 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
-local routes = {
-    ["campaign.versions.read"] = {
-        view = "hacker-elite:campaign-versions",
-        snapshot = "campaign.versions",
+
+local function report(view, source)
+    return {
+        view = view,
+        snapshot = source,
         keys = navigation,
         observations = { form = "main-menu" },
-    },
+    }
+end
+
+local routes = {
+    ["campaign.versions.read"] = report("hacker-elite:campaign-versions", "campaign.versions"),
+    ["rankings.read"] = report("hacker-elite:agent-rankings", "rankings"),
     ["help.read"] = {
         view = "hacker-elite:help",
         keys = navigation,

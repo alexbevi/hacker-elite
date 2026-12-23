@@ -218,8 +218,9 @@ This creates the replaceable view `<pack-id>:entry`. It supports the same
 private imports and path checks as other views. Declaring a second view
 named `entry` in that pack is an error.
 
-The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help, News
-and the campaign version report inside Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
+The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help, News,
+Agent Rankings and the campaign version report inside Desktop. It uses
+the [same calls and input tuple](../../src/engine/view.h)
 as a standalone application, with an operation as its context. Desktop
 supplies the existing canvas and session instead of creating a new window.
 
@@ -230,10 +231,12 @@ supplies the existing canvas and session instead of creating a new window.
   one data source for the authorized operation. For a live [list](#list-views),
   [News](services.md#internal-services-news-reader) calls
   `host.collection("news")` on `news.read`. For a [form](#sheets-and-forms),
-  the [version report](services.md#campaign-program-version-report) calls
+  [Agent Rankings](services.md#agent-rankings) requests
+  `host.snapshot("rankings")` on `rankings.read` and the
+  [version report](services.md#campaign-program-version-report) requests
   `host.snapshot("campaign.versions")` on `campaign.versions.read`.
-  A snapshot lasts until the view closes. F5 keeps its rows and rejects
-  changes to the snapshot source.
+  F5 keeps the rows captured on entry, rejects a change of snapshot source
+  and never repeats entry effects. Closing the view releases the snapshot.
 - `handle(operation, kind, key, x, y)` maps a bound control (`action`) or SDL
   key name (`key`) to the selected view's action. Coordinates are zero for
   these inputs. Row clicks and scrolls keep their numeric value when the

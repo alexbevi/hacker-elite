@@ -108,10 +108,13 @@ The default orders the cohort by descending signed raw Uplink score. An equal
 score goes to the actor visited later in the native Person tree. Only the outside-top-ten Player row at Uplink rating 1 or 2
 uses a session random draw. The separate row presents the Player as active.
 
-C++ takes one snapshot from saved actor facts when the page opens and
-publishes any updated RNG together with the prepared page. Failed entry
-leaves the RNG unchanged. Drawing, exiting and [F5](runtime.md#development-reload)
-use the existing snapshot. A fresh open recalculates the standings. The page
+The [game entry](runtime.md#game-entry) selects the view and requests
+`host.snapshot("rankings")`. The [host](../../src/app/remote_rows.cpp)
+prepares the standings from saved actor facts. After the view draws
+successfully, the session checks the grant, route and original seed before
+publishing any draw with the page. Failed entry leaves the RNG unchanged.
+Drawing, exiting and [F5](runtime.md#development-reload) use the existing
+snapshot. A fresh open recalculates the standings. The page
 is unavailable when saved actor order, Player rank or a raw score is unknown.
 
 The [Rankings view](../../packs/hacker-elite/src/ui/screens/agent_rankings.lua)

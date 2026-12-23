@@ -35,7 +35,7 @@ struct RemoteMenuAccess {
 };
 class RemoteComputerPage final : public PanePresentation {
   public:
-    enum class Entry { UserId, Welcome, Administration, Security, Rankings };
+    enum class Entry { UserId, Welcome, Administration, Security };
     static constexpr std::string_view menuTarget = "hacker-elite:remote-menu";
     static std::string_view targetFor(Entry entry, bool hasAccess);
     // Shared services, renderer and stable session outlive this embedded page.
@@ -43,7 +43,7 @@ class RemoteComputerPage final : public PanePresentation {
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
                        std::optional<RemoteMenuAccess> access = {}, Entry entry = Entry::UserId,
-                       std::optional<AgentRankings> standings = {}, const ContentSet *views = nullptr);
+                       const ContentSet *views = nullptr);
     ~RemoteComputerPage() override;
     RemoteComputerPage(const RemoteComputerPage &) = delete;
     RemoteComputerPage &operator=(const RemoteComputerPage &) = delete;
@@ -53,7 +53,6 @@ class RemoteComputerPage final : public PanePresentation {
     bool isAdministration() const;
     bool isMainMenu() const;
     bool isSecurity() const;
-    bool isRankings() const;
     std::string_view viewTarget() const;
     void reloadView(const ContentSet &content, std::uint32_t now);
     bool event(const SDL_Event &event, std::uint32_t now);

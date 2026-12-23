@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move Agent Rankings to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Keep the published standings on reload and consume random draws only on successful entry.
+- [Move the Software Market to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Keep quotes current and publish purchases with their feedback and audio.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.
