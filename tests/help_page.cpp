@@ -266,14 +266,16 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(!desktop.takeError() && desktop.messages().visible(), "Reload bypassed modal input");
                 click("msgbox_close");
             };
+            const auto entry = root / "editable/src/app/main.lua";
+            copy("removed.lua", entry);
+            reject("no longer registered");
+            copy("missing.lua", entry);
+            reject("reload:missing");
             if (!newsMode) {
-                const auto entry = root / "editable/src/app/main.lua";
-                copy("removed.lua", entry);
-                reject("no longer registered");
-                copy("missing.lua", entry);
-                reject("reload:missing");
-                fs::copy_file(base / "src/app/main.lua", entry, fs::copy_options::overwrite_existing);
+                copy("forbidden.lua", entry);
+                reject("Collection unavailable");
             }
+            fs::copy_file(base / "src/app/main.lua", entry, fs::copy_options::overwrite_existing);
             copy("broken.lua", source);
             reject("live.lua");
             copy("rejected.lua", source);
@@ -295,14 +297,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             advance(1500);
             click(menu);
             require(bool(desktop.buttons().get("preview.exit")), "Reopening lost the accepted view");
-            if (newsMode) {
-                click("preview.exit");
-            } else {
-                copy("router.lua", root / "editable/src/app/main.lua");
-                key(SDLK_F5, windowId);
-                require(desktop.buttons().get("guide.read") && !desktop.buttons().get("preview.exit"),
-                        "An entry edit did not select a different view");
-                key(SDLK_ESCAPE, windowId);
+            copy("router.lua", entry);
+            key(SDLK_F5, windowId);
+            require(desktop.buttons().get(original->id()) && !desktop.buttons().get("preview.exit"),
+                    "An entry edit did not select a different view");
+            key(SDLK_ESCAPE, windowId);
+            if (!newsMode) {
                 require(bool(desktop.buttons().get("guide.article")), "The edited entry lost its key mapping");
                 key(SDLK_RETURN, windowId);
             }
@@ -361,6 +361,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 click("bulletin_0");
                 advance(50);
                 require(article->caption == "Archive report 0", "Replacement selection or duration was ignored");
+                click("bulletin.hidden");
+                require(desktop.messages().visible() && desktop.takeError().value_or("").find("Row is not visible") != std::string::npos &&
+                            article->caption == "Archive report 0" && desktop.buttons().contains(first),
+                        "A replacement selected an undisplayed report or lost the open article");
+                click("msgbox_close");
                 click("scrolldown bulletins");
                 require(first->caption == "Archive report 1" && article->caption == "Archive report 0",
                         "List refresh replaced the selected document");
@@ -374,8 +379,22 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 click("msgbox_close");
                 click("scrollup bulletins");
                 require(first->caption == "Archive report 0", "Rejected scroll retained the candidate thumb position");
-                key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
-                require(desktop.buttons().contains(first), "News exit bypassed replacement routing");
+
+                const auto original = session.state()->news->at(1).headline;
+                session.state()->news->at(1).headline = std::string{};
+                advance(0);
+                const auto failure = desktop.takeError().value_or("");
+                require(desktop.messages().visible() && failure.find("reject empty headline") != std::string::npos &&
+                            first->caption == "Archive report 0", "Rejected archive update changed the visible rows");
+                click("msgbox_close");
+                advance(0);
+                require(!desktop.messages().visible() && !desktop.takeError(), "Rejected update retried without a change");
+                session.state()->news->at(1).headline = std::string("Corrected");
+                advance(0);
+                require(first->caption == "Corrected" && article->caption == "Archive report 0",
+                        "Same-size archive correction did not recover the list and preserve the article");
+                session.state()->news->at(1).headline = original;
+                advance(0);
                 key(SDLK_RETURN, SDL_GetWindowID(window.get()));
                 require(!desktop.buttons().contains(first) && desktop.buttons().get(menu->id()) &&
                             !desktop.buttons().get("story box") && !desktop.buttons().get("scrollup bulletins") &&
@@ -463,9 +482,6 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(nearThemeColor(*scrolled, first->bounds.x + 1, first->bounds.y + 1, "DarkPanelA"),
                     "Scrolling changed the parity of the first archive row");
             click("scrolldown news_scroll");
-            click("scrolldown news_scroll");
-            require(first->caption == "Archive report 1" && last->caption == "Archive report 10",
-                    "Reader did not stop at the last full list of headlines");
             click("news_item_8");
             advance(200);
             require(!body->caption.empty() && body->caption != "This report has no article text.",

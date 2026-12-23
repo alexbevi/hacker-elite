@@ -45,12 +45,15 @@ def reload_fixture(root, base, sources, news):
     manifest = json.loads((pack / "manifest.json").read_text())
     entry = manifest["views"]["bulletins" if news else "panel"]
     shutil.copyfile(pack / entry["script"], pack / "live.lua")
-    if not news and not os.getenv("HE_BENCHMARK_EDITS"):
+    if news or not os.getenv("HE_BENCHMARK_EDITS"):
         manifest["id"] = "reload"
         manifest["views"]["alternate"] = {"script": entry["script"]}
         router = (sources / "router.lua").read_text()
         (root / "router.lua").write_text(router)
-        (root / "removed.lua").write_text(router.replace("reload:alternate", ""))
+        (root / "removed.lua").write_text('return {open = function() return "" end, '
+                                          'handle = function() end, compose = function() end}')
+        (root / "forbidden.lua").write_text(router.replace('if operation == "news.read" then host.collection("news") end',
+                                                          'host.collection("news")'))
         (root / "missing.lua").write_text(router.replace("reload:alternate", "reload:missing"))
     entry["script"] = "live.lua"
     write_json(pack / "manifest.json", manifest)

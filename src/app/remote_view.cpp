@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_view.h"
-#include "app/view_canvas.h"
+#include "app/remote_rows.h"
 #include "content/view_action.h"
 #include <algorithm>
 #include <utility>
@@ -16,7 +16,8 @@ struct RemoteView::State {
     ButtonManager *buttons;
     MessageBox *messages;
     std::weak_ptr<State> self;
-    std::unique_ptr<ViewCanvas> frame;
+    std::unique_ptr<ViewList> frame;
+    std::optional<RemoteRows> rows;
     std::string page;
     RemoteOperation operation;
     std::string target;
@@ -31,9 +32,9 @@ struct RemoteView::State {
     std::uint64_t requestFrame = 0;
     bool started = false, returning = false;
     State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, RemoteOperation op, std::string view)
+          std::uint32_t time, RemoteOperation op, ViewRoute view)
         : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m),
-          operation(op), target(std::move(view)), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+          operation(op), target(std::move(view.target)), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(s.content) || !state->connected ||
             state->route.size() < 2 || !state->isInternalServices(state->route.back()) ||
@@ -44,6 +45,7 @@ struct RemoteView::State {
         principal = *active;
         route = state->route;
         registration = state->profile.registration;
+        if (!view.collection.empty()) rows.emplace(view.collection, operation, game, shared);
     }
     bool scope() const {
         const auto *state = session->state();
@@ -69,32 +71,45 @@ struct RemoteView::State {
                 s->buttons->hover(s->buttons->get(button.id()), s->now);
         });
     }
-    void prepare(std::string nextPage) {
+    TutorialRemotePage observe(const std::string &role) const {
+        const std::array<ScriptValue, 2> args{std::string(remoteOperationName(operation)), role};
+        return tutorialRemotePage(shared.content.invokeView(entry, "compose", args, {}));
+    }
+
+    void prepare(std::string nextPage, std::optional<std::string_view> selection = {}) {
         if (!scope() || !session->permitsRemote(operation))
             throw std::logic_error("Remote access is stale");
         if (nextPage.empty() || nextPage.size() > 256) throw std::runtime_error("Invalid remote view state");
+        if (rows) {
+            if (!frame) {
+                observation = observe("list");
+                frame = std::make_unique<ViewList>(*renderer, shared, *buttons, *messages, target,
+                    [weak = self](const std::string &event, int value) {
+                        if (auto owner = weak.lock()) owner->dispatch({"action", event}, 0, value);
+                    });
+            }
+            rows->compose(*frame, nextPage, route.back(), now, selection);
+            page = std::move(nextPage);
+            return;
+        }
+
         if (generation == UINT64_MAX) throw std::runtime_error("Remote view generation exhausted");
         const auto token = generation + 1;
         auto removed = frame ? frame->registrations() : std::vector<std::shared_ptr<Button>>{};
         ButtonManager::Replacement replacement(*buttons, removed);
-        auto next = std::make_unique<ViewCanvas>(*renderer, shared, *buttons, *messages, target, now,
+        auto next = std::make_unique<ViewList>(*renderer, shared, *buttons, *messages, target, now,
             [this, token](const std::shared_ptr<Button> &button, std::string event) {
                 action(button, token, [weak = self, token, event = std::move(event)](Button &) {
                     if (auto owner = weak.lock()) owner->dispatch({"action", event}, token);
                 });
             });
-        auto host = next->bindings();
         using enum ScriptKind;
-        host.push_back({"allowed", {String, String}, Boolean, [this, queried = false](std::span<const ScriptValue> args) mutable {
-            if (std::exchange(queried, true)) throw std::runtime_error("Only one command query is allowed per view");
-            return remoteCommandAllowed(*session, std::get<std::string>(args[0]), std::get<std::string>(args[1]));
-        }});
-        const std::array<ScriptValue, 2> args{nextPage, route.back()};
-        const auto role = shared.content.invokeView(target, "compose", args, std::move(host));
-        const std::array<ScriptValue, 2> context{std::string(remoteOperationName(operation)), role};
-        const auto tag = tutorialRemotePage(shared.content.invokeView(entry, "compose", context, {}));
-        if (next->registrations().empty()) throw std::runtime_error("Empty remote view");
-        next->draw(true);
+        auto role = next->composeCanvas(nextPage, route.back(), {"allowed", {String, String}, Boolean,
+            [this, queried = false](std::span<const ScriptValue> args) mutable {
+                if (std::exchange(queried, true)) throw std::runtime_error("Only one command query is allowed per view");
+                return remoteCommandAllowed(*session, std::get<std::string>(args[0]), std::get<std::string>(args[1]));
+            }});
+        const auto tag = observe(role);
         next->draw();
         frame = std::move(next);
         page = std::move(nextPage);
@@ -104,72 +119,89 @@ struct RemoteView::State {
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
 
-    bool dispatch(const Engine::Input &input, std::uint64_t token) {
+    bool dispatch(const Engine::Input &input, std::uint64_t token, int value = 0) {
         if (token != generation || !interactive()) return false;
+        const bool refresh = rows && input.kind == "action" && input.key == "refresh";
         try {
             const auto context = input.arguments(std::string(remoteOperationName(operation)));
             const auto event = shared.content.invokeView(entry, "handle", context, {});
             if (event.empty()) return false;
-            const std::array<ScriptValue, 3> args{page, event, bool(session->state()->speed)};
+            std::vector<ScriptValue> args{page, event, bool(session->state()->speed)};
+            if (rows) {
+                args.emplace_back(std::int64_t(value));
+                args.emplace_back(std::int64_t(rows->count()));
+            }
             auto [next, command] = handleView(shared.content, target, args);
             if (command) {
                 request.reset();
                 if (command->name == "close" && command->argument.empty()) {
                     returning = true;
+                } else if (rows && command->name == "select") {
+                    prepare(page, command->argument);
+                } else if (rows) {
+                    throw std::runtime_error("Unknown list command");
                 } else {
                     request.emplace(prepareRemoteCommand(*session, command->name, std::move(command->argument)));
                     requestFrame = token;
                 }
             } else if (next.empty()) {
                 return false;
-            } else if (next != page) {
+            } else if (next != page || refresh) {
                 prepare(std::move(next));
             }
         } catch (const std::exception &why) {
             error = why.what();
+            if (refresh) return false;
         }
         return true;
     }
 };
-std::string RemoteView::lookup(const ContentSet &content, RemoteOperation operation) {
-    const std::array<ScriptValue, 1> args{std::string(remoteOperationName(operation))};
-    return content.invokeView(entry, "open", args, {});
+ViewRoute RemoteView::lookup(const ContentSet &content, RemoteOperation operation) {
+    return lookupView(content, entry, remoteOperationName(operation));
 }
 
 RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-                       GameSession &session, std::uint32_t now, RemoteOperation operation, std::string target)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, operation, std::move(target))) {
+                       GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, operation, std::move(route))) {
     _state->self = _state;
+    ButtonManager::Replacement replacement(buttons, {});
     _state->prepare(shared.content.invokeView(_state->target, "open", {}, {}));
+    if (_state->rows) _state->frame->draw();
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 RemoteView::~RemoteView() = default;
 void RemoteView::start() noexcept { _state->started = true; }
 bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
-    if (!s.interactive() || event.type != SDL_EVENT_KEY_DOWN ||
-        event.key.windowID != SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
-        return false;
-    return s.dispatch({"key", SDL_GetKeyName(event.key.key)}, s.generation);
+    if (!s.interactive()) return false;
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
+        return s.dispatch({"key", SDL_GetKeyName(event.key.key)}, s.generation);
+    s.frame->event(event);
+    return false;
 }
 void RemoteView::update(std::uint32_t now) {
-    _state->now = now;
-    if (!_state->started || !_state->current()) return;
+    auto &s = *_state;
+    s.now = now;
+    if (!s.started || !s.current()) return;
     try {
-        _state->frame->update(now);
+        s.frame->update(now);
+        if (!s.rows || s.messages->visible() || !s.rows->changed()) return;
+        if (!s.dispatch({"action", "refresh"}, s.generation))
+            s.rows->rejectRefresh(*s.frame);
     } catch (const std::exception &why) {
-        _state->error = why.what();
+        s.error = why.what();
     }
 }
 void RemoteView::draw() {
     if (_state->current()) _state->frame->draw();
 }
 bool RemoteView::animating() const {
-    return _state->current() && _state->frame->animating(_state->now);
+    return _state->current() && _state->frame->animating();
 }
 RemoteOperation RemoteView::operation() const { return _state->operation; }
 TutorialRemotePage RemoteView::observation() const { return _state->observation; }
-bool RemoteView::takeMenuRequest() { return std::exchange(_state->returning, false); }
+bool RemoteView::takeMenuRequest() { return std::exchange(_state->returning, false) && _state->current(); }
 std::optional<PreparedSessionCommand> RemoteView::takeCommand() {
     if (!_state->interactive() || _state->requestFrame != _state->generation) {
         _state->request.reset();

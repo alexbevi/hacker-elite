@@ -8,6 +8,8 @@ end
 local function handle(state, action, running, value, count)
     if action == "return" then
         host.command("close", "")
+    elseif action == "hidden" then
+        host.command("select", tostring(tonumber(state) + 3))
     elseif action == "choose" then
         host.command("select", tostring(tonumber(state) + 3 - value))
     elseif action == "scroll" then
@@ -22,6 +24,7 @@ end
 
 local function compose(state, address, initial, count, selected, changed)
     if initial then
+        host.text("bulletin.hidden", prefix .. "subject", "button", 44, 60, 200, 20, "hidden", "")
         host.list("bulletin_", 44, 92, 450, 36, 32, 2, "choose")
         host.scrollbar("bulletins", 510, 92, 72, "scroll",
             prefix .. "archive.up", prefix .. "archive.track", prefix .. "archive.down")
@@ -32,6 +35,7 @@ local function compose(state, address, initial, count, selected, changed)
     host.range(count, offset)
     for slot = 1, 2 do
         local title = host.cell(offset + 3 - slot, "headline")
+        assert(not host.empty(title), "reject empty headline")
         host.row(slot, title, "DarkPanelA", "DarkPanelB", "PanelHighlightBorder")
         host.line(title, 0, 5, 440, 18, 255)
     end

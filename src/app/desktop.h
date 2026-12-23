@@ -65,7 +65,6 @@
 #include "app/gateway_catalogue_page.h"
 #include "app/hardware_market_page.h"
 #include "app/remote_view.h"
-#include "app/news_page.h"
 #include "app/person_record_page.h"
 #include "app/criminal_record_page.h"
 #include <functional>
@@ -173,7 +172,7 @@ private:
     enum class RemotePageRequest { UserId, MainMenu };
     enum class RemoteMenuReturn {
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
-        GatewayCatalogue, View, News, MissionBoard, SoftwareMarket, HardwareMarket
+        GatewayCatalogue, View, MissionBoard, SoftwareMarket, HardwareMarket
     };
     using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
@@ -472,7 +471,7 @@ private:
         template <typename Page>
         static const Page *pageTarget(const Page &page) { return &page; }
 
-        std::variant<std::monostate, std::unique_ptr<RemoteView>, std::unique_ptr<NewsPage>,
+        std::variant<std::monostate, std::unique_ptr<RemoteView>,
                      std::unique_ptr<SoftwareMarketPage>, std::unique_ptr<HardwareMarketPage>,
                      std::unique_ptr<GatewayCataloguePage>, std::unique_ptr<MissionBoardPage>,
                      std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
@@ -517,7 +516,7 @@ private:
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
     bool _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _viewFailure = false, _newsFailure = false, _mailFailure = false,
+         _marketFailure = false, _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _viewFailure = false, _mailFailure = false,
          _gatewayCatalogueFailure = false;
     bool _securityFailureReported = false;
     QuicksaveBar _quicksaves;

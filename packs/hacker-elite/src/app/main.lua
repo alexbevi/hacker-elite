@@ -1,15 +1,24 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
 local routes = {
     ["help.read"] = {
         view = "hacker-elite:help",
-        keys = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" },
+        keys = navigation,
         observations = { root = "help-root", menu = "help-menu", document = "help-document" },
+    },
+    ["news.read"] = {
+        view = "hacker-elite:news",
+        collection = "news",
+        keys = navigation,
+        observations = { list = "none" },
     },
 }
 
 local function open(operation)
     local route = routes[operation]
-    return route and route.view or ""
+    if not route then return "" end
+    if route.collection then host.collection(route.collection) end
+    return route.view
 end
 
 local function handle(operation, kind, key)

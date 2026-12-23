@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the News reader to the [game entry](content/runtime.md#game-entry).**
-Extend the shared remote view to support the [list interface](content/runtime.md#list-views).
-Keep access checks, live archive updates, selection, scrolling, article reveal
-and return to the menu. Delete the [News controller](../src/app/news_page.cpp)
-and its Desktop route. Run the [reader and Help journeys](../tests/help_page.py)
-with default and replacement views, including F5 rollback. Keep the
-[standalone pack check](TESTING.md#standalone-pack-engine) passing.
+**Move the [campaign version report](content/services.md#campaign-program-version-report)
+to the [game entry](content/runtime.md#game-entry).** Support a form backed by
+a snapshot of the published rows. Keep the unlock, grant and repeated menu
+entries intact. F5 must retain the snapshot and reopen must read fresh values.
+Remove the report route in Desktop and its dedicated branches in
+[RemoteComputerPage](../src/app/remote_computer.cpp). Verify the
+[report and Help journeys](../tests/help_page.py), News, Lua cases and the
+[standalone engine](TESTING.md#standalone-pack-engine).
 
 ## Delivery order
 

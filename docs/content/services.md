@@ -44,7 +44,7 @@ records native mappings and the local verification scope.
 
 ## Internal Services news reader
 
-The authenticated Internal Services menu opens the [news page](../../src/app/news_page.cpp)
+The authenticated Internal Services menu opens the [Lua reader](../../packs/hacker-elite/src/ui/screens/news.lua)
 through the existing selected `news.read` permission. It presents the saved
 [news list](sessions.md#saved-person-legal-events-and-news) in stored order.
 The Date and Subject headings are centered over the ten-row headline list.
@@ -57,19 +57,22 @@ reveal. New reports and expiry refresh the list while the article stays open.
 Exit News sits one logical pixel below the article and aligns with the outer
 edge of its scrollbar. Exit News and Escape reopen the authenticated menu.
 
-The [Lua reader](../../packs/hacker-elite/src/ui/screens/news.lua) owns layout,
-scroll offset, selection, colors, timing and keyboard routing. Replace
-`hacker-elite:news` through the [list interface](runtime.md#list-views).
-The [adapter](../../src/app/news_page.cpp) checks the connection and projects
-`date`, `headline` and `details` from saved literals or authorized catalog
+The [game entry](runtime.md#game-entry) registers the reader, requests the
+`news` collection and maps keys to actions. The reader owns layout, scroll
+offset, selection, colors, timing and exit. Replace `hacker-elite:news` through
+the [list interface](runtime.md#list-views). The [row projection](../../src/app/remote_rows.cpp)
+provides `date`, `headline` and `details` from saved literals or authorized catalog
 recipes. A count of -1 means missing history. An empty list has count zero.
 The view uses `remote.news.*` for labels and distinguishes a missing article
 from an explicitly empty one.
 
 `host.command("select", index)` takes a decimal, one-based index into the
-displayed archive. The reader retains that report independently of later
-insertion or expiry. `host.command("close", "")` returns to the authenticated
-menu. Reading leaves the save, world and RNG untouched.
+displayed archive. Only rows read by the latest accepted composition can
+be selected. The reader retains that report independently of later insertion
+or expiry. A failed refresh preserves the displayed rows and article.
+The next change in visible content or count triggers a retry.
+`host.command("close", "")` returns to the authenticated menu.
+Reading leaves the save, world and RNG untouched.
 
 The [native news reader](../evidence/internal-services-entry.md#news-reader)
 scales the row count to the screen height. Hacker Elite uses ten rows and

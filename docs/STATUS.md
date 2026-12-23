@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move News to the game entry](ENGINE_PLAN.md#next-checkpoint) and preserve
-  live archive updates, scrolling and reload.
+- [Move the campaign version report to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve the published rows and the snapshot across reload.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

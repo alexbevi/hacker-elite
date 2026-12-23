@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "content/view_action.h"
+#include "content/view_route.h"
 #include "i18n/icu_data.h"
 #include "resources/detail.h"
 #include <algorithm>
@@ -97,6 +98,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
     RuleCalls cues;
+    ViewRoute route;
     ViewAction action;
     const auto handle = [&](Args args) {
         action = handleView(content, test.target, args);
@@ -104,7 +106,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
     };
     ScriptProgram suite(source, file, {
         {"open", {}, String, [&](Args) { return content.invokeView(test.target, "open", {}, {}); }},
-        {"lookup", {String}, String, [&](Args args) { return content.invokeView(test.target, "open", args, {}); }},
+        {"lookup", {String}, String, [&](Args args) {
+            route = lookupView(content, test.target, std::get<std::string>(args.front()));
+            return route.target;
+        }},
+        {"collection", {}, String, [&](Args) { return route.collection; }},
         {"event", {String, String, String, Integer, Integer}, String, [&](Args args) {
             return content.invokeView(test.target, "handle", args, {});
         }},

@@ -23,6 +23,21 @@ ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &but
               }),
       _dispatch(std::move(dispatch)), _hover(std::move(hover)) {}
 
+ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
+                   std::string target, std::uint32_t now, ViewCanvas::Bind bind)
+    : _canvas(renderer, shared, buttons, messages, std::move(target), now, std::move(bind)), _now(now) {}
+
+std::string ViewList::composeCanvas(const std::string &state, const std::string &address, ScriptHostFunction query) {
+    auto host = _canvas.bindings();
+    host.push_back(std::move(query));
+    const std::array<ScriptValue, 2> args{state, address};
+    auto role = _canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host));
+    _registrations = _canvas.registrations();
+    if (_registrations.empty()) throw std::runtime_error("Empty remote view");
+    _canvas.draw(true);
+    return role;
+}
+
 ScriptHostFunction ViewList::feedbackBinding() {
     using enum ScriptKind;
     return {"feedback", {String, String, String}, Nil, [this](Args args) -> ScriptValue {

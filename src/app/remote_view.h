@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "content/view_route.h"
 #include "game/session_command.h"
 #include "game/tutorial_progression.h"
 #include "app/view_source.h"
@@ -11,10 +12,10 @@
 namespace HackerElite {
 class RemoteView final : public RemotePageInput {
   public:
-    static std::string lookup(const ContentSet &content, RemoteOperation operation);
+    static ViewRoute lookup(const ContentSet &content, RemoteOperation operation);
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-               GameSession &session, std::uint32_t now, RemoteOperation operation, std::string target);
+               GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route);
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;

@@ -297,8 +297,9 @@ For [phone calls](../tests/lua/ui/screens/remote_phone_test.lua), queue
 The runner never submits the command. Try
 `python3 tools/check.py lua-gameplay --case ui/screens/software_market.checkout`.
 The [entry test](../tests/lua/ui/entry_test.lua) uses `host.lookup(operation)`,
-`host.event(operation, kind, key, x, y)` and `host.observe(operation, role)`
-to check screen selection, input and tutorial tags. The
+`host.collection()`, `host.event(operation, kind, key, x, y)` and
+`host.observe(operation, role)` to check the selected target, requested
+collection, input and tutorial tags. The
 [Desktop check](../tests/help_page.cpp) exercises rendering, mail publication,
 rollback and an F5 switch to a [different route and key map](../tests/fixtures/view-packs/router.lua).
 

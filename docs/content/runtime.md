@@ -218,18 +218,24 @@ This creates the replaceable view `<pack-id>:entry`. It supports the same
 private imports and path checks as other views. Declaring a second view
 named `entry` in that pack is an error.
 
-The [game entry](../../packs/hacker-elite/src/app/main.lua) currently embeds
-a remote screen inside Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
+The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help and
+News inside Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
 as a standalone application, with an operation as its context. Desktop
 supplies the existing canvas and session instead of creating a new window.
 
 - After the main menu authorizes an Internal Services operation,
   `open(operation)` returns a qualified view target. An empty string leaves
   the operation to the existing menu handler. An invalid target or failed
-  provider aborts navigation.
+  provider aborts navigation. To request a [list](#list-views), call
+  `host.collection(name)` once before returning the target. A collection
+  requires a nonempty target and must be available to the authorized operation.
+  The [news archive](services.md#internal-services-news-reader) requires
+  `host.collection("news")` on `news.read`.
 - `handle(operation, kind, key, x, y)` maps a bound control (`action`) or SDL
   key name (`key`) to the selected view's action. Coordinates are zero for
-  these inputs. Return an empty string to pass the event on.
+  these inputs. Row clicks and scrolls keep their numeric value when the
+  entry maps the action. An archive change sends the action `refresh`.
+  Return an empty string to pass the event on.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.
 

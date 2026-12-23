@@ -992,8 +992,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installHardwareMarket();
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
         installBoard();
-    else if (operation == RemoteOperation::ReadNews && destination() == Destination::InternalServices)
-        installView<NewsPage>();
     else if (operation == RemoteOperation::ReadRankings &&
              menu->isMainMenu() && destination() == Destination::InternalServices) {
         installComputerMenu(RemoteComputerPage::Entry::Rankings);
@@ -1113,9 +1111,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         break;
     case View:
         current = internalPage(_remotePage.get<RemoteView>());
-        break;
-    case News:
-        current = internalPage(_remotePage.get<NewsPage>());
         break;
     case MissionBoard:
         current = internalPage(_remotePage.get<MissionBoardPage>());
@@ -1833,7 +1828,7 @@ std::optional<Desktop::PublicServiceNavigation> Desktop::ActiveRemotePage::takeS
 }
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
 bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
-    return get<RemoteView>() || get<NewsPage>() || get<SoftwareMarketPage>() || get<HardwareMarketPage>() ||
+    return get<RemoteView>() || get<SoftwareMarketPage>() || get<HardwareMarketPage>() ||
            get<GatewayCataloguePage>() || get<MissionBoardPage>() || get<MissionContactPage>();
 }
 bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
@@ -2580,13 +2575,13 @@ bool Desktop::installRemoteView(RemoteOperation operation, bool reload) {
     auto candidate = reload ? reloadViews() : nullptr;
     const auto &source = candidate ? candidate : accepted;
     const auto &content = source ? *source : *_shared->content;
-    auto target = RemoteView::lookup(content, operation);
-    if (target.empty()) {
+    auto route = RemoteView::lookup(content, operation);
+    if (route.target.empty()) {
         if (reload) throw std::runtime_error("The active view is no longer registered");
         return false;
     }
 
-    publishView<RemoteView>(content, operation, std::move(target));
+    publishView<RemoteView>(content, operation, std::move(route));
     if (candidate) accepted = std::move(candidate);
     return true;
 }
@@ -2622,7 +2617,6 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     };
     try {
         if (const auto *view = _remotePage.get<RemoteView>()) installRemoteView(view->operation(), true);
-        else if (_remotePage.get<NewsPage>()) installView<NewsPage>(true);
         else if (_remotePage.get<SoftwareMarketPage>()) installMarket(true);
         else if (_remotePage.get<HardwareMarketPage>()) installHardwareMarket(true);
         else if (_remotePage.get<GatewayCataloguePage>()) installGateways(true);
@@ -3384,7 +3378,6 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
         }
     }
     consumeMenuRequest<RemoteView>(RemoteMenuReturn::View, "desktop.remote.view", _viewFailure, now);
-    consumeMenuRequest<NewsPage>(RemoteMenuReturn::News, "desktop.news", _newsFailure, now);
     if (auto *board = _remotePage.get<MissionBoardPage>()) {
         if (auto id = board->takeAcceptRequest()) {
             board->accept(*id, [this](SessionMissionAdmission &admission) {
@@ -4101,7 +4094,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
                       : _clockFailure ? "desktop.clock.failed"
                       : diagnostic ? _taskDiagnostic->body
                       : (_taskFailure || _marketFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _viewFailure ||
-                         _newsFailure || _mailFailure || _gatewayCatalogueFailure)
+                         _mailFailure || _gatewayCatalogueFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
     if (!key)
@@ -4124,7 +4117,6 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_consoleFailure) _consoleFailure = false;
     else if (_boardFailure) _boardFailure = false;
     else if (_viewFailure) _viewFailure = false;
-    else if (_newsFailure) _newsFailure = false;
     else if (_gatewayCatalogueFailure)
         _gatewayCatalogueFailure = false;
     else if (_mailFailure)
