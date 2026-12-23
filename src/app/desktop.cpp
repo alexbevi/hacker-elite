@@ -915,7 +915,7 @@ void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
             installComputer(_now);
         }
     } else if (action == RemotePageRequest::MainMenu &&
-               (menu->isAdministration() || menu->isSecurity() || !menu->reportTarget().empty())) {
+               (menu->isAdministration() || menu->isSecurity() || menu->isReport())) {
         const bool returnToAdmin = menu->isSecurity() &&
             (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices);
         const auto entry = returnToAdmin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
@@ -2208,21 +2208,20 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     std::optional<SessionRankings> rankings;
     using Report = RemoteComputerPage::Report;
     std::optional<Report> report;
-    if (const auto target = RemoteComputerPage::reportTarget(entry); !target.empty()) {
+    const auto target = RemoteComputerPage::reportTarget(entry);
+    if (!target.empty()) {
         if (!fromMenu || !menu->isMainMenu())
             throw std::logic_error("Report requires the current authenticated menu");
         access->grantEpoch = _session->remoteAccessEpoch();
-        const auto &accepted = _viewSources[target];
-        const auto &content = accepted ? *accepted : *_shared->content;
         if (entry == RemoteComputerPage::Entry::Rankings) {
             rankings.emplace(_session->prepareRankings());
-            report.emplace(Report{content, rankings->standings()});
+            report.emplace(Report{rankings->standings()});
         } else {
             const auto &state = *_session->state();
             Report::Versions rows;
             for (const auto &row : state.campaignVersionReport)
                 rows.push_back({row.label, state.campaignProgramVersion(row.program)});
-            report.emplace(Report{content, std::move(rows)});
+            report.emplace(Report{std::move(rows)});
         }
     }
     const auto *snapshot = _session->state();
@@ -2231,10 +2230,11 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     else if (securityChange)
         snapshot = &securityChange->state();
 
+    const auto &views = _viewSources[target.empty() ? RemoteComputerPage::menuTarget : target];
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, access, entry, std::move(report));
+                                                     *snapshot, now, access, entry, std::move(report), views.get());
     next->draw();
-    if (!next->reportTarget().empty()) {
+    if (next->isReport()) {
         const auto *principal = _session->remotePrincipal();
         if (!live() || !principal || access->principal != *principal ||
             access->grantEpoch != _session->remoteAccessEpoch())
@@ -2646,10 +2646,10 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             contact->reload(ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
-        } else if (auto *menu = computer(); menu && !menu->reportTarget().empty()) {
-            auto &accepted = _viewSources[menu->reportTarget()];
+        } else if (auto *menu = computer(); menu && !menu->viewTarget().empty()) {
+            auto &accepted = _viewSources[menu->viewTarget()];
             auto candidate = reloadViews();
-            menu->reloadReport(*candidate, _now);
+            menu->reloadView(*candidate, _now);
             accepted = std::move(candidate);
         } else return false;
         _discardRelease = _pointerDown;
@@ -3977,7 +3977,8 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
             auto access = reopenSignIn ? std::nullopt
                 : std::optional{remoteMenuAccess(RemoteComputerPage::Entry::UserId, &after)};
             return std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
-                                                         _now, std::move(access));
+                                                         _now, std::move(access), RemoteComputerPage::Entry::UserId,
+                                                         std::nullopt, _viewSources[RemoteComputerPage::menuTarget].get());
         });
         return;
     }

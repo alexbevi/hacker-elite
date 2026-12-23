@@ -16,6 +16,28 @@ from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
 
 
+def reload_fixture(root, name):
+    pack = shutil.copytree(Path(__file__).parent / "fixtures/view-packs" / name, root / name)
+    manifest = json.loads((pack / "manifest.json").read_text())
+    write_json(pack / "replacement.json", manifest)
+    original = copy.deepcopy(manifest)
+    del original["views"][name]["replaces"]
+    write_json(pack / "manifest.json", original)
+    write_json(pack / "original.json", original)
+    manifest["views"][name]["script"] = "src/ui/screens/failed.lua"
+    write_json(pack / "invalid.json", manifest)
+    (pack / "src/ui/screens/failed.lua").write_text("""
+return {
+  open = function() return "invalid" end,
+  handle = function() return "" end,
+  compose = function()
+    host.shape("partial", "panel", 100, 110, 160, 40, "", "")
+    error("Rejected layout")
+  end
+}
+""")
+
+
 def variants(root, base, test_machine=False):
     manifest,_=translation_fixture(root / "logs-entry-failure", namespace="hacker-elite", locale="en",
         messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
@@ -33,25 +55,8 @@ def variants(root, base, test_machine=False):
             messages={"remote.internal.rankings.title": message("\U0010ffff")}, replaces=["remote.internal.rankings.title"])
         bad["dependencies"] = {"hacker-elite": model["version"]}
         write_json(root / "rankings-bad-caption/manifest.json", bad)
-        podium = shutil.copytree(Path(__file__).parent / "fixtures/view-packs/podium", root / "podium")
-        manifest = json.loads((podium / "manifest.json").read_text())
-        write_json(root / "replacement.json", manifest)
-        original = copy.deepcopy(manifest)
-        del original["views"]["podium"]["replaces"]
-        write_json(podium / "manifest.json", original)
-        write_json(root / "original.json", original)
-        manifest["views"]["podium"]["script"] = "src/ui/screens/failed.lua"
-        write_json(root / "invalid.json", manifest)
-        (podium / "src/ui/screens/failed.lua").write_text("""
-return {
-  open = function() return "invalid" end,
-  handle = function() return "" end,
-  compose = function()
-    host.shape("partial", "panel", 100, 110, 160, 40, "", "")
-    error("Rejected rankings layout")
-  end
-}
-""")
+        reload_fixture(root, "podium")
+        reload_fixture(root, "shortcuts")
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
         namespace="hacker-elite", locale="en",

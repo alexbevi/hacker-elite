@@ -87,7 +87,13 @@ both icon and text. Eight rows use successive 125 ms arrival intervals.
 `ClickMenuScreenOption` at `0x080a5060` carries the internal page and host,
 then calls RunScreen; labels are not lookup keys. The existing
 [C++ bank/public menu evidence](bank-menu.md) records shared geometry/art.
-This UI gate alone must not be the authority for future game operations.
+In Linux x86 revision `1792877132011:0c9fe5fc:47`, the x87 conversion at
+`0x080a49d9`–`0x080a49fe` sets truncation before converting 1000 divided
+by the number of options to an integer. Both disabled and enabled branches
+advance by that interval. The [Lua menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
+uses integer division before multiplying by the one-based row index.
+The [standalone menu contract](../content/authentication.md#internal-services-presentation)
+describes the layout adjustment at the visible row limit.
 
 ## Agent Rankings
 
@@ -157,28 +163,11 @@ control lifetime, drag capture and full-text measurement.
 
 ## Standalone implementation boundary
 
-Lua must own credential matching, granted security and operation permission
-decisions, selected through ContentSet::activate. C++ owns fields, known-code
-prefill, focus, caption timing, menu movement, audio, route/page publication and
-validated grant lifetime. Use the actual profile/host/connection snapshot,
-not a tutorial-only account. The default and custom providers must use the
-same public contract; a provider error must not invoke a default fallback.
-
-No authentication target, export, host, catalog key or state schema is introduced
-by this evidence slice. Define those contracts in CONTENT_PACKS.md when adding
-the rule. Decide explicitly how supported profile credentials supply the native
-record subset; known-code text must never become that record source. Preserve
-the semicolon and quote-count cases deliberately, and bound any UTF-8 field
-adaptation without splitting a displayed character.
-
-Before runtime publication, finish the form's focus/keyboard/masking callbacks,
-the connection/disconnect consumer and login sound/log side-effect recovery.
-Determine grant restore behavior separately from saved world data. Later trace,
-record-bank/admin and sales/mission/help mechanics remain separate work. Public
-checks should cover wrong/case-sensitive credentials, known-code prefill without
-login, stale/disconnected callbacks, failed publication, default/custom rules
-and grant revocation. A build or this evidence record proves none of those
-runtime contracts.
+The selected authentication rule owns credential matching, security and
+permissions. The [remote menu](../content/authentication.md#remote-computer-menus)
+chooses the layout, resources, arrival times and requested actions. C++
+retains UserID editing, grant lifetime, control registration, animation
+execution and transactional page publication.
 
 ## Session-owned authentication
 
@@ -218,10 +207,6 @@ check provider errors, budget/type/host restrictions and unchanged storage. The
 installed custom example grants level 8 and denies hardware purchases; these
 are deliberate differences from native behavior. They do not establish L3.
 
-Remaining T6a work is the C++ UserID/menu route, keyboard/focus/masking,
-known-code prefill and catalog/sound publication. Native logs, administrator
-records/traces, arbitrary record banks and later menu operations remain
-unsupported. No new display text, save fields or state schema is introduced.
 The API accepts valid UTF-8 only; a byte-truncated grant name that splits a
 character rejects rather than publishing invalid text. Future field presentation
 must preserve whole displayed characters. No native runtime, physical input,
@@ -251,22 +236,18 @@ Proceed/name/code tooltips and Invalid Name or Code retain the recovered
 English. The panel labels share the retail login form's native wording.
 New unavailable/denied feedback is standalone text, not a native quotation.
 
-The C++ InternalServicesPage owns both page modes. Desktop's map and saved-link
-routes dial the real 128.185.0.8 host, then stage the unauthenticated form before
-committing the connection. Known-code callbacks carry the stored protocol value;
+Desktop's map and saved-link routes dial 128.185.0.8 and stage the
+unauthenticated form before committing the connection. Known-code callbacks carry the stored protocol value;
 they never parse a translated caption or provide an account record. Native
 two/four-quote extraction and current-prefix submission are preserved. UserID
 input and caption timing use the shared C++ mechanisms; field/prefill bounds and
 masking adapt native bytes to whole UTF-8 graphemes. Cursor blinking uses the
 same whole-second wall clock as the existing composer.
 
-On successful selected authentication, C++ previews the eight permissions using
-the still-unpublished grant. It prepares all menu text/images/controls and the
-sound queue before committing the grant and replacing the form. Failure leaves
-the form/connection intact and publishes no accepted cue or access. Denied rows
-are passive; allowed intents recheck the live permission and currently report
-an unavailable destination. No purchase, Help, mission-list or other remote
-operation is fabricated.
+On successful authentication, C++ previews the permissions using the
+unpublished grant. The selected view composes the menu before the grant
+and login sound are committed. Failure retains the form and connection.
+Allowed selections recheck authorization before opening a service.
 
 Menu rows use native 125..1000-ms arrivals and final icon/text positions
 100,130+30*i and 140,125+30*i. Reference English uses userid.tif and the three
@@ -284,10 +265,9 @@ permissions, wrong credentials, Return, field limits, early submission, paused
 prefill, malformed/admin/no-known-code branches, translated captions, denial,
 failed menu/form preparation, sound publication and disconnect teardown.
 Fixtures and temporary profiles contain no retail data. Retail resources can be
-supplied separately. Tool targeting remains T8a: Tutorial is currently the only
-implemented task, so field/image clicks do not fabricate a cracking target.
-Access logs, admin accounts/traces, later pages and chapter-two progression
-remain open.
+supplied separately. The [replacement view](../../tests/fixtures/view-packs/shortcuts/src/ui/screens/shortcuts.lua)
+requests a denied operation and opens News through a permitted one. The check
+also covers recovery from a failed edit and return to the accepted menu.
 
 T6b subsequently shares this controller as RemoteComputerPage with the test
 machine. [Its entry evidence](test-machine-entry.md) records the host-specific

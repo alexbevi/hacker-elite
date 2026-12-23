@@ -20,10 +20,6 @@ constexpr std::string_view companyPrefix = "hacker-elite:remote.company.";
 constexpr std::string_view criminalPrefix = "hacker-elite:remote.criminal.";
 constexpr std::string_view mainframePrefix = "hacker-elite:remote.mainframe.";
 constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
-constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin", "versions"};
-constexpr std::size_t versionMenuPosition = 5;
-constexpr int menuFirstRow = 115, menuRowStep = 30;
-constexpr std::size_t maxVisibleMenuRows = 1 + (767 - menuFirstRow) / menuRowStep;
 constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
                                         RemoteOperation::PurchaseSoftware, RemoteOperation::PurchaseHardware,
                                         RemoteOperation::ExchangeGateway,  RemoteOperation::ReadRankings,
@@ -42,15 +38,20 @@ constexpr std::array uplinkAdminOperations{RemoteOperation::ListFiles, RemoteOpe
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
-RemoteText positioned(RemoteText text, SDL_Rect bounds) {
-    const int dx = bounds.x - text.bounds.x, dy = bounds.y - text.bounds.y;
-    text.bounds = bounds;
-    if (text.shaped) {
-        text.shaped->bounds.x += dx;
-        text.shaped->bounds.y += dy;
-        if (text.shaped->baseline) *text.shaped->baseline += dy;
+std::string menuSite(RemoteComputerKind kind) {
+    using enum RemoteComputerKind;
+    switch (kind) {
+    case Uplink: return "internal";
+    case TestMachine: return "test";
+    case CompanyInternal: return "company";
+    case Mainframe: return "mainframe";
+    case LanMainServer: return "lan-main-server";
+    case Academic: return "academic";
+    case SocialSecurity: return "social-security";
+    case Criminal: return "criminal";
+    case StockMarket: return "stock-market";
+    default: throw std::logic_error("Computer has no service menu");
     }
-    return text;
 }
 } // namespace
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
@@ -138,13 +139,14 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::shared_ptr<HighSecurityPresentation> source;
     std::vector<std::string> route;
     std::uint64_t revision;
-    std::uint32_t now, startedAt;
+    std::uint32_t now;
     bool started = false, failed = false, reference;
     RemoteComputerKind kind;
     Entry pageEntry;
     bool welcome, administration, security;
     std::optional<Report> data;
-    std::unique_ptr<ViewList> report;
+    const ContentSet &content;
+    std::unique_ptr<ViewList> view;
     std::string page;
     std::size_t versionReportEntries;
     std::optional<std::uint64_t> accessEpoch, lanConnection;
@@ -154,7 +156,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::vector<RemoteText> text;
     std::map<std::size_t, std::shared_ptr<Button>> securityButtons;
     std::vector<SecuritySystemState> securitySlots;
-    std::vector<std::shared_ptr<Button>> rows, icons;
     std::array<std::unique_ptr<ImageTexture>, 4> textures;
     std::unique_ptr<LoginInput> input;
     std::unique_ptr<FieldCaptions> prefill;
@@ -168,16 +169,16 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     CatalogSelection revealedBody;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           const SessionState &snapshot, std::uint32_t time, std::optional<RemoteMenuAccess> menu, Entry entry,
-          std::optional<Report> snapshotReport)
+          std::optional<Report> snapshotReport, const ContentSet *views)
         : shared(&s), session(&game), renderer(&r), buttons(&b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme), route(snapshot.route),
-          revision(game.revision()), now(time), startedAt(time), reference(!s.localized && s.locale == "en"),
+          revision(game.revision()), now(time), reference(!s.localized && s.locale == "en"),
           kind(connectedRemoteComputerKind(game, snapshot).value_or(RemoteComputerKind::Uplink)),
           pageEntry(entry), welcome(entry == Entry::Welcome),
           administration(entry == Entry::Administration),
           security(entry == Entry::Security),
-          data(std::move(snapshotReport)),
+          data(std::move(snapshotReport)), content(views ? *views : *s.content),
           versionReportEntries(kind == RemoteComputerKind::Uplink && !administration ? snapshot.campaignVersionReportEntries() : 0),
           accessEpoch(administration || security || data ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
@@ -185,8 +186,10 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             (kind == RemoteComputerKind::LanMainServer && !access) ||
             (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
+        if (views && !game.usesGameplay(content))
+            throw std::logic_error("Remote view does not match the current session");
         if (data.has_value() != !reportTarget(entry).empty() ||
-            (data && (!access || kind != RemoteComputerKind::Uplink || !game.usesGameplay(data->content))))
+            (data && (!access || kind != RemoteComputerKind::Uplink)))
             throw std::logic_error("Report requires the current Internal Services selection");
         if (entry == Entry::Rankings && !game.permitsRemote(RemoteOperation::ReadRankings))
             throw std::logic_error("Rankings require the current Internal Services grant");
@@ -215,7 +218,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::Criminal) company = snapshot.findComputer(route.back())->name;
     }
     const auto &registrations() const {
-        return report ? report->registrations() : controls.registrations();
+        return view ? view->registrations() : controls.registrations();
     }
     bool registered() const {
         return std::ranges::all_of(registrations(), [&](const auto &b) { return buttons->contains(b); });
@@ -223,14 +226,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::span<const RemoteOperation> operations() const {
         return administration ? remoteAdministrationOperations(kind) : remoteComputerOperations(kind, versionReportEntries != 0);
     }
-    std::size_t menuOperationIndex(std::size_t row) const {
-        if (!versionReportEntries || row < versionMenuPosition) return row;
-        if (row - versionMenuPosition < versionReportEntries) return internalOperations.size() - 1;
-        return row - versionReportEntries;
-    }
-    bool menuPermitted(std::size_t row) const {
-        const auto index = menuOperationIndex(row);
-        return (administration && index == operations().size()) || access->permitted.at(index);
+    std::optional<RemoteOperation> allowedOperation(std::string_view key) const {
+        const auto options = operations();
+        const auto found = std::ranges::find(options, key, remoteOperationName);
+        if (found == options.end() || !access->permitted[found - options.begin()]) return {};
+        return *found;
     }
     bool current() const {
         const auto *state = session->state();
@@ -289,13 +289,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     CatalogSelection siteLookup(std::string_view key) const {
         if (kind == RemoteComputerKind::StockMarket)
             return shared->content->catalogs().lookup(shared->locale, "hacker-elite:remote.stock-market." + std::string(key));
-        if (kind == RemoteComputerKind::LanMainServer) {
-            const auto &catalogs = shared->content->catalogs();
-            if (key == "title" || key == "menu.subtitle" || key == "menu.files.label" ||
-                key == "menu.logs.label" || key == "menu.logs.tooltip")
-                return catalogs.lookup(shared->locale, "hacker-elite:remote.lan-main-server." + std::string(key));
-            return catalogs.lookup(shared->locale, std::string(mainframePrefix) + std::string(key));
-        }
         if (kind == RemoteComputerKind::Mainframe) {
             if (key == "title") return shared->content->catalogs().format(shared->locale,
                 "hacker-elite:remote.company.title", {{"company", company}});
@@ -363,9 +356,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             if (const auto s = weak.lock(); s && s->canSelectMenu()) s->buttons->hover(s->buttons->get(b.id()), s->now);
         });
     }
-    void texture(unsigned index, const char *path, float alpha = 1.f) {
+    void texture(unsigned index, const char *path) {
         auto image = decodeTiff(shared->resources->read(std::string("graphics/") + path), path);
-        image.setAlpha(alpha);
+        image.setAlpha(1.f);
         textures[index] = std::make_unique<ImageTexture>(*renderer, image);
     }
     void opening() {
@@ -396,7 +389,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             int(rows.size()), false, false, [](int) { return false; },
             [this, &rows](int i, std::string_view field) {
                 if (field != "label") throw std::runtime_error("Unknown program text field");
-                return formatSessionTextSelection(data->content, shared->locale, rows.at(i - 1).label);
+                return formatSessionTextSelection(content, shared->locale, rows.at(i - 1).label);
             }};
         model.decimal = [&rows](int i, std::string_view field) {
             if (field != "version") throw std::runtime_error("Unknown program decimal field");
@@ -422,35 +415,56 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 throw std::runtime_error("Unknown Rankings number field");
             }};
     }
-    bool reportAction(const std::string &action) {
-        if (!live() || controls.messages().visible() || mainMenuRequest) return false;
+    ViewList::Model menuModel() const {
+        ViewList::Model model{0, false, false, {}, {}};
+        model.extra = {menuSite(kind), administration, company, std::int64_t(versionReportEntries)};
+        model.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
+            return allowedOperation(std::get<std::string>(args[0])).has_value();
+        }});
+        return model;
+    }
+    bool viewAction(const std::string &action) {
+        if (!canSelectMenu() || controls.messages().visible() || mainMenuRequest || request) return false;
         try {
             const std::array<ScriptValue, 3> args{page, action, session->state()->speed > 0};
-            auto [next, command] = handleView(data->content, reportTarget(pageEntry), args);
-            if (!command && next.empty()) return false;
-            if (!command || command->name != "close" || !command->argument.empty())
-                throw std::runtime_error("Invalid report action");
-            mainMenuRequest = true;
+            auto [next, command] = handleView(content, target(), args);
+            if (!command) {
+                if (next.empty()) return false;
+                if (next == page) return true;
+                throw std::runtime_error("Remote view cannot change state");
+            }
+            if (command->name == "close" && command->argument.empty() && (data || administration))
+                mainMenuRequest = true;
+            else if (command->name == "select" && !data) {
+                request = allowedOperation(command->argument);
+                if (!request) throw std::runtime_error("Unavailable menu operation");
+            } else throw std::runtime_error("Invalid remote view action");
         } catch (const std::exception &failure) {
             error = failure.what();
         }
         return true;
     }
-    void showReport() {
-        const auto &content = data->content;
-        const auto target = reportTarget(pageEntry);
-        page = content.invokeView(target, "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid report view state");
-        report = std::make_unique<ViewList>(*renderer, ViewSource(*shared, content), *buttons, controls.messages(),
-            std::string(target), [weak = self](const std::string &action, int) {
-                if (const auto s = weak.lock()) s->reportAction(action);
+    std::string_view target() const {
+        return data ? reportTarget(pageEntry) : menuTarget;
+    }
+    void showView() {
+        page = content.invokeView(target(), "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid remote view state");
+        view = std::make_unique<ViewList>(*renderer, ViewSource(*shared, content), *buttons, controls.messages(),
+            std::string(target()), [weak = self](const std::string &action, int) {
+                if (const auto s = weak.lock()) s->viewAction(action);
             }, [weak = self](Button &button) {
-                if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
+                if (const auto s = weak.lock(); s && s->canSelectMenu() && !s->controls.messages().visible())
                     s->buttons->hover(s->buttons->get(button.id()), s->now);
             });
-        auto model = pageEntry == Entry::Rankings ? rankingsModel() : versionsModel();
+        auto model = viewModel();
         model.layout = ViewList::Layout::Form;
-        report->compose(page, route.back(), model, now);
+        view->compose(page, route.back(), model, now);
+    }
+    ViewList::Model viewModel() const {
+        if (pageEntry == Entry::Rankings) return rankingsModel();
+        if (pageEntry == Entry::CampaignVersions) return versionsModel();
+        return menuModel();
     }
     void userId() {
         for (const auto key : {"userid.panel.heading", "userid.name.label", "userid.code.label", "userid.proceed"}) {
@@ -634,69 +648,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 s->mainMenuRequest = true;
         });
     }
-    void menu() {
-        label("menuscreen_maintitle", siteText("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        label("menuscreen_subtitle", siteText(administration ? "admin.subtitle" : "menu.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
-        texture(0, "menuscreenoption.tif", .85f);
-        texture(1, "menuscreenoption_h.tif", .85f);
-        texture(2, "menuscreenoption_c.tif", .85f);
-        texture(3, "menuscreenoption.tif", .5f);
-        const auto requests = operations();
-        const auto extraRows = versionReportEntries ? std::min(versionReportEntries - 1, maxVisibleMenuRows) : 0;
-        const auto count = std::min(requests.size() + extraRows + (administration ? 1 : 0), maxVisibleMenuRows);
-        const bool stockMarket = kind == RemoteComputerKind::StockMarket;
-        for (unsigned visible = 0; visible < count; ++visible) {
-            const auto i = menuOperationIndex(visible);
-            const bool exit = administration && i == requests.size();
-            const bool permitted = menuPermitted(visible);
-            const auto page = stockMarket ? (administration ? std::array{10, 5}[i] : std::array{7, 8}[i]) :
-                              administration ? (kind == RemoteComputerKind::Uplink ? std::array{14,9,10,1}[i] : std::array{3,5,8,1}[i]) :
-                              (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::array{4,5,6}[i] :
-                              kind==RemoteComputerKind::Criminal ? std::array{7,6,9}[i] :
-                              (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::array{5,4}[i] :
-                              kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
-                              kind == RemoteComputerKind::TestMachine ? std::array{4, 3, 5}[i] :
-                              std::array{11, 4, 6, 7, 8, 12, 20, 13, 3}[i];
-            auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
-            if (!exit && requests[i] == RemoteOperation::ReadCampaignVersions && visible != versionMenuPosition)
-                suffix += " " + std::to_string(visible - versionMenuPosition);
-            const auto key = stockMarket ? std::string(administration ?
-                std::array{"admin.logs", "admin.exit"}[i] : std::array{"menu.quotes", "menu.admin"}[i]) :
-                administration ? "admin." + std::string(kind == RemoteComputerKind::Uplink ?
-                std::array{"files","security","logs","exit"}[i] : std::array{"logs","security","console","exit"}[i]) :
-                "menu." + (kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
-                                       (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::string(std::array{"records", "logs"}[i]) :
-                                       kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
-                                       (kind == RemoteComputerKind::TestMachine || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) ? std::string(std::array{"files", "logs", "console"}[i])
-                                                    : std::string(menuKeys[i]));
-            const int y = menuFirstRow + menuRowStep * static_cast<int>(visible);
-            auto icon = controls.add("menuscreenimage " + suffix, {-350, y + 5, 16, 16});
-            auto row =
-                label("menuscreentext " + suffix,
-                      siteText(key + ".label",
-                               permitted ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption,
-                               {-300, y, 300, 32}));
-            if (kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) {
-                const auto tooltip = siteLookup(key + ".tooltip").message.text;
-                buttons->validateTooltip(tooltip);
-                icon->tooltip = row->tooltip = tooltip;
-            }
-            if (permitted)
-                for (const auto &button : {icon, row})
-                    action(button, [weak = self, operation = exit ? std::nullopt : std::optional(requests[i])](Button &) {
-                        if (const auto s = weak.lock(); s && s->canSelectMenu() && !s->controls.messages().visible()) {
-                            if (operation) s->request = *operation;
-                            else s->mainMenuRequest = true;
-                        }
-                    });
-            else
-                for (const auto &button : {icon, row})
-                    for (auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move})
-                        button->on(action, {});
-            icons.push_back(std::move(icon));
-            rows.push_back(std::move(row));
-        }
-    }
 };
 std::string_view RemoteComputerPage::reportTarget(Entry entry) {
     if (entry == Entry::Rankings) return "hacker-elite:agent-rankings";
@@ -706,16 +657,15 @@ std::string_view RemoteComputerPage::reportTarget(Entry entry) {
 RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                        MessageBox &messages, GameSession &session, const SessionState &snapshot,
                                        std::uint32_t now, std::optional<RemoteMenuAccess> access, Entry entry,
-                                       std::optional<Report> report)
+                                       std::optional<Report> report, const ContentSet *views)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, std::move(access),
-                                     entry, std::move(report))) {
+                                     entry, std::move(report), views)) {
     _state->self = _state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
-    if (_state->data) _state->showReport();
-    else if (_state->security) _state->securitySettings();
+    if (_state->security) _state->securitySettings();
     else if (_state->welcome) _state->opening();
-    else if (_state->access) _state->menu();
+    else if (_state->access) _state->showView();
     else _state->userId();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
@@ -727,16 +677,17 @@ void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }
 bool RemoteComputerPage::isAdministration() const { return _state->administration; }
-bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->security && !_state->report; }
+bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->security && !_state->data; }
 bool RemoteComputerPage::isSecurity() const { return _state->security; }
-std::string_view RemoteComputerPage::reportTarget() const { return reportTarget(_state->pageEntry); }
-void RemoteComputerPage::reloadReport(const ContentSet &content, std::uint32_t now) {
+bool RemoteComputerPage::isReport() const { return _state->data.has_value(); }
+std::string_view RemoteComputerPage::viewTarget() const { return _state->view ? _state->target() : std::string_view{}; }
+void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
-    if (!s.data || !s.live() || s.controls.messages().visible())
-        throw std::logic_error("Report is no longer current");
+    if (!s.view || !s.live() || s.controls.messages().visible())
+        throw std::logic_error("Remote view is no longer current");
     ButtonManager::Replacement replacement(*s.buttons, registrations());
     RemoteComputerPage next(*s.renderer, *s.shared, *s.buttons, s.controls.messages(), *s.session,
-                            *s.session->state(), now, s.access, s.pageEntry, Report{content, s.data->rows});
+                            *s.session->state(), now, s.access, s.pageEntry, s.data, &content);
     next.draw();
     _state.swap(next._state);
     start();
@@ -745,10 +696,10 @@ void RemoteComputerPage::reloadReport(const ContentSet &content, std::uint32_t n
 bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
     _state->now = now;
     if (_state->live() && _state->input) return _state->input->event(event);
-    if (_state->report && event.type == SDL_EVENT_KEY_DOWN &&
+    if (_state->view && event.type == SDL_EVENT_KEY_DOWN &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_state->renderer))) {
-        if (event.key.key == SDLK_ESCAPE) return _state->reportAction("escape");
-        if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) return _state->reportAction("return");
+        if (event.key.key == SDLK_ESCAPE) return _state->viewAction("escape");
+        if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) return _state->viewAction("return");
     }
     if (_state->security && _state->live() && !_state->controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
@@ -770,7 +721,7 @@ void RemoteComputerPage::update(std::uint32_t now) {
     s.now = now;
     if (!s.canUpdatePresentation()) return;
     try {
-        if (s.report) s.report->update(now);
+        if (s.view) s.view->update(now);
         if (s.input) s.input->updateCaptions(now);
         if (s.caption && s.caption->active()) {
             s.caption->update(now);
@@ -785,17 +736,6 @@ void RemoteComputerPage::update(std::uint32_t now) {
             s.buttons->get(s.welcome ? "messagescreen_message" : "useridscreen_message")->caption = next.text;
             shown = std::move(next);
         }
-        for (unsigned i = 0; i < s.rows.size(); ++i) {
-            const auto duration = (i + 1) * (1000 / static_cast<unsigned>(s.rows.size())), elapsed = now - s.startedAt;
-            if (elapsed >= 0x80000000U) continue;
-            const auto position = [&](int origin, int distance) {
-                return elapsed >= duration ? origin + distance
-                                           : origin + static_cast<int>(static_cast<double>(elapsed) *
-                                                                       static_cast<float>(double(distance) / duration));
-            };
-            s.icons[i]->bounds = {position(-350, 450), position(120 + 30 * i, 10), 16, 16};
-            s.rows[i]->bounds = {position(-300, 440), position(115 + 30 * i, 10), 300, 32};
-        }
     } catch (...) {
         s.failed = true;
         s.error = "Remote presentation failed";
@@ -803,9 +743,8 @@ void RemoteComputerPage::update(std::uint32_t now) {
 }
 bool RemoteComputerPage::animating() const {
     const auto &s = *_state;
-    return s.canUpdatePresentation() && ((s.report && s.report->animating()) ||
-                        (s.input && s.input->animating()) || (s.caption && s.caption->active()) ||
-                        (!s.rows.empty() && s.now - s.startedAt < s.rows.size() * (1000 / s.rows.size())));
+    return s.canUpdatePresentation() && ((s.view && s.view->animating()) ||
+            (s.input && s.input->animating()) || (s.caption && s.caption->active()));
 }
 void RemoteComputerPage::invalidCredentials(std::uint32_t now) {
     auto &s = *_state;
@@ -848,7 +787,7 @@ std::vector<std::shared_ptr<Button>> RemoteComputerPage::registrations() const {
 void RemoteComputerPage::draw() {
     auto &s = *_state;
     if (!s.registered() || (s.started && !s.current())) return;
-    if (s.report) return s.report->draw();
+    if (s.view) return s.view->draw();
     const bool clipped = SDL_RenderClipEnabled(s.renderer);
     SDL_Rect previous{};
     check(SDL_GetRenderClipRect(s.renderer, &previous));
@@ -894,18 +833,6 @@ void RemoteComputerPage::draw() {
         }
         check(SDL_SetRenderClipRect(s.renderer, nullptr));
         s.input->draw(std::time(nullptr));
-    } else {
-        s.painter.draw(s.text[0]);
-        s.painter.draw(s.text[1]);
-        for (unsigned i = 0; i < s.rows.size(); ++i) {
-            const auto &icon = s.icons[i];
-            if (icon->bounds.x >= 0) {
-                check(SDL_SetRenderClipRect(s.renderer, &icon->bounds));
-                const auto image = s.menuPermitted(i) ? static_cast<unsigned>(s.buttons->state(icon)) : 3;
-                s.textures[image]->draw(icon->bounds.x, icon->bounds.y, ImageDrawMode::Opaque);
-            }
-            if (s.rows[i]->bounds.x >= 0) s.painter.draw(positioned(s.text[2 + i], s.rows[i]->bounds));
-        }
     }
 }
 } // namespace HackerElite

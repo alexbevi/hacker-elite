@@ -598,13 +598,12 @@ If that screen is already open, Desktop rebuilds its controls for the new
 access epoch. The reset preserves the saved challenge levels and score.
 The player can complete the challenges with the rotated credential.
 
-The C++ main menu presents native pages 4/5/6 for File Server, Logs and Console,
+The [remote menu](#remote-computer-menus) presents native pages 4/5/6 for File Server, Logs and Console,
 returning each child to page 3. Default world.authentication permits files.list
 through level 3 and logs.read/console.open through level 1. Other operations deny.
 These levels are Lua policy; C++ still requires full parent authority and current
 page/connection scope. Mainframe text uses remote.mainframe.* and the shared
 company title. Files, logs and console reuse their existing checked controllers.
-No Lua UI behavior, new host surface or save format is introduced.
 
 [Native evidence](../evidence/ordinary-missions.md#central-mainframe-access) and
 [Desktop checks](../../tests/mainframe_access.py) cover captured target access.
@@ -1659,8 +1658,8 @@ Admin opens the company administration menu under the existing host.admin
 permission. It retains the company title, Admin menu subtitle and native ordered
 View logs/page 3, Security/page 5, Console/page 8 and Exit/page 1 identities.
 The first three rows use selected logs.read, host.admin and console.open
-permissions, respectively. Exit is C++ navigation to the authenticated main menu;
-it grants no operation. Security displays device names, numeric levels and
+permissions, respectively. Exit requests a return to the authenticated main menu
+without granting an operation. Security displays device names, numeric levels and
 states under the current administrator grant. Use the status control to
 request a [device toggle](security.md#administrator-device-toggles).
 Close returns to the Admin menu. The Global Criminal Database exposes the
@@ -1675,8 +1674,8 @@ Close/Escape preflights the administration menu and its current child permission
 Exit then preflights the main menu. Navigation changes no grant, evidence, RNG or
 storage. Failed text, image or renderer preparation preserves the preceding page.
 The existing live Log Deleter runs through these rows without a separate tool
-implementation. remote.company.admin.* owns the submenu text. This C++ UI
-mapping adds no Lua export, feature, provider state or saved field.
+implementation. The [remote menu](#remote-computer-menus) selects the
+`remote.company.admin.*` submenu text.
 Bank PasswordScreen uses the separate three-child contract above. [Evidence](../evidence/access-log-tracing.md#company-administration).
 
 File Server reuses the actual SessionHost FileBank, row generation, firewall/tool
@@ -1700,9 +1699,9 @@ not publish access logs or grant access to another computer.
 [Native evidence](../evidence/links.md#company-internal-services-links) covers
 the location index and the standalone ordering.
 
-C++ owns `remote.company.title` with a named company string, the UserID/menu/file
-and Records/Links subtitles, menu labels/tooltips and feedback in the English
-catalog. Lua owns the raw company name and stored account/security facts. The
+The English catalog provides `remote.company.title` with a named company
+string, the UserID, menu, file, Records and Links subtitles, menu labels,
+tooltips and feedback. Lua owns the raw company name and stored account/security facts. The
 [native and source mapping](../evidence/ordinary-missions.md#ordinary-target-interface)
 records delivered scope and the generated-target UI/copy check.
 
@@ -1812,13 +1811,44 @@ vectors separately from custom rules, publication, failure and save/restore.
 remaining record-bank, log and trace work. No UI flow, widget or presentation
 host is added.
 
+### Remote computer menus
+
+The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
+targets `hacker-elite:remote-menu`. One provider handles the main menus
+and administrator submenus of [RemoteComputerPage](../../src/app/remote_computer.cpp).
+Public sites, customer bank accounts and Help have separate screens.
+
+`compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
+returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).
+The menu has no list records. It receives these extra inputs.
+
+- `site` identifies `internal`, `test`, `company`, `mainframe`, `lan-main-server`,
+  `academic`, `social-security`, `criminal` or `stock-market`.
+- `admin` selects the submenu for Internal Services, company or stock market.
+- `name` gives the company for company and mainframe titles, the computer
+  for academic and criminal titles, or an empty string for a fixed title.
+- `reports` counts [campaign entries](services.md#campaign-program-version-report)
+  on the Internal Services main menu. All other menus receive zero.
+
+During composition, `host.permitted(operation)` reads the page's prepared
+permissions. Missing and denied operations return false. The base view dims
+the icon and label and omits both actions for a denied operation. It binds
+an enabled pair to the same action. `handle(state, action, running)` requests
+`host.command("select", operation)` or, on a submenu, `host.command("close", "")`.
+The adapter rejects selections outside the allowed set. Desktop rechecks
+the grant or the [retained LAN choice](#captured-lan-main-server)
+before dispatch. A replacement cannot authorize itself.
+
+[Development reload](runtime.md#development-reload) applies to the shared
+menu provider. It restarts row motion and keeps the current login. During
+login the menu and sound must prepare before the grant is published.
+A failed composition leaves the previous page in place.
+
 ### Internal Services presentation
 
-T6a3 connects the existing world.authentication API to the C++
-[RemoteComputerPage](../../src/app/remote_computer.h). No rule, export, host,
-feature or saved field is added. Base 0.100.0/runtime v100, its nine providers
-and gameplay digest stay fixed. The 34 new `remote.internal.*` catalog IDs own
-UserID/menu headings, labels, tooltips and feedback. The named string argument
+The [UserID controller](../../src/app/remote_computer.cpp) passes credentials
+to `world.authentication`. The `remote.internal.*` catalog IDs provide
+UserID and menu headings, labels, tooltips and feedback. The named string argument
 `code` in `remote.internal.userid.known-code` is literal saved prefill data.
 Changing that caption, including its quotes, does not change parsing or login.
 
@@ -1836,7 +1866,10 @@ permission preview, not live access. The operation-only overload still requires
 a committed grant, and future backend actions must enforce it themselves.
 Permission queries may repeat during preflight and operation checks; providers
 must not treat query count as gameplay progression.
-The menu displays the eight recovered rows. Denied choices have no callbacks.
+The [remote menu](#remote-computer-menus) displays the eight recovered rows
+and inserts campaign reports before Rankings. It limits the visible list
+to 22 entries. At that limit it reduces the row spacing from 30 to 29 pixels
+to keep the final control inside the 768-pixel canvas.
 The [Rankings page](services.md#agent-rankings) uses the selected Rankings
 permission and returns to this menu. Permission failure does not publish a grant.
 
@@ -1856,14 +1889,13 @@ page. Start the test or
 Return reaches an empty UserID form, without authentication or fabricated known
 codes. The welcome text reveals over two seconds and can be advanced earlier.
 Native form behavior and connection-scoped grants are shared with Internal
-Services; no Lua navigation or presentation host is added.
+Services.
 
 The fixed default account and permission thresholds live in selected
 world.authentication. The custom example instead accepts tester/practice at
-level 7, permits files/console and denies logs. Both use the same C++ form/menu,
-credential validation and grant publication. The three menu arrivals are
-333/666/999 ms. Empty native tooltips remain empty. Allowed choices report
-unimplemented destinations until their actual mechanics land.
+level 7, permits files/console and denies logs. Both use the same UserID
+form, [remote menu](#remote-computer-menus) and grant publication.
+The three menu arrivals are 333/666/999 ms. Empty native tooltips remain empty.
 
 Twelve `remote.test.*` IDs own the host-specific welcome, subtitles, menu labels
 and failure feedback. The common form retains its existing catalog IDs. Default

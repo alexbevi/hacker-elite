@@ -41,16 +41,16 @@ class RemoteComputerPage final : public PanePresentation {
             std::optional<float> value;
         };
         using Versions = std::vector<Version>;
-        const ContentSet &content;
         std::variant<AgentRankings, Versions> rows;
     };
+    static constexpr std::string_view menuTarget = "hacker-elite:remote-menu";
     static std::string_view reportTarget(Entry entry);
     // Shared services, renderer and stable session outlive this embedded page.
     // Menu access is presentation preflight data, never an active grant.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
                        std::optional<RemoteMenuAccess> access = {}, Entry entry = Entry::UserId,
-                       std::optional<Report> report = {});
+                       std::optional<Report> report = {}, const ContentSet *views = nullptr);
     ~RemoteComputerPage() override;
     RemoteComputerPage(const RemoteComputerPage &) = delete;
     RemoteComputerPage &operator=(const RemoteComputerPage &) = delete;
@@ -60,8 +60,9 @@ class RemoteComputerPage final : public PanePresentation {
     bool isAdministration() const;
     bool isMainMenu() const;
     bool isSecurity() const;
-    std::string_view reportTarget() const;
-    void reloadReport(const ContentSet &content, std::uint32_t now);
+    bool isReport() const;
+    std::string_view viewTarget() const;
+    void reloadView(const ContentSet &content, std::uint32_t now);
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw() override;

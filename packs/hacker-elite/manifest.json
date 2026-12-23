@@ -218,6 +218,7 @@
   "dependencies": {},
   "replacements": {},
   "views": {
+    "remote-menu": { "script": "src/ui/screens/remote_menu.lua" },
     "help": { "script": "src/ui/screens/help.lua" },
     "news": { "script": "src/ui/screens/news.lua" },
     "software-market": { "script": "src/ui/screens/software_market.lua" },

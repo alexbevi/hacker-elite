@@ -210,9 +210,10 @@ mkdir -p build/play/profiles build/play/preferences
   --profiles build/play/profiles --preferences build/play/preferences
 ```
 
-In Internal Services open Help, News, Software upgrades, Hardware upgrades,
-Gateway upgrades, Mission list, Contact, Rankings or Campaign program versions
-after its unlock. Edit the Lua file in
+After signing in to Internal Services, edit `remote_menu.lua` on the main
+menu. You can also open Help, News, Software upgrades, Hardware upgrades,
+Gateway upgrades, Mission list, Contact, Rankings or the unlocked campaign
+report. Edit the corresponding Lua file in
 `src/ui/screens/` under that pack or a message in `locales/en.json`. Save it
 and press **F5**. The screen opens at its initial state. A failed edit leaves
 the last working screen available. Read the terminal diagnostic, dismiss the

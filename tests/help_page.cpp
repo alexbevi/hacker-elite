@@ -568,6 +568,20 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         !desktop.buttons().get("campaign-versions-close") &&
                         session.remotePrincipal() && *session.remotePrincipal() == principal && !desktop.takeError(),
                     "Escape did not return to the authenticated menu");
+            if (reloadReport) {
+                click(reportRow);
+                session.state()->additionalCampaignVersionReportEntries = UINT32_MAX - 1;
+                click("campaign-versions-close");
+                advance(1000);
+                const auto last = button("menuscreentext 8 3 128.185.0.8 16");
+                require(last->bounds.y + last->bounds.h <= 768 && last->bounds.x == 140 &&
+                            !desktop.buttons().get("menuscreentext 8 3 128.185.0.8 17"),
+                        "Repeated publications exceeded the menu or lost its final row");
+                click(reportRow);
+                session.state()->additionalCampaignVersionReportEntries = 1;
+                click("campaign-versions-close");
+                advance(1000);
+            }
         } else if (test == "denied") {
             const auto denied = button(reportRow);
             click(reportRow);

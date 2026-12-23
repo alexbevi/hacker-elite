@@ -16,6 +16,7 @@ Style textStyle(const std::string &name) {
     if (name == "subtitle") return Style::Subtitle;
     if (name == "link" || name == "clipped-text") return Style::ClippedText;
     if (name == "option") return Style::MenuOption;
+    if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
     if (name == "clipped-button") return Style::ClippedButton;
     if (name == "button") return Style::Button;

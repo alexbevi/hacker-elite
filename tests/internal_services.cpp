@@ -193,7 +193,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (caseName == "rankings-custom") args.insert(args.end(), {"--pack", utf8(examples / "standings")});
         if (caseName == "rankings-bad-caption") args.insert(args.end(), {"--pack", utf8(root / scenario)});
         const bool reloadRankings = retail.empty() && caseName == "rankings";
-        if (reloadRankings) args.insert(args.end(), {"--pack", utf8(root / "podium"), "--dev-pack", utf8(base)});
+        const bool reloadMenu = !testMachine && retail.empty() && caseName == "default";
+        const auto preview = root / (reloadMenu ? "shortcuts" : "podium");
+        if (reloadRankings || reloadMenu) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -1422,6 +1424,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                           return sound && sound->resource == "sounds/login.wav" && sound->gain == .25f;
                                       }) == 1,
                 "Successful login did not publish exactly one native-gain cue");
+        const auto reload = [&](const char *manifest) {
+            fs::copy_file(preview / manifest, preview / "manifest.json", fs::copy_options::overwrite_existing);
+            key(SDLK_F5);
+        };
         const auto firstMenuId = "menuscreentext 0 " + std::string(testMachine ? "4 " : "11 ") + address;
         if (rankings) {
             desktop.update(now += 1100);
@@ -1460,10 +1466,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.draw();
             require(session.state()->randomSeed == accepted, "Drawing Rankings consumed RNG");
             if (reloadRankings) {
-                const auto reload = [&](const char *manifest) {
-                    fs::copy_file(root / manifest, root / "podium/manifest.json", fs::copy_options::overwrite_existing);
-                    key(SDLK_F5);
-                };
                 const auto close = desktop.buttons().get("rankings-close");
                 session.state()->mail->uplinkScore = -4;
                 reload("replacement.json");
@@ -1521,7 +1523,53 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Stale Rankings publication replaced a newer random seed");
             continue;
         }
-        if (testMachine && std::string_view(scenario) == "default") {
+        if (reloadMenu) {
+            const auto started = now;
+            const auto first = desktop.buttons().get(firstMenuId);
+            const auto icon = desktop.buttons().get("menuscreenimage 0 11 " + address);
+            const auto admin = desktop.buttons().get("menuscreentext 7 13 " + address);
+            require(first && icon && admin && !first->tooltip.empty() && first->tooltip == icon->tooltip &&
+                        first->bounds.x == -300 && icon->bounds.x == -350, "Menu origin or tooltip changed");
+            desktop.update(now = started + 124);
+            require(first->bounds.x < 140 && icon->bounds.x < 100, "Menu arrived early");
+            desktop.update(now = started + 125);
+            require(first->bounds.x == 140 && icon->bounds.x == 100 && icon->bounds.y == 130,
+                    "First menu option missed its arrival");
+            desktop.update(now = started + 999);
+            require(admin->bounds.x < 140, "Denied row arrived early");
+            desktop.update(now = started + 1000);
+            require(admin->bounds.x == 140, "Denied row did not arrive");
+            const auto principal = *session.remotePrincipal();
+            const auto epoch = session.remoteAccessEpoch();
+            reload("replacement.json");
+            const auto read = desktop.buttons().get("read");
+            require(read && !desktop.buttons().contains(first), "Menu replacement retained old controls");
+            key(SDLK_RETURN);
+            require(!desktop.takeError() && !desktop.messages().visible() && desktop.buttons().contains(read),
+                    "Consuming Return required an operation");
+            click("forbidden");
+            require(desktop.takeError().value_or("").find("Unavailable menu operation") != std::string::npos &&
+                        desktop.messages().visible() && desktop.buttons().contains(read),
+                    "Replacement routed through a denied grant");
+            click("msgbox_close");
+            reload("invalid.json");
+            require(desktop.takeError().value_or("").find("Rejected layout") != std::string::npos &&
+                        desktop.messages().visible() && !desktop.buttons().get("partial") && desktop.buttons().contains(read),
+                    "Rejected menu replacement leaked controls");
+            click("msgbox_close");
+            click("read");
+            require(desktop.buttons().get("news_exit") && !desktop.buttons().contains(read),
+                    "Custom menu did not open News");
+            click("news_exit");
+            require(desktop.buttons().get("read") && !desktop.buttons().get(firstMenuId),
+                    "Return to menu discarded the accepted view");
+            reload("original.json");
+            require(session.remotePrincipal() && *session.remotePrincipal() == principal &&
+                        session.remoteAccessEpoch() == epoch && files(home) == saved &&
+                        encodeSessionRecord(*session.state(), *shared->content) == world,
+                    "Menu reload changed the grant, world or storage");
+            desktop.update(now += 1000);
+        } else if (testMachine && std::string_view(scenario) == "default") {
             const auto started = now;
             const std::array rowIds{firstMenuId, std::string("menuscreentext 1 3 128.185.0.4"),
                                     std::string("menuscreentext 2 5 128.185.0.4")};
@@ -1843,7 +1891,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!desktop.messages().visible(), "Custom denied hardware row remained active");
         }
         const auto principal = *session.remotePrincipal();
-        click(firstMenuId);
+        if (reloadMenu) click("menuscreenimage 0 11 " + address);
+        else click(firstMenuId);
         if (testMachine) {
             require(!desktop.messages().visible() && session.remotePrincipal() &&
                         desktop.buttons().get("fileserverscreen_file 0") && !desktop.buttons().contains(menuRow),
