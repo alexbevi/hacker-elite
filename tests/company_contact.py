@@ -19,6 +19,7 @@ if __name__ == '__main__':
         root = Path(temporary); prepare(root, base)
         reload_fixture(root, "addressbook")
         reload_fixture(root, "reception")
+        reload_fixture(root, "directory")
         for i, name in enumerate(['add', 'add_h', 'add_c']):
             (root / f'graphics/{name}.tif').write_bytes(tiff(13, 13, 3, bytes([50, 80 + 50*i, 30])*169))
         model = json.loads((base / 'manifest.json').read_text())

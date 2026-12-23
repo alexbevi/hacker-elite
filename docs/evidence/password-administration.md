@@ -238,13 +238,14 @@ itself grants no login; the next field update applies selected authentication.
 
 The public Admin row leads to PasswordScreen without a UserID or Proceed button.
 Administration retains physical next-page IDs 5 and 1 for Access Logs and Exit.
-The selected logs.read outcome dims and disables the Logs row; Exit is C++
-navigation. Native Admin/1 satisfies both menu thresholds of 10. A custom provider
+The [public menu](../content/authentication.md#public-service-menus) dims and
+disables Logs on a selected `logs.read` denial. Exit requests the public menu.
+Native Admin/1 satisfies both menu thresholds of 10. A custom provider
 can deny Logs while retaining Exit, an explicit extension of the native fixed
 grant. LogScreenInterface::Create at 0x080a3a90 reads the screen subtitle;
 GenerateInterNIC supplies Log Screen, so this route uses its own catalog ID.
 Close/Escape returns to administration, then Exit returns to the public menu
-without another authentication log. Bank administration remains unavailable.
+without another authentication log.
 
 Catalog IDs remote.password.* own password captions and tooltips;
 public-service.internic.admin.* and public-service.internic.logs.subtitle own
@@ -475,8 +476,8 @@ These checks do not execute the native program or prove live bank access.
 
 ## Standalone ownership
 
-C++ owns validated challenge storage, scoped targeting/publication, input,
-caption timing, menu navigation and audio. Lua owns missing-secret generation,
+C++ validates challenge storage, targeting and publication, and supplies input,
+timing and audio primitives. Lua owns menu navigation, missing-secret generation,
 authentication outcomes, tool work and log-producing game decisions. English
 captions belong in catalogs. A captured password challenge is separate from
 RecordBank credentials, cypher setup and high-security completion levels. Unknown

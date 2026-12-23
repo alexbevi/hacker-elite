@@ -219,6 +219,7 @@
   "replacements": {},
   "view_modules": {
     "remote": { "script": "src/ui/remote.lua" },
+    "menu": { "script": "src/ui/widgets/menu.lua" },
     "welcome": { "script": "src/ui/widgets/welcome.lua" }
   },
   "views": {
@@ -232,7 +233,8 @@
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua", "imports": ["remote"] },
     "public-welcome": { "script": "src/ui/screens/public_welcome.lua", "imports": ["welcome"] },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua", "imports": ["remote", "welcome"] },
-    "remote-menu": { "script": "src/ui/screens/remote_menu.lua", "imports": ["remote"] },
+    "public-menu": { "script": "src/ui/screens/public_menu.lua", "imports": ["menu"] },
+    "remote-menu": { "script": "src/ui/screens/remote_menu.lua", "imports": ["remote", "menu"] },
     "help": { "script": "src/ui/screens/help.lua" },
     "news": { "script": "src/ui/screens/news.lua" },
     "software-market": { "script": "src/ui/screens/software_market.lua" },

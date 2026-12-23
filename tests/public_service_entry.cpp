@@ -83,6 +83,7 @@ struct Fixture {
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
+        if (name == "password-denied") args.insert(args.end(), {"--dev-pack", path(base)});
         if (name == "password-tool" && retail.empty())
             args.insert(args.end(), {"--pack", path(root / "passcode"), "--dev-pack", path(base)});
         if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
@@ -628,6 +629,16 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
         const auto sounds=t.desktop.takeSoundCommands();
         require(std::ranges::count_if(sounds,[](const auto &command){const auto *s=std::get_if<PlaySound>(&command);return s && s->resource=="sounds/login.wav" && s->gain==.25f;})==1,
                 "Password acceptance did not publish one login cue");
+        if (scenario == "password-denied") {
+            const auto grant = *principal;
+            const auto original = t.button("menuscreentext 0 5 " + f.internic);
+            const auto authenticated = f.record();
+            t.key(SDLK_F5);
+            require(!t.desktop.buttons().contains(original) && f.session.remotePrincipal() &&
+                        *f.session.remotePrincipal() == grant && f.record() == authenticated &&
+                        t.button("menuscreen_subtitle")->caption == "Admin menu",
+                    "Reloading administration changed the grant, page or world");
+        }
         t.wait(12);
         if(scenario=="password-default" || scenario=="password-retail")desktopCapture(renderer,t,root/("internic-admin-"+scenario+".bmp"));
         const auto authenticated=f.record();const auto logs=t.button("menuscreentext 0 5 "+f.internic);

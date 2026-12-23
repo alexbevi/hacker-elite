@@ -234,6 +234,11 @@ On a company, InterNIC or stock market welcome, edit
 [`public_welcome.lua`](../packs/hacker-elite/src/ui/screens/public_welcome.lua)
 and press F5 during the reveal. Text should continue from the original start
 time. Try Return before the last character appears.
+On a bank, InterNIC or stock market menu, edit
+[`public_menu.lua`](../packs/hacker-elite/src/ui/screens/public_menu.lua).
+Press F5 while the rows move. Check that the slide continues and that
+returning from a child page shows the edited menu. On an administrator
+menu, verify that denied rows still ignore clicks on their icons and labels.
 On bank About Us, add one phone, edit
 [`company_contacts.lua`](../packs/hacker-elite/src/ui/screens/company_contacts.lua)
 and press F5. The other available Add button should remain usable, even for a

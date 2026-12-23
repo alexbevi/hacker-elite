@@ -5,7 +5,6 @@
 #include "game/high_security.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
-#include "ui/image_texture.h"
 #include "ui/remote_text.h"
 #include <algorithm>
 #include <array>
@@ -252,7 +251,8 @@ struct PublicServicePage::State {
     std::uint32_t now,startedAt;
     PublicServiceKind kind=PublicServiceKind::InterNic;
     bool started = false, failed = false, welcome = false, reference, customer = false;
-    bool administration = false, passwordAvailable = false, bankAdministration = false, bankOpening = false;
+    const Entry landing;
+    bool passwordAvailable = false, bankAdministration = false, bankOpening = false;
     std::shared_ptr<HighSecurityPresentation> source;
     std::optional<AdministrationAccess> administrationAccess;
     std::optional<TopicAccess> topicAccess;
@@ -265,12 +265,11 @@ struct PublicServicePage::State {
     std::string page;
     bool dialUpEntry = false;
     std::vector<RemoteText> text;
-    std::vector<std::shared_ptr<Button>> rows,icons;
+    std::vector<std::shared_ptr<Button>> rows;
     std::vector<std::pair<std::size_t, std::shared_ptr<Button>>> mailActions;
     std::optional<std::size_t> mailBodyIndex;
     std::vector<TextBoxLine> mailBodyLines;
     std::size_t mailBodyOffset = 0, mailPageSize = 0;
-    std::array<std::unique_ptr<ImageTexture>,4> images;
     CatalogSelection body;
     std::optional<SessionComputer::SiteNotice> siteNotice;
     std::unique_ptr<CaptionReveal> reveal;
@@ -285,7 +284,7 @@ struct PublicServicePage::State {
           controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
           roles(snapshot.initializedWorld),revision(game.revision()),now(time),startedAt(time),
-          reference(!s.localized && s.locale=="en") {
+          reference(!s.localized && s.locale=="en"), landing(entry) {
         const auto target=publicServiceKind(snapshot,route.empty()?"":route.back());
         if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
@@ -293,9 +292,9 @@ struct PublicServicePage::State {
         if ((kind == PublicServiceKind::Company || kind == PublicServiceKind::LanRouter ||
              staticNotice()) && !welcome)
             throw std::logic_error("Entry-only service requires its initial screen");
-        administration=entry==Entry::Administration;administrationAccess=std::move(a);
-        if(administration && !administrationAccess)
-            throw std::logic_error("Public administration requires prepared access");
+        administrationAccess = std::move(a);
+        if ((entry == Entry::Administration) != administrationAccess.has_value())
+            throw std::logic_error("Public administration requires matching access");
         const auto *computer=snapshot.computerAt(route.back());
         if (computer && computer->siteNotice) siteNotice = computer->siteNotice;
         const auto siteTopics = topics(kind);
@@ -326,12 +325,12 @@ struct PublicServicePage::State {
             company = computer->company;
         } else if (kind == PublicServiceKind::Bank) {
             bankAdministration=hasBankAdministration(snapshot,route.back());
-            if(administration && !bankAdministration)throw std::logic_error("Bank administration requires its captured parent");
+            if (administrationAccess && !bankAdministration)
+                throw std::logic_error("Bank administration requires its captured parent");
             customer = snapshot.findFinancialBank(route.back()) != nullptr;
             bankOpening = snapshot.canAddPlayerBankAccount(route.back()) &&
                 (entry == Entry::Initial || game.canOpenBankAccount());
-            const auto *computer=snapshot.computerAt(route.back());
-            company=computer?computer->company:formatSessionText(*s.content,s.locale,snapshot.findHost(route.back())->owner);
+            company = computer ? computer->company : formatSessionText(*s.content, s.locale, snapshot.findHost(route.back())->owner);
         }
     }
     const auto &registrations() const {
@@ -346,7 +345,7 @@ struct PublicServicePage::State {
                (lan ? lanEpoch && session.lanConnectionEpoch() == lanEpoch : session.remoteAccessEpoch() == access) &&
                state->route == route &&
                state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind)) return false;
-        if (!administration && (!topicAccess || !topicAccess->principal)) return true;
+        if (!administrationAccess && (!topicAccess || !topicAccess->principal)) return true;
         const auto *principal=session.remotePrincipal();
         return principal && *principal == (topicAccess ? *topicAccess->principal : administrationAccess->principal);
     }
@@ -396,14 +395,11 @@ struct PublicServicePage::State {
             return shared.content->catalogs().lookup(shared.locale, "hacker-elite:public-service." +
                 std::string(siteKey()) + "." + std::string(key));
         }
-        const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":
-            kind==PublicServiceKind::LanRouter?"public-service.lan-router.":
-            kind==PublicServiceKind::AccessTerminal?"public-service.access-terminal.":
-            kind==PublicServiceKind::StockMarket?"public-service.stock-market.":"public-service.bank.";
-        const auto id=std::string("hacker-elite:")+prefix+std::string(key);
-        if (kind != PublicServiceKind::InterNic && kind != PublicServiceKind::StockMarket && key == "title")
-            return shared.content->catalogs().format(shared.locale,id,{{"company",company}});
-        return shared.content->catalogs().lookup(shared.locale,id);
+        const auto prefix = kind == PublicServiceKind::LanRouter ? "hacker-elite:public-service.lan-router." :
+            "hacker-elite:public-service.access-terminal.";
+        const auto id = prefix + std::string(key);
+        if (key == "title") return shared.content->catalogs().format(shared.locale, id, {{"company", company}});
+        return shared.content->catalogs().lookup(shared.locale, id);
     }
     RemoteText prepare(std::string_view key,RemoteTextStyle style,SDL_Rect bounds) const {
         return prepareRemoteText(shared.data,shared.assets->fonts,lookup(key),style,bounds,reference);
@@ -613,47 +609,86 @@ struct PublicServicePage::State {
         }
         paintButton(text.back(), simulation->close);
     }
-    std::string welcomeSite() const {
-        if (!welcome) return {};
+    std::string_view viewTarget() const {
+        return welcome ? welcomeTarget : menuTarget;
+    }
+    std::string viewSite() const {
+        if (kind == PublicServiceKind::Bank) return "bank";
         if (kind == PublicServiceKind::Company) return "company";
         if (kind == PublicServiceKind::InterNic) return "internic";
         if (kind == PublicServiceKind::StockMarket) return "stock-market";
         return {};
     }
-    void welcomeAction(const std::string &action) {
+    std::optional<PublicServiceRequest> destination(std::string_view name) const {
+        using enum PublicServiceRequest;
+        if (welcome) {
+            if (kind == PublicServiceKind::Company && name == "contacts") return About;
+            if (kind != PublicServiceKind::Company && name == "menu") return Menu;
+        } else if (administrationAccess) {
+            if (name == "menu") return Menu;
+            if (name == "logs" && administrationAccess->logsPermitted) return Logs;
+            if (name == "records" && kind == PublicServiceKind::Bank && administrationAccess->recordsPermitted)
+                return Records;
+        } else if (name == "unavailable") {
+            return Unavailable;
+        } else if (kind == PublicServiceKind::Bank) {
+            if (name == "contacts") return About;
+            if (name == "open-account" && bankOpening) return BankOpen;
+            if (name == "customer" && customer) return Manage;
+            if (name == "administration" && bankAdministration) return Administration;
+        } else if (kind == PublicServiceKind::InterNic) {
+            if (name == "directory") return Browse;
+            if (name == "password" && passwordAvailable) return Password;
+        } else if (kind == PublicServiceKind::StockMarket) {
+            if (name == "login") return StockLogin;
+            if (name == "register") return StockRegister;
+            if (name == "information") return StockInformation;
+        }
+        return {};
+    }
+    void viewAction(const std::string &action) {
         if (!live() || controls.messages().visible() || request) return;
         try {
-            const std::array<ScriptValue, 4> args{page, action, session.state()->speed > 0, welcomeSite()};
-            const auto [next, command] = handleView(*views, welcomeTarget, args);
+            const std::array<ScriptValue, 5> args{page, action, session.state()->speed > 0, viewSite(),
+                                                  administrationAccess.has_value()};
+            const auto [next, command] = handleView(*views, viewTarget(), std::span(args).first(welcome ? 4 : 5));
             if (!command) {
-                if (!next.empty() && next != page) throw std::runtime_error("Unexpected public welcome state");
+                if (!next.empty() && next != page) throw std::runtime_error("Unexpected public view state");
                 return;
             }
-            const bool contacts = kind == PublicServiceKind::Company;
-            if (command->name != (contacts ? "contacts" : "menu") || !command->argument.empty())
-                throw std::runtime_error("Invalid public welcome destination");
-            request = contacts ? PublicServiceRequest::About : PublicServiceRequest::Menu;
+            if (welcome && command->argument.empty()) request = destination(command->name);
+            if (!welcome && command->name == "select") request = destination(command->argument);
+            if (!request) throw std::runtime_error(welcome ? "Invalid public welcome destination" :
+                                                           "Invalid public menu destination");
         } catch (const std::exception &failure) {
             error = failure.what();
         }
     }
-    void presentWelcome(const SessionState &snapshot, const ContentSet &content, const std::string &site) {
+    void presentView(const SessionState &snapshot, const ContentSet &content, const std::string &site) {
         views = &content;
-        page = content.invokeView(welcomeTarget, "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid public welcome state");
+        page = content.invokeView(viewTarget(), "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid public view state");
         view = std::make_unique<ViewList>(renderer, ViewSource(shared, content), buttons, controls.messages(),
-            std::string(welcomeTarget), [weak = self](const std::string &action, int) {
-                if (const auto owner = weak.lock()) owner->welcomeAction(action);
+            std::string(viewTarget()), [weak = self](const std::string &action, int) {
+                if (const auto owner = weak.lock()) owner->viewAction(action);
             });
-        const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
         ViewList::Model form{0, false, false, {}, {}};
         form.layout = ViewList::Layout::Form;
-        form.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
+        if (welcome) {
+            const auto *computer = kind == PublicServiceKind::Company ? snapshot.computerAt(route.back()) : nullptr;
+            form.extra = {site, computer ? computer->company : "", computer ? computer->name : ""};
+        } else {
+            form.extra = {site, administrationAccess.has_value(), company};
+            form.bindings.push_back({"permitted", {ScriptKind::String}, ScriptKind::Boolean, [this](auto args) {
+                return destination(std::get<std::string>(args[0])).has_value();
+            }});
+        }
         view->compose(page, route.back(), form, now);
     }
-    void present(const SessionState &snapshot, const ContentSet *selection) {
-        if (const auto site = welcomeSite(); !site.empty()) {
-            presentWelcome(snapshot, selection ? *selection : *shared.content, site);
+    void present(const SessionState &snapshot, ViewSources selections) {
+        if (const auto site = viewSite(); !site.empty()) {
+            const auto *selection = welcome ? selections.welcome : selections.menu;
+            presentView(snapshot, selection ? *selection : *shared.content, site);
             return;
         }
         if (simulationPage()) {
@@ -689,8 +724,7 @@ struct PublicServicePage::State {
         }
         const auto topicKey = topicPage() ? "topic." + std::string(topicAccess->topic) : std::string{};
         label(messagePage()?"messagescreen_maintitle":"menuscreen_maintitle",prepare("title",RemoteTextStyle::Title,{80,60,350,25}));
-        const auto subtitle = topicPage() ? topicKey + ".title" : welcome ? "welcome.subtitle" :
-            administration ? "admin.subtitle" : "menu.subtitle";
+        const auto subtitle = topicPage() ? topicKey + ".title" : welcome ? "welcome.subtitle" : "menu.subtitle";
         label(messagePage()?"messagescreen_subtitle":"menuscreen_subtitle",
             prepare(subtitle,RemoteTextStyle::Subtitle,{80,80,350,20}));
         if (personalMailPage()) {
@@ -726,46 +760,6 @@ struct PublicServicePage::State {
                 rows.push_back(std::move(row));
             }
             return;
-        }
-        const std::array paths{"menuscreenoption.tif","menuscreenoption_h.tif","menuscreenoption_c.tif"};
-        for (unsigned i = 0; i < paths.size(); ++i) {
-            auto image = decodeTiff(shared.resources->read("graphics/" + std::string(paths[i])), paths[i]);
-            image.setAlpha(.85f);
-            images[i] = std::make_unique<ImageTexture>(renderer, image);
-            if (i == 0 && administration && !administrationAccess->logsPermitted) {
-                image.setAlpha(.5f);
-                images[3] = std::make_unique<ImageTexture>(renderer, image);
-            }
-        }
-        controls.add("menuscreeninterface",{0,0,0,0});
-        const bool stockMarket = kind == PublicServiceKind::StockMarket;
-        const unsigned count=administration?(kind==PublicServiceKind::Bank?3:2):stockMarket?3:kind==PublicServiceKind::InterNic?2:4;
-        for (unsigned i=0;i<count;++i) {
-            const bool bankAdmin=administration && kind==PublicServiceKind::Bank;
-            const auto next=administration?(bankAdmin?std::array{17,18,0}[i]:std::array{5,1}[i]):stockMarket?std::array{4,2,0}[i]:kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
-            const auto key=administration?std::string("admin.")+(bankAdmin?std::array{"accounts","logs","exit"}[i]:std::array{"logs","exit"}[i]):std::string("menu.")+(stockMarket?std::array{"login","register","information"}[i]:kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
-                std::array{"about","create","manage","admin"}[i]);
-            const bool logs=administration && i==(bankAdmin?1U:0U);
-            const bool records=bankAdmin && i==0;
-            const bool permitted=logs ? administrationAccess->logsPermitted : records ? administrationAccess->recordsPermitted : true;
-            const auto suffix=std::to_string(i)+" "+std::to_string(next)+" "+route.back();
-            auto icon=controls.add("menuscreenimage "+suffix,{-350,120+30*int(i),16,16});
-            auto row=label("menuscreentext "+suffix,prepare(key+".label",permitted?RemoteTextStyle::MenuOption:RemoteTextStyle::DimmedMenuOption,{-300,115+30*int(i),300,32}));
-            const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
-            const auto intent = administration ? (logs?PublicServiceRequest::Logs:records?PublicServiceRequest::Records:PublicServiceRequest::Menu)
-                                  : stockMarket ? std::array{PublicServiceRequest::StockLogin, PublicServiceRequest::StockRegister,
-                                                           PublicServiceRequest::StockInformation}[i]
-                                  : kind == PublicServiceKind::InterNic && i == 0 ? PublicServiceRequest::Browse
-                                  : kind == PublicServiceKind::Bank && i == 0 ? PublicServiceRequest::About
-                                  : kind == PublicServiceKind::Bank && i == 1 && bankOpening
-                                    ? PublicServiceRequest::BankOpen
-                                  : passwordAvailable && i==1 ? PublicServiceRequest::Password
-                                  : kind == PublicServiceKind::Bank && i == 2 && customer
-                                    ? PublicServiceRequest::Manage
-                                  : kind == PublicServiceKind::Bank && i==3 && bankAdministration?PublicServiceRequest::Administration
-                                    : PublicServiceRequest::Unavailable;
-            if(permitted){action(icon, intent);action(row, intent);}
-            icons.push_back(std::move(icon));rows.push_back(std::move(row));
         }
     }
     template<class F> void lanAction(const std::shared_ptr<Button> &button, F operation) {
@@ -1564,7 +1558,7 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
 
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
-    std::optional<TopicAccess> topicAccess, const ContentSet *views)
+    std::optional<TopicAccess> topicAccess, ViewSources views)
     : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess))) {
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
@@ -1622,14 +1616,16 @@ void PublicServicePage::resetLanView() {
     s.syncLanPage();
 }
 bool PublicServicePage::isWelcome() const { return _state->welcome; }
-bool PublicServicePage::hasWelcomeView() const { return bool(_state->view); }
+std::string_view PublicServicePage::viewTarget() const {
+    return _state->view ? _state->viewTarget() : std::string_view{};
+}
 void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
     if (!s.view || !s.live() || s.controls.messages().visible() || s.request)
-        throw std::logic_error("Public welcome is unavailable");
+        throw std::logic_error("Public view is unavailable");
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
-                           *s.session.state(), s.startedAt, Entry::Initial, {}, {}, &content);
+                           *s.session.state(), s.startedAt, s.landing, s.administrationAccess, {}, {&content, &content});
     next._state->view->update(now);
     next._state->now = now;
     next.draw();
@@ -1637,7 +1633,7 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     start();
     replacement.commit();
 }
-bool PublicServicePage::isAdministration() const { return _state->administration; }
+bool PublicServicePage::isAdministration() const { return _state->administrationAccess.has_value(); }
 std::shared_ptr<HighSecurityPresentation> PublicServicePage::presentation() const {return _state->source;}
 void PublicServicePage::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
@@ -1670,7 +1666,7 @@ bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
     if (s.live() && s.messagePage() && s.kind != PublicServiceKind::LanRouter && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
         event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
         if (s.view) {
-            s.welcomeAction("return");
+            s.viewAction("return");
             return true;
         }
         if (s.staticNotice()) return true;
@@ -1726,12 +1722,7 @@ void PublicServicePage::update(std::uint32_t now) {
             const auto position=[&](int origin,int distance) {
                 return elapsed>=duration?origin+distance:origin+static_cast<int>(static_cast<double>(elapsed)*static_cast<float>(double(distance)/duration));
             };
-            if (s.topicAccess)
-                s.rows[i]->bounds.x=position(-310,380);
-            else {
-                s.icons[i]->bounds={position(-350,450),position(120+30*int(i),10),16,16};
-                s.rows[i]->bounds={position(-300,440),position(115+30*int(i),10),300,32};
-            }
+            s.rows[i]->bounds.x=position(-310,380);
         }
     } catch (...) {s.failed=true;s.error="Public service presentation failed";}
 }
@@ -1883,13 +1874,6 @@ void PublicServicePage::draw() {
             s.backgrounds.button(row->bounds, s.buttons.state(row));
             s.painter.draw(positioned(s.text[2 + i], row->bounds));
         }
-    } else for(unsigned i=0;i<s.rows.size();++i) {
-        const auto &icon=s.icons[i];
-        if(icon->bounds.x>=0) {check(SDL_SetRenderClipRect(&s.renderer,&icon->bounds));
-            const bool dimmedLogs = s.images[3] && i == (s.kind == PublicServiceKind::Bank ? 1U : 0U);
-            const auto image = dimmedLogs ? 3U : static_cast<unsigned>(s.buttons.state(icon));
-            s.images[image]->draw(icon->bounds.x,icon->bounds.y,ImageDrawMode::Opaque);}
-        if(s.rows[i]->bounds.x>=0)s.painter.draw(positioned(s.text[2+i],s.rows[i]->bounds));
     }
 }
 } // namespace HackerElite

@@ -22,10 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [public menus](content/authentication.md#public-company-bank-and-internic-entry)
-  for banks, InterNIC and the stock market into Lua. Share row layout with
-  remote menus. Check F5 during motion, unavailable destinations and return
-  from contacts, directory search and market Information.
+  loop. Next, move the [customer bank menu](content/authentication.md#customer-bank-pages)
+  into Lua using the [shared menu widget](../packs/hacker-elite/src/ui/widgets/menu.lua).
+  Check separate account and statement permissions, F5 during motion and
+  the authenticated return from account, statement and transfer pages.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

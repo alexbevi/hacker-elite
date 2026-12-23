@@ -33,10 +33,12 @@ struct Fixture {
             "--profiles", path(home), "--fallback", path(font)};
         if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact" || name=="directory-custom" || name=="directory-bad")
             args.insert(args.end(), {"--pack", path(root / name)});
-        if (name == "shared" || name == "public-preview") {
-            const auto pack = name == "shared" ? "addressbook" : "reception";
+        const auto preview = [&](const char *pack) {
             args.insert(args.end(), {"--pack", path(root / pack), "--dev-pack", path(base)});
-        }
+        };
+        if (name == "shared") preview("addressbook");
+        if (name == "public-preview") preview("reception");
+        if (name == "directory-preview") preview("directory");
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
         OnboardingProfile profile{{"Agent", "contact-private-marker"}, {3, true},
@@ -370,6 +372,35 @@ void publicCompanies(SDL_Renderer &renderer,const fs::path &root,const fs::path 
     }
     std::cout<<"Ordinary-company welcome/contact routing, native no-return page, selected catalogs, rollback and saved phone calling passed\n";
 }
+void previewMenu(Tour &t, const fs::path &pack, const std::string &address) {
+    auto &desktop = *t.desktop;
+    t.dial(address);
+    t.key(SDLK_RETURN);
+    t.advance(300);
+    const auto old = t.button("menuscreentext 0 2 " + address);
+    require(old->bounds.x > -300 && old->bounds.x < 140, "Expected a moving directory row");
+    const auto connected = t.f.record();
+
+    t.reload(pack, "invalid.json");
+    require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(old) &&
+                !desktop.buttons().get("partial") && t.f.record() == connected,
+            "Failed menu reload changed the live controls or session");
+    t.click("msgbox_close");
+    t.reload(pack, "replacement.json");
+    const auto search = t.button("search");
+    require(search->bounds.x >= 80 && search->bounds.x < 85 && !desktop.buttons().contains(old),
+            "Menu reload restarted or skipped the slide");
+    t.click("invalid");
+    require(desktop.takeError().value_or("").find("Invalid public menu destination") != std::string::npos &&
+                desktop.messages().visible() && desktop.buttons().contains(search) && t.f.record() == connected,
+            "Replacement entered an unavailable password page");
+    t.click("msgbox_close");
+    t.click("search");
+    t.click("linksscreen_close");
+    require(t.button("search") != search && !desktop.buttons().get(old->id()),
+            "Directory return lost the selected menu");
+}
+
 void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
     constexpr auto address="458.615.48.651";
     if(restore) {
@@ -380,6 +411,11 @@ void directory(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,
             t.dial(Test::companyPublic);require(t.button("messagescreen_maintitle")->caption=="Fixture Company","Saved directory discovery did not reach the public server");
         }
         return;
+    }
+    {
+        Fixture f(root, data, base, font, "directory-preview");
+        Tour t(renderer, f);
+        previewMenu(t, root / "directory", address);
     }
     {
         Fixture f(root,data,base,font,"directory-mechanism");auto &s=*f.game.state();const auto &content=*f.shared->content;

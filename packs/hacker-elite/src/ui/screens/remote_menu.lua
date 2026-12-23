@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local remote = (...).remote
+local remote, menu = (...).remote, (...).menu
 local operations = {
   news = "news.read",
   missions = "missions.list",
@@ -56,35 +56,28 @@ local function keys(site, prefix, name)
   return key .. ".label", no_tips[site] and "" or key .. ".tooltip"
 end
 
-local function menu_rows(options, reports)
+local function menu_rows(options, reports, site, prefix)
   local rows = {}
   local capacity = 22
+  local function add(item, index, suffix)
+    local name = item.name
+    local label, tip = keys(site, prefix, name)
+    local enabled = name == "exit" or host.permitted(operations[name])
+    rows[#rows + 1] = {index = index, page = item.page, suffix = suffix, label = label,
+                       tip = tip, action = enabled and name or ""}
+  end
+
   for index, item in ipairs(options) do
     if item.name == "rankings" then
       for copy = 1, math.min(reports, capacity - #rows) do
         local suffix = copy == 1 and "" or " " .. (copy - 1)
-        rows[#rows + 1] = {option = option("versions", 3), index = #options, suffix = suffix}
+        add(option("versions", 3), #options, suffix)
       end
     end
     if #rows == capacity then break end
-    rows[#rows + 1] = {option = item, index = index - 1, suffix = ""}
+    add(item, index - 1)
   end
   return rows
-end
-
-local function draw_row(row, address, site, prefix, offset, duration)
-  local name = row.option.name
-  local suffix = string.format(" %d %d %s", row.index, row.option.page, address) .. row.suffix
-  local label, tip = keys(site, prefix, name)
-  local enabled = name == "exit" or host.permitted(operations[name])
-  local action = enabled and name or ""
-  local normal = "menuscreenoption.tif"
-  host.image("menuscreenimage" .. suffix, normal, enabled and "menuscreenoption_h.tif" or normal,
-    enabled and "menuscreenoption_c.tif" or normal, 100, 130 + offset, 16, 16, enabled and 85 or 50, action, tip)
-  host.slide(-350, 120 + offset, duration)
-  host.text("menuscreentext" .. suffix, label, enabled and "option" or "dimmed-option",
-    140, 125 + offset, 300, 32, action, tip)
-  host.slide(-300, 115 + offset, duration)
 end
 
 local function open()
@@ -104,16 +97,8 @@ end
 
 local function compose(state, address, initial, count, selected, changed, site, admin, company, reports)
   local prefix = remote.prefix .. site .. (admin and ".admin." or ".menu.")
-  host.text("menuscreen_maintitle", remote.title(site, company), "title", 80, 60, 350, 25, "", "")
-  host.text("menuscreen_subtitle", prefix .. "subtitle", "subtitle", 80, 80, 350, 20, "", "")
-
-  local rows = menu_rows((admin and administration or menus)[site], reports)
-  assert(#rows > 0, "A remote menu requires at least one option")
-  local pitch = math.min(30, (768 - 125 - 32) // math.max(1, #rows - 1))
-  local interval = 1000 // #rows
-  for i, row in ipairs(rows) do
-    draw_row(row, address, site, prefix, (i - 1) * pitch, i * interval)
-  end
+  local rows = menu_rows((admin and administration or menus)[site], reports, site, prefix)
+  menu.draw(address, remote.title(site, company), prefix .. "subtitle", rows)
   return "form"
 end
 

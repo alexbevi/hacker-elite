@@ -824,8 +824,10 @@ analysis mutation was performed. Function responses retain revision
 
 The [public welcome](../../packs/hacker-elite/src/ui/screens/public_welcome.lua)
 selects InterNIC's text and requests its menu.
-[PublicServicePage](../../src/app/public_service_page.cpp) owns the public bank
-and InterNIC menus. Desktop binds known initialized roles before
+The [public menu](../../packs/hacker-elite/src/ui/screens/public_menu.lua)
+defines bank and InterNIC routes. The [shared widget](../../packs/hacker-elite/src/ui/widgets/menu.lua)
+pairs each label with its icon and specifies both slides.
+Desktop binds known initialized roles before
 legacy compatibility, preserves the chosen map/link route, and publishes connection,
 header/map state and prepared controls only after the new frame succeeds. InterNIC
 welcome-to-menu replacement also collapses the map. Revision, route, preparation

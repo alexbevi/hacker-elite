@@ -333,10 +333,8 @@ for direct session operations; it is not a new Lua host or saved field.
 The native administration menu exposes View All Accounts/17, View access logs/18
 and Done/0. Computer Logs uses the ordinary selected ReadLogs and scoped Log
 Deleter mechanisms. Close/Escape returns to administration without authentication
-or score changes; Done returns to the public bank menu. View All Accounts remains
-explicitly unavailable. Its [recovered record browser](../evidence/bank-records.md)
-includes a permitted Commit that copies the displayed owner into Record Name;
-the current numeric login/account-reference constraints do not yet support it.
+or score changes. Done returns to the public bank menu. View All Accounts
+requires the separate bank Records permission described below.
 Current-account statement recipes remain immutable and
 are independent of this computer log bank.
 
@@ -421,8 +419,8 @@ and the [access check](../../tests/financial_access.py) cover this boundary.
 
 ### Customer bank pages
 
-C++ Desktop routes declared financial banks through PublicServicePage's public
-menu, RemoteComputerPage's UserID form, BankMenu and BankAccountPage. Canonical
+Desktop routes declared financial banks through the [public menu](#public-service-menus),
+the [UserID form](#remote-userid-form), BankMenu and BankAccountPage. Canonical
 bank/company names come from the prepared world. The new catalog ID
 `hacker-elite:public-service.bank.userid.subtitle` owns the login subtitle;
 the pages reuse existing UserID and bank catalog IDs. No Lua UI behavior is added.
@@ -1023,23 +1021,35 @@ contact preparation retains the connected welcome. The
 [native mapping](../evidence/voice-identification.md#ordinary-company-public-entry)
 records the contact page's absent return destination.
 
-The bank title formats the canonical computer.company through
-hacker-elite:public-service.bank.title with company:string. Lua supplies
-that raw name through the existing initialized-computer API. Unknown legacy
-computers use the host's existing owner text. The controller never infers a company
-from its displayed caption. The ordinary company generator's name-token sources
-also remain selected Lua policy.
+### Public service menus
 
-[PublicServicePage](../../src/app/public_service_page.cpp) still owns the
-bank and InterNIC menus, row motion, icon hover art and callback lifetime.
-Connection and page publication preflight text/images/rendering before retiring
-the old view. Manage opens customer UserID for a declared financial bank. Without
-that declaration, Manage remains unavailable. Bank About opens CompanyContactPage
-for a canonical company. Missing canonical company ownership rejects before navigation.
-Bank Create gives explicit unavailable feedback and retains the public page.
-InterNIC Browse opens the directory below; Admin opens PasswordScreenPage for a known canonical challenge. Finance
-retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
-now passes through the preceding initialized-service checks.
+The [public menu](../../packs/hacker-elite/src/ui/screens/public_menu.lua)
+targets `hacker-elite:public-menu`. Its [form](runtime.md#sheets-and-forms)
+receives `site`, `admin` and `company` after the standard arguments.
+Banks format `public-service.bank.title` with the canonical company or the
+legacy host owner. Other sites receive an empty name. The
+[menu widget](../../packs/hacker-elite/src/ui/widgets/menu.lua) shares headings,
+icon states, row spacing and staggered slides with [remote menus](#remote-computer-menus).
+
+| Site | Public destinations | Administrator destinations |
+| --- | --- | --- |
+| `bank` | `contacts`, `open-account`, `customer`, `administration` | `records`, `logs`, `menu` |
+| `internic` | `directory`, `password` | `logs`, `menu` |
+| `stock-market` | `login`, `register`, `information` | [Authenticated remote menu](#stock-market-administration) |
+
+During composition, `host.permitted(destination)` checks prepared access.
+Public rows without an available destination still respond with `unavailable`.
+Administrator rows without permission are dimmed and inert. Both icon and
+label use the same action. Native page numbers identify controls only.
+
+`handle(state, action, running, site, admin)` requests
+`host.command("select", destination)`. [PublicServicePage](../../src/app/public_service_page.cpp)
+checks the destination against the current site and access before Desktop
+prepares navigation. Bank About requires a canonical company. Manage requires
+a financial bank. [Create](financial-world.md#opening-an-additional-bank-account)
+checks that the bank can open another account. InterNIC Admin needs a known
+password challenge. A failed transition keeps the current menu and connection.
+F5 preserves elapsed motion and the administrator grant. Returning from a child uses the last accepted menu provider.
 
 ### Returning-agent registration
 
@@ -1569,7 +1579,7 @@ the checked grant and distinct password log. Original password controls remain
 registered through that preflight; stale/failed sources publish nothing. Selected
 logs.read permission controls the dimmed/active Access Logs row. Close/Escape
 returns from computer Logs to administration; Exit returns to the public menu.
-Exit is C++ navigation and remains usable for custom providers that deny Logs.
+The [public menu](#public-service-menus) keeps Exit usable when a provider denies Logs.
 Bank entry retains its separate three-child parent requirement. The
 [native controller record](../evidence/password-administration.md#internic-controller)
 owns geometry, keyboard, remembered-code and timing evidence.
