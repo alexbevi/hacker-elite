@@ -13,6 +13,7 @@ local function cases(synthetic)
     end
     add("default", "", "shortcuts")
     add("admin-code", "", "signin")
+    if synthetic then add("form-failure") end
     add("stale")
     add("custom", "org.example.authentication")
     add("fallback", "", "", "fr")
@@ -55,6 +56,7 @@ local function connect(name)
     host.advance(1000)
     local link = host.link(address)
     assert(link >= 0)
+    if name == "form-failure" then host.graphic("userid.tif", false) end
     if name == "map" then
         click("worldmap_smallmap")
         host.advance(1000)
@@ -66,6 +68,12 @@ local function connect(name)
     for _ = 1, 15 do
         if not host.exists("dialler.number") then break end
         host.advance(110)
+    end
+    if name == "form-failure" then
+        host.graphic("userid.tif", true)
+        assert(host.fact("connected") == 0 and host.principal() == "" and host.modal())
+        assert(host.exists("linksscreen_link 0") and not host.exists(account) and host.disk() == disk)
+        return nil
     end
     assert(host.destination() == address and host.principal() == "" and not host.modal())
     assert(host.caption(account) == "" and host.caption(code) == "")
@@ -93,8 +101,28 @@ local function replace_login()
     click("bypass")
     reject("Invalid UserID command", "account", field)
     assert(host.principal() == "")
+
+    reload("routing")
+    local routed = host.control("account")
+    assert(routed ~= field and host.caption("pin") == "")
+    click("bypass")
+    host.advance(200)
+    assert(host.caption("account") == "guest" and host.caption("pin") == "administrator")
+    click("account")
+    key("Escape")
+    host.text_input("agent")
+    key("Tab")
+    key("Escape")
+    host.text_input(password)
+    assert(host.caption("account") == "agent", "Name edit failed before reload")
+    assert(host.caption("pin") == password, "Code edit failed before reload")
+    reload("bad-source")
+    reject("UserID requires", "account", routed)
+    assert(host.caption("account") == "agent" and host.caption("pin") == password)
+    key("Return")
+    assert(host.principal() == "" and host.caption("notice") ~= "" and not host.modal())
     reload("original")
-    assert(not host.exists("account") and host.exists(account))
+    assert(not host.exists("account") and host.caption(account) == "" and host.caption(code) == "")
 end
 
 local function input(name, secret, submit)
@@ -203,6 +231,7 @@ end
 
 local function run(name)
     local disk = connect(name)
+    if not disk then return nil end
     local world, field = host.record(), host.control(account)
     if name == "admin-code" and host.development() then
         replace_login()

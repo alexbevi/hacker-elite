@@ -12,7 +12,8 @@ local function cases()
     add("admin-stale")
     add("menu-stale")
     add("menu-reload", "shortcuts")
-    add("menu-missing", "shop")
+    add("menu-missing", "signin")
+    add("userid-missing", "shop")
     for _, name in ipairs({"custom-denial", "bad-menu", "admin-denied", "admin-bad-menu",
                             "admin-logs-denied", "admin-bad-logs"}) do
         add(name, name)
@@ -53,6 +54,12 @@ local function login(name)
     for _ = 1, 15 do
         if not host.exists("dialler.number") then break end
         host.tick(110)
+    end
+    if name == "userid-missing" then
+        assert(host.modal() and host.contains(host.diagnostic(), "no longer registered"))
+        assert(host.fact("connected") == 0 and host.principal() == "")
+        assert(host.exists("linksscreen_link 0") and not host.exists("useridscreen_name"))
+        return false
     end
     host.tick(1000)
     assert(host.destination() == address and host.principal() == "")

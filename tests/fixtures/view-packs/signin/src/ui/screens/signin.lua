@@ -20,8 +20,8 @@ end
 
 local function compose(state, address, initial, count, selected, changed, site, name, denied)
   if initial then
-    host.region("account", 130, 135, 190, 18, "", "")
-    host.region("pin", 130, 160, 190, 18, "", "")
+    host.region("account", 130, 135, 190, 18, "focus", "")
+    host.region("pin", 130, 160, 190, 18, "focus", "")
     host.text("enter", form .. "proceed", "button", 130, 185, 190, 20, "enter", "")
     host.inputs("account", "pin", "enter", 10)
     host.shortcut("saved", 1, "guest", 10)

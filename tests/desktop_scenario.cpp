@@ -532,6 +532,16 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             {"computer_logs", {}, Boolean, [&](Args) { return active->remoteComputerLogs().has_value(); }}
         });
         host.insert(host.end(), {
+            {"graphic", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
+                require(retail.empty(), "Only synthetic graphics may be moved");
+                const auto name = leaf(text(a[0]));
+                auto from = root / "graphics" / name;
+                auto to = root / ("parked-" + name);
+                if (std::get<bool>(a[1])) std::swap(from, to);
+                require(std::filesystem::is_regular_file(from) && !std::filesystem::exists(to), "Invalid graphic fixture");
+                std::filesystem::rename(from, to);
+                return {};
+            }},
             {"theme", {String}, Nil, [&](Args a) -> ScriptValue {
                 shared->assets->theme.load(text(a[0]));
                 return {};

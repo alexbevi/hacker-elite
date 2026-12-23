@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
     host.test("welcome", "hacker-elite:entry", "")
+    host.test("userid", "hacker-elite:entry", "")
     host.test("menu", "hacker-elite:entry", "")
     host.test("security", "hacker-elite:entry", "")
     host.test("remote", "hacker-elite:entry", "")
@@ -38,6 +39,22 @@ local function welcome()
         assert(host.observe(route, "form") == "welcome")
     end
     assert(host.lookup("internal.welcome") == "")
+    return nil
+end
+
+local function userid()
+    for _, site in ipairs({"internal", "company", "files", "test", "academic", "social-security",
+                           "criminal", "mainframe", "bank", "stock-market"}) do
+        local route = site .. ".userid"
+        assert(host.lookup(route) == "hacker-elite:remote-userid", route)
+        assert(host.collection() == "codes" and host.snapshot() == "" and host.parent() == "")
+        for _, action in ipairs({"target", "submit", "useridscreen_code 2"}) do
+            assert(event(route, "action", action) == action)
+        end
+        assert(event(route, "key", "Return") == "")
+        assert(host.observe(route, "form") == "user-id")
+    end
+    assert(host.lookup("lan-main-server.userid") == "")
     return nil
 end
 
@@ -181,6 +198,7 @@ local function shop()
 end
 
 return {
-    cases = cases, welcome = welcome, menu = menu, security = security, remote = remote, hardware = hardware, gateways = gateways,
+    cases = cases, welcome = welcome, userid = userid, menu = menu, security = security,
+    remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

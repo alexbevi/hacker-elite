@@ -2014,9 +2014,11 @@ keeps entered text, editing and the current challenge in the host.
 
 ### Remote UserID form
 
-The [UserID view](../../packs/hacker-elite/src/ui/screens/remote_userid.lua)
-targets `hacker-elite:remote-userid`. It chooses the headings, panel art,
-editable regions, shortcuts, submission control and denial feedback.
+The [game entry](runtime.md#game-entry) resolves `<site>.userid` to
+[`hacker-elite:remote-userid`](../../packs/hacker-elite/src/ui/screens/remote_userid.lua).
+It requests the `codes` collection, maps control actions and reports `user-id`
+to the tutorial. The form chooses the headings, panel art, editable regions,
+shortcuts, submission control and denial feedback.
 Reference English uses the retail panel and Proceed images. Translated labels
 use a 340-pixel panel and a text button. Both keep the 148×15 input fields.
 
@@ -2044,8 +2046,9 @@ The other commands take an empty argument. `target` assigns the selected
 task to this form. `submit` passes the visible fields to `world.authentication`.
 The view script cannot read entered values. A denial calls `compose` again
 with `denied` true to update feedback. [F5](runtime.md#development-reload)
-starts a fresh form on success. Failed preparation keeps the existing form
-and fields available.
+selects the site's route again and starts a fresh form on success. Failed
+preparation preserves the current controls, field values and action mapping.
+Other sites and the welcome and menu on the same site retain their own routes.
 
 Known-code clicks retain the native two-quote admin and four-quote name/code
 branches. Other quote counts leave fields alone. They animate whole graphemes

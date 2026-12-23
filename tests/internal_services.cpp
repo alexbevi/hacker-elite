@@ -62,7 +62,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "connection-custom",
                                 "connection-error",
                                 "connection-view-failure",
-                                "form-failure",
                                 "password",
                                 "password-custom",
                                 "password-fallback",
@@ -106,16 +105,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (!only.empty() && only != scenario) continue;
         const std::string_view caseName(scenario);
         const bool rankings = caseName.starts_with("rankings");
-        if (rankings && testMachine) continue;
-        if (!testMachine && !rankings && caseName != "form-failure") continue;
+        if (rankings == testMachine) continue;
         const bool logs = std::string_view(scenario).starts_with("logs");
         const bool recovery=std::string_view(scenario).starts_with("logs-undeleter");
         const bool logTask=recovery || std::string_view(scenario).starts_with("logs-deleter");
         const bool logModifier=std::string_view(scenario).starts_with("logs-modifier");
-        if (logs && !testMachine) continue;
         const bool password = std::string_view(scenario).starts_with("password");
         const bool connectionCase = std::string_view(scenario).starts_with("connection-");
-        if (connectionCase && !testMachine) continue;
         const bool tracker = std::string_view(scenario).starts_with("tracker-");
         const bool caughtTracker = std::string_view(scenario).starts_with("tracker-caught-");
         const float trackerVersion = std::string_view(scenario) == "tracker-v1"   ? 1.f
@@ -134,10 +130,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                  std::string_view(scenario) == "tracker-caught-custom" ||
                                  std::string_view(scenario) == "tracker-caught-custom-direct";
         const bool failedTraceView = std::string_view(scenario) == "password-trace-view-failure";
-        if ((password || tracker) && !testMachine) continue;
         if (std::string_view(scenario) == "tracker-window-failure" && !retail.empty()) continue;
         if (std::string_view(scenario) == "password-window-failure" && !retail.empty()) continue;
-        if (std::string_view(scenario) == "form-failure" && !retail.empty()) continue;
         matched = true;
         const auto home = root / (std::string(scenario) + "-profiles");
         fs::create_directory(home);
@@ -338,8 +332,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktop.update(now += 1000);
         const auto link = std::ranges::find(session.state()->links, address);
         require(link != session.state()->links.end(), "Internal Services is not a real saved link");
-        const auto userIdImage = root / "graphics/userid.tif", parkedImage = root / "parked-userid.tif";
-        if (std::string_view(scenario) == "form-failure") fs::rename(userIdImage, parkedImage);
         if (bounced) {
             click("worldmap_smallmap");
             desktop.update(now += 1000);
@@ -394,14 +386,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             frame();
             continue;
         }
-        if (std::string_view(scenario) == "form-failure" && !testMachine) {
-            fs::rename(parkedImage, userIdImage);
-            require(!session.state()->connected && !session.remotePrincipal() && desktop.messages().visible() &&
-                        desktop.buttons().get("linksscreen_link 0") && !desktop.buttons().get("useridscreen_name") &&
-                        files(home) == saved,
-                    "Missing UserID art published a connection or replaced the old page");
-            continue;
-        }
         if (testMachine) {
             require(session.state()->connected && session.state()->route.back() == address &&
                         !session.remotePrincipal() && desktop.buttons().get("messagescreen_click 1 128.185.0.4") &&
@@ -415,17 +399,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "Test-machine connection discarded the chosen bounce route");
             desktop.update(now += 2000);
             click("messagescreen_click 1 128.185.0.4");
-            if (std::string_view(scenario) == "form-failure") {
-                fs::rename(parkedImage, userIdImage);
-                require(session.state()->connected && !session.remotePrincipal() && desktop.messages().visible() &&
-                            desktop.buttons().get("messagescreen_message") &&
-                            !desktop.buttons().get("useridscreen_name"),
-                        "Failed test form preparation replaced the welcome page or "
-                        "published access");
-                click("msgbox_close");
-                (void)desktop.takeError();
-                click("messagescreen_click 1 128.185.0.4");
-            }
         }
         require(session.state()->connected && session.state()->route.back() == address && !session.remotePrincipal() &&
                     desktop.buttons().get("useridscreen_name") && desktop.buttons().get("useridscreen_code") &&
@@ -1034,11 +1007,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click("useridscreen_proceed");
         require(session.remotePrincipal() && desktop.buttons().get("menuscreen_subtitle"),
                 "Failed to open the authenticated menu");
-        if (caseName == "form-failure") {
-            require(session.security() && session.security()->progress.tracing && files(home) == saved &&
-                        !desktop.takeError(), "Retrying UserID failed to publish the login cleanly");
-            continue;
-        }
         if (rankings) {
             desktop.update(now += 1100);
             const std::string menu = "menuscreentext 5 12 128.185.0.8";

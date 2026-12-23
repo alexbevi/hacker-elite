@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route remote UserID forms through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Keep credentials private and preserve task targeting and challenge returns.
+- [Let the pack choose the initial remote screen](ENGINE_PLAN.md#next-checkpoint).
+  Preserve mandatory challenges and connection rollback.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

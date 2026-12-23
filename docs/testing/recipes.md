@@ -31,6 +31,13 @@ shared window or lifecycle. The UI scenarios use synthetic resources.
 
 ### Remote entry and other controllers
 
+Run `python3 tools/check.py internal-services-contract --case admin-code`
+for UserID action remapping, retired shortcuts and failed reload with filled
+fields. Use `--case form-failure` on internal-services-contract to check
+rollback to Links and on test-machine-contract to check retry from the welcome.
+In synthetic Lua scenarios, `host.graphic("userid.tif", false)` hides the
+fixture image. Restore it with `true` before retrying.
+
 Use `python3 tools/check.py test-machine-contract --case welcome-reload`
 for a replacement welcome, key mapping and rollback. Use `--case welcome-missing`
 for a failed connection and `--case no-known-code` for early Return while paused.
@@ -73,10 +80,10 @@ social-security-page-contract for scans, edits and fresh-process restore.
 company-menu-contract runs the [Lua company journeys](../../tests/lua/scenarios/company_menu.lua)
 through desktop-scenario. Use `python3 tools/check.py company-menu-contract --case menu-reload`
 for independent main and administrator menu reloads, including a replacement
-that omits the active route. Use `--case menu-missing` to check that a missing
-main menu leaves login uncommitted. The group also checks timing, titles,
-custom denial, failed publication, grant replacement and
-return from Security and Logs. Pair ordinary-target-contract for Files,
+that omits the active route. Use `--case userid-missing` to check an uncommitted
+connection and `--case menu-missing` to check an uncommitted login. The group
+also checks timing, titles, custom denial, failed publication, grant replacement
+and return from Security and Logs. Pair ordinary-target-contract for Files,
 Records, Links, live log deletion and device changes, and console-page-contract
 for Console return. Both company fixtures use a synthetic wordlist and empty
 population and financial inputs.

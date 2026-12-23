@@ -51,7 +51,11 @@ def variants(root, base, test_machine=False):
             "loop": "while true do end",
         }.items():
             (root / "shortcuts" / f"{name}.lua").write_text(source)
-        reload_fixture(root, "signin")
+        reload_fixture(root, "signin", routing=True)
+        signin = root / "signin"
+        invalid = json.loads((signin / "routing.json").read_text())
+        invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
+        write_json(signin / "bad-source.json", invalid)
     else:
         reload_fixture(root, "greeting", routing=True)
         greeting = root / "greeting"
@@ -231,8 +235,7 @@ if __name__ == "__main__":
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         scenario = next((sys.argv[sys.argv.index(flag) + 1] for flag in ("--scenario", "--case") if flag in sys.argv), None)
         administration = "--administration" in sys.argv or (scenario and scenario.startswith("administration"))
-        native_case = scenario and (scenario.startswith(("rankings", "logs", "connection-", "password", "tracker-"))
-                                    or scenario == "form-failure")
+        native_case = scenario and scenario.startswith(("rankings", "logs", "connection-", "password", "tracker-"))
         if not native_case:
             tests = Path(__file__).resolve().parent
             runner = (Path(sys.argv[sys.argv.index("--runner") + 1]).resolve() if "--runner" in sys.argv

@@ -36,6 +36,13 @@ local welcome = {
     observations = { form = "welcome" },
 }
 
+local userid = {
+    view = "hacker-elite:remote-userid",
+    collection = "codes",
+    keys = {},
+    observations = { form = "user-id" },
+}
+
 local menu = {
     view = "hacker-elite:remote-menu",
     collection = "operations",
@@ -48,6 +55,16 @@ local routes = {
     ["academic.welcome"] = welcome,
     ["social-security.welcome"] = welcome,
     ["criminal.welcome"] = welcome,
+    ["internal.userid"] = userid,
+    ["test.userid"] = userid,
+    ["company.userid"] = userid,
+    ["files.userid"] = userid,
+    ["academic.userid"] = userid,
+    ["social-security.userid"] = userid,
+    ["criminal.userid"] = userid,
+    ["mainframe.userid"] = userid,
+    ["bank.userid"] = userid,
+    ["stock-market.userid"] = userid,
     ["internal.security"] = security("administration"),
     ["company.security"] = security("administration"),
     ["criminal.security"] = security("main"),

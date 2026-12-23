@@ -222,8 +222,9 @@ The [game entry](../../packs/hacker-elite/src/app/main.lua) uses the
 [standalone calls](../../src/engine/view.h) with an operation as context.
 Desktop supplies the canvas, the session and a key repeat flag.
 
-Desktop combines the site with `.welcome`, `.menu`, `.admin` or `.security`.
-A welcome runs against the proposed connection before Desktop commits it.
+Desktop combines the site with `.welcome`, `.userid`, `.menu`, `.admin` or
+`.security`. It prepares the first welcome or UserID form against the
+proposed connection before committing it.
 The entry decides which routes exist. An empty result for any of these
 requests cancels navigation and preserves the current screen and grant.
 During login, the main menu must compose with the operations collection
@@ -241,6 +242,7 @@ one data source for the authorized operation.
 | Operation | Screen | Data request |
 | --- | --- | --- |
 | `test.welcome`, `academic.welcome`, `social-security.welcome`, `criminal.welcome` | [Remote welcomes](authentication.md#remote-welcome-screens) | None |
+| `internal.userid`, `test.userid`, `company.userid`, `files.userid`, `academic.userid`, `social-security.userid`, `criminal.userid`, `mainframe.userid`, `bank.userid`, `stock-market.userid` | [UserID](authentication.md#remote-userid-form) | `host.collection("codes")` |
 | `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `stock-market.menu`, `stock-market.admin`, `academic.menu`, `social-security.menu`, `criminal.menu`, `mainframe.menu`, `lan-main-server.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
 | `help.read` | [Help](services.md#internal-services-help) | None |
@@ -271,7 +273,9 @@ Closing the view releases the snapshot.
   (`action`) or SDL key name (`key`) to the selected view's action. Coordinates
   are zero. Only repeated keydowns set `repeated` to true. Row clicks and
   scrolls keep their numeric value when the entry maps the action. An archive change sends the action `refresh`.
-  Return an empty string to pass the event on.
+  Return an empty string to pass the event on. For UserID the entry receives
+  only bound control actions. Text, key events and IME composition stay in
+  the input controller. Return activates the form's submit control.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.
 

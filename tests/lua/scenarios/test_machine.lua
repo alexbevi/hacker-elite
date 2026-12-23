@@ -19,6 +19,7 @@ local function cases(synthetic)
     if synthetic then
         add("welcome-reload", "", "greeting")
         add("welcome-missing", "shop")
+        add("form-failure")
         add("menu-reload", "", "shortcuts")
     end
     for _, name in ipairs({"translated", "menu-failure", "permission-error", "welcome-failure"}) do add(name, name) end
@@ -136,6 +137,17 @@ local function welcome(name)
         assert(#host.caption(body) > #prefix and host.caption(body) ~= full)
         host.tick(1)
         assert(host.caption(body) == full)
+        if name == "form-failure" then
+            local original, world = host.control(start), host.record()
+            host.graphic("userid.tif", false)
+            click(start)
+            host.graphic("userid.tif", true)
+            assert(host.modal() and host.control(start) == original and host.exists(body))
+            assert(host.destination() == address and host.principal() == "" and not host.exists(account))
+            assert(host.record() == world)
+            host.dismiss()
+            host.diagnostic()
+        end
         click(start)
     end
     assert(host.principal() == "" and not host.modal())
@@ -239,6 +251,7 @@ local function run(name)
     local custom = name == "custom"
     assert(host.principal() == (custom and "tester" or "admin") and host.fact("security") == (custom and 7 or 1))
     assert(not host.exists(account) and host.tracing() == (not custom) and host.sounds(cue, 25) == 1)
+    if name == "form-failure" then assert(host.disk() == disk and host.diagnostic() == "") end
     local epoch = host.fact("access")
     arrivals()
     if name == "default" then host.capture("uplink-test-menu") end

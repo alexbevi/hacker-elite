@@ -130,6 +130,8 @@ if __name__ == "__main__":
         tests = Path(__file__).resolve().parent
         command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf"]
         if "--menus" in sys.argv:
+            reload_fixture(root, "signin", routing=True)
+            shutil.copyfile(root / "signin/routing.json", root / "signin/manifest.json")
             reload_fixture(root, "shortcuts", routing=True)
             shortcuts = root / "shortcuts"
             shutil.copyfile(tests / "fixtures/view-packs/shop/src/app/main.lua", shortcuts / "src/app/shop.lua")

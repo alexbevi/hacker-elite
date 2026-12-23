@@ -1,0 +1,28 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local forms = {
+    ["internal.userid"] = "signin:signin",
+    ["company.userid"] = "hacker-elite:remote-userid",
+}
+
+local function open(operation)
+    if not forms[operation] then return "" end
+    host.collection("codes")
+    return forms[operation]
+end
+
+local function handle(operation, kind, action)
+    assert(kind == "action")
+    if operation == "internal.userid" then
+        if action == "focus" then return "" end
+        if action == "bypass" then return "recall" end
+        assert(action == "enter" or action == "recall")
+    end
+    return action
+end
+
+local function compose(operation, role)
+    assert(forms[operation] and role == "form")
+    return "user-id"
+end
+
+return { open = open, handle = handle, compose = compose }

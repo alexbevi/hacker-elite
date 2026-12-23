@@ -71,9 +71,8 @@ toward zero; it is not rounded to 334 ms.
 The [Lua journeys](../../tests/lua/scenarios/test_machine.lua) drive the
 real Desktop through SDL. They check direct and bounced entry, welcome timing,
 known codes, login failure, custom permissions, row arrivals, file return,
-reload and grant replacement. The [C++ fixture](../../tests/internal_services.cpp)
-also exercises the missing UserID image and retry. Synthetic resources do
-not establish native raster parity, physical input or audible playback.
+reload, grant replacement and retry after missing UserID art. Synthetic
+resources do not establish native raster parity, physical input or audible playback.
 
 ## Welcome button clipping, 2026-11-13
 
