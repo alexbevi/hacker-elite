@@ -37,6 +37,13 @@ failed replacement and return from Files. The full test-machine-contract also
 runs the connection, log and tool cases in internal-services-contract.
 Use remote-logs-contract and console-page-contract for their child return paths.
 
+mainframe-menu-contract checks [mainframe menus](../../tests/lua/scenarios/mainframe_menu.lua)
+at security levels 1 through 4, including failed publication, stale input and
+return from Files, Logs and Console. Use
+`python3 tools/check.py mainframe-menu-contract --case reload` for F5 and
+shortcut handling. Use mainframe-access-contract for private entry, passwords,
+voice playback, credential reset and restore.
+
 stock-market-menu-contract runs the [signed-in Stock Market journeys](../../tests/lua/scenarios/stock_market_menu.lua).
 Use `python3 tools/check.py stock-market-menu-contract --case reload` for the
 independent main and administrator menu selections. The full group covers

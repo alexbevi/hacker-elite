@@ -641,15 +641,19 @@ If that screen is already open, Desktop rebuilds its controls for the new
 access epoch. The reset preserves the saved challenge levels and score.
 The player can complete the challenges with the rotated credential.
 
-The [remote menu](#remote-computer-menus) presents native pages 4/5/6 for File Server, Logs and Console,
-returning each child to page 3. Default world.authentication permits files.list
-through level 3 and logs.read/console.open through level 1. Other operations deny.
-These levels are Lua policy; C++ still requires full parent authority and current
-page/connection scope. Mainframe text uses remote.mainframe.* and the shared
-company title. Files, logs and console reuse their existing checked controllers.
+On final Proceed, the [game entry](runtime.md#game-entry) selects
+`mainframe.menu` using the pending grant. The [remote menu](#remote-computer-menus)
+opens File Server, Logs and Console on native pages 4, 5 and 6. Each returns
+to page 3 with the last accepted menu selection.
 
-[Native evidence](../evidence/ordinary-missions.md#central-mainframe-access) and
-[Desktop checks](../../tests/mainframe_access.py) cover captured target access.
+The default `world.authentication` provider allows `files.list` through level 3
+and `logs.read` and `console.open` through level 1. It denies other operations.
+C++ checks the full parent grant, current page and connection before dispatch.
+Mainframe text uses `remote.mainframe.*` and the shared company title.
+
+[Native evidence](../evidence/ordinary-missions.md#central-mainframe-access),
+[login and recovery checks](../../tests/mainframe_access.py) and
+[menu journeys](../../tests/lua/scenarios/mainframe_menu.lua) cover captured target access.
 Generated mission birth/admission and a paid mainframe mission remain separate.
 
 ### Initialized authority and known absence
@@ -1936,10 +1940,10 @@ The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
 targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
 selects the main and administrator menus for Internal Services, company
 computers and the [Stock Market](#stock-market-administration). It also
-selects the main menu for the Test Machine and the Academic, Social Security
-and Criminal databases. Each route retains its own accepted reload selection
-on return from a child. [RemoteComputerPage](../../src/app/remote_computer.cpp)
-uses the same provider for mainframes and LAN main servers.
+selects the main menu for mainframes, the Test Machine and the Academic,
+Social Security and Criminal databases. Each route retains its own accepted
+reload selection on return from a child. [RemoteComputerPage](../../src/app/remote_computer.cpp)
+uses the same provider for LAN main servers.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
 returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).

@@ -11388,13 +11388,15 @@ The standalone connection candidate composes admitted entry review with the
 existing checked route/log publisher. It retains the established adaptation of
 preflighting rejected connection outcomes before any live destination publication.
 Lua owns connection decisions, parent levels/traces, voice identity and menu
-permission thresholds. C++ owns screen choice, typed child proof, navigation and
-atomic publication after text/layout preparation. Existing saves retain parent
-facts, credentials, files, logs and RNG, with no transient authority on restore.
+permission thresholds. The pack entry selects the menu. C++ checks child proof,
+dispatches authorized operations and commits the grant after layout preparation.
+Saves retain parent facts, credentials, files, logs and RNG. Restore clears
+transient authority.
 No new Lua host surface or save fields are required.
 [Authoring and ownership contract](../content/authentication.md#captured-mainframe-access).
-Independent menu, page and permission expectations live in
-[the native fixture](../../tests/fixtures/mainframe_native.h).
+The [native fixture](../../tests/fixtures/mainframe_native.h) records parent
+captions and page numbers. The [Lua journeys](../../tests/lua/scenarios/mainframe_menu.lua)
+check menu labels, permissions and returns.
 The focused Desktop fixture starts with selected constructor output and disabled
 systems; a separate entry case retains Monitor to check partial-row tracing.
 It does not prove native pixels, audible playback, physical input or a paid mission

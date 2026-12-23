@@ -431,7 +431,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract criminal-menu-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-menu-contract stock-market-browsing-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract criminal-entry-contract criminal-menu-contract mainframe-menu-contract decypher-task-contract public-service-entry-contract bank-administration-contract voice-analyser-contract voice-phone-contract company-contact-contract stock-market-menu-contract stock-market-browsing-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

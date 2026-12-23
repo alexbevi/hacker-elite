@@ -331,6 +331,9 @@ std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu)
     case RemoteComputerKind::TestMachine:
         if (main) return "test.menu";
         break;
+    case RemoteComputerKind::Mainframe:
+        if (main) return "mainframe.menu";
+        break;
     case RemoteComputerKind::Criminal:
         if (main) return "criminal.menu";
         break;
@@ -340,7 +343,7 @@ std::string_view RemoteView::menuRoute(RemoteComputerKind kind, RemoteMenu menu)
     case RemoteComputerKind::SocialSecurity:
         if (main) return "social-security.menu";
         break;
-    default: return {};
+    default: throw std::logic_error("Computer has no service menu route");
     }
     throw std::logic_error("Computer has no administrator menu");
 }

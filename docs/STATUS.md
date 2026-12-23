@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the mainframe menu to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve high-security login, credential reset and return from Files, Logs and Console.
+- [Move the LAN main server menu to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve retained choices across node changes and clear them on disconnect.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

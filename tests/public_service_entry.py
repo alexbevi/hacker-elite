@@ -497,7 +497,6 @@ def read_only_service_entry(command, root, site):
 
 
 def market_menus(command, root, version):
-    reload_fixture(root, "shortcuts", routing=True)
     for name, key in (("bad-market", "remote.stock-market.menu.subtitle"),
                       ("bad-admin", "remote.stock-market.admin.subtitle"),
                       ("bad-logs", "remote.logs.header.action")):
@@ -505,8 +504,13 @@ def market_menus(command, root, version):
             messages={key: message("\U0010ffff")}, replaces=[key])
         manifest["dependencies"]["hacker-elite"] = version
         write_json(root / name / "manifest.json", manifest)
+    menu_scenarios(command, root, "stock_market_menu.lua")
+
+
+def menu_scenarios(command, root, script):
+    reload_fixture(root, "shortcuts", routing=True)
     tests = Path(__file__).resolve().parent
-    command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios/stock_market_menu.lua"])
+    command.extend([tests / "fixtures/view-packs", tests / "lua/scenarios" / script])
     if "--case" in sys.argv:
         command.extend(["--case", sys.argv[sys.argv.index("--case") + 1]])
     result = subprocess.run(command, capture_output=True, text=True, cwd=root, timeout=150)
@@ -524,6 +528,9 @@ if __name__ == '__main__':
         root = Path(directory)
         prepare(root, base)
         command = [str(binary), str(root), str(data), str(base), str(font)]
+        if '--mainframe-menu' in sys.argv:
+            menu_scenarios(command, root, "mainframe_menu.lua")
+            sys.exit(0)
         if '--andromeda' in sys.argv:
             read_only_service_entry(command, root, 'andromeda')
             sys.exit(0)

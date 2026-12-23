@@ -9,6 +9,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "scripts/program.h"
+#include "company_world_fixture.h"
 #include "criminal_entry_fixture.h"
 #include "stock_market_fixture.h"
 #include <SDL3/SDL_main.h>
@@ -384,6 +385,21 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
             [&](std::string_view name) { return shared->resources->read(name); }};
         host.insert(host.end(), {
+            {"mainframe", {Integer}, String, [&](Args a) {
+                auto &state = world();
+                Test::addCompanyWorld(state);
+                Test::addMainframe(state);
+                auto &target = state.companyWorld->computers.back();
+                target.security.systems.clear();
+                target.highSecurity->at(0).security = number(a[0]);
+                target.highSecurity->at(1).security = 1;
+                state.highSecurityHacks = 0;
+                return target.address;
+            }},
+            {"plan_route", {String, String}, Nil, [&](Args a) -> ScriptValue {
+                world().route = {"127.0.0.1", text(a[0]), text(a[1])};
+                return {};
+            }},
             {"stock_market", {String}, Nil, [&](Args a) -> ScriptValue {
                 Test::addCompanyWorld(world());
                 world().initializedWorld.emplace();

@@ -1277,6 +1277,9 @@ if(BUILD_TESTING)
     add_executable(mainframe-access-contract tests/mainframe_access.cpp)
     target_link_libraries(mainframe-access-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets mainframe-access-contract)
+    add_test(NAME mainframe-menu-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_service_entry.py"
+        "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --mainframe-menu)
+    set_tests_properties(mainframe-menu-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME mainframe-access-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"
         "$<TARGET_FILE:mainframe-access-contract>" "${icu_data_file}" "${base_pack_source}")
     add_test(NAME agent-directory-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mainframe_access.py"

@@ -273,7 +273,7 @@ private:
     void installComputerMenu(RemoteMenu menu = RemoteMenu::Main, MenuLogin login = {});
     using ComputerTransition = std::variant<MenuLogin, PreparedConnection>;
     void installComputer(std::uint32_t now, RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId,
-                         std::optional<RemoteMenuAccess> access = {}, ComputerTransition transition = {});
+                         std::optional<LanMenuAccess> access = {}, ComputerTransition transition = {});
     using HighSecuritySource = std::variant<CurrentRemotePage, PreparedConnection, PendingHighSecurityChange>;
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();

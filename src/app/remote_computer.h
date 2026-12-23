@@ -27,10 +27,9 @@ std::string remoteSiteName(RemoteComputerKind kind);
 std::string remoteTitleArgument(RemoteComputerKind kind, const SessionState &world, std::string_view address);
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession &session, const SessionState &state);
-std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind);
-struct RemoteMenuAccess {
+struct LanMenuAccess {
     std::optional<RemotePrincipal> principal;
-    std::vector<bool> permitted;
+    std::vector<RemoteOperation> permitted;
 };
 class RemoteComputerPage final : public PanePresentation {
   public:
@@ -41,7 +40,7 @@ class RemoteComputerPage final : public PanePresentation {
     // Menu access is presentation preflight data, never an active grant.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                       std::optional<RemoteMenuAccess> access = {}, Entry entry = Entry::UserId,
+                       std::optional<LanMenuAccess> access = {}, Entry entry = Entry::UserId,
                        const ContentSet *views = nullptr);
     ~RemoteComputerPage() override;
     RemoteComputerPage(const RemoteComputerPage &) = delete;

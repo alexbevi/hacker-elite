@@ -10,10 +10,6 @@
 #include <utility>
 
 namespace HackerElite {
-namespace {
-constexpr std::array serverOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
-                                    RemoteOperation::OpenConsole};
-} // namespace
 std::string remoteSiteName(RemoteComputerKind kind) {
     using enum RemoteComputerKind;
     switch (kind) {
@@ -76,12 +72,6 @@ std::optional<RemoteComputerKind> connectedRemoteComputerKind(const GameSession 
         return RemoteComputerKind::LanMainServer;
     return remoteComputerKind(state, state.route.empty() ? "" : state.route.back());
 }
-std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {
-    static constexpr std::array fileOperations{RemoteOperation::ListFiles};
-    if (kind == RemoteComputerKind::FileServer) return fileOperations;
-    if (kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::LanMainServer) return serverOperations;
-    throw std::invalid_argument("Unsupported remote computer");
-}
 struct RemoteComputerPage::State : PasswordTargetPresentation {
     struct Source final : HighSecurityPresentation {
         std::weak_ptr<State> owner;
@@ -121,7 +111,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::optional<std::uint64_t> lanConnection;
     std::optional<std::uint32_t> lanOwner;
     std::string company;
-    std::optional<RemoteMenuAccess> access;
+    std::optional<LanMenuAccess> access;
     struct LoginFields {
         std::string name, code, submit;
         int pace = 0;
@@ -141,7 +131,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     bool userIdRequest = false;
     std::optional<PasswordTarget> passwordTarget;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          const SessionState &snapshot, std::uint32_t time, std::optional<RemoteMenuAccess> menu, Entry entry,
+          const SessionState &snapshot, std::uint32_t time, std::optional<LanMenuAccess> menu, Entry entry,
           const ContentSet *views)
         : shared(&s), session(&game), renderer(&r), buttons(&b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
@@ -151,7 +141,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           content(views ? *views : *s.content),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
-            (kind == RemoteComputerKind::LanMainServer && !access) ||
+            ((kind == RemoteComputerKind::LanMainServer) != access.has_value()) ||
             (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
         if (entry == Entry::UserId && !access) {
@@ -160,18 +150,13 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
         if (views && !game.usesGameplay(content))
             throw std::logic_error("Remote view does not match the current session");
-        if (access && access->permitted.size() != remoteComputerOperations(kind).size())
-            throw std::logic_error("Remote menu permissions do not match its operations");
-        if (access && !access->principal && (kind != RemoteComputerKind::LanMainServer ||
-            std::ranges::any_of(access->permitted, [](bool permitted) { return permitted; })))
+        if (access && !access->principal && !access->permitted.empty())
             throw std::logic_error("An unauthenticated LAN menu cannot enable services");
         if (const auto *owner = game.lanMainServerPage(); owner && kind == RemoteComputerKind::LanMainServer &&
             access && access->principal) {
             lanOwner = owner->id;
             lanConnection = game.lanConnectionEpoch();
         }
-        if (kind == RemoteComputerKind::FileServer && access)
-            throw std::logic_error("Dedicated file servers have no intermediate menu");
         company = remoteTitleArgument(kind, snapshot, route.back());
     }
     const auto &registrations() const {
@@ -181,9 +166,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return std::ranges::all_of(registrations(), [&](const auto &b) { return buttons->contains(b); });
     }
     std::optional<RemoteOperation> allowedOperation(std::string_view key) const {
-        const auto options = remoteComputerOperations(kind);
-        const auto found = std::ranges::find(options, key, remoteOperationName);
-        if (found == options.end() || !access->permitted[found - options.begin()]) return {};
+        const auto found = std::ranges::find(access->permitted, key, remoteOperationName);
+        if (found == access->permitted.end()) return {};
         return *found;
     }
     bool current() const {
@@ -366,7 +350,7 @@ std::string_view RemoteComputerPage::targetFor(Entry entry, bool hasAccess) {
 }
 RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                        MessageBox &messages, GameSession &session, const SessionState &snapshot,
-                                       std::uint32_t now, std::optional<RemoteMenuAccess> access, Entry entry,
+                                       std::uint32_t now, std::optional<LanMenuAccess> access, Entry entry,
                                        const ContentSet *views)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, std::move(access),
                                      entry, views)) {
@@ -438,9 +422,7 @@ std::optional<RemoteOperation> RemoteComputerPage::takeRequest() {
 std::optional<RetainedLanMenuChoice> RemoteComputerPage::retainedChoice(RemoteOperation operation) const {
     const auto &s = *_state;
     if (!s.retainedLanMenu()) return {};
-    const auto operations = remoteComputerOperations(s.kind);
-    const auto found = std::ranges::find(operations, operation);
-    if (found == operations.end() || !s.access->permitted[found - operations.begin()]) return {};
+    if (std::ranges::find(s.access->permitted, operation) == s.access->permitted.end()) return {};
     return RetainedLanMenuChoice(*s.session, operation, *s.lanOwner, *s.lanConnection);
 }
 bool RemoteComputerPage::takeUserIdRequest() { return std::exchange(_state->userIdRequest, false) && _state->live(); }

@@ -32,8 +32,7 @@ inline void addCompanyWorld(SessionState &state) {
         state.hosts.push_back(std::move(host));
     }
 }
-inline void prepareHighRankRecordOfferTargets(SessionState &state) {
-    if (state.uplinkRating != 10) return;
+inline void addMainframe(SessionState &state) {
     auto mainframe = state.companyWorld->computers[1];
     auto mainframeHost = *state.findHost(mainframe.address);
     mainframe.address = mainframeHost.address = "10.20.30.42";
@@ -45,6 +44,11 @@ inline void prepareHighRankRecordOfferTargets(SessionState &state) {
     mainframe.logs.emplace();
     state.companyWorld->computers.push_back(std::move(mainframe));
     state.hosts.push_back(std::move(mainframeHost));
+}
+
+inline void prepareHighRankRecordOfferTargets(SessionState &state) {
+    if (state.uplinkRating != 10) return;
+    addMainframe(state);
     // The fixture tests record-offer exclusion at this rank. Leave framing and removal without a person target.
     state.population->people.clear();
 }

@@ -1100,11 +1100,10 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         installComputerMenu();
         return;
     }
-    std::optional<RemoteMenuAccess> menuAccess;
+    std::optional<LanMenuAccess> menuAccess;
     if (const auto *node = _session->lanMainServerPage();
         node && _session->retainsLanPage(node->id) && (action == Files || action == Logs || action == Console)) {
-        const auto operations = remoteComputerOperations(RemoteComputerKind::LanMainServer);
-        menuAccess = RemoteMenuAccess{std::nullopt, std::vector<bool>(operations.size(), false)};
+        menuAccess.emplace();
     }
     installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(menuAccess));
 }
@@ -2070,8 +2069,8 @@ void Desktop::MenuLogin::commit(GameSession &session) const {
 void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     const auto kind = connectedRemoteComputerKind(*_session, *_session->state());
     if (!kind) throw std::logic_error("Missing remote computer");
-    const auto route = RemoteView::menuRoute(*kind, menu);
-    if (!route.empty()) {
+    if (*kind != RemoteComputerKind::LanMainServer) {
+        const auto route = RemoteView::menuRoute(*kind, menu);
         installRemoteView({.destination = menu, .login = login, .branch = {route, {}}});
         return;
     }
@@ -2080,13 +2079,15 @@ void Desktop::installComputerMenu(RemoteMenu menu, MenuLogin login) {
     const auto *principal = grant ? &grant->principal() : _session->remotePrincipal();
     if (!principal) throw std::logic_error("Remote menu requires its current authenticated computer");
     if (menu != RemoteMenu::Main) throw std::logic_error("Missing administrator menu route");
-    RemoteMenuAccess access{*principal, {}};
-    for (const auto operation : remoteComputerOperations(*kind))
-        access.permitted.push_back(grant ? _session->permitsRemote(*grant, operation) : _session->permitsRemote(operation));
+    LanMenuAccess access{*principal, {}};
+    for (const auto operation : {RemoteOperation::ListFiles, RemoteOperation::ReadLogs, RemoteOperation::OpenConsole}) {
+        if (grant ? _session->permitsRemote(*grant, operation) : _session->permitsRemote(operation))
+            access.permitted.push_back(operation);
+    }
     installComputer(_now, RemoteComputerPage::Entry::UserId, std::move(access), login);
 }
 void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry,
-                              std::optional<RemoteMenuAccess> access, ComputerTransition transition) {
+                              std::optional<LanMenuAccess> access, ComputerTransition transition) {
     prepareNavigationPublication();
     const auto *connect = std::get_if<PreparedConnection>(&transition);
     auto *connection = connect ? &connect->connection : nullptr;

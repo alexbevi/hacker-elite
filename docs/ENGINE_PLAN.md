@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the [mainframe menu](content/authentication.md#captured-mainframe-access)
-to the [game entry](content/runtime.md#game-entry).** Use the pending high-security
-grant on final Proceed. Check permission denial, failed publication, credential
-reset, F5 replacement and return from Files, Logs and Console. Move the
-[mainframe menu assertions](../tests/mainframe_access.cpp) to the
-[Lua desktop runner](TESTING.md#gameplay-tests-in-lua). Preserve the
-[retained LAN menu](content/authentication.md#captured-lan-main-server)
-and check the standalone engine.
+**Move the [LAN main server menu](content/authentication.md#captured-lan-main-server)
+to the [game entry](content/runtime.md#game-entry).** Preserve the original
+node and connection when a hop clears the principal. Check that only previously
+enabled services open as Guest, child return disables all three and disconnect
+retires the choices. Cover login, failed publication and F5 replacement with
+[Lua journeys](TESTING.md#gameplay-tests-in-lua). Retire the menu path in
+[RemoteComputerPage](../src/app/remote_computer.cpp) and check the standalone engine.
 
 ## Delivery order
 

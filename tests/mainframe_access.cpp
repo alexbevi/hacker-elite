@@ -590,7 +590,7 @@ struct Tour {
         f.session.state()->speed=0;
         require(!f.session.remotePrincipal()&&f.level(SecurityChallengeKind::Voice)==(f.custom?2:1),"Voice skipped parent scope or replacement");
     }
-    std::string menu(unsigned row) {return "menuscreentext "+std::to_string(row)+" "+std::to_string(Test::MainframeNative::options.at(row).page)+" "+f.address;}
+    std::string menu(unsigned row) {return "menuscreentext "+std::to_string(row)+" "+std::to_string(Test::MainframeNative::pages.at(row))+" "+f.address;}
     void command(std::string value,unsigned framesCount=80) {
         auto field=button("console_typehere");field->caption+=value;
         SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.key.key=SDLK_RETURN;
@@ -612,23 +612,13 @@ void journey(Fixture &f,SDL_Renderer &renderer,bool restore) {
     const auto level=f.name=="reader"?3:f.custom?2:1;
     require(f.session.remotePrincipal()&&f.session.remotePrincipal()->name=="Valid"&&f.session.remotePrincipal()->security==level&&
         f.session.state()->highSecurityHacks==score+1&&f.level(SecurityChallengeKind::Password)==10&&f.level(SecurityChallengeKind::Voice)==10,"Final parent did not aggregate, reset and count once");
-    require(t.button("menuscreen_subtitle")->caption==Test::MainframeNative::subtitle,"Native menu subtitle differs");
-    for(unsigned i=0;i<Test::MainframeNative::options.size();++i)
-        require(t.button(t.menu(i))->caption==Test::MainframeNative::options[i].label,"Native menu option differs");
-    require(f.session.permitsRemote(RemoteOperation::ListFiles)==(level<=Test::MainframeNative::options[0].security)&&
-        f.session.permitsRemote(RemoteOperation::ReadLogs)==(level<=Test::MainframeNative::options[1].security)&&
-        f.session.permitsRemote(RemoteOperation::OpenConsole)==(level<=Test::MainframeNative::options[2].security)&&!f.session.permitsRemote(RemoteOperation::ReadRecords),"Mainframe permission thresholds differ");
-    t.click(t.menu(0));t.frames(10);require(t.button("fileserverscreen_maintitle")->caption=="Fixture Company","Files title differs");
-    t.click("fileserverscreen_click 3 "+f.address);t.frames(10);require(bool(t.desktop.buttons().get(t.menu(0))),"Files did not return to main menu");
-    if(level==1) {
-        t.click(t.menu(1));t.frames(10);require(t.button("logscreen_maintitle")->caption=="Fixture Company","Logs title differs");
-        t.click("logscreen_close");t.frames(10);t.click(t.menu(2));t.frames(10);
-        t.command("cd usr",10);t.command("delete");
-        require(f.session.state()->findHost(f.address)->files->formatted(),"Mainframe console did not format files");
-        t.command("exit",10);require(bool(t.desktop.buttons().get(t.menu(2))),"Console did not return to mainframe menu");
-    } else {
-        const auto before=f.record();t.click(t.menu(2));t.frames(2);
-        require(!t.desktop.buttons().get("console_title")&&f.record()==before,"Dimmed console invoked a denied operation");
+    if (level == 1) {
+        t.click(t.menu(2));
+        t.frames(10);
+        t.command("cd usr", 10);
+        t.command("delete");
+        require(f.session.state()->findHost(f.address)->files->formatted(), "Mainframe console did not format files");
+        t.command("exit", 10);
     }
     f.session.save(*f.shared->sessions,*f.shared->content);
     OnboardingProfile profile;require(f.shared->onboarding->load("Agent",profile).succeeded(),"Saved profile missing");
@@ -639,7 +629,7 @@ void journey(Fixture &f,SDL_Renderer &renderer,bool restore) {
         require(!f.session.state()->findComputer(f.address)->running,"Mainframe shutdown did not stop the base computer");
     } else { t.click("worldmap_connect");t.frames(10); }
     require(!f.session.remotePrincipal()&&!f.session.state()->connected,"Disconnect kept authority");
-    if(!restore)std::cout<<f.name<<" mainframe gate/menu/files/logs/console/save passed\n";
+    if(!restore)std::cout<<f.name<<" mainframe gate and save passed\n";
 }
 void credentialReset(Fixture &f, SDL_Renderer &renderer) {
     Tour t(f, renderer);
