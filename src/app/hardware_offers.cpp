@@ -22,7 +22,7 @@ std::string outcomeName(HardwarePurchaseOutcome outcome) {
 
 class HardwareOffers final : public RemoteRows {
 public:
-    HardwareOffers(GameSession &game, RemoteCheckout purchases, std::string name = {})
+    HardwareOffers(GameSession &game, RemoteActions purchases, std::string name = {})
         : session(game), checkout(std::move(purchases)), category(std::move(name)) {
         if (selector()) return;
         const auto kind = parseHardwareKind(category);
@@ -100,7 +100,7 @@ public:
 
 private:
     GameSession &session;
-    RemoteCheckout checkout;
+    RemoteActions checkout;
     std::string category;
     std::vector<HardwareOrder> offers;
     int selected = 0;
@@ -109,7 +109,7 @@ private:
 };
 } // namespace
 
-std::unique_ptr<RemoteRows> RemoteRows::hardwareRows(GameSession &session, RemoteCheckout checkout) {
+std::unique_ptr<RemoteRows> RemoteRows::hardwareRows(GameSession &session, RemoteActions checkout) {
     return std::make_unique<HardwareOffers>(session, std::move(checkout));
 }
 } // namespace HackerElite

@@ -33,6 +33,7 @@ local routes = {
         keys = navigation,
         observations = { root = "help-root", menu = "help-menu", document = "help-document" },
     },
+    ["missions.list"] = list("hacker-elite:mission-board", "missions", "mission-board"),
     ["news.read"] = list("hacker-elite:news", "news", "none"),
     ["hardware.purchase"] = {
         view = "hacker-elite:hardware-market",

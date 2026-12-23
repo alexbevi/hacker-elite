@@ -222,11 +222,14 @@ These actions do not save automatically.
 
 ### Mission board presentation
 
-Internal Services → Mission list opens the [Lua screen](../../packs/hacker-elite/src/ui/screens/mission_board.lua).
+The [game entry](runtime.md#game-entry) routes Internal Services → Mission list
+to the [Lua screen](../../packs/hacker-elite/src/ui/screens/mission_board.lua).
+Its list role supplies the `mission-board` tutorial observation.
 Replace `hacker-elite:mission-board` through the [view API](runtime.md#view-execution).
 The screen owns layout, scrolling, actions, reveal timing and catalog choices.
-The [adapter](../../src/app/mission_board_page.cpp) retains selection by mission
-ID, checks session access and stages publication with the world change.
+The [offer adapter](../../src/app/mission_offers.cpp) retains selection by mission
+ID. The [remote view](../../src/app/remote_view.cpp) checks session access and
+prepares the board before publishing an expiry, admission or Contact agreement.
 
 - `handle(state, action, running, value, count, selected)` receives a one-based
   slot or a zero-based scrollbar value and a boolean selection. On `refresh`,
@@ -234,8 +237,9 @@ ID, checks session access and stages publication with the world change.
   `inspect` takes a visible one-based offer index. `accept` and `contact`
   act on the current selection. These two and `close` take an empty argument.
 - `compose(state, address, initial, count, selected, changed, rank, operation, outcome)`
-  returns `list`. Use the [list helpers](runtime.md#list-views). On inspection,
-  `changed` is true even for a repeat click. Read `minimum` and `date` as
+  returns `list`. Use the [list helpers](runtime.md#list-views). A click,
+  including a repeat click, or a change in the selected offer's visibility
+  sets `changed` so the screen replaces the briefing. Read `minimum` and `date` as
   numbers and `subject` as text. Row zero provides selected public `details`.
   A hidden offer returns −1 for `minimum`, empty text references and no date.
   Assigned instructions are never exposed. Session text keeps its original

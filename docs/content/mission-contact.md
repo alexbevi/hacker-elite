@@ -314,8 +314,9 @@ in two columns. A criminal refusal offers only the exit choice. The view
 drains one line at a time. The old bottom caption remains visible until the
 next reveal begins. Each reveal takes five milliseconds per UTF-8 byte. CaptionReveal advances complete graphemes. Choice input remains
 available during reveals. Return has no text-input target and Escape has no
-navigation effect. Explicit Refuse returns to a fresh board through selected
-policy. Disconnect or page retirement interrupts without restoring terms.
+navigation effect. Agreement and Refuse return to a fresh board through the
+[game entry](runtime.md#game-entry), using the last accepted board provider.
+Disconnect or page retirement interrupts without restoring terms.
 
 Entry prepares all text, fonts, art and controls before committing the runtime
 start. Each nonterminal answer prepares its complete queued text before game

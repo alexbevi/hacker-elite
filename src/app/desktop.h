@@ -59,7 +59,6 @@
 #include "app/file_server_page.h"
 #include "app/log_screen_page.h"
 #include "app/console_page.h"
-#include "app/mission_board_page.h"
 #include "app/mission_contact_page.h"
 #include "resources/gateway_definitions.h"
 #include "app/remote_view.h"
@@ -170,7 +169,7 @@ private:
     enum class RemotePageRequest { UserId, MainMenu };
     enum class RemoteMenuReturn {
         LinkList, StockQuotes, HostRecords, Files, Logs, Console, Criminal, Academic, SocialSecurity,
-        View, MissionBoard
+        View
     };
     using NavigationRequest = std::variant<Entry, GatewayAction, PublicNavigation,
                                            CompactMapAction, ExpandedMapAction, LanNodePassword, LinkRequest, DialCompletion,
@@ -288,15 +287,11 @@ private:
     void installStockQuotes();
     void installAccountRegistration(AccountRegistrationPage::Service kind,
                                     SessionAccountRegistration *change = nullptr);
-    void installBoard(bool reload = false);
-    void installContact(std::uint32_t id, std::uint32_t now);
+    void installContact(RemoteContact &request, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
     std::unique_ptr<const ContentSet> reloadViews() const;
-    template <typename Page, typename... Args>
-    void publishView(const ContentSet &content, Args &&...args);
+    RemoteActions remoteActions();
     bool installRemoteView(RemoteOperation operation, bool reload = false);
-    template <typename Page, typename... Args>
-    void installView(bool reload = false, Args &&...args);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);
     void updateDialler(std::uint32_t now);
@@ -468,7 +463,6 @@ private:
         static const Page *pageTarget(const Page &page) { return &page; }
 
         std::variant<std::monostate, std::unique_ptr<RemoteView>,
-                     std::unique_ptr<MissionBoardPage>,
                      std::unique_ptr<MissionContactPage>, std::unique_ptr<FileServerPage>,
                      std::unique_ptr<LogScreenPage>, std::unique_ptr<ConsolePage>,
                      std::unique_ptr<PersonRecordPage>, std::unique_ptr<CriminalRecordPage>,
@@ -511,7 +505,7 @@ private:
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
     bool _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _fileFailure = false, _logsFailure = false, _consoleFailure = false, _boardFailure = false, _viewFailure = false, _mailFailure = false;
+         _fileFailure = false, _logsFailure = false, _consoleFailure = false, _viewFailure = false, _mailFailure = false;
     bool _securityFailureReported = false;
     QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;

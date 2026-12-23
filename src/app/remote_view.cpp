@@ -35,7 +35,7 @@ struct RemoteView::State final : RemotePanels {
     bool started = false, returning = false, failed = false;
     State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time, RemoteOperation op, ViewRoute view, const State *previous,
-          std::optional<RemoteCheckout> purchases)
+          std::optional<RemoteActions> purchases)
         : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m),
           operation(op), target(std::move(view.target)), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
@@ -62,13 +62,16 @@ struct RemoteView::State final : RemotePanels {
     }
     void failure(const std::exception &why) {
         error = why.what();
-        failed = rows && rows->stopsOnError();
+        failed = world() || (rows && rows->stopsOnError());
         sounds.discardStaged();
     }
+    WorldRows *world() const { return rows ? rows->world() : nullptr; }
+
     bool scope() const {
         const auto *state = session->state();
         const auto *active = session->remotePrincipal();
-        return state && state->bootComplete && state->connected && session->revision() == revision &&
+        return state && state->bootComplete && state->connected && (!world() || world()->available()) &&
+               session->revision() == revision &&
                session->remoteAccessEpoch() == access && state->route == route &&
                state->profile.registration == registration && active && *active == principal;
     }
@@ -241,7 +244,7 @@ ViewRoute RemoteView::lookup(const ContentSet &content, RemoteOperation operatio
 
 RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                        GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
-                       const RemoteView *previous, std::optional<RemoteCheckout> checkout)
+                       const RemoteView *previous, std::optional<RemoteActions> checkout)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, operation, std::move(route),
                                      previous ? previous->_state.get() : nullptr, std::move(checkout))) {
     _state->self = _state;
@@ -254,6 +257,20 @@ RemoteView::~RemoteView() = default;
 void RemoteView::commitEntry() {
     if (_state->snapshot) _state->snapshot->commit(*_state->session);
 }
+void RemoteView::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    auto &s = *_state;
+    auto *world = s.world();
+    if (!world) return publish();
+    if (!s.current() || s.failed) throw std::logic_error("Cannot publish through a stale view");
+    world->publishWorld(*s.frame, s.page, s.route.back(), s.now, preview, publish);
+}
+std::optional<RemoteContact> RemoteView::takeContact() {
+    auto &s = *_state;
+    if (!s.rows) return {};
+    auto contact = s.rows->takeContact();
+    if (!contact || s.failed || !s.interactive()) return {};
+    return contact;
+}
 void RemoteView::start() noexcept { _state->started = true; }
 bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;
@@ -261,6 +278,9 @@ bool RemoteView::event(const SDL_Event &event, std::uint32_t now) {
     if (!s.interactive()) return false;
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))
         return s.dispatch({"key", SDL_GetKeyName(event.key.key)}, s.generation, 0, event.key.repeat);
+    if (s.world() && (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
+        event.button.button == SDL_BUTTON_LEFT)
+        s.world()->pointer(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
     auto frame = s.frame;
     frame->event(event);
     return false;

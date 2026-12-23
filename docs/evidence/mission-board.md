@@ -34,7 +34,7 @@ arithmetic, paired logs and Player overdraft generation.
 
 The [pack contract](../content/missions.md#automatic-admission) defines the single
 selected board API. GameSession stages a complete captured-world
-candidate; MissionBoardPage prepares its replacement while Desktop preflights
+candidate. The remote view prepares the board while Desktop preflights
 new notifications and affected account/rating views. Commit preserves the
 SessionState address and swaps only accepted fields without running Lua again.
 Advances now compose selected player.balance-change between assignment and
@@ -230,8 +230,8 @@ at the same field. Board Return remains unassigned.
 
 The [pack view](../../packs/hacker-elite/src/ui/screens/mission_board.lua)
 uses the rank difference for brightness. The selected rule decides visibility.
-The [adapter](../../src/app/mission_board_page.cpp) preserves stable IDs across
+The [adapter](../../src/app/mission_offers.cpp) preserves stable IDs across
 refreshes. Removing a selected job clears its details to avoid acting on a
 different job at the same index. Localized actions expand from 70 to 124 pixels.
-These are standalone adaptations. The [Desktop check](../../tests/mission_board_page.cpp)
-uses synthetic input and cannot establish exact retail raster or audio parity.
+These are standalone adaptations. The [desktop scenarios](../../tests/lua/scenarios/mission_board.lua)
+use synthetic input and cannot establish exact retail raster or audio parity.

@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the mission board to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve mission selection across refreshes, acceptance and contact.
+- [Move Contact to the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Keep negotiation state across reloads and return to a fresh board.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

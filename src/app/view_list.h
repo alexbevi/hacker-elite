@@ -26,6 +26,7 @@ public:
         std::optional<bool> indicator{};
         std::function<std::string(int, std::string_view, int)> value{};
         bool windowRelative = false;
+        bool resetPanel = false;
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 

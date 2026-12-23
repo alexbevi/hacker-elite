@@ -597,8 +597,8 @@ There is no saved chapter or VM state.
 Default Lua owns 28 narrated entries and the final menu return, inherited Next/
 latch values and all objective predicates from
 [the native contract](../evidence/tutorial-chapter-three.md). Existing invocation
-snapshots gain five semantic page tags. The game entry maps Help and Gateway
-Catalogue roles to tags independently of translations. For native
+snapshots gain five semantic page tags. The game entry maps Help, Mission Board
+and Gateway Catalogue roles to tags independently of translations. For native
 ComputerScreen type 33, Lua accepts main-menu, help-root or help-menu at Internal
 Services. The exact Help/ gate accepts only help-root; the exact Internal
 Services Main Menu gate accepts only main-menu. Mission-board and gateway-

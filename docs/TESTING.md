@@ -192,7 +192,17 @@ in TestLabels.cmake.
 Follow the [test retirement criteria](ENGINE_PLAN.md#retire-superseded-gameplay-tests)
 when moving a feature into Lua.
 
-Build the headless runner and select a case with the usual helper.
+For a desktop scenario, run `python3 tools/check.py mission-board-page-contract`.
+The [fixture driver](../tests/mission_board_page.py) prepares disposable packs
+and assets. The [desktop runner](../tests/desktop_scenario.cpp) loads
+[Lua scenarios](../tests/lua/scenarios/mission_board.lua) from disk.
+`cases(synthetic)` selects packs, locale and seed. Each `run(name)` gets
+its own profile, game session and test VM. Drive SDL input and elapsed time
+from Lua. Compare opaque snapshot IDs within one case to check for changes
+to the record, files, offers or assignments. Reopening starts a new session
+and desktop from the saved profile.
+
+For headless rule and view tests, select a case with the usual helper.
 
 ```sh
 python3 tools/check.py lua-gameplay --case game/bank/loan_terms.tiers

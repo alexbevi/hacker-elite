@@ -49,7 +49,7 @@ class GatewayOffers final : public RemoteRows {
 
 public:
     GatewayOffers(GameSession &game, ViewSource &source, const std::string &view,
-                  RemotePanels &forms, RemoteCheckout purchases)
+                  RemotePanels &forms, RemoteActions purchases)
         : session(game), checkout(std::move(purchases)), panels(forms), source(source), target(view),
           catalogue(checkout.rules, checkout.gateways) {
         const auto &world = *game.state();
@@ -130,7 +130,7 @@ public:
 
 private:
     GameSession &session;
-    RemoteCheckout checkout;
+    RemoteActions checkout;
     RemotePanels &panels;
     const ViewSource &source;
     std::string target;
@@ -249,7 +249,7 @@ private:
 } // namespace
 
 std::unique_ptr<RemoteRows> RemoteRows::gatewayOffers(GameSession &session, ViewSource &view, const std::string &target,
-                                                      RemotePanels &panels, RemoteCheckout checkout) {
+                                                      RemotePanels &panels, RemoteActions checkout) {
     if (checkout.gateways.entries().empty()) checkout.gateways.load(view.resources);
     return std::make_unique<GatewayOffers>(session, view, target, panels, std::move(checkout));
 }

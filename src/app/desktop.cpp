@@ -986,8 +986,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         return;
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
         installStockQuotes();
-    else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
-        installBoard();
     else if (operation == RemoteOperation::ListFiles &&
              (destination() == Destination::TestMachine || destination() == Destination::CompanyInternal || destination() == Destination::Mainframe ||
               _session->lanMainServerPage() ||
@@ -1095,9 +1093,6 @@ void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
         if (current && view->stopsOnError()) failure = FailureRoute::Desktop;
         break;
     }
-    case MissionBoard:
-        current = internalPage(_remotePage.get<MissionBoardPage>());
-        break;
     }
     if (!current)
         throw std::runtime_error("Remote menu return requires its current connection");
@@ -1805,8 +1800,7 @@ std::optional<Desktop::PublicServiceNavigation> Desktop::ActiveRemotePage::takeS
 }
 void Desktop::ActiveRemotePage::reset() { _page.emplace<std::monostate>(); }
 bool Desktop::ActiveRemotePage::isInternalServicesChild() const {
-    return get<RemoteView>() ||
-           get<MissionBoardPage>() || get<MissionContactPage>();
+    return get<RemoteView>() || get<MissionContactPage>();
 }
 bool Desktop::ActiveRemotePage::updatesBeforeRetainedLan() const {
     return get<HighSecurityPage>() || get<VoiceAnalysisPage>() || get<CompanyContactPage>() ||
@@ -2435,20 +2429,10 @@ void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
     _remotePage.install(std::move(next)).start();
     replacement.commit();
 }
-void Desktop::installBoard(bool reload) {
-    installView<MissionBoardPage>(reload, *_shared->content);
-}
-void Desktop::installContact(std::uint32_t id, std::uint32_t now) {
-    auto *board = _remotePage.get<MissionBoardPage>();
-    if (!board || !live() || _messages.visible())
-        return;
-    auto start = _session->prepareMissionContact(id, *_shared->content);
+void Desktop::installContact(RemoteContact &request, std::uint32_t now) {
+    if (!live() || _messages.visible()) return;
+    auto &[id, start] = request;
     const auto outcome = start.outcome();
-    if (outcome != MissionContactOutcome::Eligible && outcome != MissionContactOutcome::CriminalRefusal) {
-        board->showContactOutcome(outcome);
-        return;
-    }
-
     ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     const auto &accepted = _viewSources[MissionContactPage::target];
     const ViewSource source(*_shared, accepted ? *accepted : *_shared->content);
@@ -2472,10 +2456,13 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
 
         auto notifications = prepareWorldPresentation(change.state());
         ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
-        const auto &accepted = _viewSources[MissionBoardPage::target];
+        constexpr auto operation = RemoteOperation::ListMissions;
+        const auto &accepted = _viewSources[remoteOperationName(operation)];
         const ViewSource source(*_shared, accepted ? *accepted : *_shared->content);
-        auto next = std::make_unique<MissionBoardPage>(*_renderer, source, _buttons, _messages, *_session, now,
-                                                       *_shared->content);
+        auto route = RemoteView::lookup(source.content, operation);
+        if (route.target.empty()) throw std::runtime_error("Mission board route unavailable");
+        auto next = std::make_unique<RemoteView>(*_renderer, source, _buttons, _messages, *_session, now,
+                                                 operation, std::move(route), nullptr, remoteActions());
         next->publishWorld(change.state(), commitContact);
 
         clearRemote();
@@ -2485,10 +2472,11 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
             _notifications->publishChange(*notifications);
     } catch (const std::exception &error) {
         record("desktop.contact.question", error.what());
-        _boardFailure = true;
+        _viewFailure = true;
         if (!_session->missionContactActive() && live() && _session->state()->connected) {
             try {
-                installBoard();
+                if (!installRemoteView(RemoteOperation::ListMissions))
+                    throw std::runtime_error("Mission board route unavailable");
             } catch (const std::exception &why) {
                 record("desktop.contact.retire", why.what());
             }
@@ -2502,17 +2490,24 @@ std::unique_ptr<const ContentSet> Desktop::reloadViews() const {
     return candidate;
 }
 
-template <typename Page, typename... Args>
-void Desktop::publishView(const ContentSet &content, Args &&...args) {
-    const ViewSource view(*_shared, content);
-    prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<Page>(*_renderer, view, _buttons, _messages, *_session, _now, std::forward<Args>(args)...);
-    if constexpr (requires { next->commitEntry(); }) {
-        if (!live()) throw std::logic_error("Session changed before view publication");
-        next->commitEntry();
-    }
-    replacement.publish(std::move(next));
+RemoteActions Desktop::remoteActions() {
+    return {*_shared->content, _gatewayDefinitions,
+        [this](SessionSoftwarePurchase &purchase) { publishSoftwarePurchase(purchase); },
+        [this](SessionHardwarePurchase &purchase) {
+            auto notifications = prepareWorldPresentation(purchase.state());
+            _session->commitHardwarePurchase(purchase, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        },
+        [this](SessionGatewayPurchase &purchase) {
+            auto notifications = prepareWorldPresentation(purchase.state());
+            _session->commitGatewayPurchase(purchase, *_shared->content);
+            if (notifications) _notifications->publishChange(*notifications);
+        },
+        [this](SessionMissionAdmission &admission) {
+            auto notifications = prepareWorldPresentation(admission.state());
+            _session->commitMissionAdmission(admission);
+            if (notifications) _notifications->publishChange(*notifications);
+        }};
 }
 
 bool Desktop::installRemoteView(RemoteOperation operation, bool reload) {
@@ -2526,31 +2521,17 @@ bool Desktop::installRemoteView(RemoteOperation operation, bool reload) {
         return false;
     }
 
-    RemoteCheckout checkout{*_shared->content, _gatewayDefinitions,
-        [this](SessionSoftwarePurchase &purchase) { publishSoftwarePurchase(purchase); },
-        [this](SessionHardwarePurchase &purchase) {
-            auto notifications = prepareWorldPresentation(purchase.state());
-            _session->commitHardwarePurchase(purchase, *_shared->content);
-            if (notifications) _notifications->publishChange(*notifications);
-        },
-        [this](SessionGatewayPurchase &purchase) {
-            auto notifications = prepareWorldPresentation(purchase.state());
-            _session->commitGatewayPurchase(purchase, *_shared->content);
-            if (notifications) _notifications->publishChange(*notifications);
-        }};
-    publishView<RemoteView>(content, operation, std::move(route), reload ? _remotePage.get<RemoteView>() : nullptr,
-                            std::move(checkout));
+    prepareNavigationPublication();
+    RemotePageReplacement replacement(*this);
+    const ViewSource view(*_shared, content);
+    auto next = std::make_unique<RemoteView>(*_renderer, view, _buttons, _messages, *_session, _now,
+                                             operation, std::move(route), reload ? _remotePage.get<RemoteView>() : nullptr,
+                                             remoteActions());
+    if (!live()) throw std::logic_error("Session changed before view publication");
+    next->commitEntry();
+    replacement.publish(std::move(next));
     if (candidate) accepted = std::move(candidate);
     return true;
-}
-
-template <typename Page, typename... Args>
-void Desktop::installView(bool reload, Args &&...args) {
-    auto &accepted = _viewSources[Page::target];
-    auto candidate = reload ? reloadViews() : nullptr;
-    const auto &source = candidate ? candidate : accepted;
-    publishView<Page>(source ? *source : *_shared->content, std::forward<Args>(args)...);
-    if (candidate) accepted = std::move(candidate);
 }
 
 bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
@@ -2575,7 +2556,6 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     };
     try {
         if (const auto *view = _remotePage.get<RemoteView>()) installRemoteView(view->operation(), true);
-        else if (_remotePage.get<MissionBoardPage>()) installBoard(true);
         else if (auto *contact = _remotePage.get<MissionContactPage>()) {
             auto &accepted = _viewSources[MissionContactPage::target];
             auto candidate = reloadViews();
@@ -3322,25 +3302,19 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
         }
     }
     consumeMenuRequest<RemoteView>(RemoteMenuReturn::View, "desktop.remote.view", _viewFailure, now);
-    if (auto *board = _remotePage.get<MissionBoardPage>()) {
-        if (auto id = board->takeAcceptRequest()) {
-            board->accept(*id, [this](SessionMissionAdmission &admission) {
-                auto notifications = prepareWorldPresentation(admission.state());
-                _session->commitMissionAdmission(admission);
-                if (notifications) _notifications->publishChange(*notifications);
-            });
+    if (auto contact = _remotePage.take(&RemoteView::takeContact)) {
+        try {
+            installContact(*contact, now);
+        } catch (const std::exception &error) {
+            record("desktop.contact.start", error.what());
+            _viewFailure = true;
         }
-        if (auto id = _remotePage.take(&MissionBoardPage::takeContactRequest)) {
-            try { installContact(*id, now); }
-            catch (const std::exception &error) { record("desktop.contact.start", error.what()); _boardFailure = true; }
-        }
-        consumeMenuRequest<MissionBoardPage>(RemoteMenuReturn::MissionBoard, "desktop.mission-board", _boardFailure, now);
     }
     if (auto question = _remotePage.take(&MissionContactPage::takeQuestionRequest))
         answerContact(*question, now);
     if (auto error = _remotePage.take(&MissionContactPage::takeError)) {
         record("desktop.contact", *error);
-        _boardFailure = true;
+        _viewFailure = true;
     }
     if (auto *criminalRecords = _remotePage.get<CriminalRecordPage>()) {
         if (auto error=criminalRecords->takeError()) { record("desktop.criminal-records",*error); _fileFailure=true; }
@@ -3936,8 +3910,8 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
 
     if (auto *service = publicService(); service && service->isPersonalMail() && !mailDeliveries.empty())
         service->publishPersonalMail(after, mailDeliveries, accept);
-    else if (auto *board = _remotePage.get<MissionBoardPage>(); change.dispatchesWorld() && board)
-        board->publishWorld(after, accept);
+    else if (auto *view = _remotePage.get<RemoteView>(); change.dispatchesWorld() && view)
+        view->publishWorld(after, accept);
     else if (auto *files = _remotePage.get<FileServerPage>(); change.dispatchesWorld() && files)
         files->publishWorld(after, accept);
     else if (auto *logs = _remotePage.get<LogScreenPage>(); change.dispatchesWorld() && logs)
@@ -4036,7 +4010,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     const char *key = _saveFailure    ? "desktop.logoff.failed"
                       : _clockFailure ? "desktop.clock.failed"
                       : diagnostic ? _taskDiagnostic->body
-                      : (_taskFailure || _fileFailure || _logsFailure || _consoleFailure || _boardFailure || _viewFailure ||
+                      : (_taskFailure || _fileFailure || _logsFailure || _consoleFailure || _viewFailure ||
                          _mailFailure)
                           ? "ui.action.failed.body"
                           : nullptr;
@@ -4057,7 +4031,6 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_fileFailure) _fileFailure = false;
     else if (_logsFailure) _logsFailure = false;
     else if (_consoleFailure) _consoleFailure = false;
-    else if (_boardFailure) _boardFailure = false;
     else if (_viewFailure) _viewFailure = false;
     else if (_mailFailure)
         _mailFailure = false;
@@ -4197,8 +4170,6 @@ TutorialObservation Desktop::tutorialObservation() const {
             page = TutorialRemotePage::MainMenu;
     } else if (_remotePage.get<FileServerPage>()) {
         page = TutorialRemotePage::FileServer;
-    } else if (_remotePage.get<MissionBoardPage>()) {
-        page = TutorialRemotePage::MissionBoard;
     } else if (const auto *view = _remotePage.get<RemoteView>()) {
         page = view->observation();
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||

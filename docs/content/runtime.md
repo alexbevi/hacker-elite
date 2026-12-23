@@ -232,6 +232,7 @@ can request one data source for the authorized operation.
 | --- | --- | --- |
 | `help.read` | [Help](services.md#internal-services-help) | None |
 | `news.read` | [News](services.md#internal-services-news-reader) | `host.collection("news")` |
+| `missions.list` | [Mission Board](missions.md#mission-board-presentation) | `host.collection("missions")` |
 | `hardware.purchase` | [Hardware Market](services.md#hardware-market-view) | `host.collection("hardware")` |
 | `software.purchase` | [Software Market](software.md#software-market-view) | `host.collection("software")` |
 | `gateway.exchange` | [Gateway Catalogue](services.md#gateway-catalogue-presentation) | `host.collection("gateways")` |
@@ -488,8 +489,10 @@ Use `host.bytes(key)` to measure a caption in UTF-8 bytes. `host.display`
 changes the panel, retaining its current caption until a timed reveal starts.
 Allow up to 256 KiB of cells and formatted text per composition and up to 3,276,800 ms
 for a panel reveal (50 ms per byte at the 64 KiB caption limit).
-Omitting the display call preserves any reveal in progress. The renderer preflights the
-full caption, initial frame and rows before accepting a pending command.
+Omitting the display call preserves any reveal in progress. A removed or
+newly restricted mission invalidates its old briefing immediately, including
+any pending reveal. The renderer preflights the full caption, initial frame
+and rows before accepting a pending command.
 
 The [Mission Board](missions.md#mission-board-presentation) uses
 `host.pair(slot, shade, colorA, colorB, border, first, x1, second, x2)`

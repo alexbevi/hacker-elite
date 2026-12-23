@@ -185,14 +185,16 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the [mission board](content/missions.md#mission-board-presentation)
-to the [game entry](content/runtime.md#game-entry).** Keep selection by
-mission ID across live updates, protect hidden offer details and publish
-acceptance with the world change. Preserve the handoff to Contact and
-the return to the same host. Remove the dedicated
-[controller](../src/app/mission_board_page.cpp) and Desktop route.
-Verify [refresh, acceptance, contact and F5](../tests/mission_board_page.cpp),
-the Gateway Catalogue, Lua cases and the [standalone engine](TESTING.md#standalone-pack-engine).
+**Move [Contact](content/mission-contact.md#contact-presentation) to the
+[game entry](content/runtime.md#game-entry).** Open the negotiation from
+the selected mission. Preserve terms, attempts and RNG across F5, keep a
+failed answer from advancing the conversation and return to a fresh
+board on agreement or refusal. Retire the dedicated
+[controller](../src/app/mission_contact_page.cpp) and Desktop route.
+Move the [Contact scenarios](../tests/mission_contact_page.cpp) to the
+[desktop runner](TESTING.md#gameplay-tests-in-lua). Verify the transcript,
+questions, rollback, reload, the Mission Board and the
+[standalone engine](TESTING.md#standalone-pack-engine).
 
 ## Delivery order
 

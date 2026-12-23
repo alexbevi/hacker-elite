@@ -326,7 +326,7 @@ file_server_contract = contract_dir / ("file-server-page-contract.exe" if os.nam
 board_contract = contract_dir / ("mission-board-contract.exe" if os.name == "nt" else "mission-board-contract")
 board_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mission_board.py"
 subprocess.run([sys.executable, str(board_checks), str(board_contract), str(icu_data), str(base_pack), "--rule-pack", str(examples / "org.example.mission-board")], check=True, timeout=120)
-board_page_contract = contract_dir / ("mission-board-page-contract.exe" if os.name == "nt" else "mission-board-page-contract")
+board_page_contract = contract_dir / ("desktop-scenario.exe" if os.name == "nt" else "desktop-scenario")
 board_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mission_board_page.py"
 subprocess.run([sys.executable, str(board_page_checks), str(board_page_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=180)
 help_page_contract = contract_dir / ("help-page-contract.exe" if os.name == "nt" else "help-page-contract")

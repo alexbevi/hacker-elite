@@ -616,19 +616,20 @@ struct ViewList::Batch {
         if (document) {
             auto text = list.panelText(*document);
             next = std::make_unique<Panel>(Panel{std::move(*document), std::move(text),
-                CaptionReveal(canvas._shared.data, list._panel->caption)});
+                CaptionReveal(canvas._shared.data, model.resetPanel ? std::string{} : list._panel->caption)});
             if (duration) {
                 canvas.draw(true, [&] { list.drawRows(rows, &next->text); });
                 next->caption.start(next->value.message.text, now, duration);
-                next->value.message.text = list._panel->caption;
+                next->value.message.text = next->caption.text();
                 next->text = list.panelText(next->value);
             }
             caption = next->value.message.text;
         }
-        const auto *body = next ? next.get() : list._body.get();
+        const bool replace = next || model.resetPanel;
+        const auto *body = replace ? next.get() : list._body.get();
         canvas.draw(false, [&] { list.drawRows(rows, body ? &body->text : nullptr); });
         if (model.accept) model.accept();
-        if (next) {
+        if (replace) {
             list._panel->caption.swap(caption);
             list._body = std::move(next);
         }

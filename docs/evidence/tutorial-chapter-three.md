@@ -43,7 +43,7 @@ predicates and narrative references under tutorial.future.*. C++ exposes publish
 semantic pages mission-board, help-root, help-menu, help-document and
 gateway-catalogue in the existing invocation snapshot. Existing main-menu covers
 the top-level menu. The [game entry](../content/runtime.md#game-entry) maps
-committed Help roles and the gateway catalogue list and form to page tags.
+committed Help, mission board and gateway catalogue roles to page tags.
 Translated captions, pending navigation and raw widget identities are excluded.
 Lua maps the three supported MenuScreen page tags to the native type-33 test.
 No navigation, renderer, timer or generic object host is introduced.

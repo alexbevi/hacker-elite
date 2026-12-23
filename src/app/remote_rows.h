@@ -38,13 +38,26 @@ protected:
     ~RemotePanels() = default;
 };
 
+class WorldRows {
+public:
+    virtual bool available() const = 0;
+    virtual void pointer(bool down) = 0;
+    virtual void publishWorld(ViewList &list, std::string &page, const std::string &address, std::uint32_t now,
+                              const SessionState &preview, const std::function<void()> &publish) = 0;
+
+protected:
+    ~WorldRows() = default;
+};
+
 class RemoteRows {
 public:
     enum class Update { None, Refresh, Redraw };
     static std::unique_ptr<RemoteRows> open(std::string_view collection, RemoteOperation operation, GameSession &session,
                                             ViewSource &view, const std::string &target, RemotePanels &panels,
-                                            std::optional<RemoteCheckout> checkout, SoundCommandQueue &sounds);
+                                            std::optional<RemoteActions> checkout, SoundCommandQueue &sounds);
     virtual ~RemoteRows() = default;
+    virtual WorldRows *world() { return nullptr; }
+    virtual std::optional<RemoteContact> takeContact() { return {}; }
     virtual bool stopsOnError() const { return false; }
     virtual bool suspended() const { return false; }
     virtual void rejectUpdate() {}
@@ -60,11 +73,13 @@ public:
     virtual void rejectRefresh(const ViewList &) {}
 
 private:
+    static std::unique_ptr<RemoteRows> missionOffers(GameSession &session, const ViewSource &view,
+                                                     const std::string &target, RemoteActions actions);
     static std::unique_ptr<RemoteRows> gatewayOffers(GameSession &session, ViewSource &view, const std::string &target,
-                                                     RemotePanels &panels, RemoteCheckout checkout);
-    static std::unique_ptr<RemoteRows> hardwareRows(GameSession &session, RemoteCheckout checkout);
+                                                     RemotePanels &panels, RemoteActions checkout);
+    static std::unique_ptr<RemoteRows> hardwareRows(GameSession &session, RemoteActions checkout);
     static std::unique_ptr<RemoteRows> softwareOffers(GameSession &session, const ViewSource &view,
-                                                      const std::string &target, RemoteCheckout checkout,
+                                                      const std::string &target, RemoteActions checkout,
                                                       SoundCommandQueue &sounds);
 };
 

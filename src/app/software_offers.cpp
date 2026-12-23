@@ -42,7 +42,7 @@ struct QuoteInputs {
 class SoftwareOffers final : public RemoteRows {
 public:
     SoftwareOffers(GameSession &game, const ViewSource &view, const std::string &target,
-                   RemoteCheckout checkout, SoundCommandQueue &sounds)
+                   RemoteActions checkout, SoundCommandQueue &sounds)
         : session(game), source(view), target(target), checkout(std::move(checkout)), sounds(sounds) {}
 
     bool stopsOnError() const override { return true; }
@@ -114,7 +114,7 @@ private:
     GameSession &session;
     const ViewSource &source;
     const std::string &target;
-    RemoteCheckout checkout;
+    RemoteActions checkout;
     SoundCommandQueue &sounds;
     std::optional<QuoteInputs> inputs;
     Selection selected;
@@ -144,7 +144,7 @@ private:
 } // namespace
 
 std::unique_ptr<RemoteRows> RemoteRows::softwareOffers(GameSession &session, const ViewSource &view,
-                                                       const std::string &target, RemoteCheckout checkout,
+                                                       const std::string &target, RemoteActions checkout,
                                                        SoundCommandQueue &sounds) {
     return std::make_unique<SoftwareOffers>(session, view, target, std::move(checkout), sounds);
 }

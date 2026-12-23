@@ -101,9 +101,12 @@ private:
 
 std::unique_ptr<RemoteRows> RemoteRows::open(std::string_view collection, RemoteOperation operation, GameSession &session,
                                              ViewSource &view, const std::string &target, RemotePanels &panels,
-                                             std::optional<RemoteCheckout> checkout, SoundCommandQueue &sounds) {
+                                             std::optional<RemoteActions> checkout, SoundCommandQueue &sounds) {
     if (collection == "news" && operation == RemoteOperation::ReadNews)
         return std::make_unique<NewsRows>(session, view);
+    if (collection == "missions" && operation == RemoteOperation::ListMissions && session.state()->missionBoard &&
+        checkout && checkout->admit && session.usesGameplay(checkout->rules))
+        return missionOffers(session, view, target, std::move(*checkout));
     if (collection == "gateways" && operation == RemoteOperation::ExchangeGateway &&
         checkout && checkout->gateway && session.hasGatewayExchangeAccess(checkout->rules))
         return gatewayOffers(session, view, target, panels, std::move(*checkout));

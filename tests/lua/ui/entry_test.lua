@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function cases()
     host.test("remote", "hacker-elite:entry", "")
+    host.test("missions", "hacker-elite:entry", "")
     host.test("gateways", "hacker-elite:entry", "")
     host.test("hardware", "hacker-elite:entry", "")
     host.test("market", "hacker-elite:entry", "")
@@ -60,6 +61,19 @@ local function checkout(key, ignored)
     assert(host.observe(operation, "list") == "software-sales")
 end
 
+local function missions()
+    local operation = "missions.list"
+    assert(host.lookup(operation) == "hacker-elite:mission-board")
+    assert(host.collection() == "missions" and host.snapshot() == "")
+    for _, action in ipairs({"select", "accept", "contact", "refresh"}) do
+        assert(event(operation, "action", action) == action)
+    end
+    assert(event(operation, "key", "Escape") == "escape")
+    assert(event(operation, "key", "Return") == "return")
+    assert(host.observe(operation, "list") == "mission-board")
+    return nil
+end
+
 local function gateways()
     local operation = "gateway.exchange"
     assert(host.lookup(operation) == "hacker-elite:gateway-catalogue")
@@ -98,5 +112,5 @@ end
 
 return {
     cases = cases, remote = remote, hardware = hardware, gateways = gateways,
-    market = market, shop = shop,
+    missions = missions, market = market, shop = shop,
 }

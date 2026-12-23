@@ -12,12 +12,18 @@
 #include <functional>
 
 namespace HackerElite {
-struct RemoteCheckout {
+struct RemoteActions {
     const ContentSet &rules;
     GatewayDefinitions &gateways;
     std::function<void(SessionSoftwarePurchase &)> software;
     std::function<void(SessionHardwarePurchase &)> hardware;
     std::function<void(SessionGatewayPurchase &)> gateway;
+    std::function<void(SessionMissionAdmission &)> admit;
+};
+
+struct RemoteContact {
+    std::uint32_t id;
+    SessionContactChange start;
 };
 
 class RemoteView final : public RemotePageInput {
@@ -26,11 +32,13 @@ class RemoteView final : public RemotePageInput {
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
-               const RemoteView *previous = nullptr, std::optional<RemoteCheckout> checkout = {});
+               const RemoteView *previous = nullptr, std::optional<RemoteActions> checkout = {});
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;
     void commitEntry();
+    void publishWorld(const SessionState &preview, const std::function<void()> &publish);
+    std::optional<RemoteContact> takeContact();
     void start() noexcept;
     bool event(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now);

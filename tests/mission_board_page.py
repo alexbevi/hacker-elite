@@ -111,6 +111,7 @@ if __name__ == "__main__":
                 str(base),
                 str(repository / "tests/fixtures/calendar-fallback.ttf"),
                 str(examples),
+                str(repository / "tests/lua/scenarios/mission_board.lua"),
                 *retail,
             ],
             cwd=root,
@@ -119,7 +120,7 @@ if __name__ == "__main__":
             timeout=150,
             check=False,
         )
-        assert "board-page-private-key" not in result.stdout + result.stderr
+        assert "scenario-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         capture = root / "mission-board-accepted.bmp"
         if not capture.exists():
