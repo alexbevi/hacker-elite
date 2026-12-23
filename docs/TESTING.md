@@ -185,6 +185,9 @@ independent denials and legacy Finance navigation.
 For [account overviews](../tests/lua/ui/screens/bank_account_test.lua), use
 `host.actions(state, action, running, repay, borrow)` to check Escape and
 the two independent loan offers.
+For [stock quotes](../tests/lua/ui/screens/stock_market_test.lua), use
+`host.list_input(state, action, detail, offset, count, trading)` to check
+page boundaries, selection and guest restrictions.
 For [registration](../tests/lua/ui/screens/account_registration_test.lua), use
 `host.resolve(state, action, confirmed, service)` to check actions before and
 after account creation for both services.
@@ -260,6 +263,10 @@ On Account, edit a field position in
 and press F5 between polls. Check the new position, unchanged account and
 balance, and the original refresh deadline. The default financial customer
 scenario changes the underlying balance to make an early poll visible.
+On Browse quotes, filter and advance one page, then type without submitting.
+Edit [the market layout](../packs/hacker-elite/src/ui/screens/stock_market.lua)
+and press F5. The draft and current results should remain independent. Reload
+a purchased position and check the same chart, holding and single receipt.
 On Create Account, edit the field layout in
 [`account_registration.lua`](../packs/hacker-elite/src/ui/screens/account_registration.lua)
 and press F5. Verify that focus stays with the same field, both passwords

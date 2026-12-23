@@ -22,7 +22,8 @@ public:
     using Dispatch = std::function<void(const std::string &)>;
 
     ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content, ButtonManager &buttons,
-             MessageBox &messages, Model model, Dispatch dispatch);
+             MessageBox &messages, Model model, Dispatch dispatch,
+             std::vector<ScriptHostFunction> bindings = {});
     ViewForm(const ViewForm &) = delete;
     ViewForm &operator=(const ViewForm &) = delete;
 
@@ -41,7 +42,8 @@ public:
 private:
     struct Display;
     std::vector<ScriptHostFunction> bindings(Display &display, InputConfiguration &config, bool &configured);
-    std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now);
+    std::shared_ptr<Display> prepare(const ContentSet &content, std::uint32_t now,
+                                     std::vector<ScriptHostFunction> extra = {});
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
     ButtonManager &_buttons;

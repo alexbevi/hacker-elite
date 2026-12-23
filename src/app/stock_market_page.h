@@ -12,15 +12,18 @@ class MessageBox;
 
 class StockMarketPage final : public PanePresentation {
 public:
+    static constexpr std::string_view target = "hacker-elite:stock-market";
     using TradePublisher = std::function<void(SessionStockTrade &)>;
     StockMarketPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
-                    MessageBox &messages, GameSession &session, TradePublisher publishTrade);
+                    MessageBox &messages, GameSession &session, TradePublisher publishTrade,
+                    std::uint32_t now, const ContentSet *views);
     ~StockMarketPage() override;
     StockMarketPage(const StockMarketPage &) = delete;
     StockMarketPage &operator=(const StockMarketPage &) = delete;
     void start() noexcept;
-    void event(const SDL_Event &event);
-    void update();
+    void event(const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now);
+    void reload(const ContentSet &content, std::uint32_t now);
     void draw() override;
     bool animating() const override;
     bool takeMenuRequest();
@@ -29,6 +32,6 @@ public:
 
 private:
     struct State;
-    std::shared_ptr<State> _state;
+    std::unique_ptr<State> _state;
 };
 } // namespace HackerElite

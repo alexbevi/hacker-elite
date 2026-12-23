@@ -901,8 +901,9 @@ The canonical computer owns its accounts and login difficulty. The selected
 and again at quote entry. The default rule admits market security levels 0
 through 10. A replacement can deny the operation without changing login.
 
-[StockMarketPage](../../src/app/stock_market_page.cpp) snapshots company names
-of types 1 through 3 in saved name-tree preorder. A case-insensitive ASCII
+[StockMarketPage](../../src/app/stock_market_page.cpp) snapshots company identities
+and names in saved name-tree preorder. The [stock-market view](../../packs/hacker-elite/src/ui/screens/stock_market.lua)
+selects types 1 through 3. A case-insensitive ASCII
 substring filter preserves that order. The list displays fourteen rows per
 page, the current saved quote and the percentage change from the preceding
 month. The display uses signed 32-bit subtraction and division truncated
@@ -916,6 +917,27 @@ Prices, money and RNG are unchanged by browsing. The English catalog uses
 `public-service.stock-market.*`, `remote.stock-market.*` and `stock-market.*`.
 [Native evidence](../evidence/initialized-computers.md#stock-market-browsing)
 [Desktop check](../../tests/public_service_entry.py).
+
+The `hacker-elite:stock-market` form receives
+`detail, offset, trading` after the standard composition arguments. In detail
+it also receives the captured year and zero-based month (−1 if unavailable).
+Indices start at zero.
+
+- On the list, bind the `filter` editor and call `host.search(firstType, lastType)`
+  once with an inclusive range within 1–3. It applies the submitted text and returns
+  the match count. The editor draft stays separate until submission.
+- `host.company(index)` returns the display name. Detail uses index zero for
+  the selected company. `host.fact(index, field)` reads live `month` (−1 if
+  absent) and `price`. Only traders can read `shares` and `paid`.
+  `host.price(index, month)` reads the quote series, frozen on detail entry.
+- `handle(state, action, detail, offset, count, trading)` can request `filter`,
+  `page` with an offset, `inspect` with a displayed match index, `list` to
+  return from detail, `menu` to leave, or `buy` and `sell` on an authorized detail.
+  Only `page` and `inspect` take a nonempty command argument.
+- F5 retains the applied filter, draft, page, selection and captured history.
+  Reload and quote refresh only compose the view. A trade prepares and draws
+  the proposed position before committing money, holdings and notifications.
+  A failed draw keeps the existing controls and discards the proposal.
 
 ### Stock market holdings and trades
 

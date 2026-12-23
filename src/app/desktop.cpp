@@ -1872,7 +1872,7 @@ bool Desktop::ActiveRemotePage::formEvent(const SDL_Event &event, std::uint32_t 
     else if (auto *computer = get<RemoteComputerPage>())
         computer->event(event, now);
     else if (auto *quotes = get<StockMarketPage>())
-        quotes->event(event);
+        quotes->event(event, now);
     else if (auto *registration = get<AccountRegistrationPage>())
         registration->event(event);
     else if (auto *page = get<PublicPage>(); page && page->registration && !modal) {
@@ -2457,8 +2457,7 @@ void Desktop::installStockQuotes() {
             auto notifications = prepareWorldPresentation(trade.state());
             _session->commitStockTrade(trade, *_shared->content);
             if (notifications) _notifications->publishChange(*notifications);
-        });
-    next->draw();
+        }, _now, _viewSources[StockMarketPage::target].get());
     replacement.publish(std::move(next));
 }
 void Desktop::installAccountRegistration(AccountRegistrationPage::Service kind,
@@ -2621,6 +2620,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             reload(*account, BankAccountPage::target);
         } else if (auto *form = _remotePage.get<BankTransferPage>(); form && bankAvailable()) {
             reload(*form, BankTransferPage::target);
+        } else if (auto *quotes = _remotePage.get<StockMarketPage>()) {
+            reload(*quotes, StockMarketPage::target);
         } else if (auto *registration = _remotePage.get<AccountRegistrationPage>()) {
             reload(*registration, AccountRegistrationPage::target);
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {

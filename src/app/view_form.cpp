@@ -24,10 +24,11 @@ struct ViewForm::Display {
 };
 
 ViewForm::ViewForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
-                   ButtonManager &buttons, MessageBox &messages, Model model, Dispatch dispatch)
+                   ButtonManager &buttons, MessageBox &messages, Model model, Dispatch dispatch,
+                   std::vector<ScriptHostFunction> bindings)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages),
       _model(std::move(model)), _dispatch(std::move(dispatch)) {
-    _display = prepare(content, _model.start);
+    _display = prepare(content, _model.start, std::move(bindings));
 }
 
 std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfiguration &config, bool &configured) {
@@ -70,7 +71,8 @@ std::vector<ScriptHostFunction> ViewForm::bindings(Display &display, InputConfig
     };
 }
 
-std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now) {
+std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, std::uint32_t now,
+                                                     std::vector<ScriptHostFunction> extra) {
     auto next = std::make_shared<Display>(content, _model.target);
     next->view = std::make_unique<ViewList>(_renderer, ViewSource(_shared, content), _buttons, _messages,
         std::string(_model.target), [this, weak = std::weak_ptr(next)](const std::string &action, int) {
@@ -83,6 +85,7 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     InputConfiguration config;
     bool configured = false;
     if (!_model.editors.empty()) form.bindings = bindings(*next, config, configured);
+    form.bindings.insert(form.bindings.end(), extra.begin(), extra.end());
     next->view->compose(next->page, _model.address, form, _model.start);
     if (!_model.editors.empty()) {
         if (!configured || next->fields.size() != _model.editors.size())

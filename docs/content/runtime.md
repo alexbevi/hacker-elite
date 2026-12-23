@@ -192,13 +192,14 @@ to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [customer bank menus](authentication.md#customer-bank-pages),
 [account overviews](banking.md#account-overview),
 [account registration](authentication.md#account-registration-view),
+[stock quotes](authentication.md#stock-market-quotes),
 [transfers and loans](financial-world.md#customer-transfer-controls),
 [UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
 [remote computer menus](authentication.md#remote-computer-menus),
 [Security](security.md#remote-security-view), [challenge lists](software.md#high-security-challenge-view),
 [cyphers](software.md#cypher-view), [voice challenges](authentication.md#voice-child-and-playback-publication),
 [company contacts](authentication.md#company-contact-discovery),
-[phone calls](authentication.md#voice-phone-calls), Help, News, both markets,
+[phone calls](authentication.md#voice-phone-calls), Help, News, the software and hardware markets,
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
@@ -249,8 +250,9 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds) or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, `dimmed-option`, body, button, `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button) or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
+| `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
 | `preload_image(name)` | Prepare a full-opacity TIFF from `graphics/` without drawing it. Uses the same image cache and limits as `image`. |
 | `gradient(id, x, y, w, h, a, b, border, action, tip)` | Fill two triangles with color A at top left and bottom right, B at the other corners. Draw a one-pixel inset border. Colors are integers from 0 to 0xffffff in RGB order. Minimum size is 2×2. |
@@ -431,7 +433,8 @@ pictures and the proposed frame before accepting a command.
 ### Editable forms
 
 [ViewForm](../../src/app/view_form.cpp) adds editors to a form when its
-caller supplies field roles. [Registration](authentication.md#account-registration-view)
+caller supplies field roles. [Stock quotes](authentication.md#stock-market-quotes),
+[registration](authentication.md#account-registration-view)
 and [payments](financial-world.md#customer-transfer-controls) share these operations.
 
 - Declare a stationary `host.region` for each role. Call

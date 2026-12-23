@@ -25,7 +25,7 @@ private:
     enum class Shape { None, Icon, Panel, Up, Down, Frame, Highlight };
     struct Item {
         Shape shape = Shape::None;
-        bool link = false, region = false, plain = false, hitBox = false;
+        bool button = false, link = false, region = false, hitBox = false;
         std::optional<Rgb> fill;
         std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;
@@ -70,6 +70,12 @@ private:
     std::map<std::pair<std::string, int>, std::unique_ptr<ImageTexture>> _images;
     std::size_t _imageBytes = 0;
     std::vector<std::pair<SDL_Rect, Rgb>> _underlays;
+    struct Path {
+        Rgb color;
+        int radius;
+        std::vector<SDL_FPoint> points;
+    };
+    std::vector<Path> _paths;
     std::vector<Item> _items;
     Surface _paintSurface;
     std::shared_ptr<Button> _surface;

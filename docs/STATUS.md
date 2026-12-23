@@ -22,9 +22,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move [stock quotes](content/authentication.md#stock-market-quotes)
-  into Lua. Preserve the filter, page, selection and history across F5. Check
-  that a quote refresh or a failed replacement cannot repeat a trade.
+  loop. Next, move [remote Logs](content/logs.md#remote-computer-logs) into Lua.
+  Keep scroll position and row identity across F5. Check that log tools still
+  target the intended entry and that account statements remain read-only.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

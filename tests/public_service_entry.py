@@ -586,6 +586,7 @@ return { register = function(name, password, confirmation)
     return true
 end }
 ''')
+            reload_fixture(root, "ticker")
             folder = root / 'stock-trading-custom'
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}

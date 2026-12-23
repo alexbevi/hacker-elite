@@ -19,7 +19,7 @@ Style textStyle(const std::string &name) {
     if (name == "option") return Style::MenuOption;
     if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
-    if (name == "clipped-body") return Style::ClippedBody;
+    if (name == "clipped-body" || name == "clipped-row") return Style::ClippedBody;
     if (name == "clipped-button") return Style::ClippedButton;
     if (name == "button" || name == "center") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");
@@ -142,9 +142,10 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
          [this, resolve = std::move(resolve)](Args a) -> ScriptValue {
             auto &item = add(a, 3, 7);
             item.source = resolve ? resolve(a[1]) : lookup(string(a[1]));
-            item.link = string(a[2]) == "link";
-            item.plain = string(a[2]) == "center";
-            const auto style = textStyle(string(a[2]));
+            const auto &name = string(a[2]);
+            item.link = name == "link";
+            item.button = name == "button" || name == "clipped-button" || name == "clipped-row";
+            const auto style = textStyle(name);
             if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
                 throw std::runtime_error("Body requires space inside its margins");
             item.text = prepareRemoteText(_shared.data, _shared.assets.fonts, *item.source, style,
@@ -157,6 +158,21 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
                 throw std::runtime_error("Hit box requires a new static label");
             _items.back().control->bounds = region(a);
             _items.back().hitBox = true;
+            return {};
+        }},
+        {"path", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_paths.size() >= 32) throw std::runtime_error("Too many view paths");
+            _paths.push_back({_shared.assets.theme.color(string(a[0])).rgb(), number(a[1], 0, 8), {}});
+            return {};
+        }},
+        {"point", {Number, Number}, Nil, [this](Args a) -> ScriptValue {
+            if (_paths.empty() || _paths.back().points.size() >= 256)
+                throw std::runtime_error("Expected an open view path with space");
+            auto &path = _paths.back();
+            const auto x = std::get<double>(a[0]), y = std::get<double>(a[1]);
+            if (x < path.radius || x > 1023 - path.radius || y < path.radius || y > 767 - path.radius)
+                throw std::runtime_error("View point exceeds the canvas");
+            path.points.push_back({float(x), float(y)});
             return {};
         }},
         {"underlay", {Integer, Integer, Integer, Integer, Integer, Integer, Integer}, Nil,
@@ -347,6 +363,17 @@ void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state)
 
 void ViewCanvas::render(bool complete) {
     for (const auto &[bounds, color] : _underlays) fill(bounds, color);
+    for (const auto &[color, radius, points] : _paths) {
+        if (points.size() < 2) throw std::runtime_error("A view path requires two points");
+        check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
+        check(SDL_RenderLines(&_renderer, points.data(), int(points.size())));
+        if (!radius) continue;
+        const float r = float(radius);
+        for (const auto &point : points) {
+            const SDL_FRect marker{point.x - r, point.y - r, 2 * r + 1, 2 * r + 1};
+            check(SDL_RenderFillRect(&_renderer, &marker));
+        }
+    }
     for (const auto &item : _items) {
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
         if (bounds.x < 0 || bounds.y < 0) continue;
@@ -374,7 +401,7 @@ void ViewCanvas::render(bool complete) {
             item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         }
         if (!item.text) continue;
-        if (!item.plain && (item.text->style == Style::Button || item.text->style == Style::ClippedButton)) {
+        if (item.button) {
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
             _backgrounds.button(bounds, state);
         }

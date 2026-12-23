@@ -85,6 +85,9 @@ struct Fixture {
             args.insert(args.end(),{"--pack",path(root/name)});
         if (!restore && (name == "bank-opening" || name == "stock-registration"))
             args.insert(args.end(), {"--pack", path(root / "enroll"), "--dev-pack", path(base)});
+        if ((!restore && (name == "stock-default" || name == "stock-trading")) ||
+            (restore && name == "stock-trading-custom"))
+            args.insert(args.end(), {"--pack", path(root / "ticker"), "--dev-pack", path(base)});
         if (name == "password-denied") args.insert(args.end(), {"--dev-pack", path(base)});
         if (name == "password-tool" && retail.empty())
             args.insert(args.end(), {"--pack", path(root / "passcode"), "--dev-pack", path(base)});
@@ -378,11 +381,20 @@ struct Fixture {
                 state.links.push_back(relay.address);state.hosts.push_back(std::move(relay));
             }
             // Public entry does not exercise administrator selection or person creation.
-            for (auto &company : state.companyWorld->companies) company.administrator = "Unlisted";
+            for (auto &company : state.companyWorld->companies) {
+                company.administrator = "Unlisted";
+                if (name == "stock-trading-custom" && !company.stock) company.stock.emplace();
+            }
             require(state.gateway.files.insert({"Proxy_Disable",2,2,0,0,5,3}).has_value(),"Cannot install public service tool fixture");
             return state;
         },{},restore && (name=="empty" || prepareUnknown)?&source:nullptr,shared->resources->reader());
         session.publish(opening,*shared->content);session.state()->bootComplete=true;
+        if (!restore && name == "stock-trading-custom") {
+            auto &world = *session.state();
+            auto &queue = world.worldSchedule.value();
+            std::erase_if(queue.events, [](const auto &event) { return event.kind == WorldEventKind::CompanyGrowth; });
+            queue.insert(WorldEventKind::CompanyGrowth, world.date + 86400);
+        }
         if(restore) {
             require(stored.has_value() && !session.state()->connected && !session.remotePrincipal() &&
                         session.tasks()->snapshot().empty(),"Restored service retained transient state");
@@ -1359,6 +1371,24 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
     require(t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115") &&
                 !t.button("stock_market_row 1")->bounds.w && !t.button("stock_market_next")->bounds.w,
             "Market did not show the last matching row on the next page");
+    const auto ticker = root / "ticker";
+    t.click("stock_market_filter");
+    t.text(" draft");
+    const auto filter = t.button("stock_market_filter");
+    const auto beforeReload = f.record();
+    t.reload(ticker, "invalid.json");
+    require(t.desktop.takeError().has_value() && t.desktop.messages().visible() && !t.desktop.buttons().get("partial") &&
+                t.desktop.buttons().contains(filter) && filter->caption == "mArKeT fIXtUrE draft",
+            "Rejected market layout lost the draft or published controls");
+    t.click("msgbox_close");
+    t.click("stock_market_filter");
+    t.reload(ticker, "replacement.json");
+    require(t.button("query")->caption == filter->caption && t.desktop.buttons().highlighted() == t.button("query"),
+            "Market replacement lost the focused filter draft");
+    t.reload(ticker, "original.json");
+    require(t.button("stock_market_filter")->caption == filter->caption &&
+                t.button("stock_market_row 0")->caption.starts_with("Market Fixture 115") && f.record() == beforeReload,
+            "Market reload submitted the draft, lost the page or changed the session");
     const int year = GameDate(session.state()->date).fields().year;
     t.click("stock_market_row 0");
     t.frame();
@@ -1375,6 +1405,10 @@ void stockMarketJourney(SDL_Renderer &renderer, const fs::path &root, const fs::
             "    " + std::to_string(prices[i]) + "c";
         require(fact->bounds.w && fact->caption == expected, "Market detail lost the saved quote or year at " + expected);
     }
+    verifyStockPricePlot(t);
+    t.reload(ticker, "replacement.json");
+    require(t.desktop.buttons().get("ticker") && !t.desktop.buttons().get("order"), "Guest detail gained trading controls");
+    t.reload(ticker, "original.json");
     verifyStockPricePlot(t);
     t.click("stock_market_back");
     t.frame();
@@ -1576,6 +1610,19 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
             clickTrade("stock_market_sell");
             verify({}, 1000, "0 shares    Paid 0c    Value 0c    Profit 0c");
             require(state.account.logs.entries().size() == before + 2, "Market sales lost their paired receipts");
+        } else {
+            state.worldSchedule->insert(WorldEventKind::CompanyGrowth, state.date - 1);
+            state.worldNextUpdate = state.date - 1;
+            auto growth = session.prepareWorldUpdate();
+            session.commitSecurity(growth);
+            t.frame();
+            verify(expected, 800, "4 shares    Paid 200c    Value 4c    Profit -196c");
+            const auto position = t.button("stock_market_position");
+            t.reload(root / "ticker", "original.json");
+            require(t.button("stock_market_position") != position, "Market did not reload after growth");
+            verify(expected, 800, "4 shares    Paid 200c    Value 4c    Profit -196c");
+            verifyStockPricePlot(t);
+            require(state.account.logs.entries().size() == before, "Price refresh repeated the saved purchase");
         }
         t.home();
         return;
@@ -1596,6 +1643,20 @@ void stockTradingJourney(SDL_Renderer &renderer, const fs::path &root, const fs:
         try { session.commitStockTrade(*stale, *f.shared->content); } catch (const std::logic_error &) { declined = true; }
         require(declined && state.stockHoldings.at(company) == StockHolding{10, 910} &&
                     state.account.balance == 90, "Stale market buy published an extra trade");
+        const auto ticker = root / "ticker";
+        const auto bought = f.record();
+        t.reload(ticker, "replacement.json");
+        const auto order = t.button("order");
+        t.click("order");
+        require(t.desktop.takeError().value_or("").find("Rejected proposed holding") != std::string::npos &&
+                    t.desktop.messages().visible() && t.desktop.buttons().contains(order) && f.record() == bought,
+                "Failed position draw published a trade or discarded the old detail");
+        t.click("msgbox_close");
+        t.reload(ticker, "original.json");
+        require(f.record() == bought && state.account.logs.entries().size() == before + 1,
+                "Quote refresh or reload repeated a purchase");
+        verifyStockPricePlot(t);
+        verify({10, 910}, 90, "10 shares    Paid 910c    Value 910c    Profit 0c");
         clickTrade("stock_market_buy");
         clickTrade("stock_market_buy");
         verify({30, 2730}, -1730, "30 shares    Paid 2730c    Value 2730c    Profit 0c");
