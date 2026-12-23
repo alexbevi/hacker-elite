@@ -277,7 +277,7 @@ private:
     void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind, HighSecuritySource source = CurrentRemotePage{});
     void resumeLanAfterAuthentication();
     void installVoiceAnalysis(std::uint32_t now);
-    void installMarket(std::uint32_t now);
+    void installMarket(bool reload = false);
     RemoteText prepareLanViewToggle();
     void installHardwareMarket();
     void prepareNavigationPublication();
@@ -293,8 +293,8 @@ private:
     void installBoard(std::uint32_t now);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
-    template <typename Page>
-    void installView(bool reload = false);
+    template <typename Page, typename... Args>
+    void installView(bool reload = false, Args &&...args);
     bool developmentInput(const SDL_Event &event, SDL_WindowID window);
     void installGateways(std::uint32_t now);
     void installDial(const LinkRequest *link, std::optional<AccountIdentity> account, Connection *connection);

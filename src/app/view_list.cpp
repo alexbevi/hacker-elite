@@ -70,9 +70,33 @@ void ViewList::layoutBindings(std::vector<ScriptHostFunction> &host) {
             _rail = std::make_unique<ScrollBarView>(_canvas._renderer, _canvas._shared.assets.theme, *_scroll);
             return {};
         }});
+    host.push_back({"row_tip", {String}, Nil, [this](Args a) -> ScriptValue {
+        if (_slots.empty()) throw std::runtime_error("Expected a list before the row tooltip");
+        const auto tip = _canvas.lookup(string(a[0])).message.text;
+        _canvas._controls.buttons().validateTooltip(tip);
+        for (const auto &slot : _slots) slot->tooltip = tip;
+        return {};
+    }});
+    host.push_back({"column", {String, Integer, Integer, String, String}, Nil, [this](Args a) -> ScriptValue {
+        if (_slots.empty() || _columns.size() >= 8) throw std::runtime_error("Invalid table column");
+        const int x = number(a[1], 0, _bounds.front().w - 1);
+        _columns.push_back({string(a[0]), x, number(a[2], 1, _bounds.front().w - x), string(a[3]), string(a[4])});
+        return {};
+    }});
+    host.push_back({"panel", {String, Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+        const auto &id = string(a[0]);
+        const auto bounds = region(a.subspan(1));
+        if (_panel || _document || bounds.w <= 20 || id.empty() || id.size() > 128 || id.find('\0') != id.npos ||
+            _canvas._controls.buttons().get(id))
+            throw std::runtime_error("Invalid or duplicate panel");
+        _panel = _canvas._controls.add(id, bounds);
+        _panel->on(PointerAction::Down, {});
+        _panel->on(PointerAction::Move, {});
+        return {};
+    }});
     host.push_back({"document", {String, Integer, Integer, Integer, Integer, String, String, String}, Nil,
         [this, tips](Args a) -> ScriptValue {
-            if (_document) throw std::runtime_error("Duplicate document");
+            if (_document || _panel) throw std::runtime_error("Duplicate document");
             const auto &shared = _canvas._shared;
             _document = std::make_unique<ScrollText>(_canvas._renderer, shared.data, shared.assets.fonts,
                 shared.assets.theme, _canvas._controls.buttons(), shared.resources, string(a[0]), region(a.subspan(1)),
@@ -89,8 +113,9 @@ struct ViewList::Batch {
     std::map<std::string, CatalogSelection> values;
     Gradients gradients;
     std::vector<Row> rows;
-    std::optional<WrappedTextInput> document;
+    std::optional<CatalogSelection> document;
     int offset = -1, duration = 0;
+    std::size_t tableBytes = 0;
 
     Batch(ViewList &owner, const Model &source) : list(owner), canvas(owner._canvas), model(source) {}
 
@@ -110,20 +135,42 @@ struct ViewList::Batch {
             throw std::runtime_error("List cell outside the visible range");
         return index;
     }
-    void addRow(Args a) {
+    Row &addRow(Args a) {
         const auto slot = number(a[0], 1, static_cast<int>(list._slots.size()));
-        if (slot != int(rows.size()) + 1) throw std::runtime_error("List rows must be consecutive");
+        if (offset < 0 || slot != int(rows.size()) + 1 || offset + slot > model.count)
+            throw std::runtime_error("List rows must be consecutive and visible");
         const auto &theme = canvas._shared.assets.theme;
         const auto &area = list._bounds.front();
         const auto colors = std::pair{string(a[2]), string(a[3])};
         auto &background = gradients[colors];
         if (const auto it = list._gradients.find(colors); it != list._gradients.end())
             background = it->second;
-        if (!background) {
+        if (!background && (!colors.first.empty() || !colors.second.empty())) {
             auto pixels = makeButtonBackground(area.w, area.h, theme.color(colors.first), theme.color(colors.second));
             background = std::make_shared<ImageTexture>(canvas._renderer, pixels);
         }
-        rows.push_back({lookup(a[1]).message.text, background, theme.color(string(a[4])).rgb(), {}});
+        return rows.emplace_back(Row{{}, background, theme.color(string(a[4])).rgb(), {}});
+    }
+    void addRecord(Args a) {
+        if (list._columns.empty()) throw std::runtime_error("Table requires columns");
+        auto &row = addRow(a);
+        row.framed = std::get<bool>(a[5]);
+        const int index = offset + int(rows.size());
+        const auto style = std::get<bool>(a[1]) ? RemoteTextStyle::DimmedColumn : RemoteTextStyle::Column;
+        const auto &shared = canvas._shared;
+        const auto &area = list._bounds[rows.size() - 1];
+        for (const auto &column : list._columns) {
+            auto value = column.format.empty() ? model.cell(index, column.field).value()
+                : shared.content.viewText(canvas._target, shared.locale, column.format,
+                    {{column.argument, std::int64_t(model.number(index, column.field))}});
+            tableBytes += value.message.text.size();
+            if (tableBytes > 256 * 1024) throw std::runtime_error("Table text budget exceeded");
+            const SDL_Rect bounds{area.x + column.x, area.y, column.width, area.h};
+            auto cell = prepareRemoteText(shared.data, shared.assets.fonts, value, style, bounds, !canvas._localized);
+            if (!row.caption.empty()) row.caption += "    ";
+            row.caption += value.message.text;
+            row.lines.push_back({std::move(cell), 255});
+        }
     }
     void addLine(Args a) {
         if (rows.empty()) throw std::runtime_error("Line requires a row");
@@ -165,31 +212,70 @@ struct ViewList::Batch {
             value.message.text.resize(end);
             return retain(std::move(value));
         }});
-        host.push_back({"row", {Integer, String, String, String, String}, Nil,
-                        [this](Args a) -> ScriptValue { addRow(a); return {}; }});
-        host.push_back({"line", {String, Integer, Integer, Integer, Integer, Integer}, Nil,
-                        [this](Args a) -> ScriptValue { addLine(a); return {}; }});
+        if (model.number) {
+            host.push_back({"number", {Integer, String}, Integer, [this](Args a) {
+                return std::int64_t(model.number(visibleIndex(a[0]), string(a[1])));
+            }});
+            host.push_back({"record", {Integer, Boolean, String, String, String, Boolean}, Nil,
+                            [this](Args a) -> ScriptValue { addRecord(a); return {}; }});
+        } else {
+            host.push_back({"row", {Integer, String, String, String, String}, Nil, [this](Args a) -> ScriptValue {
+                addRow(a).caption = lookup(a[1]).message.text;
+                return {};
+            }});
+            host.push_back({"line", {String, Integer, Integer, Integer, Integer, Integer}, Nil,
+                            [this](Args a) -> ScriptValue { addLine(a); return {}; }});
+        }
+        host.push_back({"bytes", {String}, Integer, [this](Args a) {
+            return std::int64_t(lookup(a[0]).message.text.size());
+        }});
         host.push_back({"display", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
             if (document) throw std::runtime_error("Duplicate document change");
-            duration = number(a[1], 0, 60000);
-            if (string(a[0]).empty()) document = WrappedTextInput{"", canvas._shared.locale, !canvas._localized};
-            else document = wrappedTextInput(lookup(a[0]), !canvas._localized);
+            duration = number(a[1], 0, list._panel ? 65536 * 50 : 60000);
+            if (string(a[0]).empty()) document = CatalogSelection{{"", canvas._shared.locale, false}, {}, "hacker-elite"};
+            else document = lookup(a[0]);
             return {};
         }});
     }
+    void publishPanel(std::uint32_t now) {
+        std::unique_ptr<Panel> next;
+        std::string caption;
+        if (document) {
+            auto text = list.panelText(*document);
+            next = std::make_unique<Panel>(Panel{std::move(*document), std::move(text),
+                CaptionReveal(canvas._shared.data, list._panel->caption)});
+            if (duration) {
+                canvas.draw(true, [&] { list.drawRows(rows, &next->text); });
+                next->caption.start(next->value.message.text, now, duration);
+                next->value.message.text = list._panel->caption;
+                next->text = list.panelText(next->value);
+            }
+            caption = next->value.message.text;
+        }
+        const auto *body = next ? next.get() : list._body.get();
+        canvas.draw(false, [&] { list.drawRows(rows, body ? &body->text : nullptr); });
+        if (model.accept) model.accept();
+        if (next) {
+            list._panel->caption.swap(caption);
+            list._body = std::move(next);
+        }
+    }
     void publish(std::uint32_t now) {
         const int count = std::max(0, model.count);
-        if (offset < 0 || !list._scroll || !list._document ||
+        if (offset < 0 || !list._scroll || (model.number ? !list._panel : !list._document) ||
             int(rows.size()) != std::min(count - offset, int(list._slots.size())))
             throw std::runtime_error("Incomplete list composition");
-        if (document) {
+        if (list._panel) {
+            publishPanel(now);
+        } else if (document) {
+            auto input = wrappedTextInput(*document, !canvas._localized);
             std::unique_ptr<Reveal> next;
             if (duration) {
-                next = std::make_unique<Reveal>(Reveal{CaptionReveal(canvas._shared.data), *document});
-                next->caption.start(document->text, now, duration);
+                next = std::make_unique<Reveal>(Reveal{CaptionReveal(canvas._shared.data), input});
+                next->caption.start(input.text, now, duration);
                 next->shown.text.clear();
             }
-            list._document->setText(std::move(*document), duration ? TextPublication::StartReveal : TextPublication::Committed);
+            list._document->setText(std::move(input), duration ? TextPublication::StartReveal : TextPublication::Committed);
             list._document->scrollToTop();
             list._reveal = std::move(next);
         }
@@ -211,18 +297,22 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     const bool initial = _registrations.empty();
     std::vector<ScriptHostFunction> host;
     if (initial) {
+        _now = now;
+        _canvas._started = now;
         host = _canvas.bindings();
         layoutBindings(host);
     }
     Batch batch(*this, model);
     batch.bindings(host);
-    const std::array<ScriptValue, 6> args{state, address, initial, std::int64_t(model.count),
-                                          model.hasSelection, model.selectionChanged};
+    host.insert(host.end(), model.bindings.begin(), model.bindings.end());
+    std::vector<ScriptValue> args{state, address, initial, std::int64_t(model.count),
+                                  model.hasSelection, model.selectionChanged};
+    args.insert(args.end(), model.extra.begin(), model.extra.end());
     if (_canvas._shared.content.invokeView(_canvas._target, "compose", args, std::move(host)) != "list")
         throw std::runtime_error("Expected a list view");
     batch.publish(now);
     if (initial) {
-        _registrations = _document->registrations();
+        if (_document) _registrations = _document->registrations();
         const auto &rail = _scroll->registrations();
         _registrations.insert(_registrations.end(), rail.begin(), rail.end());
         const auto &controls = _canvas.registrations();
@@ -232,12 +322,21 @@ void ViewList::compose(const std::string &state, const std::string &address, con
 
 void ViewList::event(const SDL_Event &event) {
     _scroll->event(_canvas._renderer, event);
-    _document->event(event);
+    if (_document) _document->event(event);
 }
 
 void ViewList::update(std::uint32_t now) {
     _now = now;
     _canvas.update(now);
+    if (_body && _body->caption.active()) {
+        _body->caption.update(now);
+        if (_body->caption.text() != _panel->caption) {
+            _body->value.message.text = _body->caption.text();
+            auto text = panelText(_body->value);
+            _panel->caption = _body->caption.text();
+            _body->text = std::move(text);
+        }
+    }
     if (!_reveal) return;
     try {
         const bool done = _reveal->caption.update(now);
@@ -251,24 +350,43 @@ void ViewList::update(std::uint32_t now) {
         throw;
     }
 }
-bool ViewList::animating() const { return _reveal || _canvas.animating(_now); }
+bool ViewList::animating() const {
+    return _reveal || (_body && _body->caption.active()) || _canvas.animating(_now);
+}
 
-void ViewList::drawRows() {
+RemoteText ViewList::panelText(const CatalogSelection &value) const {
+    const auto &shared = _canvas._shared;
+    return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::PanelText,
+                             _panel->bounds, !_canvas._localized);
+}
+
+void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
     auto &renderer = _canvas._renderer;
-    for (std::size_t i = 0; i < _rows.size(); ++i) {
-        const auto &row = _rows[i];
-        const auto bounds = _slots[i]->bounds;
-        row.background->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
-        if (_canvas._controls.buttons().state(_slots[i]) == ButtonState::Highlighted) {
-            const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-            check(SDL_SetRenderDrawColor(&renderer, row.border.r, row.border.g, row.border.b, 255));
-            check(SDL_RenderRect(&renderer, &frame));
-        }
+    const auto border = [&](SDL_Rect bounds, Rgb color) {
+        const SDL_FRect frame{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
+        check(SDL_SetRenderDrawColor(&renderer, color.r, color.g, color.b, 255));
+        check(SDL_RenderRect(&renderer, &frame));
+    };
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        const auto &row = rows[i];
+        const auto bounds = _bounds[i];
+        if (row.background) row.background->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+        const auto &buttons = _canvas._controls.buttons();
+        const bool hovered = _panel ? buttons.highlighted() == _slots[i] : buttons.state(_slots[i]) == ButtonState::Highlighted;
+        if (row.framed || hovered)
+            border(bounds, row.border);
         for (const auto &line : row.lines) _canvas._painter.draw(line.text, line.opacity);
     }
     _rail->draw(*_scroll);
     check(SDL_SetRenderClipRect(&renderer, nullptr));
-    _document->draw();
+    if (_document) _document->draw();
+    if (_panel) {
+        _canvas._backgrounds.panel(_panel->bounds);
+        border(_panel->bounds, _canvas._shared.assets.theme.color("PanelBorder").rgb());
+        if (panel) _canvas._painter.draw(*panel);
+    }
 }
-void ViewList::draw() { _canvas.draw(false, [this] { drawRows(); }); }
+void ViewList::draw() {
+    _canvas.draw(false, [this] { drawRows(_rows, _body ? &_body->text : nullptr); });
+}
 } // namespace HackerElite

@@ -26,24 +26,31 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
                         std::all_of(selected.message.text.begin(), selected.message.text.end(),
                                     [](unsigned char c) { return c < 128; });
     const bool local = style == Style::ConsoleText || style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText || style == Style::ClippedBody;
+    const bool column = style == Style::Column || style == Style::DimmedColumn;
+    const bool label = column || style == Style::ClippedButton;
+    const bool panel = style == Style::PanelText;
     RemoteText value{selected.message.text, style, role, bounds, legacy, {}, {}};
     if (legacy) {
-        value.lines = style == Style::ConsoleText || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
+        if (label && value.text.find_first_of("\r\n\v\f") != std::string::npos)
+            throw std::runtime_error("Expected a single line");
+        value.lines = panel || style == Style::ConsoleText || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
         for (const auto &line : value.lines) {
-            if (style == Style::ConsoleText) fonts.get(role).layoutLegacy(line);
+            if (style == Style::ConsoleText || label || panel) fonts.get(role).layoutLegacy(line);
             else fonts.get(role).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
         }
     } else {
         const auto region = style == Style::Body ? SDL_Rect{bounds.x + 10, bounds.y + 2, bounds.w - 20, bounds.h - 4}
+                            : panel              ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 20, bounds.h}
                             : local              ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 10, bounds.h}
                                                  : bounds;
-        value.shaped = style == Style::ClippedText || style == Style::ClippedTitle
+        value.shaped = label || style == Style::ClippedText || style == Style::ClippedTitle
             ? prepareTextLine(data,value.text,selected.message.locale,"remote.text",fonts,region,role)
             : prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
                                       role, style == Style::Button ? TextAlignment::Center : TextAlignment::Start);
-        if (style == Style::ConsoleText || style == Style::ClippedText || style == Style::ClippedTitle || style == Style::ClippedBody
+        if (style == Style::ClippedButton) value.shaped->alignment = TextAlignment::Center;
+        if (label || panel || style == Style::ConsoleText || style == Style::ClippedText || style == Style::ClippedTitle || style == Style::ClippedBody
                 ? value.shaped->above+value.shaped->below>region.h : !textFits(*value.shaped)) {
             HE_DEBUG(1, Debug::Component::Graphics, "Remote text exceeds region style=%u locale=%s bounds=%d,%d,%d,%d lines=%zu",
                      static_cast<unsigned>(style), selected.message.locale.c_str(), region.x, region.y, region.w, region.h,
@@ -52,7 +59,7 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         }
         if (style == Style::Body)
             value.shaped->baseline = region.y + value.shaped->above;
-        if (local)
+        if (local || label || panel)
             value.shaped->baseline = bounds.y + std::max(10, value.shaped->above);
         if (style == Style::ClippedTitle)
             value.shaped->baseline = bounds.y + 5 + bounds.h / 2;
@@ -96,13 +103,18 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
         return true;
     };
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
-    const auto color = part.style == Style::DimmedMenuOption ? _dimmedText : part.style == Style::MiniTitle ? _titleText
+    const bool dimmed = part.style == Style::DimmedMenuOption || part.style == Style::DimmedColumn;
+    const auto color = dimmed ? _dimmedText : part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
                           part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel)
                            ? Rgb{255, 255, 255}
                        : part.style == Style::Title || part.style == Style::ClippedTitle || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
-    const bool inset = part.style == Style::ConsoleText || part.style == Style::Body || part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody || part.style == Style::MiniTitle;
+    const bool button = part.style == Style::Button || part.style == Style::ClippedButton;
+    const bool column = part.style == Style::Column || part.style == Style::DimmedColumn;
+    const bool inset = part.style == Style::PanelText || part.style == Style::ConsoleText || part.style == Style::Body ||
+                       part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody ||
+                       part.style == Style::MiniTitle;
     if (part.legacy) {
         const bool unclipped = part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ||
                                part.style == Style::MiniTitle || part.style == Style::OverlayTitle ||
@@ -113,15 +125,16 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
                        : part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
                        : part.style == Style::MemoryLabel ? part.bounds.y + 8
                        : part.style == Style::Location    ? part.bounds.y + 12
-                       : inset                            ? part.bounds.y + 10
-                       : part.style == Style::Button      ? part.bounds.y + part.bounds.h / 2 + 2
+                       : inset || column                   ? part.bounds.y + 10
+                       : button                            ? part.bounds.y + part.bounds.h / 2 + 2
                        : part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ? part.bounds.y + 20
                                                           : part.bounds.y + 5 + part.bounds.h / 2;
         for (const auto &line : part.lines) {
-            const int x = inset ? part.bounds.x + 10
-                          : part.style == Style::Button
-                              ? part.bounds.x + (part.bounds.w - _fonts->get(part.role).layoutLegacy(line).width) / 2
-                              : part.bounds.x;
+            int x = part.bounds.x + (inset ? 10 : 0);
+            if (button) {
+                const int width = _fonts->get(part.role).layoutLegacy(line).width;
+                x += part.style == Style::ClippedButton ? part.bounds.w / 2 - width / 2 : (part.bounds.w - width) / 2;
+            }
             text.drawLegacy(line, x, baseline, color, opacity);
             baseline += 15;
         }

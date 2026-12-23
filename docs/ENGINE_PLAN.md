@@ -167,7 +167,7 @@ screens. Keep gameplay providers free of presentation capabilities.
 
 | Checkpoint | Observable acceptance |
 | --- | --- |
-| Software market | Move [the page](../src/app/software_market_page.cpp) first. Then move purchase composition to Lua. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
+| Software market | Move [purchase composition](content/software.md#software-market-contract) into Lua. Let the rule compose placement or HUD installation and debit against a private candidate. A changed quote refreshes before debit. Test authorization, failure rollback, upgrades, toolbar changes and restored inventory with `software-market-page-contract` and `software-market-contract`. |
 | Recurring interest | Let Lua register the event, select accounts, charge, notify and reschedule. Preserve the old saved deadline initially. Match [default and capped replays](evidence/recurring-interest.md) across process restarts. Check equal deadlines, duplicate replies, cancellation and failed publication. |
 | Extensible saves | Add a new field and event kind using only a synthetic pack. Migrate an old save, restart before and after dispatch and verify exactly one effect. Exercise missing handlers, malformed records and an inactive pack. No C++ enum, codec branch or manifest feature for the new kind. |
 | Application | Move remote pages, panes, HUD, maps and desktop routing by family. Let a pack entry module choose the initial screen, canvas, intro, music, login, onboarding and shutdown. Keep bootstrap errors usable without a functioning pack. Check focus, composition, drag capture, restore and exit. |

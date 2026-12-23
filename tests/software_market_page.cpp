@@ -46,7 +46,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto scenario :
-         {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
+         {"default", "shop", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "discount", "access",
           "overdraft", "bad-fine-row", "analysis", "bypass-custom", "dictionary"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
@@ -55,6 +55,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
+        if (test == "shop")
+            arguments.insert(arguments.end(), {"--pack", utf8(root / "shop"), "--dev-pack", utf8(base)});
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error" || test == "discount" ||
@@ -166,8 +168,51 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(diskSnapshot(home) == disk, "Failed market entry wrote storage");
             continue;
         }
-        require(!desktop.messages().visible() && !desktop.buttons().get(menu->id()),
-                "Software menu did not open the real market");
+        if (desktop.messages().visible() || desktop.buttons().get(menu->id()))
+            throw std::runtime_error("Market entry failed: " + desktop.takeError().value_or("no diagnostic"));
+        if (test == "shop") {
+            const auto key = [&](SDL_Keycode code) {
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = code;
+                desktop.event(event, ++now);
+            };
+            const auto original = button("SWsale 22");
+            std::filesystem::copy_file(root / "replacement.json", root / "shop/manifest.json",
+                                       std::filesystem::copy_options::overwrite_existing);
+            key(SDLK_F5);
+            const auto offer = button("offer_0");
+            require(!desktop.buttons().contains(original) && offer->bounds.x == 32 && offer->bounds.y == 80 &&
+                        offer->caption.starts_with("1500c    Password_Breaker") && !desktop.buttons().get("offer_1"),
+                    "Replacement did not control visible range, columns and layout");
+            click("offer_0");
+            advance(20);
+            require(button("details")->caption == "Password_Breaker", "Edited description or reveal timing was ignored");
+            click("reject");
+            desktop.takeSoundCommands();
+            key(SDLK_RETURN);
+            const auto error = desktop.takeError().value_or("no error");
+            if (error.find("rejected checkout preview") == error.npos)
+                throw std::runtime_error("Unexpected checkout error: " + error);
+            require(desktop.messages().visible() && desktop.buttons().contains(offer) &&
+                        button("details")->caption == "Password_Breaker" && desktop.takeSoundCommands().empty() &&
+                        snapshot() == beforeEntry && diskSnapshot(home) == disk,
+                    "Rejected preview published feedback, debit, sound or storage");
+            click("msgbox_close");
+            key(SDLK_F5);
+            key(SDLK_RETURN);
+            require(snapshot() == beforeEntry, "Reload retained a purchase selection");
+            click("offer_0");
+            key(SDLK_RETURN);
+            require(session.state()->account.balance == 1500 && session.state()->account.logs.size() == 1 &&
+                        button("details")->caption == "Item purchased" && !desktop.takeError() && diskSnapshot(home) == disk,
+                    "Edited keyboard routing did not buy exactly once");
+            key(SDLK_ESCAPE);
+            require(desktop.buttons().get(menu->id()) && !desktop.buttons().get("details"),
+                    "Replacement did not return to the menu");
+            continue;
+        }
         if (test == "dictionary") {
             const auto balance = session.state()->account.balance;
             click("SWsale 2");

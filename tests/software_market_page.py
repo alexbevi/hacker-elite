@@ -4,6 +4,7 @@
 from pathlib import Path
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -130,6 +131,12 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite market page ") as directory:
         root = Path(directory)
         variants(root, base)
+        shop = root / "shop"
+        shutil.copytree(repository / "tests/fixtures/view-packs/shop", shop)
+        manifest = json.loads((shop / "manifest.json").read_text())
+        shutil.copyfile(shop / "manifest.json", root / "replacement.json")
+        del manifest["views"]["offer"]["replaces"]
+        write_json(shop / "manifest.json", manifest)
         if not retail:
             fixtures(root, base)
             analyser = root / "graphics/analyser"
@@ -187,8 +194,6 @@ if __name__ == "__main__":
         assert "market-page-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         if "--capture" in sys.argv and (root / "software-market.bmp").exists():
-            import shutil
-
             shutil.copy2(
                 root / "software-market.bmp", sys.argv[sys.argv.index("--capture") + 1]
             )

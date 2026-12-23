@@ -11,6 +11,10 @@ public:
         bool hasSelection, selectionChanged;
         std::function<bool(int)> selected;
         std::function<std::optional<CatalogSelection>(int, std::string_view)> cell;
+        std::function<int(int, std::string_view)> number{};
+        std::vector<ScriptValue> extra{};
+        std::vector<ScriptHostFunction> bindings{};
+        std::function<void()> accept{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 
@@ -21,6 +25,7 @@ public:
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
     bool animating() const;
+    bool visible(int index) const { return index > _offset && index <= _offset + int(_rows.size()); }
     const auto &registrations() const { return _registrations; }
 
 private:
@@ -33,6 +38,17 @@ private:
         std::shared_ptr<ImageTexture> background;
         Rgb border;
         std::vector<Line> lines;
+        bool framed = false;
+    };
+    struct Column {
+        std::string field;
+        int x, width;
+        std::string format, argument;
+    };
+    struct Panel {
+        CatalogSelection value;
+        RemoteText text;
+        CaptionReveal caption;
     };
     struct Reveal {
         CaptionReveal caption;
@@ -40,7 +56,8 @@ private:
     };
     struct Batch;
     void layoutBindings(std::vector<ScriptHostFunction> &host);
-    void drawRows();
+    RemoteText panelText(const CatalogSelection &value) const;
+    void drawRows(std::span<const Row> rows, const RemoteText *panel);
     ViewCanvas _canvas;
     Dispatch _dispatch;
     std::vector<std::shared_ptr<Button>> _registrations, _slots;
@@ -51,6 +68,9 @@ private:
     std::unique_ptr<ScrollBar> _scroll;
     std::unique_ptr<ScrollBarView> _rail;
     std::unique_ptr<ScrollText> _document;
+    std::vector<Column> _columns;
+    std::shared_ptr<Button> _panel;
+    std::unique_ptr<Panel> _body;
     std::unique_ptr<Reveal> _reveal;
     int _count = 0, _offset = 0;
     std::uint32_t _now = 0;

@@ -132,14 +132,15 @@ std::string ContentSet::invokeView(std::string_view target, std::string_view ent
     }
 }
 
-CatalogSelection ContentSet::viewText(std::string_view target, std::string_view locale, std::string_view key) const {
+CatalogSelection ContentSet::viewText(std::string_view target, std::string_view locale, std::string_view key,
+                                      const MessageArguments &arguments) const {
     const auto &provider = viewProvider(target);
     const auto &pack = _catalogs._packs.at(provider.substr(0, provider.find(':')));
     const auto colon = key.find(':');
     const std::string owner(key.substr(0, colon));
     if (colon == key.npos || (owner != pack.identity().id && !pack._dependencies.contains(owner)))
         throw std::runtime_error("View '" + provider + "' cannot read undeclared catalog namespace '" + owner + "'");
-    return _catalogs.lookup(locale, key);
+    return arguments.empty() ? _catalogs.lookup(locale, key) : _catalogs.format(locale, key, arguments);
 }
 
 std::unique_ptr<BehaviorInstance> ContentSet::activate(std::string_view target, std::vector<ScriptHostFunction> host,

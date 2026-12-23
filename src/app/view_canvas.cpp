@@ -15,6 +15,7 @@ Style textStyle(const std::string &name) {
     if (name == "subtitle") return Style::Subtitle;
     if (name == "option") return Style::MenuOption;
     if (name == "body") return Style::Body;
+    if (name == "clipped-button") return Style::ClippedButton;
     if (name == "button") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");
 }
@@ -97,6 +98,9 @@ const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
 std::vector<ScriptHostFunction> ViewCanvas::bindings() {
     using enum ScriptKind;
     return {
+        {"measured", {String}, Boolean, [this](Args a) {
+            return _localized || !reference(lookup(string(a[0])));
+        }},
         {"localized", {String}, Boolean, [this](Args a) {
             const auto value = lookup(string(a[0]));
             _localized = _localized || !reference(value);
@@ -219,7 +223,7 @@ void ViewCanvas::render(bool complete) {
             item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         }
         if (!item.text) continue;
-        if (item.text->style == Style::Button) {
+        if (item.text->style == Style::Button || item.text->style == Style::ClippedButton) {
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
             _backgrounds.button(bounds, state);
         }

@@ -189,7 +189,7 @@ SoftwareQuote SoftwareMarket::quote(const ContentSet &content, std::string_view 
                 canPlace, owns("HUD_ConnectionAnalysis"), owns("HUD_LANView")};
             result = std::get<std::string>(_instance->invoke("purchase", args, _cancellation));
         }
-        constexpr std::array outcomes{"purchased", "memory", "credits", "connection-analysis", "lan-view", "denied"};
+        const auto &outcomes = softwarePurchaseNames;
         const auto found = std::ranges::find(outcomes, result);
         require(found != outcomes.end() && checkActive());
         SoftwareQuote value{price, static_cast<SoftwarePurchaseOutcome>(found - outcomes.begin())};

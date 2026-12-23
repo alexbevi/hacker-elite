@@ -163,8 +163,35 @@ saved objectives. Reopening assigned Player fines preserves their captured
 destination, payer, terms, money, software, RNG and daily-check cursor without
 regeneration. Fine offers and NPC queues remain unsupported in live opening.
 
-T7b3's C++ SoftwareMarketPage owns authenticated entry, selection, version and
-scroll controls, description/feedback reveals, failure audio and Exit/Escape.
+### Software market view
+
+The [selected Lua screen](../../packs/hacker-elite/src/ui/screens/software_market.lua)
+owns layout, selection, versions, scrolling, feedback, audio and exit routing.
+Replace `hacker-elite:software-market` independently of the catalogue and quote
+rules. The [single-offer fixture](../../tests/fixtures/view-packs/shop/src/ui/screens/offer.lua)
+uses Return to buy. The [adapter](../../src/app/software_market_page.cpp)
+requires current Internal Services access and a matching gameplay selection.
+
+Use the [table API](runtime.md#table-views) with these extensions.
+
+- `handle(state, action, running, value, count, selected, version, versions)`
+  receives the slot or scrollbar value, offer count, absolute selected index,
+  version index and number of versions. Selection and version are one-based,
+  or zero without a selection. Version indices follow declaration order.
+  Keys send `escape` or `return`. Command `inspect` accepts `"index:version"`
+  for a visible offer or the retained selection. Commands `purchase` and
+  `close` take empty arguments. A changed price sends `requote` for a state
+  refresh without a command or debit.
+- `compose(state, address, initial, count, selected, changed, balance, outcome)`
+  receives the list flags, total balance and an empty string or pending purchase
+  outcome. Text fields are `name` and `description`. Integer fields are
+  `version` (the actual number), `cost` (the current quote) and `size` (Gq
+  consumed, zero for HUD upgrades). The selected offer uses its chosen
+  version. Other rows start at their first version.
+- On entry `host.cache(name)` requests a WAV sample under `sounds/`.
+  Only a pending purchase exposes `host.play(name, percent)`, with gain from
+  0 to 100. Cues publish after checkout and are discarded on failure.
+
 Product names/descriptions use `software.market.product.<offer>.name` and
 `.description.v<version>`, with provider authority independent of canonical titles.
 The launcher resolves known installed titles through that same selected catalogue;
@@ -188,10 +215,9 @@ outcome emits the native quarter-gain failure cue, with no game-state change.
 Provider or presentation errors retain accepted state and stop that page's actions;
 Exit remains available. No implicit save occurs. Existing Memory, Finance and
 launcher consumers read the committed inventory/balance through their own refresh
-contracts. Buying a tool does not implement its task. Base/runtime, public API,
-record schema and gameplay digest are unchanged by this C++/catalog-only slice.
-This stateless one-shot rule does not close L3 recurring gameplay or T5b physical
-window/listening acceptance.
+contracts. The view state is transient. The
+[native evidence](../evidence/software-market.md#sales-view) describes the
+reference geometry and input behavior.
 
 ## Decypher work candidates
 

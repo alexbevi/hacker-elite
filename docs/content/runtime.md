@@ -151,7 +151,7 @@ identity. Use a view-only pack for a purely visual replacement.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in Help and News. This standalone developer shortcut runs on
+to enable F5 in Help, News and the Software Market. This standalone developer shortcut runs on
 the SDL thread between ordinary input events. Desktop resolves the enabled
 pack roots again and requires the running session's gameplay fingerprint.
 The open view starts from `open` so new providers can change their local
@@ -196,9 +196,10 @@ strings omit the binding or tooltip.
 
 | Operation | Result |
 | --- | --- |
+| `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, body or button and register its region. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, body, button or single-line `clipped-button` and register its region. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF from a basename in mounted graphics. Opacity is a percentage. |
 | `slide(x, y, ms)`, `reveal(ms)` | Move the last control from the given origin or reveal the last body by grapheme. Durations are 1 to 60,000 ms. |
@@ -250,6 +251,33 @@ arguments also accept qualified catalog keys. Use `host.display(ref, ms)`
 once to replace a document and scroll to the top, with zero for immediate
 display or up to 60,000 ms for reveal. Omit it to retain the open document,
 scroll position and reveal. Layout errors or a failed script discard the batch.
+
+### Table views
+
+A table uses the list's slots, range, scrollbar, visible indices and selection.
+Use a fixed panel instead of a scrolling document. The
+[Software Market](software.md#software-market-view) supplies text and integer
+fields. On initial composition call these after `host.list`.
+
+- `host.row_tip(key)` assigns a shared tooltip.
+- `host.column(field, x, width, format, argument)` declares up to eight
+  clipped columns with offsets relative to the row. An empty format uses
+  the model's text. Otherwise the engine formats the integer field with the
+  named argument in that view-authorized catalog entry.
+- `host.panel(id, x, y, width, height)` creates a bordered, wrapping text
+  region. Width must exceed 20 pixels for the margins.
+
+On every composition call `host.range` and submit one
+`host.record(slot, dimmed, colorA, colorB, border, framed)` per visible
+row in order. Two empty colors leave the background transparent. A framed
+row keeps its border when the pointer leaves. The engine resolves columns
+against the same visible record. Read integers with `host.number(index, field)`.
+Use `host.bytes(key)` to measure a caption in UTF-8 bytes. `host.display`
+changes the panel, retaining its current caption until a timed reveal starts.
+Allow up to 256 KiB of table cell text per composition and up to 3,276,800 ms
+for a panel reveal (50 ms per byte at the 64 KiB caption limit).
+Omitting the display call preserves any reveal in progress. The renderer preflights the
+full caption, initial frame and rows before accepting a pending command.
 
 ## Behavior candidates
 

@@ -222,7 +222,9 @@ current-account selection remain gated. Synthetic default aggregate and custom
 single-account eligibility checks remain distinct from complete earned fine UI
 acceptance and native runtime parity.
 
-## C++ sales view
+<a id="c-sales-view"></a>
+
+## Sales view
 
 `WorldGenerator::GenerateUplinkInternalServicesSystem`, `0x0815f5e0`, connects
 the Software upgrades menu choice to page 6 at security threshold 10. That page
@@ -257,67 +259,30 @@ Native text offsets within a row are +5/+240/+270/+335 with baseline y+10;
 formats are canonical title, `v%d.0`, `%dc` and `%dGq`, with HUD size `0Gq`.
 Localized labels/units must keep those game values and identities independent.
 
-## Planned standalone mapping
+<a id="planned-standalone-mapping"></a>
+<a id="acceptance-and-remaining-work"></a>
 
-The following T7b1 design separates the later T7b2 backend from T7b3 UI.
-[T7b2 below](#t7b2-implementation) now implements its game/storage side. The
-[pack guide](../content/software.md#software-market-contract) owns the public
-contract as implementation evolves.
+## Standalone mapping
 
-- Selected `org.hackerelite.base:software.market` owns product definitions,
-  versions, prices, prerequisite decisions and semantic purchase outcomes.
-  Activate through ContentSet::activate for both default and replacement packs.
-  One catalogue supplies the quote and purchase; C++ must not duplicate prices
-  or title/category prerequisite policy.
-- Stable offer IDs and canonical installed titles are distinct from transient
-  sale/version indices, bank-local file IDs and translated names. Default data
-  preserves all 27/73 rows in order. Catalog IDs cover descriptions and labels;
-  engine feedback maps semantic outcomes to fixed localizable messages.
-- C++ owns the shop page, selection, scrolling, version controls, reveal/audio
-  and return route. It validates files, supported HUD capabilities, arithmetic,
-  account/log ownership and software.purchase permission. Session preparation
-  owns the rule independently of the page.
-- A move-only prepared purchase stages inventory or HUD grant, balance and
-  saved log as one candidate. Recheck content/session revision, current access
-  epoch/route/grant, account and gateway state before a one-shot commit. Preflight
-  the resulting UI before publishing. Failure, cancellation, stale callbacks or
-  a selected-provider error must not charge, install, append a log or fall back.
-- Native modifies inventory before debiting; standalone publishes the validated
-  result atomically to avoid partial failure. Keep default decision/failure order.
-  Use the existing upgrades authority for HUD ownership rather than a parallel
-  boolean/bitset. Its canonical mapping and any save conversion must be explicit.
-- Version the saved account-log contract and convert older valid records to an
-  empty log without fabricating prior purchases or rewriting files on inspection.
-  Use provider-authorized localizable text for the charge description, retaining
-  the default native wording. The exact schema, bounds, primitive Lua signatures,
-  feature flag and runtime bump belong to T7b2, with meaningful tests.
+The [market rule](../content/software.md#software-market-contract) owns
+catalogue data, quotes and purchase decisions. The
+[selected view](../content/software.md#software-market-view) chooses how to
+present those facts. Stable offer IDs and canonical installed titles remain
+independent of sale indices, file IDs and translated strings.
 
-## Acceptance and remaining work
+The native purchase installs before it debits. The standalone transaction
+stages both changes together to avoid partial publication. The session
+rechecks the principal, access epoch and world before committing. A HUD
+grant uses the existing ownership list. The native placement query still
+uses the sale's stored size, even when the row shows zero.
 
-T7b2 must check every default catalogue value, the tutorial's 2,100-credit
-purchase and full installed metadata, duplicate/repeated HUD purchases, memory/
-funds/prerequisite order including the HUD quirk, and the selected custom rule.
-Save/restart must retain the debit, log, file identity/placement and HUD ownership.
-Failed script, bounds, authorization, stale state and publication checks must
-leave all four unchanged. Original logs and mutable copies remain a later log
-tool contract; this slice must not claim to implement editing or recovery.
-
-T7b3 must exercise real authenticated menu entry, selection, versions, scrolling,
-feedback, localization, cancellation, return and existing Memory/Finance/launcher
-consumers, including installed default/custom content. Buying a program does not
-establish that its task runs. Password breaking, tracing and file tools remain
-T8/T9; chapter-two progression remains unimplemented until its mechanics exist.
-
-This checkpoint validates static Linux reference recovery and documentary/data
-consistency. It does not prove retail runtime, raster/audio, physical-input or
-other-platform parity. Retail resources stay unchanged. The missing CPU row remains open under T5b, independently of sales.
+Static analysis establishes the reference behavior. It cannot establish
+physical input, audio or visual parity. See [open acceptance](../STATUS.md).
 
 <a id="t7b2-implementation"></a>
 
 ## Software quote rules
 
-Base 0.104.0/runtime v104 implement the selected catalogue/purchase API and
-GameSession transaction described in the [pack contract](../content/software.md#software-market-contract).
 Full default catalogue metadata and description hashes are checked against the
 record above. C++ preserves first-fit placement, owned HUD strings and atomic
 account/gateway publication. Record version 4 adds the immutable purchase-log
@@ -328,19 +293,14 @@ The current transaction preserves default failure order and custom prices/text.
 Selected balance changes now own overdraft effects. Invalid storage and stale
 complete-world/access facts reject publication. Mutable paired logs use the
 [account contract](../content/financial-world.md#player-account-storage).
-The C++ controller below owns market entry, presentation and launcher labels;
-known additional accounts now open and Finance publishes selection through the
+Known additional accounts now open and Finance publishes selection through the
 [account boundary](../content/financial-world.md#current-account-selection-candidates).
 
 <a id="t7b3-c-market"></a>
 
-## C++ market
+<a id="c-market"></a>
 
-SoftwareMarketPage now consumes the frozen selected catalogue through Desktop's
-real authenticated Software upgrades route. C++ owns the native selection,
-version/scroll controls, description/feedback reveal, sound request and menu
-return. No new Lua export/host, provider state or saved field is added. The
-public UI/catalog contract is in [CONTENT_PACKS.md](../content/software.md#software-market-contract).
+## Sales presentation
 
 Fresh reads of the same analyzed program/revision confirm DrawSWButton's
 selected-version and affordability branches, DrawDetails, generic button/text
@@ -362,8 +322,8 @@ At the fixed 1024x768 logical size, the page has 26 rows at x20,y50+20*i,
 up/down TIFF states. Selection keeps its absolute product and version when it
 scrolls offscreen. Only the selected visible row shows the chosen version.
 
-Selection, scrolling and reveal updates prepare and draw a candidate before
-replacing accepted presentation. Purchase prepares the GameSession transaction,
+Selection and scrolling prepare and draw a candidate before replacing
+the accepted presentation. Purchase prepares the GameSession transaction,
 resolves and preflights full feedback and rows with the proposed balance, and
 reserves the sound queue before commit. The remaining local swaps do not throw.
 Failed view preparation leaves the accepted menu/page and game state intact.
@@ -381,11 +341,9 @@ localized action buttons widen from 72 to 124. Localized details wrap within the
 panel and clip vertical overflow. These are standalone localization choices,
 not claims about native multilingual layout.
 
-Thirty engine-owned software.market.ui IDs cover UI labels, tooltips, units and
-semantic feedback. Default feedback follows AcceptClick; denied is authored for
-the new rule API. Descriptions use 2,000 ms; feedback uses UTF-8 byte length*50 ms
-with whole-grapheme revelation. These UI/catalog-only changes preserve base
-0.104.0/runtime v104, gameplay identity and body version 4. Installed tools are still explicitly unavailable until T8/T9.
+The [view contract](../content/software.md#software-market-view) maps these
+observations to the pack's controls, catalog entries and feedback timing.
+The extra denied outcome is a standalone extension.
 
 The public UI contract uses synthetic assets and disposable profiles. It covers
 real login/permission/menu entry, native geometry, selected and offscreen versions,

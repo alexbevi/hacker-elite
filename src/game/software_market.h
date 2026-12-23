@@ -2,6 +2,7 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/file_bank.h"
+#include <array>
 #include <map>
 
 namespace HackerElite {
@@ -17,6 +18,7 @@ struct SoftwareProduct {
     FileData file(const SoftwareVersion &version) const;
 };
 enum class SoftwarePurchaseOutcome { Purchased, Memory, Credits, ConnectionAnalysis, LanView, Denied };
+inline constexpr std::array softwarePurchaseNames{"purchased", "memory", "credits", "connection-analysis", "lan-view", "denied"};
 struct SoftwareQuote {
     std::int32_t price;
     SoftwarePurchaseOutcome outcome;

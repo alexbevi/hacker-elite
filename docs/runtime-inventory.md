@@ -176,6 +176,7 @@ Target IDs use the prefix `hacker-elite:`. Use the
 | --- | --- | --- | --- |
 | hacker-elite:help | [Help](../packs/hacker-elite/src/ui/screens/help.lua), [adapter](../src/app/help_page.cpp), [canvas](../src/app/view_canvas.cpp) | [Routing](../tests/lua/ui/screens/help_test.lua), [Desktop](../tests/help_page.cpp) | [Help](content/services.md#internal-services-help), [views](content/runtime.md#view-execution) |
 | hacker-elite:news | [News](../packs/hacker-elite/src/ui/screens/news.lua), [adapter](../src/app/news_page.cpp), [list](../src/app/view_list.cpp) | [Routing](../tests/lua/ui/screens/news_test.lua), [Desktop](../tests/help_page.cpp) | [News](content/services.md#internal-services-news-reader), [lists](content/runtime.md#list-views) |
+| hacker-elite:software-market | [Market](../packs/hacker-elite/src/ui/screens/software_market.lua), [adapter](../src/app/software_market_page.cpp), [list](../src/app/view_list.cpp) | [Routing](../tests/lua/ui/screens/software_market_test.lua), [Desktop](../tests/software_market_page.cpp) | [Market view](content/software.md#software-market-view), [tables](content/runtime.md#table-views) |
 
 ## C++ controllers
 

@@ -366,11 +366,12 @@ The selection lazily compiles provider source in memory and reuses immutable
 chunks across fresh execution VMs. The
 [activation contract](docs/content/runtime.md#selection-and-activation)
 defines cache ownership and heap limits.
-Game hosts expose semantic inputs and candidate outputs. The
-[Help](packs/hacker-elite/src/ui/screens/help.lua) and
-[News](packs/hacker-elite/src/ui/screens/news.lua) views run in isolated
+Game hosts expose semantic inputs and candidate outputs.
+[Selected views](docs/runtime-inventory.md#selected-views) run in isolated
 presentation VMs. [View calls](docs/content/runtime.md#view-execution)
-compose scoped controls and propose commands without world access. The [pack guide](docs/CONTENT_PACKS.md) owns
+compose scoped controls and propose commands without world access. For
+purchases, the list renderer prepares the proposed rows and feedback before
+Desktop publishes the transaction and HUD together. The [pack guide](docs/CONTENT_PACKS.md) owns
 manifest structure, authoring APIs, schemas and compatibility.
 
 Compose shared rules inside the parent's transaction. For example, the

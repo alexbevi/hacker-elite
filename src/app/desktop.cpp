@@ -995,7 +995,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     if (operation == RemoteOperation::BrowseStocks && destination() == Destination::StockMarket)
         installStockQuotes();
     else if (operation == RemoteOperation::PurchaseSoftware && destination() == Destination::InternalServices)
-        installMarket(_now);
+        installMarket();
     else if (operation == RemoteOperation::PurchaseHardware && destination() == Destination::InternalServices)
         installHardwareMarket();
     else if (operation == RemoteOperation::ListMissions && destination() == Destination::InternalServices)
@@ -2375,10 +2375,8 @@ private:
     ButtonManager::Replacement _controls;
 };
 
-void Desktop::installMarket(std::uint32_t now) {
-    prepareNavigationPublication();
-    RemotePageReplacement replacement(*this);
-    auto next=std::make_unique<SoftwareMarketPage>(*_renderer,*_shared,_buttons,_messages,*_session,now,
+void Desktop::installMarket(bool reload) {
+    installView<SoftwareMarketPage>(reload, *_shared->content,
         [this](SessionSoftwarePurchase &purchase) {
             auto notifications = prepareWorldPresentation(*purchase.state());
             std::optional<ButtonManager::Replacement> toolbar;
@@ -2395,8 +2393,6 @@ void Desktop::installMarket(std::uint32_t now) {
             if (lanView) _lanViewToggle = std::move(lanView);
             if (toolbar) toolbar->commit(ButtonManager::Replacement::Interaction::Retain);
         });
-    next->draw();
-    replacement.publish(std::move(next));
 }
 void Desktop::installHardwareMarket() {
     prepareNavigationPublication();
@@ -2620,8 +2616,8 @@ void Desktop::answerContact(MissionContactQuestion question, std::uint32_t now) 
         }
     }
 }
-template <typename Page>
-void Desktop::installView(bool reload) {
+template <typename Page, typename... Args>
+void Desktop::installView(bool reload, Args &&...args) {
     auto &accepted = _viewSources[Page::target];
     std::unique_ptr<const ContentSet> candidate;
     if (reload) {
@@ -2633,7 +2629,7 @@ void Desktop::installView(bool reload) {
     const ViewSource view(*_shared, source ? *source : *_shared->content);
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this);
-    auto next = std::make_unique<Page>(*_renderer, view, _buttons, _messages, *_session, _now);
+    auto next = std::make_unique<Page>(*_renderer, view, _buttons, _messages, *_session, _now, std::forward<Args>(args)...);
     replacement.publish(std::move(next));
     if (candidate) accepted = std::move(candidate);
 }
@@ -2655,6 +2651,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
     try {
         if (_remotePage.get<HelpPage>()) installView<HelpPage>(true);
         else if (_remotePage.get<NewsPage>()) installView<NewsPage>(true);
+        else if (_remotePage.get<SoftwareMarketPage>()) installMarket(true);
         else return false;
         _discardRelease = _pointerDown;
     } catch (const std::exception &error) {

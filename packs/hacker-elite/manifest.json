@@ -219,7 +219,8 @@
   "replacements": {},
   "views": {
     "help": { "script": "src/ui/screens/help.lua" },
-    "news": { "script": "src/ui/screens/news.lua" }
+    "news": { "script": "src/ui/screens/news.lua" },
+    "software-market": { "script": "src/ui/screens/software_market.lua" }
   },
   "behaviors": {
     "world.public-bank": {
