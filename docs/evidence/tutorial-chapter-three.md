@@ -65,9 +65,12 @@ The public progression/replay checks preserve all seven disabled-Next objectives
 wrong-host rejection, category versus document type 33, exact root/main-menu,
 clock hints, native caption boundaries, custom selection and transient restore.
 The real hack driver continues from chapter two into the actual board/Help/
-catalogue tour under default, pseudo and custom-market content. Encoded game
-consequences remain unchanged except the advancing date/shared update cursor;
-no narrated payment, mission, rating or exchange is granted. Save/restart keeps
+catalogue tour with default, fallback, custom-market and custom-reward cases. The fixture
+initializes the fixed computers through the selected pack. The check replays
+background computer activity for each world update and verifies the gateway
+and Internal Services [access log sequence](access-log-tracing.md#connection-login-and-disconnect-writes).
+The encoded comparison then accounts for the advancing clock, RNG and logs.
+No narrated payment, mission, rating or exchange is granted. Save/restart keeps
 the actual hack result and drops tutorial state. These checks supplement the
 independent native ledger and matched ELF text rather than generating an oracle
 from the Lua implementation.

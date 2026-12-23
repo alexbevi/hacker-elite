@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "session_account_fixture.h"
 #include "app/desktop.h"
+#include "game/computer_activity.h"
+#include "game/initialized_computers.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -40,6 +42,7 @@ struct Tour {
     Desktop &desktop;
     std::uint32_t now = 0;
     TaskHandle tutorial{};
+    unsigned worldUpdates = 0;
 
     std::shared_ptr<Button> button(std::string_view id) {
         auto value = desktop.buttons().get(id);
@@ -78,7 +81,9 @@ struct Tour {
     void drop() { pointer(200, 600, SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_RIGHT); }
     void frame(std::uint32_t elapsed = 101) {
         session.updateClock(now += elapsed);
+        const auto deadline = session.state()->worldNextUpdate;
         desktop.update(now);
+        if (session.state()->worldNextUpdate != deadline) ++worldUpdates;
         desktop.draw();
         check(SDL_RenderPresent(&renderer));
         (void)desktop.takeSoundCommands();
@@ -232,7 +237,8 @@ void desktopTour(Tour &t, bool inspectSoftware) {
 }
 
 void futureTour(Tour &t, bool checkHelpCategory) {
-    const auto before = *t.session.state();
+    auto expected = *t.session.state();
+    const auto start = t.worldUpdates;
     t.click("tutorial_part3button 3 " + std::to_string(t.tutorial.instance));
     t.wait(1);
     t.expect("future.welcome");
@@ -318,11 +324,26 @@ void futureTour(Tour &t, bool checkHelpCategory) {
     t.click("changegateway_close");
     t.wait(10);
     t.disconnect();
-    auto observed = *t.session.state();
-    observed.date = before.date;
-    observed.worldNextUpdate = before.worldNextUpdate;
-    require(encodeSessionRecord(observed, *t.shared.content) == encodeSessionRecord(before, *t.shared.content),
-            "Chapter-three narration changed game consequences beyond the advancing world clock");
+    const auto &observed = *t.session.state();
+    for (auto tick = start; tick < t.worldUpdates; ++tick)
+        applyComputerActivity(*t.shared.content, expected);
+    expected.date = observed.date;
+    expected.worldNextUpdate = observed.worldNextUpdate;
+
+    const auto checkRoute = [&](std::string_view address, std::initializer_list<int> types) {
+        auto &bank = std::ranges::find(expected.companyWorld->computers, address, &SessionComputer::address)->logs.value();
+        const auto &entries = observed.findComputer(address)->logs.value().entries();
+        for (const auto type : types) {
+            const auto &entry = entries.at(bank.entries().size());
+            require(entry.visible && entry.visible == entry.original && entry.visible->type == type,
+                    "Unexpected chapter-three access log");
+            bank.append(*entry.visible);
+        }
+    };
+    checkRoute("127.0.0.1", {4});
+    checkRoute("128.185.0.8", {2, 1, 3});
+    require(encodeSessionRecord(observed, *t.shared.content) == encodeSessionRecord(expected, *t.shared.content),
+            "Chapter-three narration changed game consequences beyond world activity and access logs");
 }
 
 void rewardViews(Tour &t, std::string_view checkpoint) {
@@ -391,6 +412,11 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                                  retail.empty() ? Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}
                                                 : loadSessionMask(*shared->resources, true),
                                  SessionRandom(12345));
+    initial.companyWorld.emplace();
+    initial = prepareInitializedComputers(creation, initial, [](std::string_view key) {
+        require(key == "data/wordlist.txt", "Unexpected tutorial initialization resource");
+        return std::vector<std::uint8_t>{'a', 'l', 'p', 'h', 'a', '\n'};
+    }, true);
     initial.bootComplete = true;
     initial.speed = 1;
     shared->sessions->save(initial, creation);
