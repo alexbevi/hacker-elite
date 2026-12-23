@@ -53,6 +53,15 @@ class BehaviorSelection(unittest.TestCase):
         )
         return ["--invoke", target, operation, str(arguments)]
 
+    def test_short_pack_ids_resolve_and_replace_qualified_behaviors(self):
+        base = self.root / "base"
+        custom = self.root / "custom-rate"
+        target = "hacker-elite:sample.flow"
+        behavior_pack(base, "hacker-elite")
+        behavior_pack(custom, "custom-rate", "return {run=function(x) return x - 1 end}", target)
+        result = self.selected(mode=self.call(target), directories=[custom, base])
+        self.assertEqual((result["value"], result["provider"]), (40, "custom-rate:sample.flow"))
+
     def test_default_custom_dispatch_order_and_canonical_hash(self):
         default = self.selected(mode=self.call(), directories=self.directories[:1])
         self.assertEqual((default["value"], default["provider"]), (42, OWNER))

@@ -95,7 +95,7 @@ as `["catalogs-v1"]`.
 float or boolean. The reader validates provenance fields as nonempty text; it
 does not independently verify authorship or redistribution rights.
 
-Pack IDs contain at least two dot-separated segments. Each starts with `a-z`,
+Pack IDs contain one or more dot-separated segments. Each starts with `a-z`,
 contains lowercase ASCII letters/digits/hyphens and ends with a letter/digit.
 An ID is at most 128 bytes. Release versions have three decimal components,
 each at most nine digits, without leading zeroes except `0`. Prereleases, build

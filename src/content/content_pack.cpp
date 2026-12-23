@@ -381,8 +381,6 @@ bool identifier(std::string_view text, bool pack) {
     if (text.empty() || text.size() > 128)
         return false;
     const auto parts = split(text, '.');
-    if (pack && parts.size() < 2)
-        return false;
     return std::all_of(parts.begin(), parts.end(), [pack](auto part) {
         return !part.empty() && lower(part.front())
             && std::all_of(part.begin(), part.end(), [pack](char c) {

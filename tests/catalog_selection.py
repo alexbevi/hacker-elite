@@ -158,6 +158,15 @@ class CatalogSelection(unittest.TestCase):
             ("Hello, pilot!", "org.example.fixture"),
         )
 
+    def test_short_owner_id_with_dotted_translation_provider(self):
+        base = self.root / "base"
+        translation = self.root / "translation"
+        owner_fixture(base, identity="hacker-elite")
+        translation_fixture(translation, namespace="hacker-elite")
+        result = self.selected([translation, base], key="hacker-elite:sample.greeting")
+        self.assertEqual((result["pack"], result["provider"]), ("hacker-elite", "org.example.french"))
+        self.rejected("duplicate pack id", [base, base])
+
     def test_duplicate_pack_ids_and_missing_or_changed_dependency(self):
         self.rejected("duplicate pack id", [self.owner, self.owner])
         duplicate = self.root / "duplicate"
