@@ -453,7 +453,7 @@
       }
     },
     "bank.loan-terms": {
-      "script": "src/bank_loan_terms.lua",
+      "script": "src/game/bank/loan_terms.lua",
       "state_schema": null,
       "exports": {
         "annual_rate": {

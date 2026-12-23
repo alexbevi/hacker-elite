@@ -59,8 +59,8 @@ transaction boundary. C++ rejects results outside standalone save bounds.
 
 ## Game rule and view boundary
 
-[Default Lua](../../packs/hacker-elite/src/bank_loan_terms.lua) owns only
-the recovered loan-rate thresholds. Target org.hackerelite.base:bank.loan-terms
+[Default Lua](../../packs/hacker-elite/src/game/bank/loan_terms.lua) owns only
+the recovered loan-rate thresholds. Target hacker-elite:bank.loan-terms
 requires bank-loan-terms-v1 and declares null state_schema with exactly
 annual_rate(integer) -> integer. No hosts, catalogs, clock or RNG are exposed.
 Input principal is the exact signed int32, including negative values. Output
@@ -101,11 +101,11 @@ uses 17% through 3000, deliberately differing from native.
 
 ## Checks and limits
 
-[Rule/account checks](../../tests/bank_account.cpp) verify exact default boundary
-values including INT32_MIN and negative principals, the actual custom example
-without a view, an exact negative-input custom provider, result/
-feature/signature/schema/host/budget/module errors, cancellation and latched
-failure. Translation-only selection preserves gameplay identity. GameSession
+[Lua rate cases](../../tests/lua/game/bank/loan_terms_test.lua) verify the default
+thresholds, signed extremes and custom introductory rate without a view.
+[Rule/account checks](../../tests/bank_account.cpp) cover signed argument transport,
+invalid results and declarations, host and budget errors, module failures,
+cancellation and latched failure. Translation-only selection preserves gameplay identity. GameSession
 supplies custom terms before page creation and after page cancellation. A failed
 replacement preparation preserves live state and selected terms. The same
 C++ page displays default/custom negative-loan rates. Authenticated customer

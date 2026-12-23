@@ -9,7 +9,7 @@ label_test_domain(debug
     script-debug-contract
     debug-cli-contract)
 
-set_property(TEST lan-force-contract lan-subnet-contract campaign-startup-contract incoming-mail-contract mission-packs-journey-contract APPEND PROPERTY LABELS case-selectable)
+set_property(TEST lua-gameplay lan-force-contract lan-subnet-contract campaign-startup-contract incoming-mail-contract mission-packs-journey-contract APPEND PROPERTY LABELS case-selectable)
 
 label_test_domain(missions
     mission-packs-journey-contract
@@ -342,6 +342,7 @@ label_test_domain(session
     game-date-probe)
 
 label_test_domain(scripts
+    lua-gameplay
     editable-pack-contract
     behavior-selection
     behavior-lifecycle

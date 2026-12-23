@@ -201,6 +201,12 @@ if(BUILD_TESTING)
     add_test(NAME debug-log-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/debug_log.py"
         "$<TARGET_FILE:debug-log-contract>")
     set_tests_properties(debug-log-contract PROPERTIES TIMEOUT 30)
+    add_executable(lua-gameplay tests/lua_gameplay.cpp)
+    target_link_libraries(lua-gameplay PRIVATE hacker-elite-content-runtime)
+    list(APPEND project_targets lua-gameplay)
+    add_test(NAME lua-gameplay COMMAND lua-gameplay "${icu_data_file}" "${base_pack_source}" "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    set_tests_properties(lua-gameplay PROPERTIES TIMEOUT 120)
+
     add_executable(script-debug-contract tests/script_debug.cpp)
     target_link_libraries(script-debug-contract PRIVATE hacker-elite-content-runtime)
     list(APPEND project_targets script-debug-contract)

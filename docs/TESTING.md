@@ -105,6 +105,38 @@ with `python3 tools/check.py --list --json TEST_NAME`; all executable arguments
 are mapped to their build targets. New registered tests need an owning domain
 in TestLabels.cmake.
 
+## Gameplay tests in Lua
+
+Build the headless runner and select a case with the usual helper.
+
+```sh
+python3 tools/check.py lua-gameplay --case game/bank/loan_terms.tiers
+```
+
+For the edit loop, run the binary directly or use CTest for the full group.
+Neither command builds or stages files.
+
+```sh
+build/dev/lua-gameplay build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat \
+  packs/hacker-elite tests --case game/bank/loan_terms.tiers
+ctest --test-dir build/dev -V -R '^lua-gameplay$'
+```
+
+Add a `*_test.lua` file under [tests/lua](../tests/lua). The
+[loan terms suite](../tests/lua/game/bank/loan_terms_test.lua) shows how to
+export `cases` and one function per case. Inside `cases`, call
+`host.test(name, target, fixture)`. Use a qualified behavior ID and either
+an empty fixture string or a replacement ID under
+[rule-packs](../tests/fixtures/rule-packs). The case ID is the relative
+path without `_test.lua`, followed by a dot and the function name.
+
+The [runner](../tests/lua_gameplay.cpp) discovers files in path order.
+Each case gets a fresh test VM and a separate selected rule instance. Call
+the rule's declared operations through `host`, assert the results and
+explicitly return `nil` from every export. Only the test VM sees the test
+bindings. Use these checks for operations that can run without game hosts.
+Keep stateful integration and rendering checks with their engine owners.
+
 ## Edit a source pack without rebuilding
 
 Run `python3 tools/check.py editable-pack-contract` once to build the

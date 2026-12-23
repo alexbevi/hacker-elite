@@ -4,7 +4,6 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
-#include <array>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -41,17 +40,10 @@ void rules(const fs::path &root, const fs::path &icu, const fs::path &base) {
     IcuData data(icu);
     const auto content = ContentSet::load({base}, &data);
     BankLoanTerms terms(content);
-    for (const auto [loan, rate] : std::array<std::pair<std::int32_t, int>, 10>{{{INT32_MIN,20},{-1,20},{0,20},{3000,20},{3001,40},
-            {7000,40},{7001,70},{10000,70},{10001,100},{2147483647,100}}})
-        require(terms.annualRate(loan) == rate, "Default loan-rate threshold differs from native");
     const auto signedSelection = ContentSet::load({base, root / "account-signed"}, &data);
     BankLoanTerms signedTerms(signedSelection);
     require(signedTerms.annualRate(-7) == 23 && signedTerms.annualRate(INT32_MIN) == 29,
             "Selected terms did not receive the signed principal exactly");
-    const auto selected = ContentSet::load({base, root / "account-custom"}, &data);
-    BankLoanTerms custom(selected);
-    require(custom.annualRate(3000) == 17 && custom.annualRate(3001) == 40,
-            "Custom terms used default policy");
     const auto translated = ContentSet::load({base, root / "account-translation"}, &data);
     require(translated.sha256() == content.sha256(), "Account translation changed gameplay identity");
     for (const auto *name : {"feature", "requires", "schema", "signature", "module", "retired-feature", "retired-target"})
@@ -75,7 +67,7 @@ void rules(const fs::path &root, const fs::path &icu, const fs::path &base) {
     rejects([&] { cancelled.annualRate(0); });
     token->store(true);
     rejects([&] { BankLoanTerms denied(content, token); });
-    std::cout << "Host-free default/custom terms, numeric boundaries, identity and latched failures passed\n";
+    std::cout << "Signed loan inputs, identity, cancellation and latched failures passed\n";
 }
 void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
     check(SDL_Init(SDL_INIT_VIDEO));
