@@ -967,7 +967,8 @@ if(BUILD_TESTING)
     list(APPEND project_targets voice-phone-contract)
     add_test(NAME voice-phone-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/voice_phone.py"
         "$<TARGET_FILE:voice-phone-contract>" "${icu_data_file}" "${base_pack_source}")
-    set_tests_properties(voice-phone-contract PROPERTIES TIMEOUT 180)
+    set_tests_properties(voice-phone-contract PROPERTIES TIMEOUT 180
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(voice-identification-contract tests/voice_identification.cpp)
     target_link_libraries(voice-identification-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets voice-identification-contract)

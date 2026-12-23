@@ -26,10 +26,12 @@ def fixtures(root, base):
     declaration = copy.deepcopy(model["behaviors"]["world.log-trace"])
     pack["behaviors"] = {"trace": declaration}
     pack["replacements"] = {"hacker-elite:world.log-trace": "trace"}
-    write_json(directory / "manifest.json", pack)
     source = (base / declaration["script"]).read_text()
     assert "if skill > 6 then" in source
+    declaration["script"] = "scripts/flow.lua"
     (directory / declaration["script"]).write_text(source.replace("if skill > 6 then", "if skill > 100 then"))
+
+    write_json(directory / "manifest.json", pack)
 
     dispatch = behavior_script(base, "missions.npc-dispatch").read_text()
     selected = """local m=(function() %s end)()

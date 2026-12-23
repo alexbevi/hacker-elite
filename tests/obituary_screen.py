@@ -30,7 +30,7 @@ def fixtures(root, base):
     target = root / 'failed-rules'
     manifest = gameplay_pack(target)
     manifest['dependencies'] = {'hacker-elite': model['version']}
-    manifest['requires'] = model['requires']
+    manifest['requires'] = [feature for feature in model['requires'] if feature != 'views-v1']
     manifest['behaviors'] = copy.deepcopy(model['behaviors'])
     manifest['replacements'] = {'hacker-elite:' + key: key for key in manifest['behaviors']}
     for behavior in manifest['behaviors'].values():

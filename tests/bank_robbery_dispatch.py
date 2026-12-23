@@ -24,7 +24,7 @@ if __name__ == '__main__':
         ]:
             path=root/name; manifest=gameplay_pack(path)
             manifest['dependencies']={'hacker-elite':model['version']}
-            manifest['requires']=copy.deepcopy(model['requires'])
+            manifest['requires']=[feature for feature in model['requires'] if feature != 'views-v1']
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/rule.lua'
             (path/declaration['script']).write_text(source)
             manifest['behaviors']={'rule':declaration}

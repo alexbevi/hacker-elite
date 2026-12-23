@@ -32,6 +32,55 @@
 
 namespace HackerElite {
 namespace {
+// Allocate any newly engaged slot before saving or publishing the prepared world.
+template<class T>
+class PublicationSlot {
+public:
+    PublicationSlot(std::optional<T> &live, std::optional<T> *prepared)
+        : _live(live), _prepared(prepared), _created(prepared && *prepared && !live) {
+        if (_created)
+            _live.emplace();
+    }
+    ~PublicationSlot() {
+        if (_created)
+            _live.reset();
+    }
+    PublicationSlot(const PublicationSlot &) = delete;
+    PublicationSlot &operator=(const PublicationSlot &) = delete;
+
+    void publish() noexcept {
+        static_assert(std::is_nothrow_move_assignable_v<T>);
+        if (_prepared) {
+            if (*_prepared)
+                *_live = std::move(**_prepared);
+            else
+                _live.reset();
+        }
+        _created = false;
+    }
+
+private:
+    std::optional<T> &_live;
+    std::optional<T> *_prepared;
+    bool _created;
+};
+
+class WorldPublicationSlots {
+public:
+    WorldPublicationSlots(SessionState &live, SessionState *prepared)
+        : _obituary(live.obituary, prepared ? &prepared->obituary : nullptr),
+          _progress(live.progress, prepared ? &prepared->progress : nullptr) {}
+
+    void publish() noexcept {
+        _obituary.publish();
+        _progress.publish();
+    }
+
+private:
+    PublicationSlot<SessionObituary> _obituary;
+    PublicationSlot<SessionProgress> _progress;
+};
+
 template<class T>
 void checkAppend(const std::vector<T> &live, const std::vector<T> &after) {
     if (after.size() < live.size() || after.size() > live.capacity())
@@ -2087,6 +2136,9 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     validateSecurityPublication(change);
     if (change._data->after && change._data->after->obituary)
         throw std::logic_error("Terminal world requires checked save and presentation");
+    auto &data = *change._data;
+    WorldPublicationSlots slots(*_state, data.world ? data.after.get() : nullptr);
+    slots.publish();
     publishSecurity(change);
 }
 SessionPublication GameSession::completeTerminal(SessionSecurityChange &change, const SessionStorage &storage,
@@ -2111,8 +2163,10 @@ SessionPublication GameSession::saveRetiringSecurity(SessionSecurityChange &chan
     if (!d.world || !d.after || content.sha256() != _gameplayFingerprint || _revision == UINT64_MAX)
         throw std::logic_error("Checked publication requires a current complete candidate");
     d.after->generation = _state->generation;
+    WorldPublicationSlots slots(*_state, d.after.get());
     const auto result = storage.save(*d.after,content);
     const auto generation = d.after->generation;
+    slots.publish();
     publishSecurity(change);
     _state->generation = generation;
     ++_revision;
@@ -2187,8 +2241,6 @@ void SessionSecurityChange::Data::publishWorld(SessionState &state) noexcept {
     static_assert(std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
     swap(state.account, candidate.account);
     state.financial.swap(candidate.financial);
-    static_assert(std::is_nothrow_swappable_v<std::optional<SessionObituary>>);
-    state.obituary.swap(candidate.obituary);
     static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionNews>>>);
     state.news.swap(candidate.news);
     state.campaignPrograms = std::move(candidate.campaignPrograms);
@@ -2230,8 +2282,6 @@ void SessionSecurityChange::Data::publishWorld(SessionState &state) noexcept {
         state.links.swap(candidate.links);
         state.codes.swap(candidate.codes);
     }
-    static_assert(std::is_nothrow_swappable_v<std::optional<SessionProgress>>);
-    state.progress.swap(candidate.progress);
     publishWorldActors(state);
     state.missionBoard.swap(candidate.missionBoard);
     state.worldSchedule.swap(candidate.worldSchedule);

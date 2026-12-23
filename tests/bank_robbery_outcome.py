@@ -58,7 +58,7 @@ if __name__ == '__main__':
         def replacement(name, sources, limits=None):
             path = root / name; manifest = gameplay_pack(path); manifest['id'] = 'org.example.' + name
             manifest['dependencies'] = {'hacker-elite': model['version']}
-            manifest['requires'] = copy.deepcopy(model['requires'])
+            manifest['requires'] = [feature for feature in model['requires'] if feature != 'views-v1']
             manifest['behaviors'] = {}; manifest['replacements'] = {}
             for i, (target, script) in enumerate(sources.items()):
                 entry = 'replacement'+str(i); declaration = copy.deepcopy(model['behaviors'][target])

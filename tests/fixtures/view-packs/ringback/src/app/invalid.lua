@@ -1,9 +1,18 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
-    open = function()
-        host.collection("codes")
-        return "ringback:ringback"
+    open = function(operation)
+        if operation == "gateway.restore" then return "hacker-elite:gateway-login" end
+        if operation == "gateway.disconnected" then return "hacker-elite:disconnected" end
+        if operation == "gateway.links" then
+            host.collection("links")
+            return "hacker-elite:links"
+        end
+        if operation == "phone.call" then
+            host.collection("codes")
+            return "ringback:ringback"
+        end
+        return ""
     end,
-    handle = function() return "" end,
+    handle = function(_, kind, key) return kind == "action" and key or "" end,
     compose = function() return "none" end,
 }
