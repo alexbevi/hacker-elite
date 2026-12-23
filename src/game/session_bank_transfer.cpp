@@ -226,11 +226,15 @@ void GameSession::commitBankTransfer(SessionBankTransfer &transfer, const Conten
         require(data->after && data->after->financial && remotePrincipal() && securityComputer() &&
                     data->scope.access == _accessEpoch && data->securityEpoch == _security->_epoch,
                 "Bank transfer authority is inactive");
+        auto &schedule = _state->worldSchedule;
+        auto &preparedSchedule = data->after->worldSchedule;
+        require(schedule.has_value() == preparedSchedule.has_value(),
+                "Bank transfer cannot change schedule availability");
         static_assert(std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>> &&
-                      std::is_nothrow_swappable_v<std::optional<WorldSchedule>>);
+                      std::is_nothrow_swappable_v<WorldSchedule>);
         std::swap(_state->financial, data->after->financial);
         std::swap(_state->account, data->after->account);
-        std::swap(_state->worldSchedule, data->after->worldSchedule);
+        if (schedule) swap(*schedule, *preparedSchedule);
     }
     data->scope.owner = nullptr;
 }

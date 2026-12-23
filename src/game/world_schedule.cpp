@@ -159,6 +159,17 @@ void GatewayExchange::validate() const {
                 snapshot->cpus.size() == maxCpus && snapshot->memory.size() * 8 == maxMemory &&
                 snapshot->security.size() == maxSecurity);
 }
+
+void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
+    using std::swap;
+    swap(left.nextSequence, right.nextSequence);
+    left.events.swap(right.events);
+    left.missionDueEnabled.swap(right.missionDueEnabled);
+    left.pendingPlots.swap(right.pendingPlots);
+    // Moving the map can allocate on MSVC.
+    left.records.swap(right.records);
+}
+
 void WorldSchedule::insertMissionDeadline(std::uint32_t date, std::uint32_t mission) {
     require(std::ranges::none_of(events, [mission](const auto &event) { return event.mission == mission; }));
     insert(WorldEvent{.kind=WorldEventKind::MissionDeadline, .date=date, .sequence=nextSequence, .mission=mission});

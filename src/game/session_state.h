@@ -560,6 +560,9 @@ public:
     void set(std::string_view owner, std::string_view key, Value value);
     bool hasText() const;
     const auto &owners() const { return _owners; }
+    friend void swap(CampaignState &left, CampaignState &right) noexcept {
+        left._owners.swap(right._owners);
+    }
     bool operator==(const CampaignState &) const = default;
 
 private:

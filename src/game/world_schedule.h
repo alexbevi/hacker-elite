@@ -113,6 +113,7 @@ struct WorldSchedule {
     std::vector<WorldEvent> detachDue(std::uint32_t now);
     bool hasLegacyEventOrder() const;
     void validate() const;
+    friend void swap(WorldSchedule &left, WorldSchedule &right) noexcept;
     bool operator==(const WorldSchedule &) const = default;
 private:
     void insert(WorldEvent event);

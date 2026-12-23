@@ -2331,7 +2331,7 @@ void SessionSecurityChange::Data::publishWorldActors(SessionState &state) noexce
 void SessionSecurityChange::Data::publishSharedWorld(SessionState &state) noexcept {
     static_assert(std::is_nothrow_swappable_v<CampaignState>);
     if (after && (world || event == SecurityEvent::Connect))
-        std::swap(state.campaignState, after->campaignState);
+        swap(state.campaignState, after->campaignState);
     if (actorChanges || generated) appendOwners(state.hosts, after->hosts);
 }
 

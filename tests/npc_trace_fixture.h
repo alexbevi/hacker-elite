@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "administrator_world_fixture.h"
+#include <algorithm>
 
 namespace HackerElite::Test {
 inline constexpr auto npcTraceTarget = "trace-target";

@@ -189,8 +189,8 @@ void GameSession::commitCriminalEdit(SessionCriminalEdit &edit, const ContentSet
     if (data->arrest) {
         require(permitsRemote(RemoteOperation::ReadRecords) && data->accessEpoch == _accessEpoch,
                 "Criminal arrest authority changed");
-        static_assert(std::is_nothrow_swappable_v<std::optional<WorldSchedule>>);
-        _state->worldSchedule.swap(data->after->worldSchedule);
+        require(_state->worldSchedule && data->after->worldSchedule, "Arrest needs a known legal schedule");
+        swap(*_state->worldSchedule, *data->after->worldSchedule);
         edit._data->owner = nullptr;
         return;
     }
