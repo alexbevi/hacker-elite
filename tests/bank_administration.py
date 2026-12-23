@@ -16,8 +16,11 @@ from view_fixture import reload_fixture
 
 
 def packs(root, base):
-    reload_fixture(root, "waveform")
+    reload_fixture(root, "waveform", routing=True)
     pack = root / "waveform"
+    invalid = json.loads((pack / "routing.json").read_text())
+    invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
+    write_json(pack / "bad-source.json", invalid)
     manifest = json.loads((pack / "replacement.json").read_text())
     manifest["views"]["waveform"]["script"] = "src/ui/screens/broken.lua"
     write_json(pack / "broken.json", manifest)
@@ -143,6 +146,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite bank administration ") as directory:
         root = Path(directory)
         prepare(root, base)
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/voice.lua", root / "voice.lua")
         packs(root, base)
         for name in ("accessdenied", "accessgranted"):
             color = [140, 0, 0] if name == "accessdenied" else [0, 140, 0]

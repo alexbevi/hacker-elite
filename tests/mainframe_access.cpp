@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "voice_scenario.h"
 #include "financial_world_fixture.h"
 #include "file_bank_fixture.h"
 #include "fixtures/mainframe_native.h"
@@ -550,38 +550,8 @@ struct Tour {
         require(bool(task), "Software did not launch");
         return task;
     }
-    TaskHandle loadVoiceSample() {
-        f.session.state()->speed=1;
-        const auto task=launch("Voice_Analyser", 10);const auto suffix=" "+std::to_string(task.instance);
-        click("hud_memory");frames(6);click("analyser_title"+suffix);
-        const auto &bank=f.session.state()->gateway.files;int slot=-1;
-        for(std::size_t i=0;i<bank.entries().size();++i)if(bank.entries()[i]&&bank.entries()[i]->data.title==std::string(phone)+" sample")slot=bank.memoryIndex(i);
-        require(slot>=0&&slot<48,"Sample not visible");click("memory_block "+std::to_string(slot));
-        for(unsigned i=0;i<500&&f.session.voiceAnalyser(task)->phase!=VoiceAnalyserPhase::Ready;++i)frame();
-        require(f.session.voiceAnalyser(task)->phase==VoiceAnalyserPhase::Ready,"Sample did not load");
-        click("memory_title");frames(12);
-        return task;
-    }
-    void finishVoicePlayback(TaskHandle task) {
-        const auto limit = SDL_GetTicks() + 10000;
-        while (f.session.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Playing && SDL_GetTicks() < limit) {
-            SDL_Delay(10);
-            frame();
-        }
-        require(f.session.voiceAnalyser(task)->caption == VoiceAnalyserCaption::Played,
-                "Voice Analyser did not finish playback");
-    }
     void voice() {
-        const auto task = loadVoiceSample();
-        const auto suffix = " " + std::to_string(task.instance);
-        row(SecurityChallengeKind::Voice);
-        require(button("voicescreen_maintitle")->caption == (f.lan() ? "Main Server" : "Fixture Company"),"Voice title differs");
-        click("analyser_play" + suffix);
-        finishVoicePlayback(task);
-        require(button("voicescreen_access")->caption=="Access granted","Voice playback rejected captured administrator");
-        click("voicescreen_access");frames(10);
-        f.session.state()->speed=0;
-        require(!f.session.remotePrincipal()&&f.level(SecurityChallengeKind::Voice)==(f.custom?2:1),"Voice skipped parent scope or replacement");
+        Test::voiceScenario(*this, f.home.parent_path(), f.lan() ? "lan-main-server" : "mainframe");
     }
     std::string menu(unsigned row) {return "menuscreentext "+std::to_string(row)+" "+std::to_string(Test::MainframeNative::pages.at(row))+" "+f.address;}
     void command(std::string value,unsigned framesCount=80) {
@@ -1256,18 +1226,7 @@ void retainedLanConsole(Fixture &f, SDL_Renderer &renderer) {
     t.click("passwordbreaker_close " + std::to_string(breaker.instance));
     fieldBeforeHop->caption = "lan-fixture-password";
     t.frames(5);
-    const auto analyser = t.loadVoiceSample();
-    t.row(SecurityChallengeKind::Voice);
-    t.click("analyser_play " + std::to_string(analyser.instance));
-    hop(19);
-    t.finishVoicePlayback(analyser);
-    const auto access = t.button("voicescreen_access");
-    require(access->caption == "Access granted", "The retained voice screen did not receive playback");
-    hop(18);
-    require(t.desktop.buttons().contains(access) && access->caption == "Access granted",
-            "The second hop lost the accepted voice result");
-    t.click(access->id());
-    t.click("analyser_close " + std::to_string(analyser.instance));
+    Test::voiceScenario(t, f.home.parent_path(), "lan-main-server", hop);
     t.click("highsecurity_proceed");
     t.frames(10);
     require(game.currentLanNode()->id == 18 && game.remotePrincipal() && game.remotePrincipal()->security == 1 &&

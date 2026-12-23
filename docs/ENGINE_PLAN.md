@@ -185,14 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route the voice challenge through the game entry.**
-Select the [voice form](content/authentication.md#voice-child-and-playback-publication)
-by site and let the entry map its actions. Keep recordings private and
-preserve playback deadlines, match results and the current challenge proof.
-Move the affected journeys to [Lua](TESTING.md#gameplay-tests-in-lua).
-Verify replacement during playback, rollback after a failed reload and
-return to the accepted parent without a second match. Check the standalone
-engine.
+**Select the phone view through the game entry.**
+Let the entry choose the [voice call](content/authentication.md#voice-phone-calls)
+form before connection publication. Preserve the selected answer, cue order,
+recording window and playback deadline through a view reload. Reject changes
+to timing during a call and keep the accepted view usable on failure.
+Move answered and unanswered journeys to [Lua](TESTING.md#gameplay-tests-in-lua)
+and check the standalone engine.
 
 ## Delivery order
 

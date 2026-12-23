@@ -53,10 +53,11 @@ struct Form {
         if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
     }
 
-    ViewAction dispatch(const Engine::Input &input, bool running, bool repeated = false) const {
+    template<class... Extra>
+    ViewAction dispatch(const Engine::Input &input, bool running, bool repeated = false, const Extra &...extra) const {
         const auto action = handle(content, operation, input, repeated);
         if (action.empty()) return {};
-        const std::array<ScriptValue, 3> args{page, action, running};
+        const std::array<ScriptValue, 3 + sizeof...(Extra)> args{page, action, running, extra...};
         auto result = handleView(content, target, args);
         if (!result.state.empty() && result.state != page) throw std::runtime_error("Unexpected form state");
         return result;

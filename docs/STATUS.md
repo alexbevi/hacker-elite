@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route the voice challenge through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve playback timing and the result across reload and return.
+- [Select the phone view through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve call timing and the recording window on reload.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

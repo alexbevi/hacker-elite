@@ -227,8 +227,10 @@ transfer and playback are implemented by the [analyser](file-tools.md#voice-anal
 
 ### Voice child and playback publication
 
-The [Lua form](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
-`hacker-elite:remote-voice` lays out the type-27 challenge. It chooses the
+The [game entry](runtime.md#game-entry) selects
+[`hacker-elite:remote-voice`](../../packs/hacker-elite/src/ui/screens/remote_voice.lua)
+for `<site>.voice`. It requests no data, maps the form's control actions and
+reports `none` to the tutorial. The type-27 challenge form chooses the
 headings, background, waveform bounds, sentence and reveal pace, both Access
 captions and their artwork. The [adapter](../../src/app/voice_analysis_page.cpp)
 samples the waveform and validates playback and returns.
@@ -284,9 +286,10 @@ child/window together, current-page replacement, default/custom identity and
 catalogs, audio and text failures, replay/stale-world rejection, retryable parent
 preparation, partial access, same-route epochs and retired callbacks. It captures
 default/custom child images without retail fixtures. The
-[bank journey](../../tests/bank_administration.cpp) replaces the view during
-playback and reloads it after a match. Native raster, physical-input and audible
-parity remain unverified.
+[Lua scenario](../../tests/lua/scenarios/voice.lua) drives bank, mainframe and
+LAN playback. It checks a remapped Access action, rollback during playback and
+after a match, and retention across LAN hops. Native raster, physical-input
+and audible parity remain unverified.
 
 ### Bank administration and computer Logs
 

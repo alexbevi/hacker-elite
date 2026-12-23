@@ -94,6 +94,11 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         assert "analyser-private-marker" not in result.stdout + result.stderr
         assert result.returncode == 0, (result.returncode, result.stderr)
+        matches = [line for line in result.stderr.splitlines()
+                   if "VM ready " in line and "behavior=hacker-elite:world.voice-identification " in line]
+        assert len(matches) == 2, matches
+        for provider in ("hacker-elite:world.voice-identification", "org.example.flow:identity"):
+            assert sum(f"provider={provider} " in line for line in matches) == 1, matches
         restored = subprocess.run([str(binary), str(root), str(data), str(base), str(font), "restore"],
                                   capture_output=True, text=True, timeout=120)
         assert restored.returncode == 0, (restored.returncode, restored.stderr)

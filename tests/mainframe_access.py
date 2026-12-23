@@ -69,6 +69,7 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='he mainframe access é ') as directory:
         root = Path(directory)
         prepare(root, base)
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/voice.lua", root / "voice.lua")
         font = Path(__file__).parent / 'fixtures/calendar-fallback.ttf'
         if '--agent-directory' in sys.argv:
             for name, body in (

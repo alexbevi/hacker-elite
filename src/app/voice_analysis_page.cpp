@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/voice_analysis_page.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include "game/high_security.h"
 #include <algorithm>
 #include <cmath>
@@ -44,6 +43,7 @@ struct VoiceAnalysisPage::State {
     ButtonManager &buttons;
     GameSession &session;
     MessageBox &messages;
+    std::optional<GameEntry::Form> form;
     std::unique_ptr<ViewList> view;
     std::optional<std::string> error;
     std::uint64_t layout = 0;
@@ -99,17 +99,13 @@ struct VoiceAnalysisPage::State {
         ++serial;
     }
     void drawWave(SDL_Rect bounds);
-    void select(const ContentSet &content, const std::string &page, const std::string &action) {
+    void select(const std::string &action) {
         if (!active() || messages.visible() || request) return;
         try {
             constexpr std::array phases{"awaiting", "playing", "granted", "denied"};
-            const std::array<ScriptValue, 4> args{page, action, session.state()->speed > 0,
-                                                   std::string(phases[static_cast<unsigned>(phase)])};
-            const auto [next, command] = handleView(content, target, args);
-            if (!command) {
-                if (!next.empty() && next != page) throw std::runtime_error("Unexpected voice view state");
-                return;
-            }
+            const auto command = form->dispatch({"action", action}, session.state()->speed > 0, false,
+                                                std::string(phases[static_cast<unsigned>(phase)])).command;
+            if (!command) return;
             if (command->name != "access" || !command->argument.empty())
                 throw std::runtime_error("Invalid voice action");
             request = phase == Phase::Granted;
@@ -117,7 +113,7 @@ struct VoiceAnalysisPage::State {
             error = failure.what();
         }
     }
-    void build(const SessionState &snapshot, const ContentSet &content, std::uint32_t now) {
+    void build(const SessionState &snapshot, const GameEntry::SelectView &selectView, std::uint32_t now) {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const auto *requirements = session.highSecurityRequirements(snapshot);
         if (!snapshot.connected || route.size() < 2 || !computer || !requirements ||
@@ -129,34 +125,34 @@ struct VoiceAnalysisPage::State {
         else if (computer->security.type == 4) site = "mainframe";
         else if (hasBankAdministration(snapshot, computer->address)) site = "bank";
 
-        auto page = content.invokeView(target, "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid voice view state");
-        auto next = std::make_unique<ViewList>(renderer, ViewSource(shared, content), buttons, messages,
-            std::string(target), [weak = self, generation = layout + 1, page, &content](const std::string &action, int) {
+        GameEntry::Form candidate(*shared.content, selectView, site + ".voice", "", "Voice");
+        auto next = std::make_unique<ViewList>(renderer, ViewSource(shared, candidate.content), buttons, messages,
+            candidate.target, [weak = self, generation = layout + 1](const std::string &action, int) {
                 if (const auto owner = weak.lock(); owner && owner->layout == generation)
-                    owner->select(content, page, action);
+                    owner->select(action);
             });
-        ViewList::Model form{0, false, false, {}, {}};
-        form.layout = ViewList::Layout::Form;
-        form.extra = {site, site == "computer" ? computer->name : computer->company};
-        form.surface = [this](SDL_Rect bounds, ButtonState) { drawWave(bounds); };
-        form.indicator = phase == Phase::Granted;
-        next->compose(page, route.back(), form, opened);
+        ViewList::Model model{0, false, false, {}, {}};
+        model.layout = ViewList::Layout::Form;
+        model.extra = {site, site == "computer" ? computer->name : computer->company};
+        model.surface = [this](SDL_Rect bounds, ButtonState) { drawWave(bounds); };
+        model.indicator = phase == Phase::Granted;
+        next->compose(candidate.page, route.back(), model, opened);
         if (view) {
             next->update(now);
             next->draw();
         }
+        form.emplace(std::move(candidate));
         ++layout;
         view = std::move(next);
     }
 };
 VoiceAnalysisPage::VoiceAnalysisPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
                                      GameSession &g, const SessionState &snapshot, std::uint32_t now,
-                                     std::uint32_t seed, VoiceAnalyserClock clock, const ContentSet *views)
+                                     std::uint32_t seed, VoiceAnalyserClock clock, const GameEntry::SelectView &select)
     : _state(std::make_shared<State>(r, s, b, m, g, snapshot, now, seed, std::move(clock))) {
     _state->self = _state;
     ButtonManager::Replacement replacement(b, {});
-    _state->build(snapshot, views ? *views : *s.content, now);
+    _state->build(snapshot, select, now);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 VoiceAnalysisPage::~VoiceAnalysisPage() {
@@ -171,7 +167,7 @@ void VoiceAnalysisPage::reload(const ContentSet &content, std::uint32_t now) {
     if (s.proof && s.proof->identity)
         proof->identity.emplace(s.session.prepareVoiceReturn(*s.proof->identity, proof));
     ButtonManager::Replacement replacement(s.buttons, registrations());
-    s.build(*s.session.state(), content, now);
+    s.build(*s.session.state(), [&content](std::string_view) { return &content; }, now);
     s.publish(std::move(proof), s.phase);
     replacement.commit();
 }
@@ -189,6 +185,8 @@ bool VoiceAnalysisPage::current() const noexcept {
 VoiceAnalysisPage::Phase VoiceAnalysisPage::phase() const {
     return _state->phase;
 }
+std::string_view VoiceAnalysisPage::routeName() const { return _state->form->operation; }
+TutorialRemotePage VoiceAnalysisPage::observation() const { return _state->form->observation; }
 bool VoiceAnalysisPage::animating() const {
     return current();
 }

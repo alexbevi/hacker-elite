@@ -44,6 +44,7 @@ local userid = form("hacker-elite:remote-userid", "user-id", "codes")
 local password = form("hacker-elite:remote-password", "other", "codes")
 local challenges = form("hacker-elite:remote-challenges", "none", "challenges")
 local cypher = form("hacker-elite:remote-cypher", "none")
+local voice = form("hacker-elite:remote-voice", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
 local routes = {
@@ -87,6 +88,10 @@ end
 for _, site in ipairs({"criminal", "bank", "mainframe", "lan-main-server", "lan-authentication"}) do
     routes[site .. ".challenges"] = challenges
     routes[site .. ".cypher"] = cypher
+end
+
+for _, site in ipairs({"bank", "mainframe", "lan-main-server", "computer"}) do
+    routes[site .. ".voice"] = voice
 end
 
 local landings = {}

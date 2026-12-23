@@ -254,6 +254,7 @@ one data source for the authorized operation.
 | `internal.userid`, `test.userid`, `company.userid`, `files.userid`, `academic.userid`, `social-security.userid`, `criminal.userid`, `mainframe.userid`, `bank.userid`, `stock-market.userid` | [UserID](authentication.md#remote-userid-form) | `host.collection("codes")` |
 | `internic.password`, `introversion.password`, `protovision.password`, `plot-personal.password`, `bank.password`, `lan-main-server.password`, `lan-authentication.password`, `lan-modem.password`, `lan-terminal.password`, `lan-log-server.password` | [Password](authentication.md#remote-password-form) | `host.collection("codes")` |
 | `criminal.challenges`, `bank.challenges`, `mainframe.challenges`, `lan-main-server.challenges`, `lan-authentication.challenges` | [Challenge list](software.md#high-security-challenge-view) | `host.collection("challenges")` |
+| `bank.voice`, `mainframe.voice`, `lan-main-server.voice`, `computer.voice` | [Voice challenge](authentication.md#voice-child-and-playback-publication) | None |
 | `criminal.cypher`, `bank.cypher`, `mainframe.cypher`, `lan-main-server.cypher`, `lan-authentication.cypher`, `internal.cypher` | [Cypher grid](software.md#cypher-view) | None |
 | `internal.menu`, `internal.admin`, `test.menu`, `company.menu`, `company.admin`, `stock-market.menu`, `stock-market.admin`, `academic.menu`, `social-security.menu`, `criminal.menu`, `mainframe.menu`, `lan-main-server.menu` | [Service menus](authentication.md#remote-computer-menus) | `host.collection("operations")` |
 | `internal.security`, `company.security`, `criminal.security` | [Security](security.md#remote-security-view) | `host.collection("devices")` |
@@ -286,8 +287,8 @@ Closing the view releases the snapshot.
   are zero. Only repeated keydowns set `repeated` to true. Row clicks and
   scrolls keep their numeric value when the entry maps the action. An archive change sends the action `refresh`.
   Return an empty string to pass the event on. On UserID, password, challenge
-  and cypher forms the entry receives only bound control actions. Text and IME
-  composition stay in the input controller. Return submits UserID and inserts
+  list, cypher and voice forms the entry receives only bound control actions.
+  Text and IME composition stay in the input controller. Return submits UserID and inserts
   a newline in a focused single password field.
 - `compose(operation, role)` maps the selected view's role to a tutorial
   observation, such as `other`. It must succeed before publication.

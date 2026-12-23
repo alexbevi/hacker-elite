@@ -445,12 +445,20 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     auto stale=page->preparePlayback(VoicePlaybackAction::Finish,"Speaker");++f.game.state()->date;
     require(!stale->current() && page->phase()==VoiceAnalysisPage::Phase::Denied,"Changed world retained a prepared child result");
     --f.game.state()->date;
-    auto accepted=page->preparePlayback(VoicePlaybackAction::Finish,"Speaker");require(accepted->current(),"Fresh voice result not current");accepted->publish();
+    Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Scripts)});
+    auto accepted = page->preparePlayback(VoicePlaybackAction::Finish, "Speaker");
+    require(accepted->current(), "Fresh voice result not current");
+    accepted->publish();
     const auto previous = page->presentation();
     auto granted = page->authenticate();
     auto oldReturn = f.game.prepareHighSecurityReturn(previous, std::move(*granted));
     const auto oldAccess = buttons.get("voicescreen_access");
     buttons.activate(oldAccess->id());
+    auto &administrator = f.game.state()->companyWorld->companies[0].administrator;
+    const auto originalAdministrator = std::exchange(administrator, std::nullopt);
+    rejects([&] { page->reload(*shared.content, tick); });
+    administrator = originalAdministrator;
+    require(previous->active() && buttons.contains(oldAccess), "Stale world replaced the current voice proof");
     page->reload(*shared.content, tick);
     rejects([&] { f.game.commitHighSecurity(oldReturn); });
     require(!previous->active() && !page->takeAccessRequest() && !buttons.contains(oldAccess) &&
@@ -484,6 +492,7 @@ void child(Fixture &f,SDL_Renderer &renderer,const fs::path &root,bool custom,bo
     buttons.activate("voicescreen_access");require(page->takeAccessRequest() && !page->takeAccessRequest(),"Granted Access request not consumed once");
     auto result=page->authenticate();auto returned=f.game.prepareHighSecurityReturn(page->presentation(),std::move(*result));
     f.game.commitHighSecurity(returned);
+    Debug::configure({});
     require(!page->current() && f.game.remoteIdentity() && !f.game.remotePrincipal() && !f.game.permitsRemote(RemoteOperation::ReadLogs),
         "Voice child supplied full authority or kept its old page live");
     const auto *bank=f.game.state()->findComputer(Test::companyInternal);

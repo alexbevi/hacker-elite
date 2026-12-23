@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "voice_scenario.h"
 #include "file_bank_fixture.h"
 #include "financial_world_fixture.h"
 #include "game/session_creation.h"
@@ -247,75 +247,6 @@ struct Tour {
                     f.accepted() == count + 1 && !f.session.remotePrincipal() && !f.session.passwordBreaker(task),
                 "Raw password did not return its log and partial identity together");
     }
-    void reloadVoice(const fs::path &pack, const char *manifest) {
-        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
-        SDL_Event event{};
-        event.type = SDL_EVENT_KEY_DOWN;
-        event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
-        event.key.key = SDLK_F5;
-        desktop.event(event, ++f.now);
-    }
-    void replacePlayingVoice(const fs::path &pack, TaskHandle task) {
-        const auto old = button("voicescreen_access");
-        const auto before = f.record();
-        const auto deadline = f.session.voiceAnalyser(task)->deadline;
-        reloadVoice(pack, "broken.json");
-        require(desktop.takeError().value_or("").find("absent.tif") != std::string::npos &&
-                    desktop.messages().visible() && desktop.buttons().contains(old) &&
-                    !desktop.buttons().get("trial") && !desktop.buttons().get("trial_match"),
-                "Missing granted artwork replaced the working voice screen");
-        desktop.buttons().activate("msgbox_close");
-        reloadVoice(pack, "replacement.json");
-        const auto wave = button("recording");
-        const auto *playing = f.session.voiceAnalyser(task);
-        require(!desktop.messages().visible() && !desktop.buttons().contains(old) &&
-                    wave->bounds.x == 60 && wave->bounds.w == 240 && button("match")->caption == "Access denied" &&
-                    playing && playing->phase == VoiceAnalyserPhase::Playing && playing->deadline == deadline &&
-                    f.record() == before, "Reload changed playback, the saved world or the replacement layout");
-        desktop.buttons().activate("match");
-        frame();
-        require(desktop.buttons().contains(wave) && !f.session.remotePrincipal() &&
-                    f.level(SecurityChallengeKind::Voice) == 10, "Replacement skipped playback");
-    }
-    void voice(const fs::path &pack) {
-        const auto task = launch("Voice_Analyser", 10);
-        const auto suffix = " " + std::to_string(task.instance);
-        click("hud_memory");
-        frames(6);
-        click("analyser_title" + suffix);
-        const auto &bank = f.session.state()->gateway.files;
-        int slot = -1;
-        for (std::size_t i = 0; i < bank.entries().size(); ++i)
-            if (bank.entries()[i] && bank.entries()[i]->data.title == std::string(phone) + " ignored suffix")
-                slot = bank.memoryIndex(i);
-        require(slot >= 0 && slot < 48, "Voice source fixture not visible");
-        click("memory_block " + std::to_string(slot));
-        for (unsigned i = 0; i < 500 && f.session.voiceAnalyser(task)->phase != VoiceAnalyserPhase::Ready; ++i)
-            frame();
-        require(f.session.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready,
-                "UI file click did not load voice sample");
-        click("memory_title");
-        frames(12);
-        row(SecurityChallengeKind::Voice);
-        click("analyser_play" + suffix);
-        if (f.custom) replacePlayingVoice(pack, task);
-        const auto limit = SDL_GetTicks() + 10000;
-        while (f.session.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Playing && SDL_GetTicks() < limit) {
-            SDL_Delay(10);
-            frame();
-        }
-        if (f.custom) {
-            const auto match = button("match");
-            require(match->caption == "Access granted", "Replacement did not receive the match");
-            reloadVoice(pack, "original.json");
-            require(!desktop.buttons().contains(match) && !desktop.takeError(), "Granted voice reload failed");
-        }
-        require(button("voicescreen_access")->caption == "Access granted" && !f.session.remotePrincipal(),
-                "Playback did not reach the live bank child");
-        click("voicescreen_access");
-        require(f.level(SecurityChallengeKind::Voice) == (f.custom ? 7 : 1) && !f.session.remotePrincipal(),
-                "Voice return bypassed parent scope");
-    }
     void cypher() {
         row(SecurityChallengeKind::Cypher);
         const auto task = launch("Decypher", 4);
@@ -475,7 +406,7 @@ void journey(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool rest
     } else
         require(f.level(SecurityChallengeKind::Password) == 1 && f.accepted() == 1,
                 "Restore lost password row or repeated acceptance");
-    t.voice(root / "waveform");
+    Test::voiceScenario(t, root, "bank");
     require(f.level(SecurityChallengeKind::Cypher) == 10, "Voice captured the cypher row");
     t.cypher();
     capture(renderer, t.desktop, root / (f.custom ? "bank-parent-custom.bmp" : "bank-parent.bmp"));

@@ -215,6 +215,12 @@ saves the session and an independent copy of the encoded record. The
 fresh process for each checkpoint. Compare `host.record()` with `host.expected()`
 there.
 
+The [voice scenario](../tests/lua/scenarios/voice.lua) runs inside the bank,
+mainframe and LAN journeys. It shares [desktop controls](../tests/desktop_input.h)
+with the runner and [uses the current session](../tests/voice_scenario.h) to
+load and play a sample. Run all three with
+`python3 tools/check.py bank-administration-contract mainframe-access-contract lan-main-server-contract`.
+
 For headless rule and view tests, select a case with the usual helper.
 
 ```sh
@@ -369,8 +375,9 @@ and edit `remote_challenges.lua`. On a cypher, move the surface in
 [`remote_cypher.lua`](../packs/hacker-elite/src/ui/screens/remote_cypher.lua)
 while Decypher runs. Check that F5 preserves locked cells, countdown and work.
 During voice playback, edit [`remote_voice.lua`](../packs/hacker-elite/src/ui/screens/remote_voice.lua)
-and press F5. Check that the waveform and sentence continue and that a
-match still requires clicking Access.
+or its site route in [`main.lua`](../packs/hacker-elite/src/app/main.lua) and
+press F5. Check that the waveform and sentence continue and that a match
+still requires clicking Access.
 On a company, InterNIC or stock market welcome, edit
 [`public_welcome.lua`](../packs/hacker-elite/src/ui/screens/public_welcome.lua)
 and press F5 during the reveal. Text should continue from the original start

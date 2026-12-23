@@ -2135,7 +2135,7 @@ void Desktop::installVoiceAnalysis(std::uint32_t now) {
     ButtonManager::Replacement replacement(_buttons,{});
     auto next = std::make_unique<VoiceAnalysisPage>(*_renderer, *_shared, _buttons, _messages, *_session,
         *_session->state(), now, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoiceAnalyserClock{},
-        selectedView(VoiceAnalysisPage::target));
+        [this](std::string_view route) { return selectedView(route); });
     next->draw();
     clearRemote();
     _remotePage.install(std::move(next)).start();
@@ -2473,7 +2473,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
             reload(*phone, VoicePhonePage::target);
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
-            reload(*voice, VoiceAnalysisPage::target);
+            reload(*voice, voice->routeName());
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
             reload(*security, security->routeName());
         } else if (auto *menu = computer()) {
@@ -4041,6 +4041,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = password->observation();
     } else if (const auto *security = _remotePage.get<HighSecurityPage>()) {
         page = security->observation();
+    } else if (const auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
+        page = voice->observation();
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>()) {

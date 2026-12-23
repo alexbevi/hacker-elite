@@ -3,6 +3,7 @@ local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
+    host.test("voice", "hacker-elite:entry", "")
     host.test("cypher", "hacker-elite:entry", "")
     host.test("password", "hacker-elite:entry", "")
     host.test("userid", "hacker-elite:entry", "")
@@ -77,6 +78,14 @@ local function challenges()
                    {"voice", "password", "cypher", "proceed"})
     end
     assert(host.lookup("internal.challenges") == "" and host.lookup("test.challenges") == "")
+    return nil
+end
+
+local function voice()
+    for _, site in ipairs({"bank", "mainframe", "lan-main-server", "computer"}) do
+        check_form(site .. ".voice", "hacker-elite:remote-voice", "", {"access"})
+    end
+    assert(host.lookup("criminal.voice") == "" and host.lookup("internal.voice") == "")
     return nil
 end
 
@@ -263,7 +272,7 @@ end
 
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
-    menu = menu, security = security, challenges = challenges, cypher = cypher,
+    menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice,
     remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

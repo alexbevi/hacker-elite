@@ -12,7 +12,7 @@ end
 local function compose(state, address, initial, count, selected, changed, site, name)
   assert(site == "bank" and initial and count == 0)
   local voice = "hacker-elite:remote.voice."
-  host.surface("recording", 60, 200, 240, 65, "", "")
+  host.surface("recording", 60, 200, 240, 65, "wave", "")
   host.indicator("match", 160, 280, 170, 25, "continue", "",
                  voice .. "denied", "", voice .. "granted", "")
   return "form"
