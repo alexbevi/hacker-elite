@@ -14,6 +14,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 
 def entry_assets(root):
@@ -31,6 +32,24 @@ def entry_assets(root):
 
 
 def prepare(root, base):
+    reload_fixture(root, "passcode")
+    pack = root / "passcode"
+    manifest = json.loads((pack / "replacement.json").read_text())
+    manifest["views"]["passcode"]["script"] = "src/ui/screens/moving.lua"
+    write_json(pack / "moving.json", manifest)
+    (pack / "src/ui/screens/moving.lua").write_text("""
+return {
+  open = function() return "trial" end,
+  handle = function() return "" end,
+  compose = function()
+    host.region("moving", 180, 245, 100, 12, "aim", "")
+    host.slide(0, 100, 1000)
+    host.input("moving", 10)
+    return "form"
+  end,
+}
+""")
+
     fixtures(root, base)
     entry_assets(root)
     model = json.loads((base / 'manifest.json').read_text())

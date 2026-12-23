@@ -515,8 +515,15 @@ void guards(Fixture &f, SDL_Renderer &renderer) {
     auto pending = f.session.preparePasswordAuthentication("bank-private-secret", page->presentation());
     require(bool(pending), "Current bank password child did not prepare");
     const auto before = f.record();
-    page.reset();
+    const auto old = page->presentation();
+    page->reload(*shared.content, 1);
     rejects([&] { f.session.commitAuthentication(*pending); });
+    require(!old->active() && page->current() && !f.session.remoteIdentity() && f.record() == before,
+            "Password reload reused the old proof or changed the bank challenge");
+    auto refreshed = f.session.preparePasswordAuthentication("bank-private-secret", page->presentation());
+    require(bool(refreshed), "Reloaded bank password child did not prepare");
+    page.reset();
+    rejects([&] { f.session.commitAuthentication(*refreshed); });
     require(f.record() == before && !f.session.remoteIdentity(), "Retired password source published authority/log");
     page = std::make_unique<PasswordScreenPage>(renderer, shared, buttons, messages, f.session, *f.session.state(), 0);
     page->start();

@@ -187,7 +187,8 @@ returns one table. Keep per-screen state in the view's explicit state.
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
 to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
-[UserID](authentication.md#remote-userid-form), [remote computer menus](authentication.md#remote-computer-menus),
+[UserID](authentication.md#remote-userid-form), [password forms](authentication.md#remote-password-form),
+[remote computer menus](authentication.md#remote-computer-menus),
 [Security](security.md#remote-security-view), [challenge lists](software.md#high-security-challenge-view),
 [cyphers](software.md#cypher-view), Help, News, both markets,
 the Gateway Catalogue, the Mission Board, Contact,

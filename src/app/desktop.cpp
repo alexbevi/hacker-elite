@@ -2031,7 +2031,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source) {
         entry = Entry::LanLogServer;
     }
     auto next = std::make_unique<PasswordScreenPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, entry);
+                                                     *snapshot, now, entry, _viewSources[PasswordScreenPage::target].get());
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2643,6 +2643,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto &accepted = _viewSources[MissionContactPage::target];
             auto candidate = reloadViews();
             contact->reload(ViewSource(*_shared, *candidate), _now);
+            accepted = std::move(candidate);
+        } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
+            auto &accepted = _viewSources[PasswordScreenPage::target];
+            auto candidate = reloadViews();
+            password->reload(*candidate, _now);
             accepted = std::move(candidate);
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
             auto &accepted = _viewSources[HighSecurityPage::targetFor(security->kind())];

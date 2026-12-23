@@ -10,15 +10,17 @@ class ButtonManager;
 class MessageBox;
 class PasswordScreenPage final : public PanePresentation {
 public:
+    static constexpr std::string_view target = "hacker-elite:remote-password";
     enum class Entry { Current, LanReset, Direct, LanLogServer };
     // Shared services, renderer and stable session outlive this embedded page.
     PasswordScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                       Entry entry = Entry::Current);
+                       Entry entry = Entry::Current, const ContentSet *views = nullptr);
     ~PasswordScreenPage() override;
     PasswordScreenPage(const PasswordScreenPage &) = delete;
     PasswordScreenPage &operator=(const PasswordScreenPage &) = delete;
     void start() noexcept;
+    void reload(const ContentSet &content, std::uint32_t now);
     bool current() const noexcept;
     std::shared_ptr<HighSecurityPresentation> presentation() const;
     bool event(const SDL_Event &event, std::uint32_t now);

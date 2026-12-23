@@ -83,6 +83,8 @@ struct Fixture {
             ((name.starts_with("password-") || name.starts_with("lan-scan-") || name.starts_with("lan-probe-")) &&
              fs::exists(root/name/"manifest.json")))
             args.insert(args.end(),{"--pack",path(root/name)});
+        if (name == "password-tool" && retail.empty())
+            args.insert(args.end(), {"--pack", path(root / "passcode"), "--dev-pack", path(base)});
         if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1);
@@ -517,6 +519,40 @@ void desktopCapture(SDL_Renderer &renderer,Tour &tour,const fs::path &file) {
     std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
     check(bool(pixels));check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
 }
+void reloadPassword(Tour &tour, const fs::path &pack) {
+    const auto reload = [&](const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        tour.key(SDLK_F5);
+    };
+    auto &desktop = tour.desktop;
+    const auto old = tour.button("passwordscreen_password");
+    const auto before = tour.f.record();
+    tour.text("pending");
+    require(old->caption == "pending", "Expected a partially typed password");
+    reload("moving.json");
+    require(desktop.takeError().value_or("").find("Missing stationary password field") != std::string::npos &&
+                desktop.messages().visible() && !desktop.buttons().get("moving") &&
+                desktop.buttons().contains(old) && old->caption == "pending",
+            "Failed reload lost the existing password or leaked a moving field");
+    tour.click("msgbox_close");
+    reload("replacement.json");
+    const auto field = tour.button("passcode_entry");
+    require(!desktop.buttons().contains(old) && field->bounds.x == 180 && field->caption.empty() &&
+                !desktop.messages().visible() && !tour.f.session.remotePrincipal() && tour.f.record() == before,
+            "Password reload retained the old input or changed access or world state");
+    tour.click("passcode_skip");
+    require(desktop.takeError().value_or("").find("Password action failed") != std::string::npos && desktop.messages().visible() &&
+                !tour.f.session.remotePrincipal() && tour.f.record() == before,
+            "Replacement submitted an unauthorized password command");
+    tour.click("msgbox_close");
+    tour.click("passcode_recall");
+    tour.frame();
+    require(field->caption == "wrong" && !tour.f.session.remotePrincipal(),
+            "Replacement lost the saved code or ignored its shorter reveal time");
+    tour.click("passcode_entry");
+    tour.key(SDLK_ESCAPE);
+    require(field->caption.empty(), "Replacement did not clear its own input");
+}
 void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const fs::path &retail) {
     std::vector<std::string> scenarios{"password-default","password-custom","password-denied","password-empty",
                          "password-entry-failure","password-menu-failure","password-logs-failure","password-error","password-tool","password-panel"};
@@ -558,12 +594,11 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
             t.key(SDLK_ESCAPE);
             if(scenario=="password-default" || scenario=="password-retail" || scenario=="password-panel")desktopCapture(renderer,t,root/("internic-password-"+scenario+".bmp"));
             if(scenario=="password-tool") {
-                t.click("hud_software");t.wait(6);t.click("hud_swmenu 4");t.wait(6);
-                std::string launch;
-                for(const auto &row:t.desktop.buttons().drawing())if(row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Password_Breaker"))launch=row.button->id();
-                require(!launch.empty(),"Raw password task is missing from its installed launcher");t.click(launch);
-                const auto task=f.session.tasks()->first("Password_Breaker");require(bool(task),"Raw password task did not launch");
-                t.click("passwordbreaker "+std::to_string(task.instance));t.click("passwordscreen_password");
+                const bool replace = retail.empty();
+                if (replace) reloadPassword(t, root / "passcode");
+                const auto task = t.launch("Password_Breaker", 4);
+                t.click("passwordbreaker " + std::to_string(task.instance));
+                t.click(replace ? "passcode_entry" : "passwordscreen_password");
                 require(f.session.passwordBreaker(task) && f.session.passwordBreaker(task)->targeted &&
                             !f.session.remotePrincipal(),"Password field did not bind the selected raw task");
                 for(unsigned i=0;i<200 && !f.session.remotePrincipal();++i)t.frame();
@@ -583,7 +618,8 @@ void passwordJourneys(SDL_Renderer &renderer,const fs::path &root,const fs::path
         }
         const auto *principal=f.session.remotePrincipal();
         require(principal && principal->name==(scenario=="password-custom"?"Lua Admin":"Admin") &&
-                    !t.desktop.buttons().get("passwordscreen_password") && t.button("menuscreen_subtitle")->caption=="Admin menu",
+                    !t.desktop.buttons().get("passwordscreen_password") && !t.desktop.buttons().get("passcode_entry") &&
+                    t.button("menuscreen_subtitle")->caption=="Admin menu",
                 "Automatic password acceptance did not publish the selected principal and administration together");
         const auto &bank=*f.session.state()->findComputer(f.internic)->logs;
         require(bank.entries().size()==count+1 && bank.entries().back().visible->data[0]=="Password authentication accepted" &&

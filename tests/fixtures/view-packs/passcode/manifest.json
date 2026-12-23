@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "views-v1"
+  ],
+  "id": "passcode",
+  "version": "1.0.0",
+  "title": "Password form fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "hacker-elite": "0.1.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "views": {
+    "passcode": {
+      "script": "src/ui/screens/passcode.lua",
+      "replaces": "hacker-elite:remote-password"
+    }
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

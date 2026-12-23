@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/password_screen_page.h"
 #include "game/high_security.h"
-#include "ui/image_texture.h"
+#include "app/view_arguments.h"
+#include "app/view_list.h"
+#include "content/view_action.h"
 #include "ui/login_input.h"
-#include "ui/public_server_controls.h"
-#include "ui/remote_text.h"
 #include <algorithm>
+#include <array>
 #include <ctime>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr auto fieldId = "passwordscreen_password";
 std::optional<std::string_view> firstQuoted(std::string_view value) {
     const auto first = value.find('\'');
     if (first == value.npos) return {};
@@ -32,8 +32,11 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     const CatalogLoginData &shared;
     ButtonManager &buttons;
     GameSession &session;
-    PublicServerControls controls;
-    RemoteTextPainter painter;
+    MessageBox &messages;
+    const ContentSet &content;
+    std::unique_ptr<ViewList> view;
+    std::string page, fieldId;
+    int pace = 0;
     std::weak_ptr<State> self;
     std::vector<std::string> route;
     std::optional<SessionInitializedWorld> roles;
@@ -48,29 +51,22 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::uint64_t revision, access = 0;
     std::optional<std::uint64_t> lanConnection;
     std::uint32_t now;
-    bool started = false, failed = false, reference, poll = false;
-    std::vector<RemoteText> text;
-    std::unique_ptr<ImageTexture> panel;
+    bool started = false, failed = false, poll = false;
     std::unique_ptr<LoginInput> input;
-    std::optional<PasswordTarget> target;
+    std::optional<PasswordTarget> taskTarget;
     std::optional<std::string> known, error;
+
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          const SessionState &snapshot, std::uint32_t time, Entry entry)
-        : renderer(r), shared(s), buttons(b), session(game),
-          controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
-          painter(r,s.assets->fonts,s.assets->theme), route(snapshot.route), roles(snapshot.initializedWorld),
-          revision(game.revision()), now(time), reference(!s.localized && s.locale == "en") {
+          const SessionState &snapshot, std::uint32_t time, Entry entry, const ContentSet *views)
+        : renderer(r), shared(s), buttons(b), session(game), messages(m), content(views ? *views : *s.content),
+          route(snapshot.route), roles(snapshot.initializedWorld), revision(game.revision()), now(time) {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const bool reset = entry == Entry::LanReset;
         const bool direct = entry == Entry::Direct;
         const bool logServer = entry == Entry::LanLogServer;
         const auto role = roles && computer ? roles->role(computer->address) : std::nullopt;
         plotPersonal = computer && computer->layout == ComputerLayout::PlotPersonal;
-        if (plotPersonal) reference = false;
-        if (isScopedPasswordRole(role)) {
-            siteRole = role;
-            reference = false;
-        }
+        if (isScopedPasswordRole(role)) siteRole = role;
         if (direct && role != InitializedComputerRole::Protovision && !plotPersonal)
             throw std::logic_error("Direct password entry requires a standalone site");
         bank=computer && hasBankAdministration(snapshot,computer->address);
@@ -110,7 +106,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         if (code != snapshot.codes.end()) known = code->value;
     }
     bool registered() const {
-        return std::ranges::all_of(controls.registrations(),[&](const auto &button){return buttons.contains(button);});
+        return std::ranges::all_of(view->registrations(), [&](const auto &button) { return buttons.contains(button); });
     }
     bool attached() const {
         const auto *state = session.state();
@@ -138,18 +134,23 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
             (!lanPasswordNodeId || (node && node->id == *lanPasswordNodeId));
     }
     bool active() const noexcept override { return started && !failed && input && registered() && valid(); }
-    CatalogSelection lookup(std::string_view key) const {
-        return shared.content->catalogs().lookup(shared.locale,"hacker-elite:remote.password."+std::string(key));
+    std::string site() const {
+        if (plotPersonal) return "plot-personal";
+        if (lanPassword == LanNodeKind::Terminal) return "lan-terminal";
+        if (lanPassword == LanNodeKind::LogServer) return "lan-log-server";
+        if (lanPassword) return "lan-modem";
+        if (lanAuthentication) return "lan-authentication";
+        if (lan) return "lan-main-server";
+        if (bank) return "bank";
+        return siteRole ? std::string(initializedComputerRoleName(*siteRole)) : "internic";
     }
-    void label(std::string id, CatalogSelection value, RemoteTextStyle style, SDL_Rect bounds) {
-        auto prepared = prepareRemoteText(shared.data,shared.assets->fonts,value,style,bounds,reference);
-        controls.add(std::move(id),bounds)->caption=prepared.text; text.push_back(std::move(prepared));
+    InputFieldReveal revealCode(std::string_view code) const {
+        return {fieldId, std::string(code), static_cast<std::uint32_t>(code.size() * pace), now};
     }
     void prefill() {
-        if (!active() || controls.messages().visible() || !session.state()->speed || !known) return;
+        if (!known) return;
         if (const auto code = firstQuoted(*known)) {
-            auto pending=input->prepareReplacements({},InputFieldReveal{fieldId,std::string(*code),
-                static_cast<std::uint32_t>(code->size()*50),now});
+            auto pending = input->prepareReplacements({}, revealCode(*code));
             if (!active() || !pending->current()) throw std::runtime_error("Password prefill became stale");
             pending->publish();
         }
@@ -158,7 +159,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
                                                        std::optional<std::string_view> code) override {
         if (!active() || name) throw std::runtime_error("Password-only field is no longer current");
         std::optional<InputFieldReveal> reveal;
-        if (code) reveal=InputFieldReveal{fieldId,std::string(*code),static_cast<std::uint32_t>(code->size()*50),now};
+        if (code) reveal = revealCode(*code);
         struct Commit final : PasswordPresentationCommit {
             std::unique_ptr<InputFieldPublication> value;
             explicit Commit(std::unique_ptr<InputFieldPublication> v):value(std::move(v)){}
@@ -167,108 +168,132 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         return std::make_unique<Commit>(input->prepareReplacements({},std::move(reveal)));
     }
     void targetSelected() {
-        if (!active() || controls.messages().visible() || !session.state()->speed || !session.tasks()) return;
-        const auto selected=session.tasks()->selected();
+        if (!session.tasks()) return;
+        const auto selected = session.tasks()->selected();
         if (!session.passwordBreaker(selected)) return;
-        if (!target) target.emplace(session.openPasswordScreenTarget(self.lock(),source));
-        session.targetPasswordBreaker(selected,*target);
+        if (!taskTarget) taskTarget.emplace(session.openPasswordScreenTarget(self.lock(), source));
+        session.targetPasswordBreaker(selected, *taskTarget);
     }
-    void pointerFeedback(const std::shared_ptr<Button> &button) {
-        button->on(PointerAction::Down,[weak=self](Button &b){if(const auto s=weak.lock();s && s->active())s->buttons.press(s->buttons.get(b.id()));});
-        button->on(PointerAction::Move,[weak=self](Button &b){if(const auto s=weak.lock();s && s->active())s->buttons.hover(s->buttons.get(b.id()),s->now);});
-    }
-    void present() {
-        const auto heading=lookup("panel.heading");
-        reference=reference && heading.provider=="hacker-elite" && heading.message.locale=="en";
-        label("passwordscreen_maintitle", plotPersonal ? shared.content->catalogs().format(shared.locale,
-              "hacker-elite:public-service.plot-personal.title", {{"owner", company}}) : lanPassword ?
-              shared.content->catalogs().lookup(shared.locale, *lanPassword == LanNodeKind::Terminal
-                  ? "hacker-elite:remote.lan-terminal.title" : *lanPassword == LanNodeKind::LogServer
-                  ? "hacker-elite:remote.lan-log-server.title" : "hacker-elite:remote.lan-modem.title") : lanAuthentication ?
-              shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-authentication.title") : lan ?
-              shared.content->catalogs().lookup(shared.locale, "hacker-elite:remote.lan-main-server.title") : bank?shared.content->catalogs().format(shared.locale,"hacker-elite:public-service.bank.title",{{"company",company}}):
-              shared.content->catalogs().lookup(shared.locale,siteRole
-                  ? "hacker-elite:public-service." + std::string(initializedComputerRoleName(*siteRole)) + ".title"
-                  : "hacker-elite:public-service.internic.title"),
-              RemoteTextStyle::Title,{150,120,350,25});
-        const auto subtitle = (lan || lanAuthentication || lanPassword) ? shared.content->catalogs().lookup(shared.locale,
-            "hacker-elite:remote.lan-main-server.password.subtitle") :
-            siteRole == InitializedComputerRole::Protovision ? shared.content->catalogs().lookup(shared.locale,
-                "hacker-elite:public-service.protovision.password.subtitle") : lookup("subtitle");
-        label("passwordscreen_subtitle", subtitle, RemoteTextStyle::Subtitle, {150,140,350,20});
-        controls.add("passwordscreen_message",{168,185,220,110});
-        if(reference) panel=std::make_unique<ImageTexture>(renderer,decodeTiff(shared.resources->read("graphics/passwordscreen.tif"),"passwordscreen.tif"));
-        else label("passwordscreen_panel_heading",heading,RemoteTextStyle::Subtitle,{160,205,280,25});
-        auto field=controls.add(fieldId,{206,251,145,14});field->tooltip=lookup("field.tooltip").message.text;
-        buttons.validateTooltip(field->tooltip);buttons.makeEditable(fieldId);
-        pointerFeedback(field);
-        field->on(PointerAction::Up,[weak=self](Button &){if(const auto s=weak.lock())try{s->targetSelected();}catch(...){s->error="Password targeting failed";}});
-        input=std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer),renderer,shared.data,shared.assets->fonts,buttons,
-            controls.messages(),shared.content->catalogs(),shared.assets->theme,shared.locale,reference,
-            InputConfiguration{{{fieldId,InputFieldStyle::LoginCode}},{},InputReturnAction::Newline});
-        if (known) {
-            label("passwordscreen_codestitle",lookup("known.label"),RemoteTextStyle::ClippedText,{200,310,250,15});
-            label("passwordscreen_codes",shared.content->catalogs().format(shared.locale,
-                "hacker-elite:remote.password.known.value",{{"code",*known}}),RemoteTextStyle::ClippedText,{200,330,250,15});
-            auto button=buttons.get("passwordscreen_codes");button->tooltip=lookup("known.tooltip").message.text;buttons.validateTooltip(button->tooltip);
-            pointerFeedback(button);
-            button->on(PointerAction::Up,[weak=self](Button &){if(const auto s=weak.lock())try{s->prefill();}catch(...){s->error="Password prefill failed";}});
+    void select(const std::string &action) {
+        if (!active() || messages.visible()) return;
+        const bool running = session.state()->speed > 0;
+        try {
+            const std::array<ScriptValue, 3> args{page, action, running};
+            const auto [next, command] = handleView(content, target, args);
+            if (!command) {
+                if (!next.empty() && next != page) throw std::runtime_error("Unexpected password view state");
+                return;
+            }
+            if (!running) return;
+            if (!command->argument.empty()) throw std::runtime_error("Unexpected password argument");
+            if (command->name == "target") return targetSelected();
+            if (command->name == "prefill") return prefill();
+            throw std::runtime_error("Invalid password action");
+        } catch (...) {
+            error = "Password action failed";
         }
     }
+    ViewList::Model model() {
+        using namespace ViewArguments;
+        using enum ScriptKind;
+        ViewList::Model form{known ? 1 : 0, false, false, {}, [this](int index, std::string_view field) {
+            if (!known || index != 1 || field != "value") throw std::runtime_error("Unknown password shortcut");
+            return CatalogSelection{{*known, "en", false}, {}, {}};
+        }};
+        form.layout = ViewList::Layout::Form;
+        form.extra = {site(), company};
+        form.bindings.push_back({"input", {String, Integer}, Nil, [this](auto a) -> ScriptValue {
+            if (!fieldId.empty() || string(a[0]).empty()) throw std::runtime_error("Expected one password input");
+            fieldId = string(a[0]);
+            pace = number(a[1], 1, 60000);
+            return {};
+        }});
+        return form;
+    }
+    void present() {
+        page = content.invokeView(target, "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid password view state");
+        view = std::make_unique<ViewList>(renderer, ViewSource(shared, content), buttons, messages,
+            std::string(target), [weak = self](const std::string &action, int) {
+                if (auto owner = weak.lock()) owner->select(action);
+            }, [weak = self](Button &button) {
+                if (auto owner = weak.lock(); owner && owner->active())
+                    owner->buttons.hover(owner->buttons.get(button.id()), owner->now);
+            });
+        view->compose(page, route.back(), model(), now);
+        if (!view->inputRegion(fieldId)) throw std::runtime_error("Missing stationary password field");
+        buttons.makeEditable(fieldId);
+        input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, shared.data, shared.assets->fonts,
+            buttons, messages, content.catalogs(), shared.assets->theme, shared.locale, !view->localized(),
+            InputConfiguration{{{fieldId, InputFieldStyle::LoginCode}}, {}, InputReturnAction::Newline});
+    }
 };
-PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
-    GameSession &game,const SessionState &snapshot,std::uint32_t now, Entry entry)
-    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry)) {
-    _state->self=_state;
+PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
+    GameSession &game, const SessionState &snapshot, std::uint32_t now, Entry entry, const ContentSet *views)
+    : _state(std::make_shared<State>(r, s, b, m, game, snapshot, now, entry, views)) {
+    _state->self = _state;
     if (_state->bank || _state->lan || _state->lanAuthentication || _state->lanPassword || _state->siteRole || _state->plotPersonal)
         _state->source=std::make_shared<State::Source>(_state);
-    ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
-    _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    ButtonManager::Replacement replacement(b, {});
+    _state->present();
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-PasswordScreenPage::~PasswordScreenPage(){_state->started=false;}
+PasswordScreenPage::~PasswordScreenPage() { _state->started = false; }
+void PasswordScreenPage::reload(const ContentSet &content, std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.active() || s.messages.visible()) throw std::logic_error("Password form is no longer current");
+    ButtonManager::Replacement replacement(s.buttons, registrations());
+    PasswordScreenPage next(s.renderer, s.shared, s.buttons, s.messages, s.session, *s.session.state(),
+                            now, Entry::Current, &content);
+    next.draw();
+    _state.swap(next._state);
+    start();
+    replacement.commit();
+}
 void PasswordScreenPage::start() noexcept {
     _state->access = _state->session.remoteAccessEpoch();
     _state->lanConnection = _state->session.lanConnectionEpoch();
     _state->started = true;
 }
-bool PasswordScreenPage::current() const noexcept {return _state->active();}
-std::shared_ptr<HighSecurityPresentation> PasswordScreenPage::presentation() const {return _state->source;}
-bool PasswordScreenPage::event(const SDL_Event &event,std::uint32_t now) {
-    auto &s=*_state;s.now=now;return s.active() && s.session.state()->speed && s.input->event(event);
+bool PasswordScreenPage::current() const noexcept { return _state->active(); }
+std::shared_ptr<HighSecurityPresentation> PasswordScreenPage::presentation() const { return _state->source; }
+bool PasswordScreenPage::event(const SDL_Event &event, std::uint32_t now) {
+    auto &s = *_state;
+    s.now = now;
+    return s.active() && s.session.state()->speed && s.input->event(event);
 }
 void PasswordScreenPage::update(std::uint32_t now) {
-    auto &s=*_state;s.now=now;if(!s.active())return;
-    try{s.input->updateCaptions(now);s.poll=true;}catch(...){s.failed=true;s.error="Password presentation failed";}
+    auto &s = *_state;
+    s.now = now;
+    if (!s.active()) return;
+    try {
+        s.view->update(now);
+        s.input->updateCaptions(now);
+        s.poll = true;
+    } catch (...) {
+        s.failed = true;
+        s.error = "Password presentation failed";
+    }
 }
 std::optional<std::string> PasswordScreenPage::takeAttempt() {
-    auto &s=*_state;
-    if(!s.active() || !s.poll || s.controls.messages().visible() || !s.session.state()->speed)return{};
-    s.poll=false;const auto &value=s.buttons.get(fieldId)->caption;
-    return value;
+    auto &s = *_state;
+    if (!s.active() || !s.poll || s.messages.visible() || !s.session.state()->speed) return {};
+    s.poll = false;
+    return s.buttons.get(s.fieldId)->caption;
 }
 std::optional<std::string> PasswordScreenPage::takeError() {
-    auto &s=*_state;if(s.error)s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.title"),
-        s.shared.content->catalogs().lookup(s.shared.locale,"hacker-elite:ui.action.failed.body"),s.now);
-    return std::exchange(s.error,{});
+    auto &s = *_state;
+    if (s.error) s.view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", s.now);
+    return std::exchange(s.error, {});
 }
-bool PasswordScreenPage::animating() const {return _state->active() && _state->input->animating();}
-std::vector<std::shared_ptr<Button>> PasswordScreenPage::registrations() const {return _state->controls.registrations();}
+bool PasswordScreenPage::animating() const {
+    return _state->active() && (_state->view->animating() || _state->input->animating());
+}
+std::vector<std::shared_ptr<Button>> PasswordScreenPage::registrations() const { return _state->view->registrations(); }
 void PasswordScreenPage::draw() {
-    auto &s=*_state;
+    auto &s = *_state;
     if (!s.registered() || (s.started && !s.valid() && !s.retainedOnLan())) return;
-    const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};
-    if (!SDL_GetRenderClipRect(&s.renderer,&old)) throw std::runtime_error(SDL_GetError());
-    struct Restore {SDL_Renderer &renderer;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&renderer,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};
-    s.painter.draw(s.text[0]);s.painter.draw(s.text[1]);
-    if (!SDL_SetRenderClipRect(&s.renderer,nullptr)) throw std::runtime_error(SDL_GetError());
-    if(s.panel) s.panel->draw(168,185,ImageDrawMode::Opaque);
-    else {
-        const auto color=s.shared.assets->theme.color("PasswordBoxBackground").rgb();
-        const SDL_FRect panel{150,185,300,110};
-        if(!SDL_SetRenderDrawColor(&s.renderer,color.r,color.g,color.b,255) || !SDL_RenderFillRect(&s.renderer,&panel))
-            throw std::runtime_error(SDL_GetError());
-    }
+    s.view->draw();
     s.input->draw(std::time(nullptr));
-    for(std::size_t i=2;i<s.text.size();++i)s.painter.draw(s.text[i]);
 }
 } // namespace HackerElite

@@ -23,6 +23,10 @@ ViewList::ViewList(SDL_Renderer &renderer, ViewSource shared, ButtonManager &but
               }),
       _dispatch(std::move(dispatch)), _hover(std::move(hover)) {}
 
+void ViewList::showError(const std::string &title, const std::string &body, std::uint32_t now) {
+    _canvas._controls.showError(_canvas.lookup(title), _canvas.lookup(body), now);
+}
+
 SDL_Rect ViewList::surfaceBounds() const {
     if (!_canvas._surface) throw std::logic_error("View has no drawing surface");
     return _canvas._surface->bounds;

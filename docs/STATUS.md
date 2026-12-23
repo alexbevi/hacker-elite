@@ -22,10 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move the [password screen](../src/app/password_screen_page.cpp)
-  into a pack view. Keep editing and credential buffers native. Check Password
-  Breaker targeting, child return, direct access and LAN routes. A successful
-  F5 must clear pending entry and retire old proofs without granting access.
+  loop. Next, move the [voice challenge](../src/app/voice_analysis_page.cpp)
+  into a pack view. Reuse the drawing surface for the waveform. Check F5
+  during playback, denial and success, including child return and stale
+  playback callbacks.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

@@ -207,14 +207,15 @@ password-rotation rule.
 
 ## InterNIC controller
 
-PasswordScreenPage owns the one masked field, panel, remembered-code row and
-caption reveal. PublicServicePage owns its administration menu; Desktop checks
-selected password authentication and Logs permission and prepares the complete
+The [Lua form](../content/authentication.md#remote-password-form) lays out
+the panel, masked field and remembered-code row. PasswordScreenPage binds
+the current field and advances caption reveals. PublicServicePage owns
+the administration menu. Desktop checks selected password authentication
+and Logs permission and prepares the complete
 destination before committing the grant and password log. Failed text, image or
 rendering preparation retains the field and publishes neither grant, log nor
 accepted-login cue. The original field registrations stay live through that
 preflight and are checked again immediately before authentication commit.
-No VM API, provider, saved UI cursor or Lua UX behavior is added.
 
 The native keyboard dispatcher at 0x08050e80 passes unhandled Return to
 textbutton_keypress at 0x08054280. PasswordScreen's zero return therefore appends
@@ -249,9 +250,10 @@ Catalog IDs remote.password.* own password captions and tooltips;
 public-service.internic.admin.* and public-service.internic.logs.subtitle own
 administration and Logs text. The title reuses public-service.internic.title;
 known.value formats opaque code data through a named argument. Reference English
-retains passwordscreen.tif; a selected panel.heading caption uses a C++ panel and
-shaped text instead. The raster inventory records its observed wording and hash. The native string
-inventory records executable literals and their Ghidra use sites. Raw secrets,
+retains passwordscreen.tif. The form uses a filled panel and shaped text
+when a pack replaces panel.heading. The raster inventory records the observed
+wording and hash. The native string inventory records executable literals and
+their Ghidra use sites. Raw secrets,
 entered captions and private provider failures stay out of diagnostics.
 
 [Desktop and restoration scenarios](../../tests/public_service_entry.py) cover

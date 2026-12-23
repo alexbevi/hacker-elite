@@ -30,6 +30,7 @@ public:
              std::string target, Dispatch dispatch, Button::Callback hover = {});
     void compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now);
     void draw();
+    void showError(const std::string &title, const std::string &body, std::uint32_t now);
     void event(const SDL_Event &event);
     void update(std::uint32_t now);
     bool animating() const;

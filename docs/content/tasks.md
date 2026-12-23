@@ -203,10 +203,12 @@ InterNIC PasswordScreen/controller route and bank parent integration remain
 separate; [raw task checks](../../tests/password_screen_task.py) exercise the
 installed mechanism with owned synthetic presentations.
 
-C++ owns targeting, caption timing and sounds. The window
-retains its caption on target and updates it on work. Semantic lock counts map
-to done.wav at quarter gain. UserID completion prepares a Code reveal lasting
-50 ms per secret byte; its prefixes use whole graphemes. Name, its active
+The [password](authentication.md#remote-password-form) and
+[UserID](authentication.md#remote-userid-form) views select targeting actions
+and the reveal pace. C++ validates the current field, advances whole graphemes
+and plays sounds. The task window retains its caption on target and updates it
+on work. Semantic lock counts map to done.wav at quarter gain. UserID completion
+reveals the code at 50 ms per secret byte by default. Name, its active
 composition and unrelated pending animation are unchanged.
 The C++ phase marker distinguishing target/work/reattachment is not a Lua export
 or argument. Scripts cannot control this presentation phase. The five

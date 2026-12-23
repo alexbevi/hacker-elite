@@ -1511,13 +1511,10 @@ gateway Links. Failed directory preflight retains the InterNIC menu and world.
 
 ### Public password administration
 
-PasswordScreenPage presents one masked password field and automatically queries
-selected password authentication after each enabled update. A mismatch is quiet;
-a known empty secret can accept the initial empty caption. Return inserts LF in
+The [password form](#remote-password-form) checks the visible caption through
+the selected authentication rule after each enabled update. A mismatch is quiet.
+A known empty secret can accept the initial empty caption. Return inserts LF in
 the highlighted field and Escape clears it. Unfocused Escape does not navigate.
-The first saved code for that host is displayed; clicking reveals its first quoted
-value over 50 ms per UTF-8 byte, without interpreting NAME/CODE fields. C++ reveals
-whole graphemes and owns this presentation clock.
 
 Desktop preflights the administration page and accepted-login cue before publishing
 the checked grant and distinct password log. Original password controls remain
@@ -1529,8 +1526,7 @@ Bank entry retains its separate three-child parent requirement. The
 [native controller record](../evidence/password-administration.md#internic-controller)
 owns geometry, keyboard, remembered-code and timing evidence.
 
-These C++ controllers add no UI Lua behavior, host or saved fact. Customer
-permissions use the selected authentication contract above. The
+Customer permissions use the selected authentication contract above. The
 [entry check](../../tests/public_service_entry.py) covers selected names/text/admission,
 role relocation/absence, actual map/link routes, stale callbacks, cancellation,
 preparation rollback and menu pixels. Optional --retail reads local assets on the
@@ -1864,6 +1860,35 @@ before dispatch. A replacement cannot authorize itself.
 menu provider. It restarts row motion and keeps the current login. During
 login the menu and sound must prepare before the grant is published.
 A failed composition leaves the previous page in place.
+
+### Remote password form
+
+`hacker-elite:remote-password` selects the [single-field Lua form](../../packs/hacker-elite/src/ui/screens/remote_password.lua).
+It chooses the panel image or measured layout, headings, field bounds, tooltips,
+remembered-code control and actions. The [adapter](../../src/app/password_screen_page.cpp)
+keeps entered text, editing and the current challenge in the host.
+
+- `open()` returns a nonempty state of at most 256 bytes.
+  `compose(state, address, initial, count, selected, changed, site, name)`
+  receives the company or owner and one of `internic`, `introversion`,
+  `protovision`, `plot-personal`, `bank`, `lan-main-server`, `lan-authentication`,
+  `lan-modem`, `lan-terminal` or `lan-log-server`. Return `"form"`.
+- Bind one stationary, nonempty region with `host.input(id, pace)`.
+  This masked field receives both tool results and remembered codes. The pace
+  is 1 to 60,000 ms per UTF-8 byte. The default form uses 50. The host
+  reveals whole graphemes.
+- When `count` is one, `host.cell(1, "value")` gives a text reference to the
+  first stored record for this host and node scope. Otherwise there is no row.
+  `handle(state, action, running)` can request `command("prefill", "")` to
+  reveal the first quoted value without interpreting NAME/CODE fields, or
+  `command("target", "")` to target the selected tool. Both require a running
+  session. Neither action submits credentials or grants access.
+- [F5](runtime.md#development-reload) prepares and draws a fresh form before
+  replacing the old one. Failed preparation keeps the typed text and controls.
+  Success clears the input, retires pending access proofs and invalidates tasks
+  bound to the old field. The current site still determines whether success
+  returns to a [parent](software.md#high-security-challenge-view) or enters
+  the destination directly.
 
 ### Remote UserID form
 
