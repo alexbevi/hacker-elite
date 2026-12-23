@@ -24,7 +24,6 @@ constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gatew
 constexpr std::size_t versionMenuPosition = 5;
 constexpr int menuFirstRow = 115, menuRowStep = 30;
 constexpr std::size_t maxVisibleMenuRows = 1 + (767 - menuFirstRow) / menuRowStep;
-constexpr SDL_Rect versionReportBody{80, 251, 340, 95};
 constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
                                         RemoteOperation::PurchaseSoftware, RemoteOperation::PurchaseHardware,
                                         RemoteOperation::ExchangeGateway,  RemoteOperation::ReadRankings,
@@ -142,8 +141,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::uint32_t now, startedAt;
     bool started = false, failed = false, reference;
     RemoteComputerKind kind;
-    bool welcome, administration, campaignVersions, security;
-    std::optional<RankingReport> rankings;
+    Entry pageEntry;
+    bool welcome, administration, security;
+    std::optional<Report> data;
     std::unique_ptr<ViewList> report;
     std::string page;
     std::size_t versionReportEntries;
@@ -168,27 +168,27 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     CatalogSelection revealedBody;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           const SessionState &snapshot, std::uint32_t time, std::optional<RemoteMenuAccess> menu, Entry entry,
-          std::optional<RankingReport> data)
+          std::optional<Report> snapshotReport)
         : shared(&s), session(&game), renderer(&r), buttons(&b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme), route(snapshot.route),
           revision(game.revision()), now(time), startedAt(time), reference(!s.localized && s.locale == "en"),
           kind(connectedRemoteComputerKind(game, snapshot).value_or(RemoteComputerKind::Uplink)),
-          welcome(entry == Entry::Welcome),
+          pageEntry(entry), welcome(entry == Entry::Welcome),
           administration(entry == Entry::Administration),
-          campaignVersions(entry == Entry::CampaignVersions),
           security(entry == Entry::Security),
-          rankings(std::move(data)),
+          data(std::move(snapshotReport)),
           versionReportEntries(kind == RemoteComputerKind::Uplink && !administration ? snapshot.campaignVersionReportEntries() : 0),
-          accessEpoch(administration || security || rankings ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
+          accessEpoch(administration || security || data ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
             (kind == RemoteComputerKind::LanMainServer && !access) ||
             (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
-        if ((entry == Entry::Rankings) != rankings.has_value() ||
-            (rankings && (!access || kind != RemoteComputerKind::Uplink || !game.usesGameplay(rankings->content) ||
-                          !game.permitsRemote(RemoteOperation::ReadRankings))))
+        if (data.has_value() != !reportTarget(entry).empty() ||
+            (data && (!access || kind != RemoteComputerKind::Uplink || !game.usesGameplay(data->content))))
+            throw std::logic_error("Report requires the current Internal Services selection");
+        if (entry == Entry::Rankings && !game.permitsRemote(RemoteOperation::ReadRankings))
             throw std::logic_error("Rankings require the current Internal Services grant");
         if (administration && !access)
             throw std::logic_error("Administration requires its authenticated computer");
@@ -206,7 +206,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             lanOwner = owner->id;
             lanConnection = game.lanConnectionEpoch();
         }
-        if (campaignVersions && (!versionReportEntries || !access || !access->permitted.back()))
+        if (entry == Entry::CampaignVersions && (!versionReportEntries || !access->permitted.back()))
             throw std::logic_error("Version report requires its unlocked authenticated service");
         if (kind == RemoteComputerKind::FileServer && access)
             throw std::logic_error("Dedicated file servers have no intermediate menu");
@@ -390,79 +390,65 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 s->userIdRequest = true;
         });
     }
-    void versions(const SessionState &snapshot) {
-        reference = false;
-        label("campaign-versions-title", siteText("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
-        label("campaign-versions-subtitle", prepare("versions.subtitle", RemoteTextStyle::Subtitle, {80, 93, 350, 20}));
-        const int rowSpacing = snapshot.campaignVersionReport.size() > 2 ? 26 : 56;
-        for (std::size_t index = 0; index < snapshot.campaignVersionReport.size(); ++index) {
-            const auto &row = snapshot.campaignVersionReport[index];
-            const auto button = "campaign-versions-row-" + std::to_string(index);
-            const auto y = 145 + rowSpacing * static_cast<int>(index);
-            label(button + "-label", prepareRemoteText(shared->data, shared->assets->fonts,
-                formatSessionTextSelection(*shared->content, shared->locale, row.label),
-                RemoteTextStyle::Subtitle, {90, y, 155, 25}, reference));
-            const auto value = snapshot.campaignProgramVersion(row.program);
-            const auto formatted = value ? shared->content->catalogs().format(shared->locale,
-                std::string(prefix) + "versions.value", {{"version", double(*value)}}) : lookup("versions.unknown");
-            label(button, prepareRemoteText(shared->data, shared->assets->fonts,
-                formatted, RemoteTextStyle::Subtitle, {260, y, 175, 25}, reference));
-        }
-        revealedBody = lookup("versions.body");
-        (void)prepareRemoteText(shared->data, shared->assets->fonts, revealedBody, RemoteTextStyle::Body, versionReportBody, reference);
-        auto empty = revealedBody;
-        empty.message.text.clear();
-        label("campaign-versions-message", prepareRemoteText(shared->data, shared->assets->fonts, empty,
-            RemoteTextStyle::Body, versionReportBody, reference));
-        caption = std::make_unique<CaptionReveal>(shared->data);
-        caption->start(revealedBody.message.text, now, 2000);
-        auto close = label("campaign-versions-close", prepare("versions.close", RemoteTextStyle::Button, {352, 374, 80, 20}));
-        action(close, [weak = self](Button &) {
-            if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
-                s->mainMenuRequest = true;
-        });
+    ViewList::Model versionsModel() const {
+        const auto &rows = std::get<Report::Versions>(data->rows);
+        ViewList::Model model{
+            int(rows.size()), false, false, [](int) { return false; },
+            [this, &rows](int i, std::string_view field) {
+                if (field != "label") throw std::runtime_error("Unknown program text field");
+                return formatSessionTextSelection(data->content, shared->locale, rows.at(i - 1).label);
+            }};
+        model.decimal = [&rows](int i, std::string_view field) {
+            if (field != "version") throw std::runtime_error("Unknown program decimal field");
+            return rows.at(i - 1).value;
+        };
+        return model;
+    }
+    ViewList::Model rankingsModel() const {
+        const auto &standings = std::get<AgentRankings>(data->rows);
+        const auto row = [&standings](int i) -> const AgentRankingRow & {
+            return i ? standings.leaders.at(i - 1) : standings.outsidePlayer.value();
+        };
+        return {
+            int(standings.leaders.size()), standings.outsidePlayer.has_value(), false,
+            [row](int i) { return row(i).player; },
+            [row](int i, std::string_view field) -> std::optional<CatalogSelection> {
+                if (field != "handle") throw std::runtime_error("Unknown Rankings text field");
+                return CatalogSelection{{row(i).handle, "en", false}, {}, {}};
+            },
+            [row](int i, std::string_view field) {
+                if (field == "rank") return row(i).rank;
+                if (field == "status") return row(i).status.value_or(-1);
+                throw std::runtime_error("Unknown Rankings number field");
+            }};
     }
     bool reportAction(const std::string &action) {
         if (!live() || controls.messages().visible() || mainMenuRequest) return false;
         try {
             const std::array<ScriptValue, 3> args{page, action, session->state()->speed > 0};
-            auto [next, command] = handleView(rankings->content, rankingsTarget, args);
+            auto [next, command] = handleView(data->content, reportTarget(pageEntry), args);
             if (!command && next.empty()) return false;
             if (!command || command->name != "close" || !command->argument.empty())
-                throw std::runtime_error("Invalid Rankings action");
+                throw std::runtime_error("Invalid report action");
             mainMenuRequest = true;
         } catch (const std::exception &failure) {
             error = failure.what();
         }
         return true;
     }
-    void showRankings() {
-        const auto &content = rankings->content;
-        page = content.invokeView(rankingsTarget, "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid Rankings view state");
+    void showReport() {
+        const auto &content = data->content;
+        const auto target = reportTarget(pageEntry);
+        page = content.invokeView(target, "open", {}, {});
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid report view state");
         report = std::make_unique<ViewList>(*renderer, ViewSource(*shared, content), *buttons, controls.messages(),
-            std::string(rankingsTarget), [weak = self](const std::string &action, int) {
+            std::string(target), [weak = self](const std::string &action, int) {
                 if (const auto s = weak.lock()) s->reportAction(action);
             }, [weak = self](Button &button) {
                 if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
                     s->buttons->hover(s->buttons->get(button.id()), s->now);
             });
-        const auto &standings = rankings->standings;
-        const auto row = [&](int i) -> const AgentRankingRow & {
-            return i ? standings.leaders.at(i - 1) : standings.outsidePlayer.value();
-        };
-        ViewList::Model model{
-            int(standings.leaders.size()), standings.outsidePlayer.has_value(), false,
-            [&](int i) { return row(i).player; },
-            [&](int i, std::string_view field) -> std::optional<CatalogSelection> {
-                if (field != "handle") throw std::runtime_error("Unknown Rankings text field");
-                return CatalogSelection{{row(i).handle, "en", false}, {}, {}};
-            },
-            [&](int i, std::string_view field) {
-                if (field == "rank") return row(i).rank;
-                if (field == "status") return row(i).status.value_or(-1);
-                throw std::runtime_error("Unknown Rankings number field");
-            }};
+        auto model = pageEntry == Entry::Rankings ? rankingsModel() : versionsModel();
         model.layout = ViewList::Layout::Form;
         report->compose(page, route.back(), model, now);
     }
@@ -712,17 +698,21 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
     }
 };
+std::string_view RemoteComputerPage::reportTarget(Entry entry) {
+    if (entry == Entry::Rankings) return "hacker-elite:agent-rankings";
+    if (entry == Entry::CampaignVersions) return "hacker-elite:campaign-versions";
+    return {};
+}
 RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                        MessageBox &messages, GameSession &session, const SessionState &snapshot,
                                        std::uint32_t now, std::optional<RemoteMenuAccess> access, Entry entry,
-                                       std::optional<RankingReport> rankings)
+                                       std::optional<Report> report)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, std::move(access),
-                                     entry, std::move(rankings))) {
+                                     entry, std::move(report))) {
     _state->self = _state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
-    if (_state->rankings) _state->showRankings();
-    else if (_state->campaignVersions) _state->versions(snapshot);
+    if (_state->data) _state->showReport();
     else if (_state->security) _state->securitySettings();
     else if (_state->welcome) _state->opening();
     else if (_state->access) _state->menu();
@@ -737,18 +727,16 @@ void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }
 bool RemoteComputerPage::isAdministration() const { return _state->administration; }
-bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->campaignVersions && !_state->security && !_state->rankings; }
-bool RemoteComputerPage::isCampaignVersions() const { return _state->campaignVersions; }
+bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->security && !_state->report; }
 bool RemoteComputerPage::isSecurity() const { return _state->security; }
-bool RemoteComputerPage::isRankings() const { return _state->rankings.has_value(); }
-void RemoteComputerPage::reloadRankings(const ContentSet &content, std::uint32_t now) {
+std::string_view RemoteComputerPage::reportTarget() const { return reportTarget(_state->pageEntry); }
+void RemoteComputerPage::reloadReport(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
-    if (!s.rankings || !s.live() || s.controls.messages().visible())
-        throw std::logic_error("Rankings are no longer current");
+    if (!s.data || !s.live() || s.controls.messages().visible())
+        throw std::logic_error("Report is no longer current");
     ButtonManager::Replacement replacement(*s.buttons, registrations());
     RemoteComputerPage next(*s.renderer, *s.shared, *s.buttons, s.controls.messages(), *s.session,
-                            *s.session->state(), now, s.access, Entry::Rankings,
-                            RankingReport{s.rankings->standings, content});
+                            *s.session->state(), now, s.access, s.pageEntry, Report{content, s.data->rows});
     next.draw();
     _state.swap(next._state);
     start();
@@ -762,7 +750,7 @@ bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
         if (event.key.key == SDLK_ESCAPE) return _state->reportAction("escape");
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) return _state->reportAction("return");
     }
-    if ((_state->campaignVersions || _state->security) && _state->live() && !_state->controls.messages().visible() &&
+    if (_state->security && _state->live() && !_state->controls.messages().visible() &&
         event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_state->renderer))) {
         _state->mainMenuRequest = true;
@@ -786,18 +774,15 @@ void RemoteComputerPage::update(std::uint32_t now) {
         if (s.input) s.input->updateCaptions(now);
         if (s.caption && s.caption->active()) {
             s.caption->update(now);
-            const bool body = s.welcome || s.campaignVersions;
-            auto value = body ? s.revealedBody : s.invalid;
+            auto value = s.welcome ? s.revealedBody : s.invalid;
             value.message.text = s.caption->text();
-            const SDL_Rect bounds = s.campaignVersions ? versionReportBody :
-                s.welcome ? SDL_Rect{50, 120, 400, 245} : SDL_Rect{168, 280, 120, 15};
+            const SDL_Rect bounds = s.welcome ? SDL_Rect{50, 120, 400, 245} : SDL_Rect{168, 280, 120, 15};
             auto next = prepareRemoteText(s.shared->data, s.shared->assets->fonts, value,
-                                          body ? RemoteTextStyle::Body : RemoteTextStyle::ClippedText, bounds,
+                                          s.welcome ? RemoteTextStyle::Body : RemoteTextStyle::ClippedText, bounds,
                                           s.reference);
             auto &shown = *std::ranges::find_if(
                 s.text, [&](const auto &part) { return part.bounds.x == bounds.x && part.bounds.y == bounds.y; });
-            s.buttons->get(s.campaignVersions ? "campaign-versions-message" :
-                s.welcome ? "messagescreen_message" : "useridscreen_message")->caption = next.text;
+            s.buttons->get(s.welcome ? "messagescreen_message" : "useridscreen_message")->caption = next.text;
             shown = std::move(next);
         }
         for (unsigned i = 0; i < s.rows.size(); ++i) {
@@ -873,14 +858,14 @@ void RemoteComputerPage::draw() {
         SDL_Rect previous;
         ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
     } restore{s.renderer, clipped, previous};
-    if (s.welcome || s.campaignVersions || s.security) {
+    if (s.welcome || s.security) {
         for (std::size_t i = 0; i < s.text.size(); ++i) {
             const auto &part = s.text[i];
             if (part.style == RemoteTextStyle::Button) {
                 check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
                 const auto device = s.securityButtons.find(i);
                 const auto control = device != s.securityButtons.end() ? device->second :
-                    s.buttons->get(s.security ? "securityscreen_close" : s.campaignVersions ? "campaign-versions-close" :
+                    s.buttons->get(s.security ? "securityscreen_close" :
                                    "messagescreen_click 1 " + s.route.back());
                 s.backgrounds.button(part.bounds, s.buttons->state(control));
             }

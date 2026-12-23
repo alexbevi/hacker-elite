@@ -377,6 +377,13 @@ struct ViewList::Batch {
         using enum ScriptKind;
         if (model.layout != Layout::List) fieldBindings(host);
         if (model.layout == Layout::Form) queueBindings(host);
+        if (model.decimal) {
+            host.push_back({"decimal_arg", {String, Integer, String}, Boolean, [this](Args a) {
+                const auto value = model.decimal(visibleIndex(a[1]), string(a[2]));
+                if (value) argument(string(a[0]), *value);
+                return value.has_value();
+            }});
+        }
         host.push_back({"integer_arg", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
             argument(string(a[0]), std::get<std::int64_t>(a[1]));
             return {};

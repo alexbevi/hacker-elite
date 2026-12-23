@@ -21,6 +21,7 @@ public:
         Layout layout = Layout::List;
         std::function<std::string(std::string_view)> image{};
         Queue queue = Queue::None;
+        std::function<std::optional<double>(int, std::string_view)> decimal{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 

@@ -915,8 +915,7 @@ void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
             installComputer(_now);
         }
     } else if (action == RemotePageRequest::MainMenu &&
-               (menu->isAdministration() || menu->isCampaignVersions() ||
-                menu->isSecurity() || menu->isRankings())) {
+               (menu->isAdministration() || menu->isSecurity() || !menu->reportTarget().empty())) {
         const bool returnToAdmin = menu->isSecurity() &&
             (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices);
         const auto entry = returnToAdmin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
@@ -1006,9 +1005,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
         installView<HelpPage>();
     else if (operation == RemoteOperation::ReadRankings &&
              menu->isMainMenu() && destination() == Destination::InternalServices) {
-        auto access = remoteMenuAccess(RemoteComputerPage::Entry::Rankings);
-        access.grantEpoch = _session->remoteAccessEpoch();
-        installComputer(_now, RemoteComputerPage::Entry::Rankings, std::move(access));
+        installComputerMenu(RemoteComputerPage::Entry::Rankings);
     } else if (operation == RemoteOperation::ReadCampaignVersions &&
              menu->isMainMenu() && destination() == Destination::InternalServices &&
              _session->state()->hasCampaignVersionReport()) {
@@ -2209,13 +2206,24 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     std::optional<SessionRankings> rankings;
-    std::optional<RemoteComputerPage::RankingReport> report;
-    if (entry == RemoteComputerPage::Entry::Rankings) {
+    using Report = RemoteComputerPage::Report;
+    std::optional<Report> report;
+    if (const auto target = RemoteComputerPage::reportTarget(entry); !target.empty()) {
         if (!fromMenu || !menu->isMainMenu())
-            throw std::logic_error("Rankings require the current authenticated menu");
-        rankings.emplace(_session->prepareRankings());
-        const auto &accepted = _viewSources[RemoteComputerPage::rankingsTarget];
-        report.emplace(rankings->standings(), accepted ? *accepted : *_shared->content);
+            throw std::logic_error("Report requires the current authenticated menu");
+        access->grantEpoch = _session->remoteAccessEpoch();
+        const auto &accepted = _viewSources[target];
+        const auto &content = accepted ? *accepted : *_shared->content;
+        if (entry == RemoteComputerPage::Entry::Rankings) {
+            rankings.emplace(_session->prepareRankings());
+            report.emplace(Report{content, rankings->standings()});
+        } else {
+            const auto &state = *_session->state();
+            Report::Versions rows;
+            for (const auto &row : state.campaignVersionReport)
+                rows.push_back({row.label, state.campaignProgramVersion(row.program)});
+            report.emplace(Report{content, std::move(rows)});
+        }
     }
     const auto *snapshot = _session->state();
     if (connection)
@@ -2226,12 +2234,12 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                      *snapshot, now, access, entry, std::move(report));
     next->draw();
-    if (rankings) {
+    if (!next->reportTarget().empty()) {
         const auto *principal = _session->remotePrincipal();
         if (!live() || !principal || access->principal != *principal ||
             access->grantEpoch != _session->remoteAccessEpoch())
-            throw std::logic_error("Rankings changed before publication");
-        _session->commitRankings(*rankings);
+            throw std::logic_error("Report changed before publication");
+        if (rankings) _session->commitRankings(*rankings);
     }
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2638,10 +2646,10 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto candidate = reloadViews();
             contact->reload(ViewSource(*_shared, *candidate), _now);
             accepted = std::move(candidate);
-        } else if (auto *menu = computer(); menu && menu->isRankings()) {
-            auto &accepted = _viewSources[RemoteComputerPage::rankingsTarget];
+        } else if (auto *menu = computer(); menu && !menu->reportTarget().empty()) {
+            auto &accepted = _viewSources[menu->reportTarget()];
             auto candidate = reloadViews();
-            menu->reloadRankings(*candidate, _now);
+            menu->reloadReport(*candidate, _now);
             accepted = std::move(candidate);
         } else return false;
         _discardRelease = _pointerDown;

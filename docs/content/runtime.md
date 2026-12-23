@@ -152,7 +152,7 @@ identity. Use a view-only pack for a purely visual replacement.
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
 to enable F5 in Help, News, both markets, the Gateway Catalogue, the Mission
-Board, Contact and Agent Rankings.
+Board, Contact, Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
 pack roots again and requires the running session's gameplay fingerprint.
 The open view starts from `open` so new providers can change their local
@@ -197,6 +197,7 @@ strings omit the binding or tooltip.
 
 | Operation | Result |
 | --- | --- |
+| `use_measured()` | Use measured text layout for subsequent controls, including English with the original fonts available. |
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
@@ -310,6 +311,12 @@ To compose a localized message, set up to 16 distinct named arguments with
 `host.text_arg(name, ref)`. The last resolves a text reference or a catalog
 key. `host.format(key)` consumes the arguments and returns a text reference
 for the current composition. Unused arguments reject the batch.
+
+When a model provides decimal fields, `host.decimal_arg(name, index, field)`
+adds the numeric value as a named catalog argument and returns true. A
+missing value returns false and adds nothing. An invalid index or field
+rejects the composition. The [campaign report](services.md#campaign-program-version-report)
+uses this to distinguish an unknown version from zero.
 
 ### Sheets and forms
 

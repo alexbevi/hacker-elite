@@ -211,7 +211,8 @@ mkdir -p build/play/profiles build/play/preferences
 ```
 
 In Internal Services open Help, News, Software upgrades, Hardware upgrades,
-Gateway upgrades, Mission list, Contact or Rankings. Edit the Lua file in
+Gateway upgrades, Mission list, Contact, Rankings or Campaign program versions
+after its unlock. Edit the Lua file in
 `src/ui/screens/` under that pack or a message in `locales/en.json`. Save it
 and press **F5**. The screen opens at its initial state. A failed edit leaves
 the last working screen available. Read the terminal diagnostic, dismiss the

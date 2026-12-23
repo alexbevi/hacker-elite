@@ -23,9 +23,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
   loop. Next, [move remote pages into Lua](ENGINE_PLAN.md#delivery-order),
-  continuing with the [campaign version report](content/services.md#campaign-program-version-report).
-  Preserve the authenticated unlock, repeated menu entries and two-second
-  caption reveal. Check that reloading the view keeps the published rows.
+  continuing with the [Internal Services menu](content/authentication.md#internal-services-presentation).
+  Move row order, icons, tooltips and entrance timing together. Check denied
+  actions, repeated campaign entries and rollback before publishing a login.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

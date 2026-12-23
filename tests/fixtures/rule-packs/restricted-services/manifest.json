@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "id": "restricted-services",
+  "version": "1.0.0",
+  "title": "Deny access to Internal Services reports",
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "world-authentication-v10"
+  ],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "hacker-elite": "0.1.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "authentication": {
+      "script": "src/game/world/authentication.lua",
+      "state_schema": null,
+      "exports": {
+        "authenticate": {
+          "function": "authenticate",
+          "arguments": ["string", "string", "string", "string", "string"],
+          "result": "nil"
+        },
+        "permits": {
+          "function": "permits",
+          "arguments": ["string", "string", "integer", "string"],
+          "result": "boolean"
+        },
+        "credential": {
+          "function": "credential",
+          "arguments": ["string", "string", "string", "string"],
+          "result": "nil"
+        },
+        "connection": {
+          "function": "connection",
+          "arguments": ["string", "string", "string", "string", "boolean", "boolean"],
+          "result": "string"
+        },
+        "cypher": {
+          "function": "cypher",
+          "arguments": ["integer"],
+          "result": "nil"
+        },
+        "password": {
+          "function": "password",
+          "arguments": ["string"],
+          "result": "nil"
+        }
+      }
+    }
+  },
+  "replacements": {
+    "hacker-elite:world.authentication": "authentication"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original authentication/permission example; contains no retail assets."
+  }
+}

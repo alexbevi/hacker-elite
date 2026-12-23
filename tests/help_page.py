@@ -30,6 +30,14 @@ def reload_fixture(root, base, sources, news):
     manifest["behaviors"]["bank.loan-interest"]["script"] = "changed.lua"
     write_json(root / "changed.json", manifest)
 
+    if not news:
+        briefing = shutil.copytree(sources / "briefing", root / "briefing")
+        manifest = json.loads((briefing / "manifest.json").read_text())
+        write_json(root / "briefing.json", manifest)
+        del manifest["views"]["briefing"]["replaces"]
+        write_json(briefing / "manifest.json", manifest)
+        write_json(root / "original.json", manifest)
+
     pack = root / "reload"
     shutil.copytree(sources / "guide", pack)
     manifest = json.loads((pack / "manifest.json").read_text())
@@ -86,29 +94,7 @@ def variants(root, base):
     manifest["requires"].append("messageformat-v1")
     manifest["dependencies"]["hacker-elite"] = "0.1.0"
     write_json(root / "mail-preflight/manifest.json", manifest)
-    folder = root / "denied"
-    manifest = gameplay_pack(folder)
-    manifest["requires"].append("world-authentication-v10")
-    manifest["dependencies"] = {"hacker-elite": "0.1.0"}
-    behavior = copy.deepcopy(
-        json.loads((base / "manifest.json").read_text())["behaviors"][
-            "world.authentication"
-        ]
-    )
-    behavior["script"] = "scripts/flow.lua"
-    manifest["behaviors"] = {"accounts": behavior}
-    manifest["replacements"] = {"hacker-elite:world.authentication": "accounts"}
-    write_json(folder / "manifest.json", manifest)
-    source = (
-        behavior_script(base, "world.authentication")
-        .read_text()
-        .replace(
-            "permits = function(address, name, security, operation)",
-            'permits = function(address, name, security, operation)\n'
-            '        if operation == "help.read" or operation == "news.read" then return false end',
-        )
-    )
-    (folder / "scripts/flow.lua").write_text(source)
+    shutil.copytree(Path(__file__).parent / "fixtures/rule-packs/restricted-services", root / "denied")
 
     folder = root / "news-custom"
     manifest = gameplay_pack(folder)

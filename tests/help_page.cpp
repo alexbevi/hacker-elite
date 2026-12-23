@@ -93,7 +93,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test != "default" && test != "fallback" && test != "stale" && test != "empty-news")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
-        if (test == "reload")
+        const bool reloadReport = !newsMode && retail.empty() && test == "default";
+        if (reloadReport) arguments.insert(arguments.end(), {"--pack", utf8(root / "briefing")});
+        if (test == "reload" || reloadReport)
             arguments.insert(arguments.end(), {"--dev-pack", utf8(root / "editable")});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -122,7 +124,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             state.news->back().details = "Résumé du dernier rapport.";
             state.news->back().date = state.date - 40 * 86400;
         }
-        if (!newsMode && test == "default") {
+        if (!newsMode && (test == "default" || test == "denied")) {
             state.setCampaignProgramVersion("faith", 0.2f);
             state.setCampaignProgramVersion("revelation", 1.0f);
             state.campaignVersionReport = SessionState::legacyCampaignVersionReport();
@@ -499,23 +501,66 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         faith->bounds.y < revelation->bounds.y && !desktop.buttons().get(reportRow) &&
                         button("campaign-versions-message")->caption.empty(),
                     "The report did not open with the current versions and a blank caption");
-            advance(2000);
-            require(!button("campaign-versions-message")->caption.empty(), "The report caption did not finish revealing");
+            const auto body = shared->content->catalogs().lookup("en", "hacker-elite:remote.internal.versions.body").message.text;
+            advance(1999);
+            const auto partial = button("campaign-versions-message")->caption;
+            require(!partial.empty() && partial != body && body.starts_with(partial), "Report reveal ended early");
+            advance(1);
+            require(button("campaign-versions-message")->caption == body, "Report reveal missed its deadline");
+            if (reloadReport) {
+                namespace fs = std::filesystem;
+                const auto reload = [&](const char *manifest) {
+                    fs::copy_file(root / manifest, root / "briefing/manifest.json", fs::copy_options::overwrite_existing);
+                    key(SDLK_F5, SDL_GetWindowID(window.get()));
+                };
+                const auto epoch = session.remoteAccessEpoch();
+                session.state()->setCampaignProgramVersion("faith", 1.25f);
+                std::ranges::reverse(session.state()->campaignVersionReport);
+                const auto changed = snapshot();
+                reload("briefing.json");
+                require(!desktop.buttons().contains(faith) && button("label-1")->caption == "Faith" &&
+                            button("value-1")->caption == "Version 0.2" && button("value-2")->bounds.y < button("value-1")->bounds.y,
+                        "Reload reread live programs or lost the selected layout");
+                const auto back = button("back");
+                fs::copy_file(root / "rejected.lua", root / "briefing/src/ui/screens/briefing.lua",
+                              fs::copy_options::overwrite_existing);
+                reload("briefing.json");
+                const auto reason = desktop.takeError().value_or("");
+                require(reason.find("failed preview") != reason.npos && desktop.messages().visible() &&
+                            desktop.buttons().contains(back) && !desktop.buttons().get("partial") &&
+                            snapshot() == changed && diskSnapshot(home) == disk && session.remoteAccessEpoch() == epoch,
+                        "Rejected report changed the accepted view, grant or save");
+                click("msgbox_close");
+                key(SDLK_RETURN, SDL_GetWindowID(window.get()));
+                advance(1000);
+                click(repeatReportRow);
+                require(button("label-1")->caption == "Revelation" && button("value-2")->caption == "Version 1.2",
+                        "Reentry missed the current rows, half-even formatting or the accepted provider");
+                reload("original.json");
+                require(button("campaign-versions-row-1")->caption == "Version 1.2" &&
+                            button("campaign-versions-message")->caption.empty() && session.remoteAccessEpoch() == epoch,
+                        "Restoring the report lost its snapshot or grant");
+                session.state()->setCampaignProgramVersion("faith", 0.2f);
+            }
             click("campaign-versions-close");
             advance(1000);
             require(!desktop.buttons().contains(faith) && session.remotePrincipal() && *session.remotePrincipal() == principal,
                     "Closing the report displaced the authenticated principal");
             session.state()->setCampaignProgramVersion("survey", 0.4f);
+            session.state()->setCampaignProgramVersion("baseline", 0.f);
             session.state()->campaignVersionReport = {
                 {"survey", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.revelation", {}}},
                 {"faith", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.faith", {}}},
-                {"unknown", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.revelation", {}}}
+                {"unknown", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.revelation", {}}},
+                {"baseline", {"hacker-elite:world.plot-scene", "hacker-elite:remote.internal.versions.faith", {}}}
             };
             click(repeatReportRow);
             require(button("campaign-versions-row-0")->caption == "Version 0.4" &&
                         button("campaign-versions-row-0-label")->caption == "Revelation" &&
                         button("campaign-versions-row-1")->caption == "Version 0.2" &&
-                        button("campaign-versions-row-2")->bounds.y + 25 <= button("campaign-versions-message")->bounds.y,
+                        button("campaign-versions-row-2")->caption == "Unknown" &&
+                        button("campaign-versions-row-3")->caption == "Version 0.0" &&
+                        button("campaign-versions-row-3")->bounds.y + 25 <= button("campaign-versions-message")->bounds.y,
                     "Reopening did not show the selected row, catalog label and current version");
             key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
             advance(1000);
@@ -523,6 +568,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         !desktop.buttons().get("campaign-versions-close") &&
                         session.remotePrincipal() && *session.remotePrincipal() == principal && !desktop.takeError(),
                     "Escape did not return to the authenticated menu");
+        } else if (test == "denied") {
+            const auto denied = button(reportRow);
+            click(reportRow);
+            require(!session.permitsRemote(RemoteOperation::ReadCampaignVersions) &&
+                        desktop.buttons().contains(denied) && !desktop.buttons().get("campaign-versions-close") &&
+                        !desktop.messages().visible(), "Denied report entry bypassed its permission");
         } else {
             require(!desktop.buttons().get(reportRow), "The report appeared before its campaign unlock");
         }

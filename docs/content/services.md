@@ -134,12 +134,23 @@ ordinary menu items. All entries use the same permission and open the shared
 report with the latest published row definitions. The authenticated main
 menu refreshes when the entry count changes.
 
-[RemoteComputerPage](../../src/app/remote_computer.cpp) reads the saved rows
-and their current versions on each entry. It formats the values to one decimal
-place. The base scene chooses Faith first and Revelation second.
-The caption reveals over two seconds. Close and Escape return to the same
-connection and principal. The `remote.internal.versions.*` entries provide the
-report's text. [Native page](../evidence/ordinary-missions.md#act-3-services-update)
+The [campaign scene](../../packs/hacker-elite/src/plot_scene.lua) publishes
+Faith first and Revelation second. On entry,
+[RemoteComputerPage](../../src/app/remote_computer.cpp) takes a snapshot of
+the published label recipes and current program versions. [F5](runtime.md#development-reload)
+keeps that snapshot, resolves the labels against the selected catalogs and
+restarts the reveal. Reopening any report entry reads fresh rows and values.
+
+The [report view](../../packs/hacker-elite/src/ui/screens/campaign_versions.lua)
+targets `hacker-elite:campaign-versions`. Its `compose(state, address, initial,
+count)` returns `"form"`. For each index from 1 to `count`, read the label
+with `host.cell(index, "label")`. When
+`host.decimal_arg("version", index, "version")` succeeds, format
+`hacker-elite:remote.internal.versions.value` to one decimal place. Otherwise
+show Unknown. The view packs three or four rows more closely and reveals
+the explanation over two seconds. Close and Escape request
+`host.command("close", "")` even while paused. Both return to the same
+authenticated menu. [Native page](../evidence/ordinary-missions.md#act-3-services-update)
 
 ## Internal Services Help
 

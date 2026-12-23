@@ -106,6 +106,10 @@ const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
 std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelection(const ScriptValue &)> resolve) {
     using enum ScriptKind;
     return {
+        {"use_measured", {}, Nil, [this](Args) -> ScriptValue {
+            _localized = true;
+            return {};
+        }},
         {"measured", {String}, Boolean, [this](Args a) {
             return _localized || !reference(lookup(string(a[0])));
         }},

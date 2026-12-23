@@ -1606,8 +1606,12 @@ then Revelation, reading both live plot versions and formatting each to one
 decimal place. The explanatory text reveals over 2,000 milliseconds.
 `CloseClick` at `0x08099c50` returns through the generic screen's next-page
 field. Escape at `0x08099cf0` calls the same close path.
-The [standalone page](../content/services.md#campaign-program-version-report)
-uses original text and layout.
+The [pack view](../../packs/hacker-elite/src/ui/screens/campaign_versions.lua)
+uses the [standalone text and layout](../content/services.md#campaign-program-version-report).
+The Linux x86 comparison at revision `1792877132011:0c9fe5fc:47` confirms
+that Create samples both versions before starting the caption. CloseClick
+passes the same computer to RunScreen when the next page is set. Live
+view reload is a standalone development feature.
 
 At revision `1792877132011:0c9fe5fc:3`, the Linux scene publishes both stories
 before calling `World::GetComputer` at `0x081706a0`. A missing computer or an
