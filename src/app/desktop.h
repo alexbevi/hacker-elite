@@ -201,7 +201,8 @@ private:
     void handleAction(const FinancialAccountReference &account, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
     void prepareRemoteLogin(const AgentRegistration &credentials);
-    void prepareRemoteOperation(RemoteOperation operation);
+    void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
+                                const RetainedLanMenuChoice *choice = nullptr);
     void preparePublicService(PublicServiceNavigation request);
     void preparePublicServiceTopic(std::string_view topicId);
     void preparePasswordSubmission(std::string_view attempt);
@@ -289,7 +290,7 @@ private:
     std::unique_ptr<const ContentSet> reloadViews() const;
     RemoteActions remoteActions();
     struct RemoteEntry {
-        std::optional<RemoteOperation> operation{};
+        RemoteRoute destination = RemoteMenu::Main;
         const RemoteView *reload = nullptr;
         SessionAuthentication *login = nullptr;
         RemoteTransition *transition = nullptr;

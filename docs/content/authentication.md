@@ -1933,8 +1933,9 @@ without reconnecting.
 
 The [remote menu](../../packs/hacker-elite/src/ui/screens/remote_menu.lua)
 targets `hacker-elite:remote-menu`. The [game entry](runtime.md#game-entry)
-selects the Internal Services main menu. [RemoteComputerPage](../../src/app/remote_computer.cpp)
-uses the same provider for the other computer menus and administrator submenus.
+selects the Internal Services main menu and administrator submenu.
+[RemoteComputerPage](../../src/app/remote_computer.cpp) uses the same
+provider for other computers.
 
 `compose(state, address, initial, count, selected, changed, site, admin, name, reports)`
 returns `"form"`. The first six arguments follow the [form contract](runtime.md#sheets-and-forms).
@@ -2040,7 +2041,8 @@ publishes only on success.
 The [UserID form](#remote-userid-form) and [menu](#remote-computer-menus)
 use the `remote.internal.*` catalog IDs.
 
-During login the [remote view](../../src/app/remote_view.cpp) resolves
+During login and the [administrator challenge](logs.md#remote-computer-logs),
+the [remote view](../../src/app/remote_view.cpp) resolves
 `host.permitted(operation)` against the pending grant and caches each result
 for that menu. A replacement must query each operation it wants to select
 during composition. Unknown operations and unavailable reports return false.
@@ -2048,9 +2050,11 @@ The menu accepts only a positive result from its own composition. Desktop
 rechecks the live grant before navigation. A new grant invalidates the old
 controls even for the same account.
 
-A change to the report count stages a replacement menu before the world
-update commits. F5 and child return use the current grant. Permission queries
-can repeat, so providers must keep them free of gameplay effects.
+A change to the report count refreshes only the main menu before the world
+update commits. F5 selects each menu independently. Files, Logs and Security
+return to the selected administrator submenu. Its close command restores the
+main menu with the same grant. Permission queries can repeat, so providers
+must keep them free of gameplay effects.
 
 The [remote menu](#remote-computer-menus) displays the eight recovered rows
 and inserts campaign reports before Rankings. It limits the visible list

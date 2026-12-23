@@ -31,7 +31,6 @@ std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKi
 struct RemoteMenuAccess {
     std::optional<RemotePrincipal> principal;
     std::vector<bool> permitted;
-    std::optional<std::uint64_t> grantEpoch{};
 };
 class RemoteComputerPage final : public PanePresentation {
   public:

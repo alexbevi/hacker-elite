@@ -54,9 +54,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-files-failure",
-                                "administration-security", "administration-security-wide",
-                                "administration-security-empty", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
+    for (const auto scenario : {"rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale",
                                 "connection-offline",
@@ -119,12 +117,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
         const std::string_view caseName(scenario);
-        const bool securityPage = caseName.starts_with("administration-security");
         const bool rankings = caseName.starts_with("rankings");
         if (rankings && testMachine) continue;
-        const bool administration = std::string_view(scenario).starts_with("administration");
-        if (administration && (testMachine || only.empty())) continue;
-        if (!testMachine && !administration && !rankings && caseName != "form-failure") continue;
+        if (!testMachine && !rankings && caseName != "form-failure") continue;
         const bool logs = std::string_view(scenario).starts_with("logs");
         const bool recovery=std::string_view(scenario).starts_with("logs-undeleter");
         const bool logTask=recovery || std::string_view(scenario).starts_with("logs-deleter");
@@ -170,9 +165,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   fallback ? "fr" : "en"};
-        if (administration && std::string_view(scenario) != "administration" && std::string_view(scenario) != "administration-denied" && std::string_view(scenario) != "administration-stale" &&
-            !securityPage)
-            args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (custom && !specialPassword)
             args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
         if (specialPassword || std::string_view(scenario) == "password-translated")
@@ -197,11 +189,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (caseName == "rankings-bad-caption") args.insert(args.end(), {"--pack", utf8(root / scenario)});
         const bool reloadRankings = retail.empty() && caseName == "rankings";
         const bool reloadWelcome = testMachine && retail.empty() && caseName == "default";
-        const bool reloadSecurity = retail.empty() && caseName == "administration-security";
         const bool reloadLogs = retail.empty() && testMachine && (caseName == "logs" || caseName == "logs-deleter");
         fs::path preview;
         if (reloadLogs) preview = root / "logbook";
-        if (reloadSecurity) preview = root / "switches";
         if (reloadRankings) preview = root / "podium";
         if (reloadWelcome) preview = root / "greeting";
         if (!preview.empty()) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
@@ -237,19 +227,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal, store);
                 std::ranges::find(state.hosts, store, &SessionHost::address)->targetable = false;
             }
-        }
-        if (administration) {
-            state.companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
-                {address, "Uplink Internal Services System", "Uplink", {0,0,0,{}}, 300, true, true,
-                    Test::accountRecords({{"admin","native-admin",1},{"Agent",std::string(secret),5}})}}};
-            state.initializedWorld.emplace();
-            state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal,address);
-            std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
-            state.companyWorld->computers.front().logs.emplace();
-            auto &devices = state.companyWorld->computers.front().security.systems;
-            if (caseName == "administration-security") devices = {{1, 5}, {2, 5}, {4, 5}};
-            if (caseName == "administration-security-wide") devices.assign(64, {2, 5});
-            require(bool(state.gateway.files.insert({"Decypher",2,1,0,0,1.f,4})), "Cannot prepare installed Decypher");
         }
         if (rankings) {
             state.companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
@@ -557,271 +534,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
                 "UserID fields were not initially empty");
         if (logs) require(!session.remoteComputerLogs(),"Unauthenticated connection exposed computer logs");
-        if (administration) {
-            const auto capture = [&](const char *name) {
-                desktop.draw();
-                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
-                check(bool(pixels)); check(SDL_SaveBMP(pixels.get(), utf8(root / name).c_str()));
-            };
-            const auto get = [&](std::string_view id) { return desktop.buttons().get(id); };
-            click("useridscreen_name"); type(std::string_view(scenario)=="administration-denied" ? "Agent" : "admin");
-            key(SDLK_TAB); type(std::string_view(scenario)=="administration-denied" ? secret : "native-admin");
-            click("useridscreen_proceed"); desktop.update(now+=2200);
-            const std::string entry = "menuscreentext 7 13 " + address;
-            require(session.remotePrincipal() && get(entry), "Uplink login did not publish its main menu");
-            const auto loginWorld = encodeSessionRecord(*session.state(), *shared->content);
-            click(entry);
-            if (std::string_view(scenario)=="administration-denied") {
-                require(get(entry) && !desktop.currentCypher() && !desktop.messages().visible(), "Member entered administration cypher");
-                continue;
-            }
-            if (std::string_view(scenario)=="administration-cypher-failure") {
-                require(get(entry) && !desktop.currentCypher() && desktop.messages().visible() &&
-                    encodeSessionRecord(*session.state(), *shared->content)==loginWorld,
-                    "Failed cypher preflight retired the main menu or changed state");
-                continue;
-            }
-            auto *grid = desktop.currentCypher();
-            require(grid && grid->unlocked()==420 && get("cypherscreen_proceed") && !get(entry) &&
-                get("cypherscreen_maintitle")->caption=="Uplink" &&
-                get("cypherscreen_subtitle")->caption=="Enter Elliptic-Curve encryption cypher",
-                "Administration cypher geometry/captions/initial cells differ");
-            if (std::string_view(scenario)=="administration") capture("uplink-cypher.bmp");
-            click("cypherscreen_proceed");
-            require(desktop.currentCypher()==grid && session.remotePrincipal()->name=="admin", "Early Proceed bypassed unlocked cells");
-            if (std::string_view(scenario)=="administration-stale") {
-                auto same=session.prepareAuthentication("admin","native-admin"); session.commitAuthentication(*same);
-                desktop.buttons().activate("cypherscreen_proceed");
-                require(session.remotePrincipal()->name=="admin", "Equal-principal reauthentication revived a stale cypher");
-                continue;
-            }
-            if (std::string_view(scenario)=="administration") {
-                click("hud_software"); desktop.update(now+=500); click("hud_swmenu 4"); desktop.update(now+=250);
-                std::string launcher;
-                for (const auto &row : desktop.buttons().drawing())
-                    if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Decypher")) launcher=row.button->id();
-                require(!launcher.empty(), "Installed Decypher missing from launcher"); click(launcher);
-                const auto task=session.tasks()->first("Decypher"); require(bool(task), "Decypher did not launch");
-                click("decypher_border " + std::to_string(task.instance)); click("cypherscreen_cypher");
-                require(session.decypher(task) && session.decypher(task)->phase==DecypherPhase::Work, "Administration grid rejected Decypher");
-                for (unsigned i=0; i<3000 && grid->unlocked(); ++i) desktop.update(now+=1000);
-                require(grid->unlocked()==0, "Live Decypher did not lock the administration grid");
-            } else grid->lockCypher(std::string_view(scenario)=="administration-custom" ? 403 : 420);
-            const auto beforeProceed=encodeSessionRecord(*session.state(),*shared->content);
-            click("cypherscreen_proceed");
-            if (std::string_view(scenario)=="administration-menu-failure") {
-                require(desktop.currentCypher()==grid && desktop.messages().visible() && session.remotePrincipal()->name=="admin" &&
-                    encodeSessionRecord(*session.state(),*shared->content)==beforeProceed,
-                    "Failed administration menu preflight published grant or replaced cypher");
-                continue;
-            }
-            desktop.update(now+=1200);
-            const std::string logsId="menuscreentext 2 10 " + address, exitId="menuscreentext 3 1 " + address;
-            require(!desktop.currentCypher() && session.remotePrincipal()->name==(std::string_view(scenario)=="administration-custom" ? "Lua Admin" : "Admin") &&
-                get("menuscreentext 0 14 "+address)->caption=="Access fileserver" &&
-                get("menuscreentext 1 9 "+address)->caption=="Access security" && get(logsId)->caption=="Access logs" &&
-                get(exitId)->caption=="Main Menu" && encodeSessionRecord(*session.state(),*shared->content)==beforeProceed,
-                "Administration menu lost native row/page/caption order, full grant or no-write Proceed");
-            if (std::string_view(scenario)=="administration") capture("uplink-administration.bmp");
-            if (securityPage) {
-                const std::string securityId = "menuscreentext 1 9 " + address;
-                const auto principal = *session.remotePrincipal();
-                const auto epoch = session.remoteAccessEpoch();
-                const auto before = *session.state();
-                click(securityId);
-                require(get("securityscreen_close") && !get(securityId) && session.state()->sameWorld(before),
-                        "Uplink Admin Security did not open read-only under its current grant");
-                if (caseName == "administration-security-empty") {
-                    require(get("securityscreen_none") && !get("securityscreen_systemstatus 0"),
-                            "Empty security page fabricated a device");
-                    key(SDLK_ESCAPE);
-                    require(get(securityId) && *session.remotePrincipal() == principal, "Empty page lost Admin");
-                    continue;
-                }
-                if (caseName == "administration-security-wide") {
-                    const auto last = get("securityscreen_systemstatus 63");
-                    require(last && last->bounds.x == 641 && last->bounds.y == 599 &&
-                                get("securityscreen_close")->bounds.y == 686, "Full device layout lost the last column");
-                    click(last->id());
-                    require(last->caption == "Disabled" && !session.securityComputer()->systems.back().enabled &&
-                                session.securityComputer()->systems.front().enabled, "Last status changed another slot");
-                    auto login = session.prepareAuthentication("admin", "native-admin");
-                    require(bool(login), "Cannot replace Security grant");
-                    session.commitAuthentication(*login);
-                    desktop.buttons().activate(last->id());
-                    require(last->caption == "Disabled" && !session.securityComputer()->systems.back().enabled &&
-                                !desktop.messages().visible(), "Stale Security callback survived a grant change");
-                    continue;
-                }
-                constexpr std::array systems{"Proxy", "Firewall", "Monitor"};
-                for (std::size_t i = 0; i < systems.size(); ++i) {
-                    const auto suffix = " " + std::to_string(i);
-                    const auto name = get("securityscreen_systemtitle" + suffix);
-                    const auto level = get("securityscreen_systemlevel" + suffix);
-                    const auto status = get("securityscreen_systemstatus" + suffix);
-                    require(name && level && status && name->caption == systems[i] && level->caption == "level 5" &&
-                                status->caption == "Enabled",
-                            "Uplink Admin Security lost device order, level or enabled state");
-                }
-                click("securityscreen_systemstatus 1");
-                require(desktop.messages().visible() && session.state()->sameWorld(before) &&
-                            get("securityscreen_systemstatus 1")->caption == "Enabled",
-                        "Running Proxy failed to block the Uplink Security click");
-                desktop.messages().close();
-                if (reloadSecurity) {
-                    reload("replacement.json");
-                    const auto control = get("switch");
-                    require(control && !get("securityscreen_close"), "Security replacement retained old controls");
-                    click("switch");
-                    require(desktop.messages().visible() && session.state()->sameWorld(before),
-                            "Replacement ignored the Proxy denial");
-                    desktop.messages().close();
-                    reload("invalid.json");
-                    require(desktop.takeError().value_or("").find("Rejected layout") != std::string::npos &&
-                                get("switch") == control && !get("partial"), "Rejected security layout leaked controls");
-                    desktop.messages().close();
-                    key(SDLK_ESCAPE);
-                    require(get("switch") == control, "Default Escape overrode the selected Security view");
-                    key(SDLK_RETURN);
-                } else key(SDLK_ESCAPE);
-                require(get(securityId) && !get("securityscreen_close") && *session.remotePrincipal() == principal &&
-                            session.remoteAccessEpoch() == epoch,
-                        "Uplink Security Escape replaced the committed Admin grant");
-                const std::array<std::size_t, 1> proxy{0};
-                auto disable = session.prepareSystemDisable({proxy});
-                session.commitSecurity(disable);
-                desktop.update(now += 1200);
-                click(securityId);
-                if (reloadSecurity) {
-                    const auto control = get("switch");
-                    require(control && control->caption == "Enabled", "Reentry lost the selected Security view");
-                    const auto snapshot = *session.state();
-                    const auto attempt = [&](const char *id, std::string_view reason) {
-                        click(id);
-                        require(desktop.takeError().value_or("").find(reason) != std::string::npos &&
-                                    desktop.messages().visible() && get("switch") == control &&
-                                    control->caption == "Enabled" && session.state()->sameWorld(snapshot) &&
-                                    session.securityComputer()->systems[1].enabled && session.remoteAccessEpoch() == epoch,
-                                "Invalid Security action changed the view, device, grant or world");
-                        desktop.messages().close();
-                    };
-                    attempt("files", "Invalid remote view action");
-                    attempt("missing", "Invalid security device index");
-                    attempt("switch", "Rejected status update");
-                    reload("original.json");
-                }
-                require(get("securityscreen_systemstatus 0") &&
-                            get("securityscreen_systemstatus 0")->caption == "Disabled",
-                        "Reopened Uplink Security omitted the simulated Proxy change");
-                auto expected = *session.state();
-                expected.companyWorld->computers.front().security.systems[1].enabled = false;
-                click("securityscreen_systemstatus 1");
-                require(!desktop.messages().visible() && session.state()->sameWorld(expected) &&
-                            get("securityscreen_systemstatus 1")->caption == "Disabled" &&
-                            get("securityscreen_systemstatus 2")->caption == "Enabled",
-                        "Uplink Security changed fields beyond the selected Firewall or missed its status update");
-                click("securityscreen_close");
-                require(get(securityId) && !get("securityscreen_close") && *session.remotePrincipal() == principal &&
-                            session.remoteAccessEpoch() == epoch && files(home) == saved,
-                        "Uplink Security Close replaced the Admin grant or saved changes implicitly");
-                continue;
-            }
-            if (caseName == "administration" || caseName == "administration-files-failure") {
-                const std::string filesId = "menuscreentext 0 14 " + address;
-                const std::string closeFiles = "fileserverscreen_click 2 " + address;
-                const auto savedMenu = get(filesId);
-                const auto principal = *session.remotePrincipal();
-                const auto epoch = session.remoteAccessEpoch();
-                const auto &host = *session.state()->findHost(address);
-                require(host.files && host.files->memory().size() == 100 &&
-                            host.files->atMemory(0) && host.files->atMemory(0)->data.title == "Uplink_Agent_List",
-                        "Selected initialization did not supply the Internal Services bank");
-                const auto remoteBank = *host.files;
-                const auto logs = [&]() -> const AccessLogBank & { return *session.state()->findComputer(address)->logs; };
-                const auto originalLogs = logs();
-                const auto beforeFiles = encodeSessionRecord(*session.state(), *shared->content);
-                click(filesId);
-                if (caseName == "administration-files-failure") {
-                    require(get(filesId) == savedMenu && !get(closeFiles) && desktop.messages().visible() &&
-                                encodeSessionRecord(*session.state(), *shared->content) == beforeFiles,
-                            "Failed file page preflight changed menu, files or logs");
-                    continue;
-                }
-                require(get(closeFiles) && !get(filesId) &&
-                            get("fileserverscreen_file 0")->caption.starts_with("Uplink_Agent_List") &&
-                            logs().entries().size() == originalLogs.entries().size() + 1 &&
-                            logs().entries().back().visible->data[0] == "Accessed fileserver",
-                        "Administration did not open the selected server or append its entry log");
-                key(SDLK_ESCAPE);
-                require(get(filesId) && !get(closeFiles) && *session.remotePrincipal() == principal &&
-                            session.remoteAccessEpoch() == epoch, "File Server Escape replaced the administrator grant");
-                desktop.update(now += 1200);
-                click(filesId);
-                const auto launch = [&](std::string_view category, std::string_view title) {
-                    click("hud_software"); desktop.update(now += 1000);
-                    click(category); desktop.update(now += 1000);
-                    for (const auto &row : desktop.buttons().drawing())
-                        if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(title)) {
-                            click(row.button->id());
-                            return;
-                        }
-                    throw std::runtime_error("Installed software missing from launcher");
-                };
-                launch("hud_swmenu 1", "File_Copier");
-                const auto copy = session.tasks()->first("File_Copier");
-                require(bool(copy), "File Copier did not launch");
-                const auto suffix = std::to_string(copy.instance);
-                click("filecopier_progress " + suffix);
-                const auto rowLogs = logs().entries().size();
-                click("fileserverscreen_file 0");
-                require(logs().entries().size() == rowLogs + 1 &&
-                            logs().entries().back().visible->data[0].value_or("").find("Uplink_Agent_List") != std::string::npos,
-                        "Agent List selection omitted its scoped row log");
-                for (unsigned i = 0; i < 200 && session.fileCopier(copy) &&
-                         session.fileCopier(copy)->phase != FileCopierPhase::Destination; ++i)
-                    desktop.update(now += 110);
-                require(session.fileCopier(copy) && session.fileCopier(copy)->phase == FileCopierPhase::Destination,
-                        "Agent List download did not complete");
-                click("hud_memory");
-                const auto &gateway = session.state()->gateway.files;
-                const auto slot = gateway.findPlacement(remoteBank.atMemory(0)->data);
-                require(slot.has_value(), "Gateway has no free slot for Agent List");
-                click("memory_block " + std::to_string(*slot));
-                const auto *local = gateway.atMemory(*slot);
-                require(local && local->data == remoteBank.atMemory(0)->data &&
-                            session.state()->findHost(address)->files == remoteBank,
-                        "File Copier changed the source or lost executable metadata");
-                click("filecopier_close " + suffix);
-                launch("hud_swmenu 10", "Uplink_Agent_List");
-                const auto directory = session.tasks()->first("Uplink_Agent_List");
-                require(directory && get("agent_directory_title " + std::to_string(directory.instance)),
-                        "Copied executable did not launch Agent Directory");
-                click("agent_directory_close " + std::to_string(directory.instance));
-                click(closeFiles);
-                require(get(filesId) && !get(closeFiles) && *session.remotePrincipal() == principal &&
-                            session.remoteAccessEpoch() == epoch && files(home) == saved,
-                        "File Server Close changed the administrator grant or saved implicitly");
-                desktop.update(now += 1200);
-            }
-            click(logsId);
-            if (std::string_view(scenario)=="administration-logs-failure") {
-                require(get(logsId) && !get("logscreen_close") && desktop.messages().visible(), "Failed Logs preflight replaced administration");
-                continue;
-            }
-            require(get("logscreen_close") && !get(logsId) && session.remoteComputerLogs(), "Administration did not open scoped computer Logs");
-            if (std::string_view(scenario)=="administration") capture("uplink-logs.bmp");
-            key(SDLK_ESCAPE); require(get(logsId) && !get("logscreen_close"), "Logs Escape did not return to administration");
-            desktop.update(now+=1200); click(logsId); click("logscreen_close");
-            require(get(logsId) && session.remotePrincipal(), "Logs Close lost administration access");
-            desktop.update(now+=1200); click(exitId); desktop.update(now+=2200); click(entry);
-            require(desktop.currentCypher() && desktop.currentCypher()->unlocked()==420, "Main Menu retained a completed cypher view");
-            click("worldmap_connect");
-            require(!desktop.currentCypher() && !session.remotePrincipal() && !session.state()->connected && files(home)==saved,
-                "Disconnect retained cypher/access or navigation saved implicitly");
-            require(!desktop.takeError(), "Administration journey retained a controller error");
-            continue;
-        }
         if (tracker) {
             const auto seed = session.state()->randomSeed;
             const auto beforeLaunch = encodeSessionRecord(*session.state(), *shared->content);

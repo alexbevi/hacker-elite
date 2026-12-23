@@ -7,6 +7,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "scripts/program.h"
+#include "record_bank_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
@@ -181,6 +182,27 @@ struct DesktopInput {
                 check(SDL_RenderPresent(renderer));
                 return {};
             }},
+            {"tick", {Integer}, Nil, [this](Args a) -> ScriptValue {
+                desktop->update(now += number(a[0]));
+                return {};
+            }},
+            {"find_control", {String, String}, String, [this](Args a) -> std::string {
+                for (const auto &row : desktop->buttons().drawing())
+                    if (row.button->id().starts_with(text(a[0])) && row.button->caption.starts_with(text(a[1])))
+                        return row.button->id();
+                return {};
+            }},
+            {"unlocked", {}, Integer, [this](Args) -> std::int64_t {
+                auto *grid = desktop->currentCypher();
+                if (!grid) return -1;
+                return grid->unlocked();
+            }},
+            {"lock_cells", {Integer}, Nil, [this](Args a) -> ScriptValue {
+                auto *grid = desktop->currentCypher();
+                require(grid, "No current challenge");
+                grid->lockCypher(number(a[0]));
+                return {};
+            }},
             {"exists", {String}, Boolean, [this](Args a) { return bool(desktop->buttons().get(text(a[0]))); }},
             {"control", {String}, Integer, [this](Args a) { return controls.capture(button(text(a[0]))); }},
             {"caption", {String}, String, [this](Args a) { return button(text(a[0]))->caption; }},
@@ -332,6 +354,105 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         Snapshots<std::vector<SessionMission>> assignments;
         Snapshots<SessionMissionBoard> boards;
         const auto record = [&] { return encodeSessionRecord(world(), content); };
+        const auto authenticate = [&](const std::string &name, const std::string &password) {
+            auto access = active->prepareAuthentication(name, password);
+            if (access) active->commitAuthentication(*access);
+            return access.has_value();
+        };
+        Snapshots<FileBank> banks;
+        Snapshots<FileData> metadata;
+        const auto server = [&]() -> const FileBank & {
+            const auto *site = world().findHost(world().route.back());
+            require(site && site->files, "Missing file server");
+            return *site->files;
+        };
+        const auto source = [&](Args a) -> const FileData & {
+            const auto *file = server().atMemory(number(a[0]));
+            require(file, "Missing server file");
+            return file->data;
+        };
+        const auto logs = [&]() -> const AccessLogBank & {
+            const auto *site = world().findComputer(world().route.back());
+            require(site && site->logs, "Missing site logs");
+            return *site->logs;
+        };
+        host.insert(host.end(), {
+            {"internal_service", {String, String, String}, Nil, [&](Args a) -> ScriptValue {
+                const auto &address = text(a[0]);
+                const auto &agent = profile.registration;
+                auto site = std::ranges::find(world().hosts, address, &SessionHost::address);
+                require(site != world().hosts.end(), "Missing internal service");
+                site->targetable = false;
+                world().companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
+                    {address, "Uplink Internal Services System", "Uplink", {0, 0, 0, {}}, 300, true, true,
+                     Test::accountRecords({{text(a[1]), text(a[2]), 1}, {agent.name, agent.password, 5}})}}};
+                world().companyWorld->computers.front().logs.emplace();
+                world().initializedWorld.emplace().roles.emplace(InitializedComputerRole::UplinkInternal, address);
+                return {};
+            }},
+            {"add_system", {Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
+                world().companyWorld.value().computers.at(0).security.systems.push_back(
+                    {std::int32_t(number(a[0])), std::int32_t(number(a[1]))});
+                return {};
+            }},
+            {"enabled", {Integer}, Boolean, [&](Args a) {
+                const auto *computer = active->securityComputer();
+                require(computer, "Missing security description");
+                return computer->systems.at(number(a[0])).enabled;
+            }},
+            {"disable_system", {Integer}, Nil, [&](Args a) -> ScriptValue {
+                const std::array slots{std::size_t(number(a[0]))};
+                auto change = active->prepareSystemDisable({slots});
+                active->commitSecurity(change);
+                return {};
+            }},
+            {"record_without_system", {Integer}, Integer, [&](Args a) {
+                auto expected = world();
+                expected.companyWorld.value().computers.at(0).security.systems.at(number(a[0])).enabled = false;
+                return records.capture(encodeSessionRecord(expected, content));
+            }},
+            {"authenticate", {String, String}, Boolean, [&](Args a) {
+                return authenticate(text(a[0]), text(a[1]));
+            }},
+            {"install", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
+                require(world().gateway.files.insert({text(a[0]), 2, 1, 0, 0, 1.f, std::int32_t(number(a[1]))}).has_value(),
+                        "Cannot install fixture software");
+                return {};
+            }},
+            {"instance", {String}, Integer, [&](Args a) -> std::int64_t {
+                const auto task = active->tasks()->first(text(a[0]));
+                return task ? task.instance : 0;
+            }},
+            {"working", {String}, Boolean, [&](Args a) {
+                const auto task = active->tasks()->first(text(a[0]));
+                const auto *state = active->decypher(task);
+                return state && state->phase == DecypherPhase::Work;
+            }},
+            {"choosing_destination", {String}, Boolean, [&](Args a) {
+                const auto task = active->tasks()->first(text(a[0]));
+                const auto *state = active->fileCopier(task);
+                return state && state->phase == FileCopierPhase::Destination;
+            }},
+            {"server_bank", {}, Integer, [&](Args) { return banks.capture(server()); }},
+            {"server_size", {}, Integer, [&](Args) { return std::int64_t(server().memory().size()); }},
+            {"server_title", {Integer}, String, [&](Args a) { return source(a).title; }},
+            {"server_file", {Integer}, Integer, [&](Args a) { return metadata.capture(source(a)); }},
+            {"placement", {Integer}, Integer, [&](Args a) {
+                return std::int64_t(world().gateway.files.findPlacement(source(a)).value_or(-1));
+            }},
+            {"gateway_file", {Integer}, Integer, [&](Args a) {
+                const auto *file = world().gateway.files.atMemory(number(a[0]));
+                require(file, "Missing local file");
+                return metadata.capture(file->data);
+            }},
+            {"log_count", {}, Integer, [&](Args) { return std::int64_t(logs().entries().size()); }},
+            {"last_log", {}, String, [&](Args) {
+                const auto &entries = logs().entries();
+                require(!entries.empty() && entries.back().visible, "Missing log entry");
+                return entries.back().visible->data[0].value_or("");
+            }},
+            {"computer_logs", {}, Boolean, [&](Args) { return active->remoteComputerLogs().has_value(); }}
+        });
         host.insert(host.end(), {
             {"theme", {String}, Nil, [&](Args a) -> ScriptValue {
                 shared->assets->theme.load(text(a[0]));
@@ -406,9 +527,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 return {};
             }},
             {"login", {}, Boolean, [&](Args) {
-                auto access = active->prepareAuthentication(profile.registration.name, profile.registration.password);
-                if (access) active->commitAuthentication(*access);
-                return access.has_value();
+                return authenticate(profile.registration.name, profile.registration.password);
             }},
             {"permitted", {String}, Boolean, [&](Args a) {
                 const auto op = remoteOperation(text(a[0]));
@@ -565,7 +684,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 catch (const std::invalid_argument &) { return "invalid"; }
             }}
         });
-        ScriptProgram suite(script, utf8(file.filename()), std::move(host), {.hostCalls = 4096});
+        ScriptProgram suite(script, utf8(file.filename()), std::move(host), {.hostCalls = 8192});
         const std::array<ScriptValue, 2> args{test.name, retail.empty()};
         std::get<std::monostate>(suite.invoke(!resume ? "run" : "resume", args));
     }

@@ -195,10 +195,11 @@ when moving a feature into Lua.
 Run `python3 tools/check.py mission-board-page-contract mission-contact-page-contract`
 for desktop scenarios. The [desktop runner](../tests/desktop_scenario.cpp) loads
 [Mission Board](../tests/lua/scenarios/mission_board.lua),
-[Contact](../tests/lua/scenarios/mission_contact.lua) and
-[Internal Services](../tests/lua/scenarios/internal_services.lua) cases from disk.
-Run `python3 tools/check.py internal-services-contract` for login, menu
-selection and return. The [fixture driver](../tests/internal_services.py)
+[Contact](../tests/lua/scenarios/mission_contact.lua),
+[Internal Services](../tests/lua/scenarios/internal_services.lua) and
+[administration](../tests/lua/scenarios/administration.lua) cases from disk.
+Run `python3 tools/check.py internal-services-contract uplink-administration-contract`
+for login, challenge, menu selection and return. The [fixture driver](../tests/internal_services.py)
 also runs the remaining native Rankings and connection checks.
 
 `cases(synthetic)` selects packs, locale and seed. Each `run(name, synthetic)` gets

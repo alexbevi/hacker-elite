@@ -10,6 +10,7 @@
 #include "ui/button_manager.h"
 #include "ui/message_box.h"
 #include <functional>
+#include <variant>
 
 namespace HackerElite {
 struct RemoteActions {
@@ -34,13 +35,16 @@ struct RemoteTransition {
     const SessionState *preview = nullptr;
 };
 
+enum class RemoteMenu { Main, Administration };
+using RemoteRoute = std::variant<RemoteMenu, RemoteOperation>;
+
 class RemoteView final : public RemotePageInput {
   public:
-    static std::string_view routeName(std::optional<RemoteOperation> operation, std::string_view branch);
-    static ViewRoute lookup(const ContentSet &content, std::optional<RemoteOperation> operation, std::string_view branch = {});
+    static std::string_view routeName(RemoteRoute destination, std::string_view branch);
+    static ViewRoute lookup(const ContentSet &content, RemoteRoute destination, std::string_view branch = {});
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-               GameSession &session, std::uint32_t now, std::optional<RemoteOperation> operation, ViewRoute route,
+               GameSession &session, std::uint32_t now, RemoteRoute destination, ViewRoute route,
                const RemoteView *previous = nullptr, std::optional<RemoteActions> checkout = {},
                RemoteBranch branch = {}, const SessionAuthentication *login = nullptr);
     ~RemoteView() override;
@@ -55,7 +59,7 @@ class RemoteView final : public RemotePageInput {
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;
-    std::optional<RemoteOperation> operation() const;
+    const RemoteRoute &destination() const;
     std::optional<RemoteOperation> takeSelection();
     TutorialRemotePage observation() const;
     bool takeMenuRequest();

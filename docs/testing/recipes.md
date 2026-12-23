@@ -45,8 +45,10 @@ base-catalog-contract. InterNIC/bank administration challenges remain unsupporte
 uplink-administration-contract reuses Internal Services for admin/member entry,
 420-cell native gating, live installed Decypher, custom cypher authorization,
 cypher/menu/Logs preflight failure, grant-epoch retirement and authenticated
-Close/Escape/Main Menu returns without implicit saves. Build internal-services-contract
-and run the named CTest. Pair high-security-authority-contract for scoped full
+Close/Escape/Main Menu returns without implicit saves. Build desktop-scenario
+and run the named CTest. The [Lua cases](../../tests/lua/scenarios/administration.lua)
+also exercise F5 and rollback on both the submenu and Security page.
+Pair high-security-authority-contract for scoped full
 versus child proofs, initialized-computers-contract/initialized-authority-contract
 for missing-only metadata and opening, world-authentication-contract for thresholds,
 and ordinary-target-contract for shared company submenu navigation. Pack/catalog

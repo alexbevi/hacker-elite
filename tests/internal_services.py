@@ -222,20 +222,26 @@ if __name__ == "__main__":
             for name, width, height in [("userid",220,120),("proceed",80,15),("proceed_h",80,15),("proceed_c",80,15)]:
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         scenario = sys.argv[sys.argv.index("--scenario") + 1] if "--scenario" in sys.argv else None
-        native_case = scenario and (scenario.startswith(("administration", "rankings")) or scenario == "form-failure")
+        administration = "--administration" in sys.argv or (scenario and scenario.startswith("administration"))
+        native_case = scenario and (scenario.startswith("rankings") or scenario == "form-failure")
         if not test_machine and not native_case:
             tests = Path(__file__).resolve().parent
             runner = (Path(sys.argv[sys.argv.index("--runner") + 1]).resolve() if "--runner" in sys.argv
                       else contract.with_name("desktop-scenario" + contract.suffix))
+            suite = "administration.lua" if administration else "internal_services.lua"
             result = subprocess.run([runner, root, data, base, tests / "fixtures/calendar-fallback.ttf", examples,
-                                     tests / "lua/scenarios/internal_services.lua", *retail,
+                                     tests / "lua/scenarios" / suite, *retail,
                                      *(["--case", scenario] if scenario else [])],
                                     cwd=root, capture_output=True, encoding="utf-8", timeout=150, check=False)
-            assert "scenario-private-key" not in result.stdout + result.stderr
+            assert all(marker not in result.stdout + result.stderr
+                       for marker in ("scenario-private-key", "native-admin", "private-admin-marker"))
             print(result.stdout, end="")
             if result.returncode:
                 raise RuntimeError(result.stderr)
-            if scenario:
+            if administration and "--capture" in sys.argv:
+                for frame in root.glob("uplink-*.bmp"):
+                    shutil.copy2(frame, sys.argv[sys.argv.index("--capture") + 1])
+            if scenario or administration:
                 sys.exit(0)
         result = subprocess.run([str(contract), directory, str(data), str(base),
                                  str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), str(examples), *retail,
@@ -247,7 +253,7 @@ if __name__ == "__main__":
         assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","private-recovery-caption-marker","private-admin-marker","Event 18"] )
         print(result.stdout, end="")
         if "--capture" in sys.argv:
-            for name in ("uplink-cypher.bmp", "uplink-administration.bmp", "uplink-logs.bmp", "access-logs.bmp", "log-deleter.bmp", "log-undeleter.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
+            for name in ("access-logs.bmp", "log-deleter.bmp", "log-undeleter.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
                 if (root / name).exists():
                     shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:

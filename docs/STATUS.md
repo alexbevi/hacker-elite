@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Move the Internal Services administrator submenu to the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve its grant when returning from Files, Logs and Security.
+- [Route Internal Services Security through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve device changes and the return to the selected administrator submenu.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

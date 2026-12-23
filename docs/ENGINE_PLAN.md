@@ -185,16 +185,15 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the Internal Services administrator submenu to the
-[game entry](content/runtime.md#game-entry).** Share the
-[menu provider](content/authentication.md#remote-computer-menus) with the
-main menu. Preserve the challenge and prepare the submenu before committing
-its grant. Return from Files, Logs and [Security](content/authentication.md#internal-services-administrator-security)
-to the selected submenu. Exit to the main menu with the current grant.
-Remove the native submenu operation list for this site and move the
-[administrator journeys](../tests/uplink_administration.py) to the
-[desktop runner](TESTING.md#gameplay-tests-in-lua). Verify denied and stale
-access, rollback, F5, return and the standalone engine.
+**Route [Security](content/security.md#remote-security-view) through the
+[game entry](content/runtime.md#game-entry) from Internal Services.** Keep
+one implementation of device access and toggle publication for Internal
+Services, company and criminal database screens. Move key handling and
+return to the administrator submenu into the pack. Remove the Internal
+Services Security path from [RemoteComputerPage](../src/app/remote_computer.cpp).
+Extend the [administrator scenarios](../tests/lua/scenarios/administration.lua)
+to check the selected route, failed reload and stale grant. Verify empty
+and full device lists, denial, rollback, child return and the standalone engine.
 
 ## Delivery order
 

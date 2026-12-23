@@ -23,14 +23,18 @@ local function report(operation, target, snapshot, exit)
     assert(host.observe(operation, "form") == "main-menu")
 end
 
-local function menu()
-    local operation = "internal.menu"
+local function check_menu(operation, action)
     assert(host.lookup(operation) == "hacker-elite:remote-menu")
     assert(host.collection() == "operations" and host.snapshot() == "")
-    assert(event(operation, "action", "versions") == "versions")
+    assert(event(operation, "action", action) == action)
     assert(event(operation, "key", "Keypad Enter") == "return")
     assert(event(operation, "key", "Escape") == "escape")
     assert(host.observe(operation, "form") == "main-menu")
+end
+
+local function menu()
+    check_menu("internal.menu", "versions")
+    check_menu("internal.admin", "exit")
     return nil
 end
 

@@ -20,8 +20,6 @@ constexpr std::array companyOperations{RemoteOperation::ListFiles, RemoteOperati
                                        RemoteOperation::ListLinks, RemoteOperation::AdministerHost};
 constexpr std::array companyAdminOperations{RemoteOperation::ReadLogs, RemoteOperation::AdministerHost,
                                            RemoteOperation::OpenConsole};
-constexpr std::array uplinkAdminOperations{RemoteOperation::ListFiles, RemoteOperation::AdministerHost,
-                                          RemoteOperation::ReadLogs};
 } // namespace
 std::string remoteSiteName(RemoteComputerKind kind) {
     using enum RemoteComputerKind;
@@ -88,7 +86,6 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
 std::span<const RemoteOperation> remoteAdministrationOperations(RemoteComputerKind kind) {
     static constexpr std::array stockAdminOperations{RemoteOperation::ReadLogs};
     if (kind == RemoteComputerKind::StockMarket) return stockAdminOperations;
-    if (kind == RemoteComputerKind::Uplink) return uplinkAdminOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyAdminOperations;
     throw std::logic_error("Computer has no administration menu");
 }
@@ -162,7 +159,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           administration(entry == Entry::Administration),
           security(entry == Entry::Security),
           content(views ? *views : *s.content),
-          accessEpoch(administration || security ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
+          accessEpoch(administration || security ? std::optional(game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
             (kind == RemoteComputerKind::LanMainServer && !access) ||
