@@ -13,7 +13,6 @@
 #include "app/makers_screen.h"
 #include "app/disavowed_screen.h"
 #include "ui/loading_sequence.h"
-#include "ui/nearest_gateway.h"
 #include "ui/gateway_explanation.h"
 #include "ui/gateway_boot.h"
 #include "game/game_session.h"
@@ -55,7 +54,7 @@ public:
     PublicServerForm *about() const;
     PublicServerForm *publicMenu() const;
     PublicServerForm *membership() const;
-    NearestGateway *gateway() const { return _gateway.get(); }
+    PublicServerForm *gateway() const { return publicForm(PublicServerForm::gateway); }
     GatewayExplanation *explanation() const { return _explanation.get(); }
     LoadingSequence *connection() const { return _connection.get(); }
     GatewayBoot *boot() const { return _boot.get(); }
@@ -89,7 +88,7 @@ private:
     void retryPreference();
     void servicePreferences(std::uint32_t now);
     void enterGateway(std::uint32_t now);
-    void consumeGateway(std::uint32_t now);
+    void publishGateway(GatewaySelection choice, std::uint32_t now);
     void enterExplanation(std::uint32_t now);
     void consumeExplanation(std::uint32_t now);
     void enterConnection(std::uint32_t now);
@@ -174,8 +173,8 @@ private:
     std::unique_ptr<GatewayBootView> _bootView;
     std::unique_ptr<LoginScreen> _login;
     std::unique_ptr<OptionsScreen> _options;
-    std::unique_ptr<NearestGateway> _gateway;
-    std::unique_ptr<NearestGatewayView> _gatewayView;
+    enum class ExplanationResponse { Retry, Login };
+    std::optional<ExplanationResponse> _explanationResponse;
     bool _gatewayPending = false;
     std::optional<AgentRegistration> _registrationDraft;
     std::optional<OnboardingProfile> _onboardingProfile;

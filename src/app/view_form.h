@@ -21,6 +21,7 @@ public:
         std::uint32_t start;
         std::vector<std::string> items{};
         ViewCanvas::Images *retainedImages = nullptr;
+        std::vector<SDL_Point> points{};
     };
     struct Event {
         Engine::Input input;
@@ -48,6 +49,7 @@ public:
     TutorialRemotePage observation() const;
     std::string_view operation() const { return _model.operation; }
     const ContentSet &content() const;
+    SDL_Point point(std::size_t index) const { return _model.points.at(index); }
     const std::string &placeholder() const;
     const std::shared_ptr<Button> &field(const std::string &role) const;
     const std::vector<std::shared_ptr<Button>> &registrations() const;

@@ -185,12 +185,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the nearest gateway map into the pack entry.**
-Use the [selected world coordinates](evidence/gateway-map.md) for both map
-variants. Let Lua choose the map, frame, markers, labels, help reveal and
-selection action. Keep the [profile checkpoint](evidence/gateway-publication.md)
-and resource decoding in the host. Check all eight positions, failed setup,
-F5 during reveal, selection retry, Return to login and the explanation handoff.
+**Move the gateway explanation into the pack entry.**
+Use the [explanation contract](evidence/gateway-explanation.md) for the
+server artwork, body, Done and Return. Preserve the published profile while
+retrying failed preparation. Check F5, login exit and the connection handoff.
+Retire the dedicated C++ explanation renderer.
 
 ## Delivery order
 

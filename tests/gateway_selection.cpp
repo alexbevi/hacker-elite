@@ -30,15 +30,26 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite gateway selection",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto page=[&](GatewayMapVariant variant=GatewayMapVariant::Defcon,const Resources *resources=nullptr) {
-        return std::make_unique<NearestGateway>(shared->data,*shared->content,shared->locale,shared->assets->fonts,shared->localized,
-            variant,resources?resources:shared->resources.get(),100);
+    require(shared->defconMap,"Default map variant changed");
+    const auto page = [&](bool defcon = true) {
+        shared->defconMap = defcon;
+        return std::make_unique<PublicServerForm>(*renderer, *shared, *shared->content, 100,
+                                                   PublicServerPageHost{}, PublicServerForm::gateway);
+    };
+    const auto caption = [](PublicServerForm &screen) -> const std::string & {
+        return screen.buttons.get("nearestgateway_helptext")->caption;
+    };
+    const auto choice = [](PublicServerForm &screen) -> std::optional<GatewaySelection> {
+        auto request = screen.takeRequest(true, 101);
+        if (!request) return {};
+        return std::get<GatewaySelection>(*request);
     };
     const auto color=[&](SDL_Surface &image,int x,int y,std::array<Uint8,3> expected,const char *message) {
         Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(&image,x,y,&r,&g,&b,&a));require(std::array{r,g,b}==expected && a==255,message);
     };
-    const auto draw=[&](NearestGateway &screen,NearestGatewayView &view) {
-        view.draw(screen);std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
+    const auto draw = [&](PublicServerForm &screen) {
+        screen.draw();
+        std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
         check(bool(image));check(SDL_RenderPresent(renderer.get()));return image;
     };
     {
@@ -57,8 +68,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }};
     const std::array names{"London","Tokyo","Los Angeles","New York","Chicago","Moscow","Hong Kong","Sydney"};
     for(unsigned variant=0;variant<2;++variant) {
-        auto screen=page(variant?GatewayMapVariant::Original:GatewayMapVariant::Defcon);
-        require(!screen->takeError() && screen->text()==" " && screen->animating(),"Gateway did not start with a single-space help caption");
+        auto theme = shared->assets->theme;
+        shared->assets->theme.load("NAME: Gateway\nAUTHOR: Original test\nCOMMENT: Marker white is independent of theme text\nDefaultText 0 1 0\nMenuText 1 0 0\n");
+        auto screen = page(variant == 0);
+        require(!screen->takeError() && caption(*screen)==" " && screen->animating(),"Gateway did not start with a single-space help caption");
         require(screen->buttons.get("nearestgateway_maintitle")->caption=="Local gateway selection","Gateway title changed");
         const auto map=screen->buttons.get("nearestgateway_largemap");require(map && map->bounds.x==23 && map->bounds.y==50 && map->bounds.w==978 && map->bounds.h==519,"Native map rectangle changed");
         for(unsigned i=0;i<8;++i) {
@@ -66,11 +79,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             require(button && button->bounds.x==points[variant][i].x && button->bounds.y==points[variant][i].y && button->bounds.w==7 && button->bounds.h==7,"Native projected marker position changed");
             require(button->caption==names[i] && button->tooltip=="Select "+std::string(names[i])+" as your local Gateway","City caption/tooltip lost native wording");
         }
-        auto contrast=shared->assets->theme;
-        contrast.load("NAME: Gateway\nAUTHOR: Original test\nCOMMENT: Marker white is independent of theme text\nDefaultText 0 1 0\nMenuText 1 0 0\n");
-        NearestGatewayView view(*renderer,shared->assets->fonts,contrast,*screen);
-        auto image=draw(*screen,view);color(*image,24,51,variant?std::array<Uint8,3>{80,90,100}:std::array<Uint8,3>{20,40,60},"Map variant image did not draw opaquely");
+        auto image=draw(*screen);color(*image,24,51,variant?std::array<Uint8,3>{80,90,100}:std::array<Uint8,3>{20,40,60},"Map variant image did not draw opaquely");
         color(*image,23,50,{81,138,215},"Map frame RGB changed");color(*image,1000,568,{81,138,215},"Map frame excluded its final pixel");
+        const auto capture = [&](SDL_Surface *frame, const std::string &stage) {
+            if (const auto directory = std::getenv("HACKER_ELITE_CAPTURE_DIR")) {
+                const auto name = std::string(variant ? "original-" : "defcon-") + stage + ".bmp";
+                check(SDL_SaveBMP(frame, (fs::path(directory) / name).string().c_str()));
+            }
+        };
+        capture(image.get(), "start");
         const auto point=points[variant][0];color(*image,point.x,point.y,{255,255,255},"Location marker was not white");
         bool labelInk=false;
         for(int y=point.y+8;y<point.y+23;++y)for(int x=point.x-10;x<point.x+60;++x) {
@@ -78,30 +95,51 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         }
         require(labelInk,"Location label was clipped to its 7x7 marker");
         screen->buttons.pointer(PointerAction::Move,point.x,point.y);screen->buttons.pointer(PointerAction::Down,point.x,point.y);
-        image=draw(*screen,view);color(*image,point.x,point.y,{255,255,255},"Hover/press changed white marker drawing");
+        image=draw(*screen);color(*image,point.x,point.y,{255,255,255},"Hover/press changed white marker drawing");
         screen->buttons.pointer(PointerAction::Up,point.x+7,point.y+7);
-        require(screen->takeRequest()==GatewaySelection{0,variant==0},"Inclusive release-position marker hit was lost");
-        screen->buttons.pointer(PointerAction::Up,point.x-9,point.y+19);require(!screen->takeRequest(),"Visible label expanded the marker hit region");
+        require(choice(*screen)==GatewaySelection{0,variant==0},"Inclusive release-position marker hit was lost");
+        screen->buttons.pointer(PointerAction::Up,point.x-9,point.y+19);require(!screen->takeRequest(true, 101),"Visible label expanded the marker hit region");
         screen->buttons.pointer(PointerAction::Move,40,80);require(screen->buttons.highlighted()==screen->buttons.get("nearestgateway_location 0"),"Passive map changed hover state");
         for(const auto key:{SDLK_RETURN,SDLK_KP_ENTER,SDLK_ESCAPE}) {
-            SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.key=key;event.key.windowID=SDL_GetWindowID(window.get());screen->event(*renderer,event,101);
-            require(!screen->takeRequest() && !screen->takeReturnRequest(),"Unbound map key triggered navigation");
+            SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.key=key;event.key.windowID=SDL_GetWindowID(window.get());screen->event(event);
+            require(!screen->takeRequest(true, 101),"Unbound map key triggered navigation");
         }
         screen->buttons.pointer(PointerAction::Move,-1,-1);
         screen->update(1100);const auto help=shared->content->catalogs().lookup("en","hacker-elite:gateway.help").message.text;
-        require(!screen->text().empty() && help.starts_with(screen->text()) && screen->text()!=help,"Help did not reveal a native prefix");
-        screen->update(2100);require(screen->text()==help && !screen->animating(),"Help did not complete its 2000-ms reveal");
-        screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Engine Return was unavailable");
+        require(!caption(*screen).empty() && help.starts_with(caption(*screen)) && caption(*screen)!=help,"Help did not reveal a native prefix");
+        capture(draw(*screen).get(), "partial");
+        screen->update(2100);
+        capture(draw(*screen).get(), "complete");
+        require(caption(*screen)==help && !screen->animating(),"Help did not complete its 2000-ms reveal");
+        screen->buttons.activate("onboarding_return");
+        const auto back = screen->takeRequest(true, 2101);
+        require(back && std::holds_alternative<PublicServerForm::Login>(*back), "Missing login exit");
+        shared->assets->theme = std::move(theme);
     }
     shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-shared"},&shared->data));
     {
         auto screen=page(); require(!screen->takeError(),"Shared gateway provider failed");
         const auto marker=screen->buttons.get("nearestgateway_location 3");
         require(marker && marker->bounds.x==192 && marker->bounds.y==236,"Map ignored the shared selected world coordinates");
-        auto originalMap=page(GatewayMapVariant::Original);
+        auto originalMap=page(false);
         const auto originalMarker=originalMap->buttons.get("nearestgateway_location 3");
         require(!originalMap->takeError() && originalMarker && originalMarker->bounds.x==110 && originalMarker->bounds.y==153,
             "Original map did not pass its variant to the selected coordinate rule");
+        originalMap->buttons.activate(originalMarker->id());
+        require(choice(*originalMap) == GatewaySelection{3, false}, "Original map chose the wrong variant");
+        originalMap.reset();
+        screen->buttons.activate(marker->id());
+        require(choice(*screen) == GatewaySelection{3, true}, "Another form changed the first map's variant");
+    }
+    {
+        shared->content = std::make_unique<const ContentSet>(
+            ContentSet::load({base, root / "gateway-initial"}, &shared->data));
+        auto screen = page();
+        require(caption(*screen) == "A\u0301", "The localized initial caption was lost");
+        draw(*screen);
+        screen->update(2100);
+        require(caption(*screen) == shared->content->catalogs().lookup("en", "hacker-elite:gateway.help").message.text,
+                "Localized initial caption replaced the final help");
     }
     {
         const auto digest=ContentSet::load({base},&shared->data).sha256();
@@ -110,20 +148,22 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto city=screen->buttons.get("nearestgateway_location 3");
         require(shared->content->sha256()==digest && city && city->caption=="Nouvelle York" && city->tooltip=="Choisir Nouvelle York",
             "Map bypassed catalog contributions or changed gameplay identity");
-        screen->buttons.activate(city->id());require(screen->takeRequest()==GatewaySelection{3,true},"Translation changed C++ selection");
-        screen->update(1100);require(screen->text()!="Choisissez votre ville.","Translation bypassed reveal timing");
-        screen->update(2100);require(screen->text()=="Choisissez votre ville.","Translated help failed reveal");
-        NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);
+        screen->buttons.activate(city->id());require(choice(*screen)==GatewaySelection{3,true},"Translation changed the selected slot");
+        screen->update(1100);require(caption(*screen)!="Choisissez votre ville.","Translation bypassed reveal timing");
+        screen->update(2100);require(caption(*screen)=="Choisissez votre ville.","Translated help failed reveal");
+        draw(*screen);
     }
     for(const auto variant:{"negative","overflow","late","wrong-type","failed-rule","loop","layout","glyph","tooltip-glyph","missing-base"}) {
         const auto path=root/(std::string("gateway-")+variant);
         shared->content=std::make_unique<const ContentSet>(ContentSet::load(std::string_view(variant)=="missing-base"
             ? std::vector<fs::path>{path} : std::vector<fs::path>{base,path},&shared->data));shared->locale="fr";
-        auto screen=page();
-        require(screen->takeError() && !screen->buttons.get("nearestgateway_largemap") && !screen->buttons.get("nearestgateway_location 0")
-            && !screen->takeRequest() && screen->messages.visible(),"Rejected map published partial controls or lost feedback");
-        NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);
-        screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Preparation failure disabled Return");
+        bool rejected = false;
+        try {
+            auto screen = page();
+        } catch (const std::exception &) {
+            rejected = true;
+        }
+        require(rejected, "Invalid coordinates or catalog published a map");
     }
     for(const auto variant:{"feature","target"}) {
         bool rejected=false;
@@ -133,14 +173,11 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(rejected,"Retired gateway-selection API was accepted");
     }
     shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));shared->locale="fr";
-    {auto screen=page();screen->update(2100);require(!screen->text().empty() && !screen->takeError(),"Fallback gateway help failed layout");NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);}
+    {auto screen=page();screen->update(2100);require(!caption(*screen).empty() && !screen->takeError(),"Fallback gateway help failed layout");draw(*screen);}
     shared->locale="en";
-    {auto screen=page();screen->buttons.activate("nearestgateway_location 0");screen->cancel();screen->update(2100);
-        require(!screen->takeRequest() && !screen->animating() && !screen->buttons.get("nearestgateway_largemap"),"Cancelled map retained a request or controls");}
     for(const auto &options:std::vector<std::vector<std::string>>{{"--world-map","unknown"},{"--world-map","defcon","--world-map","original"}}) {
         bool rejected=false;try{auto bad=load(root,data,base,fallback,{},options);}catch(const std::invalid_argument &){rejected=true;}require(rejected,"Invalid/duplicate map option was accepted");
     }
-    require(shared->defconMap,"Default map variant changed");
     const auto click=[&](Frontend &frontend,SDL_Rect bounds,std::uint32_t now) {
         SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;
         check(SDL_RenderCoordinatesToWindow(renderer.get(),bounds.x+bounds.w/2.f,bounds.y+bounds.h/2.f,&event.button.x,&event.button.y));check(SDL_PushEvent(&event));
@@ -186,7 +223,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(saved.identity && saved.identity->canonical==shared->content->canonical() && saved.identity->sha256==shared->content->sha256(),"Saved checkpoint lost the resolved custom gameplay identity");
         const auto published=Detail::readFile(active/"Draft.usr",256*1024);
         frontend.gateway()->buttons.activate("nearestgateway_location 0");frontend.update(1113);
-        require(!frontend.gateway()->takeRequest() && frontend.onboardingProfile()->gateway.index==7 && Detail::readFile(active/"Draft.usr",256*1024)==published,"Repeated marker activation changed the committed choice");
+        require(frontend.onboardingProfile()->gateway.index==7 && Detail::readFile(active/"Draft.usr",256*1024)==published,"Repeated marker activation changed the committed choice");
         click(frontend,frontend.gateway()->buttons.get("msgbox_no")->bounds,1114);
         require(frontend.login() && !frontend.gateway() && !frontend.registrationDraft() && !frontend.onboardingProfile(),"Return retained map or draft ownership");
         require(shared->onboarding->load("Draft",saved).succeeded() && saved.gateway.index==7,"Return erased the published checkpoint");
@@ -206,13 +243,47 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");
         const auto selectedProvider=shared->content->behavior("hacker-elite:world.gateway-locations").provider;
-        require(marker && marker->bounds.x==286 && marker->bounds.y==330,"Custom coordinates did not reach the C++ map");
-        click(frontend,marker->bounds,1106);
+        require(marker && marker->bounds.x==286 && marker->bounds.y==330,"Custom coordinates did not reach the pack map");
+        const auto pack = root / "locator";
+        shared->developmentPacks = {base, root / "gateway-publication", pack};
+        auto &map = *frontend.gateway();
+        const auto reload = [&](const char *manifest) {
+            fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.key = SDLK_F5;
+            event.key.windowID = SDL_GetWindowID(window.get());
+            frontend.event(event, 2105);
+            require(frontend.gateway() == &map && !frontend.onboardingProfile(), "Reload chose a gateway");
+        };
+        frontend.update(2105);
+        const auto partial = caption(map);
+        reload("invalid.json");
+        require(map.messages.visible() && !map.buttons.get("partial") && map.buttons.contains(marker) &&
+                caption(map) == partial, "Failed reload replaced the map or restarted help");
+        map.messages.close();
+        map.buttons.activate(marker->id());
+        reload("replacement.json");
+        frontend.update(2105);
+        require(frontend.gateway() == &map && !map.buttons.contains(marker) && !map.messages.visible(),
+                "Reload delivered a retired click");
+        const auto preview = map.buttons.get("preview_city");
+        require(preview && preview->bounds.x == 160 && preview->bounds.y == 170, "Reload lost world coordinates");
+        reload("original.json");
+        require(caption(map) == partial && !map.buttons.contains(preview), "Reload reset the reveal clock");
+        reload("replacement.json");
+        click(frontend, map.buttons.get("bad_choice")->bounds, 2106);
+        require(map.messages.visible() && !frontend.onboardingProfile() && !fs::exists(root / "active/Draft.usr"),
+                "Out-of-range gateway index reached storage");
+        map.messages.close();
+        click(frontend, map.buttons.get("preview_city")->bounds, 2107);
+        shared->developmentPacks.clear();
         require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway.index==3,"Custom coordinate selection did not publish the requested slot");
         require(frontend.onboardingProfile()->identity->stateSchemas.at(selectedProvider)==3,"Coordinate provider checkpoint lost its schema metadata");
         OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Custom choice bypassed the common writer");
         require(frontend.explanation() && !frontend.gateway(),"Published custom choice did not open explanation");
-        click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,1110);fs::remove(root/"active/Draft.usr");
+        click(frontend, frontend.explanation()->buttons.get("onboarding_return")->bounds, 2108);
+        fs::remove(root / "active/Draft.usr");
     }
     {
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
@@ -266,7 +337,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Gateway page changed profile storage");
     shared.reset();
     auto ordinary=load(root,data,base,fallback,{}, {"--world-map","original"});require(!ordinary->defconMap,"Explicit original map option was ignored");
-    std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';std::cout<<"C++ gateway map, coordinate provider and checked publication contracts passed\n";
+    std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';std::cout<<"Pack map, coordinate provider and checked publication contracts passed\n";
 }
 }
 int main(int argc,char **argv) {

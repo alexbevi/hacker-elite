@@ -1725,14 +1725,10 @@ It receives no hosts, RNG, locale or time. The engine queries x/y for indices 0.
 checks x 0..593/y 0..314 and caches the values for the consumer. The default two
 native tables now live only in this behavior. Both the map and candidate creation
 resolve it through ContentSet::activate. Custom providers must return deterministic
-coordinates for a given snapshot; there is no fallback on errors. Changing physical
-slot meaning requires replacing this behavior. Custom map presentation remains a
-separate gateway-selection-v1 concern.
-
-The map context adds `coordinate(index: integer, axis: string) -> integer`, using
-its current variant and the shared resolver. Existing start/activate exports and
-location/presentation hosts are unchanged. The default map script queries this
-operation rather than duplicating coordinate tables.
+coordinates for a given snapshot. Failed providers have no fallback. Changing
+physical slot meaning requires replacing this behavior. The
+[map view](runtime.md#nearest-gateway) receives the resolved points. F5 can
+replace the view without rerunning the coordinate provider.
 
 `hacker-elite:session.initialize` owns both `initialize()` and
 `deliver()`. Date-only session creation calls them in the same VM with the

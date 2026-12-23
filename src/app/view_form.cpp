@@ -79,6 +79,16 @@ std::shared_ptr<ViewForm::Display> ViewForm::prepare(const ContentSet &content, 
     InputConfiguration config;
     bool configured = false;
     if (!_model.editors.empty()) form.bindings = bindings(*next, config, configured);
+    if (!_model.points.empty()) {
+        form.bindings.push_back({"coordinate", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+            [this](auto args) -> ScriptValue {
+                const auto &point = _model.points.at(std::get<std::int64_t>(args[0]));
+                const auto &axis = ViewArguments::string(args[1]);
+                if (axis == "x") return std::int64_t(point.x);
+                if (axis == "y") return std::int64_t(point.y);
+                throw std::runtime_error("Invalid coordinate axis");
+            }});
+    }
     if (!_model.items.empty()) {
         form.count = static_cast<int>(_model.items.size());
         form.bindings.push_back({"item", {ScriptKind::Integer}, ScriptKind::String, [this, count = form.count](auto args) {

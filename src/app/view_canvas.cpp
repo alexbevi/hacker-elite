@@ -10,7 +10,13 @@ namespace {
 using Style = RemoteTextStyle;
 using namespace ViewArguments;
 
+Rgb packedColor(const ScriptValue &value) {
+    const auto rgb = number(value, 0, 0xffffff);
+    return {std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb)};
+}
+
 Style textStyle(const std::string &name) {
+    if (name == "location") return Style::Location;
     if (name == "text") return Style::Text;
     if (name == "title") return Style::Title;
     if (name == "clipped-title") return Style::ClippedTitle;
@@ -91,8 +97,8 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
     return item;
 }
 
-const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
-    const auto key = std::pair{name, opacity};
+const ImageTexture *ViewCanvas::image(const std::string &name, int opacity, ImageSampling sampling) {
+    const auto key = std::tuple{name, opacity, sampling};
     if (const auto it = _images.textures.find(key); it != _images.textures.end()) return it->second.get();
     if (_images.textures.size() >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
         name.starts_with('/') || name.find("//") != name.npos || name.find("/.") != name.npos ||
@@ -103,7 +109,7 @@ const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
     _images.bytes += decoded.rgba.size();
     if (_images.bytes > 16 * 1024 * 1024) throw std::runtime_error("View image budget exceeded");
     decoded.setAlpha(float(opacity) / 100.0f);
-    auto texture = std::make_shared<ImageTexture>(_renderer, decoded);
+    auto texture = std::make_shared<ImageTexture>(_renderer, decoded, sampling);
     return _images.textures.emplace(key, std::move(texture)).first->second.get();
 }
 
@@ -163,6 +169,15 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             item.control->caption = item.text->text;
             return {};
         }},
+        {"caption_tip", {String, String}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty() || !_items.back().source) throw std::runtime_error("Expected a catalog label");
+            auto &item = _items.back();
+            const auto tip = _shared.content.viewText(_target, _shared.locale, string(a[0]),
+                                                      {{string(a[1]), item.source->message.text}});
+            _controls.buttons().validateTooltip(tip.message.text);
+            item.control->tooltip = tip.message.text;
+            return {};
+        }},
         {"hit_box", {Integer, Integer, Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
             if (_items.empty() || !_items.back().text || _items.back().duration || _items.back().hitBox)
                 throw std::runtime_error("Hit box requires a new static label");
@@ -203,6 +218,24 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             for (std::size_t i = 0; i < item.images.size(); ++i) item.images[i] = image(string(a[i + 1]), opacity);
             return {};
         }},
+        {"scaled_image", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
+         [this](Args a) -> ScriptValue {
+            const auto &filter = string(a[2]);
+            if (filter != "nearest" && filter != "linear") throw std::runtime_error("Unknown image filter");
+            const auto sampling = filter == "linear" ? ImageSampling::Linear : ImageSampling::Nearest;
+            auto &item = add(a, 3, 7);
+            item.images.fill(image(string(a[1]), 100, sampling));
+            item.scaled = true;
+            return {};
+        }},
+        {"paint_box", {String, Integer}, Nil, [this](Args a) -> ScriptValue {
+            if (_items.empty()) throw std::runtime_error("Box requires a control");
+            const auto &style = string(a[0]);
+            if (style != "fill" && style != "outline") throw std::runtime_error("Unknown box style");
+            _items.back().outline = style == "outline";
+            _items.back().boxColor = packedColor(a[1]);
+            return {};
+        }},
         {"blend_image", {}, Nil, [this](Args) -> ScriptValue {
             if (_items.empty() || !_items.back().images.front()) throw std::runtime_error("Expected an image");
             _items.back().imageMode = ImageDrawMode::Blend;
@@ -229,13 +262,9 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
         }},
         {"gradient", {String, Integer, Integer, Integer, Integer, Integer, Integer, Integer, String, String}, Nil,
          [this](Args a) -> ScriptValue {
-            const auto color = [&](int i) {
-                const auto rgb = number(a[i], 0, 0xffffff);
-                return Rgb{std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb)};
-            };
             const auto bounds = region(a.subspan(1));
             if (bounds.w < 2 || bounds.h < 2) throw std::runtime_error("Gradient is too small");
-            add(a, 1, 8).gradient = std::array{color(5), color(6), color(7)};
+            add(a, 1, 8).gradient = std::array{packedColor(a[5]), packedColor(a[6]), packedColor(a[7])};
             return {};
         }},
         {"shape", {String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
@@ -263,15 +292,27 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return {};
         }},
         {"reveal", {Integer}, Nil, [this](Args a) -> ScriptValue {
-            if (_items.empty() || !_items.back().text || _items.back().text->style != Style::Body || _items.back().caption)
-                throw std::runtime_error("Reveal requires a new body");
-            auto &item = _items.back();
-            item.caption.emplace(_shared.data);
-            item.caption->start(item.text->text, _started, number(a[0], 1, 60000));
-            showPrefix(item);
+            reveal(number(a[0], 1, 60000), {});
+            return {};
+        }},
+        {"reveal_from", {Integer, String}, Nil, [this](Args a) -> ScriptValue {
+            reveal(number(a[0], 1, 60000), string(a[1]));
             return {};
         }},
     };
+}
+
+void ViewCanvas::reveal(int duration, std::string initialKey) {
+    if (_items.empty() || !_items.back().text || _items.back().text->style != Style::Body || _items.back().caption)
+        throw std::runtime_error("Reveal requires a new body");
+    auto &item = _items.back();
+    item.caption.emplace(_shared.data);
+    item.caption->start(item.text->text, _started, duration);
+    if (initialKey.empty()) return showPrefix(item);
+    const auto initial = lookup(initialKey);
+    item.shown = prepareRemoteText(_shared.data, _shared.assets.fonts, initial, Style::Body, item.destination,
+                                   !_localized);
+    item.control->caption = item.shown->text;
 }
 
 void ViewCanvas::showPrefix(Item &item) {
@@ -308,7 +349,7 @@ void ViewCanvas::update(std::uint32_t now, bool animateButtons) {
             item.control->bounds.x = position(item.origin.x, item.destination.x);
             item.control->bounds.y = position(item.origin.y, item.destination.y);
         }
-        if (item.caption && item.caption->active()) {
+        if (elapsed && item.caption && item.caption->active()) {
             item.caption->update(now);
             try {
                 showPrefix(item);
@@ -420,7 +461,15 @@ void ViewCanvas::render(bool complete) {
             drawShape(item, bounds, state);
         } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
-            item.images[static_cast<unsigned>(state)]->draw(bounds.x, bounds.y, item.imageMode);
+            const auto *texture = item.images[static_cast<unsigned>(state)];
+            if (item.scaled) texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode);
+            else texture->draw(bounds.x, bounds.y, item.imageMode);
+        }
+        if (item.boxColor) {
+            const auto &box = item.hitBox ? item.control->bounds : bounds;
+            check(SDL_SetRenderClipRect(&_renderer, nullptr));
+            if (item.outline) border(box, *item.boxColor);
+            else fill(box, *item.boxColor);
         }
         if (!item.text) continue;
         if (item.button) {

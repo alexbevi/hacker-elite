@@ -264,6 +264,7 @@ one data source for the authorized operation.
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
 | `public-server.registration` | [Agent registration](#agent-registration) | None |
+| `gateway.select` | [Nearest gateway](#nearest-gateway) | None |
 | `gateway.boot`, `gateway.setup`, `gateway.restore` | [Local dialogs](#gateway-dialogs) | None |
 | `gateway.upgrade` | [Upgrade complete](services.md#gateway-upgrade-notice) | None |
 | `gateway.connection-failure` | [Rejected dial](authentication.md#connection-admission) | None |
@@ -398,6 +399,23 @@ The view receives no field contents. Successful F5 keeps the name and focus
 by role, clears both password fields and drops queued actions. A rejected
 candidate leaves the original editors and their contents in place.
 
+### Nearest gateway
+
+After accepting a draft, the host opens the [map](../../packs/hacker-elite/src/ui/screens/gateway_selection.lua).
+The final `compose` arguments are `onboarding` (true) and `defcon`. Read
+`host.coordinate(index, axis)` for slots 0–7 and axes `"x"` and `"y"`. These
+[world points](sessions.md#session-creation) are fixed for the life of the form. The view
+selects the artwork, projects each point and binds city actions independently
+of the translated labels. The map receives no registration fields.
+
+Use `host.command("choose", "3")` for slot 3. The argument must be a single
+decimal digit from 0 through 7. The host supplies the map variant and writes
+the [checkpoint](../evidence/gateway-publication.md) before applying the point
+to the opening world. Write failure leaves the choice open. Once published,
+the choice stays locked even if the explanation fails. The onboarding exit
+requests `open` with `login`. F5 preserves the help reveal clock and discards
+pending clicks on success. See the [native positions](../evidence/gateway-map.md).
+
 ### Gateway dialogs
 
 A fresh boot opens `gateway.boot` and an ordinary restore opens
@@ -462,6 +480,8 @@ returns one table. Keep per-screen state in the view's explicit state.
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
 to enable F5 in [Uplink About](#uplink-public-server-about) and its [menu](#uplink-public-server-menu),
+[Membership](#uplink-public-server-membership), [agent registration](#agent-registration),
+[nearest gateway](#nearest-gateway),
 [remote welcomes](authentication.md#remote-welcome-screens),
 [public welcomes](authentication.md#public-company-bank-and-internic-entry),
 [public menus](authentication.md#public-service-menus),
@@ -536,7 +556,9 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, `text` (small text without an inset), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, `text` (small text without an inset), `location` (small white label), option, `dimmed-option`, body, button, `panel-label` (centered text on a plain panel), `center` (centered text without a button background), `clipped-title`, `clipped-button`, `local-text`, `clipped-text`, `clipped-body` (wrapped text clipped to its bounds), `clipped-row` (the same text on a button), `link` or `wrapped-link`. Lists, sheets and forms also accept a text reference as the key. Both link styles clear the background and show a text border on hover or press. The wrapped variant uses clipped body text. |
+| `caption_tip(key, argument)` | Format a tooltip for the preceding label. Its full text supplies the named string argument. |
+| `paint_box(style, rgb)` | Paint a `fill` or one-pixel `outline` over the last control's hit area before its text. Use an RGB integer from 0 to 0xffffff. |
 | `hit_box(x, y, w, h)` | Set the last static text control’s pointer bounds once, preserving its drawing bounds. Cannot be combined with a slide. |
 | `path(color, radius)`, `point(x, y)` | Start a line in a theme color, then append 2–256 floating-point coordinates. Radius 0 hides markers. Radii 1–8 add square markers. Points and markers must fit the canvas. Up to 32 paths draw between backgrounds and controls. |
 | `underlay(x, y, w, h, r, g, b)` | Paint a solid background rectangle behind the controls without adding a hit target. Channels are 0 to 255. Up to 256 rectangles per canvas. |
@@ -546,12 +568,13 @@ strings omit the binding or tooltip.
 | `surface(id, x, y, w, h, action, tip)` | Forms with a native drawing callback require exactly one static surface. Use a positive rectangle inside the canvas. It receives normal pointer events and clips the callback at its place in draw order. Slides are invalid. Drawing needs no per-frame Lua call. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
+| `scaled_image(id, name, filter, x, y, w, h, action, tip)` | Scale a TIFF to its control bounds with `nearest` or `linear` sampling. Each filter uses a separate image cache entry. |
 | `blend_image()` | Draw the preceding image using its alpha channel. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
 | `fill(id, color, x, y, w, h, action, tip)` | Fill the rectangle with a named theme color. |
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `text-frame` in the theme’s TextBorder color, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
-| `slide(x, y, ms)`, `reveal(ms)` | Move the last control from the given origin or reveal the last body by grapheme. Durations are 1 to 60,000 ms. |
+| `slide(x, y, ms)`, `reveal(ms)`, `reveal_from(ms, key)` | Move the last control from the given origin or reveal the last body by grapheme. The keyed variant supplies the initial caption. Durations are 1 to 60,000 ms. |
 
 By default a view can make up to 768 host calls during `compose` and 256
 during each `open` or `handle`. [Console](security.md#console-view) permits

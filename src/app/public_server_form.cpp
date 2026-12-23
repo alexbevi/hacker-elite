@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/public_server_form.h"
+#include "game/gateway_locations.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -11,7 +12,8 @@ ButtonManager &prepareButtons(PublicServerControls &controls, const CatalogLogin
     return controls.buttons();
 }
 
-ViewForm::Model model(std::string operation, bool onboarding, std::uint32_t now, ViewCanvas::Images *images) {
+ViewForm::Model model(const CatalogLoginData &shared, std::string operation, bool onboarding,
+                      std::uint32_t now, ViewCanvas::Images *images) {
     ViewForm::Model page{std::move(operation), "", {onboarding}, {}, now, {}, images};
     if (page.operation == PublicServerForm::registration) {
         page.editors = {
@@ -19,6 +21,12 @@ ViewForm::Model model(std::string operation, bool onboarding, std::uint32_t now,
             {.role = "password", .password = true, .retainOnReload = false},
             {.role = "confirmation", .password = true, .retainOnReload = false},
         };
+    }
+    if (page.operation == PublicServerForm::gateway) {
+        if (!onboarding) throw std::runtime_error("Gateway selection requires onboarding");
+        page.extra.emplace_back(shared.defconMap);
+        for (const auto &point : resolveGatewayLocations(*shared.content, shared.defconMap))
+            page.points.push_back({point.x, point.y});
     }
     return page;
 }
@@ -58,11 +66,11 @@ std::optional<PublicServerForm::Destination> submit(ViewForm &form, const Catalo
 PublicServerForm::PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                    std::uint32_t now, PublicServerPageHost host, std::string operation,
                                    ViewCanvas::Images *images)
-    : _renderer(renderer), _shared(shared),
+    : _renderer(renderer), _shared(shared), _defconMap(shared.defconMap),
       _controls(shared.data, shared.content->catalogs(), shared.assets->fonts, shared.locale,
                 shared.localized, host),
       buttons(prepareButtons(_controls, shared)), messages(_controls.messages()),
-      form(renderer, shared, content, buttons, messages, model(std::move(operation), !_controls.embedded(), now, images),
+      form(renderer, shared, content, buttons, messages, model(shared, std::move(operation), !_controls.embedded(), now, images),
            [this](ViewForm::Event event) { _event = std::move(event); }) {
     if (!_controls.embedded()) {
         _tooltips.emplace(renderer, shared.assets->fonts, shared.assets->theme);
@@ -133,11 +141,17 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
                 return {};
             }
         }
+        if (command->name == "choose" && form.operation() == gateway) {
+            const auto &slot = command->argument;
+            if (slot.size() != 1 || slot[0] < '0' || slot[0] > '7')
+                throw std::runtime_error("Invalid gateway choice");
+            return GatewaySelection{static_cast<unsigned>(slot[0] - '0'), _defconMap};
+        }
         if (command->name == "open") {
             const auto &target = command->argument;
             constexpr std::string_view prefix = "public-server.";
             if (target == "login" && !_controls.embedded()) return Login{};
-            if ((target != registration || form.operation() == membership) &&
+            if (form.operation() != gateway && (target != registration || form.operation() == membership) &&
                 target.starts_with(prefix) && target.size() > prefix.size() && target.size() <= 128 &&
                 target.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789.-") == std::string::npos) {
                 return Route{target};

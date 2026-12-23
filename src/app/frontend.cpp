@@ -9,7 +9,6 @@
 #include "game/terminal_session.h"
 #include "game/plot.h"
 #include "game/company_world.h"
-#include "game/gateway_locations.h"
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
@@ -348,7 +347,8 @@ void Frontend::enterLogin(std::uint32_t now) {
         _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _exitSaveFailed.reset();
         _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
-        _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
+        _explanationResponse.reset();
+        _gatewayPending = false;
         _registrationDraft.reset(); _onboardingProfile.reset();
         _loadingView.reset();
         _loading.reset();
@@ -414,7 +414,6 @@ ButtonManager &Frontend::activeButtons() {
     if (_login) return _login->controls.buttons;
     if (_loading) return _loading->buttons;
     if (_publicScreen) return _publicScreen->buttons;
-    if (_gateway) return _gateway->buttons;
     if (_explanation) return _explanation->buttons;
     if (_connection) return _connection->buttons;
     throw std::logic_error("Frontend has no active screen");
@@ -429,12 +428,16 @@ MessageBox &Frontend::activeMessages() {
     if(_login)return _login->controls.messages;
     if(_loading)return _loading->messages;
     if (_publicScreen) return _publicScreen->messages;
-    if(_gateway)return _gateway->messages;
     if(_explanation)return _explanation->messages;
     if(_connection)return _connection->messages;
     throw std::logic_error("Frontend has no active screen");
 }
 void Frontend::consumePublicScreen(std::uint32_t now) {
+    if (const auto response = std::exchange(_explanationResponse, {})) {
+        if (*response == ExplanationResponse::Retry) enterExplanation(now);
+        else enterLogin(now);
+        return;
+    }
     auto request = _publicScreen->takeRequest(true, now, _registrationDraft.has_value());
     if (_publicScreen->takeError()) {
         _failed = true;
@@ -449,6 +452,10 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
             enterLogin(now);
             return;
         }
+        if (const auto *choice = std::get_if<GatewaySelection>(&*request)) {
+            if (!_onboardingProfile) publishGateway(*choice, now);
+            return;
+        }
         _registrationDraft = std::move(std::get<AgentRegistration>(*request));
         _gatewayPending = true;
     }
@@ -458,14 +465,13 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
 void Frontend::enterGateway(std::uint32_t now) {
     try {
         if (!_registrationDraft) throw std::logic_error("Gateway selection requires an owned registration");
-        auto next=std::make_unique<NearestGateway>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
-            _shared->localized,_shared->defconMap?GatewayMapVariant::Defcon:GatewayMapVariant::Original,_shared->resources.get(),now);
-        if(next->takeError())throw std::runtime_error("Gateway preparation failed");
-        auto view=std::make_unique<NearestGatewayView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
+        auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, *_shared->content, now,
+                                                       PublicServerPageHost{}, PublicServerForm::gateway);
         prepareOpeningMenus(now);
         if (_opening)
             _opening->registerOpeningPlayer(*_registrationDraft, *_shared->content);
-        _publicScreen.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
+        _publicScreen = std::move(next);
+        _gatewayPending = false;
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway map could not initialize\n",stderr);
@@ -473,26 +479,19 @@ void Frontend::enterGateway(std::uint32_t now) {
             _shared->content->catalogs().lookup(_shared->locale,"hacker-elite:gateway.map.failed"),now);
     }
 }
-void Frontend::consumeGateway(std::uint32_t now) {
-    if(_gateway->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway map failed\n",stderr);}
-    if(_gateway->takeReturnRequest()){enterLogin(now);return;}
-    if(_gateway->takeExplanationRetry()){enterExplanation(now);return;}
-    const auto choice = _gateway->takeRequest();
-    if (!choice || _onboardingProfile) return;
+void Frontend::publishGateway(GatewaySelection choice, std::uint32_t now) {
     OnboardingWriteResult result{OnboardingWriteError::Io, {}, {}};
     if (_shared->onboarding && _registrationDraft) {
         try {
             auto identity = captureOnboardingIdentity(*_shared->content);
-            std::optional<OnboardingProfile> prepared{OnboardingProfile{*_registrationDraft, *choice,
+            std::optional<OnboardingProfile> prepared{OnboardingProfile{*_registrationDraft, choice,
                 OnboardingProfile::Stage::GatewaySelected, std::move(identity)}};
-            std::optional<WorldPoint> location;
-            if (_opening && _opening->runningInMenus())
-                location = resolveGatewayLocations(*_shared->content, choice->defcon).at(choice->index);
+            const auto point = _publicScreen->form.point(choice.index);
             result = _shared->onboarding->create(*prepared);
             if (result.succeeded()) {
                 _onboardingProfile.swap(prepared);
-                if (location) _opening->selectOpeningGateway(*choice, *location);
-                _gateway->commitSelection();
+                if (_opening && _opening->runningInMenus())
+                    _opening->selectOpeningGateway(choice, {point.x, point.y});
             }
         } catch (const std::exception &) {
             std::fputs("Hacker Elite: Could not prepare the onboarding checkpoint\n", stderr);
@@ -504,7 +503,7 @@ void Frontend::consumeGateway(std::uint32_t now) {
         : result.cleanup ? "gateway.save.cleanup"
         : result.error == OnboardingWriteError::Duplicate ? "gateway.save.duplicate" : "gateway.save.failed";
     try {
-        _gateway->messages.showError(_shared->content->catalogs().lookup(_shared->locale,
+        _publicScreen->messages.showError(_shared->content->catalogs().lookup(_shared->locale,
             "hacker-elite:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, std::string("hacker-elite:") + id), now);
     } catch (const std::exception &) {
@@ -520,11 +519,24 @@ void Frontend::enterExplanation(std::uint32_t now) {
             _shared->localized,_shared->resources.get(),now);
         if(next->takeError())throw std::runtime_error("Gateway explanation preparation failed");
         auto view=std::make_unique<GatewayExplanationView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
-        _gatewayView.reset(); _gateway.reset(); _explanation=std::move(next); _explanationView=std::move(view);
+        _publicScreen.reset();
+        _explanation = std::move(next);
+        _explanationView = std::move(view);
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=explanation");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway explanation could not initialize\n",stderr);
-        _gateway->reportExplanationFailure(now);
+        const auto &catalogs = _shared->content->catalogs();
+        _publicScreen->messages.showYesNo(
+            catalogs.lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
+            catalogs.lookup(_shared->locale, "hacker-elite:gateway.explanation.failed"), now,
+            [this] {
+                _publicScreen->messages.close();
+                _explanationResponse = ExplanationResponse::Retry;
+            },
+            [this] {
+                _publicScreen->messages.close();
+                _explanationResponse = ExplanationResponse::Login;
+            });
     }
 }
 void Frontend::consumeExplanation(std::uint32_t now) {
@@ -1277,7 +1289,6 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_boot) {_boot->event(*_renderer,event);consumeBoot(now);return;}
     if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
     if (_explanation) {_explanation->event(*_renderer,event,now);consumeExplanation(now);return;}
-    if (_gateway) {_gateway->event(*_renderer,event,now);consumeGateway(now);return;}
     if (_publicScreen) {
         if (!_shared->developmentPacks.empty() &&
             _publicScreen->developmentInput(event, SDL_GetWindowID(_window), now,
@@ -1363,7 +1374,6 @@ void Frontend::update(std::uint32_t now) {
     else if (_options) _options->update(now);
     else if (_login) _login->update(now);
     else if(_connection){_connection->update(now);consumeConnection(now);}
-    else if(_gateway){_gateway->update(now);consumeGateway(now);}
     else if(_explanation){_explanation->update(now);consumeExplanation(now);}
     else if (_publicScreen) {
         _publicScreen->update(now, _optionsPreferences.buttonAnimation);
@@ -1389,7 +1399,6 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else if (_boot) _bootView->draw(*_boot);
     else if (_connection) _connectionView->draw(*_connection);
     else if (_explanation) _explanationView->draw(*_explanation);
-    else if (_gateway) _gatewayView->draw(*_gateway);
     else if (_options) _options->draw();
     else if (_login) _login->draw(unixSeconds);
     else if (_loading) _loadingView->draw(*_loading);
@@ -1403,7 +1412,6 @@ bool Frontend::animating() const {
     if (_boot) return _boot->animating();
     if (_connection) return _connection->animating();
     if (_explanation) return _explanation->animating();
-    if (_gateway) return _gateway->animating();
     if (_options) return _options->messages.animating();
     if (_login) return _login->animating();
     if (_loading) return _loading->animating();

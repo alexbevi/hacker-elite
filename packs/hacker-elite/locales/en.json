@@ -628,6 +628,7 @@
     "registration.error.invalid-name": "Choose a nonempty agent name that can be used for a profile.",
     "registration.error.io": "Could not check existing agent profiles.",
     "registration.error.duplicate": "An active profile already uses this agent name. Choose another name.",
+    "gateway.help.initial": " ",
     "gateway.title": "Local gateway selection",
     "gateway.help": "Uplink Corporation has offices all around the world.\nPlease select a nearby location for your Gateway.\nYou will dial into this location when you use Uplink.",
     "gateway.map.failed": "Could not open the gateway map. Restore resources and close to retry; restart after changing packs.",

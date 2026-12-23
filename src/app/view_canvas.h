@@ -6,12 +6,13 @@
 #include "ui/caption_reveal.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
+#include <tuple>
 
 namespace HackerElite {
 class ViewCanvas {
 public:
     struct Images {
-        std::map<std::pair<std::string, int>, std::shared_ptr<const ImageTexture>> textures;
+        std::map<std::tuple<std::string, int, ImageSampling>, std::shared_ptr<const ImageTexture>> textures;
         std::size_t bytes = 0;
     };
     using Surface = std::function<void(SDL_Rect, ButtonState)>;
@@ -34,6 +35,9 @@ private:
         Shape shape = Shape::None;
         bool button = false, link = false, region = false, hitBox = false;
         std::optional<Rgb> fill;
+        std::optional<Rgb> boxColor;
+        bool outline = false;
+        bool scaled = false;
         std::optional<std::array<Rgb, 3>> gradient;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
@@ -58,7 +62,8 @@ private:
     CatalogSelection lookup(const std::string &key) const;
     bool localize(const CatalogSelection &value);
     Item &add(Args args, std::size_t geometry, std::size_t action);
-    const ImageTexture *image(const std::string &name, int opacity);
+    const ImageTexture *image(const std::string &name, int opacity, ImageSampling sampling = ImageSampling::Nearest);
+    void reveal(int duration, std::string initial);
     void showPrefix(Item &item);
     void clear(SDL_Rect bounds);
     void fill(SDL_Rect bounds, Rgb color);

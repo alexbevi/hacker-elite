@@ -1,16 +1,8 @@
 # Gateway selection map
 
-This record covers gateway selection through the location map. C++ owns the view and
-uses selected world coordinates. See [checkpoint publication](gateway-publication.md).
-
-M8b5a opens the selected map page after registration. It presents both native
-coordinate tables, white markers/city labels and the 2000-ms help reveal. Marker
-clicks emit checked selection intents. The source's write-before-choice boundary
-remains M8b5b; this slice reports pending persistence and creates no profile or
-committed choice. It does not mutate a native world or enter connection pages.
-
-[M8b5b](gateway-publication.md) subsequently adds checked standalone publication
-and one-time choice. This record describes the earlier presentation checkpoint.
+The [pack view](../content/runtime.md#nearest-gateway) displays the selected
+world coordinates and requests a gateway slot. The host owns
+[checkpoint publication](gateway-publication.md).
 
 ## Native evidence
 
@@ -53,32 +45,23 @@ expand that region. Click audio remains M10.
 
 ## Source and standalone mapping
 
-[NearestGateway](../../src/ui/nearest_gateway.h) owns the selected scoped VM,
-prepared text/locations, caption, controls and decoded CPU image. Its view owns
-the uploaded texture. Frontend prepares both before discarding registration.
-On failure the accepted draft and form survive; closing feedback retries that
-destination, and Return discards the draft. Failure diagnostics identify the
-provider without entered text or credentials. A failed selected provider never
-calls the default rule.
+[Lua](../../packs/hacker-elite/src/ui/screens/gateway_selection.lua) chooses
+`worldmaplarge_defcon.tif` or `worldmaplarge.tif` from the configured
+`--world-map defcon|original` setting. DEFCON is the default. The script owns
+the integer projection, marker hit areas, city captions, named tooltip argument,
+2000 ms reveal and choice actions. City order maps to the same slots in the
+[world rule](../../packs/hacker-elite/src/gateway_locations.lua).
 
-The historical default gateway_selection.lua owns
-the city order, two coordinate tables, catalog IDs, duration and click policy.
-C++ supplies the fixed canvas/projection, checked scoped lookup/formatting,
-resource selection/decoding/scaling, drawing and staged request integrity. The
-[pack guide](../script-boundary.md#accepted-ownership) specifies hosts,
-replacement rules and the current persistence boundary. Requests carry a stable
-index/map variant; custom marker coordinates describe their display position.
-They do not establish a new persisted physical-location schema.
+[PublicServerForm](../../src/app/public_server_form.cpp) resolves the points
+once and prepares the map before [Frontend](../../src/app/frontend.cpp) releases
+registration. A failed setup preserves the draft and registration form.
+Closing the error retries preparation. Return to login discards the draft.
+A replacement may reposition or omit controls but cannot change the stored
+variant or physical location of a slot. The opening world receives the same
+point used by the map after a successful write.
 
-`--world-map defcon|original` is explicit live configuration, defaulting to DEFCON
-like the source. It selects graphics/worldmaplarge_defcon.tif or
-worldmaplarge.tif through normal retail precedence. Nothing is auto-created or
-persisted for this setting. Start may suppress the page without requiring map
-assets. A presented map and all declared locations prepare before publication;
-location slots may be a custom subset. Presentation is start-only.
-
-The source pre-scales through ManagedSurface. Standalone retains the decoded
-image and selects linear SDL texture sampling for the native textured-quad path.
+The source pre-scales through ManagedSurface. The [canvas](../../src/app/view_canvas.cpp)
+uploads the decoded image and uses linear SDL texture sampling for the native textured-quad path.
 ImageTexture keeps nearest sampling by default for existing callers; its scaled
 draw accepts positive dimensions. A gradient pixel contract distinguishes both
 samplers. Native GL_REPEAT edge addressing and its 0.375 projection offset are
@@ -88,7 +71,9 @@ Unicode layout, fallback fonts and whole-grapheme reveal.
 
 ## Verification boundary
 
-The gateway contract uses synthetic images and disposable profiles. It checks
+[Lua cases](../../tests/lua/ui/screens/gateway_selection_test.lua) exercise
+city actions and a replacement pack. The [gateway contract](../../tests/gateway_selection.cpp)
+uses synthetic images and disposable profiles. It checks
 all 16 native marker positions, map variants/frame/marker pixels, city-label ink
 outside marker bounds under a contrasting theme, hit edges, keyboard/passive
 behavior, caption timing, selected custom replacement, rollback, cancellation,

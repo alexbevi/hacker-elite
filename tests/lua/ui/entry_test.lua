@@ -412,6 +412,8 @@ local function missions()
 end
 
 local function gateways()
+    check_dialog("gateway.select", "gateway-selection", "")
+    assert(event("gateway.select", "action", "london") == "london")
     local operation = "gateway.exchange"
     assert(host.lookup(operation) == "hacker-elite:gateway-catalogue")
     assert(host.collection() == "gateways" and host.snapshot() == "")

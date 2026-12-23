@@ -13,6 +13,7 @@ namespace HackerElite {
 class PublicServerForm final : public PanePresentation {
     SDL_Renderer &_renderer;
     const CatalogLoginData &_shared;
+    const bool _defconMap;
     PublicServerControls _controls;
     std::optional<ViewForm::Event> _event;
     std::optional<std::string> _error;
@@ -31,8 +32,9 @@ public:
         std::string operation;
     };
     static constexpr auto registration = "public-server.registration";
+    static constexpr auto gateway = "gateway.select";
     struct Login {};
-    using Destination = std::variant<Route, Login, AgentRegistration>;
+    using Destination = std::variant<Route, Login, AgentRegistration, GatewaySelection>;
 
     PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      std::uint32_t now, PublicServerPageHost host = {}, std::string operation = about,

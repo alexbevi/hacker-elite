@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 from login_fixture import returning_agent_command
+from view_fixture import reload_fixture
 from pathlib import Path
 
 from catalog_fixture import write_json
@@ -40,6 +41,7 @@ def fixtures(root, base):
         "loop": 'while true do end',
     }.items():
         coordinate_pack(root / ("gateway-" + name), 'return {coordinate=function(i,defcon,axis) ' + body + ' end}')
+    translation(root / "gateway-initial", {"gateway.help.initial": "A\u0301"}, "en")
     translation(root / "gateway-translation", {"gateway.title": "Choix local", "gateway.city.new-york": "Nouvelle York", "gateway.help": "Choisissez votre ville."})
     path = root / "gateway-translation/locales/fr.json"
     catalog = json.loads(path.read_text())
@@ -120,6 +122,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite gateway ") as temporary:
         root = Path(temporary)
         fixtures(root, Path(base))
+        reload_fixture(root, "locator")
         env = os.environ.copy()
         if args.native:
             env.pop("SDL_VIDEO_DRIVER", None)
