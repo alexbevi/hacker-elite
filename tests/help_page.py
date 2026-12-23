@@ -48,13 +48,17 @@ def reload_fixture(root, base, sources, news):
     if news or not os.getenv("HE_BENCHMARK_EDITS"):
         manifest["id"] = "reload"
         manifest["views"]["alternate"] = {"script": entry["script"]}
-        router = (sources / "router.lua").read_text()
-        (root / "router.lua").write_text(router)
-        (root / "removed.lua").write_text('return {open = function() return "" end, '
-                                          'handle = function() end, compose = function() end}')
-        (root / "forbidden.lua").write_text(router.replace('if operation == "news.read" then host.collection("news") end',
-                                                          'host.collection("news")'))
-        (root / "missing.lua").write_text(router.replace("reload:alternate", "reload:missing"))
+        shutil.copyfile(sources / "router.lua", root / "router.lua")
+        rejected = {
+            "removed": 'return ""',
+            "missing": 'return "reload:missing"',
+            "forbidden": 'host.collection("news") return "reload:alternate"',
+            "mixed": 'host.snapshot("campaign.versions") host.collection("news") return "reload:alternate"',
+        }
+        for name, body in rejected.items():
+            (root / f"{name}.lua").write_text(
+                'return {open = function() ' + body + ' end, handle = function() end, compose = function() end}'
+            )
     entry["script"] = "live.lua"
     write_json(pack / "manifest.json", manifest)
     shutil.copyfile(sources / "preview.lua", root / "preview.lua")

@@ -5,6 +5,20 @@
 #include <map>
 
 namespace HackerElite {
+class RemoteSnapshot {
+public:
+    RemoteSnapshot(std::string_view source, RemoteOperation operation, const SessionState &state,
+                   const RemoteSnapshot *previous);
+    ViewList::Model model(const ViewSource &view) const;
+
+private:
+    struct Version {
+        SessionText label;
+        std::optional<float> value;
+    };
+    std::vector<Version> _versions;
+};
+
 class RemoteRows {
 public:
     RemoteRows(std::string_view collection, RemoteOperation operation, const GameSession &session, const ViewSource &view);

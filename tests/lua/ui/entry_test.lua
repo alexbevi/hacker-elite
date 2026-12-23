@@ -23,7 +23,16 @@ local function remote()
     assert(host.event("news.read", "action", "refresh", 0, 0) == "refresh")
     assert(host.event("news.read", "key", "Escape", 0, 0) == "escape")
     assert(host.observe("news.read", "list") == "none")
-    assert(host.lookup(operation) == "hacker-elite:help" and host.collection() == "")
+
+    local report = "campaign.versions.read"
+    assert(host.lookup(report) == "hacker-elite:campaign-versions")
+    assert(host.collection() == "" and host.snapshot() == "campaign.versions")
+    assert(host.event(report, "action", "close", 0, 0) == "close")
+    assert(host.event(report, "key", "Escape", 0, 0) == "escape")
+    assert(host.event(report, "key", "Return", 0, 0) == "return")
+    assert(host.observe(report, "form") == "main-menu")
+    assert(host.lookup(operation) == "hacker-elite:help")
+    assert(host.collection() == "" and host.snapshot() == "")
     return nil
 end
 

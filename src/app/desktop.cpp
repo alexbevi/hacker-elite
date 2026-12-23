@@ -906,7 +906,7 @@ void Desktop::handleAction(RemotePageRequest action, FailureRoute &failure) {
             installComputer(_now);
         }
     } else if (action == RemotePageRequest::MainMenu &&
-               (menu->isAdministration() || menu->isSecurity() || menu->isReport())) {
+               (menu->isAdministration() || menu->isSecurity() || menu->isRankings())) {
         const bool returnToAdmin = menu->isSecurity() &&
             (destination() == Destination::CompanyInternal || destination() == Destination::InternalServices);
         const auto entry = returnToAdmin ? RemoteComputerPage::Entry::Administration : RemoteComputerPage::Entry::UserId;
@@ -995,10 +995,6 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation) {
     else if (operation == RemoteOperation::ReadRankings &&
              menu->isMainMenu() && destination() == Destination::InternalServices) {
         installComputerMenu(RemoteComputerPage::Entry::Rankings);
-    } else if (operation == RemoteOperation::ReadCampaignVersions &&
-             menu->isMainMenu() && destination() == Destination::InternalServices &&
-             _session->state()->hasCampaignVersionReport()) {
-        installComputerMenu(RemoteComputerPage::Entry::CampaignVersions);
     } else if (operation == RemoteOperation::ExchangeGateway &&
              destination() == Destination::InternalServices)
         installGateways();
@@ -2160,22 +2156,13 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     std::optional<SessionRankings> rankings;
-    using Report = RemoteComputerPage::Report;
-    std::optional<Report> report;
-    if (RemoteComputerPage::isReportEntry(entry)) {
+    std::optional<AgentRankings> standings;
+    if (entry == RemoteComputerPage::Entry::Rankings) {
         if (!fromMenu || !menu->isMainMenu())
             throw std::logic_error("Report requires the current authenticated menu");
         access->grantEpoch = _session->remoteAccessEpoch();
-        if (entry == RemoteComputerPage::Entry::Rankings) {
-            rankings.emplace(_session->prepareRankings());
-            report.emplace(Report{rankings->standings()});
-        } else {
-            const auto &state = *_session->state();
-            Report::Versions rows;
-            for (const auto &row : state.campaignVersionReport)
-                rows.push_back({row.label, state.campaignProgramVersion(row.program)});
-            report.emplace(Report{std::move(rows)});
-        }
+        rankings.emplace(_session->prepareRankings());
+        standings = rankings->standings();
     }
     const auto *snapshot = _session->state();
     if (connection)
@@ -2185,14 +2172,14 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
 
     const auto &views = _viewSources[RemoteComputerPage::targetFor(entry, access.has_value())];
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, access, entry, std::move(report), views.get());
+                                                     *snapshot, now, access, entry, std::move(standings), views.get());
     next->draw();
-    if (next->isReport()) {
+    if (rankings) {
         const auto *principal = _session->remotePrincipal();
         if (!live() || !principal || access->principal != *principal ||
             access->grantEpoch != _session->remoteAccessEpoch())
             throw std::logic_error("Report changed before publication");
-        if (rankings) _session->commitRankings(*rankings);
+        _session->commitRankings(*rankings);
     }
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2581,7 +2568,7 @@ bool Desktop::installRemoteView(RemoteOperation operation, bool reload) {
         return false;
     }
 
-    publishView<RemoteView>(content, operation, std::move(route));
+    publishView<RemoteView>(content, operation, std::move(route), reload ? _remotePage.get<RemoteView>() : nullptr);
     if (candidate) accepted = std::move(candidate);
     return true;
 }

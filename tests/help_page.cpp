@@ -274,6 +274,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (!newsMode) {
                 copy("forbidden.lua", entry);
                 reject("Collection unavailable");
+                copy("mixed.lua", entry);
+                reject("Expected one named view source");
             }
             fs::copy_file(base / "src/app/main.lua", entry, fs::copy_options::overwrite_existing);
             copy("broken.lua", source);
@@ -545,6 +547,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         button(reportRow)->bounds.y < button(repeatReportRow)->bounds.y &&
                         button(repeatReportRow)->bounds.y < button("menuscreentext 5 12 128.185.0.8")->bounds.y,
                     "The report is outside its fifth-index position in the authenticated menu");
+            try {
+                RemoteView forbidden(*renderer, {*shared, *shared->content}, desktop.buttons(), desktop.messages(),
+                                     session, now, RemoteOperation::ReadHelp,
+                                     {"hacker-elite:campaign-versions", {}, "campaign.versions"});
+                throw std::runtime_error("Help received campaign data");
+            } catch (const std::invalid_argument &why) {
+                require(std::string_view(why.what()).starts_with("Snapshot unavailable"), "Unexpected snapshot rejection");
+            }
             click(reportRow);
             const auto faith = button("campaign-versions-row-0");
             const auto revelation = button("campaign-versions-row-1");
@@ -568,6 +578,26 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 session.state()->setCampaignProgramVersion("faith", 1.25f);
                 std::ranges::reverse(session.state()->campaignVersionReport);
                 const auto changed = snapshot();
+                const auto entry = root / "editable/src/app/main.lua";
+                fs::copy_file(root / "router.lua", entry, fs::copy_options::overwrite_existing);
+                reload("briefing.json");
+                require(desktop.takeError().value_or("").find("Cannot change a snapshot") != std::string::npos &&
+                            desktop.buttons().contains(faith) && session.remoteAccessEpoch() == epoch,
+                        "Reload discarded the active report snapshot");
+                click("msgbox_close");
+                fs::copy_file(base / "src/app/main.lua", entry, fs::copy_options::overwrite_existing);
+
+                auto &world = *session.state();
+                const auto published = world.campaignVersionReport;
+                const auto repeats = world.additionalCampaignVersionReportEntries;
+                world.campaignVersionReport.clear();
+                world.additionalCampaignVersionReportEntries = 0;
+                reload("briefing.json");
+                require(desktop.takeError().value_or("").find("Snapshot unavailable") != std::string::npos &&
+                            desktop.buttons().contains(faith), "Reload bypassed the campaign unlock");
+                click("msgbox_close");
+                world.campaignVersionReport = published;
+                world.additionalCampaignVersionReportEntries = repeats;
                 reload("briefing.json");
                 require(!desktop.buttons().contains(faith) && button("label-1")->caption == "Faith" &&
                             button("value-1")->caption == "Version 0.2" && button("value-2")->bounds.y < button("value-1")->bounds.y,

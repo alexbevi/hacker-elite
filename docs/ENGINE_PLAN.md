@@ -185,13 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the [campaign version report](content/services.md#campaign-program-version-report)
-to the [game entry](content/runtime.md#game-entry).** Support a form backed by
-a snapshot of the published rows. Keep the unlock, grant and repeated menu
-entries intact. F5 must retain the snapshot and reopen must read fresh values.
-Remove the report route in Desktop and its dedicated branches in
-[RemoteComputerPage](../src/app/remote_computer.cpp). Verify the
-[report and Help journeys](../tests/help_page.py), News, Lua cases and the
+**Move [Agent Rankings](content/services.md#agent-rankings) to the
+[game entry](content/runtime.md#game-entry).** Extend the snapshot host with
+prepared standings. Publish any RNG change with the accepted view. Failed
+entry and F5 must consume no draws. Reopening recalculates the standings.
+Remove the Rankings route in Desktop and the remaining report branches in
+[RemoteComputerPage](../src/app/remote_computer.cpp). Verify
+[Internal Services](../tests/internal_services.cpp), the
+[campaign report](../tests/help_page.cpp), Lua cases and the
 [standalone engine](TESTING.md#standalone-pack-engine).
 
 ## Delivery order

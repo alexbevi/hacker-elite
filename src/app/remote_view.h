@@ -15,7 +15,8 @@ class RemoteView final : public RemotePageInput {
     static ViewRoute lookup(const ContentSet &content, RemoteOperation operation);
     // Shared services, renderer and session outlive this embedded page tree.
     RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-               GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route);
+               GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
+               const RemoteView *previous = nullptr);
     ~RemoteView() override;
     RemoteView(const RemoteView &) = delete;
     RemoteView &operator=(const RemoteView &) = delete;

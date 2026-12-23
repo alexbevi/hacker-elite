@@ -134,7 +134,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     RemoteComputerKind kind;
     Entry pageEntry;
     bool welcome, administration, security;
-    std::optional<Report> data;
+    std::optional<AgentRankings> rankings;
     const ContentSet &content;
     std::unique_ptr<ViewList> view;
     std::string page;
@@ -164,7 +164,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::optional<PasswordTarget> passwordTarget;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           const SessionState &snapshot, std::uint32_t time, std::optional<RemoteMenuAccess> menu, Entry entry,
-          std::optional<Report> snapshotReport, const ContentSet *views)
+          std::optional<AgentRankings> standings, const ContentSet *views)
         : shared(&s), session(&game), renderer(&r), buttons(&b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           route(snapshot.route), revision(game.revision()), now(time),
@@ -172,9 +172,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           pageEntry(entry), welcome(entry == Entry::Welcome),
           administration(entry == Entry::Administration),
           security(entry == Entry::Security),
-          data(std::move(snapshotReport)), content(views ? *views : *s.content),
+          rankings(std::move(standings)), content(views ? *views : *s.content),
           versionReportEntries(kind == RemoteComputerKind::Uplink && !administration ? snapshot.campaignVersionReportEntries() : 0),
-          accessEpoch(administration || security || data ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
+          accessEpoch(administration || security || rankings ? std::optional(menu && menu->grantEpoch ? *menu->grantEpoch : game.remoteAccessEpoch()) : std::nullopt),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !connectedRemoteComputerKind(game, snapshot) ||
             (kind == RemoteComputerKind::LanMainServer && !access) ||
@@ -186,8 +186,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         }
         if (views && !game.usesGameplay(content))
             throw std::logic_error("Remote view does not match the current session");
-        if (data.has_value() != isReportEntry(entry) ||
-            (data && (!access || kind != RemoteComputerKind::Uplink)))
+        if (rankings.has_value() != (entry == Entry::Rankings) ||
+            (rankings && (!access || kind != RemoteComputerKind::Uplink)))
             throw std::logic_error("Report requires the current Internal Services selection");
         if (entry == Entry::Rankings && !game.permitsRemote(RemoteOperation::ReadRankings))
             throw std::logic_error("Rankings require the current Internal Services grant");
@@ -212,8 +212,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             lanOwner = owner->id;
             lanConnection = game.lanConnectionEpoch();
         }
-        if (entry == Entry::CampaignVersions && (!versionReportEntries || !access->permitted.back()))
-            throw std::logic_error("Version report requires its unlocked authenticated service");
         if (kind == RemoteComputerKind::FileServer && access)
             throw std::logic_error("Dedicated file servers have no intermediate menu");
         if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Mainframe || kind == RemoteComputerKind::Bank || kind == RemoteComputerKind::FileServer)
@@ -286,22 +284,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             error = "Password targeting failed";
         }
     }
-    ViewList::Model versionsModel() const {
-        const auto &rows = std::get<Report::Versions>(data->rows);
-        ViewList::Model model{
-            int(rows.size()), false, false, [](int) { return false; },
-            [this, &rows](int i, std::string_view field) {
-                if (field != "label") throw std::runtime_error("Unknown program text field");
-                return formatSessionTextSelection(content, shared->locale, rows.at(i - 1).label);
-            }};
-        model.decimal = [&rows](int i, std::string_view field) {
-            if (field != "version") throw std::runtime_error("Unknown program decimal field");
-            return rows.at(i - 1).value;
-        };
-        return model;
-    }
     ViewList::Model rankingsModel() const {
-        const auto &standings = std::get<AgentRankings>(data->rows);
+        const auto &standings = *rankings;
         const auto row = [&standings](int i) -> const AgentRankingRow & {
             return i ? standings.leaders.at(i - 1) : standings.outsidePlayer.value();
         };
@@ -340,11 +324,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 loginAction(*command);
             else if (command->name == "continue" && command->argument.empty() && welcome)
                 userIdRequest = true;
-            else if (command->name == "close" && command->argument.empty() && (data || administration || security))
+            else if (command->name == "close" && command->argument.empty() && (rankings || administration || security))
                 mainMenuRequest = true;
             else if (command->name == "toggle" && security)
                 toggleDevice(command->argument);
-            else if (command->name == "select" && access && !data && !security) {
+            else if (command->name == "select" && access && !rankings && !security) {
                 request = allowedOperation(command->argument);
                 if (!request) throw std::runtime_error("Unavailable menu operation");
             } else throw std::runtime_error("Invalid remote view action");
@@ -376,7 +360,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (!access) return loginModel(false);
         if (security) return securityModel(securitySlots, "");
         if (pageEntry == Entry::Rankings) return rankingsModel();
-        if (pageEntry == Entry::CampaignVersions) return versionsModel();
         return menuModel();
     }
     ViewList::Model loginModel(bool denied) {
@@ -503,23 +486,19 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (alert) controls.showError(alert->first, alert->second, now);
     }
 };
-bool RemoteComputerPage::isReportEntry(Entry entry) {
-    return entry == Entry::Rankings || entry == Entry::CampaignVersions;
-}
 std::string_view RemoteComputerPage::targetFor(Entry entry, bool hasAccess) {
     if (entry == Entry::UserId && !hasAccess) return "hacker-elite:remote-userid";
     if (entry == Entry::Welcome) return "hacker-elite:remote-welcome";
     if (entry == Entry::Security) return "hacker-elite:remote-security";
     if (entry == Entry::Rankings) return "hacker-elite:agent-rankings";
-    if (entry == Entry::CampaignVersions) return "hacker-elite:campaign-versions";
     return menuTarget;
 }
 RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                        MessageBox &messages, GameSession &session, const SessionState &snapshot,
                                        std::uint32_t now, std::optional<RemoteMenuAccess> access, Entry entry,
-                                       std::optional<Report> report, const ContentSet *views)
+                                       std::optional<AgentRankings> standings, const ContentSet *views)
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, std::move(access),
-                                     entry, std::move(report), views)) {
+                                     entry, std::move(standings), views)) {
     _state->self = _state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
@@ -534,9 +513,9 @@ void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }
 bool RemoteComputerPage::isAdministration() const { return _state->administration; }
-bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->security && !_state->data; }
+bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->security && !_state->rankings; }
 bool RemoteComputerPage::isSecurity() const { return _state->security; }
-bool RemoteComputerPage::isReport() const { return _state->data.has_value(); }
+bool RemoteComputerPage::isRankings() const { return _state->rankings.has_value(); }
 std::string_view RemoteComputerPage::viewTarget() const { return _state->target(); }
 void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
@@ -544,7 +523,7 @@ void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now
         throw std::logic_error("Remote view is no longer current");
     ButtonManager::Replacement replacement(*s.buttons, registrations());
     RemoteComputerPage next(*s.renderer, *s.shared, *s.buttons, s.controls.messages(), *s.session,
-                            *s.session->state(), now, s.access, s.pageEntry, s.data, &content);
+                            *s.session->state(), now, s.access, s.pageEntry, s.rankings, &content);
     next.draw();
     _state.swap(next._state);
     start();

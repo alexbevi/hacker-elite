@@ -218,19 +218,22 @@ This creates the replaceable view `<pack-id>:entry`. It supports the same
 private imports and path checks as other views. Declaring a second view
 named `entry` in that pack is an error.
 
-The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help and
-News inside Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
+The [game entry](../../packs/hacker-elite/src/app/main.lua) routes Help, News
+and the campaign version report inside Desktop. It uses the [same calls and input tuple](../../src/engine/view.h)
 as a standalone application, with an operation as its context. Desktop
 supplies the existing canvas and session instead of creating a new window.
 
 - After the main menu authorizes an Internal Services operation,
   `open(operation)` returns a qualified view target. An empty string leaves
   the operation to the existing menu handler. An invalid target or failed
-  provider aborts navigation. To request a [list](#list-views), call
-  `host.collection(name)` once before returning the target. A collection
-  requires a nonempty target and must be available to the authorized operation.
-  The [news archive](services.md#internal-services-news-reader) requires
-  `host.collection("news")` on `news.read`.
+  provider aborts navigation. Before returning a nonempty target, the entry can request
+  one data source for the authorized operation. For a live [list](#list-views),
+  [News](services.md#internal-services-news-reader) calls
+  `host.collection("news")` on `news.read`. For a [form](#sheets-and-forms),
+  the [version report](services.md#campaign-program-version-report) calls
+  `host.snapshot("campaign.versions")` on `campaign.versions.read`.
+  A snapshot lasts until the view closes. F5 keeps its rows and rejects
+  changes to the snapshot source.
 - `handle(operation, kind, key, x, y)` maps a bound control (`action`) or SDL
   key name (`key`) to the selected view's action. Coordinates are zero for
   these inputs. Row clicks and scrolls keep their numeric value when the

@@ -138,11 +138,13 @@ report with the latest published row definitions. The authenticated main
 menu refreshes when the entry count changes.
 
 The [campaign scene](../../packs/hacker-elite/src/plot_scene.lua) publishes
-Faith first and Revelation second. On entry,
-[RemoteComputerPage](../../src/app/remote_computer.cpp) takes a snapshot of
-the published label recipes and current program versions. [F5](runtime.md#development-reload)
-keeps that snapshot, resolves the labels against the selected catalogs and
-restarts the reveal. Reopening any report entry reads fresh rows and values.
+Faith first and Revelation second. The [game entry](runtime.md#game-entry)
+routes the authorized operation to the report and requests
+`host.snapshot("campaign.versions")`. The [host](../../src/app/remote_rows.cpp)
+captures the published label recipes and current program versions.
+[F5](runtime.md#development-reload)
+checks that the report is still unlocked, keeps the snapshot, resolves labels
+against the selected catalogs and restarts the reveal. Reopening any report entry reads fresh rows and values.
 
 The [report view](../../packs/hacker-elite/src/ui/screens/campaign_versions.lua)
 targets `hacker-elite:campaign-versions`. Its `compose(state, address, initial,

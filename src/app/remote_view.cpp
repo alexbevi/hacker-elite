@@ -18,6 +18,7 @@ struct RemoteView::State {
     std::weak_ptr<State> self;
     std::unique_ptr<ViewList> frame;
     std::optional<RemoteRows> rows;
+    std::optional<RemoteSnapshot> snapshot;
     std::string page;
     RemoteOperation operation;
     std::string target;
@@ -32,7 +33,7 @@ struct RemoteView::State {
     std::uint64_t requestFrame = 0;
     bool started = false, returning = false;
     State(SDL_Renderer &r, ViewSource s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, RemoteOperation op, ViewRoute view)
+          std::uint32_t time, RemoteOperation op, ViewRoute view, const State *previous)
         : renderer(&r), shared(s), session(&game), buttons(&b), messages(&m),
           operation(op), target(std::move(view.target)), revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
@@ -45,6 +46,15 @@ struct RemoteView::State {
         principal = *active;
         route = state->route;
         registration = state->profile.registration;
+        const bool wantsSnapshot = !view.snapshot.empty();
+        if (previous) {
+            if (previous->session != session || previous->operation != operation || !previous->scope())
+                throw std::logic_error("Cannot reload a stale view");
+            if (previous->snapshot.has_value() != wantsSnapshot)
+                throw std::runtime_error("Cannot change a snapshot during reload");
+        }
+        if (wantsSnapshot)
+            snapshot.emplace(view.snapshot, operation, *state, previous ? &previous->snapshot.value() : nullptr);
         if (!view.collection.empty()) rows.emplace(view.collection, operation, game, shared);
     }
     bool scope() const {
@@ -60,16 +70,19 @@ struct RemoteView::State {
                });
     }
     bool interactive() const { return started && current() && !messages->visible(); }
+    Button::Callback hover(std::uint64_t token) {
+        return [weak = self, token](Button &button) {
+            if (auto s = weak.lock(); s && token == s->generation && s->interactive())
+                s->buttons->hover(s->buttons->get(button.id()), s->now);
+        };
+    }
     void action(const std::shared_ptr<Button> &b, std::uint64_t token, Button::Callback callback) {
         b->on(PointerAction::Up, std::move(callback));
         b->on(PointerAction::Down, [weak = self, token](Button &button) {
             if (auto s = weak.lock(); s && token == s->generation && s->interactive())
                 s->buttons->press(s->buttons->get(button.id()));
         });
-        b->on(PointerAction::Move, [weak = self, token](Button &button) {
-            if (auto s = weak.lock(); s && token == s->generation && s->interactive())
-                s->buttons->hover(s->buttons->get(button.id()), s->now);
-        });
+        b->on(PointerAction::Move, hover(token));
     }
     TutorialRemotePage observe(const std::string &role) const {
         const std::array<ScriptValue, 2> args{std::string(remoteOperationName(operation)), role};
@@ -80,15 +93,16 @@ struct RemoteView::State {
         if (!scope() || !session->permitsRemote(operation))
             throw std::logic_error("Remote access is stale");
         if (nextPage.empty() || nextPage.size() > 256) throw std::runtime_error("Invalid remote view state");
-        if (rows) {
+        if (rows || snapshot) {
             if (!frame) {
-                observation = observe("list");
+                observation = observe(snapshot ? "form" : "list");
                 frame = std::make_unique<ViewList>(*renderer, shared, *buttons, *messages, target,
                     [weak = self](const std::string &event, int value) {
                         if (auto owner = weak.lock()) owner->dispatch({"action", event}, 0, value);
-                    });
+                    }, snapshot ? hover(0) : Button::Callback{});
             }
-            rows->compose(*frame, nextPage, route.back(), now, selection);
+            if (snapshot) frame->compose(nextPage, route.back(), snapshot->model(shared), now);
+            else rows->compose(*frame, nextPage, route.back(), now, selection);
             page = std::move(nextPage);
             return;
         }
@@ -138,8 +152,8 @@ struct RemoteView::State {
                     returning = true;
                 } else if (rows && command->name == "select") {
                     prepare(page, command->argument);
-                } else if (rows) {
-                    throw std::runtime_error("Unknown list command");
+                } else if (rows || snapshot) {
+                    throw std::runtime_error("Unknown data view command");
                 } else {
                     request.emplace(prepareRemoteCommand(*session, command->name, std::move(command->argument)));
                     requestFrame = token;
@@ -147,6 +161,7 @@ struct RemoteView::State {
             } else if (next.empty()) {
                 return false;
             } else if (next != page || refresh) {
+                if (snapshot) throw std::runtime_error("Unexpected snapshot view transition");
                 prepare(std::move(next));
             }
         } catch (const std::exception &why) {
@@ -161,12 +176,14 @@ ViewRoute RemoteView::lookup(const ContentSet &content, RemoteOperation operatio
 }
 
 RemoteView::RemoteView(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
-                       GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route)
-    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, operation, std::move(route))) {
+                       GameSession &session, std::uint32_t now, RemoteOperation operation, ViewRoute route,
+                       const RemoteView *previous)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, now, operation, std::move(route),
+                                     previous ? previous->_state.get() : nullptr)) {
     _state->self = _state;
     ButtonManager::Replacement replacement(buttons, {});
     _state->prepare(shared.content.invokeView(_state->target, "open", {}, {}));
-    if (_state->rows) _state->frame->draw();
+    if (_state->rows || _state->snapshot) _state->frame->draw();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 RemoteView::~RemoteView() = default;

@@ -5,6 +5,34 @@
 #include <charconv>
 
 namespace HackerElite {
+RemoteSnapshot::RemoteSnapshot(std::string_view source, RemoteOperation operation, const SessionState &state,
+                               const RemoteSnapshot *previous) {
+    if (source != "campaign.versions" || operation != RemoteOperation::ReadCampaignVersions ||
+        !state.hasCampaignVersionReport())
+        throw std::invalid_argument("Snapshot unavailable for this operation");
+    if (previous) {
+        _versions = previous->_versions;
+        return;
+    }
+    for (const auto &row : state.campaignVersionReport)
+        _versions.push_back({row.label, state.campaignProgramVersion(row.program)});
+}
+
+ViewList::Model RemoteSnapshot::model(const ViewSource &view) const {
+    ViewList::Model model{
+        int(_versions.size()), false, false, [](int) { return false; },
+        [this, &view](int i, std::string_view field) {
+            if (field != "label") throw std::runtime_error("Unknown program text field");
+            return formatSessionTextSelection(view.content, view.locale, _versions.at(i - 1).label);
+        }};
+    model.decimal = [this](int i, std::string_view field) {
+        if (field != "version") throw std::runtime_error("Unknown program decimal field");
+        return _versions.at(i - 1).value;
+    };
+    model.layout = ViewList::Layout::Form;
+    return model;
+}
+
 RemoteRows::RemoteRows(std::string_view collection, RemoteOperation operation, const GameSession &session,
                        const ViewSource &view)
     : _session(session), _view(view) {

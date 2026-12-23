@@ -35,24 +35,15 @@ struct RemoteMenuAccess {
 };
 class RemoteComputerPage final : public PanePresentation {
   public:
-    enum class Entry { UserId, Welcome, Administration, CampaignVersions, Security, Rankings };
-    struct Report {
-        struct Version {
-            SessionText label;
-            std::optional<float> value;
-        };
-        using Versions = std::vector<Version>;
-        std::variant<AgentRankings, Versions> rows;
-    };
+    enum class Entry { UserId, Welcome, Administration, Security, Rankings };
     static constexpr std::string_view menuTarget = "hacker-elite:remote-menu";
-    static bool isReportEntry(Entry entry);
     static std::string_view targetFor(Entry entry, bool hasAccess);
     // Shared services, renderer and stable session outlive this embedded page.
     // Menu access is presentation preflight data, never an active grant.
     RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
                        std::optional<RemoteMenuAccess> access = {}, Entry entry = Entry::UserId,
-                       std::optional<Report> report = {}, const ContentSet *views = nullptr);
+                       std::optional<AgentRankings> standings = {}, const ContentSet *views = nullptr);
     ~RemoteComputerPage() override;
     RemoteComputerPage(const RemoteComputerPage &) = delete;
     RemoteComputerPage &operator=(const RemoteComputerPage &) = delete;
@@ -62,7 +53,7 @@ class RemoteComputerPage final : public PanePresentation {
     bool isAdministration() const;
     bool isMainMenu() const;
     bool isSecurity() const;
-    bool isReport() const;
+    bool isRankings() const;
     std::string_view viewTarget() const;
     void reloadView(const ContentSet &content, std::uint32_t now);
     bool event(const SDL_Event &event, std::uint32_t now);

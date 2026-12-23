@@ -1,6 +1,12 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local navigation = { Return = "return", ["Keypad Enter"] = "return", Escape = "escape" }
 local routes = {
+    ["campaign.versions.read"] = {
+        view = "hacker-elite:campaign-versions",
+        snapshot = "campaign.versions",
+        keys = navigation,
+        observations = { form = "main-menu" },
+    },
     ["help.read"] = {
         view = "hacker-elite:help",
         keys = navigation,
@@ -18,6 +24,7 @@ local function open(operation)
     local route = routes[operation]
     if not route then return "" end
     if route.collection then host.collection(route.collection) end
+    if route.snapshot then host.snapshot(route.snapshot) end
     return route.view
 end
 
