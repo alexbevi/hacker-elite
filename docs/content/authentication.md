@@ -138,15 +138,22 @@ reconnecting creates a fresh call.
 
 ### Company contact discovery
 
-C++ [CompanyContactPage](../../src/app/company_contact_page.h) owns bank About Us
-and ordinary-company contact pages, their layout, icon feedback and callback lifetime.
+The selected [company-contacts view](../../packs/hacker-elite/src/ui/screens/company_contacts.lua)
+composes bank About Us and ordinary-company contacts. It chooses the layout,
+catalog messages, Add artwork and navigation. The [adapter](../../src/app/company_contact_page.cpp)
+supplies the raw company name, a bank flag and two groups of facts in director
+then administrator order. Each group contains the name, phone and Add availability.
+Unknown strings arrive as `nil`. The view's `handle(state, action, bank)` can emit
+`add` with `director` or `administrator`, or `back` with an empty argument.
+The adapter rejects unavailable roles and accepts `back` only at a bank.
+No command accepts an address from the script.
+
 Ordinary type-1 computers enter the public welcome described below, then open
 contacts on OK or Return. Their native contact page has no return destination,
 so it has no Back control and Escape leaves it open. Bank Back/Escape returns
 to the public bank menu.
-It reads the connected computer's raw company and independently captured director
-and administrator names. remote.company-contact.* supplies 12 English catalog IDs.
-Names remain raw identity values. Email presentation replaces spaces, periods and
+The English catalog supplies `remote.company-contact.*`. Names remain raw
+identity values. Email presentation replaces spaces, periods and
 apostrophes with underscores, preserving case, then joins person@company.net.
 Phone captions add tel. to the raw phone. Text is UTF-8 and clipped to native rows.
 
@@ -170,8 +177,9 @@ authentication grant. Save generation can advance without invalidating the world
 
 The clicked Add control disappears after successful publication, including a
 no-op. The other role retains its original Add visibility when both share one
-phone. Reopening recalculates both controls from current facts. Replaced,
-disconnected or retired page callbacks cannot act. Changed role/phone facts reject
+phone. F5 retains that availability and rejects changed contact facts. Reopening
+recalculates both controls from current links. Replaced, disconnected or retired
+page callbacks cannot act. Changed role/phone facts reject
 a captured Add request instead of granting a different phone behind stale text.
 That source check is a standalone integrity adaptation.
 

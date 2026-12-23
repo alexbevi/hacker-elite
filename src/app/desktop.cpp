@@ -413,17 +413,8 @@ void Desktop::handleAction(CompanyContactPage::Request action, FailureRoute &fai
     failure = FailureRoute::CompanyContact;
     if (!companyContacts || !companyContacts->current())
         throw std::runtime_error("Company contact source retired");
-    switch (action) {
-    case CompanyContactPage::Request::Back:
-        installPublicService(_now);
-        break;
-    case CompanyContactPage::Request::DirectorPhone:
-        installCompanyContacts(_now, CompanyContactRole::ManagingDirector);
-        break;
-    case CompanyContactPage::Request::AdministratorPhone:
-        installCompanyContacts(_now, CompanyContactRole::Administrator);
-        break;
-    }
+    if (action.add) installCompanyContacts(_now, action.add);
+    else installPublicService(_now);
 }
 void Desktop::handleAction(PublicServiceNavigation action, FailureRoute &failure) {
     if (action.action != PublicServiceRequest::Topic)
@@ -1955,7 +1946,7 @@ void Desktop::installCompanyContacts(std::uint32_t now, std::optional<CompanyCon
     }
     ButtonManager::Replacement replacement(_buttons, _remotePage.registrations());
     auto next = std::make_unique<CompanyContactPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-        change ? change->state() : *_session->state(), now, retained);
+        change ? change->state() : *_session->state(), now, retained, _viewSources[CompanyContactPage::target].get());
     next->draw();
     if (change) _session->commitLinkDiscovery(*change, *_shared->content);
     clearRemote();
@@ -2654,6 +2645,8 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             accepted = std::move(candidate);
         } else if (auto *password = _remotePage.get<PasswordScreenPage>()) {
             reload(*password, PasswordScreenPage::target);
+        } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
+            reload(*contacts, CompanyContactPage::target);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
             reload(*phone, VoicePhonePage::target);
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
@@ -3349,6 +3342,8 @@ void Desktop::consumeRemoteRequests(std::uint32_t now) {
         record("desktop.voice-analysis", *error);
     if (_remotePage.take(&VoiceAnalysisPage::takeAccessRequest))
         request(VoiceAccess{}, now);
+    if (auto error = _remotePage.take(&CompanyContactPage::takeError))
+        record("desktop.company-contacts", *error);
     if (auto action = _remotePage.take(&CompanyContactPage::takeRequest))
         request(*action, now);
     if (auto error = _remotePage.take(&PasswordScreenPage::takeError))

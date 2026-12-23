@@ -22,10 +22,9 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, move [company contacts](content/authentication.md#company-contact-discovery)
-  into a pack view. Check bank and ordinary-company navigation, unlisted
-  contacts and F5 after adding one of two phone links. Keep link publication
-  atomic with the replacement controls.
+  loop. Next, move the [ordinary company welcome](content/authentication.md#public-company-bank-and-internic-entry)
+  into Lua. Reuse the existing welcome presentation where possible. Check F5
+  during the reveal, early Return and failed navigation into contacts.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

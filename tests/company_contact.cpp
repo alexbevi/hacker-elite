@@ -33,6 +33,8 @@ struct Fixture {
             "--profiles", path(home), "--fallback", path(font)};
         if (name == "custom" || name == "bad" || name == "public-custom" || name == "public-bad-welcome" || name == "public-bad-contact" || name=="directory-custom" || name=="directory-bad")
             args.insert(args.end(), {"--pack", path(root / name)});
+        if (name == "shared")
+            args.insert(args.end(), {"--pack", path(root / "addressbook"), "--dev-pack", path(base)});
         std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
         shared = loadCatalogLogin(argv.size(), argv.data(), 1);
         OnboardingProfile profile{{"Agent", "contact-private-marker"}, {3, true},
@@ -182,6 +184,10 @@ struct Tour {
     void key(SDL_Keycode key) {
         SDL_Event e{};e.type=SDL_EVENT_KEY_DOWN;e.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));e.key.key=key;desktop->event(e,++now);
     }
+    void reloadContacts(const fs::path &pack, const char *manifest) {
+        fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
+        key(SDLK_F5);
+    }
     void advance(unsigned elapsed) {
         desktop->update(now+=elapsed); desktop->draw();
         if (const auto error=desktop->takeError()) throw std::runtime_error(*error);
@@ -193,9 +199,13 @@ struct Tour {
         click("linksscreen_link "+std::to_string(found-links.begin()));
         for(unsigned n=0;n<18 && desktop->buttons().get("dialler.number");++n)advance(110);
     }
+    void openContacts() {
+        advance(1100);
+        click("menuscreentext 0 1 " + std::string(Test::companyInternal));
+    }
     void about() {
-        dial(Test::companyInternal);advance(1100);
-        click("menuscreentext 0 1 "+std::string(Test::companyInternal));
+        dial(Test::companyInternal);
+        openContacts();
     }
     void capture(const fs::path &file) {
         desktop->draw();
@@ -212,6 +222,48 @@ struct Tour {
         check(SDL_SaveBMP(image.get(),path(file).c_str()));
     }
 };
+void sharedNumber(Tour &t, const fs::path &pack) {
+    auto &desktop = *t.desktop;
+    const auto original = t.button("companyscreen_mdadd");
+    const auto saved = t.f.record();
+    t.reloadContacts(pack, "invalid.json");
+    require(desktop.takeError() && desktop.messages().visible() && desktop.buttons().contains(original) &&
+            !desktop.buttons().get("partial") && t.f.record() == saved,
+            "Failed reload changed the remaining Add control or saved phone");
+    t.click("msgbox_close");
+    t.reloadContacts(pack, "replacement.json");
+    const auto director = t.button("save_director");
+    require(!desktop.buttons().contains(original) && director->caption == "M. Director" &&
+            !desktop.buttons().get("save_admin") && t.f.record() == saved,
+            "Reload lost the unclicked role or restored the consumed Add control");
+
+    ButtonManager retired;
+    ButtonManager::Replacement attachment(retired, {});
+    const std::array controls{original};
+    attachment.attach(controls);
+    attachment.commit();
+    retired.activate(original->id());
+    t.advance(1);
+    require(desktop.buttons().contains(director), "Retired Add callback reached the new layout");
+    t.click("retry_admin");
+    require(desktop.takeError().value_or("").find("Unavailable contact") != std::string::npos &&
+            desktop.buttons().contains(director) && t.f.record() == saved,
+            "A replacement added a consumed number");
+    t.click("save_director");
+    require(!desktop.buttons().get("save_director") && !desktop.buttons().get("save_admin") &&
+            desktop.buttons().get("return_to_bank") && t.f.record() == saved,
+            "Shared phone duplicated a link or lost the selected view");
+    t.key(SDLK_ESCAPE);
+    require(bool(desktop.buttons().get("return_to_bank")), "Replacement ignored its own Escape policy");
+    t.click("return_to_bank");
+    t.openContacts();
+    require(desktop.buttons().get("return_to_bank") && !desktop.buttons().get("save_director") &&
+            !desktop.buttons().get("save_admin"),
+            "Reopening restored an already linked phone");
+    t.reloadContacts(pack, "original.json");
+    require(!desktop.buttons().get("companyscreen_mdadd") && !desktop.buttons().get("companyscreen_adminadd") &&
+            desktop.buttons().get("companyscreen_back"), "Default layout lost the saved phone on reload");
+}
 void publicCompanies(SDL_Renderer &renderer,const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,bool restore) {
     if (restore) {
         for (const auto name:{"public-persist","public-custom"}) {
@@ -412,8 +464,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             f.game.state()->randomSeed==decodeSessionRecord(before,f.game.state()->profile,*f.shared->content).randomSeed,
             "Add did not publish prepend/reveal and retire only its control");
         if(std::string_view(name)=="shared") {
-            require(bool(t.desktop->buttons().get("companyscreen_mdadd")),"Shared phone removed the unclicked Add control");
-            const auto once=f.record();t.click("companyscreen_mdadd");require(f.record()==once,"Shared phone duplicated a saved link");
+            sharedNumber(t, root / "addressbook");
         }
         t.key(SDLK_ESCAPE);require(bool(t.desktop->buttons().get("menuscreen_maintitle")),"Contact Escape did not return to bank menu");
         if(std::string_view(name)=="persist") f.game.save(*f.shared->sessions,*f.shared->content);

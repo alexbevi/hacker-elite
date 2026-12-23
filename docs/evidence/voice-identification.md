@@ -258,13 +258,12 @@ administrator initialization without another selection draw or factory call.
 [Current storage boundary](../content/records.md#selected-company-administrators)
 preserves known raw values and leaves unknown historical directors unknown when
 all administrators are known. Director storage is independent of the company
-mailbox and administrator replacement. CompanyContactPage now presents that
-unknown state explicitly without inventing a name or rerunning selection. Desktop wires bank About to this C++ owner and
-preflights each Add before GameSession checks the captured complete world,
-revision and connection epoch. It preserves the unclicked role's Add visibility
-even when both roles share a phone. Back/Escape returns to the bank menu.
-The operation does not activate Lua or consume gameplay RNG. New English IDs
-live under remote.company-contact; the VM and body 44 schema remain unchanged.
+mailbox and administrator replacement. The selected
+[contact view](../../packs/hacker-elite/src/ui/screens/company_contacts.lua)
+shows unknown names as Unlisted and routes Back/Escape to the bank menu.
+Desktop preflights each Add before GameSession checks the captured complete
+world, revision and connection epoch. It preserves the unclicked role's Add
+availability even when both roles share a phone. Discovery consumes no gameplay RNG.
 
 Standalone differences are explicit: the current actor model has phone facts only
 for ordinary population owners, so Player/mailbox phones remain unavailable.
@@ -306,9 +305,9 @@ PublicServicePage now maps this C++ flow through public-service.company.*.
 company:string and server:string format captured canonical company and computer
 names. Desktop retains financial/initialized-service routing precedence, applies
 selected connection admission, and preflights the welcome before committing the
-connection. It preflights contacts before retiring the welcome. CompanyContactPage
-retains the existing checked Add mechanism, with no Back control on this family.
-No Lua UI rule, gameplay host, runtime revision or saved field is added.
+connection. It preflights contacts before retiring the welcome. The contact
+view omits Back on this family and uses the same checked Add mechanism as
+bank About Us.
 
 The synthetic company-contact check exercises ordinary and bank routes,
 default/replaced catalogs, early Return/keypad Return, native no-return behavior,

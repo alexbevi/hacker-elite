@@ -19,6 +19,7 @@ Style textStyle(const std::string &name) {
     if (name == "option") return Style::MenuOption;
     if (name == "dimmed-option") return Style::DimmedMenuOption;
     if (name == "body") return Style::Body;
+    if (name == "clipped-body") return Style::ClippedBody;
     if (name == "clipped-button") return Style::ClippedButton;
     if (name == "button" || name == "center") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");

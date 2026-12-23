@@ -10,12 +10,14 @@ from public_service_entry import prepare
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from tiff_probe import tiff
+from view_fixture import reload_fixture
 
 if __name__ == '__main__':
     binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
     font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
     with tempfile.TemporaryDirectory(prefix='hacker élite contacts ') as temporary:
         root = Path(temporary); prepare(root, base)
+        reload_fixture(root, "addressbook")
         for i, name in enumerate(['add', 'add_h', 'add_c']):
             (root / f'graphics/{name}.tif').write_bytes(tiff(13, 13, 3, bytes([50, 80 + 50*i, 30])*169))
         model = json.loads((base / 'manifest.json').read_text())
