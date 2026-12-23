@@ -56,8 +56,9 @@ The rate/current-clock rounding and truncation follow the recovered arithmetic.
 Units are whole extended grapheme clusters, preserving the ASCII help timing
 without splitting UTF-8, combining sequences, emoji, flags or CRLF. That unit
 change is deliberate localization support, not native Unicode behavior. The
-future base Lua provider owns the reading pace; a host operation computes a
-duration from its requested pace and validated cluster count.
+[login view](../content/runtime.md#login-screen) selects the message and pace.
+[LoginHelp](../../src/ui/login_help.cpp) checks the duration before starting
+the reveal. An empty message leaves no pending work.
 
 The integer uint32 clock, one timestamp per update, future-start guard and wrap
 handling are standalone clock adaptations. Durations and observation gaps
@@ -66,18 +67,9 @@ separate clock samples or all signed-overflow cases. Absolute float-clock roundi
 remains significant at large uptimes; reducing to elapsed integer time first
 would change it. There is no generic scheduler/slot traversal or callback registry.
 
-The policy mapping remains `org.hackerelite.base:login.help`, public start entry,
-`login.help.body` catalog and stateless schema. M5c2 must freeze its narrow host
-operations, create it through ContentSet, bind the real caption owner and compare
-default/custom results. No host API/feature or gameplay fingerprint changed here.
-M5c3 must complete the message-box mechanism before M6 uses it.
-
 ## Checks
 
-`ctest --preset dev -R '^caption-reveal-contract$|^text-buffer-contract$'` checks
-timing, native catalog completion, atomic grapheme prefixes, empty/zero/disabled
-requests, replacement/cancellation, completion-time replacement, rejected-input
-preservation, pre-start updates, wrap and large-clock rounding. Existing static
-login rendering/lifecycle checks ensure this UI target change preserves its
-current presentation. PROGRESS records exact executed presets and limits.
-These are recovered-contract checks, not interactive native or cross-platform parity.
+`caption-reveal-contract` and `text-buffer-contract` cover timing, atomic
+grapheme prefixes, cancellation, wrap and large-clock rounding.
+`login-help-contract` checks the live caption. The [screen journey](../../tests/lua/scenarios/login.lua)
+checks the default and replacement message and pace.

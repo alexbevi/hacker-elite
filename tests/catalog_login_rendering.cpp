@@ -22,13 +22,36 @@ Surface frame(SDL_Renderer &renderer) {
     check(pixels != nullptr);
     return pixels;
 }
-void same(SDL_Surface &a, SDL_Surface &b) {
-    require(a.w == b.w && a.h == b.h, "Reference frame size changed");
-    for (int y = 0; y < a.h; ++y)
-        require(std::memcmp(static_cast<const std::uint8_t *>(a.pixels) + y * a.pitch,
-                            static_cast<const std::uint8_t *>(b.pixels) + y * b.pitch,
-                            static_cast<std::size_t>(a.w) * 4) == 0,
-                "Catalog English differs from the legacy reference frame");
+void checkCaptions(SDL_Renderer &renderer, const LoginAssets &assets, SDL_Surface &actual) {
+    const auto background = assets.theme.color("Background").rgb();
+    const auto title = assets.theme.color("TitleText").rgb();
+    const auto ink = assets.theme.color("DefaultText").rgb();
+    check(SDL_SetRenderDrawColor(&renderer, background.r, background.g, background.b, 255));
+    check(SDL_RenderClear(&renderer));
+    TextRenderer large(renderer, assets.fonts.get(FontRole::Large));
+    TextRenderer small(renderer, assets.fonts.get(FontRole::Small));
+    large.drawLegacy("New User", 865, 452, title);
+    large.drawLegacy("Retire", 892, 492, title);
+    large.drawLegacy("Options", 879, 532, title);
+    large.drawLegacy("Exit", 915, 572, title);
+    large.drawLegacy("Valid User Names", 56, 453, title);
+    const SDL_Rect help{402, 320, 240, 80};
+    check(SDL_SetRenderClipRect(&renderer, &help));
+    small.drawLegacy("If you are registered as an Uplink Agent,", 412, 330, ink);
+    small.drawLegacy("enter your username and password below.", 412, 345, ink);
+    small.drawLegacy("Otherwise, click on the New User button.", 412, 360, ink);
+    const SDL_Rect version{984, 753, 40, 15};
+    check(SDL_SetRenderClipRect(&renderer, &version));
+    small.drawLegacy("1.55", 994, 763, ink);
+    check(SDL_SetRenderClipRect(&renderer, nullptr));
+    const auto expected = frame(renderer);
+    for (const auto &box : {SDL_Rect{700, 425, 260, 170}, SDL_Rect{30, 425, 320, 55}, help, version}) {
+        for (int y = box.y; y < box.y + box.h; ++y)
+            require(std::memcmp(static_cast<const std::uint8_t *>(actual.pixels) + y * actual.pitch + box.x * 4,
+                                static_cast<const std::uint8_t *>(expected->pixels) + y * expected->pitch + box.x * 4,
+                                static_cast<std::size_t>(box.w) * 4) == 0,
+                    "Reference English caption changed");
+    }
 }
 Rgb color(SDL_Surface &pixels, int x, int y) {
     std::uint8_t r, g, b, a;
@@ -71,14 +94,14 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
         assets = std::make_unique<LoginAssets>(resources,
             std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback, Detail::maxResourceBytes)});
     }
-    const auto catalogs = CatalogSet::load({pack}, &data);
-    const CatalogLogin english(data, catalogs, "en", assets->fonts);
+    const auto content = ContentSet::load({pack}, &data);
+    const CatalogLogin english(data, content, "en", assets->fonts);
     require(english.referenceEnglish(), "Base English no longer uses the reference renderer");
-    const CatalogLogin absent(data, catalogs, "fr", assets->fonts);
+    const CatalogLogin absent(data, content, "fr", assets->fonts);
     validate(absent, assets->fonts);
     for (const auto &box : absent.boxes()) require(box.locale == "en", "Owner-default locale was not retained");
-    const auto customCatalogs = CatalogSet::load({pack, custom}, &data);
-    const CatalogLogin replaced(data, customCatalogs, "en", assets->fonts);
+    const auto customContent = ContentSet::load({pack, custom}, &data);
+    const CatalogLogin replaced(data, customContent, "en", assets->fonts);
     validate(replaced, assets->fonts);
     require(replaced.boxes().front().text == "Player-defined entry", "Custom provider was bypassed");
     require(replaced.boxes()[6].text == "Custom authorization", "Raster-label catalog replacement was bypassed");
@@ -88,7 +111,7 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
     require(help.lines[0].shaped.last == 3 && help.lines[1].shaped.last == 4
             && help.lines[2].shaped.last == 8 && help.lines[3].shaped.last == 12,
             "Hard-line source byte ranges changed");
-    const CatalogLogin forced(data, catalogs, "en", assets->fonts, true);
+    const CatalogLogin forced(data, content, "en", assets->fonts, true);
     validate(forced, assets->fonts);
 
     Surface surface(SDL_CreateSurface(1024, 768, SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
@@ -98,14 +121,7 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
     CatalogLoginPreview actual(*renderer, *assets, english);
     actual.draw();
     auto reference = frame(*renderer);
-    // This independent caption set is checked against the native inventory by base-catalog-contract.
-    const LoginPreviewText native{{"New User", "Retire", "Options", "Exit"}, "Valid User Names",
-        {"If you are registered as an Uplink Agent,", "enter your username and password below.",
-         "Otherwise, click on the New User button."}, "1.55"};
-    LoginPreview legacy(*renderer, *assets);
-    legacy.draw(native);
-    auto expected = frame(*renderer);
-    same(*reference, *expected);
+    checkCaptions(*renderer, *assets, *reference);
     if (!capture.empty()) check(SDL_SaveBMP(reference.get(), (capture / "english.bmp").string().c_str()));
 
     for (const auto *scene : {&replaced, &forced}) {
@@ -126,7 +142,7 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
         require(equal(color(*pixels, 375, 487), field) && equal(color(*pixels, 375, 531), field),
                 "Localized fields are not empty themed regions");
         for (const auto &box : scene->boxes()) {
-            const auto ink = assets->theme.color(box.id == "login.help.body" || box.id == "reference.version"
+            const auto ink = assets->theme.color(box.id == "login.help.body" || box.id == "login.version"
                 ? "DefaultText" : "TitleText").rgb();
             bool painted = false;
             for (int y = box.bounds.y; y < box.bounds.y + box.bounds.h && !painted; ++y)
@@ -136,7 +152,7 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
         }
         if (!capture.empty() && scene == &replaced) check(SDL_SaveBMP(pixels.get(), (capture / "custom.bmp").string().c_str()));
     }
-    std::cout << "Catalog English matches reference; custom text fits and replaces raster labels\n";
+    std::cout << "Catalog English captions match; custom text fits and replaces raster labels\n";
 }
 
 } // namespace

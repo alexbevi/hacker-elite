@@ -97,8 +97,9 @@ void native(ButtonManager &buttons, const FontSet &fonts, SDL_Renderer &renderer
     buttons.requestTooltip("", 300); require(buttons.get("tooltip") && !buttons.tooltipAnimating(), "Clear lost configuration/initial empty caching");
 }
 
-void localized(const IcuData &data, const CatalogSet &catalogs, const LoginAssets &assets, SDL_Renderer &renderer) {
-    const CatalogLogin scene(data, catalogs, "fr", assets.fonts);
+void localized(const IcuData &data, const ContentSet &content, const LoginAssets &assets, SDL_Renderer &renderer) {
+    const auto &catalogs = content.catalogs();
+    const CatalogLogin scene(data, content, "fr", assets.fonts);
     LoginControls controls(data, assets.fonts, catalogs, "fr", scene); auto &buttons = controls.buttons;
     TooltipView tooltip(renderer, assets.fonts, assets.theme); CatalogLoginPreview view(renderer, assets, scene);
     const auto selected = catalogs.lookup("fr", "hacker-elite:login.new-user.tooltip").message.text;
@@ -143,7 +144,7 @@ void localized(const IcuData &data, const CatalogSet &catalogs, const LoginAsset
     require(bar->caption == closeTip, "Message-box teardown cancelled its copied tooltip");
 }
 
-void run(const std::filesystem::path &root, const IcuData &data, const CatalogSet &catalogs, const std::filesystem::path &fallback) {
+void run(const std::filesystem::path &root, const IcuData &data, const ContentSet &content, const std::filesystem::path &fallback) {
     Resources resources; resources.load(root, ResourceVariant::MacOS);
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
@@ -152,7 +153,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     ButtonManager buttons; buttons.enableTooltips(data, assets.fonts, "en", 768, true);
     native(buttons, assets.fonts, *renderer, assets.theme);
-    localized(data, catalogs, assets, *renderer);
+    localized(data, content, assets, *renderer);
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "Tooltip timing/cache, lifetime, native pixels, localization and stacking passed\n";
 }
@@ -161,7 +162,7 @@ int main(int argc, char *argv[]) {
     try {
         if (argc != 5) return 2;
         const auto path = [](const char *v) { const std::string_view s(v); return std::filesystem::path(std::u8string(s.begin(), s.end())); };
-        const IcuData data(path(argv[2])); const auto catalogs = CatalogSet::load({path(argv[3])}, &data);
-        run(path(argv[1]), data, catalogs, path(argv[4])); return 0;
+        const IcuData data(path(argv[2])); const auto content = ContentSet::load({path(argv[3])}, &data);
+        run(path(argv[1]), data, content, path(argv[4])); return 0;
     } catch (const std::exception &error) { std::cerr << "Tooltip: " << error.what() << '\n'; return 1; }
 }

@@ -4,9 +4,9 @@
 #include "ui/image_texture.h"
 
 namespace HackerElite {
-inline Image loadViewImage(const Resources &resources, const std::string &name, int opacity,
-                           std::size_t count, std::size_t &bytes) {
-    if (count >= 16 || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
+inline Image loadViewImage(const auto &resources, const std::string &name, int opacity,
+                           std::size_t count, std::size_t &bytes, std::size_t limit = 16) {
+    if (count >= limit || name.size() > 128 || !name.ends_with(".tif") || name.find("..") != name.npos ||
         name.starts_with('/') || name.find("//") != name.npos || name.find("/.") != name.npos ||
         name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-/") != name.npos)
         throw std::runtime_error("Invalid view image or image budget exceeded");

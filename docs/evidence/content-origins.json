@@ -2689,7 +2689,7 @@
         "completion_callback": null,
         "teardown": "LoginInterface::Remove at 0x080eb1d0 removes texthelp; EclRemoveButton at 0x081790e0 cancels its animation"
       },
-      "adaptation": "C++ owns the login-help trigger, qualified UI catalog lookup and fixed 50-ms-per-grapheme cadence. CaptionReveal retains the recovered float/truncation arithmetic and Unicode/integer-clock adaptations. Empty translations create no pending reveal. No Lua UI host or behavior remains."
+      "adaptation": "The login view selects login.help.body and 50 ms per grapheme. LoginHelp checks duration and starts CaptionReveal, retaining float truncation and grapheme-safe prefixes. Empty messages schedule no work."
     },
     "login-loading": {
       "evidence": "docs/evidence/login-loading.md#loading-frame",
@@ -2745,7 +2745,7 @@
         "selection": "LoginInterface::UserNameClick 0x080ea9a0",
         "drawing": "textbutton_draw 0x080554b0"
       },
-      "adaptations": "C++ owns live row-caption selection, fixed masked PASSWORD filler and the existing 50-ms-per-grapheme adapter. Ordered owned snapshots, row validation/rendering and guarded two-field publication remain unchanged. No profile contents are read."
+      "adaptations": "The login view selects row geometry and tooltip. C++ validates the ordered snapshot and animates the selected caption and masked PASSWORD filler at 50 ms per grapheme. No profile contents are read."
     },
     "mail-address-book": {
       "evidence": "docs/evidence/cpp-mail-composer.md",

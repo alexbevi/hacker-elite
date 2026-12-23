@@ -40,7 +40,7 @@ Retire literal under two semantic IDs, reference version and empty sentinel.
 
 ## Catalog mapping
 
-All IDs below are qualified by `org.hackerelite.base:`. The JSON inventory lists
+All IDs below are qualified by `hacker-elite:`. The JSON inventory lists
 each literal address and bounded native references.
 
 | IDs | Use |
@@ -50,6 +50,7 @@ each literal address and bounded native references.
 | `login.options.label`, `login.options.tooltip`, `login.exit.label`, `login.exit.tooltip` | Sidebar labels and shared icon/label tooltips. |
 | `login.username.tooltip`, `login.password.tooltip` | Credential-field descriptions; input values remain separate. |
 | `login.proceed.label`, `login.proceed.tooltip` | Native caption/tooltip; the retail bitmap also contains Proceed. |
+| `login.version` | Reference footer, independent of the pack release. |
 | `login.help.body` | One whole message preserving the native two English LF breaks. |
 | `login.roster.title`, `login.roster.agent-tooltip` | Roster heading and row tooltip, separate from actual agent names. |
 | `login.retire.title`, `login.retire.confirm`, `login.retire.impossible` | Separate dialog title and named-argument bodies. |
@@ -58,18 +59,9 @@ each literal address and bounded native references.
 The two prompts map `%s` to typed `{agent}`. ICU doubled apostrophes preserve
 the native quotes: `''{agent}''`. A caller value containing an apostrophe, braces
 or `%s` remains literal data. Retire's sidebar label and dialog title keep separate
-semantic IDs despite sharing one native literal. The pack uses the existing
-`catalogs-v1`/`messageformat-v1` schema, default `en` and authored `en-xa` entries.
-Version `0.1.0` identifies the pack release, not the native footer or host API.
-
-The recovered initial-help trigger maps to the planned behavior
-`org.hackerelite.base:login.help`, owning `login.help.body`. M5 must register the
-default provider through the same API as replacements and dispatch at the
-verified trigger. Host reveal operations/entry points remain to be frozen then;
-no Lua file or second C++ rule was added here. M6 integrates labels/tooltips and
-safe caption reveal. Retirement/profile policy remains for M7; the catalog does
-not implement membership checks, deletion or confirmation lifetime. There is no
-new persistent state/schema or gameplay fingerprint in this slice.
+semantic IDs despite sharing one native literal. The [login view](../content/runtime.md#login-screen)
+selects the English catalog entries for the screen and sets the reading pace.
+Dialog owners resolve their own messages.
 
 ## Raster text and presentation
 
@@ -90,17 +82,14 @@ Current Windows/Linux retail resources were extracted read-only and inspected:
 | `graphics/mainmenu/uplinklogo.tif` | `2d0108e173ed64589eb01eb292d834fea472d51664a2dd4ea4ad787cddce3f89` | Uplink wordmark, retained as brand art. |
 
 The panel is 220x120 and the current reader decoded RGBA CRC-32 `8cf5e968`.
-No retail image or capture is tracked. M4d2 draws catalog captions in themed
-regions instead of these two English images; reference English retains the art.
-Its compositor splits explicit hard lines and checks expanded text against the
-allocated regions. The M4d2 evidence records those preview checks;
-interactive controls, timing and other screens remain separate work.
+No retail image or capture is tracked. [Localized login](catalog-login-preview.md)
+uses themed catalog labels in place of the panel and Proceed art.
 
 ## Checks and reproduction
 
 `base-catalog-contract` loads every recorded entry through CatalogSet, comparing
 English with the recovered text, named-argument outputs with native `%s`
-substitution, absent-locale fallback and authored pseudo selection. `base_catalog.py`
+substitution and absent-locale fallback. `base_catalog.py`
 checks the real probe after relocating the pack to a Unicode/spaces path. It can
 also validate the exact original ELF identity and file-backed literal bytes:
 

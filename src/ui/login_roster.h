@@ -7,12 +7,14 @@
 
 namespace HackerElite {
 
+class CatalogLogin;
+
 class LoginRoster {
 public:
     // Owner thread. Fonts, controls, messages and input outlive this owner.
     LoginRoster(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs, std::string locale,
                 ButtonManager &buttons, MessageBox &messages, LoginInput &input, ProfileListing listing,
-                bool referenceEnglish);
+                const CatalogLogin &scene);
     ~LoginRoster();
     LoginRoster(const LoginRoster &) = delete;
     LoginRoster &operator=(const LoginRoster &) = delete;

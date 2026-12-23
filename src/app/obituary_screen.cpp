@@ -54,7 +54,7 @@ struct ObituaryScreen::State {
     QuicksaveBar quicksaves;
     bool cancelled = false, returning = false, makersRequested = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, const SessionObituary &o)
-        : renderer(&r), shared(&s), buttons(&b), messages(&m), obituary(o), logo(r, s.assets->images[0]),
+        : renderer(&r), shared(&s), buttons(&b), messages(&m), obituary(o), logo(r, s.assets->terminalLogo()),
           bodyPainter(r, s.assets->fonts, s.assets->theme),
           reason(prepareRemoteText(s.data, s.assets->fonts, formatSessionTextSelection(*s.content, s.locale, o.reason),
                                    RemoteTextStyle::ClippedBody, {20, 240, 400, 50}, reference())),

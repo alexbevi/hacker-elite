@@ -54,21 +54,17 @@ the set. It is immutable after startup and borrows no resource storage. There
 is no live reload API; future locale replacement must stage a new owner and
 retire its old TextRenderers before their fonts.
 
-[LoginAssets](../../src/ui/login_preview.h) loads theme, fonts and seven normal
-images in that order. Images use the recovered alpha overwrite of 216, then
-opaque drawing. Only normal images are needed by this static view. Highlighted
-and pressed families, control routing and cursor behavior belong to M6.
+[LoginAssets](../../src/ui/login_assets.h) loads the theme and fonts and retains
+a resource reader for the selected images. The reader keeps the resource
+snapshot alive after the original Resources object is destroyed.
 
 ## Composition and text boundary
 
-[LoginPreview](../../src/ui/login_preview.cpp) borrows assets and renderer and
-owns copied image/glyph textures. It owns the whole frame's draw/clip state;
-the caller selects the full 1024x768 logical canvas. Textures die before the
-renderer, and assets/fonts outlive their borrowed text renderers. Resources can
-be destroyed after asset loading.
-
-Anchors retain a stored float width/640 or height/480 scale before wide multiply
-and truncation. Fixed offsets and image sizes follow those anchors. The logo
+[CatalogLoginPreview](../../src/ui/catalog_login.cpp) owns the textures and
+draws the [pack layout](../../packs/hacker-elite/src/ui/screens/login.lua) at
+1024x768. The base layout records the integer positions obtained from the
+native float scale, wide multiply and truncation. Images retain the recovered
+alpha overwrite of 216 and opaque drawing. The logo
 stays 340x60 inside its 425x60 control; icons clip to 32x32. Title text clips only
 to the canvas. Help and version text clip to their controls. Both empty 147x15
 fields fill 146 columns, preserving the panel's right border.
@@ -79,15 +75,8 @@ viewport and [logical presentation](https://wiki.libsdl.org/SDL3/SDL_SetRenderLo
 state are independent of the window. That avoids treating a desktop-constrained
 window size as a 1024x768 pixel oracle.
 
-The temporary nine-line developer input and static application preview are
-retired. The live login resolves selected catalog text; the independent reference
-renderer retains the native geometry and ownership checks below.
-
-Retail panel/proceed images contain English raster text. They remain retail
-artwork, outside the new text input. M4's string inventory must identify those
-labels as an asset-localization limit; catalog lookup alone cannot translate
-them. Asset replacement still needs the separate contract described in
-[CONTENT_PACKS.md](../CONTENT_PACKS.md).
+[Localized rendering](catalog-login-preview.md) replaces the English panel and
+Proceed bitmaps with themed fields and catalog labels.
 
 ## Checks and limits
 

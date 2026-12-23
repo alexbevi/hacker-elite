@@ -73,20 +73,11 @@ is discarded on the next update or owner destruction, without completion.
 An old box cannot remove a replacement using the same IDs. The existing
 [message-box rendering/response contract](message-boxes.md) remains in use.
 
-Live startup loads the ten `_h.tif`/`_c.tif` images as one staged set. Missing or
-invalid images fail startup with resource diagnostics. Static preview still needs
-only normal images. English draws the selected images in the existing native
-order and adds recovered field outlines. Localized sidebar hit regions follow
-the measured caption boxes; panel/fields/Proceed use the existing localized
-presentation. The empty passive message slot keeps its native region pending
-action/status layout. These are localization extensions, not a second native map.
-Localized Proceed continues using themed text rather than English bitmap art.
-
-Captions/tooltips resolve existing `org.hackerelite.base:login.*` catalog IDs.
-There is no new Lua feature, behavior, runtime contract or saved schema. Default
-and custom `login.help` selection is unchanged. New User, Options, Exit, Proceed
-and retirement rules are not bound yet. Future actions must use selected content
-providers; the test's counter callbacks are original synthetic fixtures only.
+The [login view](../content/runtime.md#login-screen) pairs each hit rectangle
+with its art and tooltip. The renderer prepares the selected normal, highlight
+and pressed textures before publishing the screen. Reference English uses
+the recovered field outlines and ten state images. Localized Proceed uses a
+themed button. Its fields and sidebar follow the localized caption regions.
 
 ## Checks and limits
 

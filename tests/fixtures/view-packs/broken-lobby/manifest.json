@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "views-v1"
+  ],
+  "id": "broken-lobby",
+  "version": "1.0.0",
+  "title": "Login layout claiming a dialog control",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "hacker-elite": "0.1.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "views": {
+    "lobby": {
+      "script": "src/ui/screens/lobby.lua",
+      "replaces": "hacker-elite:login"
+    }
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

@@ -185,13 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move login screen composition into Lua.**
-Use the [login layout evidence](evidence/catalog-login-preview.md) to move
-the [control layout](../src/ui/login_controls.cpp), catalog choices and art
-selection into a pack view. Share the resulting layout between drawing and hit
-testing. Keep credential buffers, IME, profile storage and renderer resources
-in the host. Check native and localized bounds, focus, a replacement layout,
-and both New User and restore paths.
+**Move login navigation into Lua.**
+Have the [login view](content/runtime.md#login-screen) select destinations for
+Proceed, New User and Options. Follow the [navigation evidence](evidence/login-navigation.md).
+Keep credential capture, request validation and cancellation in
+[LoginActions](../src/ui/login_actions.cpp). Check icon and label clicks, Return,
+restore, a replacement route and stale callbacks after leaving the screen.
 
 ## Delivery order
 

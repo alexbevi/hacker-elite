@@ -1,0 +1,25 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local function open()
+    host.message("prompt", "hacker-elite:login.new-user.label")
+    host.reveal("prompt", 5, 1)
+    return "ready"
+end
+
+local function compose()
+    for i, id in ipairs({"newgame", "retireagent", "options", "exitgame"}) do
+        local y = i * 50
+        host.area(id, "button", "", 60, y, 32, 32)
+        host.area(id .. "_text", "button", "", 98, y, 100, 20)
+    end
+    host.image("newgame", "mainmenu/options.tif", "", "")
+    for i, id in ipairs({"userid_name", "userid_code", "userid_proceed"}) do
+        host.area(id, "button", "", 220, 30 + 40 * i, 180, 22)
+        host.fill(id, "PasswordBoxBackground", "DefaultText", 0, false)
+    end
+    host.area("prompt", "passive", "", 220, 10, 200, 30)
+    host.text("prompt", "prompt", "small", "start", "DefaultText", 0, 10, 15)
+    host.roster("hacker-elite:login.roster.agent-tooltip", 600, 250, 210, 20, 35)
+    return ""
+end
+
+return {open = open, compose = compose, handle = function() return "" end}

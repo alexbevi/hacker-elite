@@ -84,7 +84,6 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     const auto variant = std::string_view(argv[first + 1]) == "macos" ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux;
     resources->load(path(argv[first + 2]), variant);
     auto assets = std::make_unique<LoginAssets>(*resources, fallbacks, fontPointAdjustments[options.fontSize]);
-    assets->loadPointerImages(*resources);
     auto login = std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences)});
     if (development) login->developmentPacks = std::move(packs);
     return login;

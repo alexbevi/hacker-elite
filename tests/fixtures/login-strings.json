@@ -32,6 +32,14 @@
   },
   "messages": [
     {
+      "id": "login.version",
+      "native_text": "1.55",
+      "address": "0x081a95b9",
+      "uses": [
+        "LoginInterface::Create"
+      ]
+    },
+    {
       "id": "login.new-user.label",
       "native_text": "New User",
       "address": "0x081a94d3",
@@ -1232,13 +1240,6 @@
     }
   ],
   "excluded": [
-    {
-      "kind": "reference-version",
-      "text": "1.55",
-      "address": "0x081a95b9",
-      "use": "LoginInterface::Create",
-      "reason": "Reference build/variant datum, separate from translated text and the pack/engine release version."
-    },
     {
       "kind": "empty-caption",
       "text": "",

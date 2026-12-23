@@ -15,19 +15,18 @@ saved without pending changes. Manager doctor still reports its qualified-path/
 basename mismatch; the responding MCP project/program identity was checked.
 This slice adds presentation mechanisms, with no new inferred game policy.
 
-[The app owner](../../src/app/catalog_login_options.h) retains ICU data, catalog
-snapshot, assets/font cascades and resources. The live C++ login controller owns
-the [CatalogLogin](../../src/ui/catalog_login.h) scene and resolves ten visible
-IDs while preparing the screen. Its renderer borrows the scene/fonts and dies
-before the SDL renderer. It owns texture caches separately from CPU font/glyph data.
-There is no live pack/font reload. All fonts are supplied explicitly.
+[The app owner](../../src/app/catalog_login_options.h) retains the selected
+content, ICU data, resources and fonts. The [login view](../content/runtime.md#login-screen)
+selects captions, tooltips, images and geometry. [CatalogLogin](../../src/ui/login_layout.cpp)
+prepares one layout for control registration, rendering and roster rows.
+Renderer-owned textures expire before SDL teardown.
 
 ## Deliberate presentation choices
 
-Base-owned ASCII `en` uses the existing reference renderer, including bitmap
-English and legacy glyph placement. Its whole RGB frame is compared against the
-previous renderer using native-backed captions. This establishes regression
-coverage against that implementation, not native OpenGL pixel parity.
+Base-owned ASCII `en` retains bitmap English and legacy glyph placement.
+The synthetic renderer test compares the full RGB frame against fixed geometry.
+The catalog test independently draws the recorded captions and compares their
+pixels. These checks do not establish native OpenGL pixel parity.
 
 Other requested locales, custom providers and `--localized` use Unicode layout.
 Use `--localized` for edited base English; the reference path assumes the base
@@ -53,7 +52,7 @@ Each part wraps through TextParagraph using the selected entry's actual locale.
 Clusters/ranges are rebased to the original message bytes; separators remain
 unpainted. Tabs are rejected. Fit includes advances, used-face ascent/descent/line
 metrics and actual glyph ink/offsets/bearings. Roles shrink only through the
-listed sizes. Failure names the caption before video initialization; there is no
+listed sizes. Failure names the caption during screen preparation; there is no
 silent clipping, truncation, host font discovery or translation substitution.
 Limits are 128 hard parts, 4096 wrapped lines and 262144 glyphs per caption,
 within existing catalog/shaping budgets. FontSet owns three independent 96-DPI
@@ -83,7 +82,7 @@ lines and Unicode separators. Owner-default fallback keeps actual English locale
 coverage, unfittable captions, too many hard lines, unsupported tabs, invalid
 options and broken inputs. Normal tests use original synthetic fonts/images.
 `base-catalog-contract` also compares the three raster labels with their recorded
-wording, independently of the 23 executable literals and native `%s` formatting.
+wording, independently of executable literals and native `%s` formatting.
 
 Dev, Release and ASan/UBSan builds and the full suite were run on Intel macOS
 26.7.1 with AppleClang 21/SDK 26.5, CMake 3.28.4, Ninja 1.13.2 and Python 3.15.

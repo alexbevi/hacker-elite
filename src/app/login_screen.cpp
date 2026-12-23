@@ -40,7 +40,7 @@ LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const Catal
 
 LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
                          const LoginAssets &assets, std::uint32_t now)
-    : help(shared.data, shared.content->catalogs(), shared.locale, assets.fonts, now, shared.localized),
+    : help(shared.data, *shared.content, shared.locale, assets.fonts, now, shared.localized),
       controls(shared.data, assets.fonts, shared.content->catalogs(), shared.locale, help.scene()),
       input(window, renderer, shared.data, assets.fonts, controls.buttons, controls.messages,
             shared.content->catalogs(), assets.theme, shared.locale, help.scene().referenceEnglish()),
@@ -48,7 +48,7 @@ LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const Catal
       actions(shared.data, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages),
       loading(shared.content->catalogs(), shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),
       roster(shared.data, assets.fonts, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages,
-             input, shared.profiles ? shared.profiles->list() : ProfileListing{}, help.scene().referenceEnglish()),
+             input, shared.profiles ? shared.profiles->list() : ProfileListing{}, help.scene()),
       retirement(shared.data, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages, roster,
                  shared.profiles ? &*shared.profiles : nullptr, shared.retirement ? &*shared.retirement : nullptr),
       _renderer(renderer), _shared(shared), _assets(assets),

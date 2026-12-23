@@ -162,11 +162,12 @@ void replaceEditableControls() {
     require(buttons.highlighted() == last, "Field retirement changed surviving Tab order");
 }
 
-void run(const std::filesystem::path &root, const IcuData &data, const CatalogSet &catalogs, const std::filesystem::path &fallback) {
+void run(const std::filesystem::path &root, const IcuData &data, const ContentSet &content, const std::filesystem::path &fallback) {
+    const auto &catalogs = content.catalogs();
     Resources resources; resources.load(root, ResourceVariant::MacOS);
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes),
         Detail::readFile(fallback.parent_path() / "shaping.ttf", Detail::maxResourceBytes)});
-    const CatalogLogin scene(data, catalogs, "en", assets.fonts);
+    const CatalogLogin scene(data, content, "en", assets.fonts);
     LoginControls controls(data, assets.fonts, catalogs, "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl;
     check(SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE));
@@ -335,7 +336,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     buttons.get("userid_proceed")->on(PointerAction::Up, [&](Button &) { replacement.reset(); });
     SDL_Event up{}; up.type = SDL_EVENT_MOUSE_BUTTON_UP; up.button.windowID = id; up.button.button = SDL_BUTTON_LEFT; up.button.x = 550; up.button.y = 553;
     replacement->event(up); require(!replacement, "Pointer callback failed to destroy input session");
-    const CatalogLogin fallbackScene(data, catalogs, "fr", assets.fonts);
+    const CatalogLogin fallbackScene(data, content, "fr", assets.fonts);
     LoginControls localized(data, assets.fonts, catalogs, "fr", fallbackScene);
     CatalogLoginPreview localizedView(*renderer, assets, fallbackScene);
     LoginInput localizedInput(*window, *renderer, data, assets.fonts, localized.buttons, localized.messages, catalogs, assets.theme, "fr", false);
@@ -367,7 +368,7 @@ int main(int argc, char *argv[]) {
         const auto path = [](const char *v) { const std::string_view s(v); return std::filesystem::path(std::u8string(s.begin(), s.end())); };
         registration();
         replaceEditableControls();
-        const IcuData data(path(argv[2])); const auto catalogs = CatalogSet::load({path(argv[3])}, &data);
-        run(path(argv[1]), data, catalogs, path(argv[4])); return 0;
+        const IcuData data(path(argv[2])); const auto content = ContentSet::load({path(argv[3])}, &data);
+        run(path(argv[1]), data, content, path(argv[4])); return 0;
     } catch (const std::exception &error) { std::cerr << "Login input: " << error.what() << '\n'; return 1; }
 }

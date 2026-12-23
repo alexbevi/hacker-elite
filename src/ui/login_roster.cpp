@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_roster.h"
+#include "ui/catalog_login.h"
 #include "ui/restore_clip.h"
 #include "ui/legacy_text.h"
 
 #include <algorithm>
-#include <limits>
 #include <utility>
 
 namespace HackerElite {
@@ -26,24 +26,24 @@ struct LoginRoster::State {
         std::optional<TextBox> shaped;
     };
     State(const IcuData &runtime, const FontSet &faces, const CatalogSet &catalogs, std::string language,
-          ButtonManager &controls, MessageBox &dialogs, LoginInput &editor, bool reference)
+          ButtonManager &controls, MessageBox &dialogs, LoginInput &editor, const CatalogLogin &scene)
         : data(runtime), fonts(&faces), locale(std::move(language)), buttons(&controls),
-          messages(&dialogs), input(&editor), referenceEnglish(reference) {
+          messages(&dialogs), input(&editor), referenceEnglish(scene.referenceEnglish()), layout(scene.rows()) {
         const auto text = [&](const char *id) { return catalogs.lookup(locale, std::string("hacker-elite:") + id); };
         failure = {text("ui.action.failed.title"), text("ui.action.failed.body")};
         rosterFailure = {text("ui.roster.failed.title"), text("ui.roster.failed.body")};
-        tooltip = text("login.roster.agent-tooltip").message.text;
     }
     ~State() { clearRows(); }
     State(const State &) = delete;
     State &operator=(const State &) = delete;
     IcuData data;
     const FontSet *fonts;
-    std::string locale, tooltip;
+    std::string locale;
     ButtonManager *buttons;
     MessageBox *messages;
     LoginInput *input;
     bool referenceEnglish;
+    LoginRows layout;
     RosterMessage failure, rosterFailure;
     std::unique_ptr<FieldCaptions> animation;
     std::vector<Row> rows;
@@ -87,8 +87,8 @@ struct LoginRoster::State {
 
 LoginRoster::LoginRoster(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs, std::string locale,
                          ButtonManager &buttons, MessageBox &messages, LoginInput &input, ProfileListing listing,
-                         bool referenceEnglish) {
-    _state = std::make_shared<State>(data, fonts, catalogs, std::move(locale), buttons, messages, input, referenceEnglish);
+                         const CatalogLogin &scene) {
+    _state = std::make_shared<State>(data, fonts, catalogs, std::move(locale), buttons, messages, input, scene);
     refresh(std::move(listing));
 }
 LoginRoster::~LoginRoster() { cancel(); }
@@ -97,12 +97,10 @@ bool LoginRoster::refresh(ProfileListing listing) {
     std::vector<State::Row> prepared;
     try {
         if (listing.error) throw std::runtime_error("Profile directory scan failed");
-        if (listing.entries.size() > static_cast<std::size_t>((std::numeric_limits<int>::max() - 480 - 15) / 18) + 1)
-            throw std::runtime_error("Profile roster exceeds row coordinate range");
         prepared.reserve(listing.entries.size());
         for (std::size_t i = 0; i < listing.entries.size(); ++i) {
             State::Row row{std::move(listing.entries[i]), {}, {}, false, {}, {}};
-            _state->prepare(row, row.entry.name, {56, 480 + static_cast<int>(i) * 18, 272, 15});
+            _state->prepare(row, row.entry.name, _state->layout.bounds(i));
             prepared.push_back(std::move(row));
         }
     } catch (const std::exception &diagnostic) {
@@ -115,8 +113,8 @@ bool LoginRoster::refresh(ProfileListing listing) {
     for (std::size_t i = 0; i < prepared.size(); ++i) {
         const auto id = "username " + std::to_string(i);
         if (const auto old = _state->buttons->get(id)) _state->buttons->remove(old);
-        auto button = _state->buttons->add(id, {56, 480 + static_cast<int>(i) * 18, 272, 15});
-        button->caption = prepared[i].entry.name; button->tooltip = _state->tooltip;
+        auto button = _state->buttons->add(id, _state->layout.bounds(i));
+        button->caption = prepared[i].entry.name; button->tooltip = _state->layout.tooltip;
         const std::weak_ptr<Button> target = button;
         button->on(PointerAction::Up, [weak, target, i](Button &) {
             if (const auto state = weak.lock(); state && i < state->rows.size() && state->rows[i].button == target.lock())

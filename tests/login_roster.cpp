@@ -53,7 +53,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes),
         Detail::readFile(fallback.parent_path() / "fallback.ttf", Detail::maxResourceBytes)});
     const auto content = ContentSet::load({base}, &data);
-    const CatalogLogin scene(data, content.catalogs(), "en", assets.fonts);
+    const CatalogLogin scene(data, content, "en", assets.fonts);
     LoginControls controls(data, assets.fonts, content.catalogs(), "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite roster", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
@@ -62,7 +62,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme); MessageBoxView messages(*renderer, assets.fonts, assets.theme);
     view.draw(&buttons); input.draw(100); auto empty = frame(*renderer);
     auto make = [&](const CatalogSet &selected, ProfileListing entries) {
-        return std::make_unique<LoginRoster>(data, assets.fonts, selected, "en", buttons, controls.messages, input, std::move(entries), true);
+        return std::make_unique<LoginRoster>(data, assets.fonts, selected, "en", buttons, controls.messages, input, std::move(entries), scene);
     };
     auto roster = make(content.catalogs(), listing({"Z", "", "Dup", "Dup", "A\u0301V"}));
     require(!roster->takeError(), "C++ roster preparation failed");
@@ -148,11 +148,11 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     const auto beforeDestroy = buttons.get("userid_name")->caption; roster.reset(); finish(input);
     require(buttons.get("userid_name")->caption == beforeDestroy && !buttons.get("username 0"), "Destruction left field animation active");
 
-    const CatalogLogin fallbackScene(data, content.catalogs(), "fr", assets.fonts);
+    const CatalogLogin fallbackScene(data, content, "fr", assets.fonts);
     LoginControls localized(data, assets.fonts, content.catalogs(), "fr", fallbackScene);
     LoginInput localInput(*window, *renderer, data, assets.fonts, localized.buttons, localized.messages, content.catalogs(), assets.theme, "fr", false);
     CatalogLoginPreview localView(*renderer, assets, fallbackScene); localView.draw(&localized.buttons); auto before = frame(*renderer);
-    LoginRoster localRoster(data, assets.fonts, content.catalogs(), "fr", localized.buttons, localized.messages, localInput, listing({"A\u0301V", "\u0628\u0628\u0628"}), false);
+    LoginRoster localRoster(data, assets.fonts, content.catalogs(), "fr", localized.buttons, localized.messages, localInput, listing({"A\u0301V", "\u0628\u0628\u0628"}), fallbackScene);
     if (auto error = localRoster.takeError()) throw std::runtime_error("Localized roster preparation: " + *error);
     localView.draw(&localized.buttons); rows.draw(localRoster); auto after = frame(*renderer);
     require(!same(*before, *after, {296, 498, 32, 15}), "RTL row was not placed at its start edge");

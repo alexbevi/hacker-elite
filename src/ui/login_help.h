@@ -12,7 +12,7 @@ public:
     LoginHelp(const LoginHelp &) = delete;
     LoginHelp &operator=(const LoginHelp &) = delete;
     // Owner thread. Fonts outlive this screen adapter.
-    LoginHelp(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
+    LoginHelp(const IcuData &data, const ContentSet &content, std::string_view locale,
               const FontSet &fonts, std::uint32_t now, bool forceLocalized = false);
     void update(std::uint32_t now);
     void cancel();

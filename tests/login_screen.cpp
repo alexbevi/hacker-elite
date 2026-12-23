@@ -21,6 +21,62 @@ std::unique_ptr<CatalogLoginData> shared(const fs::path &root, const fs::path &d
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
 }
+void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &startup,
+             bool replaced) {
+    LoginScreen screen(window, renderer, startup, 0);
+    auto &buttons = screen.controls.buttons;
+    SDL_Event focus{};
+    focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+    focus.window.windowID = SDL_GetWindowID(&window);
+    screen.input.event(focus);
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    const auto point = [](Args args) {
+        return SDL_Point{static_cast<int>(std::get<std::int64_t>(args[0])), static_cast<int>(std::get<std::int64_t>(args[1]))};
+    };
+    const auto bytes = Detail::readFile(root / "login.lua", 65536);
+    ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "login.lua", {
+        {"tab", {}, String, [&](Args) {
+            SDL_Event tab{};
+            tab.type = SDL_EVENT_KEY_DOWN;
+            tab.key.windowID = SDL_GetWindowID(&window);
+            tab.key.key = SDLK_TAB;
+            screen.input.event(tab);
+            return buttons.highlighted() ? buttons.highlighted()->id() : "";
+        }},
+        {"help", {Integer}, String, [&](Args a) {
+            screen.update(static_cast<std::uint32_t>(std::get<std::int64_t>(a[0])));
+            return screen.help.text();
+        }},
+        {"hit", {Integer, Integer}, String, [&](Args a) {
+            const auto button = buttons.findAt(point(a));
+            return button ? button->id() : "";
+        }},
+        {"click", {Integer, Integer}, String, [&](Args a) -> std::string {
+            const auto p = point(a);
+            buttons.pointer(PointerAction::Up, p.x, p.y);
+            const auto action = screen.actions.takeRequest();
+            if (!action) return "";
+            if (action->destination == LoginDestination::NewUser) return "new";
+            if (action->destination == LoginDestination::Load) return "load";
+            return "options";
+        }},
+        {"pixel", {Integer, Integer}, Integer, [&](Args a) {
+            screen.draw(0);
+            const auto p = point(a);
+            const SDL_Rect rect{p.x, p.y, 1, 1};
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(&renderer, &rect), SDL_DestroySurface);
+            check(bool(pixels));
+            Uint8 r, g, b, alpha;
+            check(SDL_ReadSurfacePixel(pixels.get(), 0, 0, &r, &g, &b, &alpha));
+            return (r << 16) | (g << 8) | b;
+        }},
+    });
+    const std::array<ScriptValue, 1> args{replaced};
+    std::get<std::monostate>(suite.invoke("run", args));
+}
+
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
     auto startup = shared(root, data, base, fallback);
     const auto bytes = Detail::readFile(root / "active/Agent.usr", 1024);
@@ -65,7 +121,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     Resources badResources; badResources.load(root, ResourceVariant::MacOS);
     auto badAssets = std::make_unique<LoginAssets>(badResources,
         std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback, Detail::maxResourceBytes)});
-    badAssets->loadPointerImages(badResources);
     CatalogLoginData bad{startup->data,
         std::make_unique<const ContentSet>(ContentSet::load({root / "bad"}, &startup->data)),
         std::move(badAssets), "en", false, {}, {}, {}, {}};
@@ -73,6 +128,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     try { LoginScreen incomplete(*window, *renderer, bad, 11000); }
     catch (const std::exception &error) { rejected = std::string_view(error.what()).find("ui.action.failed.title") != std::string_view::npos; }
     require(rejected && SDL_TextInputActive(window.get()) && !screen->controls.messages.visible(), "Failed construction damaged the current screen");
+    bad.content = std::make_unique<ContentSet>(ContentSet::load({base, root / "broken-lobby"}, &startup->data));
+    rejected = false;
+    try { LoginScreen invalid(*window, *renderer, bad, 11000); }
+    catch (const std::exception &error) {
+        rejected = std::string_view(error.what()).find("Invalid or duplicate login area") != std::string_view::npos;
+    }
+    require(rejected && SDL_TextInputActive(window.get()) && !screen->controls.messages.visible(),
+            "Reserved dialog ID accepted or previous login damaged");
     screen->controls.buttons.activate("userid_proceed");
     require(screen->actions.takeRequest()->destination == LoginDestination::Load, "Current screen callbacks failed after rejected construction");
     screen->draw(0); check(SDL_RenderPresent(renderer.get())); screen.reset();
@@ -82,6 +145,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         repeated.draw(0); check(SDL_RenderPresent(renderer.get()));
     }
     require(Detail::readFile(root / "active/Agent.usr", 1024) == bytes && fs::is_empty(root / "retired"), "Screen recreation changed disposable profiles");
+    journey(root, *window, *renderer, *startup, false);
+    const auto identity = startup->content->sha256();
+    startup->content = std::make_unique<ContentSet>(ContentSet::load({base, root / "lobby"}, &startup->data));
+    require(startup->content->sha256() == identity, "Replacing login affected gameplay identity");
+    journey(root, *window, *renderer, *startup, true);
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "Screen teardown, fresh recreation, cancelled work and failed-construction preservation passed\n";
 }

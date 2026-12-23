@@ -260,6 +260,7 @@ one data source for the authorized operation.
 | `stock-market.quotes` | [Quote list, history and trading](authentication.md#stock-market-quotes) | None |
 | `bank.customer-menu` | [Customer menu](authentication.md#customer-bank-pages) | None |
 | `bank.account-overview` | [Account overview](banking.md#account-overview) | None |
+| `login` | [Login screen](#login-screen) | None |
 | `public-server.about` | [Uplink public server About](#uplink-public-server-about) | None |
 | `public-server.menu` | [Uplink public server menu](#uplink-public-server-menu) | None |
 | `public-server.membership` | [Uplink public server Membership](#uplink-public-server-membership) | None |
@@ -325,6 +326,40 @@ the grant before running the [selected screen](#view-execution). Only the
 screen can query or submit commands. F5 resolves the operation again and
 retains the last accepted selection per operation. A missing route during
 reload leaves the old view live.
+
+### Login screen
+
+The entry route `login` selects [hacker-elite:login](../../packs/hacker-elite/src/ui/screens/login.lua).
+Relaunch to pick up edits. Each screen resolves its layout once. Neither call
+receives credentials, profile names or paths.
+
+- `open()` declares `host.message(slot, qualifiedKey)` and one
+  `host.reveal(slot, msPerGrapheme, referenceLines)`, then returns `"ready"`.
+  The host resolves each message in the selected view's catalog scope.
+  Reference rendering requires base English ASCII messages, the expected
+  help line count, locale `en` and no forced localization.
+- `compose(reference)` returns `""`. Register each rectangle once with
+  `host.area(id, mode, tooltipKey, x, y, w, h)`. Use an empty key to omit a
+  tooltip. A `button` takes its caption from the matching message slot.
+  A `passive` area participates in hit testing and `paint` only draws.
+  The host reserves `msgbox_*` for dialogs.
+- Choose one background per area with `host.image(id, normal, hover, pressed)`
+  or `host.fill(id, color, border, trimRight, hoverOnlyBorder)`. Image names
+  are relative to `graphics/`. Empty state names reuse the normal TIFF.
+  The screen allows 24 distinct images and 16 MiB of decoded pixels.
+- Captions draw over backgrounds. `host.text(id, slot, role, align, ink,
+  inset, baseline, spacing)` uses offsets for legacy text. Positive spacing
+  clips lines to the area. Localized layout fits the region using the chosen
+  font role or a smaller one and `start`, `center` or `right` alignment.
+  Declare up to 48 each of areas, messages and captions.
+- `host.roster(tooltipKey, x, y, w, h, stride)` supplies the first row and
+  vertical step for both rendering and input. C++ owns the directory snapshot,
+  field editing and navigation. Keep buttons `userid_name`, `userid_code`,
+  `userid_proceed`, and both icon and `_text` buttons for `newgame`,
+  `retireagent`, `options` and `exitgame`.
+
+See the [replacement view](../../tests/fixtures/view-packs/lobby/src/ui/screens/lobby.lua)
+and [reference layout](../evidence/catalog-login-preview.md).
 
 ### Uplink public server About
 

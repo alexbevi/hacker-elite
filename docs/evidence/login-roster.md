@@ -1,11 +1,8 @@
 # Ordered roster and selected agent rule
 
-This record covers profile discovery and roster selection, including the masked filler
-and caption timing. C++ owns the current view.
-
-M7a2b connects read-only discovery to live rows and a selected Lua rule. Profiles
-remain opaque. Loading/retirement are later M7 work; clicking a row only requests
-Name/Code caption animation or a custom message.
+The [login view](../content/runtime.md#login-screen) supplies the row rectangle,
+stride and tooltip. Clicking a row requests Name and Code animation. Profile
+contents stay private to the host.
 
 ## Native and source evidence
 
@@ -48,7 +45,7 @@ Field-entry restrictions still apply when a rule requests animation.
 Scan or text preparation failure clears rows and shows authored
 `ui.roster.failed.title`/`.body`, with no partial snapshot. Existing fields and
 accepted animation are untouched. A later valid refresh can restore rows.
-Refresh preserves the selected VM and its transient state. It removes previous
+Refresh removes previous
 owned controls, with identity checks that preserve newer owners. Destruction
 removes rows and cancels its accepted field guard. Retained callbacks hold weak
 state and button identity, so refresh cannot redirect an old callback by index.
@@ -57,50 +54,17 @@ set outlive its view cache. Rows draw before message boxes and restore clipping.
 
 Reference ASCII preserves native text-button drawing. Other text uses the
 existing measured one-line shaping and clipping, with RTL start alignment and an
-explicit configured fallback chain. The fixed 15-pixel row can reject taller
+explicit configured fallback chain. The default 15-pixel row can reject taller
 fonts. Synthetic aliases prove geometry/cluster handling, not readable typography
 or complete language coverage.
 
 ## Content contract
 
-Base `0.5.0` adds `org.hackerelite.base:login.select-agent`, required feature
-`login-roster-v1`, export `select(name: string) -> nil` and null state schema.
-The former `scripts/login_select_agent.lua` rule
-requests Name, PASSWORD and 50 ms per grapheme. These choices live in Lua.
-Native ASCII still uses byte-equivalent pacing; Unicode is a grapheme extension.
-A single game-owned instance is created through ContentSet even for an empty
-roster. It receives only the clicked row's current Name, never Code or paths.
-
-The host exposes only:
-
-| Operation | Result and effect |
-| --- | --- |
-| `animate_fields(name: string, code: string, pace: integer)` | Nil; stages one checked Name/Code animation pair. |
-| `show_message(title_id: string, body_id: string)` | Nil; stages a plain catalog message in the provider/direct-dependency scope. |
-
-Each call stages zero or one effect and must return one explicit nil. Successful
-return publishes through LoginInput or MessageBox. Zero requests suppress the
-action; type/scope/budget/script/field-validation failures discard the new effect
-and disable the context with fixed `ui.action.failed.title`/`.body`. No default
-provider runs. Cancellation has no error dialog. Earlier accepted animation can
-finish through a suppressed or failed later call; screen/owner cancellation
-still stops it. Module/feature/ABI errors fail before row binding.
-
-Automatic logs identify the provider and omit technical detail, since a Lua
-error can echo Name. `takeError` transfers that owned detail once to an explicit
-caller. Existing boxes are preserved. Interactive runtime failures leave login
-usable; smoke reports status 1 after its ordinary close lifecycle.
-
-The installed English/French example, retired in L1b3,
-shows its own message first, then requests a CUSTOM Code and 30-ms pace after
-another selection. Its counter is transient and survives a row refresh. It has
-no retail assets or persistent schema. Existing help/Exit examples and fixtures
-now pin base `0.5.0`; external exact older dependencies require updating.
-
-Runtime contract advances to `org.hackerelite.lua-5.5.1.v5`. Lua release/numeric
-patches and script API 1 are unchanged. Declarations/scripts/features/version and
-the runtime tag change gameplay fingerprints; catalog-only changes remain outside
-that identity. No save format is introduced.
+[LoginRoster](../../src/ui/login_roster.cpp) uses the live row caption, the
+masked filler `PASSWORD` and 50 ms per grapheme. The host validates both fields
+before publishing the pair. An invalid request disables selection and shows
+the catalog action error. The retired `login-roster-v1` feature and
+`login.select-agent` target remain unavailable.
 
 ## Presentation/input and smoke checks
 
@@ -115,25 +79,12 @@ it. Outside release still clears pressed state, and outside motion clears hover/
 tooltip state. Native inclusive button edges remain inside that canvas. The
 pinned SDL 3.4.18 header confirms these APIs; no dependency change is needed.
 
-Live smoke waits for help, clicks the first row when present, waits for its field
-animation/message presentation, then exercises Exit. Suppressed/message actions
-can keep the app open until the existing window-close smoke path. Data and script
-failures produce a nonzero smoke status without logging Name. Static/shell smoke
-keeps its prior path.
-
 ## Checks and limits
 
-[Owner/rendering checks](../../tests/login_roster.cpp) cover recovered Lua choices,
-row geometry/order/duplicates/empty names, mouse blocking, clipping/borders,
-refresh, retained VM state, frozen scripts, cancellation and stale owners. Custom
-requests are checked separately from default Name/PASSWORD/50 behavior. Failures
-cover scan/UTF-8/glyph preparation, module/feature errors, staging rollback,
-wrong result/field/pace, duplicate requests, namespace denial and budgets. Existing
-accepted work survives later suppression/failure. RTL geometry uses an explicitly
-supplied synthetic Arabic-capable fallback; missing glyphs still fail explicitly.
-[Application checks](../../tests/login_roster.py) cover seven actual processes,
-read-only opaque profiles, custom Lua/text, diagnostic privacy, pseudo failure
-feedback and option restrictions.
+[Owner checks](../../tests/login_roster.cpp) cover row preparation, selection,
+refresh, clipping and stale callbacks. The [screen journey](../../tests/lua/scenarios/login.lua)
+checks hit testing after a pack moves the rows. [Process tests](../../tests/login_roster.py)
+cover opaque profiles, rejection of retired features and diagnostic privacy.
 
 No check establishes native interactive parity, OS input injection, native save
 validation, retirement, readable Arabic typography or arbitrary legacy encodings.

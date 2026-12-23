@@ -302,7 +302,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     if(!retail.empty()) {
         auto resources=std::make_unique<Resources>();resources->load(retail,retailVariant);
-        auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
+        auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});
         CatalogLoginData actual{shared->data,std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data)),
             std::move(assets),"en",false,{},{},{},std::move(resources),retailVariant};
         actual.defconMap=retailVariant==ResourceVariant::WindowsLinux;actual.profiles.emplace(root/"active");actual.onboarding.emplace(root/"active");

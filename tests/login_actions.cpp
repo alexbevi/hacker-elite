@@ -31,7 +31,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     Resources resources; resources.load(root, ResourceVariant::MacOS);
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const auto defaults = ContentSet::load({base}, &data);
-    const CatalogLogin scene(data, defaults.catalogs(), "en", assets.fonts);
+    const CatalogLogin scene(data, defaults, "en", assets.fonts);
     LoginControls controls(data, assets.fonts, defaults.catalogs(), "en", scene); auto &buttons = controls.buttons;
     auto name = buttons.get("userid_name"), code = buttons.get("userid_code");
     {

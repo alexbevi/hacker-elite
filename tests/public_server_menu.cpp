@@ -125,7 +125,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if(std::string_view(variant)=="missing-menu-base")paths[0]=root/variant;
         else if(std::string_view(variant)!="default")paths.push_back(root/variant);
         auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
-        auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
+        auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),std::string_view(variant)=="menu-glyph"?"fr":"en",false,{},{},{},std::move(resources),ResourceVariant::MacOS};
         candidate.developmentPacks = {base, root / "server-menu"};
         Frontend frontend(*window,*renderer,candidate,Test::initialTime(0));release(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));

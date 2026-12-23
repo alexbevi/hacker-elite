@@ -48,7 +48,7 @@ struct DisavowedScreen::State {
     bool reference() const { return !shared->localized && shared->locale == "en"; }
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, std::uint32_t time,
           std::optional<CatalogSelection> campaignNarrative, Kind presentation)
-        : renderer(&r), shared(&s), buttons(&b), messages(&m), logo(r,s.assets->images[0]),
+        : renderer(&r), shared(&s), buttons(&b), messages(&m), logo(r,s.assets->terminalLogo()),
           painter(r,s.assets->fonts,s.assets->theme),
           kind(presentation),
           bodyStyle(kind == Kind::ConnectionLost ? RemoteTextStyle::Button : RemoteTextStyle::ClippedBody),

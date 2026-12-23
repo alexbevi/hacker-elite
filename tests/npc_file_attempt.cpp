@@ -527,7 +527,7 @@ void showFiles(SDL_Renderer &renderer,const IcuData &icu,const fs::path &root,co
     std::vector<fs::path> packs{base};if(custom)packs.push_back(root/"custom");if(translated)packs.push_back(root/"translation");
     auto resources=std::make_unique<Resources>();resources->load(root/"ui",ResourceVariant::MacOS);
     const std::vector<std::vector<std::uint8_t>> fallbacks{Detail::readFile(font,16*1024*1024)};
-    auto assets=std::make_unique<LoginAssets>(*resources,fallbacks);assets->loadPointerImages(*resources);
+    auto assets=std::make_unique<LoginAssets>(*resources,fallbacks);
     auto shared=std::make_unique<CatalogLoginData>(CatalogLoginData{.data=icu,
         .content=std::make_unique<const ContentSet>(ContentSet::load(packs,&icu)),.assets=std::move(assets),
         .locale="en",.localized=false,.resources=std::move(resources),.resourceVariant=ResourceVariant::MacOS});

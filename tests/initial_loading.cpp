@@ -234,7 +234,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     // Candidate preparation must retain the active Login/input owner on failure.
     {
         Resources resources;resources.load(root,ResourceVariant::MacOS);
-        auto assets=std::make_unique<LoginAssets>(resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(resources);
+        auto assets=std::make_unique<LoginAssets>(resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load({base,root/"failed-entry"},&startup->data)),std::move(assets),"en",false,{},{},{},{}};
         candidate.resources=std::make_unique<Resources>();candidate.resources->load(root,ResourceVariant::MacOS);
         candidate.resourceVariant=ResourceVariant::MacOS;

@@ -19,6 +19,10 @@ if __name__ == "__main__":
         (root / "active").mkdir()
         (root / "retired").mkdir()
         (root / "active/Agent.usr").write_bytes(b"opaque agent profile\0\xff")
+        tests = Path(__file__).parent
+        shutil.copyfile(tests / "lua/scenarios/login.lua", root / "login.lua")
+        for pack in ("lobby", "broken-lobby"):
+            shutil.copytree(tests / "fixtures/view-packs" / pack, root / pack)
         shutil.copytree(base, root / "bad")
         for path in (root / "bad/locales").glob("*.json"):
             catalog = json.loads(path.read_text())

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function open(operation)
+    if operation == "login" then return "hacker-elite:login" end
     if operation == "gateway.restore" then return "hacker-elite:gateway-login" end
     if operation == "gateway.links" then
         host.collection("links")

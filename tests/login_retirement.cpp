@@ -40,7 +40,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     Resources resources; resources.load(root, ResourceVariant::MacOS);
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const auto content = ContentSet::load({base}, &data);
-    const CatalogLogin scene(data, content.catalogs(), "en", assets.fonts);
+    const CatalogLogin scene(data, content, "en", assets.fonts);
     LoginControls controls(data, assets.fonts, content.catalogs(), "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite retirement", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
@@ -48,7 +48,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginInput input(*window, *renderer, data, assets.fonts, buttons, controls.messages, content.catalogs(), assets.theme, "en", true);
     const auto active = root / "active", retired = root / "retired";
     const ProfileDirectory profiles(active); const ProfileRetirement storage(active, retired);
-    LoginRoster roster(data, assets.fonts, content.catalogs(), "en", buttons, controls.messages, input, profiles.list(), true);
+    LoginRoster roster(data, assets.fonts, content.catalogs(), "en", buttons, controls.messages, input, profiles.list(), scene);
     CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme); MessageBoxView boxes(*renderer, assets.fonts, assets.theme);
     const auto make = [&](const CatalogSet &selected) {
         return std::make_unique<LoginRetirement>(data, selected, "en", buttons, controls.messages, roster, &profiles, &storage);
@@ -146,12 +146,12 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     for (const auto language : {"de", "fr"}) {
         const auto localizedContent = ContentSet::load(language == std::string_view("fr")
             ? std::vector<std::filesystem::path>{base, root / "translation"} : std::vector<std::filesystem::path>{base}, &data);
-        const CatalogLogin localScene(data, localizedContent.catalogs(), language, assets.fonts);
+        const CatalogLogin localScene(data, localizedContent, language, assets.fonts);
         LoginControls localControls(data, assets.fonts, localizedContent.catalogs(), language, localScene);
         LoginInput localInput(*window, *renderer, data, assets.fonts, localControls.buttons, localControls.messages,
             localizedContent.catalogs(), assets.theme, language, false);
         LoginRoster localRows(data, assets.fonts, localizedContent.catalogs(), language, localControls.buttons, localControls.messages,
-            localInput, profiles.list(), false);
+            localInput, profiles.list(), localScene);
         LoginRetirement localFlow(data, localizedContent.catalogs(), language, localControls.buttons, localControls.messages, localRows, &profiles, &storage);
         localInput.replace("userid_name", "Agent"); release(localInput, *renderer, localControls.buttons.get("retireagent"));
         localControls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);

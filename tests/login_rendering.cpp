@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "ui/login_preview.h"
+#include "ui/catalog_login.h"
 
 #include <SDL3/SDL_main.h>
 
@@ -23,7 +23,8 @@ void require(bool condition, const char *message) {
         throw std::runtime_error(message);
 }
 
-void run(const std::filesystem::path &root, bool native) {
+void run(const std::filesystem::path &root, const HackerElite::IcuData &data,
+         const HackerElite::ContentSet &content, bool native) {
     std::unique_ptr<HackerElite::LoginAssets> assets;
     {
         HackerElite::Resources resources;
@@ -37,9 +38,6 @@ void run(const std::filesystem::path &root, bool native) {
                 "Native font profile changed");
         require(font.glyph(U'A').index == 2, "Font bytes did not survive Resources destruction");
     }
-    for (const auto &image : assets->images)
-        require(image.rgba.at(3) == 216, "Menu alpha preparation changed");
-
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
         native ? SDL_CreateWindow("Hacker Elite login check", 512, 384, 0) : nullptr, SDL_DestroyWindow);
     if (native)
@@ -58,15 +56,21 @@ void run(const std::filesystem::path &root, bool native) {
         check(SDL_SetRenderTarget(renderer.get(), target.get()));
     }
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    HackerElite::LoginPreview preview(*renderer, *assets);
-    for (auto &image : assets->images)
-        image.rgba.clear();
-    HackerElite::LoginPreviewText text{{"A", "A", "A", "A"}, "A", {std::string(50, 'A'), "A", "A"}, "A"};
-    preview.draw(text);
+    const HackerElite::CatalogLogin scene(data, content, "en", assets->fonts);
+    HackerElite::CatalogLoginPreview preview(*renderer, *assets, scene);
+    preview.draw();
     require(!SDL_RenderClipEnabled(renderer.get()), "Preview retained a control clip");
     std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> frame(SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
     check(frame != nullptr);
     require(frame->w == 1024 && frame->h == 768, "Unexpected preview dimensions");
+    if (!native) {
+        constexpr SDL_Point samples[]{{345, 80}, {977, 440}, {977, 480}, {977, 520}, {977, 560}, {407, 427}, {545, 554}};
+        for (const auto &sample : samples) {
+            std::uint8_t r, g, b, alpha;
+            check(SDL_ReadSurfacePixel(frame.get(), sample.x, sample.y, &r, &g, &b, &alpha));
+            require(alpha == 216, "Menu alpha preparation changed");
+        }
+    }
     std::vector<Rgb> expected(1024 * 768, Rgb{26, 51, 77});
     const auto paint = [&](SDL_Rect bounds, Rgb color, SDL_Rect clip = {0, 0, 1024, 768}) {
         for (int y = 0; y < 768; ++y) {
@@ -116,13 +120,18 @@ void run(const std::filesystem::path &root, bool native) {
 
 int main(int argc, char *argv[]) {
     try {
-        const bool native = argc == 3 && std::string_view(argv[2]) == "--native";
-        if (argc != 2 && !native)
+        const bool native = argc == 5 && std::string_view(argv[4]) == "--native";
+        if (argc != 4 && !native)
             return 2;
         const SdlLifetime sdl;
         check(SDL_Init(native ? SDL_INIT_VIDEO : 0));
-        const std::string_view path(argv[1]);
-        run(std::filesystem::path(std::u8string(path.begin(), path.end())), native);
+        const auto path = [&](int i) {
+            const std::string_view value(argv[i]);
+            return std::filesystem::path(std::u8string(value.begin(), value.end()));
+        };
+        const HackerElite::IcuData data(path(2));
+        const auto content = HackerElite::ContentSet::load({path(3)}, &data);
+        run(path(1), data, content, native);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "Login rendering: " << error.what() << '\n';
