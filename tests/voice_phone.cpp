@@ -1,26 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/desktop.h"
+#include "desktop_input.h"
 #include "company_world_fixture.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
 #include <iostream>
+#include <map>
 
 namespace {
 using namespace HackerElite;
 namespace fs = std::filesystem;
-void require(bool value, const char *why) {
-    if (!value)
-        throw std::runtime_error(why);
-}
-void check(bool value) {
-    if (!value)
-        throw std::runtime_error(SDL_GetError());
-}
+using namespace HackerElite::Test::Scenario;
 void clear(SDL_Renderer &renderer, const Theme &theme) {
     check(SDL_SetRenderClipRect(&renderer, nullptr));
     const auto background = theme.color("Background").rgb();
@@ -45,10 +40,6 @@ void headings(SDL_Surface &pixels, const Theme &theme) {
             }
         require(ink, "Phone heading has no visible pixels");
     }
-}
-std::string utf8(const fs::path &path) {
-    const auto s = path.u8string();
-    return {s.begin(), s.end()};
 }
 template <class F> void rejects(F operation) {
     try {
@@ -77,58 +68,7 @@ void phoneFacts(SessionState &s) {
     s.links.push_back(Test::companyPublic);
     s.links.push_back(Test::companyInternal);
 }
-struct Tour {
-    SDL_Renderer &renderer;
-    SDL_Window &window;
-    Desktop &desktop;
-    const Theme &theme;
-    std::uint32_t now = 1000;
-    std::shared_ptr<Button> button(std::string_view id) {
-        auto b = desktop.buttons().get(id);
-        if (!b)
-            throw std::runtime_error("Missing control " + std::string(id) + ": " +
-                                     desktop.takeError().value_or("no error"));
-        return b;
-    }
-    void click(std::string_view id) {
-        const auto b = button(id);
-        float x, y;
-        check(
-            SDL_RenderCoordinatesToWindow(&renderer, float(b->bounds.x + 1), float(b->bounds.y + 1), &x, &y));
-        SDL_Event e{};
-        e.type = SDL_EVENT_MOUSE_MOTION;
-        e.motion.windowID = SDL_GetWindowID(&window);
-        e.motion.x = x;
-        e.motion.y = y;
-        desktop.event(e, ++now);
-        e = {};
-        e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-        e.button.windowID = SDL_GetWindowID(&window);
-        e.button.button = SDL_BUTTON_LEFT;
-        e.button.x = x;
-        e.button.y = y;
-        desktop.event(e, ++now);
-        e.type = SDL_EVENT_MOUSE_BUTTON_UP;
-        desktop.event(e, ++now);
-        (void)desktop.takeSoundCommands();
-    }
-    void advance(std::uint32_t delta) {
-        desktop.update(now += delta);
-        desktop.draw();
-        check(SDL_RenderPresent(&renderer));
-        (void)desktop.takeSoundCommands();
-    }
-    void capture(const fs::path &p) {
-        desktop.draw();
-        auto image = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
-        check(bool(image));
-        headings(*image, theme);
-        check(SDL_SaveBMP(image.get(), utf8(p).c_str()));
-    }
-};
-
-void policy(const CatalogLoginData &shared, const fs::path &base, const fs::path &root) {
+void policy(const CatalogLoginData &shared, const fs::path &base, const fs::path &root, const std::string &script) {
     const auto &content = *shared.content;
     const OnboardingProfile profile{{"Agent", "phone-private-marker"},
                                     {3, true},
@@ -141,26 +81,27 @@ void policy(const CatalogLoginData &shared, const fs::path &base, const fs::path
     const auto selected = [&](std::string_view name) {
         return ContentSet::load({base, root / name}, &shared.data);
     };
-    for (const auto status : {INT32_MIN, -1, 0, 1, 2, 3, 4, INT32_MAX}) {
-        state.npcWorld->people[0].status = status;
-        const auto before = encodeSessionRecord(state, content);
-        const auto facts = prepareVoicePhone(content, state, Test::companyInternal);
-        require(facts.answered == (status == 0) && facts.name == "Fixture Company" && facts.voice == 2 &&
-                    facts.address == Test::companyInternal,
-                "Default phone policy or exact owner/voice capture differs");
-        const auto custom = selected("custom");
-        require(prepareVoicePhone(custom, state, Test::companyInternal).answered == (status != 0),
-                "Phone answer policy bypassed the selected provider");
-        const auto restored = decodeSessionRecord(before, profile, content);
-        require(prepareVoicePhone(content, restored, Test::companyInternal).answered == facts.answered,
-                "Saved status changed the answer query");
-        require(encodeSessionRecord(state, content) == before,
-                "Phone query changed complete state or gameplay RNG");
-    }
+    const auto custom = selected("custom");
     const auto fresh = selected("fresh");
-    require(prepareVoicePhone(fresh, state, Test::companyInternal).answered &&
-                prepareVoicePhone(fresh, state, Test::companyInternal).answered,
-            "Phone calls reused provider VM locals");
+    const std::map<std::string, const ContentSet *> providers{{"default", &content}, {"custom", &custom}, {"fresh", &fresh}};
+    ScriptProgram suite(script, "phone policy", {
+        {"answer", {Integer, String}, Boolean, [&](Args args) {
+            state.npcWorld->people[0].status = number(args[0]);
+            const auto before = encodeSessionRecord(state, content);
+            const auto &variant = text(args[1]);
+            const auto facts = prepareVoicePhone(*providers.at(variant), state, Test::companyInternal);
+            require(facts.name == "Fixture Company" && facts.voice == 2 && facts.address == Test::companyInternal,
+                    "Phone owner or voice capture differs");
+            if (variant == "default") {
+                const auto restored = decodeSessionRecord(before, profile, content);
+                require(prepareVoicePhone(content, restored, Test::companyInternal).answered == facts.answered,
+                        "Saved status changed the answer query");
+            }
+            require(encodeSessionRecord(state, content) == before, "Phone query changed state or gameplay RNG");
+            return facts.answered;
+        }},
+    });
+    std::get<std::monostate>(suite.invoke("policy"));
     const auto before = encodeSessionRecord(state, content);
     for (const auto name : {"feature", "schema", "arguments", "signature", "extra", "no-gameplay", "error",
                             "result", "host", "budget"}) {
@@ -185,182 +126,204 @@ void policy(const CatalogLoginData &shared, const fs::path &base, const fs::path
     missing.npcWorld.reset();
     rejects([&] { prepareVoicePhone(content, missing, Test::companyInternal); });
 }
-void presentation(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
-                  const fs::path &root, const fs::path &base) {
-    auto connection = session.prepareConnection({"127.0.0.1", Test::companyPublic, Test::companyInternal},
-                                                true, *shared.content);
-    session.commitConnection(connection);
-    using Phase = VoicePhonePage::Phase;
-    struct Case {
-        unsigned seed;
-        int rings, speech;
+void checkDrawing(SDL_Renderer &renderer, VoicePhonePage &page) {
+    const SDL_Rect clip{12, 13, 20, 30};
+    check(SDL_SetRenderClipRect(&renderer, &clip));
+    page.draw();
+    SDL_Rect retained{};
+    check(SDL_GetRenderClipRect(&renderer, &retained));
+    require(SDL_RenderClipEnabled(&renderer) && SDL_RectsEqual(&clip, &retained), "Phone draw changed its caller's clip");
+    check(SDL_SetRenderClipRect(&renderer, nullptr));
+}
+
+void calls(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
+           const fs::path &root, const fs::path &base, const std::string &script, std::string name) {
+    ButtonManager buttons;
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024, 768);
+    double now = 0;
+    std::unique_ptr<ContentSet> selected;
+    std::unique_ptr<VoicePhonePage> page;
+    Snapshots<std::shared_ptr<Button>> controls;
+    const auto control = [&](std::string_view id) {
+        const auto button = buttons.get(id);
+        require(bool(button), "Missing call control");
+        return button;
     };
-    for (bool answered : {true, false})
-        for (const auto c :
-             {Case{1, 2, 4}, Case{3, 4, 3}, Case{5, 3, 4}, Case{7, 2, 3}, Case{9, 4, 4}, Case{11, 3, 3}}) {
-            session.state()->npcWorld->people[0].status = answered ? 0 : 3;
-            const auto accepted = *session.state();
-            ButtonManager buttons;
-            MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en",
-                                1024, 768);
-            double now = 0.75;
-            auto page = std::make_unique<VoicePhonePage>(renderer, shared, buttons, messages, session,
-                                                         *session.state(), c.seed, [&] { return now; });
-            require(buttons.get("voicescreen_maintitle")->caption == "Fixture Company" &&
-                        buttons.get("voicescreen_subtitle")->caption == Test::companyInternal,
-                    "Phone headings or native resolution changed");
-            const std::array<SDL_Rect, 3> bounds{{{80, 60, 350, 25}, {80, 80, 350, 20}, {40, 140, 300, 250}}};
-            require(page->registrations().size() == bounds.size(), "Phone added a non-native control");
-            for (std::size_t n = 0; n < bounds.size(); ++n) {
-                const auto actual = page->registrations()[n]->bounds;
-                require(actual.x == bounds[n].x && actual.y == bounds[n].y && actual.w == bounds[n].w &&
-                            actual.h == bounds[n].h,
-                        "Phone control bounds differ from native");
+    const auto call = [&]() -> VoicePhonePage & {
+        require(bool(page), "Missing phone page");
+        return *page;
+    };
+    std::optional<SessionState> before;
+    ScriptProgram suite(script, "phone", {
+        {"connect", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+            const bool connected = std::get<bool>(a[0]);
+            std::vector<std::string> route{"127.0.0.1"};
+            if (connected) route.insert(route.end(), {Test::companyPublic, Test::companyInternal});
+            auto change = session.prepareConnection(std::move(route), connected, *shared.content);
+            session.commitConnection(change);
+            return {};
+        }},
+        {"open", {Integer, Integer, Number}, Nil, [&](Args a) -> ScriptValue {
+            require(!page, "Previous call still open");
+            session.state()->npcWorld->people[0].status = number(a[1]);
+            before = *session.state();
+            now = std::get<double>(a[2]);
+            page = std::make_unique<VoicePhonePage>(renderer, shared, buttons, messages, session, *session.state(),
+                                                     number(a[0]), [&] { return now; });
+            checkDrawing(renderer, *page);
+            return {};
+        }},
+        {"close", {}, Boolean, [&](Args) {
+            const auto retained = call().registrations();
+            page.reset();
+            require(std::ranges::none_of(retained, [&](const auto &b) { return buttons.contains(b); }),
+                    "Retained phone control survived its page");
+            return session.state()->sameWorld(*before);
+        }},
+        {"start", {}, Nil, [&](Args) -> ScriptValue {
+            call().start();
+            return {};
+        }},
+        {"answered", {}, Boolean, [&](Args) { return call().facts().answered; }},
+        {"animating", {}, Boolean, [&](Args) { return call().animating(); }},
+        {"phase", {}, String, [&](Args) {
+            constexpr std::array names{"ringing", "connecting", "speaking", "hung-up", "complete"};
+            return std::string(names.at(static_cast<unsigned>(call().phase())));
+        }},
+        {"recording", {}, String, [&](Args) -> std::string {
+            const auto value = call().observation();
+            if (!value) return "absent";
+            require(value->address == Test::companyInternal, "Wrong recorder source");
+            if (value->stage == VoicePhoneObservation::Stage::Speaking) return "speaking";
+            if (value->stage == VoicePhoneObservation::Stage::HungUp) return "hung-up";
+            return "other";
+        }},
+        {"time", {Number}, Nil, [&](Args a) -> ScriptValue {
+            now = std::get<double>(a[0]);
+            return {};
+        }},
+        {"update", {Integer}, Nil, [&](Args a) -> ScriptValue {
+            call().update(number(a[0]));
+            return {};
+        }},
+        {"hidden_update", {}, Nil, [&](Args) -> ScriptValue {
+            ButtonManager::Replacement hidden(buttons, call().registrations());
+            call().update();
+            return {};
+        }},
+        {"sounds", {}, String, [&](Args) {
+            std::string result;
+            for (const auto &command : call().takeSoundCommands()) {
+                const auto &sound = std::get<PlaySound>(command);
+                require(sound.gain == 1, "Unexpected call volume");
+                if (!result.empty()) result += " ";
+                result += sound.resource;
             }
-            const SDL_Rect clip{12, 13, 20, 30};
-            check(SDL_SetRenderClipRect(&renderer, &clip));
-            page->draw();
-            SDL_Rect retainedClip{};
-            check(SDL_GetRenderClipRect(&renderer, &retainedClip));
-            require(SDL_RenderClipEnabled(&renderer) && retainedClip.x == clip.x &&
-                        retainedClip.y == clip.y && retainedClip.w == clip.w && retainedClip.h == clip.h,
-                    "Phone draw changed its caller's clip");
-            check(SDL_SetRenderClipRect(&renderer, nullptr));
-            page->update();
-            require(page->takeSoundCommands().empty(), "Unpublished phone advanced");
-            page->start();
-            now = 1000;
-            page->update();
-            require(page->takeSoundCommands().empty(), "Phone deadline comparison is not strict/truncated");
-            const auto advance = [&](double delta, const std::string &sound) {
-                now += delta;
-                page->update();
-                auto sounds = page->takeSoundCommands();
-                require(sounds.size() == 1 && std::get<PlaySound>(sounds[0]).resource == sound &&
-                            std::get<PlaySound>(sounds[0]).gain == 1,
-                        "Phone sound/order/count differs");
-                page->update();
-                require(page->takeSoundCommands().empty(),
-                        "Phone drained multiple updates at one clock observation");
-            };
-            const int rings = c.rings + (answered ? 0 : 4);
-            for (int n = 0; n < rings; ++n) {
-                advance(n ? 2501 : 0.25, "sounds/ringout.wav");
-                require(page->phase() == (n + 1 < rings ? Phase::Ringing
-                                          : answered    ? Phase::Connecting
-                                                        : Phase::HungUp),
-                        "Phone ring state/order differs");
+            return result;
+        }},
+        {"reload", {String, Integer}, Boolean, [&](Args a) {
+            std::unique_ptr<ContentSet> next;
+            if (!text(a[0]).empty())
+                next = std::make_unique<ContentSet>(ContentSet::load({base, root / leaf(text(a[0]))}, &shared.data));
+            try {
+                call().reload(next ? *next : *shared.content, number(a[1]));
+            } catch (const std::exception &) {
+                return false;
             }
-            if (answered) {
-                advance(2501, "sounds/phonepickup.wav");
-                require(page->phase() == Phase::Speaking, "Connected phone did not open the voice channel");
-                for (int n = c.speech - 1; n >= 0; --n) {
-                    advance(n == c.speech - 1 ? 1501 : 2501,
-                            "sounds/analyser/hello2_" + std::to_string(n > 2 ? n - 3 : n) + ".wav");
-                    require(page->phase() == (n ? Phase::Speaking : Phase::HungUp),
-                            "Last speech did not expose native hangup before audio");
-                }
-            }
-            advance(2501, "sounds/phonepickup.wav");
-            require(page->phase() == Phase::Complete && !page->animating(),
-                    "Phone call did not stop its deadline");
-            const auto caption = buttons.get("voicescreen_text")->caption;
-            require(caption.find(answered ? "Connection lost\n(Receiver hung up)" : "No answer") !=
-                        caption.npos,
-                    "Phone terminal transcript missing");
-            std::string expected = " ";
-            for (int n = 0; n < rings; ++n)
-                expected += "\nRinging...";
-            expected += answered
-                            ? "\n\nConnected\nVoice channel open\n\n\nConnection lost\n(Receiver hung up)"
-                            : "\n\nNo answer";
-            require(caption == expected, "Phone transcript differs from recovered native strings/order");
-            now += 100000;
-            page->update();
-            require(page->takeSoundCommands().empty(), "Terminal phone repeated audio");
+            selected = std::move(next);
+            return true;
+        }},
+        {"count", {}, Integer, [&](Args) { return std::int64_t(call().registrations().size()); }},
+        {"caption", {String}, String, [&](Args a) { return control(text(a[0]))->caption; }},
+        {"control", {String}, Integer, [&](Args a) { return controls.capture(control(text(a[0]))); }},
+        {"bounds", {String, Integer, Integer, Integer, Integer}, Boolean, [&](Args a) {
+            const auto rect = control(text(a[0]))->bounds;
+            return rect.x == number(a[1]) && rect.y == number(a[2]) && rect.w == number(a[3]) && rect.h == number(a[4]);
+        }},
+        {"capture", {String}, Nil, [&](Args a) -> ScriptValue {
             clear(renderer, shared.assets->theme);
-            page->draw();
+            call().draw();
             auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
                 SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
             check(bool(pixels));
             headings(*pixels, shared.assets->theme);
-            if (c.seed == 3) {
-                check(SDL_SaveBMP(pixels.get(),
-                                  utf8(root / (answered ? "answered.bmp" : "unanswered.bmp")).c_str()));
-            }
+            if (!text(a[0]).empty()) check(SDL_SaveBMP(pixels.get(), utf8(root / (leaf(text(a[0])) + ".bmp")).c_str()));
             check(SDL_RenderPresent(&renderer));
-            auto retained = buttons.get("voicescreen_text");
-            page.reset();
-            require(!buttons.contains(retained), "Retained phone control survived its page");
-            require(session.state()->sameWorld(accepted),
-                    "Phone presentation changed world/date/RNG/access logs");
-        }
-    // Hidden controls pause observation, retaining the absolute deadline; large jumps run one step.
-    session.state()->npcWorld->people[0].status = 0;
-    ButtonManager buttons;
-    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024,
-                        768);
-    double now = 0;
-    VoicePhonePage page(renderer, shared, buttons, messages, session, *session.state(), 1,
-                        [&] { return now; });
-    page.start();
-    {
-        ButtonManager::Replacement hidden(buttons, page.registrations());
-        now = 100000;
-        page.update();
-        require(page.takeSoundCommands().empty(), "Hidden phone advanced");
-    }
-    page.update();
-    require(page.takeSoundCommands().size() == 1 && page.phase() == Phase::Ringing,
-            "Resumed phone drained overdue phases");
-    const auto translated = ContentSet::load({base, root / "text"}, &shared.data);
-    const auto broken = ContentSet::load({base, root / "bad-text"}, &shared.data);
-    const auto ringing = buttons.get("voicescreen_text");
-    now += 2000;
-    page.reload(translated, 1);
-    require(!buttons.contains(ringing) && buttons.get("voicescreen_text")->caption == " \nCalling é..." &&
-                page.takeSoundCommands().empty(), "Reload replayed a ring or lost transcript position");
-    now += 500;
-    page.update();
-    require(page.phase() == Phase::Ringing, "Reload moved the strict ring deadline");
-    now += .5;
-    page.update();
-    require(page.phase() == Phase::Connecting, "Reload restarted ringing or rerolled the call");
-    now += 2501;
-    page.update();
-    const auto speaking = page.observation();
-    const auto retained = buttons.get("voicescreen_text");
-    rejects([&] { page.reload(broken, 2); });
-    require(buttons.contains(retained) && retained->caption.ends_with("Answered\nVoice channel open\n"),
-            "Invalid terminal caption replaced the speaking call");
-    page.reload(*shared.content, 3);
-    auto pending = page.takeSoundCommands();
-    require(speaking && speaking->stage == VoicePhoneObservation::Stage::Speaking &&
-                page.observation() == speaking && pending.size() == 2 &&
-                std::get<PlaySound>(pending[0]).resource == "sounds/ringout.wav" &&
-                std::get<PlaySound>(pending[1]).resource == "sounds/phonepickup.wav" &&
-                page.takeSoundCommands().empty(), "Reload changed recording or lost pending cues");
-    now += 1500;
-    page.update();
-    auto speech = page.takeSoundCommands();
-    require(speech.size() == 1 && std::get<PlaySound>(speech.front()).resource == "sounds/analyser/hello2_0.wav",
-            "Reload reset the speech countdown or changed the first sample");
-    auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared.content);
-    session.commitConnection(disconnect);
-    now += 100000;
-    page.update();
-    require(page.takeSoundCommands().empty() && !page.animating(), "Disconnected phone remained active");
-    auto reconnect = session.prepareConnection({"127.0.0.1", Test::companyPublic, Test::companyInternal},
-                                               true, *shared.content);
-    session.commitConnection(reconnect);
-    now += 100000;
-    page.update();
-    require(page.takeSoundCommands().empty() && !page.animating(),
-            "An old phone revived on same-route reconnect");
-    auto back = session.prepareConnection({"127.0.0.1"}, false, *shared.content);
-    session.commitConnection(back);
+            return {};
+        }},
+    }, {.hostCalls = 4096});
+    const std::array<ScriptValue, 1> args{name};
+    std::get<std::monostate>(suite.invoke("calls", args));
 }
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+
+void desktopCall(SDL_Renderer &renderer, SDL_Window &window, const CatalogLoginData &shared, GameSession &session,
+                 const fs::path &root, const std::string &script, const std::string &name, const std::string &development) {
+    session.state()->speed = 1;
+    Desktop desktop(renderer, shared, session, *session.state(), 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    std::uint32_t now = 1000;
+    DesktopInput input{&renderer, &window, &desktop, now, {}};
+    auto host = input.bindings(shared.assets->theme, root, development);
+    Snapshots<std::optional<AccessLogBank>> logs;
+    Snapshots<std::vector<std::uint8_t>> records;
+    const auto log = [&](const std::string &address) -> const std::optional<AccessLogBank> & {
+        const auto *computer = session.state()->findComputer(address);
+        require(computer, "Missing phone route computer");
+        return computer->logs;
+    };
+    host.insert(host.end(), {
+        {"link", {String}, Integer, [&](Args a) -> std::int64_t {
+            const auto &links = session.state()->links;
+            return std::ranges::find(links, text(a[0])) - links.begin();
+        }},
+        {"connected", {}, Boolean, [&](Args) { return session.state()->connected; }},
+        {"authorized", {}, Boolean, [&](Args) { return bool(session.remotePrincipal()); }},
+        {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(*session.state(), *shared.content)); }},
+        {"route", {}, String, [&](Args) {
+            std::string path;
+            for (const auto &address : session.state()->route) {
+                if (!path.empty()) path += " ";
+                path += address;
+            }
+            return path;
+        }},
+        {"logs", {String}, Integer, [&](Args a) { return logs.capture(log(text(a[0]))); }},
+        {"log_count", {String}, Integer, [&](Args a) {
+            const auto &bank = log(text(a[0]));
+            return std::int64_t(bank ? bank->entries().size() : 0);
+        }},
+        {"last_log", {String, Integer, String, String}, Boolean, [&](Args a) {
+            const auto &bank = log(text(a[0]));
+            if (!bank || bank->entries().empty()) return false;
+            const auto &pair = bank->entries().back();
+            return pair.visible && pair.original == pair.visible && pair.visible->type == number(a[1]) &&
+                (text(a[2]).empty() || pair.visible->source == text(a[2])) &&
+                (text(a[3]).empty() || pair.visible->data[0] == text(a[3]));
+        }},
+    });
+    ScriptProgram suite(script, "desktop phone", std::move(host), {.hostCalls = 1024});
+    const std::array<ScriptValue, 1> args{name};
+    std::get<std::monostate>(suite.invoke("desktop", args));
+}
+
+struct Case {
+    std::string name, pack, manifest;
+};
+
+std::vector<Case> cases(const std::string &script) {
+    std::vector<Case> tests;
+    ScriptProgram suite(script, "phone cases", {
+        {"scenario", {String, String, String}, Nil, [&](Args a) -> ScriptValue {
+            tests.push_back({leaf(text(a[0])), leaf(text(a[1])), text(a[2])});
+            return {};
+        }},
+    });
+    std::get<std::monostate>(suite.invoke("cases"));
+    return tests;
+}
+
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+         const fs::path &file, std::string_view selected) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -373,21 +336,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(bool(renderer));
     std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << std::endl;
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    for (const auto name : {"default", "custom", "text", "bad-text", "error"}) {
-        const auto home = root / (std::string(name) + "-profiles");
+    const auto bytes = Detail::readFile(file, maxScriptSourceBytes);
+    const std::string script(bytes.begin(), bytes.end());
+    bool ran = false;
+    for (const auto &[name, pack, manifest] : cases(script)) {
+        if (!selected.empty() && selected != name) continue;
+        ran = true;
+        std::cout << "Checking " << name << std::endl;
+        const auto home = root / (name + "-profiles");
         fs::create_directory(home);
         std::vector<std::string> args{"test",     "--login",    "macos",    utf8(root),   utf8(data),
                                       utf8(base), "--profiles", utf8(home), "--fallback", utf8(font)};
-        if (std::string_view(name) != "default")
-            args.insert(args.end(), {"--pack", utf8(root / name)});
-        else
-            args.insert(args.end(), {"--pack", utf8(root / "ringback"), "--dev-pack", utf8(base)});
+        args.insert(args.end(), {"--pack", utf8(root / pack)});
+        if (!manifest.empty()) {
+            fs::copy_file(root / pack / (leaf(manifest) + ".json"), root / pack / "manifest.json",
+                          fs::copy_options::overwrite_existing);
+            args.insert(args.end(), {"--dev-pack", utf8(base)});
+        }
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(int(argv.size()), argv.data(), 1);
-        if (std::string_view(name) == "default")
-            policy(*shared, base, root);
+        if (name == "default")
+            policy(*shared, base, root, script);
         OnboardingProfile profile{{"Agent", "phone-private-marker"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -409,135 +380,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {}, nullptr, shared->resources->reader());
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
-        if (std::string_view(name) == "default")
-            presentation(*renderer, *shared, session, root, base);
-        if (std::string_view(name) == "custom" || std::string_view(name) == "text") {
-            auto connection =
-                session.prepareConnection({"127.0.0.1", Test::companyInternal}, true, *shared->content);
-            session.commitConnection(connection);
-            ButtonManager buttons;
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(),
-                                "en", 1024, 768);
-            double now = 0;
-            VoicePhonePage page(*renderer, *shared, buttons, messages, session, *session.state(), 1,
-                                [&] { return now; });
-            page.draw();
-            page.start();
-            require(page.facts().answered == (std::string_view(name) == "text"),
-                    "Custom phone decision was not presented");
-            now = 1001;
-            page.update();
-            require(buttons.get("voicescreen_text")->caption ==
-                        (std::string_view(name) == "text" ? " \nCalling é..." : " \nRinging..."),
-                    "Phone did not present selected catalog/availability");
-            clear(*renderer, shared->assets->theme);
-            page.draw();
-            auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
-                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
-            check(bool(pixels));
-            headings(*pixels, shared->assets->theme);
-            check(SDL_SaveBMP(pixels.get(), utf8(root / (std::string(name) + "-ringing.bmp")).c_str()));
-            check(SDL_RenderPresent(renderer.get()));
-            auto back = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
-            session.commitConnection(back);
-        }
-        session.state()->speed = 1;
-        auto desktop = std::make_unique<Desktop>(*renderer, *shared, session, *session.state(), 0,
-                                                 Desktop::Entry::Restored);
-        desktop->start(0);
-        Tour t{*renderer, *window, *desktop, shared->assets->theme};
-        t.click("okbutton 0 0 127.0.0.1");
-        t.advance(1100);
-        const auto before = *session.state();
-        const auto link = std::ranges::find(session.state()->links, Test::companyInternal);
-        t.click("linksscreen_link " + std::to_string(link - session.state()->links.begin()));
-        for (unsigned n = 0; n < 18 && desktop->buttons().get("dialler.number"); ++n)
-            t.advance(110);
-        if (std::string_view(name) == "bad-text" || std::string_view(name) == "error") {
-            require(desktop->messages().visible() && !session.state()->connected &&
-                        !desktop->buttons().get("voicescreen_maintitle") &&
-                        session.state()->findComputer(Test::companyInternal)->logs ==
-                            before.findComputer(Test::companyInternal)->logs,
-                    "Failed phone preflight published connection/logs or replaced controls");
-            continue;
-        }
-        require(session.state()->connected &&
-                    t.button("voicescreen_maintitle")->caption == "Fixture Company" &&
-                    t.button("voicescreen_text")->caption == " " && !session.remotePrincipal(),
-                "Saved phone link did not publish its normal unauthenticated phone page");
-        const auto *logs = session.state()->findComputer(Test::companyInternal)->logs
-                               ? &*session.state()->findComputer(Test::companyInternal)->logs
-                               : nullptr;
-        require(logs && !logs->entries().empty(), "Phone connection bypassed canonical access logging");
-        t.capture(root / (std::string(name) + "-desktop.bmp"));
-        if (std::string_view(name) == "default") {
-            const auto reload = [&](const char *manifest) {
-                const auto pack = root / "ringback";
-                fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
-                SDL_Event event{};
-                event.type = SDL_EVENT_KEY_DOWN;
-                event.key.windowID = SDL_GetWindowID(window.get());
-                event.key.key = SDLK_F5;
-                desktop->event(event, ++t.now);
-            };
-            const auto call = t.button("voicescreen_text");
-            const auto world = *session.state();
-            reload("replacement.json");
-            require(desktop->takeError().value_or("").find("Changed phone timing") != std::string::npos &&
-                        desktop->messages().visible() && desktop->buttons().contains(call) &&
-                        !desktop->buttons().get("short_call"), "F5 accepted incompatible phone timing");
-            desktop->buttons().activate("msgbox_close");
-            {
-                const auto alternate = ContentSet::load({base, root / "ringback"}, &shared->data);
-                ButtonManager buttons;
-                MessageBox messages(shared->data, buttons, shared->assets->fonts, alternate.catalogs(), "en", 1024, 768);
-                double now = 0;
-                VoicePhonePage fresh(*renderer, *shared, buttons, messages, session, *session.state(), 1,
-                                     [&] { return now; }, &alternate);
-                fresh.start();
-                fresh.reload(alternate, 1000);
-                require(buttons.get("marker")->bounds.x == 10, "New phone animation did not start");
-                now = 101;
-                fresh.update(1200);
-                require(buttons.get("marker")->bounds.x == 60 &&
-                            buttons.get("short_call")->caption == " \nRinging..." &&
-                            fresh.phase() == VoicePhonePage::Phase::Connecting,
-                        "Fresh call ignored replacement layout, animation or timing");
-            }
-            reload("original.json");
-            require(!desktop->messages().visible() && !desktop->buttons().contains(call) &&
-                        t.button("voicescreen_text")->caption == call->caption && session.state()->sameWorld(world),
-                    "F5 failed to rebuild the live call in place");
-        }
-        t.click("worldmap_connect");
-        require(!session.state()->connected && !desktop->buttons().get("voicescreen_maintitle"),
-                "Global disconnect retained phone controls");
-        if (std::string_view(name) == "default") {
-            t.click("worldmap_smallmap");
-            t.advance(1000);
-            t.click(std::string("worldmap ") + Test::companyPublic);
-            t.click(std::string("worldmap ") + Test::companyInternal);
-            t.click("worldmap_connect");
-            for (unsigned n = 0; n < 18 && desktop->buttons().get("dialler.number"); ++n)
-                t.advance(110);
-            require(session.state()->connected &&
-                        session.state()->route == std::vector<std::string>{"127.0.0.1", Test::companyPublic,
-                                                                           Test::companyInternal} &&
-                        desktop->buttons().get("voicescreen_maintitle"),
-                    "Map phone connection lost its bounce route/page");
-            const auto &relay = session.state()->findComputer(Test::companyPublic)->logs->entries().back();
-            const auto &terminal =
-                session.state()->findComputer(Test::companyInternal)->logs->entries().back();
-            require(relay.visible && relay.original == relay.visible && relay.visible->type == 5 &&
-                        relay.visible->data[0] == Test::companyInternal && terminal.visible &&
-                        terminal.original == terminal.visible && terminal.visible->type == 2 &&
-                        terminal.visible->source == Test::companyPublic,
-                    "Bounced phone connection did not retain paired relay/endpoint log evidence");
-            t.capture(root / "default-map-desktop.bmp");
-        }
+        calls(*renderer, *shared, session, root, base, script, name);
+        desktopCall(*renderer, *window, *shared, session, root, script, name, manifest.empty() ? "" : pack);
     }
-    std::cout << "Phone answer policies, native timing/audio order, cancellation, drawing and Desktop logs "
-                 "passed\n";
+    require(ran, "Unknown phone scenario");
+    std::cout << "Selected phone scenarios passed\n";
 }
 } // namespace
 #ifdef _WIN32
@@ -546,9 +393,9 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 5)
-            throw std::runtime_error("Expected fixture/data/base/font");
-        run(argv[1], argv[2], argv[3], argv[4]);
+        if (argc != 6 && argc != 7)
+            throw std::runtime_error("Expected fixture/data/base/font/script and optional case");
+        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 7 ? utf8(argv[6]) : "");
         return 0;
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';

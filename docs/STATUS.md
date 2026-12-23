@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Select the phone view through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve call timing and the recording window on reload.
+- [Route company contacts through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve shared-number discovery and bank return across reload.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

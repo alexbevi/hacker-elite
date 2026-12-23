@@ -100,10 +100,13 @@ The existing six-entry authentication and voice-identity APIs remain unchanged.
 The query adds no saved field or provider-state schema. The
 [runtime inventory](../runtime-inventory.md) records the current execution contract.
 
-The selected [remote-phone view](../../packs/hacker-elite/src/ui/screens/remote_phone.lua)
-lays out the headings and a transcript surface. Its form receives the destination
-address and one extra argument, the person's name. The view selects the
-`remote.phone.*` messages, ring and speech counts, sample paths and delays.
+Before publishing the connection, the [game entry](runtime.md#game-entry)
+selects [`hacker-elite:remote-phone`](../../packs/hacker-elite/src/ui/screens/remote_phone.lua)
+for `phone.call`. It requests no data and reports `none` to the tutorial.
+The form has no input actions. It receives the destination address and
+one extra argument, the person's name. It lays out headings and a transcript
+surface. The view selects the `remote.phone.*` messages, ring and speech
+counts, sample paths and delays.
 
 [VoicePhonePage](../../src/app/voice_phone_page.cpp) calls
 `handle(state, "start", answered, voice, ringRoll, speechRoll)` once per prepared
@@ -124,17 +127,17 @@ position with the same draws, deadline and queued sounds. Changing the sequence
 of phases or delays requires a new call so the recorder keeps its window.
 
 Desktop quick links and map routes recognize canonical phone computers and use
-the existing selected connection/log pipeline. Failed answer or caption preparation
-retains the source page and publishes no connection logs. Global disconnect retires
-the call. Phone calls do not grant authentication. Phone hosts must already be saved
-links. The bank Company data page now supplies both native phone Add controls
+the existing connection and logging rules. If routing, answer selection or
+caption preparation fails, Desktop keeps the source page and publishes no
+connection logs. Global disconnect retires the call. Phone calls grant no
+authentication and require a saved link. The bank Company data page
+supplies both native phone Add controls
 through the [company contact action](#company-contact-discovery). Voice Analyser
 recording/analysis and playback feed the checked bank voice child below.
 IP Lookup is a separate optional discovery tool.
-The controller's phase/facts are transient;
-reconnecting creates a fresh call.
+Reconnecting starts a fresh call with new facts and timing.
 [Native mapping](../evidence/voice-identification.md#phone-routing-and-presentation),
-[focused checks](../../tests/voice_phone.py).
+[call scenarios](../../tests/lua/scenarios/phone.lua).
 
 ### Company contact discovery
 

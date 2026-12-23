@@ -3,6 +3,7 @@ local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
     host.test("challenges", "hacker-elite:entry", "")
+    host.test("phone", "hacker-elite:entry", "")
     host.test("voice", "hacker-elite:entry", "")
     host.test("cypher", "hacker-elite:entry", "")
     host.test("password", "hacker-elite:entry", "")
@@ -78,6 +79,11 @@ local function challenges()
                    {"voice", "password", "cypher", "proceed"})
     end
     assert(host.lookup("internal.challenges") == "" and host.lookup("test.challenges") == "")
+    return nil
+end
+
+local function phone()
+    check_form("phone.call", "hacker-elite:remote-phone", "", {})
     return nil
 end
 
@@ -272,7 +278,7 @@ end
 
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
-    menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice,
+    menu = menu, security = security, challenges = challenges, cypher = cypher, voice = voice, phone = phone,
     remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

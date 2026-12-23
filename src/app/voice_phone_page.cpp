@@ -30,7 +30,9 @@ struct VoicePhonePage::State {
     };
     struct Display {
         Display(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages)
-            : view(renderer, source, buttons, messages, std::string(target), [](const std::string &, int) {}) {}
+            : form(source.content, operation, "", "Phone"),
+              view(renderer, source, buttons, messages, form.target, [](const std::string &, int) {}) {}
+        GameEntry::Form form;
         ViewList view;
         std::vector<Step> steps;
     };
@@ -73,10 +75,11 @@ struct VoicePhonePage::State {
         }
         return false;
     }
-    void schedule(Display &next, const ContentSet &content, const std::string &page) {
+    void schedule(Display &next) {
         using namespace ViewArguments;
         using enum ScriptKind;
         CatalogSelection transcript{{"", shared.locale, false}, "hacker-elite", "hacker-elite"};
+        const auto &form = next.form;
         auto &steps = next.steps;
         const auto cue = [&](std::span<const ScriptValue> a) -> ScriptValue {
             constexpr std::array<std::string_view, 5> names{"ringing", "connecting", "speaking", "hung-up", "complete"};
@@ -92,7 +95,7 @@ struct VoicePhonePage::State {
                 throw std::runtime_error("Invalid phone sequence");
 
             if (!string(a[1]).empty()) {
-                const auto fragment = content.viewText(target, shared.locale, string(a[1]));
+                const auto fragment = form.content.viewText(form.target, shared.locale, string(a[1]));
                 transcript.message.text += fragment.message.text;
                 if (fragment.provider != "hacker-elite") transcript.provider = fragment.provider;
             }
@@ -101,9 +104,10 @@ struct VoicePhonePage::State {
             steps.push_back({std::move(text), phase, sound, delay});
             return {};
         };
-        const std::array<ScriptValue, 6> args{page, std::string("start"), facts.answered,
+        const std::array<ScriptValue, 6> args{form.page, std::string("start"), facts.answered,
                                              std::int64_t(facts.voice), ringRoll, speechRoll};
-        if (content.invokeView(target, "handle", args, {{"cue", {String, String, String, Integer}, Nil, cue}}) != page ||
+        if (form.content.invokeView(form.target, "handle", args,
+                                    {{"cue", {String, String, String, Integer}, Nil, cue}}) != form.page ||
             steps.empty() || steps.back().phase != Phase::Complete)
             throw std::runtime_error("Incomplete phone sequence");
         if (display && !std::ranges::equal(steps, display->steps, [](const Step &a, const Step &b) {
@@ -112,17 +116,15 @@ struct VoicePhonePage::State {
             throw std::runtime_error("Changed phone timing requires a new call");
     }
     void build(const ContentSet &content, std::uint32_t now) {
-        const auto page = content.invokeView(target, "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid phone view state");
         auto next = std::make_unique<Display>(renderer, ViewSource(shared, content), buttons, messages);
-        ViewList::Model form{0, false, false, {}, {}};
-        form.layout = ViewList::Layout::Form;
-        form.extra = {facts.name};
-        form.surface = [this, candidate = next.get()](SDL_Rect, ButtonState) {
+        ViewList::Model model{0, false, false, {}, {}};
+        model.layout = ViewList::Layout::Form;
+        model.extra = {facts.name};
+        model.surface = [this, candidate = next.get()](SDL_Rect, ButtonState) {
             if (!candidate->steps.empty()) painter.draw(candidate->steps.at(position).text);
         };
-        next->view.compose(page, facts.address, form, now);
-        schedule(*next, content, page);
+        next->view.compose(next->form.page, facts.address, model, now);
+        schedule(*next);
         next->view.setSurfaceCaption(next->steps[position].text.text);
         if (display) next->view.draw();
         else deadline = std::trunc(clock() + next->steps.front().delay);
@@ -189,6 +191,9 @@ bool VoicePhonePage::animating() const {
 }
 VoicePhonePage::Phase VoicePhonePage::phase() const {
     return _state->display->steps[_state->position].phase;
+}
+TutorialRemotePage VoicePhonePage::tutorialObservation() const {
+    return _state->display->form.observation;
 }
 std::optional<VoicePhoneObservation> VoicePhonePage::observation() const {
     if (!_state->current()) return {};

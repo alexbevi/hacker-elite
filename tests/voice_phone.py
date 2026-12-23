@@ -14,7 +14,11 @@ from gameplay_pack_fixture import gameplay_pack
 
 
 def packs(root, base):
-    reload_fixture(root, "ringback")
+    reload_fixture(root, "ringback", routing=True)
+    pack = root / "ringback"
+    invalid = json.loads((pack / "routing.json").read_text())
+    invalid["views"]["routes"]["script"] = "src/app/invalid.lua"
+    write_json(pack / "bad-source.json", invalid)
     model = json.loads((base / 'manifest.json').read_text())
     variants = {
         'custom': 'return {answer=function(status)return status~=0 end}',
@@ -55,9 +59,16 @@ if __name__=='__main__':
     binary,data,base=(Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite voice phone ') as directory:
         root=Path(directory);fixtures(root,base);packs(root,base)
-        result=subprocess.run([str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')],capture_output=True,text=True,timeout=150)
-        print(result.stdout,end='');assert 'phone-private-marker' not in result.stdout+result.stderr
-        assert result.returncode==0,(result.returncode,result.stderr)
-        if '--capture' in sys.argv:
-            out=Path(sys.argv[sys.argv.index('--capture')+1]);out.mkdir(parents=True,exist_ok=True)
-            for path in root.glob('*.bmp'):shutil.copyfile(path,out/path.name)
+        tests = Path(__file__).resolve().parent
+        command = [binary, root, data, base, tests / "fixtures/calendar-fallback.ttf", tests / "lua/scenarios/phone.lua"]
+        if "--case" in sys.argv:
+            command.append(sys.argv[sys.argv.index("--case") + 1])
+        result = subprocess.run(command, capture_output=True, text=True, timeout=150)
+        print(result.stdout, end="")
+        assert "phone-private-marker" not in result.stdout + result.stderr
+        assert result.returncode == 0, (result.returncode, result.stderr)
+        if "--capture" in sys.argv:
+            out = Path(sys.argv[sys.argv.index("--capture") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            for path in root.glob("*.bmp"):
+                shutil.copyfile(path, out / path.name)

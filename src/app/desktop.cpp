@@ -1844,7 +1844,7 @@ void Desktop::installVoicePhone(Connection &connection) {
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     auto next = std::make_unique<VoicePhonePage>(*_renderer, *_shared, _buttons, _messages, *_session,
         connection.candidate, static_cast<std::uint32_t>(SDL_GetTicksNS()), VoicePhonePage::Clock{},
-        selectedView(VoicePhonePage::target));
+        selectedView(VoicePhonePage::operation));
     next->draw();
     _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
@@ -2471,7 +2471,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *contacts = _remotePage.get<CompanyContactPage>()) {
             reload(*contacts, CompanyContactPage::target);
         } else if (auto *phone = _remotePage.get<VoicePhonePage>()) {
-            reload(*phone, VoicePhonePage::target);
+            reload(*phone, VoicePhonePage::operation);
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
             reload(*voice, voice->routeName());
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
@@ -4043,6 +4043,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = security->observation();
     } else if (const auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
         page = voice->observation();
+    } else if (const auto *phone = _remotePage.get<VoicePhonePage>()) {
+        page = phone->tutorialObservation();
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>()) {

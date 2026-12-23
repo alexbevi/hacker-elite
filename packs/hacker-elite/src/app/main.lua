@@ -48,6 +48,7 @@ local voice = form("hacker-elite:remote-voice", "none")
 local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
 local routes = {
+    ["phone.call"] = form("hacker-elite:remote-phone", "none"),
     ["internal.cypher"] = cypher,
     ["internal.security"] = security("administration"),
     ["company.security"] = security("administration"),

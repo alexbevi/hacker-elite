@@ -221,6 +221,12 @@ with the runner and [uses the current session](../tests/voice_scenario.h) to
 load and play a sample. Run all three with
 `python3 tools/check.py bank-administration-contract mainframe-access-contract lan-main-server-contract`.
 
+For [phone calls](../tests/lua/scenarios/phone.lua), run
+`python3 tools/check.py voice-phone-contract --case default` to check answered
+and unanswered calls, recording and map routing. Use `--case routed` for
+a replacement selected by the entry or `--case invalid` for a rejected
+connection. The [driver](../tests/voice_phone.py) accepts `--capture DIR`.
+
 For headless rule and view tests, select a case with the usual helper.
 
 ```sh
@@ -430,7 +436,8 @@ and press F5. The other available Add button should remain usable, even for a
 shared number. Escape should return to the bank menu.
 On a phone call, move the transcript in
 [`remote_phone.lua`](../packs/hacker-elite/src/ui/screens/remote_phone.lua)
-and press F5 while ringing and again while recording. Check that the transcript
+or edit `phone.call` in [`main.lua`](../packs/hacker-elite/src/app/main.lua).
+Press F5 while ringing and again while recording. Check that the transcript
 continues without repeated sounds. A changed delay should leave the old call running.
 To change shared title selection,
 edit the [shared helper](../packs/hacker-elite/src/ui/remote.lua).

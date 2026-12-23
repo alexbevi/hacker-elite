@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/game_entry.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/message_box.h"
@@ -10,7 +11,7 @@
 namespace HackerElite {
 class VoicePhonePage final : public PanePresentation {
   public:
-    static constexpr std::string_view target = "hacker-elite:remote-phone";
+    static constexpr std::string_view operation = "phone.call";
     enum class Phase { Ringing, Connecting, Speaking, HungUp, Complete };
     using Clock = std::function<double()>;
     // Shared services and the session outlive this embedded page.
@@ -26,6 +27,7 @@ class VoicePhonePage final : public PanePresentation {
     void draw() override;
     bool animating() const override;
     Phase phase() const;
+    TutorialRemotePage tutorialObservation() const;
     std::optional<VoicePhoneObservation> observation() const;
     const VoicePhoneFacts &facts() const;
     std::vector<std::shared_ptr<Button>> registrations() const override;

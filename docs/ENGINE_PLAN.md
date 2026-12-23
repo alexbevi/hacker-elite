@@ -185,13 +185,13 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Select the phone view through the game entry.**
-Let the entry choose the [voice call](content/authentication.md#voice-phone-calls)
-form before connection publication. Preserve the selected answer, cue order,
-recording window and playback deadline through a view reload. Reject changes
-to timing during a call and keep the accepted view usable on failure.
-Move answered and unanswered journeys to [Lua](TESTING.md#gameplay-tests-in-lua)
-and check the standalone engine.
+**Route company contacts through the game entry.**
+Select the [contact form](content/authentication.md#company-contact-discovery)
+for public companies and banks. Map Add and Back in Lua. Keep phone numbers
+bound to the displayed people and preserve each Add control independently
+when both roles share a number. Verify failed reload, bank return and saved
+links. Move the journeys to [Lua](TESTING.md#gameplay-tests-in-lua) and
+check the standalone engine.
 
 ## Delivery order
 
