@@ -41,14 +41,14 @@ fixture image. Restore it with `true` before retrying.
 Use `python3 tools/check.py test-machine-contract --case welcome-reload`
 for a replacement welcome, key mapping and rollback. Use `--case welcome-missing`
 for a failed connection and `--case no-known-code` for early Return while paused.
-Run `python3 tools/check.py criminal-menu-contract --case welcome` to verify
+Run `python3 tools/check.py criminal-entry-contract --case welcome` to verify
 that the replacement still requires both challenges.
 
 Run `python3 tools/check.py test-machine-contract --case menu-reload` to check
 the [Test Machine shortcut](../../tests/lua/scenarios/test_machine.lua),
 failed replacement and return from Files. Use `--case connection-direct` for a
 pack-selected UserID start or `--case connection-cancel` for a retired dialler.
-Run `python3 tools/check.py criminal-menu-contract --case blocked-landing`
+Run `python3 tools/check.py criminal-entry-contract --case blocked-landing`
 to check that a direct UserID request cannot bypass the required challenges.
 The full test-machine-contract includes private and offline sites, bounced
 connections, failed preparations and the native log and tool cases.
@@ -414,19 +414,17 @@ cases separately. Tutorial controls are checked through the in-game launch paths
 The default-launch Python driver accepts `--cli-only` after its three executable/pack
 arguments to check help and retired flags without repeating launch scenarios.
 
-criminal-menu-contract runs the [Lua Criminal Database journeys](../../tests/lua/scenarios/criminal_menu.lua).
-Use `python3 tools/check.py criminal-menu-contract --case retry` to check a
-control conflict and a successful retry with one score increment. The full
-group covers default and custom permissions, stale controls, F5 replacement
-and return from Records, Logs and Security.
-
-criminal-entry-contract exercises welcome, challenge, UserID and cypher
-controls, selected status, preparation rollback, retired scopes,
-fresh same-ID grids, task reveal and separate-process disconnected restore.
-Its driver accepts --capture DIR and optional --retail DIR for the windows-linux
-resource layout on the local macOS host. Synthetic checks observe grid brightness
-and unchanged gameplay state. Cells are locked through the C++ tool mechanism;
-this does not exercise a purchased Decypher task or prove native pixel equivalence.
+criminal-entry-contract runs the [Lua Criminal Database journeys](../../tests/lua/scenarios/criminal_entry.lua).
+Use `python3 tools/check.py criminal-entry-contract --case default` for a
+replacement list, remapped controls, failed reloads, task reveal, fresh grids
+and disconnected restore. Use `--case retry` for a menu conflict followed by
+one score increment, `--case adjust` for a denial that updates the levels and
+`--case bad-adjust` for rollback. The group also checks an empty list, custom
+permissions, retired controls and return from Records, Logs and Security.
+The driver accepts `--capture DIR` and optional `--retail DIR` for the
+windows-linux resource layout on macOS. Lua locks cells through the task
+mechanism. The [renderer check](../../tests/decypher_task.cpp) covers clip
+state, brightness, reload timing and retirement of the old grid proof.
 
 decypher-task-contract owns the purchased task's selected-rule/RNG/trace/cell
 transaction, current-page replacement, hidden work/retirement, ignored targets

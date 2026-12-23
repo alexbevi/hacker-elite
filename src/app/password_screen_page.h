@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/game_entry.h"
 #include "game/game_session.h"
-#include "game/tutorial_progression.h"
 #include "ui/pane_presentation.h"
-#include <functional>
 
 namespace HackerElite {
 class Button;
@@ -12,12 +11,11 @@ class ButtonManager;
 class MessageBox;
 class PasswordScreenPage final : public PanePresentation {
 public:
-    using SelectView = std::function<const ContentSet *(std::string_view)>;
     enum class Entry { Current, LanReset, Direct, LanLogServer };
     // Shared services, renderer and stable session outlive this embedded page.
     PasswordScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                        MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
-                       Entry entry = Entry::Current, const SelectView &select = {});
+                       Entry entry = Entry::Current, const GameEntry::SelectView &select = {});
     ~PasswordScreenPage() override;
     PasswordScreenPage(const PasswordScreenPage &) = delete;
     PasswordScreenPage &operator=(const PasswordScreenPage &) = delete;

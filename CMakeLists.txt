@@ -1379,11 +1379,8 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:file-copier-task-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(file-copier-task-contract PROPERTIES TIMEOUT 210
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
-    add_executable(criminal-entry-contract tests/criminal_entry.cpp)
-    target_link_libraries(criminal-entry-contract PRIVATE hacker-elite-frontend)
-    list(APPEND project_targets criminal-entry-contract)
     add_test(NAME criminal-entry-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/criminal_entry.py"
-        "$<TARGET_FILE:criminal-entry-contract>" "${icu_data_file}" "${base_pack_source}")
+        "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(criminal-entry-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(criminal-record-page-contract tests/criminal_record_page.cpp)
     target_link_libraries(criminal-record-page-contract PRIVATE hacker-elite-frontend)
@@ -2148,9 +2145,6 @@ if(BUILD_TESTING)
     add_test(NAME database-menu-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/database_menu.py"
         "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(database-menu-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
-    add_test(NAME criminal-menu-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/criminal_entry.py"
-        "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --menus)
-    set_tests_properties(criminal-menu-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME remote-password-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_service_entry.py"
         "$<TARGET_FILE:desktop-scenario>" "${icu_data_file}" "${base_pack_source}" --passwords)
     set_tests_properties(remote-password-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")

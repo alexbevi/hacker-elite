@@ -541,6 +541,61 @@ void reloadWorkingGrid(Tour &tour, Fixture &f, TaskHandle task, const fs::path &
             "Reload or early Proceed changed work, cells, access, world or RNG");
 }
 
+void gridDrawing(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session) {
+    ButtonManager buttons;
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, shared.content->catalogs(), "en", 1024,
+                        768);
+    double time = 0;
+    auto page =
+        std::make_unique<HighSecurityPage>(renderer, shared, buttons, messages, session, *session.state(),
+                                           HighSecurityPage::Kind::Cypher, 0, 42, [&] { return time; });
+    page->start();
+    const auto before = *session.state();
+    page->lockCypher(420);
+    const SDL_Rect clip{5, 6, 700, 600};
+    check(SDL_SetRenderClipRect(&renderer, &clip));
+    page->draw();
+    SDL_Rect after{};
+    check(SDL_GetRenderClipRect(&renderer, &after));
+    require(after.x == clip.x && after.y == clip.y && after.w == clip.w && after.h == clip.h,
+            "Cypher drawing leaked clip state");
+    const auto pixel = [&](int x, int y) {
+        auto surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+            SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+        check(bool(surface));
+        std::uint8_t r, g, b, a;
+        check(SDL_ReadSurfacePixel(surface.get(), x, y, &r, &g, &b, &a));
+        return Rgb{r, g, b};
+    };
+    auto p = pixel(62, 134);
+    require(p.r == 255 && p.g == 255 && p.b == 255, "Fresh locked cells lost their bright quad");
+    for (unsigned i = 1; i <= 9; ++i) {
+        time = i * 100.;
+        page->update(static_cast<std::uint32_t>(time));
+        if (i == 5) {
+            page->draw();
+            const auto shade = pixel(62, 134).r;
+            const auto retired = page->presentation();
+            page->reload(*shared.content, 501);
+            time = 575.;
+            page->update(575);
+            page->draw();
+            require(!retired->active() && page->unlocked() == 0 && pixel(62, 134).r == shade,
+                    "Reload reset the grid, kept the old proof or admitted a cycle at 75 ms");
+        }
+    }
+    page->draw();
+    p = pixel(62, 134);
+    require(p.r == 51 && p.g == 51 && p.b == 51,
+            "Locked-cell countdown did not reach native dark brightness");
+    require(session.state()->sameWorld(before), "Cypher UI draws/locks consumed saved gameplay state");
+    auto proof = page->presentation();
+    auto old = buttons.get("cypherscreen_cypher");
+    page.reset();
+    require(!proof->active() && !buttons.contains(old), "Retained page proof kept retired controls active");
+    check(SDL_SetRenderClipRect(&renderer, nullptr));
+}
+
 void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const fs::path &data,
         const fs::path &base, const fs::path &font, const fs::path &retail, bool restart) {
     if (!restart) {
@@ -598,6 +653,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         t.text("useridscreen_code", "ro");
         t.click("useridscreen_proceed");
         t.click("highsecurity_systemtitle 1");
+        if (name == "default" && retail.empty()) gridDrawing(renderer, *f.shared, f.session);
         const auto h = t.launch(f.session);
         const auto suffix = " " + std::to_string(h.instance);
         require(t.button("decypher_progress" + suffix)->bounds.w == 120 &&
@@ -686,8 +742,9 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
                     desktop.currentCypher()->unlocked() == 0 && !f.session.remotePrincipal(),
                 "Decypher did not finish cells separately from authority");
         t.capture(root / (name + "-complete.bmp"));
+        const auto proof = desktop.currentCypher()->presentation();
         t.click(reload ? "matrix_check" : "cypherscreen_proceed");
-        require(!desktop.currentCypher() && !f.session.remotePrincipal(),
+        require(!proof->active() && !desktop.currentCypher() && !f.session.remotePrincipal(),
                 "Child return granted full authority");
         t.click("highsecurity_proceed");
         require(f.session.remotePrincipal() && f.session.remotePrincipal()->security == 4 &&

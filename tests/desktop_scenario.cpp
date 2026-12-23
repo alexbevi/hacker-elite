@@ -374,6 +374,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (access) active->commitAuthentication(*access);
             return access.has_value();
         };
+        Snapshots<SecurityState> progress;
         Snapshots<RemoteComputerLogs> logBooks;
         Snapshots<FileBank> banks;
         Snapshots<FileData> metadata;
@@ -522,6 +523,22 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"authenticate", {String, String}, Boolean, [&](Args a) {
                 return authenticate(text(a[0]), text(a[1]));
+            }},
+            {"buy_software", {String, Integer}, Boolean, [&](Args a) {
+                auto purchase = active->prepareSoftwarePurchase(text(a[0]), number(a[1]), content);
+                if (purchase.outcome() != SoftwarePurchaseOutcome::Purchased) return false;
+                active->commitSoftwarePurchase(purchase, content);
+                return true;
+            }},
+            {"run_software", {String, Integer}, Integer, [&](Args a) -> std::int64_t {
+                const auto task = active->runInstalledSoftware(text(a[0]), number(a[1]), content, test.locale);
+                return task ? task->instance : 0;
+            }},
+            {"remove_task", {String}, Nil, [&](Args a) -> ScriptValue {
+                const auto task = active->tasks()->first(text(a[0]));
+                require(bool(task), "Missing task");
+                active->tasks()->remove(task);
+                return {};
             }},
             {"install", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 require(world().gateway.files.insert({text(a[0]), 2, 1, 0, 0, 1.f, std::int32_t(number(a[1]))}).has_value(),
@@ -693,6 +710,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 world().rememberCode({text(a[0]), userIdAccessCode(text(a[1]), text(a[2]))});
                 return {};
             }},
+            {"security_progress", {}, Integer, [&](Args) {
+                require(active->security(), "Missing connection security");
+                return progress.capture(active->security()->progress);
+            }},
             {"tracing", {}, Boolean, [&](Args) {
                 require(active->security(), "Missing connection security");
                 return active->security()->progress.tracing;
@@ -738,6 +759,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }},
             {"set", {String, Integer}, Nil, [&](Args a) -> ScriptValue {
                 if (text(a[0]) == "rating") world().uplinkRating = number(a[1]);
+                else if (text(a[0]) == "balance") world().account.balance = number(a[1]);
                 else if (text(a[0]) == "speed") world().speed = number(a[1]);
                 else throw std::invalid_argument("Unknown scenario setting");
                 return {};

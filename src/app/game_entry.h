@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "content/view_action.h"
 #include "content/view_route.h"
 #include "engine/view.h"
 #include "game/tutorial_progression.h"
+#include <functional>
 
 namespace HackerElite::GameEntry {
 inline constexpr std::string_view target = "hacker-elite:entry";
@@ -11,11 +13,14 @@ inline ViewRoute lookup(const ContentSet &content, std::string_view operation) {
     return lookupView(content, target, operation);
 }
 
-inline std::string loginTarget(const ContentSet &content, std::string_view operation, std::string_view form) {
+inline std::string formTarget(const ContentSet &content, std::string_view operation, std::string_view collection,
+                              std::string_view label) {
     auto route = lookup(content, operation);
     if (route.target.empty()) throw std::runtime_error("The requested view is no longer registered");
-    if (route.collection != "codes" || !route.parent.empty())
-        throw std::runtime_error(std::string(form) + " requires the connected computer's codes");
+    if (route.collection != collection || !route.snapshot.empty() || !route.parent.empty()) {
+        if (collection.empty()) throw std::runtime_error(std::string(label) + " cannot request a data source or parent");
+        throw std::runtime_error(std::string(label) + " requires the " + std::string(collection) + " collection");
+    }
     return std::move(route.target);
 }
 
@@ -29,4 +34,38 @@ inline TutorialRemotePage observe(const ContentSet &content, std::string_view op
     const std::array<ScriptValue, 2> args{std::string(operation), role};
     return tutorialRemotePage(content.invokeView(target, "compose", args, {}));
 }
+
+using SelectView = std::function<const ContentSet *(std::string_view)>;
+
+struct Form {
+    const ContentSet &content;
+    std::string operation, target, page;
+    TutorialRemotePage observation;
+
+    Form(const ContentSet &fallback, const SelectView &select, std::string_view name, std::string_view collection,
+         std::string_view label)
+        : Form(source(fallback, select, name), name, collection, label) {}
+
+    Form(const ContentSet &views, std::string_view name, std::string_view collection, std::string_view label)
+        : content(views), operation(name),
+          target(formTarget(content, operation, collection, label)),
+          page(content.invokeView(target, "open", {}, {})), observation(observe(content, operation, "form")) {
+        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid form state");
+    }
+
+    ViewAction dispatch(const Engine::Input &input, bool running, bool repeated = false) const {
+        const auto action = handle(content, operation, input, repeated);
+        if (action.empty()) return {};
+        const std::array<ScriptValue, 3> args{page, action, running};
+        auto result = handleView(content, target, args);
+        if (!result.state.empty() && result.state != page) throw std::runtime_error("Unexpected form state");
+        return result;
+    }
+
+  private:
+    static const ContentSet &source(const ContentSet &fallback, const SelectView &select, std::string_view name) {
+        const auto *views = select ? select(name) : nullptr;
+        return views ? *views : fallback;
+    }
+};
 } // namespace HackerElite::GameEntry

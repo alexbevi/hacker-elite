@@ -21,8 +21,8 @@ separately. Follow the [test-selection policy](TESTING.md).
 
 ## Further game development
 
-- [Route high-security challenge lists through the game entry](ENGINE_PLAN.md#next-checkpoint).
-  Preserve the offered challenges and the result of each child form.
+- [Route the voice challenge through the game entry](ENGINE_PLAN.md#next-checkpoint).
+  Preserve playback timing and the result across reload and return.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

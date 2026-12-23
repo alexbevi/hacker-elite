@@ -2106,7 +2106,7 @@ void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind
 
     auto next = std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session,
                                                    *snapshot, kind, now, static_cast<std::uint32_t>(SDL_GetTicksNS()),
-                                                   CypherGrid::Clock{}, selectedView(HighSecurityPage::targetFor(kind)));
+                                                   CypherGrid::Clock{}, [this](std::string_view route) { return selectedView(route); });
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
@@ -2475,7 +2475,7 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
         } else if (auto *voice = _remotePage.get<VoiceAnalysisPage>()) {
             reload(*voice, VoiceAnalysisPage::target);
         } else if (auto *security = _remotePage.get<HighSecurityPage>()) {
-            reload(*security, HighSecurityPage::targetFor(security->kind()));
+            reload(*security, security->routeName());
         } else if (auto *menu = computer()) {
             reload(*menu, menu->routeName());
         } else return false;
@@ -3763,7 +3763,7 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
         replace([&] {
             return std::make_unique<HighSecurityPage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
                                                       HighSecurityPage::Kind::Parent, _now, 0, CypherGrid::Clock{},
-                                                      selectedView(HighSecurityPage::targetFor(HighSecurityPage::Kind::Parent)));
+                                                      [this](std::string_view route) { return selectedView(route); });
         }, true);
         return;
     }
@@ -4039,6 +4039,8 @@ TutorialObservation Desktop::tutorialObservation() const {
         page = view->observation();
     } else if (const auto *password = _remotePage.get<PasswordScreenPage>()) {
         page = password->observation();
+    } else if (const auto *security = _remotePage.get<HighSecurityPage>()) {
+        page = security->observation();
     } else if (publicPage() || bankMenu() || bankAccount() || _remotePage.get<LogScreenPage>() ||
                _remotePage.get<HostRecordPage>() || _remotePage.get<StockMarketPage>() ||
                _remotePage.get<AccountRegistrationPage>() || _remotePage.get<BankTransferPage>()) {

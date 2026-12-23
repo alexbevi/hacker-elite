@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/password_screen_page.h"
-#include "app/game_entry.h"
 #include "game/high_security.h"
 #include "app/view_arguments.h"
 #include "app/view_list.h"
-#include "content/view_action.h"
 #include "ui/login_input.h"
 #include <algorithm>
-#include <array>
 #include <ctime>
 #include <utility>
 
@@ -34,11 +31,9 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     ButtonManager &buttons;
     GameSession &session;
     MessageBox &messages;
-    const ContentSet *content;
-    std::string operation, target;
-    TutorialRemotePage observation;
+    std::optional<GameEntry::Form> form;
     std::unique_ptr<ViewList> view;
-    std::string page, fieldId;
+    std::string fieldId;
     int pace = 0;
     std::weak_ptr<State> self;
     std::vector<std::string> route;
@@ -60,8 +55,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     std::optional<std::string> known, error;
 
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          const SessionState &snapshot, std::uint32_t time, Entry entry, const SelectView &select)
-        : renderer(r), shared(s), buttons(b), session(game), messages(m), content(s.content.get()),
+          const SessionState &snapshot, std::uint32_t time, Entry entry, const GameEntry::SelectView &select)
+        : renderer(r), shared(s), buttons(b), session(game), messages(m),
           route(snapshot.route), roles(snapshot.initializedWorld), revision(game.revision()), now(time) {
         const auto *computer = route.empty() ? nullptr : snapshot.computerAt(route.back());
         const bool reset = entry == Entry::LanReset;
@@ -101,13 +96,7 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         challenge = *captured;
         if (parent) requirements = *parent;
         company = computer->company;
-        operation = site() + ".password";
-        if (select) {
-            if (const auto *views = select(operation)) content = views;
-        }
-        target = GameEntry::loginTarget(*content, operation, "Password");
-        observation = GameEntry::observe(*content, operation, "form");
-
+        form.emplace(*shared.content, select, site() + ".password", "codes", "Password");
         const auto key = direct || reset || logServer ? std::string_view(route.back()) : game.passwordScreenKey();
         const auto nodeScope = direct || reset ? std::nullopt : game.passwordScreenNodeScope();
         const auto code = std::ranges::find_if(snapshot.codes, [&](const SessionCode &saved) {
@@ -188,14 +177,8 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
         if (!active() || messages.visible()) return;
         const bool running = session.state()->speed > 0;
         try {
-            const auto action = GameEntry::handle(*content, operation, {"action", control}, false);
-            if (action.empty()) return;
-            const std::array<ScriptValue, 3> args{page, action, running};
-            const auto [next, command] = handleView(*content, target, args);
-            if (!command) {
-                if (!next.empty() && next != page) throw std::runtime_error("Unexpected password view state");
-                return;
-            }
+            const auto command = form->dispatch({"action", control}, running).command;
+            if (!command) return;
             if (!running) return;
             if (!command->argument.empty()) throw std::runtime_error("Unexpected password argument");
             if (command->name == "target") return targetSelected();
@@ -208,40 +191,38 @@ struct PasswordScreenPage::State final : PasswordTargetPresentation {
     ViewList::Model model() {
         using namespace ViewArguments;
         using enum ScriptKind;
-        ViewList::Model form{known ? 1 : 0, false, false, {}, [this](int index, std::string_view field) {
+        ViewList::Model fields{known ? 1 : 0, false, false, {}, [this](int index, std::string_view field) {
             if (!known || index != 1 || field != "value") throw std::runtime_error("Unknown password shortcut");
             return CatalogSelection{{*known, "en", false}, {}, {}};
         }};
-        form.layout = ViewList::Layout::Form;
-        form.extra = {site(), company};
-        form.bindings.push_back({"input", {String, Integer}, Nil, [this](auto a) -> ScriptValue {
+        fields.layout = ViewList::Layout::Form;
+        fields.extra = {site(), company};
+        fields.bindings.push_back({"input", {String, Integer}, Nil, [this](auto a) -> ScriptValue {
             if (!fieldId.empty() || string(a[0]).empty()) throw std::runtime_error("Expected one password input");
             fieldId = string(a[0]);
             pace = number(a[1], 1, 60000);
             return {};
         }});
-        return form;
+        return fields;
     }
     void present() {
-        page = content->invokeView(target, "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid password view state");
-        view = std::make_unique<ViewList>(renderer, ViewSource(shared, *content), buttons, messages,
-            target, [weak = self](const std::string &action, int) {
+        view = std::make_unique<ViewList>(renderer, ViewSource(shared, form->content), buttons, messages,
+            form->target, [weak = self](const std::string &action, int) {
                 if (auto owner = weak.lock()) owner->select(action);
             }, [weak = self](Button &button) {
                 if (auto owner = weak.lock(); owner && owner->active())
                     owner->buttons.hover(owner->buttons.get(button.id()), owner->now);
             });
-        view->compose(page, route.back(), model(), now);
+        view->compose(form->page, route.back(), model(), now);
         if (!view->inputRegion(fieldId)) throw std::runtime_error("Missing stationary password field");
         buttons.makeEditable(fieldId);
         input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, shared.data, shared.assets->fonts,
-            buttons, messages, content->catalogs(), shared.assets->theme, shared.locale, !view->localized(),
+            buttons, messages, form->content.catalogs(), shared.assets->theme, shared.locale, !view->localized(),
             InputConfiguration{{{fieldId, InputFieldStyle::LoginCode}}, {}, InputReturnAction::Newline});
     }
 };
 PasswordScreenPage::PasswordScreenPage(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m,
-    GameSession &game, const SessionState &snapshot, std::uint32_t now, Entry entry, const SelectView &select)
+    GameSession &game, const SessionState &snapshot, std::uint32_t now, Entry entry, const GameEntry::SelectView &select)
     : _state(std::make_shared<State>(r, s, b, m, game, snapshot, now, entry, select)) {
     _state->self = _state;
     if (_state->bank || _state->lan || _state->lanAuthentication || _state->lanPassword || _state->siteRole || _state->plotPersonal)
@@ -267,8 +248,8 @@ void PasswordScreenPage::start() noexcept {
     _state->lanConnection = _state->session.lanConnectionEpoch();
     _state->started = true;
 }
-std::string_view PasswordScreenPage::routeName() const { return _state->operation; }
-TutorialRemotePage PasswordScreenPage::observation() const { return _state->observation; }
+std::string_view PasswordScreenPage::routeName() const { return _state->form->operation; }
+TutorialRemotePage PasswordScreenPage::observation() const { return _state->form->observation; }
 bool PasswordScreenPage::current() const noexcept { return _state->active(); }
 std::shared_ptr<HighSecurityPresentation> PasswordScreenPage::presentation() const { return _state->source; }
 bool PasswordScreenPage::event(const SDL_Event &event, std::uint32_t now) {

@@ -2,6 +2,8 @@
 local function cases()
     host.test("connect", "hacker-elite:entry", "")
     host.test("welcome", "hacker-elite:entry", "")
+    host.test("challenges", "hacker-elite:entry", "")
+    host.test("cypher", "hacker-elite:entry", "")
     host.test("password", "hacker-elite:entry", "")
     host.test("userid", "hacker-elite:entry", "")
     host.test("menu", "hacker-elite:entry", "")
@@ -54,6 +56,37 @@ local function welcome()
         assert(host.observe(route, "form") == "welcome")
     end
     assert(host.lookup("internal.welcome") == "")
+    return nil
+end
+
+local protected = {"criminal", "bank", "mainframe", "lan-main-server", "lan-authentication"}
+
+local function check_form(route, target, collection, actions)
+    assert(host.lookup(route) == target, route)
+    assert(host.collection() == collection and host.snapshot() == "" and host.parent() == "")
+    for _, action in ipairs(actions) do
+        assert(event(route, "action", action) == action)
+    end
+    assert(event(route, "key", "Return") == "" and event(route, "key", "Escape") == "")
+    assert(host.observe(route, "form") == "none")
+end
+
+local function challenges()
+    for _, site in ipairs(protected) do
+        check_form(site .. ".challenges", "hacker-elite:remote-challenges", "challenges",
+                   {"voice", "password", "cypher", "proceed"})
+    end
+    assert(host.lookup("internal.challenges") == "" and host.lookup("test.challenges") == "")
+    return nil
+end
+
+local function cypher()
+    local function check(site)
+        check_form(site .. ".cypher", "hacker-elite:remote-cypher", "", {"target", "proceed"})
+    end
+    for _, site in ipairs(protected) do check(site) end
+    check("internal")
+    assert(host.lookup("company.cypher") == "" and host.lookup("lan-terminal.cypher") == "")
     return nil
 end
 
@@ -230,7 +263,7 @@ end
 
 return {
     cases = cases, connect = connect, welcome = welcome, userid = userid, password = password,
-    menu = menu, security = security,
+    menu = menu, security = security, challenges = challenges, cypher = cypher,
     remote = remote, hardware = hardware, gateways = gateways,
     missions = missions, market = market, shop = shop,
 }

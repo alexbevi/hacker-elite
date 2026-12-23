@@ -3,7 +3,6 @@
 #include "app/game_entry.h"
 #include "app/view_list.h"
 #include "app/view_arguments.h"
-#include "content/view_action.h"
 #include "game/access_codes.h"
 #include <algorithm>
 #include <ctime>
@@ -132,11 +131,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::uint32_t now;
     bool started = false, failed = false;
     Screen screen;
-    std::string target;
-    TutorialRemotePage observation;
-    const ContentSet &content;
+    std::optional<GameEntry::Form> form;
     std::unique_ptr<ViewList> view;
-    std::string page;
     std::string company;
     struct LoginFields {
         std::string name, code, submit;
@@ -161,22 +157,18 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         : shared(&s), session(&game), renderer(&r), buttons(&b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           route(snapshot.route), revision(game.revision()), now(time),
-          screen(std::move(selected)), content(views ? *views : *s.content) {
+          screen(std::move(selected)) {
+        const auto &content = views ? *views : *s.content;
         if (views && !game.usesGameplay(content))
             throw std::logic_error("Remote view does not match the current session");
 
         if (screen.entry == Entry::UserId) {
-            target = GameEntry::loginTarget(content, screen.operation, "UserID");
+            form.emplace(content, screen.operation, "codes", "UserID");
             for (const auto &code : snapshot.codes)
                 if (!code.lanNode && code.address == route.back()) codes.push_back(code.value);
         } else {
-            auto selection = GameEntry::lookup(content, screen.operation);
-            if (selection.target.empty()) throw std::runtime_error("The requested view is no longer registered");
-            if (!selection.collection.empty() || !selection.snapshot.empty() || !selection.parent.empty())
-                throw std::runtime_error("A welcome cannot request a data source or parent");
-            target = std::move(selection.target);
+            form.emplace(content, screen.operation, "", "A welcome");
         }
-        observation = GameEntry::observe(content, screen.operation, "form");
         company = remoteTitleArgument(screen.kind, snapshot, route.back());
     }
     const auto &registrations() const {
@@ -224,15 +216,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     bool dispatch(const Engine::Input &event, bool repeated = false) {
         if (!live() || controls.messages().visible() || userIdRequest) return false;
         try {
-            const auto action = GameEntry::handle(content, screen.operation, event, repeated);
-            if (action.empty()) return false;
-            const std::array<ScriptValue, 3> args{page, action, session->state()->speed > 0};
-            auto [next, command] = handleView(content, target, args);
-            if (!command) {
-                if (next.empty()) return false;
-                if (next == page) return true;
-                throw std::runtime_error("Remote view cannot change state");
-            }
+            const auto [next, command] = form->dispatch(event, session->state()->speed > 0, repeated);
+            if (!command) return !next.empty();
             if (input)
                 loginAction(*command);
             else if (command->name == "continue" && command->argument.empty() && screen.entry == Entry::Welcome)
@@ -245,10 +230,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return true;
     }
     void showView() {
-        page = content.invokeView(target, "open", {}, {});
-        if (page.empty() || page.size() > 256) throw std::runtime_error("Invalid remote view state");
-        view = std::make_unique<ViewList>(*renderer, ViewSource(*shared, content), *buttons, controls.messages(),
-            target, [weak = self](const std::string &action, int) {
+        view = std::make_unique<ViewList>(*renderer, ViewSource(*shared, form->content), *buttons, controls.messages(),
+            form->target, [weak = self](const std::string &action, int) {
                 if (const auto s = weak.lock()) s->dispatch({"action", action});
             }, [weak = self](Button &button) {
                 if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
@@ -256,7 +239,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             });
         auto model = viewModel();
         model.layout = ViewList::Layout::Form;
-        view->compose(page, route.back(), model, now);
+        view->compose(form->page, route.back(), model, now);
         if (screen.entry == Entry::UserId) bindInput();
     }
     ViewList::Model viewModel() {
@@ -303,7 +286,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         buttons->makeEditable(fields.code);
         input = std::make_unique<LoginInput>(
             *SDL_GetRenderWindow(renderer), *renderer, shared->data, shared->assets->fonts, *buttons,
-            controls.messages(), content.catalogs(), shared->assets->theme, shared->locale, !view->localized(),
+            controls.messages(), form->content.catalogs(), shared->assets->theme, shared->locale, !view->localized(),
             InputConfiguration{{{fields.name, InputFieldStyle::LoginName}, {fields.code, InputFieldStyle::LoginCode}},
                                fields.submit});
     }
@@ -350,7 +333,7 @@ RemoteComputerPage::~RemoteComputerPage() {
 void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return _state->screen.entry == Entry::UserId; }
 bool RemoteComputerPage::isWelcome() const { return _state->screen.entry == Entry::Welcome; }
-TutorialRemotePage RemoteComputerPage::observation() const { return _state->observation; }
+TutorialRemotePage RemoteComputerPage::observation() const { return _state->form->observation; }
 std::string_view RemoteComputerPage::routeName() const { return _state->screen.operation; }
 void RemoteComputerPage::reload(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
@@ -392,7 +375,7 @@ bool RemoteComputerPage::animating() const {
 void RemoteComputerPage::invalidCredentials(std::uint32_t now) {
     auto &s = *_state;
     if (!s.active()) throw std::logic_error("Invalid credentials require the live UserID form");
-    s.view->compose(s.page, s.route.back(), s.loginModel(true), now);
+    s.view->compose(s.form->page, s.route.back(), s.loginModel(true), now);
 }
 std::optional<AgentRegistration> RemoteComputerPage::takeCredentials() {
     auto value = std::exchange(_state->credentials, {});

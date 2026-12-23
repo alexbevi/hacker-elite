@@ -30,32 +30,24 @@ local function security(parent)
     }
 end
 
-local welcome = {
-    view = "hacker-elite:remote-welcome",
-    keys = navigation,
-    observations = { form = "welcome" },
-}
-
-local function login(view, observation)
+local function form(view, observation, collection, keys)
     return {
         view = view,
-        collection = "codes",
-        keys = {},
+        collection = collection,
+        keys = keys or {},
         observations = { form = observation },
     }
 end
 
-local userid = login("hacker-elite:remote-userid", "user-id")
-local password = login("hacker-elite:remote-password", "other")
-
-local menu = {
-    view = "hacker-elite:remote-menu",
-    collection = "operations",
-    keys = navigation,
-    observations = { form = "main-menu" },
-}
+local welcome = form("hacker-elite:remote-welcome", "welcome", nil, navigation)
+local userid = form("hacker-elite:remote-userid", "user-id", "codes")
+local password = form("hacker-elite:remote-password", "other", "codes")
+local challenges = form("hacker-elite:remote-challenges", "none", "challenges")
+local cypher = form("hacker-elite:remote-cypher", "none")
+local menu = form("hacker-elite:remote-menu", "main-menu", "operations", navigation)
 
 local routes = {
+    ["internal.cypher"] = cypher,
     ["internal.security"] = security("administration"),
     ["company.security"] = security("administration"),
     ["criminal.security"] = security("main"),
@@ -72,12 +64,7 @@ local routes = {
         keys = navigation,
         observations = { root = "help-root", menu = "help-menu", document = "help-document" },
     },
-    ["missions.contact"] = {
-        view = "hacker-elite:mission-contact",
-        collection = "replies",
-        keys = {},
-        observations = { form = "none" },
-    },
+    ["missions.contact"] = form("hacker-elite:mission-contact", "none", "replies"),
     ["missions.list"] = list("hacker-elite:mission-board", "missions", "mission-board"),
     ["news.read"] = list("hacker-elite:news", "news", "none"),
     ["hardware.purchase"] = {
@@ -95,6 +82,11 @@ for _, site in ipairs({
     "lan-main-server", "lan-authentication", "lan-modem", "lan-terminal", "lan-log-server",
 }) do
     routes[site .. ".password"] = password
+end
+
+for _, site in ipairs({"criminal", "bank", "mainframe", "lan-main-server", "lan-authentication"}) do
+    routes[site .. ".challenges"] = challenges
+    routes[site .. ".cypher"] = cypher
 end
 
 local landings = {}

@@ -112,7 +112,7 @@ counts/positions, occupied-coordinate retries, completion/countdown, fractional
 and fresh-sample deadlines, no catch-up and signed timestamp conversions.
 HighSecurityPage renders these cells with the Medium text renderer in the
 clipped bounds supplied by the [Lua form](../content/software.md#cypher-view).
-The [entry check](../../tests/criminal_entry.cpp) observes bright and dark
+The [Decypher check](../../tests/decypher_task.cpp) observes bright and dark
 locked quads, unchanged gameplay state and retired controls and proofs.
 It does not establish native executable pixel equivalence.
 
@@ -190,12 +190,11 @@ the original page, identity, levels, score and Login/trace state intact.
 Task reveal uses Desktop's existing attachment and raising pass before the next
 task dispatch, matching RunScreen's show-all boundary.
 
-The [menu journeys](../../tests/lua/scenarios/criminal_menu.lua) exercise default
-and custom grants, permissions and child return. The [entry check](../../tests/criminal_entry.py)
-covers incomplete challenges, incorrect passwords, preparation rollback,
-fresh same-ID cypher replacement,
-retired scopes, hidden task reveal and separate-process disconnected restore
-without storage writes. Its optional --capture and --retail paths inspect the
+The [Lua journeys](../../tests/lua/scenarios/criminal_entry.lua) exercise default
+and custom grants, incomplete challenges, incorrect passwords, child returns,
+menu permissions, presentation rollback, fresh grids and hidden task reveal.
+The [driver](../../tests/criminal_entry.py) verifies disconnected restore
+without storage writes. Its optional `--capture` and `--retail` paths inspect the
 standalone renderer with local retail assets on macOS. Purchased Decypher work,
 physical input, audible output and native executable parity are outside this
 check. Normal criminal opening prepares canonical roles through the

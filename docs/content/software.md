@@ -515,9 +515,12 @@ consumes the selected work rule.
 
 ### High-security challenge view
 
-`hacker-elite:remote-challenges` selects a [Lua form](../../packs/hacker-elite/src/ui/screens/remote_challenges.lua)
-for criminal, bank, mainframe and LAN access. The [host](../../src/app/high_security_page.cpp)
-keeps the current connection, child proofs and publication checks. The view
+The [game entry](runtime.md#game-entry) resolves `<site>.challenges` to
+[`hacker-elite:remote-challenges`](../../packs/hacker-elite/src/ui/screens/remote_challenges.lua)
+and requests the `challenges` collection. It maps control actions and reports
+`none` to the tutorial. Each site keeps its own accepted list and grid routes.
+The [host](../../src/app/high_security_page.cpp) checks the current connection,
+offered children and proofs before committing any change. The view
 chooses titles, indicators, dimming, hit areas, tooltips and actions.
 It shares [remote titles and Proceed](../../packs/hacker-elite/src/ui/remote.lua)
 with other forms.
@@ -574,9 +577,11 @@ or incrementing the score.
 
 ### Cypher view
 
-`hacker-elite:remote-cypher` selects a [Lua form](../../packs/hacker-elite/src/ui/screens/remote_cypher.lua)
-for the [challenge list](#high-security-challenge-view) children and the
-standalone Uplink administrator screen. It shares heading and Proceed helpers
+The [game entry](runtime.md#game-entry) resolves `<site>.cypher` to
+[`hacker-elite:remote-cypher`](../../packs/hacker-elite/src/ui/screens/remote_cypher.lua)
+for [challenge list](#high-security-challenge-view) children and standalone
+Uplink administration. It maps control actions, requests no data and reports
+`none` to the tutorial. The form shares heading and Proceed helpers
 with the parent. It chooses the captions, controls and placement of the
 [grid surface](runtime.md#view-execution).
 

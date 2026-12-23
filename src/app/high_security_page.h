@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "app/game_entry.h"
 #include "game/game_session.h"
 #include "ui/cypher_grid.h"
 #include "ui/message_box.h"
@@ -10,18 +11,17 @@ namespace HackerElite {
 class HighSecurityPage final : public PanePresentation {
   public:
     enum class Kind { Parent, Cypher, AdministrationCypher };
-    static constexpr std::string_view targetFor(Kind kind) {
-        return kind == Kind::Parent ? "hacker-elite:remote-challenges" : "hacker-elite:remote-cypher";
-    }
     enum class Request { Password, Cypher, Proceed, Target, Voice };
     HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, GameSession &session, const SessionState &snapshot, Kind kind,
-                     std::uint32_t now, std::uint32_t uiSeed, CypherGrid::Clock clock = {}, const ContentSet *views = nullptr);
+                     std::uint32_t now, std::uint32_t uiSeed, CypherGrid::Clock clock = {}, const GameEntry::SelectView &select = {});
     ~HighSecurityPage() override;
     HighSecurityPage(const HighSecurityPage &) = delete;
     HighSecurityPage &operator=(const HighSecurityPage &) = delete;
     void start() noexcept;
     Kind kind() const;
+    std::string_view routeName() const;
+    TutorialRemotePage observation() const;
     void update(std::uint32_t now);
     void draw() override;
     bool animating() const override;

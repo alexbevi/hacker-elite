@@ -185,14 +185,14 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route the high-security challenge list through the game entry.**
-Let the entry select the [challenge list](content/software.md#high-security-challenge-view)
-by site and map its controls. Keep the session responsible for checking the
-offered challenges and committing the result. Cover an empty list, denial,
-a rejected action and failure while preparing a replacement. Verify that a
-child returns to the accepted list with the right levels and no duplicate
-effects. Move the affected journeys to [Lua](TESTING.md#gameplay-tests-in-lua)
-and check the standalone engine.
+**Route the voice challenge through the game entry.**
+Select the [voice form](content/authentication.md#voice-child-and-playback-publication)
+by site and let the entry map its actions. Keep recordings private and
+preserve playback deadlines, match results and the current challenge proof.
+Move the affected journeys to [Lua](TESTING.md#gameplay-tests-in-lua).
+Verify replacement during playback, rollback after a failed reload and
+return to the accepted parent without a second match. Check the standalone
+engine.
 
 ## Delivery order
 
