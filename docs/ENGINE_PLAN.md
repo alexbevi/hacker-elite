@@ -185,12 +185,12 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Route login Exit through the selected view.**
-Use the same [login actions](content/runtime.md#login-screen) for the Exit icon
-and label. Preserve [immediate close after dispatch](evidence/login-exit.md)
-and keep SDL window close and resource teardown in the host. Check both
-controls, replacement and suppression, duplicate activation and cancellation.
-Retire the separate [Exit controller](../src/ui/login_exit.cpp).
+**Move login roster selection into Lua.**
+Let the [login view](content/runtime.md#login-screen) choose the masked filler
+and reveal pace for a [roster click](evidence/login-roster.md). Keep profile
+names and paths private. The host resolves the live row and publishes both
+fields together. Check replacement, suppression, refresh, stale callbacks,
+keyboard interruption and Proceed during the reveal.
 
 ## Delivery order
 

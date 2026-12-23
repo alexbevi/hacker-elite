@@ -358,16 +358,18 @@ credentials, profile names or paths.
 - During composition, `host.bind(id, action)` assigns one action identifier
   to an existing button. Several buttons can share an action. Bind
   `userid_proceed` for both pointer release and Return. Leave the fields
-  `userid_name` and `userid_code` and the icon and `_text` pairs for
-  `retireagent` and `exitgame` to their host controllers.
+  `userid_name` and `userid_code` and the buttons `retireagent` and
+  `retireagent_text` to their host controllers.
 - The entry maps the bound action before the view receives
   `handle("ready", action)`. Return the same state and issue at most one
-  `host.command(destination, effect)`. Destinations are `restore`, `new-user`
-  and `options`. Use `""` for no effect or `"clear-tooltip"` to dismiss the
+  `host.command(destination, effect)`. Destinations are `restore`, `new-user`,
+  `options` and `exit`. Use `""` for no effect or `"clear-tooltip"` to dismiss the
   current tooltip with the accepted request. Only restore snapshots Name.
 
-The latest accepted request wins until the frontend consumes it. An empty
-entry action or a handler without a command leaves the request alone.
+The latest accepted request wins until the frontend consumes it, except that
+a pending [Exit](../evidence/login-exit.md) rejects further activation. F12
+and window close remain available even if a pack omits the Exit controls.
+An empty entry action or a handler without a command leaves the request alone.
 A failed action keeps the previous request, shows a catalog error and disables
 that action across its bindings for the screen's lifetime. See the
 [native navigation contract](../evidence/login-navigation.md).

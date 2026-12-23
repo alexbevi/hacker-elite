@@ -40,18 +40,13 @@ status. Close acceptance stops later dispatch/updates; owners remain valid until
 normal application teardown. The bare asset-free shell still closes directly.
 
 Failure retains the world, screen and selected files. Engine-owned catalog key
-`org.hackerelite.base:session.exit.failed` explains that quit was canceled. It waits
+`hacker-elite:session.exit.failed` explains that quit was canceled. It waits
 behind an unrelated modal and takes priority over pending autosave feedback. Closing
 feedback does not retry or close; only a fresh explicit quit request does. Cleanup
 warnings after successful publication do not undo an accepted save.
 
-This is platform lifecycle/storage integrity, not new gameplay policy. Existing
-`org.hackerelite.base:login.exit` remains selected Lua for the login button. Global
-F12 and OS close have no new host grants and remain available independently of that
-provider. Authored English/pseudo-locale feedback belongs to the base catalogs;
-there is no native failure caption to copy. No Lua surface, base release, runtime
-contract, wire schema or gameplay fingerprint changes: base 0.30.0/runtime v30
-records remain compatible. See [pack guidance](../script-boundary.md#accepted-ownership).
+The [login view](login-exit.md) can request close through its selected action.
+F12 and OS close remain independent of pack input routing.
 
 ## Verification and limits
 
@@ -61,7 +56,6 @@ close, retained control ownership, no post-close writes, blocked/partial-write
 failure, deferred feedback, explicit retry, unfinished boot, unpublished restore
 candidates and preserved connection/route. POSIX partial-write injection uses a
 bounded file-size limit; Windows configures the portable blocked-path checks.
-Existing login-exit tests retain selected default/custom provider coverage.
 
 Debug, Release and AddressSanitizer each run the focused lifecycle/storage/UI suite.
 The built contract also consumes installed base/ICU content from a directory with

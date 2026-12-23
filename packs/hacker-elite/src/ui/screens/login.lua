@@ -5,7 +5,7 @@ local sidebar = {
     {id = "newgame", action = "register", key = "new-user", art = "newgame", offset = 95, width = 100},
     {id = "retireagent", key = "retire", art = "loadgame", offset = 68, width = 50},
     {id = "options", action = "settings", key = "options", art = "options", offset = 81, width = 80},
-    {id = "exitgame", key = "exit", art = "exitgame", offset = 45, width = 50},
+    {id = "exitgame", action = "quit", key = "exit", art = "exitgame", offset = 45, width = 50},
 }
 
 function login.open()
@@ -119,6 +119,8 @@ function login.handle(state, action)
         host.command("options", "")
     elseif action == "register" then
         host.command("new-user", "clear-tooltip")
+    elseif action == "quit" then
+        host.command("exit", "")
     end
     return state
 end

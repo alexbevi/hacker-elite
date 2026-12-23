@@ -300,7 +300,6 @@ label_test_domain(startup
     login-roster-contract
     login-roster-window
     login-actions-contract
-    login-exit-contract
     login-exit-window
     window-lifecycle
     default-launch-contract)

@@ -2675,7 +2675,7 @@
         "destination": "App::Close 0x0804d5b0; marks closed before teardown",
         "confirmation": null
       },
-      "adaptation": "C++ binds both existing controls to one immediate close request with a repeated-close guard. Frontend consumes it after dispatch; the application stops before the next queued event and unwinds through RAII. Weak callbacks remain inert after cancellation or destruction. There is no Lua Exit host, reminder or script failure path."
+      "adaptation": "The login view binds the Exit icon and label to one exit command. LoginActions guards the pending request. Frontend consumes it after dispatch and stops before the next queued event on success."
     },
     "login-help": {
       "evidence": "docs/evidence/login-help.md",
@@ -3222,7 +3222,7 @@
         "save": "App::SaveGame 0x0804d880: unchecked open/copy failures, NEWAGENT skip",
         "excluded": "App::Update 0x0804dad0 and Script51 0x0805e770 special end-game/return branches"
       },
-      "mapping": "F12 and OS quit/window close are C++ platform requests; selected login.exit still supplies its staged close intent. Required checked save precedes accepting shutdown.",
+      "mapping": "F12 and OS quit/window close are C++ platform requests. The login view can issue the exit command. A live session must save successfully before shutdown.",
       "text_origin": "Authored engine feedback and en-xa; no new native wording."
     },
     "session-start-date": {

@@ -27,6 +27,7 @@ struct LoginActions::State {
           failureBody(content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body")) {}
 
     LoginRequest request(std::string_view destination) const {
+        if (destination == "exit") return {LoginDestination::Exit, {}};
         if (destination == "options") return {LoginDestination::Options, {}};
         if (destination == "new-user") return {LoginDestination::NewUser, {}};
         if (destination != "restore") throw std::invalid_argument("Unknown login destination");
@@ -38,6 +39,8 @@ struct LoginActions::State {
 
     void activate(const std::string &action) {
         if (cancelled || failed.contains(action)) return;
+        if (pending && pending->destination == LoginDestination::Exit)
+            throw std::logic_error("Exit has already been requested");
         try {
             const auto event = GameEntry::handle(content, "login", {"action", action}, false);
             if (event.empty()) return;

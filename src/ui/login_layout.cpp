@@ -104,7 +104,7 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
             const auto &action = string(a[1]);
             if (item.mode != Area::Mode::Button || !item.action.empty() || !scriptIdentifier(action) ||
                 item.id == "userid_name" || item.id == "userid_code" || item.id == "retireagent" ||
-                item.id == "retireagent_text" || item.id == "exitgame" || item.id == "exitgame_text")
+                item.id == "retireagent_text")
                 throw std::invalid_argument("Invalid login action binding");
             item.action = action;
             return {};

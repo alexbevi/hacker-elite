@@ -56,8 +56,25 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     rejects([&] { LoginActions invalid(data, missingCatalogs, "en", scene, controls); }, "no owned namespace");
     buttons.activate("options");
     require(take(*old).destination == LoginDestination::Options, "Failed catalog preparation replaced existing callbacks");
-    LoginActions current(data, defaults, "en", scene, controls); old.reset();
-    buttons.activate("options"); require(current.takeRequest().has_value(), "Old teardown removed newer callbacks"); current.cancel();
+    LoginActions current(data, defaults, "en", scene, controls);
+    old.reset();
+    name->caption = std::string(1, '\xff');
+    buttons.activate("exitgame");
+    rejects([&] { buttons.activate("exitgame_text"); }, "already been requested");
+    require(take(current).destination == LoginDestination::Exit, "Duplicate activation lost the pending close");
+    buttons.activate("exitgame_text");
+    current.cancel();
+    buttons.activate("exitgame");
+    require(!current.takeRequest(), "Cancelled callbacks retained a close request");
+    {
+        LoginControls incomplete(data, assets.fonts, defaults.catalogs(), "en", scene);
+        incomplete.buttons.remove(incomplete.buttons.get("exitgame_text"));
+        bool called = false;
+        incomplete.buttons.get("exitgame")->on(PointerAction::Up, [&](Button &) { called = true; });
+        rejects([&] { LoginActions invalid(data, defaults, "en", scene, incomplete); }, "Missing login action control");
+        incomplete.buttons.activate("exitgame");
+        require(called, "An incomplete binding replaced an existing callback");
+    }
     for (const auto &[invalid, diagnostic] : std::vector<std::pair<std::string, std::string>>{
         {std::string("a\0b", 3), "NUL"}, {std::string(1, '\xff'), "UTF-8"}}) {
         LoginActions actions(data, defaults, "en", scene, controls);

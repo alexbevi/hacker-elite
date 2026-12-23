@@ -6,7 +6,6 @@
 #include "ui/login_controls.h"
 #include "ui/login_help.h"
 #include "ui/login_actions.h"
-#include "ui/login_exit.h"
 #include "ui/login_loading.h"
 #include "ui/login_retirement.h"
 #include "ui/tooltip.h"
@@ -30,7 +29,6 @@ public:
     LoginHelp help;
     LoginControls controls;
     LoginInput input;
-    LoginExit exit;
     LoginActions actions;
     LoginLoading loading;
     LoginRoster roster;

@@ -1310,8 +1310,17 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         _failed = true; std::fputs("Hacker Elite: Login navigation failed\n", stderr);
     }
     if (auto request = _login->actions.takeRequest()) {
-        if (request->destination == LoginDestination::NewUser) { enterLoading(now); return; }
-        if (request->destination == LoginDestination::Load) {
+        switch (request->destination) {
+        case LoginDestination::Exit:
+            requestClose(now);
+            return;
+        case LoginDestination::NewUser:
+            enterLoading(now);
+            return;
+        case LoginDestination::Options:
+            enterOptions(now);
+            break;
+        case LoginDestination::Load:
             _musicRequest = true;
             try {
                 _login->drawLoading();
@@ -1322,13 +1331,12 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
                 HE_DEBUG(1, Debug::Component::Ui, "Profile loading frame could not present: %s", why.what());
             }
             _login->loading.load(request->username, now);
+            break;
         }
-        else enterOptions(now);
     }
     if (_login->loading.takeError()) {
         _failed = true; std::fputs("Hacker Elite: Load feedback failed\n", stderr);
     }
-    if (_login->exit.closeRequested()) requestClose(now);
     if (!_close) {
         if (auto profile=_login->loading.takeRestoreRequest()) restoreProfile(std::move(*profile),now);
     }

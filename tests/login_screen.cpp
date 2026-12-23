@@ -69,6 +69,7 @@ void journey(const fs::path &root, SDL_Window &window, SDL_Renderer &renderer, c
             if (!action) return "";
             if (action->destination == LoginDestination::NewUser) return "new-user";
             if (action->destination == LoginDestination::Load) return "restore";
+            if (action->destination == LoginDestination::Exit) return "exit";
             return "options";
         }},
         {"set_tooltip", {String}, Nil, [&](Args a) -> ScriptValue {
@@ -122,7 +123,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     auto fields = screen->input.animateFields("Scheduled", "Pending", 100, 1000);
     screen->controls.buttons.activate("newgame");
     require(screen->actions.takeRequest()->destination == LoginDestination::NewUser, "Selected New User request did not belong to the screen");
-    screen->controls.buttons.activate("newgame");
+    screen->controls.buttons.activate("exitgame");
     screen->controls.buttons.requestTooltip("pending tooltip", 1000);
     require(fields->active() && screen->help.active() && screen->controls.buttons.tooltipAnimating(), "Teardown fixture had no pending animation");
     screen->update(1010); screen->draw(0); check(SDL_RenderPresent(renderer.get()));
@@ -134,7 +135,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     auto newName = screen->controls.buttons.get("userid_name");
     require(newName != oldName && newName->caption.empty() && screen->controls.buttons.get("userid_code")->caption.empty(), "A replacement screen retained old fields");
     require(!screen->controls.messages.visible() && screen->controls.buttons.tooltip().empty() && screen->controls.buttons.get("username 1"), "Replacement reused old UI state or a stale roster");
-    require(!screen->actions.takeRequest() && !screen->exit.closeRequested(), "Replacement reused an old pending request or VM");
+    require(!screen->actions.takeRequest(), "Replacement reused an old pending request or VM");
     screen->controls.buttons.remove(oldRow); require(bool(screen->controls.buttons.get("username 0")), "Old row identity removed a new registration");
     fields->cancel(); fields.reset(); screen->update(10000);
     require(newName->caption.empty(), "Old animation changed the replacement screen");

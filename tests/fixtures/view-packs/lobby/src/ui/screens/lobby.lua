@@ -5,8 +5,9 @@ local function open()
     return "ready"
 end
 
-local function compose()
-    for i, id in ipairs({"newgame", "retireagent", "options", "exitgame"}) do
+local function compose(reference)
+    local exit = reference and "exitgame" or "dismiss"
+    for i, id in ipairs({"newgame", "retireagent", "options", exit}) do
         local y = i * 50
         host.area(id, "button", "", 60, y, 32, 32)
         host.area(id .. "_text", "button", "", 98, y, 100, 20)
@@ -25,8 +26,10 @@ local function compose()
     host.bind("extra", "ignore")
     host.area("broken", "button", "", 60, 350, 100, 20)
     host.bind("broken", "twice")
-    host.area("silent", "button", "", 60, 400, 100, 20)
-    host.bind("silent", "blocked")
+    host.bind(exit, "blocked")
+    host.bind(exit .. "_text", "preferences")
+    host.area("leave", "button", "", 60, 400, 100, 20)
+    host.bind("leave", "quit")
     host.area("prompt", "passive", "", 220, 10, 200, 30)
     host.text("prompt", "prompt", "small", "start", "DefaultText", 0, 10, 15)
     host.roster("hacker-elite:login.roster.agent-tooltip", 600, 250, 210, 20, 35)
@@ -39,6 +42,8 @@ local function handle(state, action, unexpected)
         host.command("options", "")
     elseif action == "signup" then
         host.command("new-user", "")
+    elseif action == "quit" then
+        host.command("exit", "")
     elseif action == "invalid" then
         host.command("unknown", "clear-tooltip")
     elseif action == "twice" then

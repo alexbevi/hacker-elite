@@ -1,7 +1,7 @@
 # Selected-provider login Exit
 
-The native Exit icon and label close Login immediately. C++ owns the same
-action in the standalone application.
+The native Exit icon and label close Login immediately. The selected
+[login view](../content/runtime.md#login-screen) binds both controls.
 
 ## Native evidence
 
@@ -29,16 +29,22 @@ See [Login navigation](login-navigation.md) for those destinations.
 
 ## Exit controls
 
-The [Exit owner](../../src/ui/login_exit.cpp) binds the icon and label to a
-close request. The fixed C++ action replaced the former Lua API.
+The base view sends `host.command("exit", "")` without reading any fields.
+[LoginActions](../../src/ui/login_actions.cpp) guards the pending request
+against duplicate activation. Cancellation drops it and disables callbacks.
 
 ## Ownership and event loop
 
-The application observes the close request after input dispatch. The Exit
-owner can cancel pending work and makes retained callbacks inert on retirement.
+[Frontend](../../src/app/frontend.cpp) consumes the request after input
+dispatch through the same [checked close](session-exit.md) as F12 and SDL
+quit. Once accepted, the loop stops before polling another event. Views can
+redirect or suppress their own controls. They cannot intercept window close.
 
 ## Checks and limits
 
-[Owner checks](../../tests/login_exit.cpp) cover icon and label routing.
-[Application checks](../../tests/login_exit.py) exercise shutdown through an
-SDL window. Queued events do not establish physical input or native parity.
+The [Lua journey](../../tests/lua/scenarios/login.lua) exercises both controls,
+a suppressed icon, a redirected label and a replacement Exit button.
+[Host checks](../../tests/login_actions.cpp) cover duplicate activation,
+cancellation and failed binding. [Application checks](../../tests/login_exit.py)
+cover shutdown with and without the default controls. Queued events do not
+establish physical input or native runtime parity.

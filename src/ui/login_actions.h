@@ -6,7 +6,7 @@
 
 namespace HackerElite {
 
-enum class LoginDestination { Load, NewUser, Options };
+enum class LoginDestination { Load, NewUser, Options, Exit };
 struct LoginRequest {
     LoginDestination destination;
     std::string username;

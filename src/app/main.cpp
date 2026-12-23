@@ -151,7 +151,7 @@ int runApp(int argc, char *argv[]) {
             if (loginScreen && !smokeRosterSent && loginScreen->controls.buttons.get("username 0")) {
                 if (!releases("username 0", 1)) return fail("Queue smoke roster selection");
                 smokeRosterSent = true;
-            } else if (loginScreen && !smokeExitSent) {
+            } else if (loginScreen && !smokeExitSent && loginScreen->controls.buttons.get("exitgame")) {
                 // An accepted Exit must stop dispatch before the second release.
                 if (!releases("exitgame", 2)) return fail("Queue smoke exit");
                 smokeExitSent = true;

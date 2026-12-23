@@ -55,6 +55,12 @@ class ExitWindow(unittest.TestCase):
         for name in ["active", "retired"]:
             self.assertEqual(list((self.root / name).iterdir()), [])
 
+    def test_window_close_survives_suppressed_or_absent_exit_icon(self):
+        for locale in ("en", "fr"):
+            result = self.invoke("--pack", FIXTURES / "view-packs/lobby", locale=locale)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+
     def test_translated_exit_labels_do_not_replace_close(self):
         root = self.root / "french"
         manifest, _ = translation_fixture(
