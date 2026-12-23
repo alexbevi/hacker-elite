@@ -152,6 +152,14 @@ and [checkout order](../tests/lua/game/software/checkout_test.lua). Run
 `python3 tools/check.py lua-gameplay --case game/software/checkout.replacement`
 to exercise a replacement with its own placement policy.
 
+For [Rankings](../tests/lua/game/world/agent_rankings_test.lua), supply a
+no-argument count with `host.stub_count(name, count)` and indexed facts with
+`host.stub_index_integer(name, index, value)` or
+`host.stub_index_flag(name, index, value)`. Use `host.expect_integers(name,
+index, rank)` for a row and `host.expect_draw(name, bound, sample)` for a
+draw. The draw checks its bound and returns the supplied sample at that
+point in the expected call order.
+
 Suites under [tests/lua/ui](../tests/lua/ui) select view targets and optional
 [view fixtures](../tests/fixtures/view-packs). Use `host.open()` and
 `host.handle(state, action, running)` to exercise routing. Inspect the proposed
@@ -203,7 +211,7 @@ mkdir -p build/play/profiles build/play/preferences
 ```
 
 In Internal Services open Help, News, Software upgrades, Hardware upgrades,
-Gateway upgrades, Mission list or Contact. Edit the corresponding Lua file in
+Gateway upgrades, Mission list, Contact or Rankings. Edit the Lua file in
 `src/ui/screens/` under that pack or a message in `locales/en.json`. Save it
 and press **F5**. The screen opens at its initial state. A failed edit leaves
 the last working screen available. Read the terminal diagnostic, dismiss the
@@ -211,7 +219,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

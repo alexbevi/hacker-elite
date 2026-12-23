@@ -107,9 +107,21 @@ uses a session random draw. The separate row presents the Player as active.
 
 C++ takes one snapshot from saved actor facts when the page opens and
 publishes any updated RNG together with the prepared page. Failed entry
-leaves the RNG unchanged. Drawing and exiting use the existing snapshot.
-The snapshot is transient and a fresh open recalculates the standings. The page
+leaves the RNG unchanged. Drawing, exiting and [F5](runtime.md#development-reload)
+use the existing snapshot. A fresh open recalculates the standings. The page
 is unavailable when saved actor order, Player rank or a raw score is unknown.
+
+The [Rankings view](../../packs/hacker-elite/src/ui/screens/agent_rankings.lua)
+targets `hacker-elite:agent-rankings`. Its `compose(state, address, initial,
+count, outside, changed)` returns `"form"`. Indices 1 through `count` are the
+leaders. `host.selected(i)` identifies the Player among them. When `outside`
+is true, index 0 supplies the separate Player row. Read `handle` with
+`host.cell` and `rank` and `status` with `host.number`. The model supplies
+the saved status even for the separate row. The view maps 0, 1 and 2 to
+active, in jail and deceased, falls back to unknown and labels the separate
+row active. `handle(state, action, running)` accepts Exit or Escape even
+while paused and requests `host.command("close", "")`. Return is ignored.
+
 [Native ranking and draw evidence](../evidence/internal-services-entry.md#agent-rankings).
 
 ## Campaign program version report

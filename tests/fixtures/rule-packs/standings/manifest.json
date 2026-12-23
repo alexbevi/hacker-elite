@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "behaviors-v1", "agent-rankings-v1"],
+  "id": "standings",
+  "version": "1.0.0",
+  "title": "Reverse visit order",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "standings": {
+      "script": "src/game/world/standings.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},
+      "exports": {
+        "open": {"function": "open", "arguments": ["integer"], "result": "nil"}
+      }
+    }
+  },
+  "replacements": {"hacker-elite:world.agent-rankings": "standings"},
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Synthetic standings for a player outside the leaders"
+  }
+}

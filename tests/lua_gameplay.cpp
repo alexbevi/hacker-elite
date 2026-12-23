@@ -76,9 +76,10 @@ struct RuleCalls {
     struct Effect {
         std::string name;
         std::vector<ScriptValue> inputs;
+        ScriptValue result{};
     };
     std::deque<Effect> expected;
-    std::map<std::string, std::map<std::string, ScriptValue>> answers;
+    std::map<std::string, std::map<ScriptValue, ScriptValue>> answers;
 
     void verify() const {
         if (!expected.empty()) throw std::runtime_error("Missing rule call to " + expected.front().name);
@@ -89,8 +90,12 @@ struct RuleCalls {
         std::vector<ScriptHostFunction> hosts;
         for (const auto &[name, values] : answers) {
             const auto result = static_cast<ScriptKind>(values.begin()->second.index());
-            hosts.push_back({name, {String}, result, [&values](Args args) -> ScriptValue {
-                return values.at(std::get<std::string>(args[0]));
+            std::vector<ScriptKind> signature;
+            const auto &key = values.begin()->first;
+            if (!std::holds_alternative<std::monostate>(key))
+                signature.push_back(static_cast<ScriptKind>(key.index()));
+            hosts.push_back({name, std::move(signature), result, [&values](Args args) {
+                return values.at(args.empty() ? ScriptValue{} : args[0]);
             }});
         }
         std::set<std::string> names;
@@ -98,11 +103,13 @@ struct RuleCalls {
             if (!names.insert(effect.name).second) continue;
             std::vector<ScriptKind> signature;
             for (const auto &input : effect.inputs) signature.push_back(static_cast<ScriptKind>(input.index()));
-            hosts.push_back({effect.name, std::move(signature), Nil, [this, name = effect.name](Args args) -> ScriptValue {
+            const auto result = static_cast<ScriptKind>(effect.result.index());
+            hosts.push_back({effect.name, std::move(signature), result, [this, name = effect.name](Args args) -> ScriptValue {
                 if (expected.empty() || expected.front().name != name || !std::ranges::equal(expected.front().inputs, args))
                     throw std::runtime_error("Unexpected rule call to " + name);
+                auto value = std::move(expected.front().result);
                 expected.pop_front();
-                return {};
+                return value;
             }});
         }
         return hosts;
@@ -122,10 +129,18 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         return {};
     };
     const auto stub = [&](Args args) -> ScriptValue {
-        calls.answers[std::get<std::string>(args[0])][std::get<std::string>(args[1])] = args[2];
+        calls.answers[std::get<std::string>(args[0])][args.size() == 2 ? ScriptValue{} : args[1]] = args.back();
         return {};
     };
     std::vector<ScriptHostFunction> operations{
+        {"stub_count", {String, Integer}, Nil, stub},
+        {"stub_index_integer", {String, Integer, Integer}, Nil, stub},
+        {"stub_index_flag", {String, Integer, Boolean}, Nil, stub},
+        {"expect_integers", {String, Integer, Integer}, Nil, expect},
+        {"expect_draw", {String, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            calls.expected.push_back({std::get<std::string>(args[0]), {args[1]}, args[2]});
+            return {};
+        }},
         {"expect_integer", {String, Integer}, Nil, expect},
         {"expect_integer_string", {String, Integer, String}, Nil, expect},
         {"expect_string", {String, String}, Nil, expect},

@@ -2209,10 +2209,13 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     std::optional<SessionRankings> rankings;
+    std::optional<RemoteComputerPage::RankingReport> report;
     if (entry == RemoteComputerPage::Entry::Rankings) {
         if (!fromMenu || !menu->isMainMenu())
             throw std::logic_error("Rankings require the current authenticated menu");
         rankings.emplace(_session->prepareRankings());
+        const auto &accepted = _viewSources[RemoteComputerPage::rankingsTarget];
+        report.emplace(rankings->standings(), accepted ? *accepted : *_shared->content);
     }
     const auto *snapshot = _session->state();
     if (connection)
@@ -2221,8 +2224,7 @@ void Desktop::installComputer(std::uint32_t now, RemoteComputerPage::Entry entry
         snapshot = &securityChange->state();
 
     auto next = std::make_unique<RemoteComputerPage>(*_renderer, *_shared, _buttons, _messages, *_session,
-                                                     *snapshot, now, access, entry,
-                                                     rankings ? &rankings->standings() : nullptr);
+                                                     *snapshot, now, access, entry, std::move(report));
     next->draw();
     if (rankings) {
         const auto *principal = _session->remotePrincipal();
@@ -2635,6 +2637,11 @@ bool Desktop::developmentInput(const SDL_Event &event, SDL_WindowID window) {
             auto &accepted = _viewSources[MissionContactPage::target];
             auto candidate = reloadViews();
             contact->reload(ViewSource(*_shared, *candidate), _now);
+            accepted = std::move(candidate);
+        } else if (auto *menu = computer(); menu && menu->isRankings()) {
+            auto &accepted = _viewSources[RemoteComputerPage::rankingsTarget];
+            auto candidate = reloadViews();
+            menu->reloadRankings(*candidate, _now);
             accepted = std::move(candidate);
         } else return false;
         _discardRelease = _pointerDown;

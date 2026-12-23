@@ -165,6 +165,7 @@ struct ViewList::Batch {
     }
     int visibleIndex(const ScriptValue &value) const {
         const int index = number(value, 1, model.count);
+        if (model.layout == Layout::Form) return index;
         if (offset < 0 || index <= offset || index > offset + int(list._bounds.size()))
             throw std::runtime_error("List cell outside the visible range");
         return index;
@@ -413,9 +414,7 @@ struct ViewList::Batch {
             return {};
         }});
         host.push_back({"cell", {Integer, String}, String, [this](Args a) {
-            int index = 0;
-            if (std::get<std::int64_t>(a[0]) != 0)
-                index = model.queue == Queue::Append ? number(a[0], 1, model.count) : visibleIndex(a[0]);
+            const int index = std::get<std::int64_t>(a[0]) == 0 ? 0 : visibleIndex(a[0]);
             return retain(model.cell(index, string(a[1])));
         }});
         host.push_back({"selected", {Integer}, Boolean, [this](Args a) {
@@ -591,15 +590,15 @@ void ViewList::syncScrollbar() {
 
 void ViewList::compose(const std::string &state, const std::string &address, const Model &model, std::uint32_t now) {
     const bool initial = _registrations.empty();
+    Batch batch(*this, model, now);
     std::vector<ScriptHostFunction> host;
     if (initial) {
         _now = now;
         _layout = model.layout;
         _canvas._started = now;
-        host = _canvas.bindings();
+        host = _canvas.bindings([&batch](const auto &ref) { return batch.lookup(ref); });
         layoutBindings(host);
     }
-    Batch batch(*this, model, now);
     batch.bindings(host);
     host.insert(host.end(), model.bindings.begin(), model.bindings.end());
     std::vector<ScriptValue> args{state, address, initial, std::int64_t(model.count),

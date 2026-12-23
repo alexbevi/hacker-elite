@@ -114,6 +114,13 @@ is i + 1. The two adjusted cases take exactly one draw on Create through
 [Linux scaled conversion](session-start-date.md#bounded-draw-arithmetic-across-builds).
 The callback takes no draw for a Player listed in the first ten.
 
+The [pack rule](../../packs/hacker-elite/src/game/world/agent_rankings.lua)
+orders the actors and requests the draw. The
+[view](../../packs/hacker-elite/src/ui/screens/agent_rankings.lua) keeps the
+standalone column positions and chooses the status captions and highlight.
+The comparison establishes ordering and draw behavior only. Pixel placement
+remains unverified.
+
 This static comparison used `/Linux/uplink.bin.x86` at Ghidra revision
 `1792877132011:0c9fe5fc:15`.
 

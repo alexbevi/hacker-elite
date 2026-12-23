@@ -13,7 +13,7 @@ public:
     using Bind = std::function<void(const std::shared_ptr<Button> &, std::string)>;
     ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                std::string target, std::uint32_t now, Bind bind);
-    std::vector<ScriptHostFunction> bindings();
+    std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
     void draw(bool complete = false, const std::function<void()> &overlay = {});
     void update(std::uint32_t now);
@@ -21,9 +21,10 @@ public:
 
 private:
     friend class ViewList;
-    enum class Shape { None, Icon, Panel, Up, Down, Frame };
+    enum class Shape { None, Icon, Panel, Up, Down, Frame, Highlight };
     struct Item {
         Shape shape = Shape::None;
+        bool link = false;
         std::shared_ptr<Button> control;
         SDL_Rect destination{};
         SDL_Point origin{};

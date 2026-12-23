@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,18 +33,25 @@ def variants(root, base, test_machine=False):
             messages={"remote.internal.rankings.title": message("\U0010ffff")}, replaces=["remote.internal.rankings.title"])
         bad["dependencies"] = {"hacker-elite": model["version"]}
         write_json(root / "rankings-bad-caption/manifest.json", bad)
-        folder = root / "rankings-custom"
-        pack = gameplay_pack(folder)
-        pack["dependencies"] = {"hacker-elite": model["version"]}
-        pack["requires"].append("agent-rankings-v1")
-        rule = copy.deepcopy(model["behaviors"]["world.agent-rankings"])
-        rule["script"] = "scripts/rankings.lua"
-        pack["behaviors"] = {"rankings": rule}
-        pack["replacements"] = {"hacker-elite:world.agent-rankings": "rankings"}
-        write_json(folder / "manifest.json", pack)
-        source = behavior_script(base, "world.agent-rankings").read_text()
-        source = source.replace("index * 3 + host.draw(20) + 1", "77")
-        (folder / "scripts/rankings.lua").write_text(source)
+        podium = shutil.copytree(Path(__file__).parent / "fixtures/view-packs/podium", root / "podium")
+        manifest = json.loads((podium / "manifest.json").read_text())
+        write_json(root / "replacement.json", manifest)
+        original = copy.deepcopy(manifest)
+        del original["views"]["podium"]["replaces"]
+        write_json(podium / "manifest.json", original)
+        write_json(root / "original.json", original)
+        manifest["views"]["podium"]["script"] = "src/ui/screens/failed.lua"
+        write_json(root / "invalid.json", manifest)
+        (podium / "src/ui/screens/failed.lua").write_text("""
+return {
+  open = function() return "invalid" end,
+  handle = function() return "" end,
+  compose = function()
+    host.shape("partial", "panel", 100, 110, 160, 40, "", "")
+    error("Rejected rankings layout")
+  end
+}
+""")
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))
     bad_modifier, _ = translation_fixture(root / "logs-modifier-bad-caption",
         namespace="hacker-elite", locale="en",
@@ -215,7 +223,6 @@ if __name__ == "__main__":
         assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","private-recovery-caption-marker","private-admin-marker","Event 18"] )
         print(result.stdout, end="")
         if "--capture" in sys.argv:
-            import shutil
             for name in ("uplink-cypher.bmp", "uplink-administration.bmp", "uplink-logs.bmp", "access-logs.bmp", "log-deleter.bmp", "log-undeleter.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
                 if (root / name).exists():
                     shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])

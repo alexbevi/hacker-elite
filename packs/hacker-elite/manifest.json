@@ -224,7 +224,8 @@
     "hardware-market": { "script": "src/ui/screens/hardware_market.lua" },
     "gateway-catalogue": { "script": "src/ui/screens/gateway_catalogue.lua" },
     "mission-board": { "script": "src/ui/screens/mission_board.lua" },
-    "mission-contact": { "script": "src/ui/screens/mission_contact.lua" }
+    "mission-contact": { "script": "src/ui/screens/mission_contact.lua" },
+    "agent-rankings": { "script": "src/ui/screens/agent_rankings.lua" }
   },
   "behaviors": {
     "world.public-bank": {
@@ -1901,7 +1902,7 @@
       "state_schema": null
     },
     "world.agent-rankings": {
-      "script": "src/agent_rankings.lua",
+      "script": "src/game/world/agent_rankings.lua",
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},
       "exports": {

@@ -14,7 +14,7 @@ Style textStyle(const std::string &name) {
     if (name == "title") return Style::Title;
     if (name == "clipped-title") return Style::ClippedTitle;
     if (name == "subtitle") return Style::Subtitle;
-    if (name == "link") return Style::ClippedText;
+    if (name == "link" || name == "clipped-text") return Style::ClippedText;
     if (name == "option") return Style::MenuOption;
     if (name == "body") return Style::Body;
     if (name == "clipped-button") return Style::ClippedButton;
@@ -103,7 +103,7 @@ const ImageTexture *ViewCanvas::image(const std::string &name, int opacity) {
     return _images.emplace(key, std::move(texture)).first->second.get();
 }
 
-std::vector<ScriptHostFunction> ViewCanvas::bindings() {
+std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelection(const ScriptValue &)> resolve) {
     using enum ScriptKind;
     return {
         {"measured", {String}, Boolean, [this](Args a) {
@@ -132,9 +132,10 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
             return {};
         }},
         {"text", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil,
-         [this](Args a) -> ScriptValue {
+         [this, resolve = std::move(resolve)](Args a) -> ScriptValue {
             auto &item = add(a, 3, 7);
-            item.source = lookup(string(a[1]));
+            item.source = resolve ? resolve(a[1]) : lookup(string(a[1]));
+            item.link = string(a[2]) == "link";
             const auto style = textStyle(string(a[2]));
             if (style == Style::Body && (item.destination.w <= 20 || item.destination.h <= 4))
                 throw std::runtime_error("Body requires space inside its margins");
@@ -167,6 +168,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings() {
          [this](Args a) -> ScriptValue {
             auto &item = add(a, 2, 6);
             if (string(a[1]) == "panel") item.shape = Shape::Panel;
+            else if (string(a[1]) == "highlight") item.shape = Shape::Highlight;
             else if (string(a[1]) == "frame") item.shape = Shape::Frame;
             else if (item.destination.w < 10 || item.destination.h < 8) throw std::runtime_error("Arrow is too small");
             else if (string(a[1]) == "up") item.shape = Shape::Up;
@@ -259,6 +261,7 @@ void ViewCanvas::border(SDL_Rect bounds, Rgb color) {
 
 void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state) {
     check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    if (item.shape == Shape::Highlight) return _backgrounds.button(bounds, ButtonState::Highlighted);
     if (item.shape == Shape::Frame) return border(bounds, {255, 255, 255});
     const bool icon = item.shape == Shape::Icon;
     if (item.shape == Shape::Panel || (icon && state == ButtonState::Normal))
@@ -297,12 +300,11 @@ void ViewCanvas::render(bool complete) {
             check(SDL_SetRenderClipRect(&_renderer, nullptr));
             _backgrounds.button(bounds, state);
         }
-        const bool link = item.text->style == Style::ClippedText;
-        if (link) clear(bounds);
+        if (item.link) clear(bounds);
         const auto &text = !complete && item.shown ? *item.shown : *item.text;
         if (item.duration && !complete) _painter.draw(positioned(text, bounds));
         else _painter.draw(text);
-        if (link && state != ButtonState::Normal) border(bounds, _shared.assets.theme.color("TextBorder").rgb());
+        if (item.link && state != ButtonState::Normal) border(bounds, _shared.assets.theme.color("TextBorder").rgb());
     }
 }
 

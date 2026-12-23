@@ -148,10 +148,7 @@ AgentRankings prepareAgentRankings(const ContentSet &content, const SessionState
             playerShown |= row.player;
             row.rank = static_cast<std::int32_t>(rank);
             if (leader) result.leaders.push_back(std::move(row));
-            else {
-                row.status = 0;
-                result.outsidePlayer.emplace(std::move(row));
-            }
+            else result.outsidePlayer.emplace(std::move(row));
             return {};
         }}
     });

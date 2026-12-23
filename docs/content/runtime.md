@@ -151,7 +151,8 @@ identity. Use a view-only pack for a purely visual replacement.
 ### Development reload
 
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
-to enable F5 in Help, News, both markets, the Gateway Catalogue, the Mission Board and Contact.
+to enable F5 in Help, News, both markets, the Gateway Catalogue, the Mission
+Board, Contact and Agent Rankings.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
 pack roots again and requires the running session's gameplay fingerprint.
 The open view starts from `open` so new providers can change their local
@@ -199,12 +200,12 @@ strings omit the binding or tooltip.
 | `measured(key)` | Check whether the key needs measured layout without changing the rest of the page. |
 | `localized(key)` | Select measured layout if the locale, forced layout or any queried key requires it. Query the page's keys before drawing. |
 | `width(key, w, h)`, `height(key, w, h)` | Measure a small single line or a wrapped body with margins in the given region. |
-| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, body, button, `clipped-title`, `clipped-button` or `link`. A link clears its background and shows a text border on hover or press. |
+| `text(id, key, style, x, y, w, h, action, tip)` | Draw a title, subtitle, option, body, button, `clipped-title`, `clipped-button`, `clipped-text` or `link`. Lists, sheets and forms also accept a text reference as the key. A link clears its background and shows a text border on hover or press. |
 | `region(id, x, y, w, h, action, tip)` | Register a control without drawing. |
 | `image(id, normal, hover, pressed, x, y, w, h, opacity, action, tip)` | Draw a clipped TIFF relative to mounted `graphics/`. Opacity is a percentage. |
 | `image_label(key)` | Assign the last image a catalog caption without painting text over it. |
 | `icon(id, normal, hover, pressed, x, y, w, h, action, tip)` | Fit those TIFFs inside a two-pixel inset with a state-dependent background and frame. |
-| `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, or an `up` or `down` arrow button. |
+| `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `slide(x, y, ms)`, `reveal(ms)` | Move the last control from the given origin or reveal the last body by grapheme. Durations are 1 to 60,000 ms. |
 
 The [canvas](../../src/app/view_canvas.cpp) supports 128 controls on the
@@ -313,7 +314,11 @@ for the current composition. Unused arguments reject the batch.
 ### Sheets and forms
 
 A sheet combines fixed row slots with independent fields. A form has fields
-and controls without rows. See the [Gateway Catalogue](services.md#gateway-catalogue-presentation).
+and controls without fixed row slots. It can read all model indices from 1
+through `count` with `host.cell`, `host.number` and `host.selected`. The model
+defines whether index 0 supplies extra text or numbers. See
+[Agent Rankings](services.md#agent-rankings) and the
+[Gateway Catalogue](services.md#gateway-catalogue-presentation).
 Declare the layout only on initial composition. Use the table operations for
 sheet rows. The scrollbar is optional and unoccupied slots stay clickable.
 The model can retain an offset past the last full window. The thumb clamps

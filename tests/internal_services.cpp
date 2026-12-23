@@ -190,8 +190,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                std::string_view(scenario) == "connection-error" ||
                                std::string_view(scenario) == "connection-view-failure"))
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
-        if (rankings && caseName != "rankings")
-            args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (caseName == "rankings-custom") args.insert(args.end(), {"--pack", utf8(examples / "standings")});
+        if (caseName == "rankings-bad-caption") args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        const bool reloadRankings = retail.empty() && caseName == "rankings";
+        if (reloadRankings) args.insert(args.end(), {"--pack", utf8(root / "podium"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -1457,6 +1459,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.draw();
             desktop.draw();
             require(session.state()->randomSeed == accepted, "Drawing Rankings consumed RNG");
+            if (reloadRankings) {
+                const auto reload = [&](const char *manifest) {
+                    fs::copy_file(root / manifest, root / "podium/manifest.json", fs::copy_options::overwrite_existing);
+                    key(SDLK_F5);
+                };
+                const auto close = desktop.buttons().get("rankings-close");
+                session.state()->mail->uplinkScore = -4;
+                reload("replacement.json");
+                require(!desktop.buttons().contains(close) && caption("first") == "Handle K" &&
+                            caption("standing") == std::to_string(rank) && session.state()->randomSeed == accepted,
+                        "Replacement recomputed published standings");
+                const auto back = desktop.buttons().get("back");
+                reload("invalid.json");
+                require(desktop.messages().visible() && desktop.buttons().contains(back) &&
+                            !desktop.buttons().get("partial") && session.state()->randomSeed == accepted,
+                        "Failed reload changed Rankings controls or RNG");
+                click("msgbox_close");
+                reload("original.json");
+                require(!desktop.buttons().contains(back) && caption("rankings-rank-player") == std::to_string(rank) &&
+                            session.state()->randomSeed == accepted, "Reload lost the published Player rank");
+                session.state()->mail->uplinkScore = -10;
+            }
             click("rankings-close");
             require(desktop.buttons().get(menu) && !desktop.buttons().get("rankings-close") &&
                         *session.remotePrincipal() == principal && session.remoteAccessEpoch() == epoch &&
