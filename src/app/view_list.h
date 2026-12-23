@@ -74,6 +74,7 @@ private:
         std::shared_ptr<ImageTexture> image;
         std::shared_ptr<Panel> content;
         std::shared_ptr<RemoteText> full;
+        bool button = false;
     };
     using Fields = std::map<std::string, Field>;
     Fields _fields;

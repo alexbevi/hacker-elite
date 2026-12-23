@@ -3,12 +3,11 @@
 #include "app/view_list.h"
 #include "app/view_arguments.h"
 #include "content/view_action.h"
-#include "game/security_system_text.h"
-#include <map>
-#include <type_traits>
 #include "game/access_codes.h"
 #include <algorithm>
+#include <charconv>
 #include <ctime>
+#include <map>
 #include <utility>
 
 namespace HackerElite {
@@ -28,9 +27,6 @@ constexpr std::array companyAdminOperations{RemoteOperation::ReadLogs, RemoteOpe
                                            RemoteOperation::OpenConsole};
 constexpr std::array uplinkAdminOperations{RemoteOperation::ListFiles, RemoteOperation::AdministerHost,
                                           RemoteOperation::ReadLogs};
-void check(bool ok) {
-    if (!ok) throw std::runtime_error(SDL_GetError());
-}
 std::string siteName(RemoteComputerKind kind) {
     using enum RemoteComputerKind;
     switch (kind) {
@@ -128,14 +124,12 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     SDL_Renderer *renderer;
     ButtonManager *buttons;
     PublicServerControls controls;
-    RemoteTextPainter painter;
-    ButtonBackgrounds backgrounds;
     std::weak_ptr<State> self;
     std::shared_ptr<HighSecurityPresentation> source;
     std::vector<std::string> route;
     std::uint64_t revision;
     std::uint32_t now;
-    bool started = false, failed = false, reference;
+    bool started = false, failed = false;
     RemoteComputerKind kind;
     Entry pageEntry;
     bool welcome, administration, security;
@@ -148,8 +142,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::optional<std::uint32_t> lanOwner;
     std::string company;
     std::optional<RemoteMenuAccess> access;
-    std::vector<RemoteText> text;
-    std::map<std::size_t, std::shared_ptr<Button>> securityButtons;
     std::vector<SecuritySystemState> securitySlots;
     struct LoginFields {
         std::string name, code, submit;
@@ -174,8 +166,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           std::optional<Report> snapshotReport, const ContentSet *views)
         : shared(&s), session(&game), renderer(&r), buttons(&b),
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
-          painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme), route(snapshot.route),
-          revision(game.revision()), now(time), reference(!s.localized && s.locale == "en"),
+          route(snapshot.route), revision(game.revision()), now(time),
           kind(connectedRemoteComputerKind(game, snapshot).value_or(RemoteComputerKind::Uplink)),
           pageEntry(entry), welcome(entry == Entry::Welcome),
           administration(entry == Entry::Administration),
@@ -205,6 +196,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                                      kind != RemoteComputerKind::Criminal && kind != RemoteComputerKind::Uplink) ||
                          !game.permitsRemote(RemoteOperation::AdministerHost)))
             throw std::logic_error("Security settings require current administrator access");
+        if (security) {
+            const auto *computer = session->securityComputer();
+            if (!computer) throw std::logic_error("Current remote computer has no security description");
+            securitySlots = computer->systems;
+        }
         if (access && access->permitted.size() != operations().size())
             throw std::logic_error("Remote menu permissions do not match its operations");
         if (access && !access->principal && (kind != RemoteComputerKind::LanMainServer ||
@@ -224,7 +220,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::Criminal) company = snapshot.findComputer(route.back())->name;
     }
     const auto &registrations() const {
-        return view ? view->registrations() : controls.registrations();
+        return view->registrations();
     }
     bool registered() const {
         return std::ranges::all_of(registrations(), [&](const auto &b) { return buttons->contains(b); });
@@ -289,23 +285,6 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             error = "Password targeting failed";
         }
     }
-    std::shared_ptr<Button> label(std::string id, RemoteText value) {
-        auto button = controls.add(std::move(id), value.bounds);
-        button->caption = value.text;
-        for (auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move})
-            button->on(action, {});
-        text.push_back(std::move(value));
-        return button;
-    }
-    void action(const std::shared_ptr<Button> &button, Button::Callback callback) {
-        button->on(PointerAction::Up, std::move(callback));
-        button->on(PointerAction::Down, [weak = self](Button &b) {
-            if (const auto s = weak.lock(); s && s->canSelectMenu()) s->buttons->press(s->buttons->get(b.id()));
-        });
-        button->on(PointerAction::Move, [weak = self](Button &b) {
-            if (const auto s = weak.lock(); s && s->canSelectMenu()) s->buttons->hover(s->buttons->get(b.id()), s->now);
-        });
-    }
     ViewList::Model versionsModel() const {
         const auto &rows = std::get<Report::Versions>(data->rows);
         ViewList::Model model{
@@ -360,9 +339,11 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                 loginAction(*command);
             else if (command->name == "continue" && command->argument.empty() && welcome)
                 userIdRequest = true;
-            else if (command->name == "close" && command->argument.empty() && (data || administration))
+            else if (command->name == "close" && command->argument.empty() && (data || administration || security))
                 mainMenuRequest = true;
-            else if (command->name == "select" && access && !data) {
+            else if (command->name == "toggle" && security)
+                toggleDevice(command->argument);
+            else if (command->name == "select" && access && !data && !security) {
                 request = allowedOperation(command->argument);
                 if (!request) throw std::runtime_error("Unavailable menu operation");
             } else throw std::runtime_error("Invalid remote view action");
@@ -392,6 +373,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     ViewList::Model viewModel() {
         if (welcome) return {0, false, false, {}, {}, {}, {siteName(kind), company}};
         if (!access) return loginModel(false);
+        if (security) return securityModel(securitySlots, "");
         if (pageEntry == Entry::Rankings) return rankingsModel();
         if (pageEntry == Entry::CampaignVersions) return versionsModel();
         return menuModel();
@@ -463,101 +445,61 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         if (input->replace(fields.name, value.name) && input->replace(fields.code, value.password))
             credentials = std::move(value);
     }
-    CatalogSelection securityText(std::string_view key) const {
-        return shared->content->catalogs().lookup(shared->locale, "hacker-elite:remote.security." + std::string(key));
+    bool canToggle() const {
+        return shared->content->providers().contains("hacker-elite:security.device-toggle");
     }
-    CatalogSelection deviceStatus(const SecuritySystemState &system) const {
-        return securityText(system.bypassed ? "bypassed" : system.enabled ? "enabled" : "disabled");
+    ViewList::Model securityModel(const std::vector<SecuritySystemState> &systems, std::string outcome) const {
+        ViewList::Model model{int(systems.size()), false, false, {}, {},
+            [&systems](int i, std::string_view field) -> std::int64_t {
+                const auto &system = systems.at(i - 1);
+                if (field == "type") return system.type;
+                if (field == "level") return system.level;
+                if (field == "enabled") return system.enabled;
+                if (field == "bypassed") return system.bypassed;
+                throw std::runtime_error("Unknown device field");
+            }};
+        model.layout = ViewList::Layout::Form;
+        model.extra = {siteName(kind), company, canToggle(), std::move(outcome)};
+        return model;
     }
-    void toggleDevice(std::size_t slot, std::size_t textIndex, Button &button) {
-        if (!live() || !session->state()->speed || controls.messages().visible())
-            return;
-        try {
-            auto &expected = securitySlots.at(slot);
-            auto change = session->prepareSystemToggle(slot, expected);
-            if (!change) {
-                controls.showError(securityText("toggle.title"), securityText("toggle.denied"), now);
-                return;
-            }
-            auto value = expected;
-            value.enabled = !value.enabled;
-            auto prepared = prepareRemoteText(shared->data, shared->assets->fonts, deviceStatus(value),
-                                               RemoteTextStyle::Button, button.bounds, reference);
-            auto caption = prepared.text;
-            if (!live()) throw std::logic_error("Security page retired before device publication");
-            session->commitSecurity(*change);
-            static_assert(std::is_nothrow_swappable_v<RemoteText>);
-            std::swap(text[textIndex], prepared);
-            button.caption.swap(caption);
-            expected = value;
-        } catch (const std::exception &why) {
-            error = why.what();
+    void toggleDevice(const std::string &argument) {
+        if (!session->state()->speed || !canToggle()) return;
+        std::size_t index = 0;
+        const auto end = argument.data() + argument.size();
+        const auto parsed = std::from_chars(argument.data(), end, index);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || !index || index > securitySlots.size())
+            throw std::runtime_error("Invalid security device index");
+
+        const auto slot = index - 1;
+        auto change = session->prepareSystemToggle(slot, securitySlots[slot]);
+        auto next = securitySlots;
+        if (change) {
+            const auto &world = change->state();
+            const auto *computer = world.findComputer(world.computerAddressAt(route.back()));
+            if (!computer) throw std::logic_error("Missing security computer");
+            next[slot].enabled = computer->security.systems.at(slot).enabled;
         }
-    }
-    void securitySettings() {
-        constexpr std::string_view securityPrefix = "hacker-elite:remote.security.";
-        const auto &catalogs = shared->content->catalogs();
-        const auto read = [&](std::string_view key) {
-            return catalogs.lookup(shared->locale, std::string(securityPrefix) + std::string(key));
-        };
-        const auto show = [&](std::string id, const CatalogSelection &value, SDL_Rect bounds,
-                              RemoteTextStyle style = RemoteTextStyle::ClippedText) {
-            return label(std::move(id), prepareRemoteText(shared->data, shared->assets->fonts,
-                value, style, bounds, reference));
-        };
-        const auto *computer = session->securityComputer();
-        if (!computer)
-            throw std::logic_error("Current remote computer has no security description");
-        const auto title = [&] {
-            if (kind == RemoteComputerKind::CompanyInternal)
-                return catalogs.format(shared->locale, "hacker-elite:remote.company.title", {{"company", company}});
-            if (kind == RemoteComputerKind::Criminal)
-                return catalogs.format(shared->locale, "hacker-elite:remote.criminal.title", {{"computer", company}});
-            return catalogs.lookup(shared->locale, "hacker-elite:remote.internal.title");
-        };
-        show("securityscreen_maintitle", title(), {80, 60, 400, 25}, RemoteTextStyle::Title);
-        show("securityscreen_subtitle", read("subtitle"), {80, 80, 400, 20}, RemoteTextStyle::Subtitle);
-        if (computer->systems.empty())
-            show("securityscreen_none", read("none"), {80, 125, 400, 20});
-        constexpr int rowsPerColumn = 22;
-        constexpr int firstY = 124;
-        constexpr int rowHeight = 25;
-        securitySlots = computer->systems;
-        const int count = static_cast<int>(securitySlots.size());
-        const bool compact = count > rowsPerColumn;
-        const int nameWidth = compact ? 80 : 144;
-        const int levelWidth = compact ? 61 : 90;
-        const int statusWidth = compact ? 66 : 110;
-        for (int i = 0; i < count; ++i) {
-            const auto &system = computer->systems[static_cast<std::size_t>(i)];
-            const auto row = " " + std::to_string(i);
-            const int x = 80 + i / rowsPerColumn * 210;
-            const int y = firstY + i % rowsPerColumn * rowHeight;
-            show("securityscreen_systemtitle" + row,
-                 catalogs.lookup(shared->locale, securitySystemNameId(system.type)), {x, y, nameWidth, rowHeight});
-            show("securityscreen_systemlevel" + row, catalogs.format(shared->locale,
-                 std::string(securityPrefix) + "level", {{"level", std::int64_t(system.level)}}),
-                 {x + nameWidth, y, levelWidth, rowHeight});
-            const auto textIndex = text.size();
-            const bool supported = shared->content->providers().contains("hacker-elite:security.device-toggle");
-            auto status = show("securityscreen_systemstatus" + row, deviceStatus(system),
-                               {x + nameWidth + levelWidth, y, statusWidth, rowHeight},
-                               supported ? RemoteTextStyle::Button : RemoteTextStyle::ClippedText);
-            if (supported) {
-                status->tooltip = securityText("toggle.tooltip").message.text;
-                buttons->validateTooltip(status->tooltip);
-                securityButtons.emplace(textIndex, status);
-                action(status, [weak = self, slot = static_cast<std::size_t>(i), textIndex](Button &button) {
-                    if (const auto s = weak.lock()) s->toggleDevice(slot, textIndex, button);
-                });
-            }
+        auto model = securityModel(next, change ? "changed" : "denied");
+        std::optional<std::pair<CatalogSelection, CatalogSelection>> alert;
+        if (change) {
+            model.accept = [&] {
+                if (!live()) throw std::logic_error("Security page retired before device publication");
+                session->commitSecurity(*change);
+                securitySlots.swap(next);
+            };
+        } else {
+            using enum ScriptKind;
+            model.bindings.push_back({"alert", {String, String}, Nil, [&](auto args) -> ScriptValue {
+                if (alert) throw std::runtime_error("Duplicate device alert");
+                const auto text = [&](const auto &key) {
+                    return content.viewText(target(), shared->locale, ViewArguments::string(key));
+                };
+                alert.emplace(text(args[0]), text(args[1]));
+                return {};
+            }});
         }
-        const int closeY = std::max(259, firstY + std::min(count, rowsPerColumn) * rowHeight + 12);
-        auto close = show("securityscreen_close", read("close"), {330, closeY, 112, 20}, RemoteTextStyle::Button);
-        action(close, [weak = self](Button &) {
-            if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
-                s->mainMenuRequest = true;
-        });
+        view->compose(page, route.back(), model, now);
+        if (alert) controls.showError(alert->first, alert->second, now);
     }
 };
 bool RemoteComputerPage::isReportEntry(Entry entry) {
@@ -566,6 +508,7 @@ bool RemoteComputerPage::isReportEntry(Entry entry) {
 std::string_view RemoteComputerPage::targetFor(Entry entry, bool hasAccess) {
     if (entry == Entry::UserId && !hasAccess) return "hacker-elite:remote-userid";
     if (entry == Entry::Welcome) return "hacker-elite:remote-welcome";
+    if (entry == Entry::Security) return "hacker-elite:remote-security";
     if (entry == Entry::Rankings) return "hacker-elite:agent-rankings";
     if (entry == Entry::CampaignVersions) return "hacker-elite:campaign-versions";
     return menuTarget;
@@ -579,8 +522,7 @@ RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLogi
     _state->self = _state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
-    if (_state->security) _state->securitySettings();
-    else _state->showView();
+    _state->showView();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 RemoteComputerPage::~RemoteComputerPage() {
@@ -594,10 +536,10 @@ bool RemoteComputerPage::isAdministration() const { return _state->administratio
 bool RemoteComputerPage::isMainMenu() const { return _state->access && !_state->administration && !_state->security && !_state->data; }
 bool RemoteComputerPage::isSecurity() const { return _state->security; }
 bool RemoteComputerPage::isReport() const { return _state->data.has_value(); }
-std::string_view RemoteComputerPage::viewTarget() const { return _state->view ? _state->target() : std::string_view{}; }
+std::string_view RemoteComputerPage::viewTarget() const { return _state->target(); }
 void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now) {
     auto &s = *_state;
-    if (!s.view || !s.live() || s.controls.messages().visible())
+    if (!s.live() || s.controls.messages().visible())
         throw std::logic_error("Remote view is no longer current");
     ButtonManager::Replacement replacement(*s.buttons, registrations());
     RemoteComputerPage next(*s.renderer, *s.shared, *s.buttons, s.controls.messages(), *s.session,
@@ -610,16 +552,10 @@ void RemoteComputerPage::reloadView(const ContentSet &content, std::uint32_t now
 bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
     _state->now = now;
     if (_state->live() && _state->input) return _state->input->event(event);
-    if (_state->view && event.type == SDL_EVENT_KEY_DOWN &&
+    if (event.type == SDL_EVENT_KEY_DOWN &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_state->renderer))) {
         if (event.key.key == SDLK_ESCAPE) return _state->viewAction("escape");
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) return _state->viewAction("return");
-    }
-    if (_state->security && _state->live() && !_state->controls.messages().visible() &&
-        event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE &&
-        event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_state->renderer))) {
-        _state->mainMenuRequest = true;
-        return true;
     }
     return _state->buttons->event(*_state->renderer, event);
 }
@@ -628,7 +564,7 @@ void RemoteComputerPage::update(std::uint32_t now) {
     s.now = now;
     if (!s.canUpdatePresentation()) return;
     try {
-        if (s.view) s.view->update(now);
+        s.view->update(now);
         if (s.input) s.input->updateCaptions(now);
     } catch (...) {
         s.failed = true;
@@ -637,7 +573,7 @@ void RemoteComputerPage::update(std::uint32_t now) {
 }
 bool RemoteComputerPage::animating() const {
     const auto &s = *_state;
-    return s.canUpdatePresentation() && ((s.view && s.view->animating()) || (s.input && s.input->animating()));
+    return s.canUpdatePresentation() && (s.view->animating() || (s.input && s.input->animating()));
 }
 void RemoteComputerPage::invalidCredentials(std::uint32_t now) {
     auto &s = *_state;
@@ -678,30 +614,7 @@ std::vector<std::shared_ptr<Button>> RemoteComputerPage::registrations() const {
 void RemoteComputerPage::draw() {
     auto &s = *_state;
     if (!s.registered() || (s.started && !s.current())) return;
-    if (s.view) {
-        s.view->draw();
-        if (s.input) s.input->draw(std::time(nullptr));
-        return;
-    }
-    const bool clipped = SDL_RenderClipEnabled(s.renderer);
-    SDL_Rect previous{};
-    check(SDL_GetRenderClipRect(s.renderer, &previous));
-    struct Restore {
-        SDL_Renderer *renderer;
-        bool clipped;
-        SDL_Rect previous;
-        ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
-    } restore{s.renderer, clipped, previous};
-    for (std::size_t i = 0; i < s.text.size(); ++i) {
-        const auto &part = s.text[i];
-        if (part.style == RemoteTextStyle::Button) {
-            check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
-            const auto device = s.securityButtons.find(i);
-            const auto control = device != s.securityButtons.end() ? device->second :
-                s.buttons->get("securityscreen_close");
-            s.backgrounds.button(part.bounds, s.buttons->state(control));
-        }
-        s.painter.draw(part);
-    }
+    s.view->draw();
+    if (s.input) s.input->draw(std::time(nullptr));
 }
 } // namespace HackerElite

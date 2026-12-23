@@ -218,6 +218,7 @@
   "dependencies": {},
   "replacements": {},
   "views": {
+    "remote-security": { "script": "src/ui/screens/remote_security.lua" },
     "remote-userid": { "script": "src/ui/screens/remote_userid.lua" },
     "remote-welcome": { "script": "src/ui/screens/remote_welcome.lua" },
     "remote-menu": { "script": "src/ui/screens/remote_menu.lua" },
@@ -425,7 +426,7 @@
       }
     },
     "security.device-toggle": {
-      "script": "src/security_device_toggle.lua",
+      "script": "src/game/security/device_toggle.lua",
       "state_schema": null,
       "exports": {
         "decide": {

@@ -55,7 +55,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-files-failure", "administration-security", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
+    for (const auto scenario : {"administration", "administration-denied", "administration-custom", "administration-cypher-failure", "administration-menu-failure", "administration-logs-failure", "administration-files-failure",
+                                "administration-security", "administration-security-wide",
+                                "administration-security-empty", "administration-stale", "rankings", "rankings-bad-caption", "rankings-custom", "default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption", "logs-undeleter", "logs-undeleter-burst", "logs-undeleter-proxy", "logs-undeleter-bad-caption", "logs-undeleter-fallback", "logs-undeleter-custom",
                                 "logs-modifier", "logs-modifier-custom", "logs-modifier-proxy", "logs-modifier-bad-caption",
                                 "logs-modifier-stale",
                                 "connection-offline",
@@ -118,6 +120,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
         const std::string_view caseName(scenario);
+        const bool securityPage = caseName.starts_with("administration-security");
         const bool rankings = caseName.starts_with("rankings");
         if (rankings && testMachine) continue;
         const bool administration = std::string_view(scenario).starts_with("administration");
@@ -168,7 +171,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   fallback ? "fr" : "en"};
         if (administration && std::string_view(scenario) != "administration" && std::string_view(scenario) != "administration-denied" && std::string_view(scenario) != "administration-stale" &&
-            caseName != "administration-security")
+            !securityPage)
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (custom && !specialPassword)
             args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
@@ -196,7 +199,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool reloadMenu = !testMachine && retail.empty() && caseName == "default";
         const bool reloadWelcome = testMachine && retail.empty() && caseName == "default";
         const bool reloadLogin = !testMachine && retail.empty() && caseName == "admin-code";
+        const bool reloadSecurity = retail.empty() && caseName == "administration-security";
         fs::path preview;
+        if (reloadSecurity) preview = root / "switches";
         if (reloadLogin) preview = root / "signin";
         if (reloadRankings) preview = root / "podium";
         if (reloadMenu) preview = root / "shortcuts";
@@ -243,8 +248,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkInternal,address);
             std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
             state.companyWorld->computers.front().logs.emplace();
-            if (caseName == "administration-security")
-                state.companyWorld->computers.front().security.systems = {{1, 5}, {2, 5}, {4, 5}};
+            auto &devices = state.companyWorld->computers.front().security.systems;
+            if (caseName == "administration-security") devices = {{1, 5}, {2, 5}, {4, 5}};
+            if (caseName == "administration-security-wide") devices.assign(64, {2, 5});
             require(bool(state.gateway.files.insert({"Decypher",2,1,0,0,1.f,4})), "Cannot prepare installed Decypher");
         }
         if (rankings) {
@@ -654,7 +660,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 get(exitId)->caption=="Main Menu" && encodeSessionRecord(*session.state(),*shared->content)==beforeProceed,
                 "Administration menu lost native row/page/caption order, full grant or no-write Proceed");
             if (std::string_view(scenario)=="administration") capture("uplink-administration.bmp");
-            if (caseName == "administration-security") {
+            if (securityPage) {
                 const std::string securityId = "menuscreentext 1 9 " + address;
                 const auto principal = *session.remotePrincipal();
                 const auto epoch = session.remoteAccessEpoch();
@@ -662,6 +668,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 click(securityId);
                 require(get("securityscreen_close") && !get(securityId) && session.state()->sameWorld(before),
                         "Uplink Admin Security did not open read-only under its current grant");
+                if (caseName == "administration-security-empty") {
+                    require(get("securityscreen_none") && !get("securityscreen_systemstatus 0"),
+                            "Empty security page fabricated a device");
+                    key(SDLK_ESCAPE);
+                    require(get(securityId) && *session.remotePrincipal() == principal, "Empty page lost Admin");
+                    continue;
+                }
+                if (caseName == "administration-security-wide") {
+                    const auto last = get("securityscreen_systemstatus 63");
+                    require(last && last->bounds.x == 641 && last->bounds.y == 599 &&
+                                get("securityscreen_close")->bounds.y == 686, "Full device layout lost the last column");
+                    click(last->id());
+                    require(last->caption == "Disabled" && !session.securityComputer()->systems.back().enabled &&
+                                session.securityComputer()->systems.front().enabled, "Last status changed another slot");
+                    auto login = session.prepareAuthentication("admin", "native-admin");
+                    require(bool(login), "Cannot replace Security grant");
+                    session.commitAuthentication(*login);
+                    desktop.buttons().activate(last->id());
+                    require(last->caption == "Disabled" && !session.securityComputer()->systems.back().enabled &&
+                                !desktop.messages().visible(), "Stale Security callback survived a grant change");
+                    continue;
+                }
                 constexpr std::array systems{"Proxy", "Firewall", "Monitor"};
                 for (std::size_t i = 0; i < systems.size(); ++i) {
                     const auto suffix = " " + std::to_string(i);
@@ -677,7 +705,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             get("securityscreen_systemstatus 1")->caption == "Enabled",
                         "Running Proxy failed to block the Uplink Security click");
                 desktop.messages().close();
-                key(SDLK_ESCAPE);
+                if (reloadSecurity) {
+                    reload("replacement.json");
+                    const auto control = get("switch");
+                    require(control && !get("securityscreen_close"), "Security replacement retained old controls");
+                    click("switch");
+                    require(desktop.messages().visible() && session.state()->sameWorld(before),
+                            "Replacement ignored the Proxy denial");
+                    desktop.messages().close();
+                    reload("invalid.json");
+                    require(desktop.takeError().value_or("").find("Rejected layout") != std::string::npos &&
+                                get("switch") == control && !get("partial"), "Rejected security layout leaked controls");
+                    desktop.messages().close();
+                    key(SDLK_ESCAPE);
+                    require(get("switch") == control, "Default Escape overrode the selected Security view");
+                    key(SDLK_RETURN);
+                } else key(SDLK_ESCAPE);
                 require(get(securityId) && !get("securityscreen_close") && *session.remotePrincipal() == principal &&
                             session.remoteAccessEpoch() == epoch,
                         "Uplink Security Escape replaced the committed Admin grant");
@@ -686,6 +729,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 session.commitSecurity(disable);
                 desktop.update(now += 1200);
                 click(securityId);
+                if (reloadSecurity) {
+                    const auto control = get("switch");
+                    require(control && control->caption == "Enabled", "Reentry lost the selected Security view");
+                    const auto snapshot = *session.state();
+                    const auto attempt = [&](const char *id, std::string_view reason) {
+                        click(id);
+                        require(desktop.takeError().value_or("").find(reason) != std::string::npos &&
+                                    desktop.messages().visible() && get("switch") == control &&
+                                    control->caption == "Enabled" && session.state()->sameWorld(snapshot) &&
+                                    session.securityComputer()->systems[1].enabled && session.remoteAccessEpoch() == epoch,
+                                "Invalid Security action changed the view, device, grant or world");
+                        desktop.messages().close();
+                    };
+                    attempt("files", "Invalid remote view action");
+                    attempt("missing", "Invalid security device index");
+                    attempt("switch", "Rejected status update");
+                    reload("original.json");
+                }
                 require(get("securityscreen_systemstatus 0") &&
                             get("securityscreen_systemstatus 0")->caption == "Disabled",
                         "Reopened Uplink Security omitted the simulated Proxy change");

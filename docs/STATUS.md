@@ -22,10 +22,10 @@ separately. Follow the [test-selection policy](TESTING.md).
 ## Further game development
 
 - [Lua game plan](ENGINE_PLAN.md) covers the engine boundary and development
-  loop. Next, [move remote pages into Lua](ENGINE_PLAN.md#delivery-order),
-  continuing with the shared [Security screen](content/authentication.md#internal-services-administrator-security).
-  Move device layout, status labels and Close/Escape routing into Lua.
-  Check denied toggles, stale grants and return to the correct menu.
+  loop. Next, support [pack-local view modules](ENGINE_PLAN.md#runtime-changes-as-features-need-them)
+  so the remote welcome, UserID, menu and Security screens share the same
+  title resolver. Verify dependency errors, F5 and unchanged gameplay identity
+  for presentation edits before moving the high-security challenges.
 - Follow the [mission plan](MISSIONS_PLAN.md) for campaign, LAN, mission
   generation and scheduler acceptance. The [tracing plan](TRACING_PLAN.md)
   covers investigations and access logs.

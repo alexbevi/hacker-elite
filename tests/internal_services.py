@@ -58,6 +58,7 @@ def variants(root, base, test_machine=False):
         reload_fixture(root, "podium")
         reload_fixture(root, "shortcuts")
         reload_fixture(root, "signin")
+        reload_fixture(root, "switches")
     else:
         reload_fixture(root, "greeting")
     modifier_replacement(root / "logs-modifier-custom", base, lambda source: source.replace("return 50", "return 2"))

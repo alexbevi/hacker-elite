@@ -152,6 +152,7 @@ struct ViewList::Batch {
     Fields fields;
     std::map<std::string, std::string> captions;
     int lineHeight = 0, measuredColumns = 0;
+    std::size_t buttonFields = 0;
     std::map<std::string, std::shared_ptr<ImageTexture>> pictures;
     std::size_t imageBytes = 0;
     std::uint32_t now;
@@ -276,7 +277,7 @@ struct ViewList::Batch {
         if (list._registrations.empty()) {
             host.push_back({"field", {String, Integer, Integer, Integer, Integer, String}, Nil, [this](Args a) -> ScriptValue {
                 const auto &id = string(a[0]);
-                if (fields.size() >= 16 || id.empty() || id.size() > 128 || id.find('\0') != id.npos ||
+                if (fields.size() - buttonFields >= 16 || id.empty() || id.size() > 128 || id.find('\0') != id.npos ||
                     canvas._controls.buttons().get(id))
                     throw std::runtime_error("Invalid or duplicate field");
                 auto button = canvas._controls.add(id, region(a.subspan(1)));
@@ -285,6 +286,17 @@ struct ViewList::Batch {
                 fields.emplace(id, Field{button, string(a[5]), {}, {}, {}});
                 return {};
             }});
+            host.push_back({"button_field", {String, Integer, Integer, Integer, Integer, String, String}, Nil,
+                [this](Args a) -> ScriptValue {
+                    if (buttonFields >= 64 || string(a[5]).empty())
+                        throw std::runtime_error("Expected an actionable button field");
+                    const auto bounds = region(a.subspan(1));
+                    if (bounds.w <= 1 || bounds.h <= 1) throw std::runtime_error("Button field is too small");
+                    const auto &item = canvas.add(a, 1, 5);
+                    fields.emplace(string(a[0]), Field{item.control, {}, {}, {}, {}, true});
+                    ++buttonFields;
+                    return {};
+                }});
             host.push_back({"localize_ref", {String}, Boolean, [this](Args a) {
                 return canvas.localize(lookup(a[0]));
             }});
@@ -349,7 +361,7 @@ struct ViewList::Batch {
         }});
         if (model.image) host.push_back({"picture", {String, String}, Nil, [this](Args a) -> ScriptValue {
             auto &field = fields.at(string(a[0]));
-            if (field.content) throw std::runtime_error("Expected an image field");
+            if (field.content || field.button) throw std::runtime_error("Expected an image field");
             const auto path = model.image(string(a[1]));
             auto &image = pictures[path];
             if (!image) {
@@ -733,6 +745,9 @@ void ViewList::drawRows(std::span<const Row> rows, const RemoteText *panel) {
 RemoteText ViewList::fieldText(const Field &field, const CatalogSelection &value) const {
     const auto &shared = _canvas._shared;
     const auto bounds = field.control->bounds;
+    if (field.button)
+        return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::Button,
+                                 bounds, !_canvas._localized);
     if (field.border == "line")
         return prepareRemoteText(shared.data, shared.assets.fonts, value, RemoteTextStyle::ClippedText,
                                  bounds, !_canvas._localized);
@@ -755,7 +770,10 @@ void ViewList::drawFields(const Fields &fields, bool complete) {
     const auto &theme = _canvas._shared.assets.theme;
     for (const auto &[id, field] : fields) {
         const auto bounds = field.control->bounds;
-        if (field.border != "none") _canvas.clear(bounds);
+        if (field.button) {
+            check(SDL_SetRenderClipRect(renderer, &bounds));
+            _canvas._backgrounds.button(bounds, _canvas._controls.buttons().state(field.control));
+        } else if (field.border != "none") _canvas.clear(bounds);
         if (field.image) {
             check(SDL_SetRenderClipRect(renderer, &bounds));
             field.image->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);

@@ -213,8 +213,9 @@ mkdir -p build/play/profiles build/play/preferences
 Connect to the Test Machine and edit `remote_welcome.lua`, or continue
 to the [UserID form](content/authentication.md#remote-userid-form) and
 edit `remote_userid.lua`. A successful form reload clears both inputs.
-After login, edit `remote_menu.lua` on the main menu. Other supported screens
-include Help, News, Software upgrades, Hardware upgrades, Gateway upgrades,
+After login, edit `remote_menu.lua` on the main menu or `remote_security.lua`
+on the administrator Security page. Other supported screens include
+Help, News, Software upgrades, Hardware upgrades, Gateway upgrades,
 Mission list, Contact, Rankings and the unlocked campaign report. Edit the Lua
 file in `src/ui/screens/` or a message in `locales/en.json`. Save it
 and press **F5**. The screen opens at its initial state. A failed edit leaves
@@ -223,7 +224,7 @@ dialog and retry. For gameplay changes, relaunch and restore your checkpoint.
 
 Normal launch reads the staged pack. `--pack` adds a provider in either mode.
 The [reload contract](content/runtime.md#development-reload) is exercised by
-`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract`
+`python3 tools/check.py help-page-contract news-reader-contract software-market-page-contract hardware-market-page-contract gateway-catalogue-page-contract mission-board-page-contract mission-contact-page-contract internal-services-contract test-machine-contract uplink-administration-contract`
 with disposable packs and profiles.
 
 ## Played-save benchmark

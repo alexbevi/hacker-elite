@@ -799,6 +799,36 @@ tracing rather than re-enabling it. Selected credential/reset recurrence and the
 playable Proxy task remain later work. [Native mapping and checks](../evidence/proxy-disable.md#ms8d3a2b-consistent-system-publication)
 record the supported scope.
 
+### Remote Security view
+
+The [Security view](../../packs/hacker-elite/src/ui/screens/remote_security.lua)
+targets `hacker-elite:remote-security`. Internal Services and company computers
+open it from the Admin menu. The Criminal Database opens it from its main
+menu. Close and Escape request `host.command("close", "")` to return there.
+
+`compose(state, address, initial, count, selected, changed, site, name, editable, outcome)`
+returns `"form"`. The [form](runtime.md#sheets-and-forms) uses
+[menu title data](authentication.md#remote-computer-menus). Each device
+has one-based `host.number` fields `type`, `level`, `enabled` and `bypassed`.
+The flags are 0 or 1. Bypassed takes display priority. The view lays out
+up to 64 devices in columns of 22, with a separate empty state.
+
+With the [toggle rule](#administrator-device-toggles) available, `editable`
+is true. The base view binds the status button to the device index.
+`handle(state, action, running)` requests `host.command("toggle", index)`
+using the decimal index string. A paused game ignores toggle requests.
+
+- Initial composition receives an empty outcome.
+- On `"denied"`, Lua may request one `host.alert(title, body)` using catalog
+  keys. The session stays unchanged.
+- On `"changed"`, the view receives the candidate device state. A failed
+  composition or stale grant discards the change, including trace effects.
+  Successful publication updates the existing status controls in place.
+
+[Development reload](runtime.md#development-reload) reopens the view under
+the same grant. A replacement may change the controls and keys. It cannot
+select a menu service or override a device decision.
+
 ### Administrator device toggles
 
 The Security page can request a change to an existing device through the

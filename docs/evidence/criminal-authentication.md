@@ -237,10 +237,13 @@ Read-only inspection used `/Linux/uplink.bin.x86`, SHA-256
 and Ghidra revision `1792877132011:0c9fe5fc:15`, which already had
 unsaved annotations. No native execution was used for this check.
 
-The [standalone toggle contract](../content/security.md#administrator-device-toggles)
-describes the selected rule, checked publication and scope. The standalone
-page exposes a status control on each row. The original registers all three
-row fields for the same action.
+The [standalone view](../content/security.md#remote-security-view)
+uses one status button per device and keeps names and levels passive.
+The original registers all three fields for the same action. A read-only
+check at revision `1792877132011:0c9fe5fc:47` confirmed those bindings,
+the Close destination and the running Proxy and Monitor checks.
+The [toggle contract](../content/security.md#administrator-device-toggles)
+describes the selected rule and checked publication.
 
 ## Decypher work and screen lifetime
 

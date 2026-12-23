@@ -153,7 +153,8 @@ identity. Use a view-only pack for a purely visual replacement.
 [Launch with `--dev-pack`](../TESTING.md#edit-a-source-pack-without-rebuilding)
 to enable F5 in [remote welcomes](authentication.md#remote-welcome-screens),
 [UserID](authentication.md#remote-userid-form), [remote computer menus](authentication.md#remote-computer-menus),
-Help, News, both markets, the Gateway Catalogue, the Mission Board, Contact,
+[Security](security.md#remote-security-view), Help, News, both markets,
+the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
 The shortcut runs on the SDL thread between input events. Desktop resolves the enabled
 pack roots again and requires the running session's gameplay fingerprint.
@@ -212,9 +213,10 @@ strings omit the binding or tooltip.
 | `shape(id, kind, x, y, w, h, action, tip)` | Draw a bordered `panel`, an outline-only white `frame`, a `highlight` using the highlighted button background, or an `up` or `down` arrow button. |
 | `slide(x, y, ms)`, `reveal(ms)` | Move the last control from the given origin or reveal the last body by grapheme. Durations are 1 to 60,000 ms. |
 
-The [canvas](../../src/app/view_canvas.cpp) supports 128 controls on the
-current 1024 × 768 surface and 16 image variants totaling at most 16 MiB
-of decoded pixels per page. It prepares both the complete and initial
+A view can make up to 768 host calls during `compose` and 256 during each
+`open` or `handle`. The [canvas](../../src/app/view_canvas.cpp) supports
+256 controls on the current 1024 × 768 surface and 16 image variants
+totaling at most 16 MiB of decoded pixels per page. It prepares both the complete and initial
 frames. Native updates interpolate and clip without calling Lua per frame.
 A new page retires previous controls and animations. State and UI operations
 are transient and absent from saved world records.
@@ -344,8 +346,13 @@ independently. The first column supplies the row's control caption.
 - `host.field(id, x, y, w, h, border)` creates one of up to 16 passive fields.
   Use a theme border, `white`, an empty string to clear the background alone,
   or `none` to leave the background visible. Use `line` for a clipped line.
-- `host.measure_caption(id, ref)` prepares the complete message in a passive
-  field and returns its grapheme count. Use it to check feedback before
+- `host.button_field(id, x, y, w, h, action, tip)` creates a button with a
+  replaceable caption. Declare up to 64 of these on initial composition.
+  Set the label with `host.caption(id, ref, "", 0)`. Updates preserve the
+  control and its action. The renderer checks the new caption before
+  committing the associated session change.
+- `host.measure_caption(id, ref)` prepares the complete message in a field
+  and returns its grapheme count. Use it to check feedback before
   displaying the form and choose a duration for `host.caption`.
 
 A form can enable a queue of up to 256 captions. The

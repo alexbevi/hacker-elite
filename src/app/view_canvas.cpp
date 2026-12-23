@@ -65,7 +65,7 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
     const auto &id = string(args[0]);
     const auto &event = string(args[action]);
     const auto &tip = string(args[action + 1]);
-    if (_items.size() >= 128 || id.empty() || id.size() > 256 || event.size() > 128 ||
+    if (_items.size() >= 256 || id.empty() || id.size() > 256 || event.size() > 128 ||
         id.find('\0') != id.npos || _controls.buttons().get(id))
         throw std::runtime_error("Invalid or duplicate view control '" + id + "'");
 

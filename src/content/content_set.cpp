@@ -120,7 +120,9 @@ std::string ContentSet::invokeView(std::string_view target, std::string_view ent
     static const std::array<std::string, 3> exports{"open", "handle", "compose"};
     if (std::ranges::find(exports, entry) == exports.end()) throw std::invalid_argument("Unknown view operation");
     try {
-        ScriptProgram program(view.source, view.script, std::move(host), {}, {}, {std::string(target), provider},
+        ScriptLimits limits;
+        if (entry == "compose") limits.hostCalls = 768;
+        ScriptProgram program(view.source, view.script, std::move(host), limits, {}, {std::string(target), provider},
                               _viewChunks.at(provider).get());
         program.requireExports(exports);
         auto result = program.invoke(entry, arguments);
